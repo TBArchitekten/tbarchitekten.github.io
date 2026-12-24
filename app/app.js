@@ -3444,7 +3444,7 @@ function aufgabenWoche(){
   });
   h+='</div></div>';
   if(!m.live)h+='<p class="aw-fuss">Vergangene Woche: so war sie geplant. Verschieben geht ab heute.</p>';
-  else h+=`<p class="aw-fuss">Ziehen oder «Tag» legt nur deinen Arbeitstag fest; Beginn und Fälligkeit im Projekt bleiben. Ein Tag hat ${M.dauerText(m.capacity)}: Termine plus geschätzte Zeit.</p>`;
+  else h+=`<p class="aw-fuss">Ziehen oder «Tag» legt nur Ihren Arbeitstag fest; Beginn und Fälligkeit im Projekt bleiben. Ein Tag hat ${M.dauerText(m.capacity)}: Termine plus geschätzte Zeit.</p>`;
   h+='</div>';
   box.innerHTML=h;
   bindCalendarItems();bindFristen();bindAufgabenWoche(m,woche);

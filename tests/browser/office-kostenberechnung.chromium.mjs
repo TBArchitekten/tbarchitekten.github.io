@@ -995,3 +995,43 @@ test('Stände am iPhone: ohne Querscrollen, und eine Abgabe in der Zukunft geht 
     assert.deepEqual(fehler,[],'Fehler auf der Seite');
   }finally{await ctx.close()}
 });
+
+test('Entscheidungen mit Kosten: was entschieden und hier noch nicht eingerechnet ist; in eine vorhandene Position, als neue, oder ohne Folgen',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  try{
+    await anlegen(page);await gespeichert(page);
+    await page.evaluate(()=>{const F=window.__fake,i=F.db.office_kosten_instances[0],o=(id,text,x={})=>({id,text,...x}),z=(nr,daten)=>({id:'e'+nr,dokument_id:'liste',nr,daten:{status:'entschieden',entschieden_am:'2026-11-10',entscheider:'Familie Muster',...daten}});
+      i.state.positionen=[{id:'w',kg:'335',titel:'Fassade Putz',modus:'menge',menge:'500',einheit:'m²',mengenquelle:{art:'archicad'},kennwert:{art:'bki',wert:'120',fundstelle:'BKI Neubau',brutto:false,regional:false}}];
+      F.db.office_projektdokumente=[{id:'liste',project_id:F.PID,art:'entscheidungsliste'}];
+      F.db.office_projektdokument_zeilen=[z(3,{thema:'Fassade',entscheidung:'B: Faserzement',empfehlung:'A',kostenbezug:'KG 335',optionen:[o('A','Putz',{kennwert:'120,00 €/m²',menge:'480 m²'}),o('B','Faserzement',{kennwert:'185,00 €/m²',menge:'480 m²',kennwert_quelle:'Datenpool: drei Projekte'})]}),
+        z(4,{thema:'Aufzug',entscheidung:'A: Aufzug bis ins Dach',optionen:[o('A','Aufzug bis ins Dach',{betrag:'45.000 €'}),o('B','Aufzug bis 2. OG',{betrag:'38.000 €'})]}),
+        z(5,{thema:'Farbe der Fenster',entscheidung:'A: Weiß',optionen:[o('A','Weiß',{kosten:'spart 2.000 €'}),o('B','Grau')]}),z(6,{status:'vorgelegt',thema:'Bodenbelag',entscheidung:'',optionen:[o('A','Eiche',{betrag:'9.000 €'})]})];F.sichern()});
+    await page.reload();const karte=page.locator('.kb-entsch');await karte.waitFor();const text=async()=>(await karte.innerText()).replace(/\u202f/g,' ');
+    assert.match(await text(),/Entscheidungen mit Kosten\s+3 offen[\s\S]*E-03 Fassade\s+B: Faserzement · 88\.800 € netto\s+31\.200 € mehr als A, unsere Empfehlung[\s\S]*E-04 Aufzug\s+A: Aufzug bis ins Dach · 45\.000 € netto\s+7\.000 € mehr als B[\s\S]*E-05 Farbe der Fenster\s+A: Weiß\s+spart 2\.000 €/);assert.doesNotMatch(await text(),/Bodenbelag/);await foto(page,'30-entscheidungen');
+    // In die vorhandene Position: vorher steht da, was sich ändert; die Menge aus dem Modell bleibt.
+    await karte.locator('li',{hasText:'E-03'}).getByRole('button',{name:/Einrechnen/}).click();const dlg=page.locator('#kbEntsch');await dlg.waitFor();const was=async()=>(await dlg.locator('#kbEntschWas').innerText()).replace(/\u202f/g,' ');
+    assert.equal(await dlg.locator('[name=kg]').inputValue(),'335');assert.match(await was(),/^Neue Position in KG 335 .*: 88\.800 € netto\.$/);await dlg.locator('[name=wohin][value=da]').check();assert.equal(await was(),'Kennwert 120,00 €/m² → 185,00 €/m², Betrag 60.000 € → 92.500 € netto. Die Menge bleibt.');await foto(page,'31-einrechnen');
+    await dlg.getByRole('button',{name:'Einrechnen'}).click();await dlg.waitFor({state:'detached'}).catch(()=>{});assert.match((await page.locator('.kb-banner.info').innerText()).replace(/\u202f/g,' '),/E-03 ist eingerechnet: Kennwert 120,00/);await gespeichert(page);
+    let s=(await stand(page)).state;assert.deepEqual([s.positionen.length,s.positionen[0].menge,s.positionen[0].kennwert.wert,s.positionen[0].kennwert.art],[1,'500','185','eigen']);assert.match(s.positionen[0].kennwert.fundstelle,/^Entscheidungsliste E-03, Variante B \(entschieden am 10\.11\.2026, Familie Muster\): Faserzement/);assert.match(s.positionen[0].notiz.replace(/\u202f/g,' '),/^Bis \d\d\.\d\d\.\d{4}: 120,00 €\/m² \(BKI\)\.$/);assert.deepEqual([s.entscheidungen.e3.wie,s.entscheidungen.e3.position],['uebernommen','w']);
+    // Als neue Position; eine Kostengruppe, die es nicht gibt oder die entfällt, sagt es.
+    await page.click('.tabs [data-tab="uebersicht"]');await karte.locator('li',{hasText:'E-04'}).getByRole('button',{name:/Einrechnen/}).click();await dlg.waitFor();assert.equal(await was(),'In welche Kostengruppe?');assert.equal(await dlg.getByRole('button',{name:'Einrechnen'}).isDisabled(),true);
+    await dlg.locator('[name=kg]').fill('199');assert.match(await was(),/KG 199 gibt es in dieser Gliederung nicht/);await dlg.locator('[name=kg]').fill('461');assert.match(await was(),/^Neue Position in KG 461.*45\.000 € netto\.$/);await dlg.getByRole('button',{name:'Einrechnen'}).click();await gespeichert(page);
+    s=(await stand(page)).state;const neu=s.positionen.find(p=>p.kg==='461');assert.deepEqual([neu.modus,neu.betrag,neu.titel],['betrag','45000.00','Aufzug bis ins Dach']);
+    await page.click('.tabs [data-tab="uebersicht"]');await karte.locator('li',{hasText:'E-05'}).getByRole('button',{name:/Ohne Folgen/}).click();assert.match(await text(),/eingerechnet[\s\S]*3 erledigt/);await gespeichert(page);
+    // Erledigtes lässt sich nachlesen und wieder öffnen; anders entschieden, ist es von selbst wieder offen.
+    await karte.locator('summary').click();assert.match(await text(),/E-05 Farbe der Fenster\s+Ohne Folgen für die Kosten am \d\d\.\d\d\.\d{4}, .+ · wieder öffnen/);await karte.locator('li',{hasText:'E-05'}).getByRole('button',{name:'wieder öffnen'}).click();assert.match(await text(),/1 offen/);await gespeichert(page);
+    await page.evaluate(()=>{const z=window.__fake.db.office_projektdokument_zeilen.find(x=>x.id==='e4');z.daten.entscheidung='B: Aufzug bis 2. OG';window.__fake.sichern()});await page.reload();await karte.waitFor();assert.match(await text(),/2 offen[\s\S]*E-04 Aufzug\s+B: Aufzug bis 2\. OG · 38\.000 € netto\s+7\.000 € weniger als A\s+Seit dem letzten Eintrag anders entschieden\./);
+    // Vor der Abgabe steht es bei dem, was zu diesem Stand gehört.
+    await page.click('.tabs [data-tab="bericht"]');await page.fill('#kbStand input[name="label"]','Kostenbesprechung 2');await page.click('#kbStand button[value="abgeben"]');await page.locator('#kbAbgabe').waitFor();assert.match(await page.locator('#kbAbgabe').innerText(),/2 Entscheidungen mit Kosten sind nicht eingerechnet: E-04 Aufzug, E-05 Farbe der Fenster\./);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Entscheidungen mit Kosten am iPhone: eine Spalte, der Dialog passt; ohne Entscheidungen keine Karte',async()=>{
+  const {ctx,page,fehler}=await oeffne({width:390,height:844});
+  try{
+    await anlegen(page);await gespeichert(page);assert.equal(await page.locator('.kb-entsch').count(),0);
+    await page.evaluate(()=>{const F=window.__fake;F.db.office_projektdokumente=[{id:'liste',project_id:F.PID,art:'entscheidungsliste'}];F.db.office_projektdokument_zeilen=[{id:'e1',dokument_id:'liste',nr:1,daten:{status:'entschieden',thema:'Außenanlagen mit einem sehr langen Namen, der umbricht',entscheidung:'A: Natursteinpflaster im ganzen Vorbereich',optionen:[{id:'A',text:'Natursteinpflaster im ganzen Vorbereich',betrag:'64.000 €'}]}}];F.sichern()});
+    await page.reload();await page.locator('.kb-entsch').waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.locator('.kb-entsch').scrollIntoViewIfNeeded();await foto(page,'32-entscheidungen-iphone');
+    await page.locator('.kb-entsch [data-act=en-nehmen]').click();const d=await page.locator('#kbEntsch').evaluate(e=>{const r=e.getBoundingClientRect();return [r.left,r.right,e.scrollWidth-e.clientWidth]});assert.ok(d[0]>=0&&d[1]<=390&&d[2]<=1,String(d));if(FOTOS)await page.screenshot({path:path.join(FOTOS,'33-einrechnen-iphone.png')});assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});

@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { umgebung, sitzung } from './rest-client.mjs';
 import { MERKER, checkLauf, hash, musterVorgaenge } from '../../supabase/functions/_office/projekt-check.mjs';
 const require = createRequire(import.meta.url), env = umgebung(), sb = sitzung(env, 'dienst'), A = 'a1000000-0000-4000-8000-0000000000a1', C1 = 'c1000000-0000-4000-8000-0000000000c1', B1 = 'b1000000-0000-4000-8000-0000000000b1';
-const C = require('../../projekt-check-kern.js'), An = require('../../projektangaben-kern.js'), planung = require('../../terminplan-planning.js'), R = require('../../kosten-rechnen.js');
+const C = require('../../projekt-check-kern.js'), An = require('../../projektangaben-kern.js'), planung = require('../../terminplan-planning.js'), R = require('../../kosten-rechnen.js'), E = require('../../kosten-entscheidungen.js');
 const muss = r => { assert.equal(r.error, null, JSON.stringify(r.error)); return r.data; };
 const alle = async (t, f = {}) => { let q = sb.from(t).select('*'); for (const [k, v] of Object.entries(f)) q = q.eq(k, v); return muss(await q.limit(2000)); };
 let zahl = 0;const pruefe = async (name, f) => { try { await f(); zahl++; console.log('ok · ' + name); } catch (e) { console.error('FEHLER · ' + name + '\n' + String(e?.stack || e).slice(0, 1800)); process.exitCode = 1; } };
@@ -68,6 +68,15 @@ await pruefe('Kosten seit der Abgabe: ein Mitglied hält fest und trägt ein, an
   const f = await frage();assert.equal(f.length, 1);assert.equal(f[0].status, 'offen');assert.equal(f[0].titel, 'Seit der Abgabe sind die Kosten um 12 % gestiegen');assert.equal(f[0].bezug.seit, v.id);
   muss(await sb.from('office_kosten_instances').update({ state: st(505000) }).eq('id', kb.id).select('id'));await mitR();assert.equal((await frage())[0].status, 'erledigt');
   assert.ok((await c1.from('office_kosten_versions').update({ abgegeben_an: 'jemand' }).eq('id', v.id).select('id')).error, 'nur über die Funktion');
+});
+await pruefe('Entschieden, aber nicht eingerechnet: Der Lauf nennt es in einer Karte; rechnet es jemand ein, schließt der nächste Lauf sie', async () => {
+  const c1 = sitzung(env, C1), kb = (await alle('office_kosten_instances', { project_id: projekt.id })).sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0], daten = { thema: 'Fassade', frage: 'Welche Bekleidung?', status: 'entschieden', entschieden_am: '2027-02-01', entscheider: 'Bauherrschaft', entscheidung: 'B: Faserzement', empfehlung: 'A', optionen: [{ id: 'A', text: 'Putz', betrag: '57.600 €' }, { id: 'B', text: 'Faserzement', kennwert: '185,00 €/m²', menge: '480 m²' }] };
+  const liste = (await alle('office_projektdokumente', { project_id: projekt.id, art: 'entscheidungsliste' }))[0] || muss(await sb.from('office_projektdokumente').insert({ project_id: projekt.id, art: 'entscheidungsliste', owner_id: A, meta: {} }).select('id'))[0], z = muss(await sb.from('office_projektdokument_zeilen').insert({ dokument_id: liste.id, daten, created_by: A }).select('id,nr'))[0];
+  const lauf = () => checkLauf({ sb, C, A: An, planung, R, E, rufe, heute: '2027-02-05' }, { projekt: projekt.id }), frage = async () => (await alle('office_projekt_fragen', { project_id: projekt.id })).filter(x => x.schluessel.startsWith('kosten:entscheidung:' + kb.id));
+  assert.deepEqual((await lauf()).fehler, []);const f = await frage();assert.equal(f.length, 1);assert.equal(f[0].status, 'offen');assert.match(f[0].titel, /^E-\d\d «Fassade» ist entschieden, aber noch nicht eingerechnet$/);assert.equal(f[0].text, '88.800 € netto laut Entscheidungsliste.');assert.equal(f[0].bezug.kosten, kb.id);
+  // Eingerechnet wird im Werkzeug, von einem Mitglied, auf den gelesenen Stand
+  const fall = E.faelle({ zeilen: [{ id: z.id, nr: z.nr, daten }], stand: kb.state, id: kb.id, R })[0], p = E.alsPosition(fall, { id: 'p:neu', kg: '331', R }), state = { ...kb.state, positionen: [...kb.state.positionen, p], entscheidungen: { [z.id]: { wie: 'uebernommen', spur: fall.spur, position: p.id, am: '2027-02-05', von: 'Probe' } } };
+  assert.equal(muss(await c1.from('office_kosten_instances').update({ state }).eq('id', kb.id).select('id')).length, 1);assert.deepEqual((await lauf()).fehler, []);assert.equal((await frage())[0].status, 'erledigt');
 });
 await pruefe('Antwortet OpenAI nicht: Merker mit Grund, eine Mitteilung je Admin und Tag, danach alles nachgeholt', async () => {
   const neu = 'Die Lieferzeit der Fenster beträgt derzeit 14 Wochen.', quelle = { user_id: A, project_id: projekt.id, file_id: datei.id, source_version: 'b'.repeat(64), extractor: 'test' };

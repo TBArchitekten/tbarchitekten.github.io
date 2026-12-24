@@ -97,6 +97,13 @@
     <li>Ändert die Antwort die Kosten, ändert man die Positionen wie sonst auch, etwa «Wieder aufnehmen» bei einer Position, die nicht in der Summe steht.</li>
     <li>Wird die Position gelöscht, hängt die Frage an ihrer Kostengruppe.</li>
   </ul>
+  <h3>Entscheidungen mit Kosten</h3>
+  <p>Was der Auftraggeber entscheidet, steht in der Entscheidungsliste des Projekts. Kostet es Geld und ist es hier noch nicht eingerechnet, zeigt es die Übersicht unter «Entscheidungen mit Kosten»: die gewählte Variante, ihren Betrag und den Unterschied zur Empfehlung.</p>
+  <ul class="a-liste">
+    <li><strong>Einrechnen …</strong> bringt die Zahl in eine vorhandene Position, deren Menge dabei bleibt, oder legt eine neue an. Vor dem Übernehmen steht da, was sich ändert; danach ist die Entscheidung die Fundstelle.</li>
+    <li><strong>Schon drin</strong> und <strong>Ohne Folgen</strong> schließen sie, ohne etwas zu ändern. Name und Tag bleiben stehen, und sie lässt sich wieder öffnen.</li>
+    <li>Fällt die Entscheidung später anders aus oder wird ihre Position gelöscht, ist sie wieder offen. Von selbst ändert das Office keinen Betrag.</li>
+  </ul>
   <h3>Nach Gewerken</h3>
   <p>Ein Gewerk ist die Vergabeeinheit, nicht die Kostengruppe: KG 331 kann im selben Haus Rohbau (BM, Stahlbeton im UG) und Holzbau (ZI, Holzrahmen im EG und OG) sein. Das Kürzel in der Spalte <strong>GW</strong> ordnet eine Position einem Gewerk zu, wie im Büro-Excel (etwa BM, PU, MA).</p>
   <ul>
@@ -124,7 +131,7 @@
 <section class="kap" id="archicad">
   <p class="kicker">Teil III · Archicad</p>
   <h2>So modellieren, dass die Mengen stimmen, und sie einlesen</h2>
-  <p>Archicad liefert die Mengen je Kostengruppe und Bauteiltyp; die Kostenberechnung liest sie ein, ohne Abtippen. Dafür braucht jedes Bauteil im Modell zwei Angaben: die <strong>Kostengruppe der 3. Ebene</strong> in der Klassifizierung «DIN 276:2018-12 (TBA)» und die Eigenschaft <strong>«Bauteiltyp»</strong>, die seinen Aufbau benennt. Wie die Bauteile gebaut werden, folgt den <a href="https://pub.graphisoft.de/gsmucftp/bim-modellierungsrichtlinien/GRAPHISOFT-Literatur-BIM-Modellierungsrichtlinien-fur-ARCHICAD-28.pdf" target="_blank" rel="noopener noreferrer">BIM-Modellierungsrichtlinien von Graphisoft Deutschland</a>: Werkzeug, Struktur, ARCHICAD-Klassifizierung, tragende Funktion und Lage je Bauteil. Die Werkzeuge gibt es genauso in Archicad 26.</p>
+  <p>Archicad liefert die Mengen je Kostengruppe und Bauteiltyp; die Kostenberechnung liest sie ein, ohne Abtippen. Dafür braucht jedes Bauteil im Modell zwei Angaben: die <strong>Kostengruppe der 3. Ebene</strong> in der Klassifizierung «DIN 276:2018-12 (TBA)» und die Eigenschaft <strong>«Bauteiltyp»</strong>, die seinen Aufbau benennt. Wie die Bauteile gebaut werden, folgt den <a href="https://pub.graphisoft.de/gsmucftp/bim-modellierungsrichtlinien/GRAPHISOFT-Literatur-BIM-Modellierungsrichtlinien-fur-Archicad-26.pdf" target="_blank" rel="noopener noreferrer">BIM-Modellierungsrichtlinien von Graphisoft Deutschland</a>: Werkzeug, Struktur, ARCHICAD-Klassifizierung, tragende Funktion und Lage je Bauteil. Verlinkt ist die Ausgabe für Archicad 26, mit dem das Büro arbeitet.</p>
   <nav class="a-sprung" aria-label="Abschnitte in Teil III"><a href="#ac-regeln">Drei Regeln</a><a href="#ac-zuordnung">Welche Kostengruppe</a><a href="#ac-modellieren">Modellieren</a><a href="#ac-flaechen">Flächen nach DIN 277</a><a href="#ac-einrichten">Einrichten</a><a href="#ac-auswertungen">Auswertungen</a><a href="#ac-einlesen">Einlesen</a><a href="#ac-rezepte">Rezepte</a><a href="#ac-test">Erster Test</a></nav>
 
   <h3 id="ac-regeln">Drei Regeln</h3>
@@ -341,7 +348,7 @@
   <h3>Stände</h3>
   <p>«Stand festhalten» im Bericht speichert eine unveränderliche Fassung mit Bezeichnung, etwa «Kostenberechnung zur Kostenbesprechung». Die laufende Kostenberechnung geht danach weiter; der Stand bleibt, wie er war. «Ansehen» öffnet ihn wieder, mit Bericht und Excel; ändern lässt sich darin nichts.</p>
   <h3>Abgeben</h3>
-  <p>«Festhalten und abgeben …» trägt ein, wann und an wen ein Stand ging. Vorher steht da, was man über ihn wissen sollte: was noch offen ist, welcher Anteil der Summe Annahme ist oder ohne Quelle aus einer früheren Kostenberechnung kam, wie viele Preise allein von der KI sind. Das Office verschickt dabei nichts. Was die Bauherrschaft in Pages sieht, gilt von selbst als abgegeben. «Abgabe berichtigen …» ändert einen Eintrag oder nimmt ihn zurück. Eine Kostenberechnung mit einem abgegebenen Stand lässt sich archivieren, nicht löschen.</p>
+  <p>«Festhalten und abgeben …» trägt ein, wann und an wen ein Stand ging. Vorher steht da, was man über ihn wissen sollte: was noch offen ist, welche Entscheidungen mit Kosten noch nicht eingerechnet sind, welcher Anteil der Summe Annahme ist oder ohne Quelle aus einer früheren Kostenberechnung kam, wie viele Preise allein von der KI sind. Das Office verschickt dabei nichts. Was die Bauherrschaft in Pages sieht, gilt von selbst als abgegeben. «Abgabe berichtigen …» ändert einen Eintrag oder nimmt ihn zurück. Eine Kostenberechnung mit einem abgegebenen Stand lässt sich archivieren, nicht löschen.</p>
   <h3>Änderungen seit einem Stand</h3>
   <p>«Vergleich» zeigt zuerst, was sich seit der letzten Abgabe geändert hat, oder seit einem anderen Stand: woher der Unterschied kommt (Grundlagen wie Kostenstand oder Regionalfaktor, Mengen, Preise, neue und entfallene Positionen), dann je Kostengruppe und je Position. Die Ursachen ergeben zusammen auf den Cent den Unterschied. «Diesen Vergleich im Bericht zeigen» nimmt ihn in den Bericht auf. Steigen die Kosten seit der letzten Abgabe um mehr als 5 % und mindestens 10.000 €, fragt «Braucht Sie» im Projekt danach.</p>
   <h3>Speichern und Zusammenarbeit</h3>
@@ -430,7 +437,7 @@
   <p class="kicker">Grundlagen</p>
   <h2>Normen und Regelwerke</h2>
   <p>Kosten: DIN 276:2018-12 (Kosten im Bauwesen) und <a href="https://www.gesetze-im-internet.de/hoai_2013/anlage_10.html" target="_blank" rel="noopener noreferrer">HOAI Anlage 10</a> (Gebäude und Innenräume). Flächen: DIN 277. Baupreisindex: Statistisches Bundesamt.</p>
-  <p>Modellieren in Archicad: <a href="https://pub.graphisoft.de/gsmucftp/bim-modellierungsrichtlinien/GRAPHISOFT-Literatur-BIM-Modellierungsrichtlinien-fur-ARCHICAD-28.pdf" target="_blank" rel="noopener noreferrer">BIM-Modellierungsrichtlinien</a>, GRAPHISOFT Deutschland GmbH, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>.</p>
+  <p>Modellieren in Archicad: <a href="https://pub.graphisoft.de/gsmucftp/bim-modellierungsrichtlinien/GRAPHISOFT-Literatur-BIM-Modellierungsrichtlinien-fur-Archicad-26.pdf" target="_blank" rel="noopener noreferrer">BIM-Modellierungsrichtlinien</a>, GRAPHISOFT Deutschland GmbH, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.de" target="_blank" rel="noopener noreferrer">CC BY-NC-SA 4.0</a>.</p>
   <p class="meta">Die Abbildungen sind Schemata mit Beispieldaten.</p>
 </section>
 <footer class="a-fuss">TBA Office · Internes Arbeitsmittel · Siehe auch die <a href="./terminplan-hilfe.html">Anleitung zum Terminplan</a> und die <a href="./vergabe-hilfe.html">Anleitung zur Vergabe LPH 6 und 7</a>.</footer>

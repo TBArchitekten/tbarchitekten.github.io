@@ -109,6 +109,23 @@ h2.kb-h2{font-size:17px;font-weight:700;letter-spacing:-.015em;margin:0}
 .todo button.todo-link{all:unset;cursor:pointer;font-size:14px;font-weight:600;line-height:1.4}
 .todo button.todo-link:hover{text-decoration:underline}
 .todo button.todo-link:focus-visible{outline:2px solid var(--kb-link);outline-offset:2px;border-radius:4px}
+.en-titel{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.en-liste{list-style:none;margin:8px 0 0;padding:0}
+.en-liste li{padding:12px 0;border-top:1px solid var(--kb-line-soft)}
+.en-liste li:last-child{padding-bottom:2px}
+.en-liste p{margin:0}
+.en-kopf{font-size:14px;line-height:1.4}
+.en-knoepfe{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:8px}
+.en-knoepfe .btn{min-height:32px;padding:4px 12px;font-size:13px}
+.en-knoepfe .btn-quiet{padding:4px 6px}
+.en-fertig{margin-top:12px;border-top:1px solid var(--kb-line-soft);padding-top:10px}
+.en-fertig summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--kb-meta)}
+.en-wohin{border:0;margin:0;padding:0;display:grid;gap:8px}
+.en-wohin legend{font-size:12px;font-weight:600;color:var(--kb-meta);padding:0;margin-bottom:4px}
+.en-wohin select,.en-wohin input:not([type=radio]){font:inherit;font-size:15px;min-height:42px;border:1px solid var(--m-border);border-radius:var(--m-radius-control);padding:8px 11px;background:var(--m-surface-raised,transparent);color:var(--kb-ink);width:100%;margin-bottom:6px}
+.en-wohin input[name=kg]{width:120px}
+.en-wohin :disabled{opacity:.5}
+.en-vorschau{margin:0;font-size:14px;font-weight:600;line-height:1.45;min-height:2.9em}
 .mini{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:7px 0;border-top:1px solid var(--kb-line-soft)}
 /* Positionen: Tabelle wie im Büro-Excel (KG · GW · Bezeichnung · Ort · Menge · EH · EP netto · Netto · Brutto · Quelle · Kommentar) */
 .filter{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}

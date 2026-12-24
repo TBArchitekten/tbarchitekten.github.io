@@ -572,7 +572,7 @@ function zeigeProjektwahl(hinweis=''){
     (hinweis?'<div class="pd-banner warn">'+esc(hinweis)+'</div>':'')+
     '<section class="card pd-wahl"><h2>Projekt wählen</h2>'+(meine.length?'<div class="pd-wahl-liste">'+meine.map(p=>
       '<a class="pd-wahl-projekt" href="'+esc(url({werkzeug:ui.werkzeug,projekt:p.id}))+'" data-nav><span class="pd-nr">'+esc(p.number)+'</span> '+esc(p.name)+'</a>').join('')+'</div>'
-      :'<p class="meta">Du bist in keinem aktiven Projekt eingetragen. Die Projektleitung trägt das Team unter Werkzeuge › Projekte ein.</p>')+'</section></div>';
+      :'<p class="meta">Sie sind in keinem aktiven Projekt eingetragen. Die Projektleitung trägt das Team unter Werkzeuge › Projekte ein.</p>')+'</section></div>';
   zeichne(html,fokus);
 }
 
