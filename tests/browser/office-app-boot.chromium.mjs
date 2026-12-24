@@ -3,7 +3,7 @@
 // navigated. This test fails on any page error during start and checks the first screen renders.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {chromium} from 'playwright';
+import {chromium} from 'playwright';import {fensterJa,fragen} from './fixtures/fenster.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -341,7 +341,7 @@ test('Work: «Gelesen», «Wird noch gelesen» oder warum nicht; «Lesen» nur, 
 // Löschen im Desktop: zuerst der Eintrag, dann die Datei (Durchsicht, 23.12.2026). Vorher war die Datei schon weg, wenn die Datenbank Nein
 // sagte, und Pages zeigte einen Plan, der sich nicht mehr öffnen ließ; bei «Duplikate» traf es alle auf einmal.
 test('Work: Was Pages zeigt, bleibt beim Löschen ganz; Kopien an ihrem Ort sind keine Duplikate',async()=>{
-  const page=await browser.newPage({viewport:{width:1400,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));const fragen=[];page.on('dialog',d=>{fragen.push(d.message());void d.accept()});
+  const page=await browser.newPage({viewport:{width:1400,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await fensterJa(page);
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   const me='11111111-1111-4111-8111-111111111111',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   await page.addInitScript(([me,P])=>{const datei=(id,name,metadata,tag)=>({id,project_id:P,user_id:me,folder_id:null,name,size_bytes:4000,mime_type:'application/pdf',source_kind:'document',index_status:'stored',storage_path:me+'/'+P+'/root/'+id+'.pdf',created_at:'2026-12-'+tag+'T08:00:00Z',metadata});
@@ -353,7 +353,7 @@ test('Work: Was Pages zeigt, bleibt beim Löschen ganz; Kopien an ihrem Ort sind
   try{
     await page.goto(`http://localhost:${server.address().port}/app/#section=work&project=${P}`);await page.waitForFunction(()=>window.MINDS_WORK?.open);await page.waitForTimeout(1200);await page.evaluate(()=>window.MINDS_WORK.open(null,'desktop'));await page.locator('[data-work-file="d6"]').waitFor();
     await loesche('d3');await page.waitForFunction(()=>/Nicht gelöscht: Sie steht in Pages/.test(document.querySelector('#workStatus').textContent));assert.deepEqual(await weg(),[],'die Datei selbst ist unberührt');
-    await loesche('d6');await page.waitForFunction(()=>/Datei gelöscht/.test(document.querySelector('#workStatus').textContent));assert.deepEqual(await weg(),['d6.pdf']);assert.match(fragen.at(-1),/Sie gehört zu einer Ausgabe, die vorbereitet wird\. Dort fehlt sie dann\./);
+    await loesche('d6');await page.waitForFunction(()=>/Datei gelöscht/.test(document.querySelector('#workStatus').textContent));assert.deepEqual(await weg(),['d6.pdf']);assert.match((await fragen(page)).at(-1),/^«Schnitt\.pdf» löschen\?\s+Die Datei gehört zu einer Ausgabe, die vorbereitet wird\. Dort fehlt sie dann\./);
     // Duplikate: d1 bleibt als älteste, d2 und d5 sind Kopien; Pages (d3) und der Eingang (d4) zählen nicht
     const k=page.locator('[data-work-dupes]');await page.waitForFunction(()=>/Duplikate · 2/.test(document.querySelector('[data-work-dupes]').textContent));await k.click();await page.locator('[data-dupe]').first().waitFor();assert.deepEqual(await page.locator('[data-dupe]').evaluateAll(l=>l.map(e=>e.dataset.dupe)),['d2','d5']);
     await page.locator('[data-dupes-delete]').click();await page.locator('[data-dupes-delete]').click();await page.waitForFunction(()=>/1 Duplikat gelöscht\. Es bleibt: «Grundriss EG\.pdf»\. Sie steht in Pages/.test(document.querySelector('#workStatus').textContent));

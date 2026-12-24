@@ -55,7 +55,7 @@ test('Rückgängig: jede Eingabe, jede neue und jede gelöschte Zeile und jede S
 
 test('Löschen: Auswahlleiste und Details, mit Rückfrage, ein Schritt mit den Verweisen',()=>{
   assert.match(js,/data-act="auswahl-loeschen">Löschen<\/button>/);
-  assert.match(js,/löschen\? Mit «Rückgängig» \(Strg\+Z\) kommt es zurück; im Verlauf bleibt es sichtbar\./);
+  assert.match(js,/if\(fragen&&!await window\.TBA_FENSTER\.ja\(was\+' löschen\?',\{text:'Mit «Rückgängig» \(Strg\+Z\) kommt es zurück; im Verlauf bleibt es sichtbar\.'/);
   assert.match(js,/async function loeschen\(z\)\{if\(z\)await zeilenLoeschen\(\[z\]\)\}/);
   assert.match(js,/async function zeilenLoeschen\(liste,\{fragen=true\}=\{\}\)\{[\s\S]{0,900}einSchritt\(/);
 });
@@ -87,7 +87,7 @@ test('PDF und Stände: Briefkopf, Datum, Bezeichnung, A4 quer, nur Farben aus de
 test('Seite lädt die neuen Fassungen',()=>{
   assert.match(html,/projektdokumente\.css\?v=office29/);
   assert.match(html,/projektdokumente-export\.js\?v=office8/);
-  assert.match(html,/projektdokumente\.js\?v=office51/);
+  assert.match(html,/projektdokumente\.js\?v=office52/);
   assert.match(lies('kostenvergleich.html'),/projektdokumente-export\.js\?v=office8/);
 });
 

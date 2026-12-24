@@ -30,7 +30,7 @@ test('All active office members may rename and remove shared files without owner
   assert.ok(sql.includes("(select auth.uid())::text"));
   assert.ok(ops.includes('const canManage=()=>true'));
   assert.ok(!ops.includes("item?.user_id===userId"));
-  assert.ok(ops.includes('window.confirm('));
+  assert.ok(ops.includes("await F().ja('«'+label(item)+'» löschen?'"),'gelöscht wird erst nach einer Frage');
   assert.ok(work.includes("(project?.name||'Büro')"));
   new Function(ops);new Function(work);
 });

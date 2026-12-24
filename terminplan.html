@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>TBA Office · Terminplan</title>
 <link rel="stylesheet" href="./shared/minds-design-tokens.css?v=7">
+<link rel="stylesheet" href="./shared/fenster.css?v=1">
 <style>
   :root{
     --bg:#f3f3f1;
@@ -590,7 +591,8 @@ html.tp-pages #tpInsights{display:none!important}
 <script src="./office-config.js?v=1"></script>
 <!-- In the Window app (account Office) this client borrows the app's session; in the browser it is the usual office client. -->
 <script src="./shared/netz.js?v=1"></script>
-<script src="./shared/supabase-client.js?v=office6"></script>
+<script src="./shared/fenster.js?v=1"></script>
+<script src="./shared/supabase-client.js?v=office7"></script>
 <script src="./shared/fehler-melden.js?v=1"></script>
 </head>
 <body>
@@ -865,15 +867,15 @@ html.tp-pages #tpInsights{display:none!important}
 <script src="./terminplan-engine.js?v=office2"></script>
 <script src="./terminplan-planning.js?v=office2"></script>
 <script src="./terminplan-schritte.js?v=office3"></script>
-<script src="./terminplan-features.js?v=office5"></script>
+<script src="./terminplan-features.js?v=office6"></script>
 <script src="./kosten-rechnen.js?v=office7"></script>
 <script src="./gewerke.js?v=2"></script>
 <script src="./bauzeit.js?v=4"></script>
-<script src="./terminplan-bauzeit.js?v=3"></script>
+<script src="./terminplan-bauzeit.js?v=4"></script>
 <script src="./vergabe.js?v=3"></script>
-<script src="./terminplan-vergabe.js?v=3"></script>
+<script src="./terminplan-vergabe.js?v=4"></script>
 <!-- Terminplan festlegen (22.12.2026): Fassung, abgestimmt, mitgeteilt; danach nur mit Grund. -->
-<script src="./terminplan-festlegen.js?v=1"></script>
+<script src="./terminplan-festlegen.js?v=2"></script>
 <script src="./terminplan-dialogue.js?v=office39"></script>
 <script src="./terminplan-rebuild.js?v=office40"></script>
 <script src="./assistant-window.js?v=1"></script>
@@ -1525,16 +1527,17 @@ html.tp-pages #tpInsights{display:none!important}
 
     let committed=false;
 
-    const commit=()=>{
+    const commit=async()=>{
       if(committed)return;
       committed=true;
       const days=Math.max(1,Math.round(Number(input.value)||current));
       const candidate=endFromWorkdays(task.start,days);
       if(task.protectedDate&&candidate>task.protectedDate&&
-         !confirm('Der geschützte Abgabetermin '+tagLang(task.protectedDate)+' wird überschritten. Trotzdem ändern?')){
+         !await trotzdem(task.protectedDate,'Trotzdem ändern')){
         renderLeft();return;
       }
-      task.end=candidate;
+      const jetzt=data.tasks.find(t=>t.id===task.id);if(!jetzt)return;
+      jetzt.end=candidate;
       render();
       toast(`Dauer auf ${days} Arbeitstage gesetzt.`);
     };
@@ -1552,6 +1555,9 @@ html.tp-pages #tpInsights{display:none!important}
     input.addEventListener('blur',commit,{once:true});
     input.addEventListener('click',event=>event.stopPropagation());
   }
+
+  // Ein geschützter Abgabetermin hält nichts auf, aber niemand soll ihn aus Versehen überschreiten.
+  const trotzdem=(tag,knopf)=>window.TBA_FENSTER.ja('Der geschützte Abgabetermin '+tagLang(tag)+' wird überschritten.',{text:'Der Vorgang endet danach.',knopf});
 
   function renderTimeline(){
     const totalW=visibleDates.length*cellWidth;
@@ -1818,7 +1824,7 @@ html.tp-pages #tpInsights{display:none!important}
     renderStats();
   }
 
-  function endDrag(e){
+  async function endDrag(e){
     if(!drag)return;
     if(e)e.preventDefault();
 
@@ -1827,17 +1833,15 @@ html.tp-pages #tpInsights{display:none!important}
     window.removeEventListener('pointercancel',endDrag);
     document.body.classList.remove('dragging');
 
-    const wasMoved=drag.moved;
-    const modified=data.tasks.find(t=>t.id===drag.id);
-    if(wasMoved&&modified?.protectedDate&&modified.end>modified.protectedDate){
-      if(!confirm('Geschützter Abgabetermin '+tagLang(modified.protectedDate)+' wird überschritten. Trotzdem ändern?')){
-        modified.start=drag.origStart;
-        modified.end=drag.origEnd;
-        drag.moved=false;
-      }
+    const war=drag;drag=null;let committed=war.moved;
+    const finde=()=>data.tasks.find(t=>t.id===war.id),modified=finde();
+    if(committed&&modified?.protectedDate&&modified.end>modified.protectedDate){
+      // Bis zur Antwort gelten die alten Daten: Was niemand bestätigt hat, speichert auch niemand nebenbei.
+      const neu={start:modified.start,end:modified.end};
+      modified.start=war.origStart;modified.end=war.origEnd;
+      committed=await trotzdem(modified.protectedDate,'Trotzdem ändern');
+      if(committed)Object.assign(finde()||{},neu);
     }
-    const committed=drag.moved;
-    drag=null;
     render();
     if(committed)toast('Termin aktualisiert.');
   }
@@ -2046,11 +2050,11 @@ html.tp-pages #tpInsights{display:none!important}
       const del=document.createElement('button');del.type='button';del.textContent='×';
       del.title='Gespeicherte Datei entfernen';del.setAttribute('aria-label','Quelle löschen: '+source.file_name);
       del.onclick=async()=>{
-        if(!confirm('Datei „'+source.file_name+'“ dauerhaft aus diesem Terminplan entfernen?'))return;
+        if(!await window.TBA_FENSTER.ja('«'+source.file_name+'» aus diesem Terminplan entfernen?',{text:'Zurückholen lässt sich die Datei nicht. Die Termine bleiben, wie sie sind.',knopf:'Entfernen',gefahr:true}))return;
         const {error:e1}=await sb.storage.from('office-plan-sources').remove([source.storage_path]);
-        if(e1){alert('Datei konnte nicht gelöscht werden: '+e1.message);return}
+        if(e1){void window.TBA_FENSTER.hinweis('Die Datei ließ sich nicht löschen.',{text:e1.message});return}
         const {error:e2}=await sb.from('office_terminplan_sources').delete().eq('id',source.id).eq('plan_id',PLAN_ID);
-        if(e2){alert('Dateiregister konnte nicht aktualisiert werden.');return}
+        if(e2){void window.TBA_FENSTER.hinweis('Die Datei ist gelöscht, steht aber noch in der Liste.',{text:'Bitte noch einmal auf das × tippen.'});return}
         dialogueSelectedSourceIds.delete(source.id);await loadSavedSources();
       };
       chip.append(select,del);host.append(chip);
@@ -2282,8 +2286,7 @@ html.tp-pages #tpInsights{display:none!important}
       dialogueProposal=null;return;
     }
     const task=review.state.tasks.find(t=>t.id===proposal.task_id);
-    if(task?.protectedDate&&task.end>task.protectedDate&&
-       !confirm('Geschützter Abgabetermin '+tagLang(task.protectedDate)+' wird überschritten. Trotzdem übernehmen?'))return;
+    if(task?.protectedDate&&task.end>task.protectedDate&&!await trotzdem(task.protectedDate,'Trotzdem übernehmen'))return;
     if(proposal.kind==='replace_plan'){
       if(proposal.graph_not_transcribed){
         addDialogue('assistant','Nicht übernommen: Im PDF sind Pfeile sichtbar, aber keine ihrer Beziehungen wurde übertragen. Ein vollständiger Ersatz würde die Verknüpfungen verlieren.','warning',proposal.request_id);
@@ -2294,7 +2297,7 @@ html.tp-pages #tpInsights{display:none!important}
       const changes=proposal.diff;
       const unresolved=Array.isArray(proposal.unresolved_dependencies)?proposal.unresolved_dependencies:[];
       const dependencyWarning=unresolved.length
-        ?'\n\nACHTUNG: '+unresolved.length+' Verknüpfungen sind im PDF nicht zweifelsfrei lesbar und bleiben im Entwurf ungeklärt. Der Terminplan ist deshalb bei den Abhängigkeiten NICHT identisch mit dem PDF.\n'+unresolved.slice(0,8).join(' · ')
+        ?'\n\nAchtung: '+unresolved.length+' Verknüpfungen sind im PDF nicht zweifelsfrei lesbar und bleiben im Entwurf ungeklärt. Der Terminplan ist deshalb bei den Abhängigkeiten NICHT identisch mit dem PDF.\n'+unresolved.slice(0,8).join(' · ')
         :'';
       const changeSummary=isTransform&&changes?
         '\nGruppen: '+changes.groups.created.length+' neu, '+changes.groups.deleted.length+' gelöscht, '+
@@ -2303,35 +2306,35 @@ html.tp-pages #tpInsights{display:none!important}
         changes.tasks.edited.length+' geändert.'+
         '\nBetroffene: '+[...changes.groups.created,...changes.groups.deleted,...changes.groups.edited,
           ...changes.tasks.created,...changes.tasks.deleted,...changes.tasks.edited].slice(0,20).join(' · '):'';
-      if(!confirm((isTransform?'Strukturelle Planänderungen übernehmen?':'PDF-Terminplan vollständig ersetzen?')+
-        '\n\nAlter Stand: '+counts.previous_groups+' Gruppen, '+counts.previous_tasks+' Einträge.'+
+      if(!await window.TBA_FENSTER.ja(isTransform?'Diese Änderungen am Aufbau übernehmen?':'Den Terminplan durch das PDF ersetzen?',{knopf:isTransform?'Übernehmen':'Ersetzen',text:
+        'Alter Stand: '+counts.previous_groups+' Gruppen, '+counts.previous_tasks+' Einträge.'+
         '\nNeue Fassung: '+counts.groups+' Gruppen, '+counts.tasks+' Einträge, davon '+
         counts.milestones+' Meilensteine, '+(counts.links||0)+' Verknüpfungen.'+
-        (proposal.lost_existing_links?'\nACHTUNG: '+proposal.lost_existing_links+
+        (proposal.lost_existing_links?'\nAchtung: '+proposal.lost_existing_links+
          ' bisherige Verknüpfungen würden entfernt. ':'')+changeSummary+
         '\nQuelle: '+proposal.source_name+dependencyWarning+
-        '\n\nDer alte Plan wird vorher als Version gesichert. Bitte die neuen Daten und Abhängigkeiten prüfen.'))return;
+        '\n\nDer alte Plan wird vorher als Version gesichert. Bitte die neuen Daten und Abhängigkeiten prüfen.'}))return;
     }
-    if(proposal.kind==='schritte'&&!confirm('Diese Planänderung übernehmen?\n\n'+schritteEngine.liste(proposal.bericht).join('\n')+
-      '\n\nDie bisherige Fassung wird vorher als Version gesichert.'))return;
+    if(proposal.kind==='schritte'&&!await window.TBA_FENSTER.ja('Diese Planänderung übernehmen?',{knopf:'Übernehmen',text:schritteEngine.liste(proposal.bericht).join('\n')+
+      '\n\nDie bisherige Fassung wird vorher als Version gesichert.'}))return;
     if(proposal.kind==='add_tasks'){
       const summary=proposal.created_tasks.map(t=>t.name+' ('+tagLang(t.start)+' – '+tagLang(t.end)+')').join('\n');
       const warning=proposal.new_issue_codes.length?'\nAchtung: '+proposal.new_issue_codes.length+' neue Regelhinweise.':'';
-      if(!confirm('Neue Vorgänge erstellen?\n\n'+summary+warning+
-        '\n\nBestehende Vorgänge werden nicht verändert.'))return;
+      if(!await window.TBA_FENSTER.ja('Neue Vorgänge anlegen?',{knopf:'Anlegen',text:summary+warning+
+        '\n\nBestehende Vorgänge werden nicht verändert.'}))return;
     }
     if(proposal.kind==='edit_tasks'){
       const protectedOverruns=review.state.tasks.filter(t=>
         proposal.edited_tasks.some(e=>e.id===t.id)&&t.protectedDate&&t.end>t.protectedDate);
-      if(protectedOverruns.length&&!confirm('Geschützte Abgabetermine würden überschritten:\n'+
-        protectedOverruns.map(t=>t.name+': '+tagLang(t.protectedDate)+' → '+tagLang(t.end)).join('\n')+
-        '\n\nTrotzdem fortfahren?'))return;
+      if(protectedOverruns.length&&!await window.TBA_FENSTER.ja('Geschützte Abgabetermine werden überschritten.',{knopf:'Trotzdem weiter',text:
+        protectedOverruns.map(t=>t.name+': '+tagLang(t.protectedDate)+' → '+tagLang(t.end)).join('\n')}))return;
       const summary=proposal.edited_tasks.map(t=>t.name+' ('+tagLang(t.start)+' – '+tagLang(t.end)+', '+t.owner+
         ', '+t.dependencies.length+' Vorgänger)').join('\n');
       const warning=proposal.new_issue_codes.length?'\nAchtung: '+proposal.new_issue_codes.length+' neue Regelhinweise.':'';
-      if(!confirm('Bestehende Vorgänge aktualisieren?\n\n'+summary+warning+
-        '\n\nDie Änderungen werden ausschließlich nach dieser Freigabe gespeichert.'))return;
+      if(!await window.TBA_FENSTER.ja('Diese Vorgänge ändern?',{knopf:'Ändern',text:summary+warning}))return;
     }
+    // Während jemand die Frage liest, kann der Vorschlag überholt oder schon übernommen sein.
+    if(dialogueProposal!==proposal||dialogueWriting||dialogueApproved||saveConflict)return;
     dialogueWriting=true;
     window.TBA_ASSISTANT_WARTEN?.beginnen('💾 {Wer} übernimmt die Änderung in den Terminplan …');
     renderDialogue();
@@ -2567,7 +2570,7 @@ html.tp-pages #tpInsights{display:none!important}
     const sel=$('#taskPred');sel.innerHTML='<option value="">— keiner —</option>';
     predecessorOptions(currentId,selected).forEach(t=>{const o=new Option(t.label,t.value);if(t.value===selected)o.selected=true;sel.add(o)});
   }
-  function saveTask(){
+  async function saveTask(){
     if(!canEdit)return;
     const id=$('#taskId').value||uid('t');
     const type=$('#taskType').value;
@@ -2596,8 +2599,7 @@ html.tp-pages #tpInsights{display:none!important}
     if(!$('#taskGewerkField').hidden)obj.gewerk=String($('#taskGewerk').value||'').trim().toUpperCase().replace(/\s+/g,'').slice(0,8);
     if(!obj.name||!obj.start||!obj.end){toast('Name und Termine sind erforderlich.');return}
     if(obj.end<obj.start){toast('Der Endtermin liegt vor dem Anfangstermin.');return}
-    if(obj.protectedDate&&obj.end>obj.protectedDate&&
-       !confirm('Geschützter Abgabetermin '+tagLang(obj.protectedDate)+' wird überschritten. Trotzdem speichern?'))return;
+    if(obj.protectedDate&&obj.end>obj.protectedDate&&!await trotzdem(obj.protectedDate,'Trotzdem speichern'))return;
     const idx=data.tasks.findIndex(t=>t.id===id);
     obj.durationAT=type==='milestone'?0:workDuration(obj.start,obj.end);
     const draft=clone(data);
@@ -2610,11 +2612,11 @@ html.tp-pages #tpInsights{display:none!important}
     data=draft;
     taskDialog.close();render();toast('Vorgang gespeichert.');
   }
-  function deleteTask(id=$('#taskId').value){
+  async function deleteTask(id=$('#taskId').value){
     if(!canEdit)return;
     if(!id)return;
     const t=data.tasks.find(x=>x.id===id);if(!t)return;
-    if(!confirm(`„${t.name}“ wirklich löschen?`))return;
+    if(!await window.TBA_FENSTER.ja('«'+t.name+'» löschen?',{text:'Verknüpfungen zu diesem Vorgang fallen mit weg.',knopf:'Löschen',gefahr:true}))return;
     data.tasks=data.tasks.filter(x=>x.id!==id);
     data.tasks.forEach(x=>{
       if(Array.isArray(x.dependencies)){
@@ -3184,7 +3186,7 @@ html.tp-pages #tpInsights{display:none!important}
         const obj=JSON.parse(reader.result);
         if(!obj.project||!Array.isArray(obj.groups)||!Array.isArray(obj.tasks))throw new Error();
         data=obj;render();toast('Terminplan importiert.');
-      }catch(e){alert('Die JSON-Datei hat nicht das erwartete Format.')}
+      }catch(e){void window.TBA_FENSTER.hinweis('Das ist kein gesicherter Terminplan.',{text:'Einlesen lässt sich nur eine JSON-Datei, die der Terminplan selbst gesichert hat.'})}
     };reader.readAsText(file);
   }
 
@@ -3302,15 +3304,15 @@ html.tp-pages #tpInsights{display:none!important}
     render();
     toast('Kalender übernommen: '+data.project.calendar.nonWorkingDates.length+(data.project.calendar.nonWorkingDates.length===1?' arbeitsfreier Tag.':' arbeitsfreie Tage.'));
   };
-  $('#assistantApply').onclick=()=>{
+  $('#assistantApply').onclick=async()=>{
     if(!proposedShift||!canEdit||!auditEngine)return;
     if(JSON.stringify(data)!==proposedShift.baseSignature){
       proposedShift=null;renderAssistant();toast('Plan wurde verändert. Vorschau erneut prüfen.');return;
     }
-    const next=proposedShift.state;
-    const item=next.tasks.find(t=>t.id===proposedShift.taskId);
-    if(item?.protectedDate&&item.end>item.protectedDate&&
-       !confirm('Geschützter Abgabetermin '+tagLang(item.protectedDate)+' wird überschritten. Änderung trotzdem übernehmen?'))return;
+    const shift=proposedShift,next=shift.state;
+    const item=next.tasks.find(t=>t.id===shift.taskId);
+    if(item?.protectedDate&&item.end>item.protectedDate&&!await trotzdem(item.protectedDate,'Trotzdem übernehmen'))return;
+    if(proposedShift!==shift||JSON.stringify(data)!==shift.baseSignature)return;
     proposedShift=null;
     data=next;
     render();
@@ -3333,8 +3335,8 @@ html.tp-pages #tpInsights{display:none!important}
     void flushSave();
   };
   $('#conflictExport').onclick=exportJson;
-  $('#conflictReload').onclick=()=>{
-    if(!confirm('Lokale Änderungen wurden als JSON gesichert? Ungespeicherte Änderungen gehen beim Neuladen verloren.'))return;
+  $('#conflictReload').onclick=async()=>{
+    if(!await window.TBA_FENSTER.ja('Neu laden, ohne zu speichern?',{text:'Was hier noch nicht gespeichert ist, geht dabei verloren. Mit «Lokale Änderungen als JSON sichern» bleibt es erhalten.',knopf:'Neu laden',gefahr:true}))return;
     permitUnload=true;
     location.reload();
   };

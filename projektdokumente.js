@@ -1222,7 +1222,7 @@ async function zeilenLoeschen(liste,{fragen=true}={}){
   if(projekt?.status!=='aktiv'){meldung('Im archivierten Projekt werden keine Zeilen gelöscht.','warn');return}
   const art=artVon(liste[0].dokument_id),info=dokInfo(art);
   const was=liste.length===1?info.zeile+' '+nummerVon(art,liste[0]):liste.length+' '+info.zeilen;
-  if(fragen&&!window.confirm(was+' löschen? Mit «Rückgängig» (Strg+Z) kommt es zurück; im Verlauf bleibt es sichtbar.'))return;
+  if(fragen&&!await window.TBA_FENSTER.ja(was+' löschen?',{text:'Mit «Rückgängig» (Strg+Z) kommt es zurück; im Verlauf bleibt es sichtbar.',knopf:'Löschen',gefahr:true}))return;
   await einSchritt(async()=>{
     for(const z of liste){
       const alt={id:z.id,nr:z.nr,daten:kopie(z.daten),art};
@@ -3108,9 +3108,9 @@ async function kandidatHinzu(v,z,produktId){
   await signiere(M.BUCKET_PRODUKTE,(dk||[]).map(d=>d.storage_path));
   meldung(p.name+' ist Kandidat; in der Musterliste des Projekts «vorgeschlagen».');render();
 }
-function kandidatWeg(v,z,oid){
+async function kandidatWeg(v,z,oid){
   const o=K.optionen(z.daten).find(x=>x.id===oid);if(!o)return;
-  if(!window.confirm('Kandidat '+oid+' ('+(o.text||o.produkt||'')+') aus der Position nehmen? In der Musterliste bleibt das Produkt.'))return;
+  if(!await window.TBA_FENSTER.ja('Kandidat '+oid+' aus der Position nehmen?',{text:(o.text||o.produkt||'')+'\n\nIn der Musterliste bleibt das Produkt.',knopf:'Herausnehmen'}))return;
   setze('entscheidungsliste',z,'optionen',K.optionen(z.daten).filter(x=>x.id!==oid));
   if(z.daten.empfehlung===oid)setze('entscheidungsliste',z,'empfehlung','');
   seitenSetzen(v,M.seitenVon(v.daten).filter(x=>!(x.typ==='material'&&x.punkt===z.id&&x.option===oid))
@@ -3732,13 +3732,15 @@ function mappeKlickInnen(act,el,v){
   else if(act==='mm-alle-freigeben')void sicher(()=>alleFreigeben(v));
   else if(act==='mm-in-kobe'){const l=mappePunkte(v).filter(z=>kobeMoeglich(z)&&!kobeUebernommen(z));if(l.length)kobeDialog(l)}
   else if(act==='mm-position-neu')positionDialog(v);
-  else if(act==='mm-position-weg'){if(window.confirm('Die Position aus der Mappe nehmen? In der Entscheidungsliste bleibt sie.'))positionWeg(v,el.dataset.z)}
+  else if(act==='mm-position-weg'){const id=el.dataset.z;void window.TBA_FENSTER.ja('Die Position aus der Mappe nehmen?',{text:'In der Entscheidungsliste bleibt sie.',knopf:'Herausnehmen'}).then(ja=>{if(ja)positionWeg(v,id)})}
   else if(act==='mm-hoch'||act==='mm-runter'){seitenSetzen(v,M.seiteVerschieben(M.seitenVon(v.daten),mm.seite,act==='mm-hoch'?-1:1));render()}
   else if(act==='mm-seite-weg'){
     const l=M.seitenVon(v.daten);if(l.length<2){meldung('Eine Seite braucht die Mappe.','warn');return}
-    const i=l.findIndex(x=>x.id===mm.seite);if(i<0)return;
-    if(!window.confirm('Seite '+(i+1)+' entfernen? Die Position und ihre Kandidaten bleiben.'))return;
-    l.splice(i,1);seitenSetzen(v,l);mm.seite=(l[i]||l[i-1]).id;render();
+    const i=l.findIndex(x=>x.id===mm.seite);if(i<0)return;const weg=l[i].id;
+    void window.TBA_FENSTER.ja('Seite '+(i+1)+' entfernen?',{text:'Die Position und ihre Kandidaten bleiben.',knopf:'Entfernen'}).then(ja=>{
+      const l=M.seitenVon(v.daten),i=l.findIndex(x=>x.id===weg);if(!ja||i<0||l.length<2)return;
+      l.splice(i,1);seitenSetzen(v,l);mm.seite=(l[i]||l[i-1]).id;render();
+    });
   }
   else if(act==='mm-material'&&z){
     const l=M.seitenVon(v.daten),da=l.find(x=>x.typ==='material'&&x.punkt===z.id&&x.option===el.dataset.o);
@@ -3983,7 +3985,7 @@ async function alleFreigeben(v){
   if(!quellen.daten)throw new Error(quellen.fehler||'Die Produktbibliothek ist gerade nicht erreichbar.');
   const liste=mappePunkte(v).filter(z=>z.daten.status==='entschieden'&&gewaehlteVariante(z.daten)&&K.optionen(z.daten).some(o=>o.produkt_id));
   if(!liste.length){meldung('Noch keine Entscheidung mit einem Produkt aus der Bibliothek.','warn');return}
-  if(!window.confirm(liste.length+(liste.length===1?' Position':' Positionen')+' in der Produktbibliothek freigeben? Die übrigen Kandidaten stehen danach im Projekt als «verworfen».'))return;
+  if(!await window.TBA_FENSTER.ja(liste.length+(liste.length===1?' Position':' Positionen')+' in der Produktbibliothek freigeben?',{text:'Die übrigen Kandidaten stehen danach im Projekt als «verworfen».',knopf:'Freigeben'}))return;
   for(const z of liste)await freigeben(z,gewaehlteVariante(z.daten),true);
   meldung('In der Produktbibliothek freigegeben: '+liste.length+(liste.length===1?' Position.':' Positionen.'));render();
 }

@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
+import {fensterJa,fragen} from './fixtures/fenster.mjs';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -81,20 +82,20 @@ const fake=antwort=>`(function(){
 
 async function oeffne(antwort){
   const ctx=await browser.newContext({viewport:{width:1400,height:900}});
-  const page=await ctx.newPage();const fehler=[],dialoge=[];
+  const page=await ctx.newPage();const fehler=[];
   page.on('pageerror',e=>fehler.push(e.message));
-  page.on('dialog',d=>{dialoge.push(d.message());d.accept()});
+  page.on('dialog',d=>{fehler.push('Kasten des Browsers: '+d.message());void d.accept()});await fensterJa(page);
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake(antwort)}));
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   await page.goto(`http://localhost:${server.address().port}/terminplan.html?id=tp-t&assistant=window`);
   await page.waitForFunction(()=>/Bearbeitung/.test(document.querySelector('#officeMode')?.textContent||''));
   await page.waitForFunction(()=>/Automatisch aktiv/.test(document.querySelector('#dialogueAIStatus')?.textContent||''));
-  return {ctx,page,fehler,dialoge};
+  return {ctx,page,fehler};
 }
 const sende=async(page,text)=>{await page.fill('#dialogueInput',text);await page.click('#dialogueSend')};
 
 test('Weihnachtspause und M07 halten: Vorschlag mit Folgen, Übernehmen sichert und speichert als KI-Änderung',async()=>{
-  const {ctx,page,fehler,dialoge}=await oeffne({version:'office-ai-v0.8',source:'office_ai_planer',authority:'none',base_revision:3,model:'modell-x',
+  const {ctx,page,fehler}=await oeffne({version:'office-ai-v0.8',source:'office_ai_planer',authority:'none',base_revision:3,model:'modell-x',
     result:{art:'vorschlag',text:'Ich trage die Weihnachtspause ein. Damit M07 am 30.03.2027 bleibt, hat das Finalisieren 7 statt 10 AT.',
       schritte:HALTEN,annahmen:['Kürzung bei eigener Leistung (ARC)']},bericht:null,runden:3});
   try{
@@ -109,7 +110,7 @@ test('Weihnachtspause und M07 halten: Vorschlag mit Folgen, Übernehmen sichert 
     assert.equal(await page.isEnabled('#dialogueApprove'),true);
     await page.click('#dialogueApprove');
     await page.waitForFunction(()=>/Gespeichert: Die Änderung steht im Terminplan \(Revision \d+\)/.test(document.querySelector('#dialogueStream')?.textContent||''),null,{timeout:15000});
-    assert.equal(dialoge.length,1);
+    const dialoge=await fragen(page);assert.equal(dialoge.length,1);
     assert.match(dialoge[0],/^Diese Planänderung übernehmen\?\n\nNeu arbeitsfrei: 23\.12\.2026, 07\.01\.2027, 08\.01\.2027\n/);
     assert.match(dialoge[0],/\nAusführungsplanung finalisieren und Prüfhinweise einarbeiten: 10 → 7 AT, neu 18\.03\.2027–30\.03\.2027\n/);
     assert.match(dialoge[0],/Freigabe-Meilenstein: 30\.03\.2027 \(bleibt\)\n\nDie bisherige Fassung wird vorher als Version gesichert\.$/);

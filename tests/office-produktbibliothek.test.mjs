@@ -176,7 +176,7 @@ test('Seite und Werkzeugkarte: eigene Seite, gleicher Client wie die Kostenberec
   assert.match(seite,/<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office9">/);
   assert.match(seite,/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
   assert.match(seite,/<script src="\.\/office-config\.js\?v=1"><\/script>/);
-  assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office6"><\/script>/);
+  assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office7"><\/script>/);
   assert.match(seite,/<script src="\.\/produktbibliothek\.js\?v=office17"><\/script>/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(shell,/id="officeToolsProdukte" aria-label="Produktbibliothek öffnen"/);

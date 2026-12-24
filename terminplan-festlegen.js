@@ -87,12 +87,12 @@ function frageNeu(vorher=''){
     '<div class="fs-knoepfe"><button type="button" class="btn btn-quiet" data-zu>'+(vorher?'Bei den Terminen bleiben':'Abbrechen')+'</button>'+(b.canEdit()&&b.darfFestlegen()?'<button type="submit" class="btn btn-primary">Neue Fassung beginnen</button>':'')+'</div></form>');
   x.querySelector('form').onsubmit=e=>{const g=x.querySelector('[name="grund"]')?.value.trim();if(!g){e.preventDefault();return}b.write(neueFassung(b.read(),{heute:b.heute(),grund:g}));b.toast('Neue Fassung begonnen. Die Termine lassen sich jetzt ändern.')};
 }
-function klick(e){
+async function klick(e){
   const a=e.target.closest('[data-fs]')?.dataset.fs;if(!a||!b.canEdit()||!b.darfFestlegen())return;
   if(a==='festlegen')void frageFestlegen();
   if(a==='neu')frageNeu();
   if(a==='mitgeteilt'){const d=JSON.parse(JSON.stringify(b.read()));d.project.freigabe={...d.project.freigabe,mitgeteilt:b.heute()};b.write(d);b.toast('Notiert: dem Auftraggeber am '+de(b.heute())+' mitgeteilt.')}
-  if(a==='verwerfen'){const d=verwerfen(b.read(),root.TBATerminplanPlanning);if(!d){b.toast('Die festgelegten Termine sind nicht mehr da.');return}if(root.confirm('Zurück auf die festgelegten Termine der Fassung '+b.read().project.freigabe.fassung+'?')){b.write(d);b.toast('Es gelten wieder die festgelegten Termine.')}}
+  if(a==='verwerfen'){const d=verwerfen(b.read(),root.TBATerminplanPlanning);if(!d){b.toast('Die festgelegten Termine sind nicht mehr da.');return}if(await root.TBA_FENSTER.ja('Zurück auf die festgelegten Termine der Fassung '+b.read().project.freigabe.fassung+'?',{text:'Was seitdem verschoben wurde, fällt weg.',knopf:'Verwerfen',gefahr:true})){b.write(verwerfen(b.read(),root.TBATerminplanPlanning)||d);b.toast('Es gelten wieder die festgelegten Termine.')}}
 }
 // Der Editor ruft das, wenn er eine Terminänderung an einem festen Plan zurückgenommen hat.
 function fragen(){if(fragt||!host)return;fragt=true;frageNeu('Der Terminplan ist festgelegt')}

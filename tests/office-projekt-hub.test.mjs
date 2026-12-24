@@ -183,7 +183,7 @@ test('Seite und Werkzeug: nur öffentliche Schlüssel, Anmeldung je Person, kurz
   assert.match(hub,/if\(session\?\.user\?\.user_metadata\?\.must_change_password\)\{eigenesPasswort\(\);return\}/);
   assert.match(hub,/sb\.auth\.updateUser\(\{password:form\.a\.value,data:\{must_change_password:false\}\}\)/);
   assert.match(hub,/createSignedUrl\(f\.dataset\.pfad,300\)/);
-  assert.match(html,/<script src="\.\/hub-kern\.js\?v=3"><\/script>\n<script src="\.\/hub\.js\?v=3"><\/script>/);
+  assert.match(html,/<script src="\.\/hub-kern\.js\?v=3"><\/script>\n<script src="\.\/hub\.js\?v=4"><\/script>/);
   assert.match(html,/<title>Pages · Titus Bernhard Architekten<\/title>/);
   assert.match(html,/<footer class="hub-fuss">Pages von Titus Bernhard Architekten · Zugang nur mit persönlicher Anmeldung<\/footer>/);
   assert.match(hub,/<h1>Pages<\/h1>/);

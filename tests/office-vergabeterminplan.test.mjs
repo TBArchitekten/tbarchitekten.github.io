@@ -188,7 +188,7 @@ test('Kette und Netz: Eingaben werden geprüft',()=>{
 
 test('Leiste im Terminplan: Vergabeübersicht und Hinweise; Muster auch im Dialog (seit 20.12.2026, aus dem Bauzeitenplan)',()=>{
   const tp=read('terminplan.html');
-  const i=tp.indexOf('./terminplan-bauzeit.js?v=3'),j=tp.indexOf('./vergabe.js?v=3'),k=tp.indexOf('./terminplan-vergabe.js?v=3');
+  const i=tp.indexOf('./terminplan-bauzeit.js?v=4'),j=tp.indexOf('./vergabe.js?v=3'),k=tp.indexOf('./terminplan-vergabe.js?v=4');
   assert.ok(i>0&&j>i&&k>j,'Skripte in dieser Reihenfolge');
   assert.match(tp,/<div class="bz-leiste" id="vgLeiste" hidden><\/div>/);
   assert.match(tp,/TBATerminplanVergabe\?\.mount\(\{sb,read:\(\)=>data,write:next=>\{data=next;render\(\)\},canEdit:\(\)=>canEdit&&!saveConflict,\n\s+focus:id=>selectAuditTask\(id\),heute:\(\)=>localIsoToday\(\),istMuster:\(\)=>!!TEMPLATE_ID,toast:m=>toast\(m\)\}\)/);
@@ -302,14 +302,14 @@ test('Leiste im Projekt: Entwurf freigeben (dann in den Fristen), Herkunft und �
   let geschrieben=null,toast='',bzZeit='2026-12-19T07:00:00Z';
   const sb={from:t=>{assert.equal(t,'office_terminplan_instances');const q={select:()=>q,eq:(k,v)=>{assert.deepEqual([k,v],['id','bz-1']);return q},
     maybeSingle:async()=>({data:bzZeit?{id:'bz-1',updated_at:bzZeit,is_archived:false}:null,error:null})};return q}};
-  globalThis.confirm=()=>true;
+  const gefragt=[];globalThis.TBA_FENSTER={ja:async(frage,{text}={})=>{gefragt.push(frage+' '+text);return true}};
   L.mount({sb,read:()=>plan,write:d=>{geschrieben=d},canEdit:()=>true,focus(){},heute:()=>'2026-12-21',istMuster:()=>false,toast:m=>{toast=m}});
   L.refresh();
   assert.match(host.innerHTML,/<span class="bz-chip bz-entwurf">Entwurf<\/span><span class="bz-text">Noch nicht in den Fristen des Teams\.<\/span><button type="button" class="btn" data-vg="freigeben">Freigeben<\/button>/);
   assert.match(host.innerHTML,/Aus dem Bauzeitenplan vom 18\.12\.2026<\/span>/);
   await new Promise(r=>setTimeout(r,0));
   assert.match(host.innerHTML,/<span class="bz-text">Aus dem Bauzeitenplan vom 18\.12\.2026 · seitdem geändert \(19\.12\.2026\)<\/span>/,'was es bedeutet, steht da, sobald der ganze Plan gelesen ist (tests/browser)');
-  host.klick({target:{closest:()=>({dataset:{vg:'freigeben'}})}});
+  await host.klick({target:{closest:()=>({dataset:{vg:'freigeben'}})}});assert.match(gefragt[0],/^Den Vergabeterminplan freigeben\? Danach stehen seine Meilensteine in den Fristen des Teams/);
   assert.deepEqual([geschrieben.project.entwurf,geschrieben.project.freigegeben,geschrieben.project.standLabel,geschrieben.project.standDate],[false,{am:'2026-12-21'},'Freigegeben','2026-12-21']);
   assert.equal(toast,'Vergabeterminplan freigegeben.');
   assert.equal(plan.project.entwurf,true,'geschrieben wird eine Kopie');
@@ -317,13 +317,13 @@ test('Leiste im Projekt: Entwurf freigeben (dann in den Fristen), Herkunft und �
   geschrieben=null;
   L.mount({sb,read:()=>plan,write:d=>{geschrieben=d},canEdit:()=>false,focus(){},heute:()=>'2026-12-21',istMuster:()=>false});
   L.refresh();assert.doesNotMatch(host.innerHTML,/data-vg="freigeben"/);
-  host.klick({target:{closest:()=>({dataset:{vg:'freigeben'}})}});assert.equal(geschrieben,null);
+  await host.klick({target:{closest:()=>({dataset:{vg:'freigeben'}})}});assert.equal(geschrieben,null);assert.equal(gefragt.length,1,'gefragt wird nur, wo es auch geht');
   L.mount({sb,read:()=>plan,write:d=>{geschrieben=d},canEdit:()=>true,focus(){},heute:()=>'2026-12-21',istMuster:()=>true});
   L.refresh();assert.doesNotMatch(host.innerHTML,/data-vg="freigeben"/);
   const fertig=clone(plan);fertig.project.entwurf=false;fertig.project.freigegeben={am:'2026-12-21'};
   L.mount({sb,read:()=>fertig,write(){},canEdit:()=>true,focus(){},heute:()=>'2026-12-21',istMuster:()=>false});
   L.refresh();assert.match(host.innerHTML,/<span class="bz-text">Freigegeben am 21\.12\.2026<\/span>/);
-  delete globalThis.document;delete globalThis.confirm;
+  delete globalThis.document;delete globalThis.TBA_FENSTER;
 });
 
 // Ein Vergabeterminplan hat elf Vorgänge je Einheit. Bis 23.12.2026 nahm der Assistent des Terminplans höchstens 160 an und antwortete hier gar nicht.

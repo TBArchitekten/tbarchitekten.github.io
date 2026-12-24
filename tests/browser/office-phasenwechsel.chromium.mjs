@@ -4,6 +4,7 @@
 // Abschluss ins Projektwissen → Stand der Kostenberechnung → Aufgaben im Planner → Terminplan der nächsten Phase.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {fensterJa} from './fixtures/fenster.mjs';
 import {chromium} from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -32,7 +33,7 @@ test('Phasenwechsel LPH 3 → LPH 4: sieben Schritte mit dem Stand aus den Werkz
   const page=await ctx.newPage();
   const fehler=[];
   page.on('pageerror',e=>fehler.push(e.message));
-  page.on('dialog',d=>void d.accept());
+  await fensterJa(page);
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
   await page.route(/supabase\.co/,r=>r.abort());
   await page.goto(adresse('projektdokumente.html'));

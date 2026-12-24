@@ -2,6 +2,7 @@
 // Grund → Fassung 2; Stand bleibt frei. Erfundenes Projekt, Supabase im Speicher nachgebaut, kein Netz. FOTOS=<Ordner>.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {fensterJa} from './fixtures/fenster.mjs';
 import {chromium} from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -20,7 +21,7 @@ async function oeffne({rolle='projektleiter',leitung=ICH,aendern=()=>{}}={}){
   const state=core.cloneStateForProject(v.state,{start:'2027-01-11',number:'2701',name:'Haus am Hang',phase:'LPH2',version:v.version,today:'2027-01-08',zieltermin:'2027-03-12'});aendern(state);
   const db={office_members:[{user_id:ICH,email:'p@fixture.invalid',display_name:'Anna Beispiel',role:rolle,is_active:true,must_change_password:false}],office_projects:[{id:P,number:'2701',name:'Haus am Hang',status:'aktiv',projektleiter_id:leitung}],office_project_members:[{project_id:P,user_id:ICH}],
     office_terminplan_instances:[{id:PLAN,project_id:P,owner_id:ICH,project_number:'2701',project_name:'Haus am Hang',phase:'LPH2',template_version:v.version,is_archived:false,server_revision:1,updated_at:'2027-01-08T09:00:00Z',state}],office_projekt_angaben:[{project_id:P,schluessel:'fachplaner',wert:{TWP:'beauftragt',HLS:'angefragt'}}]};
-  const ctx=await browser.newContext({viewport:{width:1440,height:900},locale:'de-DE'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));page.on('dialog',d=>d.accept());
+  const ctx=await browser.newContext({viewport:{width:1440,height:900},locale:'de-DE'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));await fensterJa(page);
   await page.clock.setFixedTime(new Date('2027-01-12T09:00:00+01:00'));
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   await page.addInitScript(db=>{window.__db0=db},db);await page.goto(`http://localhost:${server.address().port}/terminplan.html?id=${PLAN}`);await page.locator('#fsLeiste').waitFor();

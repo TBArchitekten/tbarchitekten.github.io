@@ -3,6 +3,7 @@
 // erfundenen Kostenberechnung, Termine mit «so spät wie möglich». Bildschirmfotos nur, wenn BAU_FOTOS gesetzt ist.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {fensterJa} from './fixtures/fenster.mjs';
 import {chromium} from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -90,7 +91,7 @@ const fake=attrappe([plan,lph5]);
 async function oeffne(seite,viewport={width:1440,height:900},body=fake){
   const ctx=await browser.newContext({viewport});
   const page=await ctx.newPage();const fehler=[];page.on('pageerror',e=>fehler.push(e.message));
-  page.on('dialog',d=>d.accept());
+  await fensterJa(page);
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body}));
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   await page.goto(`http://localhost:${server.address().port}/${seite}`);

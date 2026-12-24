@@ -512,7 +512,7 @@
     };
   }
   async function loeschen(id){
-    if(!window.confirm('Diese Nachricht löschen? Antworten darauf bleiben stehen.'))return;
+    if(!await window.TBA_FENSTER.ja('Diese Nachricht löschen?',{text:'Antworten darauf bleiben stehen.',knopf:'Löschen',gefahr:true}))return;
     const {data,error}=await sb().rpc('office_chat_loeschen',{p_id:id});
     if(error||!data){meldung('Die Nachricht wurde nicht gelöscht.');return}
     await eingang(Array.isArray(data)?data[0]:data);

@@ -248,7 +248,10 @@ Der **Desktop** hält Ordner und Dateien des Projekts. Hinein kommen Dateien:
 - vom Assistenten, wenn man bestätigt;
 - aus Pages (Ordner «Pages» mit Unterordnern).
 
-Löschen kann eine Datei, wer sie hochgeladen hat. Was Pages zeigt und was im Austausch ausgegeben oder eingegangen ist, bleibt.
+Unter jeder Datei und jedem Ordner:
+- **Umbenennen:** Die Endung einer Datei bleibt; was es im selben Ordner schon gibt, geht nicht.
+- **Verschieben:** Das Fenster zeigt alle Ordner des Projekts als Baum, bei vielen mit Suche.
+- **Löschen** kann eine Datei, wer sie hochgeladen hat; ein Ordner muss leer sein. Was Pages zeigt und was im Austausch ausgegeben oder eingegangen ist, bleibt.
 
 ### Ordner für alle Projekte
 

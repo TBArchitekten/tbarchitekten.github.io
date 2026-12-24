@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Desktop: Verschieben im Baum der Ordner; alle Fragen in eigenen Fenstern · Claude
+- Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Desktop: „Umbenennen“ und „Verschieben“ mit eigenen Fenstern». Bisher fragte der Desktop mit den Kästen des Browsers; das Ziel beim Verschieben war eine Nummer aus einer Liste.
+  - **Verschieben:** Das Fenster zeigt alle Ordner als Baum, das Projekt zuoberst, ab elf Einträgen mit Suche. Ein Ordner kommt nicht in sich selbst und nicht neben einen mit demselben Namen; wo es nicht geht, steht der Grund dabei. Bei den Ordnern für alle Projekte ließ sich eine Datei bisher ganz nach oben schieben, wo keine Seite sie zeigt; das geht nicht mehr.
+  - **Umbenennen:** Der Name ist gewählt, die Endung bleibt. Was es im selben Ordner schon gibt, sagt das Fenster gleich und bleibt offen.
+  - **Überall:** Dieselben Fenster ersetzen die Kästen des Browsers in Aufgaben, Nachrichten, Work, Terminplan, Bauzeitenplan, Listen, Mustermappe, LV und Pages, gut 50 Stellen. Beim Löschen ist «Abbrechen» gewählt. In älteren Fassungen der iPhone-App blieben diese Fragen stumm; jetzt kommen sie auch dort.
+  - **Terminplan:** Eine Frage hält die Seite nicht mehr an. Solange niemand geantwortet hat, gelten beim Ziehen eines Balkens die alten Daten, und nach der Antwort wird noch einmal geprüft, ob der Vorschlag noch passt.
+- Archivos: `shared/fenster.{js,css}` (neu), `shared/supabase-client.js`, `app/{app,work,task-detail,office-desktop-ops,office-nachrichten}.js`, `terminplan.html`, `terminplan-{features,bauzeit,festlegen}.js`, `projektdokumente.js`, `lv.js`, `projekt-hub.js`, `pages/{pages,hub}.js`, alle Seiten (laden das Fenster), `docs/{OFFICE-SYSTEM,ESTADO}.md`, `AGENTS.md`; Tests `tests/office-{fenster,desktop,parity}.test.mjs`, `tests/browser/office-fenster.chromium.mjs` (neu), `tests/browser/fixtures/fenster.mjs` (neu) und die Browser-Tests, die bisher die Kästen beantwortet haben.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: Desktop eines erfundenen Projekts: umbenennen, verschieben (Datei, Ordner, Suche, Tastatur, daneben tippen), löschen, auch bei 390 px Breite; Terminplan: geschützter Abgabetermin über Dauer, Maus und Vorgang, Löschen mit Verknüpfungen.
+- Pendiente / limitaciones: Noch mit den Kästen des Browsers fragen `app/office-personal.js` (kommt aus Window) und die frühere Projektseite `pages/alt.html`.
+- Nachtrag: PR #451 wurde am 24.12.2026 um 11:33 zusammengeführt; die Seiten sind mit main verglichen.
+- PR: #452
+
+---
+
 ### 2026-12-24 · Skizzenbuch: dünne Wände im Modell lassen sich auch mit dem Finger fassen · Claude
 - Qué cambió y por qué: Von oben ist eine Innenwand im Modell nur etwa drei Pixel breit; antippen und ziehen ging nur, wenn man sie genau traf, mit dem Finger also fast nie. Jetzt gilt, was dicht daneben liegt (Maus 5, Stift 8, Finger 14 Pixel). Genau Getroffenes geht vor. Ziehen lässt sich so nur, was schon gewählt ist; sonst dreht sich das Modell wie bisher. Dasselbe gilt für die Griffe an den Häusern, auch in der Machbarkeit.
   - Aufgefallen ist es an einem Test, der bei GitHub einmal scheiterte: Er las die Stelle der Wand, bevor das Modell die neue Ansicht gezeichnet hatte. Drei Tests warten jetzt auf das Bild statt auf eine Zeit.

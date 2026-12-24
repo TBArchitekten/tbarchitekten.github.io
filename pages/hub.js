@@ -159,7 +159,8 @@ root.addEventListener('click',async e=>{
     let url='';
     if(VORSCHAU){try{url=(await vorschauAufruf('vorschau_datei',{pfad:f.dataset.pfad})).url||''}catch{url=''}}
     else{const {data,error}=await sb.storage.from(BUCKET).createSignedUrl(f.dataset.pfad,300);url=error?'':data?.signedUrl||''}
-    if(!url){if(fenster)fenster.close();alert('Die Datei konnte gerade nicht geöffnet werden.');return}
+    if(!url){if(fenster)fenster.close();if(!f.nextElementSibling?.matches('[data-nicht-offen]'))f.insertAdjacentHTML('afterend','<p class="hub-meldung" role="alert" data-nicht-offen>Die Datei ließ sich gerade nicht öffnen. Bitte gleich noch einmal versuchen.</p>');return}
+    if(f.nextElementSibling?.matches('[data-nicht-offen]'))f.nextElementSibling.remove();
     if(fenster){try{fenster.opener=null}catch{}fenster.location.href=url}else location.href=url;
   }
 });

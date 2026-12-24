@@ -374,10 +374,10 @@ function bind(ctx){
   $('#taskDetailAttachments').addEventListener('click',event=>{
     const btn=event.target.closest('[data-task-attachment]');if(btn)void openAttachment(btn.dataset.taskAttachment);
   });
-  $('#taskDetailAddLink').onclick=()=>{
-    const url=window.prompt('Link-Adresse (https://)');
+  $('#taskDetailAddLink').onclick=async()=>{
+    const mitAnfang=t=>/^https?:\/\//i.test(t)?t:'https://'+t,url=await window.TBA_FENSTER.eingabe('Link hinzufügen',{label:'Adresse',platz:'https://',art:'url',knopf:'Hinzufügen',max:2000,leer:'Bitte eine Adresse eingeben.',
+      pruefe:t=>/^https?:\/\/[^\s/.]+\.\S+$/i.test(mitAnfang(t))?'':'Das ist keine Adresse im Netz.'}).then(t=>t&&mitAnfang(t));
     if(!url)return;
-    if(!/^https?:\/\/\S+$/i.test(url)){status('Ungültige Adresse.',true);return}
     void update(ctx,{links:[...yes(ctx.task?.links),{url}]},true);
   };
   $('#taskDetailLinks').addEventListener('click',event=>{
@@ -556,11 +556,11 @@ async function doAction(ctx,action){
   if(!ctx.task){status('Für diese Aktion gibt es noch keine Aufgabe.',true);return}
   $('#taskDetailMenu').classList.add('hidden');
   if(action==='archive'){
-    if(!window.confirm('Diese Aufgabe archivieren? Sie kann später wiederhergestellt werden.'))return;
+    if(!await window.TBA_FENSTER.ja('Diese Aufgabe archivieren?',{text:'Sie lässt sich später wiederherstellen.',knopf:'Archivieren'}))return;
     await update(ctx,{archived_at:new Date().toISOString()},false);
     if(!ctx.blocked)app()?.closeModal?.();
   }else if(action==='delete'){
-    if(!window.confirm('Diese Aufgabe endgültig löschen? Ihre Arbeitszeiten im Kalender werden nicht automatisch gelöscht.'))return;
+    if(!await window.TBA_FENSTER.ja('Diese Aufgabe löschen?',{text:'Zurückholen lässt sie sich nicht. Ihre Arbeitszeiten bleiben im Kalender stehen.',knopf:'Löschen',gefahr:true}))return;
     try{
       const {data,error}=await sb.from('isabella_tasks').delete().eq('id',ctx.task.id)
         .eq('updated_at',ctx.task.updated_at).select('id').maybeSingle();

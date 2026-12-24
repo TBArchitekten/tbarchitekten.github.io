@@ -49,7 +49,7 @@
   };
   window.WINDOW_NATIVE = Object.freeze({ available: true, version: 1, call });
   // The app cannot print a page. Without a word the button would simply do nothing.
-  window.print = () => window.alert('Drucken und «Als PDF sichern» gehen in der App nicht. Bitte dafür das Office im Browser öffnen: tbarchitekten.github.io');
+  window.print = () => { const satz='Drucken und «Als PDF sichern» gehen in der App nicht.',wo='Bitte dafür das Office im Browser öffnen: tbarchitekten.github.io'; if (window.TBA_FENSTER) void window.TBA_FENSTER.hinweis(satz,{text:wo}); else window.alert(satz+' '+wo); };
   try { localStorage.removeItem(office.storageKey); } catch {}
 
   let cached = null;

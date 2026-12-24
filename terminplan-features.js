@@ -77,19 +77,19 @@
    const list=bridge.read()?.project?.baselines||[];
    return list.find(x=>x.id===activeBaseline)||planner.selectedBaseline(bridge.read())||null;
  }
- function saveBaseline(){
-   if(!bridge?.canEdit()){root.alert('Nur mit Bearbeitungsrecht und ohne Speicherkonflikt möglich.');return;}
-   const state=bridge.read();
+ const F=()=>root.TBA_FENSTER;
+ async function saveBaseline(){
+   if(!bridge?.canEdit()){void F().hinweis('Einen Basisplan kann gerade niemand festhalten.',{text:'Es braucht das Recht zu bearbeiten, und der Plan muss gespeichert sein.'});return;}
    const date=new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
-   const label=root.prompt('Wie soll der Basisplan heißen?','Freigabestand '+date);
+   const label=await F().eingabe('Basisplan festhalten',{label:'Name',wert:'Freigabestand '+date,knopf:'Festhalten',max:120});
    if(label===null)return;
    try{
-     const r=planner.captureBaseline(state,label,new Date().toISOString());
+     const r=planner.captureBaseline(bridge.read(),label,new Date().toISOString());
      activeBaseline=r.baseline.id;preview=null;
      bridge.write(r.state);
-     root.alert('Der Basisplan «'+String(label).trim()+'» ist festgehalten.');
      if(dialog?.open)renderAnalysis();
-   }catch(e){root.alert(e.message||'Basisplan konnte nicht erstellt werden.');}
+     void F().hinweis('Der Basisplan «'+String(label).trim()+'» ist festgehalten.');
+   }catch(e){void F().hinweis('Der Basisplan ließ sich nicht festhalten.',{text:e.message||''});}
  }
  function open(){
    if(!mounted())return;
@@ -97,7 +97,7 @@
    renderAnalysis();dialog.showModal();
  }
  function previewSuccessors(){
-   if(!bridge?.canEdit()){root.alert('Keine Bearbeitungsberechtigung.');return}
+   if(!bridge?.canEdit()){void F().hinweis('Diesen Terminplan können Sie lesen, aber nicht ändern.');return}
    const id=bridge.selected();
    if(!id){dialog.querySelector('#tpCascadeDetails').textContent='Bitte zuerst einen Vorgang im Gantt auswählen.';return;}
    try{
@@ -112,12 +112,13 @@
      dialog.querySelector('#tpApplyCascade').hidden=!result.updates.length;
    }catch(e){preview=null;dialog.querySelector('#tpCascadeDetails').textContent=e.message;dialog.querySelector('#tpApplyCascade').hidden=true;}
  }
- function applySuccessors(){
+ async function applySuccessors(){
    if(!preview||!bridge?.canEdit())return;
-   if(preview.signature!==JSON.stringify(bridge.read())){preview=null;renderAnalysis();root.alert('Der Plan wurde seit der Vorschau geändert. Bitte erneut prüfen.');return}
-   if(preview.missedDeadlines.length&&!root.confirm('Der Vorschlag überschreitet geschützte Termine oder Abgaben. Trotzdem übernehmen?'))return;
-   if(!root.confirm(preview.updates.length+(preview.updates.length===1?' Folgetermin':' Folgetermine')+' wie in der Vorschau übernehmen?'))return;
-   const state=preview.state;preview=null;
+   const v=preview,alt=()=>v.signature!==JSON.stringify(bridge.read()),veraltet=()=>{preview=null;renderAnalysis();void F().hinweis('Der Plan hat sich seit der Vorschau geändert.',{text:'Bitte die Vorschau noch einmal ansehen.'})};
+   if(alt())return veraltet();
+   if(!await F().ja(v.updates.length+(v.updates.length===1?' Folgetermin':' Folgetermine')+' wie in der Vorschau übernehmen?',{knopf:'Übernehmen',text:v.missedDeadlines.length?'Damit werden geschützte Termine oder Abgaben überschritten: '+v.missedDeadlines.length+'.':''}))return;
+   if(alt())return veraltet();
+   const state=v.state;preview=null;
    bridge.write(state);renderAnalysis();
  }
  function stats(){

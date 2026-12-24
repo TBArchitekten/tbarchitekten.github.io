@@ -5029,7 +5029,7 @@ function planTaskSession(taskId,scheduledDate=null,proposedStart='09:00'){
   $('#deskSessionSave').onclick=()=>{
     const d=$('#deskSessionDate').value,start=$('#deskSessionStart').value,duration=Number($('#deskSessionDuration').value);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||iso(fromIso(d))!==d||!/^([01]\d|2[0-3]):[0-5]\d$/.test(start)||!Number.isInteger(duration)||duration<15||duration>720){
-      alert('Bitte Datum, Uhrzeit und Dauer prüfen (15–720 Minuten).');return;
+      void window.TBA_FENSTER.hinweis('Bitte Datum, Uhrzeit und Dauer prüfen.',{text:'Eine Arbeitszeit dauert zwischen 15 Minuten und 12 Stunden.'});return;
     }
     const item={id:uid(),title:task.title,date:d,start,duration,categoryId:task.categoryId,
       projectId:task.projectId,allDay:false,
@@ -5066,7 +5066,7 @@ function setTaskEstimatedMinutes(taskId){
   $('#deskEstimateSave').onclick=()=>{
     const value=$('#deskTaskEstimate').value.trim();
     const minutes=value===''?0:Number(value);
-    if(!Number.isInteger(minutes)||minutes<0||minutes>43200){alert('Bitte eine Dauer von 0 bis 43.200 Minuten angeben.');return;}
+    if(!Number.isInteger(minutes)||minutes<0||minutes>43200){void window.TBA_FENSTER.hinweis('Bitte die Dauer in Minuten angeben, höchstens 43.200.');return;}
     const before=clone(task);
     const metadata={...(task.metadata||{})},planning={...(metadata.planning||{})};
     if(minutes>0)planning.estimated_minutes=minutes;
@@ -5827,7 +5827,7 @@ async function memoryPanel(){
   document.querySelectorAll('[data-operating-accept]').forEach(b=>b.onclick=()=>void reviewOperatingHypothesis(b.dataset.operatingAccept,'accept',null));
   document.querySelectorAll('[data-operating-reject]').forEach(b=>b.onclick=()=>void reviewOperatingHypothesis(b.dataset.operatingReject,'reject',null));
   document.querySelectorAll('[data-operating-correct]').forEach(b=>b.onclick=()=>correctOperatingHypothesis(b.dataset.operatingCorrect,b.dataset.operatingText||''));
-  document.querySelectorAll('[data-operating-retire]').forEach(b=>b.onclick=()=>{if(confirm(KI('Diese Arbeitsregel zurücknehmen? {Wer} verwendet sie danach nicht mehr.')))void reviewOperatingHypothesis(b.dataset.operatingRetire,'retire',null)});
+  document.querySelectorAll('[data-operating-retire]').forEach(b=>b.onclick=async()=>{if(await window.TBA_FENSTER.ja(KI('Diese Arbeitsregel zurücknehmen?'),{text:KI('{Wer} verwendet sie danach nicht mehr.'),knopf:'Zurücknehmen'}))void reviewOperatingHypothesis(b.dataset.operatingRetire,'retire',null)});
   $$('[data-memory-edit]').forEach(b=>b.onclick=()=>editMemory(b.dataset.memoryEdit));
   $$('[data-memory-delete]').forEach(b=>b.onclick=()=>deleteMemory(b.dataset.memoryDelete));
 }

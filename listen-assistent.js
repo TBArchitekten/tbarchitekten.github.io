@@ -245,8 +245,8 @@ function init(b){
   async function uebernehmen(){
     const k=g().karte,st=kartenStand(k);
     if(!st||!b.darf())return;
-    if(st.weg.length&&!root.confirm?.(zusammenfassung({neu:st.vs.filter(v=>v.art==='neu').length,aenderung:st.vs.filter(v=>v.art==='aenderung').length,loeschen:st.weg.length})+
-      '? Mit «Rückgängig» (Strg+Z) kommt alles zurück.'))return;
+    if(st.weg.length&&!await root.TBA_FENSTER.ja(zusammenfassung({neu:st.vs.filter(v=>v.art==='neu').length,aenderung:st.vs.filter(v=>v.art==='aenderung').length,loeschen:st.weg.length})+'?',
+      {text:'Mit «Rückgängig» (Strg+Z) kommt alles zurück.',knopf:'Übernehmen',gefahr:true}))return;
     try{
       const r=await b.uebernimm(st.vs.map(v=>v.id),st.weg.map(x=>x.zeile_id));
       g().karte=null;
