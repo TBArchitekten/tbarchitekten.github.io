@@ -150,9 +150,9 @@ test('Gauben und Balkone: vorschlagen, je Seite ändern, im Modell schieben; das
     // Das Modell für den Test greifbar machen: Wo liegen die Griffe im Bild?
     await page.evaluate(()=>{const o=window.TBA_MB_3D;window.TBA_MB_3D={...o,einrichten:async(...a)=>{const m=await o.einrichten(...a);window.__modell=m;return m}}});
     await t.los(ADRESSE,BPLAN);await t.fertig();const h=async()=>(await t.stand()).varianten[0].haeuser[0],kopf=n=>page.locator('.mb-dran').nth(n).locator('.mb-dran-k');
-    assert.ok((await t.stand()).ergebnis.vorschlaege.every(v=>v.haeuser[0].balkone.length),'die Vorschläge haben Balkone');assert.match(await kopf(1).innerText(),/Balkone\s*\d+ m²/);assert.match(await page.locator('.mb-dran').nth(1).innerText(),/ein Viertel, hier \d+ m²/);
+    assert.ok((await t.stand()).ergebnis.vorschlaege.every(v=>v.haeuser[0].balkone.length),'die Vorschläge haben Balkone');assert.match(await kopf(2).innerText(),/Balkone\s*\d+ m²/);assert.match(await page.locator('.mb-dran').nth(2).innerText(),/ein Viertel, hier \d+ m²/);
     // Steileres Dach, dann Gauben: mehr Fläche, und sie passen.
-    await page.fill('[data-k="h.0.neigung"]','42');await page.press('[data-k="h.0.neigung"]','Tab');await page.click('[data-gauben-v]');await page.locator('.mb-seiten.g').waitFor();assert.match(await kopf(0).innerText(),/\+\d+ m² BGF/);let q=await h();assert.ok(q.gauben.length>=2);const seiten=[...new Set(q.gauben.map(g=>g.seite))];assert.equal(seiten.length,2);if(FOTOS){await page.evaluate(()=>document.querySelector('.mb-dran').scrollIntoView({block:'center'}));await t.foto('mb-gauben-tafel')}
+    await page.fill('[data-k="h.0.neigung"]','42');await page.press('[data-k="h.0.neigung"]','Tab');await page.click('[data-gauben-v]');await page.locator('.mb-seiten.g').waitFor();assert.match(await kopf(1).innerText(),/\+\d+ m² BGF/);let q=await h();assert.ok(q.gauben.length>=2);const seiten=[...new Set(q.gauben.map(g=>g.seite))];assert.equal(seiten.length,2);if(FOTOS){await page.evaluate(()=>document.querySelector('.mb-dran').scrollIntoView({block:'center'}));await t.foto('mb-gauben-tafel')}
     await page.fill('[data-k="h.0.gauben-'+seiten[0]+'-n"]','1');await page.press('[data-k="h.0.gauben-'+seiten[0]+'-n"]','Tab');q=await h();assert.equal(q.gauben.filter(g=>g.seite===seiten[0]).length,1);assert.ok(q.gauben.filter(g=>g.seite===seiten[1]).length>=1);
     await page.selectOption('[data-k="h.0.gauben-'+seiten[1]+'-art"]','giebel');q=await h();assert.ok(q.gauben.filter(g=>g.seite===seiten[1]).every(g=>g.art==='giebel'));
     // Am Haus gewählt, hat jede Gaube und jeder Balkon einen Griff; ziehen schiebt nur diesen einen.
@@ -162,6 +162,29 @@ test('Gauben und Balkone: vorschlagen, je Seite ändern, im Modell schieben; das
     await t.reiter('recht');assert.match(await page.locator('.mb-tafel').innerText(),/Gauben|gauben/);await t.reiter('entwurf');await page.click('[data-gauben-weg]');assert.equal((await h()).gauben.length,0);await page.click('[data-balkon-weg]');assert.equal((await h()).balkone.length,0);
     // Auf dem Flachdach stehen keine, und das Office sagt es.
     await page.selectOption('[data-k="h.0.form"]','flach');assert.equal(await page.locator('[data-gauben-v]').count(),0);assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
+});
+test('Querhäuser: vorschlagen, Maße ändern, im Modell aus der Fassade ziehen; Plan, Schnitt und Bericht zeigen sie, und was nicht passt, steht da',async()=>{
+  const t=await seite(),{page,fehler}=t;
+  try{
+    await page.evaluate(()=>{const o=window.TBA_MB_3D;window.TBA_MB_3D={...o,einrichten:async(...a)=>{const m=await o.einrichten(...a);window.__modell=m;return m}}});
+    await t.los(ADRESSE,BPLAN);await t.fertig();const h=async()=>(await t.stand()).varianten[0].haeuser[0],setze=async(k,w)=>{await page.fill('[data-k="h.0.'+k+'"]',w);await page.press('[data-k="h.0.'+k+'"]','Tab')},kopf=page.locator('.mb-dran').first().locator('.mb-dran-k');
+    // Ein schmaleres Haus lässt dem Querhaus Platz im Baufenster.
+    await setze('b','8');await setze('neigung','42');assert.match(await kopf.innerText(),/Querhäuser\s*keine/);await page.click('[data-quer-v]');await page.locator('.mb-seiten.q').waitFor();
+    let q=(await h()).quer;assert.equal(q.length,2);assert.ok(q.every(x=>x.t>=1));assert.match(await kopf.innerText(),/\+\d+ m² BGF/);assert.match(await page.locator('.mb-kacheln').innerText(),/Baurecht\s*passt/);await page.evaluate(()=>document.querySelector('.mb-dran').scrollIntoView({block:'center'}));await t.foto('mb-quer-tafel');await page.evaluate(()=>scrollTo(0,0));
+    // Zahlen: ohne Vorsprung ein Zwerchhaus; die Breite geht vor, wenn beides nicht unter den First passt; 0 nimmt es weg.
+    const [a,b]=q.map(x=>x.seite);await setze('quer-'+b+'-t','0');q=(await h()).quer;assert.equal(q.find(x=>x.seite===b).t,0);assert.ok(q.find(x=>x.seite===a).t>=1);await setze('quer-'+b+'-b','7');q=(await h()).quer.find(x=>x.seite===b);assert.equal(q.b,7);assert.ok(q.s<.5);await setze('quer-'+b+'-n','0');assert.deepEqual((await h()).quer.map(x=>x.seite),[a]);
+    // Im Modell: Der Griff zieht es aus der Fassade, oder an ihr entlang; das andere Maß bleibt dabei stehen.
+    const ruhe=()=>page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(ok))))),schild=await t.ruht(page.locator('.mb-schild.haus'));if(!(await page.evaluate(()=>window.__modell.zustand().griffe.length)))await page.mouse.click(schild.x+schild.width/2,schild.y+schild.height+30);await page.waitForFunction(()=>window.__modell.zustand().griffe.some(g=>g.teil==='quer'));await page.evaluate(()=>{const m=window.__modell,z=m.zustand();m.zeigeAuf([z.ziel[0],z.ziel[1]],70)});await ruhe();await t.foto('mb-quer-modell');
+    const zieh=async(dx,dy)=>{await ruhe();const g=await page.evaluate(()=>window.__modell.zustand().griffe.find(g=>g.teil==='quer')),c=await page.locator('.mb-3d canvas,.mb-modell canvas').first().boundingBox();await page.mouse.move(c.x+g.bild[0],c.y+g.bild[1]);await page.mouse.down();for(let i=1;i<9;i++)await page.mouse.move(c.x+g.bild[0]+dx*i/8,c.y+g.bild[1]+dy*i/8);await page.mouse.up();return (await h()).quer[0]};
+    const vor=(await h()).quer[0],sued=await page.evaluate(()=>{const m=window.__modell.zustand().griffe,w=m.filter(g=>g.teil==='wand'),q=m.find(g=>g.teil==='quer');return w.length>3&&q.bild[1]>w.reduce((s,g)=>s+g.bild[1],0)/w.length});let nach=await zieh(0,sued?-24:24);assert.ok(Math.abs(nach.t-vor.t)>.3,'herausgezogen: '+vor.t+' -> '+nach.t);assert.equal(nach.x,vor.x);const t1=nach.t;nach=await zieh(26,0);assert.ok(Math.abs(nach.x-vor.x)>.3,'geschoben: '+vor.x+' -> '+nach.x);assert.equal(nach.t,t1);
+    // Zu weit vor: über die Baugrenze, und das Maß steht da.
+    await setze('quer-'+a+'-t','9');assert.match(await page.locator('.mb-kacheln').innerText(),/passt nicht|passen nicht|Befreiung/);await t.reiter('recht');assert.match(await page.locator('.mb-tafel').innerText(),/Querhaus tritt \d+,\d\d m über die Baugrenze/);await t.reiter('entwurf');await setze('quer-'+a+'-t','1,5');
+    await page.click('[data-sicht="plan"]');await page.locator('.mb-buehne .mb-quer').waitFor();assert.equal(await page.locator('.mb-buehne .mb-quer').count(),1);await t.foto('mb-quer-plan');await page.click('[data-sicht="schnitt"]');await page.locator('.mb-schnittbild').waitFor();await t.foto('mb-quer-schnitt');await page.click('[data-sicht="modell"]');
+    await page.click('[data-quer-weg]');assert.deepEqual((await h()).quer,[]);await page.selectOption('[data-k="h.0.form"]','flach');assert.equal(await page.locator('[data-quer-v]').count(),0);
+    // In der Suche auf Wunsch.
+    await page.evaluate(()=>{for(const d of document.querySelectorAll('details[data-auf="haus"]'))d.open=true});assert.equal(await page.isChecked('[data-k="v.quer"]'),false);await page.check('[data-k="v.quer"]');assert.equal((await t.stand()).vorgaben.quer,true);
+    assert.deepEqual(fehler,[]);
   }finally{await t.ctx.close()}
 });
 test('Ohne eigene Unterlage: Das Office fragt das Verzeichnis, lädt den Bebauungsplan in den Desktop und liest ihn; auch in anderen Ländern',async()=>{
@@ -302,7 +325,9 @@ test('iPhone: der Lauf steht oben, alles in einer Spalte, nichts läuft über; o
   const t=await seite({viewport:{width:390,height:844}}),{page,fehler}=t;
   try{
     await t.los(ADRESSE,BPLAN);await page.locator('[data-lauf] li.laeuft').first().waitFor();const [l,m]=await page.evaluate(()=>['[data-lauf]','.mb-buehne2'].map(q=>document.querySelector(q).getBoundingClientRect().top));assert.ok(l<m,'der Lauf steht über dem Modell');await t.fertig();
-    for(const s of ['entwurf','recht','kosten','zeit','umgebung','projekt','grund']){await t.reiter(s);assert.deepEqual(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth?[]:[...document.querySelectorAll('#mb *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&!e.closest('svg,.mb-vorschlaege,.mb-werkzeuge')).slice(0,6).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right))),[],s);await t.foto('mb-iphone-'+s,{fullPage:true})}
+    for(const s of ['entwurf','recht','kosten','zeit','umgebung','projekt','grund']){await t.reiter(s);assert.deepEqual(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth?[]:[...document.querySelectorAll('#mb *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1&&!e.closest('svg,.mb-vorschlaege,.mb-werkzeuge')).slice(0,6).map(e=>e.tagName+'.'+e.className+' '+Math.round(e.getBoundingClientRect().right))),[],s);await t.foto('mb-iphone-'+s,{fullPage:true});
+      // Jede Zahl ist ganz zu lesen, auch neben ihrer Einheit.
+      if(s==='entwurf'){assert.ok(await page.locator('.mb-seiten input').count()>3);for(const [b,h] of [[1024,768],[820,1180],[390,844]]){await page.setViewportSize({width:b,height:h});assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.mb-tafel input:not([type=checkbox])')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+1).map(e=>e.dataset.k+' '+e.value)),[],b+' breit')}}}
     await page.click('[data-bericht]');await page.locator('.mb-blatt').first().waitFor();assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));assert.deepEqual(fehler,[]);
   }finally{await t.ctx.close()}
   const b=await seite({adresse:'machbarkeit.html'});try{assert.match(await b.page.locator('.mb-projekte').innerText(),/Haus am Hang/)}finally{await b.ctx.close()}
