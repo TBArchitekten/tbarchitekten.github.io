@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: drei erfundene Projekte (LPH 1–2, 3, 5) auf der echten Datenbankstruktur mit allen Regeln; Rundgang durch jede Seite am Rechner und am Telefon, jeder Knopf bis in die dritte Ebene. Jeder Fehler hat einen Test, der ohne die Änderung anschlägt, wo sich das prüfen lässt.
 - Pendiente / limitaciones: auf einem echten iPhone nicht angesehen. In Window fehlen dieselben zwei Funktionen im Planner; dort folgt ein eigener PR.
 - Nachtrag: PR #445 (Planner am Telefon) wurde am 23.12.2026 um 23:02 zusammengeführt; die Seiten sind seit 23:04 mit main verglichen.
-- PR: (siehe Merge)
+- PR: #446
 
 ---
 
