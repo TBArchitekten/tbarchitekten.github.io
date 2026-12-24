@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `node --test tests/*.test.cjs tests/*.test.mjs`; Browser-Tests der ganzen App; Vergleich der Bilder vorher und nachher.
 - Pendiente / limitaciones: `app/ai.js` und `app/live/` kommen wörtlich aus Window und behalten, was nur dort gebraucht wird.
 - Nachtrag: PR #454 (Planliste) wurde am 24.12.2026 um 14:26 zusammengeführt, `office-dokumente-ai` ist veröffentlicht. PR #455 (Nachtläufe) um 14:33; die Migration `office_nachtlaeufe_und_vorschlaege` ist angewendet, die zehn Funktionen sind veröffentlicht, der Systemstatus zeigt beide Bereiche.
-- PR: (siehe Merge)
+- PR: #456
 
 ---
 
