@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Handbuch: zwei Namen, die auf der Seite anders heißen · Claude
+- Qué cambió y por qué: Zum Schluss der Durchsicht vom selben Tag wurde jeder Name, den eine Anleitung in «…» nennt (887), auf den Seiten gesucht. Zwei stimmten nicht: In Pages gibt es kein «Ansicht: Bauherrschaft», sondern das Auge mit «Büro», «Bauherrschaft» und «Fachplanung»; im Skizzenbuch heißt der Regler «Ruhige Hand».
+- Archivos: `docs/{PAGES,SKIZZENBUCH}.md`, `docs/technik/PAGES.md`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: alle 887 Namen gegen Seiten, Funktionen und Migrationen; was übrig blieb, von Hand angesehen (Beispiele, Namen aus Archicad, Sätze mit wechselnden Zahlen). Dazu alle sechs Berechnungen der Kalenderwoche für jeden Tag von 2020 bis 2040, mit KW 53 im Dezember 2026: gleich.
+- Pendiente / limitaciones: ninguna.
+- Nachtrag: PR #449 wurde am 24.12.2026 um 10:45 zusammengeführt; die Seiten sind mit main verglichen. Dieselbe Prüfung auf Rufe ins Leere hat seit 10:41 auch Window (PR #394 dort).
+- PR: #450
+
+---
+
 ### 2026-12-24 · Damit es nicht wiederkommt: GitHub sucht Rufe ins Leere und Verborgenes, das man sieht · Claude
 - Qué cambió y por qué: Die beiden schwersten Fehler der Durchsicht vom selben Tag hatte keine Prüfung gemeldet, obwohl sie offen im Code standen: zwei Funktionen, die es nicht gab (der Planner öffnete sich nicht mehr, sobald eine Aufgabe ein Bild trug), und ein Ruf an eine Funktion, die die App nicht anbietet (die Werkzeuge einer Karte führten aus «Heute» nirgendwohin). Dasselbe bei Feldern, die verborgen sein sollten und doch zu sehen waren.
   - **Namen:** `scripts/namen-pruefen.mjs` liest alle Skripte der Seiten und des Servers (407) und meldet jeden Namen, den niemand erklärt, dazu jeden Ruf an eines unserer Module (`window.TBA_…`, `ISABELLA_APP` …), den es dort nicht gibt, auch hinter «?.». Am Stand vom Morgen findet die Prüfung genau diese Fehler, am heutigen keinen.

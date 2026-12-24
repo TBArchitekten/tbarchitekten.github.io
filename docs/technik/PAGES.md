@@ -12,7 +12,7 @@ Gari, 17.12.2026: «hazlo como tú propones» zum Konzept «eine Tür» (Konzept
 - **Das Büro** meldet sich auf `/pages/` mit dem Konto des Office an; die Seite erkennt es an der Adresse des Büros. Es bearbeitet direkt auf der Seite:
   - «Bearbeiten» zeigt die Schalter (veröffentlicht, Bauherrschaft, Fachplanung) und die Knöpfe zum Hochladen;
   - ändern darf die Projektleitung (oder Admin), das Team liest;
-  - «Ansicht: Bauherrschaft / Fachplanung» zeigt die Seite so, wie die anderen sie sehen.
+  - Das Auge («Ansehen als»: Büro, Bauherrschaft, Fachplanung) zeigt die Seite so, wie die anderen sie sehen.
 - **Bauherrschaft und Fachplanung** behalten ihre Konten im Projekt von Pages; dort stehen nur noch Anmeldung und Zugänge. Sie lesen ausschließlich über die Funktion `pages-tuer` des Office:
   - sie prüft die Anmeldung und liest den Zugang in Pages (`project_members` → `projects.office_project_id`);
   - sie gibt nur Veröffentlichtes für die jeweilige Gruppe in den eingeschalteten Bereichen aus;

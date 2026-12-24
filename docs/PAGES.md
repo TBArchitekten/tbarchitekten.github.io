@@ -8,7 +8,7 @@ Im Office öffnet sie der Reiter **Work → Pages**. Von außen: `https://tbarch
 
 1. **Work → Pages → «Seite anlegen»**, wenn das Projekt noch keine hat. Der Kontakt des Büros steht gleich darin.
 2. **«Bearbeiten»** zeigt an jedem Stück die Schalter: veröffentlicht, Bauherrschaft, Fachplanung. Unter «Seite bearbeiten» lassen sich ganze Bereiche ein- und ausschalten.
-3. **«Ansicht: Bauherrschaft»** und **«Ansicht: Fachplanung»** zeigen die Seite genau so, wie die anderen sie sehen. Vor dem ersten Zugang einmal ansehen.
+3. **Das Auge** in der Leiste zeigt die Seite genau so, wie die anderen sie sehen: statt «Büro» **«Bauherrschaft»** oder **«Fachplanung»** wählen. Vor dem ersten Zugang einmal ansehen.
 
 Ändern darf die Projektleitung (oder ein Admin), das Team liest.
 
