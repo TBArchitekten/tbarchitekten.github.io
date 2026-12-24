@@ -137,11 +137,16 @@ test('Vom Baukörper zum Grundriss und ein Geschoss weiter: jedes auf seinem Bla
   }finally{await t.ctx.close()}
 });
 
-test('Im Modell antippen wählt in der Zeichnung; im Modell ziehen verschiebt die Wand, in einem Schritt',async()=>{
+// Das Modell zeigt eine neue Ansicht erst mit dem nächsten Bild; vorher stimmen die Stellen am Bildschirm nicht.
+const bilder=(page,n=4)=>page.evaluate(n=>new Promise(ok=>{const weiter=()=>n-->0?requestAnimationFrame(weiter):ok();weiter()}),n);
+test('Im Modell antippen wählt in der Zeichnung, auch dicht neben einer dünnen Wand; im Modell ziehen verschiebt sie, in einem Schritt',async()=>{
   const t=await seite({adresse:'',db:{office_machbarkeiten:[]}}),{page}=t;
   try{
-    await haus(t);await t.modell();await page.click('[data-blick=oben]');await page.waitForTimeout(300);const vor=await t.bau(),id=vor.waende[4].i,ort=async()=>page.evaluate(id=>{const r=document.querySelector('.mb-3d').getBoundingClientRect(),q=window.__modell.zustand().teile.find(x=>x.i===id).bild;return [q[0]+r.left,q[1]+r.top]},id);
-    let p=await ort();await page.mouse.click(p[0],p[1]);assert.match(await page.locator('.sz-bau').innerText(),/Mauerwerk 11,5/);p=await ort();await page.mouse.move(p[0],p[1]);await page.mouse.down();for(let i=1;i<=6;i++)await page.mouse.move(p[0]+i*5,p[1]);await page.mouse.up();
+    await haus(t);await t.modell();await bilder(page);await page.click('[data-blick=oben]');await bilder(page);const vor=await t.bau(),id=vor.waende[4].i,ort=async()=>page.evaluate(id=>{const r=document.querySelector('.mb-3d').getBoundingClientRect(),q=window.__modell.zustand().teile.find(x=>x.i===id).bild;return [q[0]+r.left,q[1]+r.top]},id);
+    let p=await ort();await page.mouse.click(p[0],p[1]);assert.match(await page.locator('.sz-bau').innerText(),/Mauerwerk 11,5/);await bilder(page);
+    // Von oben ist die Wand drei Pixel breit: Vier Pixel daneben wählt sie ab und wieder an, und dort lässt sie sich auch fassen.
+    const neben=async x=>{await bilder(page);const q=await ort();return [q[0]+x,q[1]+40]};await page.mouse.click(...await neben(4));await page.locator('.sz-bau').waitFor({state:'hidden'});await page.mouse.click(...await neben(-4));await page.locator('.sz-bau').waitFor();assert.match(await page.locator('.sz-bau').innerText(),/Mauerwerk 11,5/);
+    p=await neben(4);await page.mouse.move(p[0],p[1]);await page.mouse.down();for(let i=1;i<=6;i++)await page.mouse.move(p[0]+i*5,p[1]);await page.mouse.up();
     let b=await t.bau();assert.ok(b.waende[4].a[0]-vor.waende[4].a[0]>.3,'nach Osten: '+(b.waende[4].a[0]-vor.waende[4].a[0]));nah(b.waende[4].a[1],vor.waende[4].a[1],.01);assert.equal(b.raeume.length,3);await page.click('[data-undo]');b=await t.bau();nah(b.waende[4].a[0],vor.waende[4].a[0]);assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
 });
