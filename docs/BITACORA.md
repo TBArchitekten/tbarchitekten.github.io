@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: alle 887 Namen gegen Seiten, Funktionen und Migrationen; was übrig blieb, von Hand angesehen (Beispiele, Namen aus Archicad, Sätze mit wechselnden Zahlen). Dazu alle sechs Berechnungen der Kalenderwoche für jeden Tag von 2020 bis 2040, mit KW 53 im Dezember 2026: gleich.
 - Pendiente / limitaciones: ninguna.
 - Nachtrag: PR #449 wurde am 24.12.2026 um 10:45 zusammengeführt; die Seiten sind mit main verglichen. Dieselbe Prüfung auf Rufe ins Leere hat seit 10:41 auch Window (PR #394 dort).
-- PR: (siehe Merge)
+- PR: #450
 
 ---
 
