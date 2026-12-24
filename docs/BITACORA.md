@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-skizzen-ausbau.test.mjs`, `tests/office-skizzen-worte.test.mjs`, `tests/browser/office-skizzen-ausbau.chromium.mjs` (Chromium und WebKit).
 - Pendiente / limitaciones: Am iPad mit dem Pencil noch nicht probiert. Gauben, Kniestöcke, Geländer und Kopfhöhen gibt es hier nicht; das entsteht in Archicad. Was die KI aus wirklichen Sätzen macht, zeigt der erste Gebrauch.
 - Nachtrag: PR #457 (Handschrift und Stifte) wurde am 24.12.2026 um 15:32 zusammengeführt. Die Migration `office_einstellungen` ist angewendet, `office-skizzen-ai` ist veröffentlicht, die 13 geänderten Dateien stimmen auf der Seite.
-- PR: (siehe Merge)
+- PR: #458
 
 ---
 
