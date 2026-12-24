@@ -628,6 +628,8 @@ function render(){
   if(ui.kgAuswahl&&!calc.knoten.has(ui.kgAuswahl))ui.kgAuswahl=null;
   if(ui.elAuswahl&&!(st.elemente||[]).some(e=>e.id===ui.elAuswahl))ui.elAuswahl=null;
   const aktiv=document.activeElement?.dataset?.key||null,imInspektor=!!document.activeElement?.closest?.('.inspektor');
+  // Zeichnet sich die Seite neu, während jemand tippt (ein Speicherkonflikt, ein nachgeladener Stand), bleibt das Getippte in seinem Feld stehen.
+  const feld=document.activeElement,tippt=aktiv&&!uebernimmt&&feld.matches('input:not([type=checkbox]):not([type=radio]),textarea')&&feld.value!==feld.defaultValue?{wert:feld.value,von:feld.selectionStart,bis:feld.selectionEnd}:null;
   const kopf='<a class="kb-back" href="./kostenberechnung.html">‹ Kostenberechnungen</a>'+
     '<header class="kb-head"><div class="kb-head-text"><p class="kicker">Office · Kostenberechnung'+(istMuster?' · Muster':'')+(istArchiv?' · Archiv':'')+'</p>'+
     '<h1>'+esc(doc.project_name)+'</h1><p class="kb-intro">'+esc([doc.project_number!=='Muster'?doc.project_number:'',istArchiv?(st.archiv?.dokumentKurz||'Archiv'):istMuster?'LPH 3':art().name,
@@ -649,6 +651,7 @@ function render(){
   const inhalt={uebersicht:tabUebersicht,positionen:tabPositionen,quellen:tabQuellen,vergleich:tabVergleich,bericht:tabBericht}[ui.tab]||tabUebersicht;
   // Eine Werkzeugzeile im Reiter von Work (B2, 27.11.2026): keine Kopfzeile; Ansichten, knappe Angaben (voll im Tooltip),
   // Speicherstand, «Mengen aus Archicad» und «?» für die Anleitung in einer Zeile. Den Bericht öffnet sein Reiter.
+  zeichnet=true;
   if(IM_REITER){
     const angaben=[istArchiv?(st.archiv?.dokumentKurz||'Archiv'):istMuster?'LPH 3':art().name,st.norm||'DIN 276',
       'Kostenstand '+(R.quartalText(st.kostenstand)||'offen')].filter(Boolean).join(' · ');
@@ -662,12 +665,13 @@ function render(){
     root.innerHTML='<div class="kb-wrap">'+banner+zeile+'<section id="kbBody">'+inhalt()+'</section></div>'+datalistKg()+datalistGw();
   }else
   root.innerHTML='<div class="kb-wrap">'+kopf+banner+tabs+'<section id="kbBody">'+inhalt()+'</section></div>'+datalistKg()+datalistGw();
+  zeichnet=false;
   if(ui.tab==='uebersicht'&&!istMuster&&!istArchiv&&!istStand)zeigeLeitidee();
   root.classList.toggle('mit-inspektor',ui.tab==='positionen'&&!!root.querySelector('.inspektor'));
   if(ui.tab==='positionen')hoehenAnpassen();
   assistent?.sync();
   zeigeSpeicherstatus();
-  if(aktiv){const el=(imInspektor&&root.querySelector('.inspektor')||root).querySelector('[data-key="'+CSS.escape(aktiv)+'"]');if(el){el.focus({preventScroll:true});if(el.select&&el.type==='text')try{el.setSelectionRange(el.value.length,el.value.length)}catch{}}}
+  if(aktiv){const el=(imInspektor&&root.querySelector('.inspektor')||root).querySelector('[data-key="'+CSS.escape(aktiv)+'"]');if(el){el.focus({preventScroll:true});if(tippt){el.value=tippt.wert;el.dataset.offen='';try{el.setSelectionRange(tippt.von,tippt.bis)}catch{}}else if(el.select&&el.type==='text')try{el.setSelectionRange(el.value.length,el.value.length)}catch{}}}
 }
 function archivBanner(){
   const a=st.archiv||{};
@@ -1603,7 +1607,10 @@ function zahlOderText(pfad,wert){
   if(d!==null&&g&&(Number(d)<g[0]||Number(d)>g[1])){ui.meldung=g[2];return undefined}
   return d;
 }
-function aendereFeld(el){
+// uebernimmt: ein Feld gibt seinen Wert gerade ab. zeichnet: Die Seite wird ersetzt; dass dabei ein Feld verschwindet, ist keine Eingabe.
+let uebernimmt=false,zeichnet=false;
+function aendereFeld(el){uebernimmt=true;try{uebernimmFeld(el)}finally{uebernimmt=false}}
+function uebernimmFeld(el){
   if(!kannBearbeiten)return;
   const key=el.dataset.key;if(!key)return;
   const wert=el.type==='checkbox'?el.checked:el.value.trim();
@@ -1870,8 +1877,10 @@ root.addEventListener('pointerdown',ev=>{
   const los=()=>{window.removeEventListener('pointermove',ziehen);window.removeEventListener('pointerup',los);merkePrefs()};
   window.addEventListener('pointermove',ziehen);window.addEventListener('pointerup',los);
 });
+// Ein wieder eingesetzter Text meldet sich beim Verlassen nicht von selbst als geändert.
+root.addEventListener('focusout',ev=>{const el=ev.target;if(zeichnet||el.dataset?.offen===undefined)return;delete el.dataset.offen;if(el.value!==el.defaultValue)aendereFeld(el)});
 root.addEventListener('change',ev=>{
-  const el=ev.target;if(el.matches('[data-key]')){aendereFeld(el);return}
+  if(zeichnet)return;const el=ev.target;if(el.matches('[data-key]')){delete el.dataset.offen;aendereFeld(el);return}
   if(el.matches('[data-seit]')){ui.seit=el.value;ui.alleAenderungen=false;render();return}
   if(!kannBearbeiten)return;
   if(el.matches('[data-bericht-grundlage]')){if(el.checked)st.bericht={...(st.bericht||{}),grundlage:true};else if(st.bericht)delete st.bericht.grundlage;geaendert();render();return}

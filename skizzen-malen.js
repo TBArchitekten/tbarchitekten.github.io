@@ -46,7 +46,7 @@ function pfadAus(l,x,Pfad=Path2D){
   return o;
 }
 function pfadVon(x){const da=pfade.get(x);if(da&&da.p===x.p&&da.g===x.g&&da.m===x.m)return da;const o={...pfadAus(K.punkteVon(x),x),p:x.p,g:x.g,m:x.m};pfade.set(x,o);return o}
-function eckPfad(x,Pfad=null){const da=Pfad?null:pfade.get(x);if(da&&da.p===x.p&&da.m===x.m)return da;const o={p:x.p,m:x.m,pfad:new (Pfad||Path2D)()},l=K.punkteVon(x);l.forEach((p,i)=>i?o.pfad.lineTo(p[0],p[1]):o.pfad.moveTo(p[0],p[1]));if(x.a==='f'||l.length>2&&K.abstand(l[0],l.at(-1))<1e-6)o.pfad.closePath();if(!Pfad)pfade.set(x,o);return o}
+function eckPfad(x,Pfad=null){const da=Pfad?null:pfade.get(x);if(da&&da.p===x.p&&da.m===x.m)return da;const o={p:x.p,m:x.m,pfad:new (Pfad||Path2D)()},l=K.punkteVon(x);l.forEach((p,i)=>i?o.pfad.lineTo(p[0],p[1]):o.pfad.moveTo(p[0],p[1]));if(x.a==='f'||l.length>2&&K.abstand(l[0],l.at(-1))<1e-6)o.pfad.closePath();if(x.a==='f'){for(const q of K.loecherVon(x)){q.forEach((p,i)=>i?o.pfad.lineTo(p[0],p[1]):o.pfad.moveTo(p[0],p[1]));o.pfad.closePath()}if(x.q||x.t)o.mitte=K.mitteIn(l,K.loecherVon(x))}if(!Pfad)pfade.set(x,o);return o}
 
 // ---------- Ein Strich ----------
 function strich(ctx,x,v,deck=1,pfad=null){
@@ -70,10 +70,18 @@ function mass(ctx,a,b,g,c,v){
   const text=v.massstab?K.meter(K.abstand(a,b),v.massstab):K.rund(K.abstand(a,b),0)+' mm auf dem Blatt';let r=w;if(r>Math.PI/2-.2)r-=Math.PI;else if(r<-Math.PI/2-.2)r+=Math.PI;
   ctx.save();ctx.translate((a[0]+b[0])/2,(a[1]+b[1])/2);ctx.rotate(r);ctx.font='500 '+h+'px '+SCHRIFT();ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.lineWidth=h*.34;ctx.lineJoin='round';ctx.strokeStyle=v.papier;ctx.strokeText(text,0,-h*.42);ctx.fillStyle=c;ctx.fillText(text,0,-h*.42);ctx.restore();
 }
+/* Schraffur einer Fläche: mu 's' eine Schar, 'x' zwei; ab: Abstand in mm, mw: Winkel in Grad. Die Linien laufen durch das ganze Blatt, deshalb stoßen
+   Flächen nebeneinander ohne Versatz an. Wo sie am Bildschirm ineinanderliefen, steht der Ton, den sie ergeben. */
+function schraffur(ctx,x,l,v,deck){
+  const c=farbe(x.c),k=K.kasten(l,0),mx=(k[0]+k[2])/2,my=(k[1]+k[3])/2,r=Math.hypot(k[2]-k[0],k[3]-k[1])/2;let ab=Math.max(.05,x.ab||1.5);const g=x.g||.18;ctx.save();ctx.beginPath();for(const q of [l,...K.loecherVon(x)]){q.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath()}ctx.clip();
+  if((ab*v.z<2.6||v.nurLinien)&&!ctx.Pfad){ctx.globalAlpha=Math.min(1,(x.mu==='x'?2:1)*g/ab)*(x.o??1)*deck;ctx.fillStyle=c;ctx.fillRect(k[0],k[1],k[2]-k[0],k[3]-k[1]);ctx.restore();return}
+  while(2*r/ab>6000)ab*=2;ctx.globalAlpha=(x.o??1)*deck;ctx.strokeStyle=c;ctx.lineWidth=g;ctx.lineCap='butt';ctx.beginPath();
+  for(const dazu of x.mu==='x'?[0,90]:[0]){const w=((x.mw??45)+dazu)*Math.PI/180,u=[Math.cos(w),-Math.sin(w)],n=[Math.sin(w),Math.cos(w)],m=mx*n[0]+my*n[1];for(let q=Math.ceil((m-r)/ab);q*ab<=m+r;q++){const h=q*ab-m,a=[mx+n[0]*h,my+n[1]*h];ctx.moveTo(a[0]-u[0]*r,a[1]-u[1]*r);ctx.lineTo(a[0]+u[0]*r,a[1]+u[1]*r)}}ctx.stroke();ctx.restore();
+}
 function gefuellt(ctx,x,v,deck){
-  const p=eckPfad(x,ctx.Pfad).pfad,c=farbe(x.c),l=K.punkteVon(x);if(l.length<3)return;ctx.globalAlpha=(x.o??.28)*deck;if(!v.dunkel)ctx.globalCompositeOperation='multiply';ctx.fillStyle=c;ctx.fill(p);ctx.globalCompositeOperation='source-over';
-  if(x.g){ctx.globalAlpha=.9*deck;ctx.strokeStyle=c;ctx.lineWidth=x.g;ctx.lineJoin='round';ctx.stroke(p)}
-  if((x.q&&v.massstab)||x.t){const h=v.schrift||2.6,s=K.schwerpunkt(l),t=[x.t,x.q&&v.massstab?K.quadrat(K.flaeche(l),v.massstab):''].filter(Boolean);ctx.globalAlpha=deck;ctx.textAlign='center';ctx.textBaseline='middle';t.forEach((z,i)=>{ctx.font=(i===0&&t.length>1?'600 ':'500 ')+h+'px '+SCHRIFT();const y=s[1]+(i-(t.length-1)/2)*h*1.35;ctx.lineWidth=h*.34;ctx.strokeStyle=v.papier;ctx.lineJoin='round';ctx.strokeText(z,s[0],y);ctx.fillStyle=farbe(v.dunkel?'weiss':'tinte');ctx.fillText(z,s[0],y)})}
+  const e=eckPfad(x,ctx.Pfad),p=e.pfad,c=farbe(x.c),l=K.punkteVon(x);if(l.length<3)return;if(x.mu)schraffur(ctx,x,l,v,deck);else{ctx.globalAlpha=(x.o??.28)*deck;if(!v.dunkel)ctx.globalCompositeOperation='multiply';ctx.fillStyle=c;ctx.fill(p);ctx.globalCompositeOperation='source-over'}
+  if(x.g&&!x.mu){ctx.globalAlpha=.9*deck;ctx.strokeStyle=c;ctx.lineWidth=x.g;ctx.lineJoin='round';ctx.stroke(p)}
+  if((x.q&&v.massstab)||x.t){const h=v.schrift||2.6,s=e.mitte||K.schwerpunkt(l),t=[x.t,x.q&&v.massstab?K.quadrat(x.fl||K.flaeche(l),v.massstab):''].filter(Boolean);ctx.globalAlpha=deck;ctx.textAlign='center';ctx.textBaseline='middle';t.forEach((z,i)=>{ctx.font=(i===0&&t.length>1?'600 ':'500 ')+h+'px '+SCHRIFT();const y=s[1]+(i-(t.length-1)/2)*h*1.35;ctx.lineWidth=h*.34;ctx.strokeStyle=v.papier;ctx.lineJoin='round';ctx.strokeText(z,s[0],y);ctx.fillStyle=farbe(v.dunkel?'weiss':'tinte');ctx.fillText(z,s[0],y)})}
   ctx.globalAlpha=1;
 }
 function text(ctx,x,v,deck){ctx.globalAlpha=(x.o??1)*deck;ctx.fillStyle=farbe(x.c);ctx.font=(x.fett?'600 ':'400 ')+x.g+'px '+SCHRIFT();ctx.textAlign='left';ctx.textBaseline='alphabetic';K.textZeilen(x).forEach((z,i)=>ctx.fillText(z,x.x,x.y+x.g*(1.0+i*1.32)));ctx.globalAlpha=1}

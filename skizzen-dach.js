@@ -17,7 +17,9 @@ function ohne(p,k){const o=[];let rest=p;for(const s of seiten(k)){const weg=hal
 
 // ---------- Umriss ----------
 const weiter=(p,d)=>d?G().ausUmriss(p,-2*d).map(w=>w.a):p;
-function eigenschaften(p){const s=seiten(p),lang=[...s].sort((a,b)=>b.l-a.l)[0],u=[lang.n[1],-lang.n[0]];return {s,u,recht:s.every(x=>Math.min(Math.abs(punkt(x.n,u)),Math.abs(punkt(x.n,[-u[1],u[0]])))<.02),konvex:s.every((x,i)=>{const y=s[(i+1)%s.length];return x.n[0]*y.n[1]-x.n[1]*y.n[0]>-1e-4})}}
+// Zwei gleich lange Seiten sind auf ein paar Zentimeter gleich lang: Dann zählt die erste, sonst spränge bei einem quadratischen Haus die Richtung.
+const cm=n=>Math.round(n*20);
+function eigenschaften(p){const s=seiten(p),laengst=Math.max(...s.map(x=>x.l)),lang=s.find(x=>x.l>=laengst*.995),u=[lang.n[1],-lang.n[0]];return {s,u,recht:s.every(x=>Math.min(Math.abs(punkt(x.n,u)),Math.abs(punkt(x.n,[-u[1],u[0]])))<.02),konvex:s.every((x,i)=>{const y=s[(i+1)%s.length];return x.n[0]*y.n[1]-x.n[1]*y.n[0]>-1e-4})}}
 // Alle Rechtecke, die in einem rechtwinkligen Umriss Platz haben und in keinem größeren liegen; in der Richtung u
 function rechtecke(p,u){
   const n=[-u[1],u[0]],l=p.map(a=>[punkt(a,u),punkt(a,n)]),eins=v=>[...v].sort((a,b)=>a-b).reduce((o,x)=>{if(!o.length||x-o.at(-1)>.02)o.push(x);return o},[]),X=eins(l.map(a=>a[0])),Y=eins(l.map(a=>a[1])),g=G(),voll=X.slice(1).map((x,i)=>Y.slice(1).map((y,j)=>g.innen([(x+X[i])/2,(y+Y[j])/2],l))),o=[];
@@ -59,12 +61,12 @@ function rechne(e,p0){
   if(form==='pult'){const k=((Number(e.first)||0)%4+4)%4,u=[x.u,[-x.u[1],x.u[0]],[-x.u[0],-x.u[1]],[x.u[1],-x.u[0]]][k],c=-Math.min(...r.map(q=>punkt(q,u)));st=[[{e:[u[0]*t,u[1]*t,c*t],p:r}]];um=null}
   else if(x.konvex&&(!x.recht||r.length===4)){
     // Beim Satteldach tragen zwei Seiten, die sich gegenüberliegen; beim Walmdach alle
-    const s=x.s,paar=()=>{const l=s.flatMap((a,i)=>s.map((b,j)=>({i,j,g:-punkt(a.n,b.n),l:a.l+b.l}))).filter(q=>q.i<q.j&&q.g>.8).sort((a,b)=>b.l-a.l);return l.length?(e.first==='b'?l.at(-1):l[0]):null},q=form==='sattel'?paar():null;if(form==='sattel'&&!q)return null;st=[stueck(r,q?[q.i,q.j]:s.map((_,i)=>i),t)];um=[r];
+    const s=x.s,paar=()=>{const l=s.flatMap((a,i)=>s.map((b,j)=>({i,j,g:-punkt(a.n,b.n),l:a.l+b.l}))).filter(q=>q.i<q.j&&q.g>.8).sort((a,b)=>cm(b.l)-cm(a.l));return l.length?(e.first==='b'?l.at(-1):l[0]):null},q=form==='sattel'?paar():null;if(form==='sattel'&&!q)return null;st=[stueck(r,q?[q.i,q.j]:s.map((_,i)=>i),t)];um=[r];
   }else if(x.recht){
     let l=rechtecke(r,x.u);if(form==='walm'){st=l.map(q=>stueck(q.p,[0,1,2,3],t));um=l.map(q=>q.p)}
     else{
       // Das breiteste Rechteck trägt das Hauptdach; die anderen laufen mit ihrem First hinein.
-      const breit=q=>Math.min(q.x1-q.x0,q.y1-q.y0),laengs=q=>q.x1-q.x0>=q.y1-q.y0;l=l.sort((a,b)=>breit(b)-breit(a)||(b.x1-b.x0)*(b.y1-b.y0)-(a.x1-a.x0)*(a.y1-a.y0));if(e.first==='b'&&l.length>1)l=[l[1],l[0],...l.slice(2)];const h=l[0],liegt=laengs(h),u=x.u,v=[-u[1],u[0]];
+      const breit=q=>Math.min(q.x1-q.x0,q.y1-q.y0),laengs=q=>q.x1-q.x0>=q.y1-q.y0;l=l.sort((a,b)=>cm(breit(b))-cm(breit(a))||cm((b.x1-b.x0)*(b.y1-b.y0))-cm((a.x1-a.x0)*(a.y1-a.y0)));if(e.first==='b'&&l.length>1)l=[l[1],l[0],...l.slice(2)];const h=l[0],liegt=laengs(h),u=x.u,v=[-u[1],u[0]];
       l=l.map((q,i)=>{if(!i||laengs(q)===liegt)return q;const w={...q},[k0,k1]=liegt?['y0','y1']:['x0','x1'],m=(h[k0]+h[k1])/2;if(w[k0]>=h[k0]-.02&&w[k0]<m)w[k0]=m;else if(w[k1]<=h[k1]+.02&&w[k1]>m)w[k1]=m;w.p=[[w.x0,w.y0],[w.x1,w.y0],[w.x1,w.y1],[w.x0,w.y1]].map(([a,b])=>[u[0]*a+v[0]*b,u[1]*a+v[1]*b]);w.liegt=!liegt;return w}).filter(q=>q.x1-q.x0>.3&&q.y1-q.y0>.3);
       st=l.map(q=>stueck(q.p,(q.liegt??laengs(q))?[0,2]:[1,3],t));um=l.map(q=>q.p);
     }

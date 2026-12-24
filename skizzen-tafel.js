@@ -4,7 +4,7 @@
    melde('schritte',…); die Seite ist skizzenbuch.js. Rechnen: skizzen-kern.js, Malen: skizzen-malen.js. window.TBA_SKIZZE_TAFEL. */
 (()=>{
 'use strict';
-const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN;
+const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN,SP=window.TBA_SKIZZE_SPIEGEL;
 const el=(t,c,o={})=>{const e=document.createElement(t);if(c)e.className=c;Object.assign(e,o);return e},SVG='http://www.w3.org/2000/svg';
 const jetzt=()=>performance.now();
 
@@ -14,6 +14,8 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   const b=bild.getContext('2d'),n=nass.getContext('2d');
   let d=K.dokument(),v={z:grundzoom,x:0,y:0},breite=1,hoehe=1,dpr=1,gemalt=null,dauer=6;
   let blattId=K.BLATT0,gerat={art:'s',w:'feder',c:'#1b1c1e',g:.7},nurStift=false,hatStift=false,fest=false;
+  // Symmetrie: Was entsteht, entsteht auf beiden Seiten der Achse ({p,w} auf dem Papier); spiegel ist ihre Matrix.
+  let achse=null,spiegel=null;
 
   // ---------- Reihenfolge und Ausmaße, gemerkt ----------
   let ordnung=null;const kaesten=new WeakMap();
@@ -75,15 +77,25 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   const strichdicke=()=>gerat.papier?gerat.g:gerat.g*grundzoom/v.z; // am Bildschirm gleich stark, wie weit man auch hineingeht
   function maleNass(){
     if(nassKasten){n.setTransform(1,0,0,1,0,0);n.clearRect(0,0,nass.width,nass.height);nassKasten=null}
-    if(!zug&&!schwebt&&gerat.art!=='e')return;const a=ansicht();const w=M.ansicht(d,a);n.save();M.lage(n,w);
+    if(!zug&&!schwebt&&gerat.art!=='e'&&!achse)return;const a=ansicht();const w=M.ansicht(d,a);n.save();M.lage(n,w);
+    if(achse)maleAchse();const beide=f=>{f();if(spiegel){n.save();n.transform(...spiegel);f();n.restore()}};
     if(schwebt){nassKasten=true;n.save();const m=schwebt.m;n.transform(...m);const bl=new Map(d.blaetter.map(q=>[q.id,q]));for(const x of schwebt.dinge)M.ding(n,x,{...w,z:w.z*Math.hypot(m[0],m[1])},bl.get(x.b)?.deck??1);n.restore()}
-    if(zug?.punkte&&zug.art==='s'){nassKasten=true;const x=zug.x;if(zug.form)M.strich(n,x,w,1,M.pfadAus(formPunkte(),x));else M.strich(n,x,w,1,M.pfadAus(zug.glatt.jetzt(zug.voraus),x))}
-    else if(zug?.art==='f'){nassKasten=true;const l=zug.form?zug.form.punkte:zug.glatt.jetzt();if(l.length>1){n.beginPath();l.forEach((p,i)=>i?n.lineTo(p[0],p[1]):n.moveTo(p[0],p[1]));n.closePath();n.globalAlpha=gerat.o??.28;n.fillStyle=gerat.c;n.fill();n.globalAlpha=.8;n.strokeStyle=gerat.c;n.lineWidth=1.2/v.z;n.lineJoin='round';n.stroke();n.globalAlpha=1;if(d.seite.massstab&&l.length>2)hinweis(K.quadrat(K.flaeche(l),d.seite.massstab),schirm(l.at(-1)))}}
-    else if(zug?.art==='g'){nassKasten=true;const x={a:'g',form:zug.formart==='strecke'?'mass':zug.formart,c:zug.formart==='strecke'?M.farbe('blau'):gerat.c,g:zug.g,o:gerat.o,p:K.packe(formZug(zug.formart,zug.a,zug.b),12)};M.ding(n,x,w,1);if(['rechteck','kreis'].includes(zug.formart))zeigeGroesse(zug.a,zug.b);else if(!['mass','strecke'].includes(zug.formart))zeigeLaenge(zug.a,zug.b)}
+    if(zug?.punkte&&zug.art==='s'){nassKasten=true;const x=zug.x,pfad=M.pfadAus(zug.form?formPunkte():zug.glatt.jetzt(zug.voraus),x);beide(()=>M.strich(n,x,w,1,pfad))}
+    else if(zug?.art==='f'){nassKasten=true;const l=zug.form?zug.form.punkte:zug.glatt.jetzt();if(l.length>1){beide(()=>{n.beginPath();l.forEach((p,i)=>i?n.lineTo(p[0],p[1]):n.moveTo(p[0],p[1]));n.closePath();n.globalAlpha=gerat.o??.28;n.fillStyle=gerat.c;n.fill();n.globalAlpha=.8;n.strokeStyle=gerat.c;n.lineWidth=1.2/v.z;n.lineJoin='round';n.stroke();n.globalAlpha=1});if(d.seite.massstab&&l.length>2)hinweis(K.quadrat(K.flaeche(l),d.seite.massstab),schirm(l.at(-1)))}}
+    else if(zug?.art==='g'){nassKasten=true;const x={a:'g',form:zug.formart==='strecke'?'mass':zug.formart,c:zug.formart==='strecke'?M.farbe('blau'):gerat.c,g:zug.g,o:gerat.o,p:K.packe(formZug(zug.formart,zug.a,zug.b),12)};M.ding(n,x,w,1);if(spiegel&&zug.formart!=='strecke')M.ding(n,{...x,m:spiegel},w,1);if(['rechteck','kreis'].includes(zug.formart))zeigeGroesse(zug.a,zug.b);else if(!['mass','strecke'].includes(zug.formart))zeigeLaenge(zug.a,zug.b)}
     else if(gerat.art==='e'){nassKasten=true;gerat.hand.male(n,w)}
     else if(zug?.art==='l'){nassKasten=true;const l=zug.spur;n.beginPath();l.forEach((p,i)=>i?n.lineTo(p[0],p[1]):n.moveTo(p[0],p[1]));n.setLineDash([5/v.z,4/v.z]);n.lineWidth=1.4/v.z;n.strokeStyle=M.farbe('blau');n.stroke();n.setLineDash([]);n.globalAlpha=.07;n.fillStyle=M.farbe('blau');n.fill();n.globalAlpha=1}
     n.restore();
   }
+  function maleAchse(){
+    const m=welt(breite/2,hoehe/2),u=[Math.cos(achse.w),Math.sin(achse.w)],t=(m[0]-achse.p[0])*u[0]+(m[1]-achse.p[1])*u[1],l=(breite+hoehe)/v.z;nassKasten=true;
+    n.save();n.strokeStyle=M.farbe('blau');n.globalAlpha=.75;n.lineWidth=1.1/v.z;n.setLineDash([14,4,2,4].map(q=>q/v.z));n.beginPath();n.moveTo(achse.p[0]+u[0]*(t-l),achse.p[1]+u[1]*(t-l));n.lineTo(achse.p[0]+u[0]*(t+l),achse.p[1]+u[1]*(t+l));n.stroke();n.restore();
+  }
+  // Der Zwilling auf der anderen Seite; was auf der Achse selbst liegt, gibt es nur einmal.
+  const mitZwilling=x=>{if(!spiegel||x.form==='strecke')return [['+',x]];const auf=K.punkteVon(x).every(p=>SP.abstand(p,achse)*v.z<1.5);return auf?[['+',x]]:[['+',x],['+',{...x,i:K.kennung(),m:spiegel.map((q,i)=>K.rund(q,i<4?6:4))}]]};
+  // Am Lineal: Ein Strich, der dicht an seiner Kante beginnt, läuft an ihr entlang. kante: [Punkt, Richtung] auf dem Papier
+  const anKante=(z,p)=>{if(!z?.kante)return p;const [a,u]=z.kante,t=(p[0]-a[0])*u[0]+(p[1]-a[1])*u[1];return [a[0]+u[0]*t,a[1]+u[1]*t,p[2],p[3]]};
+  const kanteBei=(e,g)=>{const l=tafel.kante?.(ortVon(e),g*v.z);if(!l)return null;const a=welt(...l[0]),b=welt(...l[1]),n0=K.abstand(a,b)||1;return [a,[(b[0]-a[0])/n0,(b[1]-a[1])/n0]]};
   // Länge an der Spitze des Stifts, wenn die Skizze ihren Maßstab kennt
   const schild=el('div','sz-schild');schild.hidden=true;decke.append(schild);let schildUhr=0;
   function hinweis(t,p,ms=0){schild.textContent=t;schild.hidden=!t;if(p){schild.style.left=K.klemme(p[0]+16,8,breite-120)+'px';schild.style.top=K.klemme(p[1]-40,8,hoehe-40)+'px'}clearTimeout(schildUhr);if(ms)schildUhr=setTimeout(()=>{schild.hidden=true},ms)}
@@ -122,17 +134,17 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   function beginne(e){
     // Ein Tippen, das nur ein Fenster schließt, hinterlässt keinen Punkt; ein richtiger Strich dagegen zählt.
     const nurZu=schluck;schluck=false;
-    const r=lageVon(),p=probe(e,r),art=e.buttons===32||e.button===5?'r':gerat.art;
+    const r=lageVon(),art=e.buttons===32||e.button===5?'r':gerat.art;let p=probe(e,r);
     if(art==='p'||e.altKey&&e.pointerType==='mouse'){geste={art:'pipette',id:e.pointerId};pipetteBei(ortVon(e));return}
     if(art==='h'){geste={art:'schieben',id:e.pointerId,von:ortVon(e),v:{...v}};return}
     if(blatt()?.fest&&art!=='l'){hinweis('Dieses Blatt ist gesperrt',ortVon(e),1600);return}
-    if(art==='t'||art==='k'||art==='m'){zug={art,id:e.pointerId,p,schirm:ortVon(e),weit:nurZu};return}
+    if(art==='t'||art==='k'||art==='m'||art==='a'){zug={art,id:e.pointerId,p,schirm:ortVon(e),weit:nurZu};return}
     if(art!=='l')waehle([]);
     if(art==='e'){zug={art,id:e.pointerId,weg:0,l:p};gerat.hand.beginne(p.slice(0,2),{z:v.z,schirm:ortVon(e),finger:e.pointerType==='touch',nurZu});maleNass();return}
-    if(art==='s'||art==='f'){const g=strichdicke();zug={art,id:e.pointerId,nurZu,glatt:K.glaetter(1/v.z,{ruhe:gerat.ruhe??(e.pointerType==='pen'?.22:.45)}),punkte:[],voraus:[],weg:0,p0:p,druck:.5,echt:e.pointerType==='pen',x:{a:'s',w:gerat.w,c:gerat.c,g,...(gerat.o!=null?{o:gerat.o}:{}),...(e.pointerType==='pen'?{e:1}:{})}};zug.glatt.dazu(p);zug.punkte.push(p);still(ortVon(e));maleNass()}
-    else if(art==='g'){zug={art,id:e.pointerId,formart:gerat.form||'linie',a:p,b:p,g:strichdicke()}}
+    if(art==='s'||art==='f'){const g=strichdicke(),kante=art==='s'?kanteBei(e,g):null;if(kante)p=anKante({kante},p);zug={art,kante,id:e.pointerId,nurZu,glatt:K.glaetter(1/v.z,{ruhe:gerat.ruhe??(e.pointerType==='pen'?.22:.45)}),punkte:[],voraus:[],weg:0,p0:p,druck:.5,echt:e.pointerType==='pen',x:{a:'s',w:gerat.w,c:gerat.c,g,...(gerat.o!=null?{o:gerat.o}:{}),...(e.pointerType==='pen'?{e:1}:{})}};zug.glatt.dazu(p);zug.punkte.push(p);still(ortVon(e));maleNass()}
+    else if(art==='g'){const g=strichdicke(),kante=['rechteck','kreis'].includes(gerat.form)?null:kanteBei(e,g);if(kante)p=anKante({kante},p);zug={art,id:e.pointerId,kante,formart:gerat.form||'linie',a:p,b:p,g}}
     else if(art==='l'){const t=wahlTreffer(ortVon(e));if(t){beginneSchweben(e,t);return}waehle([]);zug={art,id:e.pointerId,spur:[p]}}
-    else if(art==='r'){zug={art,id:e.pointerId,spur:[p],weg:new Set(),neu:new Map(),r:(gerat.art==='r'?gerat.g:9)*.5*grundzoom/v.z};radiere([p,p])}
+    else if(art==='r'){zug={art,id:e.pointerId,spur:[p],weg:new Set(),neu:new Map(),r:(gerat.art==='r'?gerat.g:9)*.5*grundzoom/v.z};radiere([p,p]);if(spiegel){const q=[...K.wendeAn(spiegel,p),p[2],p[3]];radiere([q,q])}}
   }
   // Pipette: Die Farbe eines Punkts, wie er auf dem Schirm steht. Ein Finger, der still liegen bleibt, nimmt sie auf; der Handballen ist dafür zu breit.
   const farbeBei=p=>{const q=b.getImageData(K.klemme(Math.round(p[0]*dpr),0,bild.width-1),K.klemme(Math.round(p[1]*dpr),0,bild.height-1),1,1).data;return '#'+[q[0],q[1],q[2]].map(n=>n.toString(16).padStart(2,'0')).join('')};
@@ -143,7 +155,7 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
     geste={art:'pipette',id};pipetteBei(q.p)},540)}
   // Eine halbe Sekunde still: Der Zug wird zur Form. Danach zieht der Stift sie noch zurecht.
   let stillUhr=0,stillBei=null;
-  function still(p){stillBei=p;clearTimeout(stillUhr);if(zug&&(zug.art==='s'||zug.art==='f')&&!fest)stillUhr=setTimeout(()=>{
+  function still(p){stillBei=p;clearTimeout(stillUhr);if(zug&&(zug.art==='s'||zug.art==='f')&&!fest&&!zug.kante)stillUhr=setTimeout(()=>{
     if(!zug||zug.form||zug.weg*v.z<26)return;const l=zug.glatt.jetzt(),f=K.erkenne(l,{klein:14/v.z,fang:fangRichtungen()});if(!f||zug.art==='f'&&['linie','bogen','zug'].includes(f.form))return;
     zug.form=f;zug.ende=l.at(-1);zug.mitte=K.schwerpunkt(f.punkte.length>2?f.punkte:[...f.punkte,f.punkte[0]]);zug.urform=f.punkte;zug.druck=l.reduce((s,q)=>s+q[2],0)/l.length;melde('form',{form:f.form});maleNass();if(f.form==='linie')zeigeLaenge(...f.punkte)
   },420)}
@@ -153,16 +165,16 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   function ziehe(e){
     const r=lageVon(),z=zug;
     if(z.art==='s'||z.art==='f'){
-      if(e.shiftKey&&!z.form&&z.art==='s'){z.form={form:'linie',punkte:[z.p0,z.p0]};z.urform=z.form.punkte;clearTimeout(stillUhr)}
+      if(e.shiftKey&&!z.form&&!z.kante&&z.art==='s'){z.form={form:'linie',punkte:[z.p0,z.p0]};z.urform=z.form.punkte;clearTimeout(stillUhr)}
       if(z.form){const p=probe(e,r);if(z.form.form==='linie'){const [a,c]=rasteLinie(z.urform[0],p);z.form={form:'linie',punkte:[a,c]};zeigeLaenge(a,c)}else if(K.abstand(p,z.ende)>4/v.z||z.zieht){z.zieht=true;const a=Math.max(K.abstand(z.ende,z.mitte),1/v.z),k=K.abstand(p,z.mitte)/a;z.form={...z.form,punkte:z.urform.map(q=>[z.mitte[0]+(q[0]-z.mitte[0])*k,z.mitte[1]+(q[1]-z.mitte[1])*k])}}maleNass();return}
-      const l=e.getCoalescedEvents?.()||[],roh=l.length?l:[e];for(const q of roh){const p=probe(q,r),a=z.punkte.at(-1);z.weg+=K.abstand(p,a);z.punkte.push(p);z.glatt.dazu(p)}
-      z.voraus=(e.getPredictedEvents?.()||[]).slice(0,2).map(q=>probe(q,r));const s=ortVon(e);if(!stillBei||K.abstand(s,stillBei)>3)still(s);maleNass();
+      const l=e.getCoalescedEvents?.()||[],roh=l.length?l:[e];for(const q of roh){const p=anKante(z,probe(q,r)),a=z.punkte.at(-1);z.weg+=K.abstand(p,a);z.punkte.push(p);z.glatt.dazu(p)}
+      z.voraus=(e.getPredictedEvents?.()||[]).slice(0,2).map(q=>anKante(z,probe(q,r)));const s=ortVon(e);if(!stillBei||K.abstand(s,stillBei)>3)still(s);if(z.kante)zeigeLaenge(z.p0,z.punkte.at(-1));maleNass();
     }
     else if(z.art==='g'){
-      const p=probe(e,r);if(!['rechteck','kreis'].includes(z.formart))[,z.b]=rasteLinie(z.a,p);
+      const p=probe(e,r);if(z.kante)z.b=anKante(z,p);else if(!['rechteck','kreis'].includes(z.formart))[,z.b]=rasteLinie(z.a,p);
       else{let x=p[0]-z.a[0],y=p[1]-z.a[1];const m=Math.max(Math.abs(x),Math.abs(y));if(e.shiftKey||Math.abs(Math.abs(x)-Math.abs(y))*v.z<7){x=(x<0?-1:1)*m;y=(y<0?-1:1)*m}z.b=[z.a[0]+x,z.a[1]+y]}maleNass()}
     else if(z.art==='l'){const p=probe(e,r);if(K.abstand(p,z.spur.at(-1))>1.5/v.z){z.spur.push(p);maleNass()}}
-    else if(z.art==='r'){const l=e.getCoalescedEvents?.()||[];const pp=(l.length?l:[e]).map(q=>probe(q,r)),a=z.spur.at(-1);z.spur.push(...pp);radiere([a,...pp])}
+    else if(z.art==='r'){const l=e.getCoalescedEvents?.()||[];const pp=(l.length?l:[e]).map(q=>probe(q,r)),a=z.spur.at(-1);z.spur.push(...pp);radiere([a,...pp]);if(spiegel)radiere([a,...pp].map(q=>[...K.wendeAn(spiegel,q),q[2],q[3]]))}
     else if(z.art==='e'){const l=e.getCoalescedEvents?.()||[],pp=(l.length?l:[e]).map(q=>probe(q,r));for(const p of pp){z.weg+=K.abstand(p,z.l);z.l=p}gerat.hand.ziehe(pp.map(p=>p.slice(0,2)),{z:v.z,schirm:ortVon(e),fein:e.shiftKey});maleNass()}
     else if(z.schirm&&K.abstand(ortVon(e),z.schirm)>10)z.weit=true;
   }
@@ -189,10 +201,10 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
       if(z.nurZu&&z.weg*v.z<6)return maleNass();
       let l=z.form?K.dicht(z.form.punkte,2.2/v.z,z.druck):z.glatt.fertig();if(!l.length)return maleNass();if(!z.form&&z.weg*v.z<1.5)l=[l[0]];
       const x={i:K.kennung(),a:'s',b:blatt().id,...Object.fromEntries(Object.entries(z.x).filter(([k])=>k!=='a')),g:K.rund(z.x.g,4),p:K.packe(l,K.feinheitFuer(v.z)),...(z.form?{form:z.form.form}:{})};
-      tu([['+',x]]);requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!zug)maleNass()}));return;
+      tu(mitZwilling(x));requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!zug)maleNass()}));return;
     }
-    if(z.art==='f'){const l=z.form?z.form.punkte.slice(0,-1).map(p=>[p[0],p[1],.5,0]):z.glatt.fertig();maleNass();if(l.length<3||K.flaeche(l)*v.z*v.z<60)return;tu([['+',{i:K.kennung(),a:'f',b:blatt().id,c:gerat.c,o:gerat.o??.28,g:K.rund(1.1/v.z,4),q:1,p:K.packe(l,K.feinheitFuer(v.z))}]]);return}
-    if(z.art==='g'){maleNass();if(K.abstand(z.a,z.b)*v.z<5)return;if(z.formart==='strecke'){melde('strecke',{a:z.a.slice(0,2),b:z.b.slice(0,2)});return}tu([['+',{i:K.kennung(),a:'g',form:z.formart,b:blatt().id,c:gerat.c,...(gerat.o!=null?{o:gerat.o}:{}),g:K.rund(z.g,4),p:K.packe(formZug(z.formart,z.a,z.b),K.feinheitFuer(v.z*4))}]]);return}
+    if(z.art==='f'){const l=z.form?z.form.punkte.slice(0,-1).map(p=>[p[0],p[1],.5,0]):z.glatt.fertig();maleNass();if(l.length<3||K.flaeche(l)*v.z*v.z<60)return;tu(mitZwilling({i:K.kennung(),a:'f',b:blatt().id,c:gerat.c,...(gerat.fuell?.(v.z)||{o:gerat.o??.28,q:1}),...(gerat.fuell?.(v.z).mu?{}:{g:K.rund(1.1/v.z,4)}),p:K.packe(l,K.feinheitFuer(v.z))}));return}
+    if(z.art==='g'){maleNass();if(K.abstand(z.a,z.b)*v.z<5)return;if(z.formart==='strecke'){melde('strecke',{a:z.a.slice(0,2),b:z.b.slice(0,2)});return}tu(mitZwilling({i:K.kennung(),a:'g',form:z.formart,b:blatt().id,c:gerat.c,...(gerat.o!=null?{o:gerat.o}:{}),g:K.rund(z.g,4),p:K.packe(formZug(z.formart,z.a,z.b),K.feinheitFuer(v.z*4))}));return}
     // Hat jemand das Getroffene in der Zeit gelöscht, bleibt auch kein Rest davon.
     if(z.art==='r'){for(const i of z.neu.keys())d.dinge.delete(i);const da=new Set([...z.weg].filter(i=>K.legeZurueck(d,i)));ordnung=null;tu([...[...da].map(i=>['-',i]),...[...z.neu.values()].filter(n=>da.has(n.von)).map(n=>['+',n.x])]);plane();return}
     if(z.art==='l'){maleNass();const l=z.spur;if(l.length<4||K.flaeche(l)*v.z*v.z<40){const p=l[0],t=[...reihe()].reverse().find(x=>waehlbar(x)&&K.getroffen(x,p,8/v.z));waehle(t?[t.i]:[]);if(!t)melde('leer',{p,schirm:schirm(p)});return}const drin=reihe().filter(x=>waehlbar(x)&&K.schneidet(kasten(x),K.kasten(l))&&K.imLasso(x,l)),hier=drin.filter(x=>x.b===blatt().id),l1=hier.length?hier:drin,da=new Set(l1.map(x=>x.i));waehle([...l1,...reihe().filter(x=>x.an&&da.has(x.an)&&!da.has(x.i))].map(x=>x.i));return}
@@ -312,7 +324,10 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   document.addEventListener('keydown',taste);document.addEventListener('keyup',taste);
 
   const tafel={ort,get sicht(){return {...v}},get breite(){return breite},get hoehe(){return hoehe},get dok(){return d},get geraet(){return gerat},get wahl(){return [...wahl]},get hatStift(){return hatStift},get zeichnet(){return !!(zug||schwebt)},get dpr(){return dpr},
-    get blatt(){return blattId},set blatt(x){const neu=x!==blattId,vor=geschoss();blattId=x;if(neu){if(geschoss()!==vor)tafel.neu();melde('blatt',{id:x})}},fingerZeichnet:false,get nurStift(){return nurStift},set nurStift(x){nurStift=!!x},schlucke(){schluck=true},
+    get blatt(){return blattId},set blatt(x){const neu=x!==blattId,vor=geschoss();blattId=x;if(neu){if(geschoss()!==vor)tafel.neu();melde('blatt',{id:x})}},fingerZeichnet:false,kante:null,get achse(){return achse},set achse(a){achse=a;spiegel=a?SP.matrix(a):null;maleNass()},mitZwilling,
+    // Was auf einem Werkzeug über der Tafel beginnt (der Kante des Lineals), zeichnet hier weiter.
+    uebernimm(e){nass.dispatchEvent(new PointerEvent(e.type,{bubbles:true,cancelable:true,pointerId:e.pointerId,pointerType:e.pointerType,clientX:e.clientX,clientY:e.clientY,pressure:e.pressure,tiltX:e.tiltX,tiltY:e.tiltY,button:e.button,buttons:e.buttons,width:e.width,height:e.height,isPrimary:e.isPrimary}))},
+    get nurStift(){return nurStift},set nurStift(x){nurStift=!!x},schlucke(){schluck=true},
     setzeDok(neu){d=neu;ordnung=null;wahl.clear();gemalt=null;arbeit=null;dauer=6;ort.style.background=M.papierton(d.seite);nass.classList.toggle('mal',false);plane()},
     setzeGeraet(g){gerat=g;ring.hidden=true;nass.classList.toggle('mal',g.art==='s'&&!!K.werkzeug(g.w).mal&&!M.dunkel(d.seite)||g.art==='f'&&!M.dunkel(d.seite));if(g.art!=='l')waehle([]);nass.style.cursor=''},
     // Schritte von hier (tu) und von anderen (fremd)
