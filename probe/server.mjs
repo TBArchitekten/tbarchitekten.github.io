@@ -1,8 +1,8 @@
+// Dient die Proben aus und wartet, bis die Seite ihr Ergebnis selbst schickt: So braucht es keinen Treiber.
 import http from 'node:http';import fs from 'node:fs';import path from 'node:path';
-const P=process.env.PDFJS;
+const P='node_modules/pdfjs-dist',P4='node_modules/pdfjs4';const typ={'.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm','.pdf':'application/pdf','.html':'text/html'};
+let fertig;export const ergebnis=()=>new Promise(r=>{fertig=r});
 export const server=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);
-  if(u==='/pdf'){r.setHeader('content-type','text/html');r.end('<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><canvas id=c></canvas><script>window.bereit=1</script>');return}
-  if(u==='/breit'){r.setHeader('content-type','text/html');r.end('<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><style>body{margin:14px;font:14px system-ui}label{display:flex;align-items:center;gap:8px;min-width:0}select{font-size:14px;border:1px solid #999;border-radius:9px;padding:7px 9px;min-height:40px;background:#fff;max-width:min(420px,70vw)}</style><label>Stand <select><option>Abgegeben 03.11.2026: Kostenbesprechung mit der Bauherrschaft vor dem Bauantrag, eine lange Zeile, die nie endet</option></select></label><p style="position:relative;text-align:right"><label class=drop style="display:block;position:relative">auswählen<input type=file style="position:absolute;width:1px;height:1px;opacity:0;right:20px"></label></p>');return}
-  if(u==='/dialog'){r.setHeader('content-type','text/html');r.end('<!doctype html><meta name=viewport content="width=device-width,initial-scale=1"><dialog style="max-height:300px;overflow:auto"><h2>Oben</h2>'+'<p>Text</p>'.repeat(60)+'<button>Schließen</button></dialog>');return}
-  const f=u.startsWith('/pdfjs/')?path.join(P,u.slice(7)):path.join('probe',path.basename(u));if(!fs.existsSync(f)){r.statusCode=404;r.end();return}
-  r.setHeader('content-type',{'.mjs':'text/javascript','.js':'text/javascript','.wasm':'application/wasm','.pdf':'application/pdf'}[path.extname(f)]||'application/octet-stream');r.end(fs.readFileSync(f))}).listen(8123);
+  if(q.method==='POST'){let b='';q.on('data',x=>b+=x).on('end',()=>{r.end('gut');if(u==='/zeile')console.log('  · '+b);else fertig?.(b)});return}
+  const f=u.startsWith('/pdfjs/')?path.join(P,u.slice(7)):u.startsWith('/pdfjs4/')?path.join(P4,u.slice(8)):path.join('probe',path.basename(u)||'seite.html');if(!fs.existsSync(f)){r.statusCode=404;r.end();return}
+  r.setHeader('content-type',typ[path.extname(f)]||'application/octet-stream');r.setHeader('cache-control','no-store');r.end(fs.readFileSync(f))}).listen(8123);
