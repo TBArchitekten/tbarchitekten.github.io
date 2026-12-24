@@ -45,7 +45,17 @@ const WER_FRAGT=['Architektur → Fachplanung','Fachplanung → Architektur'];
 const BESTAETIGUNG=['stimmt überein','Vorbehalt','ausstehend'];
 // Auswahllisten der Planliste (Blatt «Listen» von LPH3_2_Planliste.xlsx).
 const PLANARTEN=[['LP','Lageplan'],['GR','Grundriss'],['SC','Schnitt'],['AN','Ansicht'],['DT','Detail'],['TH','Themenplan'],['SO','Sonstiges']];
-const STATUS_PLAN=['in Bearbeitung','Teilstand (vorläufig)','Arbeitsstand 01','Stand 02','Endstand LPH 3','ersetzt','entfällt'];
+/* Was ein Plan gerade ist, in den Worten der Leistungsphase (24.12.2026): Bis zur LPH 3 sagt es, wie weit der Entwurf ist, ab der LPH 5, wofür der
+   Plan gilt (Muster-Planner LPH 5, L5.PLI.1: Vorabzug, zur Abstimmung, zur Ausführung). Die letzten beiden heißen in jeder Phase gleich. Ein Stand
+   aus einer früheren Phase bleibt stehen, bis der Plan weitergeht; neu gewählt wird nur aus denen der Phase. */
+const STATUS_PLAN_LPH=Object.freeze({
+  2:['in Bearbeitung','Zwischenstand','Vorentwurf','ersetzt','entfällt'],
+  3:['in Bearbeitung','Teilstand (vorläufig)','Arbeitsstand 01','Stand 02','Endstand LPH 3','ersetzt','entfällt'],
+  4:['in Bearbeitung','zur Abstimmung','eingereicht','genehmigt','ersetzt','entfällt'],
+  5:['in Bearbeitung','Vorabzug','zur Abstimmung','zur Ausführung','ersetzt','entfällt']});
+const STATUS_PLAN=STATUS_PLAN_LPH[3];
+const statusPlan=(lph=PLANSCHLUESSEL.lph)=>{const n=Number(s(lph).trim())||3;return STATUS_PLAN_LPH[n<=2?2:n>=5?5:n]};
+const planWeg=d=>['ersetzt','entfällt'].includes(d?.status),planFrueher=d=>!!s(d?.status).trim()&&!statusPlan().includes(d.status);
 const FORMATE=['A0','A1','A2','A3','A4','Sonderformat'];
 const UEBERGABE=['PDF','PDF + DWG','PDF + IFC','PDF + DWG + IFC','–'];
 // Ausgaben als Spalten: die Planliste zeigt zehn, der Verteiler acht (wie in der Vorlage).
@@ -164,7 +174,7 @@ const SPALTEN={
     {key:'massstab',kopf:'Maßstab',typ:'text',kompakt:true,breite:8},
     {key:'format',kopf:'Format',typ:'auswahl',werte:FORMATE,breite:8},
     {key:'zustaendig',kopf:'zuständig',typ:'text',kompakt:true,breite:12},
-    {key:'status',kopf:'Status',typ:'auswahl',werte:STATUS_PLAN,kompakt:true,breite:16},
+    {key:'status',kopf:'Status',typ:'auswahl',get werte(){return statusPlan()},kompakt:true,breite:16},
     {key:'index',kopf:'Index',typ:'text',kompakt:true,breite:6},
     {key:'indexdatum',kopf:'Indexdatum',typ:'datum',kompakt:true,breite:11},
     {key:'aenderung',kopf:'Änderung zum letzten Index',kurz:'Änderung',typ:'lang',breite:30},
@@ -757,6 +767,7 @@ function zusammenfassung(art,z){
   }
   return plural(z.gesamt,'Vorlage','Vorlagen');
 }
+const standKurz=w=>({'Teilstand (vorläufig)':'Teilstand','Endstand LPH 3':'Endstand'})[w]||w;
 const FILTER={
   klaerungsliste:[['alle','Alle'],['offen','Offen'],['in Klärung','In Klärung'],['ueberfaellig','Überfällig'],['entscheidungspunkte','Entscheidungspunkte'],['geloest','Gelöst']],
   entscheidungsliste:[['alle','Alle'],['vorbereitet','Vorbereitet'],['vorgelegt','Vorgelegt'],['entschieden','Entschieden'],['ueberfaellig','Überfällig'],['ohne_bestaetigung','Ohne Bestätigung']],
@@ -765,8 +776,8 @@ const FILTER={
   schnittstellen:[['alle','Alle'],['klaeren','Zuständigkeit klären'],['v0 Vorschlag','Vorschlag v0'],['offen – Kick-off','Offen bis Kick-off'],['v1 abgestimmt','Abgestimmt v1'],['geändert','Geändert']],
   fragenliste:[['alle','Alle'],['offen','Offen'],['ueberfaellig','Überfällig'],['Termin vereinbart','Termin vereinbart'],['beantwortet','Beantwortet'],['entfällt','Entfällt']],
   eingang:[['alle','Alle'],['ausstehend','Ausstehend'],['ueberfaellig','Überfällig'],['vorbehalt','Vorbehalt'],['bestaetigt','Bestätigt']],
-  planliste:[['alle','Alle'],['in Bearbeitung','In Bearbeitung'],['Teilstand (vorläufig)','Teilstand'],['Arbeitsstand 01','Arbeitsstand 01'],['Stand 02','Stand 02'],
-    ['Endstand LPH 3','Endstand'],['nie_ausgegeben','Noch nie ausgegeben'],['weg','Ersetzt oder entfällt']],
+  // Die Stände der Phase; dazu, was einen aus einer anderen trägt (nur, wenn es das gibt).
+  get planliste(){return [['alle','Alle'],...statusPlan().slice(0,-2).map(w=>[w,standKurz(w).replace(/^./,c=>c.toUpperCase())]),['frueher','Stand einer anderen Phase',true],['nie_ausgegeben','Noch nie ausgegeben'],['weg','Ersetzt oder entfällt']]},
   dokumente:[['alle','Alle'],['ohne_stand','Ohne Stand'],['mit_stand','Mit Stand']],
   ausgaben:[['alle','Alle'],['geplant','Geplant'],['ueberfaellig','Überfällig'],['ausgegeben','Ausgegeben']],
   verteiler:[['alle','Alle']],
@@ -817,14 +828,13 @@ const REGELN={
   },
   // Pläne, die ersetzt sind oder entfallen, zählen nicht mehr mit (grau, wie in der Vorlage).
   planliste:{
-    erledigt:d=>['ersetzt','entfällt'].includes(d.status),
+    erledigt:planWeg,
     faellig:()=>'',
-    zaehle:n=>({aktiv:n(x=>!['ersetzt','entfällt'].includes(x.status)),bearbeitung:n(x=>x.status==='in Bearbeitung'),
-      teilstand:n(x=>x.status==='Teilstand (vorläufig)'),a01:n(x=>x.status==='Arbeitsstand 01'),s02:n(x=>x.status==='Stand 02'),
-      ende:n(x=>x.status==='Endstand LPH 3'),ausgegeben:n(x=>ausgegeben(x)&&!['ersetzt','entfällt'].includes(x.status)),weg:n(x=>['ersetzt','entfällt'].includes(x.status))}),
-    text:z=>[plural(z.aktiv,'Plan','Pläne'),z.bearbeitung?z.bearbeitung+' in Bearbeitung':'',z.teilstand?z.teilstand+' Teilstand':'',z.a01?z.a01+' Arbeitsstand 01':'',
-      z.s02?z.s02+' Stand 02':'',z.ende?z.ende+' Endstand':'',z.ausgegeben+' schon ausgegeben',z.weg?z.weg+' ersetzt oder entfallen':''],
-    passt:(d,f)=>({nie_ausgegeben:!ausgegeben(d)&&!['ersetzt','entfällt'].includes(d.status),weg:['ersetzt','entfällt'].includes(d.status)})[f]
+    zaehle:n=>({aktiv:n(x=>!planWeg(x)),staende:Object.fromEntries(statusPlan().slice(0,-2).map(w=>[w,n(x=>x.status===w)])),frueher:n(planFrueher),
+      ausgegeben:n(x=>ausgegeben(x)&&!planWeg(x)),weg:n(planWeg)}),
+    text:z=>[plural(z.aktiv,'Plan','Pläne'),...Object.entries(z.staende).map(([w,n])=>n?n+' '+standKurz(w):''),z.frueher?z.frueher+' auf dem Stand einer anderen Phase':'',
+      z.ausgegeben+' schon ausgegeben',z.weg?z.weg+' ersetzt oder entfallen':''],
+    passt:(d,f)=>({nie_ausgegeben:!ausgegeben(d)&&!planWeg(d),weg:planWeg(d),frueher:planFrueher(d)})[f]
   },
   dokumente:{
     erledigt:()=>false,
@@ -1120,7 +1130,7 @@ function vorlageBloecke(inhalt){
 
 return Object.freeze({DISZIPLINEN,RUNDEN,STATUS_KLAERUNG,STATUS_ENTSCHEIDUNG,JA_NEIN,NUR_VON_HAND,SPALTEN,DOKUMENTE,ARTEN,FELDER,OPTION_FELDER,FILTER,
   ZUSTAENDIGKEIT,LEGENDE,JA_NEIN_PRUEFEN,BEAUFTRAGT,STATUS_FACHPLANER,STATUS_SCHNITTSTELLE,STATUS_FRAGE,WER_FRAGT,BESTAETIGUNG,MEILENSTEINE,MATRIX,
-  WEITERE,MIT_DISZIPLIN,PLANARTEN,STATUS_PLAN,FORMATE,UEBERGABE,AUSGABEN_PLANLISTE,AUSGABEN_VERTEILER,setzePlanschluessel,planschluessel,
+  WEITERE,MIT_DISZIPLIN,PLANARTEN,STATUS_PLAN,STATUS_PLAN_LPH,statusPlan,FORMATE,UEBERGABE,AUSGABEN_PLANLISTE,AUSGABEN_VERTEILER,setzePlanschluessel,planschluessel,
   ABGABEN,PLANLISTE_LPH2,PLANLISTE_LPH5,vorlageFuer,mitAngaben,phaseVon,setzeTerminplan,terminplanAufgaben,findeAufgabe,ausgabeTermin,ausgabeDatum,istAusgegeben,istAusgabeName,ausgabenAusTerminplan,entscheidungTermin,
   plannummer,plannummerAus,ausgegeben,setzeTermine,termine,istMeilenstein,meilensteinName,terminVon,leseTermin,terminFehlt,terminText,naechsterCode,
   zustaendigkeit,eingangStand,betrifft,faelligAm,

@@ -47,6 +47,11 @@ test('Planliste: Arten, Nummern und Index je Planart; ersetzte Pläne zählen ni
   assert.deepEqual(b('L3.GRU.1-08',d([p('GR'),p('GR',{index:''}),p('GR',{status:'ersetzt',index:''})])),{voll:false,text:'In der Planliste: Index und Datum bei 1 von 2 Grundrissen.'});assert.equal(b('L3.GRU.1-08',d([p('SC')])),null);
   assert.equal(b('L3.PLA.3-06',d([p('GR',{status:'Endstand LPH 3'}),p('SC',{status:'Endstand LPH 3'})])).voll,true);
   assert.deepEqual(W.stand('planliste',d([p('GR'),p('SC',{index:''}),p('AN',{status:'in Bearbeitung',index:''})])),{text:'3 Pläne · 1 ohne Index',art:'achtung'});
+  // LPH 5: Die Stände gibt die Planliste vor; was «zur Ausführung» steht, braucht einen gültigen Index. Ob es geprüft ist, bestätigt eine Person.
+  assert.match(b('L5.PLI.1-02',d([p('GR',{massstab:'1:50'})])).text,/^In der Planliste: Nummer bei 1, Maßstab bei 1 von 1 Plan; die Stände der LPH 5 \(Vorabzug, zur Abstimmung, zur Ausführung\)/);assert.equal(b('L5.PLI.1-02',d([p('GR')])).voll,true);
+  const a=(x={})=>p('GR',{titel:'Grundriss EG',status:'zur Ausführung',...x});assert.equal(b('L5.PLI.2-02',d([p('GR')])),null);
+  assert.deepEqual(b('L5.PLI.2-02',d([a(),p('SC')])),{voll:false,text:'In der Planliste stehen 1 von 2 Plänen auf «zur Ausführung», alle mit gültigem Index.'});
+  assert.deepEqual(b('L5.PLI.2-02',d([a({index:'VA02'}),a({titel:'Schnitt',index:''})])),{voll:false,text:'In der Planliste stehen 2 von 2 Plänen auf «zur Ausführung»; ohne gültigen Index: Grundriss EG (VA02) und Schnitt.'});
 });
 
 test('Ausgabe: belegt ist der Versand erst, wenn sie hinausging; ohne Index bleibt der Haken offen',()=>{

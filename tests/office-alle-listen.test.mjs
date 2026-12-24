@@ -81,3 +81,16 @@ test('die Funktion nimmt jede Liste für Vorschläge an; in der Liste bietet der
   assert.equal(fn({art:'schnittstellen',liste:'Schnittstellen'}),'die Schnittstellen');
   assert.equal(fn({art:'verteiler',liste:'Verteiler'}),'den Verteiler');
 });
+
+// Die Stände der Planliste heißen in jeder Phase anders (24.12.2026). Eine Funktion bedient mehrere Projekte zugleich: Die Phase geht als Angabe
+// mit und steht in keinem gemeinsamen Zustand.
+test('Planliste: Die KI wählt aus den Ständen der Phase, und was es dort nicht gibt, fällt weg',()=>{
+  const status=lph=>C.feldListe('planliste',lph).find(f=>f.key==='status').werte;assert.ok(status('5').includes('zur Ausführung'));assert.ok(!status('5').includes('Endstand LPH 3'));assert.ok(status('').includes('Endstand LPH 3'),'ohne Angabe wie bisher');
+  assert.deepEqual(C.schemaGespraech('planliste','5').properties.vorschlaege.items.properties.felder.properties.status.enum,['',...status('5')]);assert.match(C.anweisungen('gespraech','planliste','5'),/status = Status \(eine von: in Bearbeitung, Vorabzug, zur Abstimmung, zur Ausführung,/);
+  const v=s=>({art:'neu',nr:0,fundstelle:'Mail',begruendung:'',felder:{...Object.fromEntries(C.feldListe('planliste','5').map(f=>[f.key,''])),titel:'Grundriss EG',status:s}}),d=(s,lph)=>C.pruefeVorschlaege({text:'',hinweise:[],vorschlaege:[v(s)]},{art:'planliste',zeilen:[],lph}).vorschlaege[0].daten.status;
+  assert.equal(d('zur Ausführung','5'),'zur Ausführung');assert.equal(d('Endstand LPH 3','5'),undefined);assert.equal(d('Endstand LPH 3',''),'Endstand LPH 3');
+  // Der Kern auf dem Server behält seinen Zustand: Die Angabe verstellt nichts für die nächste Anfrage.
+  assert.ok(C.feldListe('planliste').find(f=>f.key==='status').werte.includes('Endstand LPH 3'));
+  const ts=read('supabase/functions/office-dokumente-ai/index.ts');assert.match(ts,/const lph=\[dok\.meta\?\.lph,input\.lph\]/);assert.doesNotMatch(ts,/setzePlanschluessel/);
+  for(const ruf of ['schemaGespraech(art,lph)','schemaVorschlaege(art,lph)','anweisungen(aufgabe,art,lph)','pruefeGespraech(a,{art,zeilen:alle,lph})','pruefeVorschlaege(a,{art,zeilen:alle,lph})'])assert.ok(ts.includes(ruf),ruf);
+});

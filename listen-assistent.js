@@ -216,7 +216,7 @@ function init(b){
       const dok=await b.sichereDokument(mitArt);
       if(!dok?.id)throw Error('Die Liste konnte nicht angelegt werden.');
       merke({role:'user',kind:'question',body:(m.text?m.text.slice(0,600)+(m.text.length>600?' …':''):nachricht)+(datei?'\nAnhang: '+datei.name:'')});
-      const {data,error}=await sb.functions.invoke(FUNKTION,{body:{action:'gespraech',dokument_id:dok.id,message:nachricht.slice(0,MAX_NACHRICHT),
+      const {data,error}=await sb.functions.invoke(FUNKTION,{body:{action:'gespraech',dokument_id:dok.id,lph:root.TBA_PROJEKTDOKUMENTE?.planschluessel().lph||undefined,message:nachricht.slice(0,MAX_NACHRICHT),
         text:m.text||undefined,auswahl:b.auswahl(),quelle:datei?.name||undefined,
         attachments:datei?[{name:datei.name,mime:datei.mime,size:datei.size,data:datei.data}]:undefined}});
       if(error||!data||data.error){
