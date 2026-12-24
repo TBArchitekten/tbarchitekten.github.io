@@ -72,7 +72,7 @@ function neu(o){
       (v.kosten?'<p class="sz-raum-fuss">Kostenrahmen aus den eigenen Häusern je m² BGF, ohne Grundstück; zum Vergleichen, nicht als Kostenberechnung.</p>':''));
   }
   // Räume mit Namen, Belägen und Wandfläche, für die Produkte
-  const raeumeMit=(g,m)=>m.raeume.map(r=>{const n=g.namen.find(x=>G.innen(x.ort,r.p));return {name:n?.t||'',flaeche:r.flaeche,bb:n?.bb||null,wb:n?.wb||null,wand:n?.wb?G.wandflaeche(r,g,g.hoehe-g.decke):0}});
+  const raeumeMit=(g,m)=>m.raeume.map(r=>{const n=g.namen.find(x=>G.imRaum(x.ort,r));return {name:n?.t||'',flaeche:r.flaeche,bb:n?.bb||null,wb:n?.wb||null,wand:n?.wb?G.wandflaeche(r,g,g.hoehe-g.decke):0}});
   // Alle Geschosse zusammen: was als Vorschlag in die Produkte des Projekts geht
   const alleProdukte=()=>{const je=new Map();for(const g of gebaut([],true)?.l||[]){const m=G.mengen(g);for(const p of A.produkte({typen:m.typen,decken:m.decken,oeffnungen:g.oeffnungen,raeume:raeumeMit(g,m)},o.typen())){const e=je.get(p.id+p.einheit);if(e){e.menge+=p.menge;for(const w of p.wo)if(!e.wo.includes(w))e.wo.push(w)}else je.set(p.id+p.einheit,p)}}return [...je.values()]};
   // Räume, Flächen und Mengen des Geschosses, an dem gezeichnet wird; darunter das ganze Haus, wenn es mehrere sind
@@ -118,7 +118,7 @@ function neu(o){
   }
   let nah=false;
   // Der Boden eines Raums in der Farbe seines Produkts
-  const boeden=g=>{const l=g.namen.filter(n=>n.bb?.f);if(!l.length)return [];return G.raeume(g.waende).raeume.flatMap(r=>{const n=l.find(x=>G.innen(x.ort,r.p));return n?[{f:n.bb.f,tri:G.dreiecke(r.p).flat().map(p=>[...p,g.z0+.012])}]:[]})};
+  const boeden=g=>{const l=g.namen.filter(n=>n.bb?.f);if(!l.length)return [];return G.raeume(g.waende).raeume.flatMap(r=>{const n=l.find(x=>G.imRaum(x.ort,r));return n?[{f:n.bb.f,tri:G.dreiecke(r.p,r.loecher).flat().map(p=>[...p,g.z0+.012])}]:[]})};
   function raumnamen(g){const x=grund();return K.reihe(o.d(),g.b.id).filter(e=>e.a==='e'&&e.e==='raum'&&e.t).map(e=>({text:e.t,p:[...R.zuPlan(x,[e.x,e.y]),g.z0+g.hoehe-g.decke]}))}
   // Während man zeichnet, folgt das Modell sofort; die Skizze auf dem Boden folgt, sobald die Hand ruht.
   function frisch(){if(!auf)return;if(!uhr)uhr=requestAnimationFrame(()=>{uhr=0;zeichne();zeigeWerte()});clearTimeout(bodenUhr);bodenUhr=setTimeout(()=>{if(modell&&ort&&auf)modell.karte(ortDaten(ort))},650)}

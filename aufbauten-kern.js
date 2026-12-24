@@ -34,6 +34,8 @@ const material=n=>(MATERIAL.find(x=>x[0].test(s(n)))||['','duenn'])[1];
 // Die tragende Schicht: Was darüber und darunter liegt, bedeckt nur die Räume, nicht die Wände.
 const TRAGEND=/ziegel|kalksand|mauer|porenbeton|stahlbeton|^beton|brettsperr|massivholz|rahmen|ständer|balken/i,traegt=t=>{const l=(t?.schichten||[]).map((x,i)=>({i,d:TRAGEND.test(s(x.n))?Number(x.d)||0:0})).sort((a,b)=>b.d-a.d)[0];return l?.d?l.i:-1};
 // Das nächste freie Kürzel einer Art: AW 1, AW 2 …
+// Wie ein Kürzel geschrieben wird: «aw1A» → «AW 1a»; was keines ist, bleibt in Großbuchstaben stehen
+const kuerzel=t=>{const m=/^\s*([a-zäöü]{1,4})\s*(\d{1,3})\s*([a-z]?)\s*$/i.exec(s(t));return m?m[1].toLocaleUpperCase('de')+' '+m[2]+m[3].toLowerCase():s(t).toLocaleUpperCase('de')};
 const naechstes=(art,eigene=[])=>{const k=ARTEN[art].k,da=eigene.filter(t=>!t.archiviert).map(t=>new RegExp('^'+k+' ?(\\d+)').exec(s(t.kuerzel))).filter(Boolean).map(m=>+m[1]);let n=1;while(da.includes(n))n++;return k+' '+n};
 // Eine Zeile aus office_aufbauten in der Schreibweise der Vorlagen
 const ausZeile=z=>({id:z.id,art:z.art,kuerzel:z.kuerzel,name:z.name,schichten:Array.isArray(z.schichten)?z.schichten:[],stand:z.stand,notiz:z.notiz||'',archiviert:!!z.archiviert,rev:z.server_revision,eigen:true});
@@ -69,6 +71,6 @@ function schnitt(t,{weit=500,lang=132,breit=33,liegt=t.art==='decke'||t.art==='d
     if(art==='mauerwerk')teile.push(r+' class="leer"/>'+schraeg(5,1));else if(art==='beton')teile.push(r+' class="grau"/>'+schraeg(7,1));else if(art==='daemmung'){let p='M'+x.toFixed(1)+' .5';const n=n0(5)*2;for(let i=1;i<=n;i++)p+='L'+(i%2?x+w:x).toFixed(1)+' '+(.5+(h-1)*i/n).toFixed(1);teile.push(r+' class="leer"/><path d="'+p+'"/>')}else if(art==='holz'){let p='';const n=n0(11);for(let i=1;i<n;i++)p+='M'+x.toFixed(1)+' '+(h*i/n).toFixed(1)+'h'+w.toFixed(1);teile.push(r+' class="leer"/>'+(p?'<path d="'+p+'"/>':''))}else teile.push(r+' class="'+(art==='luft'?'leer':'voll')+'"/>');x+=w}
   const [B,H]=liegt?[breit,lang]:[lang,breit];return '<svg class="ab-schnitt" viewBox="0 0 '+B+' '+H+'" width="'+B+'" height="'+H+'" aria-hidden="true">'+(liegt?'<g transform="matrix(0 1 1 0 0 0)">'+teile.join('')+'</g>':teile.join(''))+'</svg>';
 }
-const api={ARTEN,STAND,VORLAGEN,SCHICHTEN,dicke,finde,alle,cm,titel,material,traegt,naechstes,ausZeile,fehlt,produktDicke,produktName,produkte,abteilung,schnitt,esc};
+const api={ARTEN,STAND,VORLAGEN,SCHICHTEN,dicke,finde,alle,cm,titel,material,traegt,kuerzel,naechstes,ausZeile,fehlt,produktDicke,produktName,produkte,abteilung,schnitt,esc};
 root.TBA_AUFBAUTEN_KERN=Object.freeze(api);if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
