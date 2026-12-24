@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Deploy de funciones: ninguno.
 - Cómo verificarlo: vier Pixel neben einer gewählten Innenwand tippen wählt sie ab, noch einmal tippen wieder an, ziehen verschiebt sie; ohne die Änderung scheitert der Test. Browser-Tests von Skizzenbuch, Modell und Machbarkeit.
 - Pendiente / limitaciones: mit einem echten Finger noch nicht probiert.
-- PR: (siehe Merge)
+- PR: #451
 
 ---
 
