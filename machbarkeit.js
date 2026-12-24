@@ -561,7 +561,7 @@ function zeige(){
   zeigeLeiste();if(sicht==='plan')zeichnen.zeige();if(sicht==='schnitt')zeigeSchnitt();zeigeLauf();
 }
 function zeigeSchnitt(){const v=aktive(),{feld:F}=rechne();$('[data-schnitt]').innerHTML=v?B.schnitt({haeuser:v.haeuser,feld:F,regeln:regelnVoll(),auswahl,gebaeude:nachbarDaecher()}):''}
-const mio=n=>n>=1e6?de(n/1e6,n<1e7?2:1).replace(/,?0+$/,x=>x.startsWith(',')?'':x)+' Mio.':de(n),spanneText=x=>x.von>=1e6||x.bis>=1e6?de(x.von/1e6,2)+' bis '+de(x.bis/1e6,2)+' Mio. €':de(C.sagen(x.von))+' bis '+de(C.sagen(x.bis))+' €',monat=t=>new Date(t+'T12:00:00Z').toLocaleDateString('de-DE',{month:'long',year:'numeric'});
+const spanneText=x=>x.von>=1e6||x.bis>=1e6?de(x.von/1e6,2)+' bis '+de(x.bis/1e6,2)+' Mio. €':de(C.sagen(x.von))+' bis '+de(C.sagen(x.bis))+' €',monat=t=>new Date(t+'T12:00:00Z').toLocaleDateString('de-DE',{month:'long',year:'numeric'});
 function zeigeErgebnis(){
   const e=$('[data-ergebnis]');if(!e)return;const x=zahlen();if(!x){e.innerHTML=lauf?'<p class="meta">Die Zahlen kommen, sobald ein Haus steht.</p>':'<p class="meta">'+esc(K.fehlt(st,rechne())[0]||'Noch keine Variante.')+'</p>'+(K.bereit(rechne().feld)&&!sucheLaeuft?knopf('Varianten suchen','data-suche','btn btn-primary'):'');return}
   const bef=x.schlecht.filter(q=>q.befreiung).length,nein=x.schlecht.length-bef,zu=x.zeit?.teile.at(-1),pf=K.planFehlt(st);

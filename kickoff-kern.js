@@ -5,7 +5,7 @@
    die Liste «Eingang», und ein zugesagter Tag wird gleich gegen den Terminplan gehalten. Ohne DOM und ohne Netz: window.TBA_KICKOFF. */
 (function(root){
 'use strict';
-const hol=(n,d)=>root[n]||(typeof require==='function'?require(d):null),T=()=>hol('TBA_PD_TEXTE','./projektdokumente-texte.js'),V=()=>hol('TBA_STARTVERMERK','./startvermerk-kern.js'),B=()=>hol('TBA_BESPRECHUNG','./besprechung-kern.js'),E=()=>hol('TBA_EINGANG','./eingang-kern.js');
+const hol=(n,d)=>root[n]||(typeof require==='function'?require(d):null),V=()=>hol('TBA_STARTVERMERK','./startvermerk-kern.js'),B=()=>hol('TBA_BESPRECHUNG','./besprechung-kern.js'),E=()=>hol('TBA_EINGANG','./eingang-kern.js');
 const ART='kickoff',s=v=>v===undefined||v===null?'':String(v),eins=t=>s(t).replace(/\s+/g,' ').trim(),glatt=t=>s(t).normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(),iso=v=>/^\d{4}-\d{2}-\d{2}/.test(s(v))?s(v).slice(0,10):'',tag=i=>iso(i)?i.slice(8,10)+'.'+i.slice(5,7)+'.'+i.slice(0,4):'';
 const voll=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>eins(v)));
 

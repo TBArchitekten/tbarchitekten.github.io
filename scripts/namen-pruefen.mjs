@@ -2,10 +2,11 @@
 // Mal öffnet sich eine Seite nicht mehr, mal tut ein Knopf einfach nichts.
 //   node scripts/namen-pruefen.mjs [Ordner des Repos]
 //   PRUEF_MODULE=<Ordner mit node_modules> node scripts/namen-pruefen.mjs     wenn typescript nicht im Repo liegt
-// Zwei Prüfungen:
+// Drei Prüfungen:
+//   ungenutzt()  Funktionen und feste Werte der obersten Ebene, die von nirgendwo zu erreichen sind; auch Gruppen, die nur einander rufen
 //   unbekannt()  Namen, die in keinem Zusammenhang erklärt sind (Skripte der Seiten, Skripte in den Seiten, Funktionen auf dem Server)
 //   glieder()    was eines unserer Module (window.TBA_…, window.ISABELLA_APP …) nicht anbietet und trotzdem gerufen wird, auch mit «?.»
-// Der Test tests/office-namen.test.mjs lässt beide über das ganze Repo laufen.
+// Der Test tests/office-namen.test.mjs lässt sie über das ganze Repo laufen.
 import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
@@ -140,9 +141,36 @@ export function glieder(ts,liste){
   return {funde,module:[...module.values()].filter(m=>m.da).length,genau:[...module.values()].filter(m=>m.da&&!m.offen).length};
 }
 
+// Was niemand mehr braucht: bis zum 24.12.2026 trug die App rund 200.000 Zeichen aus Window mit, die im Office nie liefen.
+export function ungenutzt(ts,liste){
+  const funde=[];
+  for(const q of liste){
+    if(q.server||q.p.endsWith('.html'))continue;
+    const f=ts.createSourceFile(q.p,q.text,ts.ScriptTarget.ESNext,true,ts.ScriptKind.JS),jeEbene=new Map();
+    (function geh(n){if(ts.isFunctionDeclaration(n)&&n.name)jeEbene.set(n.parent,(jeEbene.get(n.parent)||0)+1);ts.forEachChild(n,geh)})(f);
+    const ebene=[...jeEbene].sort((a,b)=>b[1]-a[1])[0]?.[0];if(!ebene?.statements)continue;
+    // Erklärungen ohne Wirkung beim Laden; alles andere, auch ein Aufruf in einem festen Wert, ist eine Wurzel.
+    const was=new Map(),still=i=>!i||ts.isArrowFunction(i)||ts.isFunctionExpression(i)||/^(?:[\d'"`[{(!-]|new (?:Map|Set|WeakMap|WeakSet)\b|Object\.freeze\b|false\b|true\b|null\b|\/)/.test(i.getText());
+    for(const s of ebene.statements){
+      if(ts.isFunctionDeclaration(s)&&s.name)was.set(s.name.text,s);
+      else if(ts.isVariableStatement(s)&&!s.modifiers)for(const d of s.declarationList.declarations)if(ts.isIdentifier(d.name)&&still(d.initializer))was.set(d.name.text,d);
+    }
+    const knoten=new Map([...was].map(([k,n])=>[n,k])),ruft=new Map([...was.keys()].map(k=>[k,new Set()])),wurzel=new Set();
+    (function geh(n,von){
+      von=knoten.get(n)||von;
+      if(ts.isIdentifier(n)){const p=n.parent;if(!((ts.isPropertyAccessExpression(p)||ts.isPropertyAssignment(p)||ts.isFunctionDeclaration(p)||ts.isVariableDeclaration(p)||ts.isMethodDeclaration(p))&&p.name===n))(von?ruft.get(von):wurzel).add(n.text)}
+      ts.forEachChild(n,x=>geh(x,von));
+    })(f,null);
+    const da=new Set(),offen=[...wurzel];while(offen.length){const k=offen.pop();if(!was.has(k)||da.has(k))continue;da.add(k);offen.push(...ruft.get(k))}
+    for(const [k,n] of was)if(!da.has(k))funde.push({datei:q.p,zeile:f.getLineAndCharacterOfPosition(n.getStart()).line+1,name:k});
+  }
+  return funde;
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const ts=uebersetzer();if(!ts){console.error('Das Paket typescript fehlt: npm install --no-save typescript@5.9.3');process.exit(2)}
-  const liste=quellen(process.argv[2]?path.resolve(process.argv[2]):REPO),a=unbekannt(ts,liste),b=glieder(ts,liste);
+  const liste=quellen(process.argv[2]?path.resolve(process.argv[2]):REPO),a=unbekannt(ts,liste),b=glieder(ts,liste),c=ungenutzt(ts,liste);
+  for(const f of c)console.log('· '+f.datei+':'+f.zeile+'  '+f.name+' (ungenutzt)');
   for(const f of [...a,...b.funde])console.log('✗ '+f.datei+':'+f.zeile+'  '+f.name);
   console.log(liste.length+' Skripte und '+b.genau+' von '+b.module+' Modulen geprüft, '+(a.length+b.funde.length)+' unbekannte Namen');
   process.exit(a.length+b.funde.length?1:0);

@@ -3,7 +3,6 @@
 (()=>{
 'use strict';
 const s=v=>v===undefined||v===null?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),tag=t=>s(t).slice(0,10).split('-').reverse().join('.');
-const muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data};
 /* Die Pläne eines Projekts, je Plan der letzte Index. Quellen: Ausgaben des Austauschs, Pages, dann PDF im Desktop mit einer Plannummer im Namen. */
 function plaeneAus({ausgaben=[],indizes=[],pages=[],dateien=[]}){
   const m=new Map(),P=window.TBA_PLANKOPF,rang=x=>P?.indexRang?P.indexRang(x):0,da=new Set(dateien.map(f=>f.id));

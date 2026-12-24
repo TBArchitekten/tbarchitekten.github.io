@@ -12,7 +12,6 @@ const SUPABASE_URL='https://mmrteayudgywutghpdev.supabase.co';
 const SUPABASE_KEY='sb_publishable_P4lOIuijwNF7oleGDoeAuQ_7OLJOaGV';
 const BUCKET='project-hub';
 const H=window.TBA_HUB;
-const CATEGORY_UI={plaene:'Pläne',dokumente:'Dokumente'};
 const DOCUMENT_KIND_LABELS={praesentation:'Präsentation',protokoll:'Protokoll',sonstiges:'Sonstiges'};
 const TIMELINE_LABELS={planstand:'Planstand',versand:'Versand',besprechung:'Besprechung',eingang:'Eingang',entscheidung:'Entscheidung',other:'Sonstiges'};
 
@@ -575,7 +574,6 @@ function showView(name){
   document.querySelectorAll('.site-nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
   history.replaceState(null,'','#'+(name==='landing'?'':name));window.scrollTo(0,0);
 }
-async function refresh(){await loadAll();toast('Aktualisiert.')}
 async function run(task,message){
   try{await task();if(project)await loadAll();if(message)toast(message)}catch(error){console.error(error);toast(error.message||'Aktion fehlgeschlagen.',true)}
 }

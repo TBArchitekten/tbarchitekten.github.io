@@ -78,7 +78,7 @@ test('Text: Stand der Migration, Grün, Gelb, Rot, keine Namen von Personen, KI 
 });
 
 test('Ablauf: nach der Mitgliedsprüfung, einmal je Stand, Bestätigung nur mit Person, Leitfaden und Stand',()=>{
-  assert.match(appIndex,/<script src="\.\/office-leitfaden\.js\?v=office3"><\/script>\n<script src="\.\/sync\.js\?v=office8"><\/script>/,'vor sync.js geladen');
+  assert.match(appIndex,/<script src="\.\/office-leitfaden\.js\?v=office3"><\/script>\n<script src="\.\/sync\.js\?v=office9"><\/script>/,'vor sync.js geladen');
   assert.match(modul,/window\.addEventListener\('office:member',e=>void pruefen\(e\.detail\)\);/);
   assert.match(modul,/from\('office_leitfaeden'\)\.select\('version,aktiv'\)\.eq\('leitfaden',LEITFADEN\)\.maybeSingle\(\)/);
   assert.match(modul,/zustand\.aktiv=l\.aktiv===true&&!!TEXTE\[l\.version\];/,'unbekannter Stand: nichts zeigen');
@@ -92,8 +92,8 @@ test('Ablauf: nach der Mitgliedsprüfung, einmal je Stand, Bestätigung nur mit 
 test('Desktop: Link «Was darf ins TBA Office?», nur wenn freigeschaltet; Versionen',()=>{
   assert.match(work,/window\.TBA_OFFICE_LEITFADEN\?\.verfuegbar\?\.\(\)\?'<p class="work-desktop-leitfaden"><button type="button" data-work-leitfaden>Was darf ins TBA Office\?<\/button><\/p>':''/);
   assert.match(work,/\$\('\[data-work-leitfaden\]'\)\?\.addEventListener\('click',\(\)=>window\.TBA_OFFICE_LEITFADEN\?\.oeffnen\(\)\);/);
-  assert.match(appIndex,/work\.js\?v=office123/);
-  assert.match(appIndex,/office\.css\?v=office57/);
+  assert.match(appIndex,/work\.js\?v=office124/);
+  assert.match(appIndex,/office\.css\?v=office58/);
 });
 
 test('Gestaltung: nur Tokens, Grün, Gelb und Rot mit Wort, am Telefon über die ganze Fläche',()=>{

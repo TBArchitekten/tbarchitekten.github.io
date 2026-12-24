@@ -1048,7 +1048,6 @@ function zeichneVergabe(){
 
 // ---------- Aus der Vergabe ins Projekt: Kostenvergleich und Entscheidungsliste ----------
 let projektInfo=null;
-const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const angeboteFuerBruecke=()=>aktuell.angebote.map(a=>({datei:a.datei,gaeb:a.gaeb}));
 const listeUrl=()=>'./projektdokumente.html?projekt='+encodeURIComponent(aktuell.doc.project_id)+'&liste=entscheidungsliste';
 async function ladeProjektInfo(){

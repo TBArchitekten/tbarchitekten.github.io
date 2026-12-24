@@ -157,7 +157,7 @@ const offeneVorgaenge=d=>liste(d.terminplan).filter(p=>p.state?.project?.entwurf
 const eindeutig=x=>{if(s(x.eindeutig).trim()==='–')return true;const w=Object.entries(x).filter(([k])=>k.startsWith('z_')).map(e=>s(e[1])).join(' ').toUpperCase();return !w.includes('?')&&(w.match(/[GB]/g)||[]).length===1};
 
 // ---------- Belege ----------
-const B=(v,text)=>({voll:!!v,text}),alle=(l,f)=>l.length>0&&l.every(f),anteil=(l,f,was)=>l.filter(f).length+' von '+was;
+const B=(v,text)=>({voll:!!v,text}),alle=(l,f)=>l.length>0&&l.every(f);
 const REGELN={
   vermerk(d,k,a){
     if(!angelegt(d,'projektstartvermerk'))return null;const g=block(d,'projektstartvermerk','grundlagen');

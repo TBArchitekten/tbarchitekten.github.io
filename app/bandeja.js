@@ -16,7 +16,6 @@
    aus dem nächtlichen Projekt-Check); beantwortet wird im Panorama des Projekts, wo auch der Rest steht. */
 (()=>{
 'use strict';
-const $$=s=>[...document.querySelectorAll(s)];
 const SELECT='id,project_id,memory_type,title,body,status,occurred_at,metadata,created_at,updated_at';
 let eintraege=null,anfragen=[],fehler='',laden=null,count=null,countAt=0;
 const ANFRAGE='id,von,project_id,titel,text,bis,status,gelesen_am,created_at';

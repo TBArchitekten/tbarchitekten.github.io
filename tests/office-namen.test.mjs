@@ -3,7 +3,8 @@
 // Beide standen offen im Code: zwei Namen, die niemand erklärt, und eine Funktion, die ISABELLA_APP nicht anbietet.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {glieder, nurSkripte, quellen, uebersetzer, unbekannt} from '../scripts/namen-pruefen.mjs';
+import {readFileSync} from 'node:fs';
+import {glieder, nurSkripte, quellen, uebersetzer, unbekannt, ungenutzt} from '../scripts/namen-pruefen.mjs';
 
 const ts=uebersetzer(),ohne=ts?false:'typescript ist hier nicht da (GitHub installiert es vor diesem Test)';
 const js=(p,text)=>({p,text,server:p.startsWith('supabase')}),namen=l=>l.map(f=>f.datei+':'+f.zeile+' '+f.name);
@@ -22,6 +23,15 @@ test('Kein Skript ruft an einem unserer Module etwas, das es nicht anbietet',{sk
   const r=glieder(ts,quellen());assert.deepEqual(namen(r.funde),[]);
   // Von fast allen Modulen weiß die Prüfung genau, was sie anbieten. Sinkt die Zahl, prüft sie weniger, als sie soll.
   assert.ok(r.genau/r.module>.85,r.genau+' von '+r.module);
+});
+
+// #117: Was nur Window hat, lag bis zum 24.12.2026 verborgen in der App und reiste mit jedem Aufruf mit. Bleibt etwas übrig, sagt es dieser Test.
+// Ausgenommen ist, was wörtlich aus Window kommt (app/ai.js und app/live/, docs/sync-window-app-manifest.json).
+test('Kein Skript der Seiten trägt Funktionen mit, die niemand ruft',{skip:ohne},()=>{
+  const fremd=new Set(JSON.parse(readFileSync(new URL('../docs/sync-window-app-manifest.json',import.meta.url),'utf8')).files.map(f=>f.target));
+  assert.ok(fremd.has('app/ai.js'));assert.deepEqual(namen(ungenutzt(ts,quellen().filter(q=>!fremd.has(q.p)))),[]);
+  const t=js('a.js',"function an(){return hilfe()}function hilfe(){return 1}function kreisA(){kreisB()}function kreisB(){kreisA()}const wert=3,alt=[1,2],los=starte();function starte(){return wert}\nan();");
+  assert.deepEqual(namen(ungenutzt(ts,[t])),['a.js:1 kreisA','a.js:1 kreisB','a.js:1 alt']);
 });
 
 test('Die Prüfung meldet beides, auch hinter «?.» und über Kurznamen, und schweigt, wo es stimmt',{skip:ohne},()=>{

@@ -3,7 +3,7 @@
 (()=>{
 'use strict';
 const STILE=['skizzenbuch.css?v=10','aufbauten.css?v=2'],DATEIEN=['plan-dateiname.js?v=2','plankopf-kern.js?v=2','plan-vergleich.js?v=1','austausch-dateien.js?v=6','app/datei-vorbereitung.js?v=1','skizzen-kern.js?v=4','skizzen-raum.js?v=3','skizzen-grundriss.js?v=3','aufbauten-kern.js?v=2','aufbauten-dialog.js?v=2','skizzen-schablonen.js?v=1','skizzen-malen.js?v=4','skizzen-bauteile.js?v=4',
-  'skizzen-tafel.js?v=6','skizzen-unterlage.js?v=2','skizzen-speicher.js?v=1','skizzen-auswahl.js?v=2','skizzen-ausgabe.js?v=5','skizzen-fassung.js?v=1','skizzen-marken.js?v=1','skizzen-leiste.js?v=1','skizzen-waende.js?v=4','skizzen-bauen.js?v=5','skizzen-raumfeld.js?v=5','skizzen-worte.js?v=2','skizzen-sagen.js?v=2','skizzen-tisch.js?v=12'];
+  'skizzen-tafel.js?v=6','skizzen-unterlage.js?v=2','skizzen-speicher.js?v=1','skizzen-auswahl.js?v=3','skizzen-ausgabe.js?v=5','skizzen-fassung.js?v=1','skizzen-marken.js?v=1','skizzen-leiste.js?v=1','skizzen-waende.js?v=4','skizzen-bauen.js?v=5','skizzen-raumfeld.js?v=5','skizzen-worte.js?v=2','skizzen-sagen.js?v=2','skizzen-tisch.js?v=12'];
 let lauf=null;
 const lade=(e,q)=>new Promise((ok,nein)=>{e.onload=ok;e.onerror=()=>{e.remove();nein(Error('Das Skizzenbuch lässt sich gerade nicht laden. Bitte mit Netz noch einmal.'))};if(e.tagName==='LINK'){e.rel='stylesheet';e.href=q}else{e.async=false;e.src=q}document.head.append(e)});
 const da=n=>document.querySelector('script[src*="/'+n.split('?')[0]+'?"],script[src*="./'+n.split('?')[0]+'?"],link[href*="'+n.split('?')[0]+'?"]');
