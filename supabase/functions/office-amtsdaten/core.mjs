@@ -3,7 +3,7 @@
    Unterlagen. Hier stehen Adressen, Anfragen und das Lesen der Antworten, ohne Netz und ohne Deno; index.ts fragt und prüft die Anmeldung.
    Bayern gibt Flurstücke nur als Karte frei und Baden-Württemberg antwortet dem Browser direkt; beide gehen den alten Weg.
    Fragt nur Dienste aus der Liste unten. Unterlagen lädt es nur von Adressen, die ein amtlicher Dienst oder die eigene Suche genannt hat. */
-export const VERSION = 'office-amtsdaten-v1';
+export const VERSION = 'office-amtsdaten-v2';
 
 const AVE = 'ave:Flurstueck', JE = 'ave:NutzungFlurstueck', LOSE = 'ave:Nutzung';
 export const LAENDER = Object.freeze({
@@ -23,6 +23,22 @@ export const LAENDER = Object.freeze({
   ST: {name: 'Sachsen-Anhalt', zone: 32, url: 'https://www.geodatenportal.sachsen-anhalt.de/wss/service/ST_LVermGeo_ALKIS_WFS_OpenData/guest', typ: AVE, nutzung: LOSE, quelle: '© GeoBasis-DE / LVermGeo ST, dl-de/by-2-0'},
   TH: {name: 'Thüringen', zone: 32, url: 'https://www.geoproxy.geoportal-th.de/geoproxy/services/adv_alkis_wfs', typ: AVE, nutzung: LOSE, quelle: '© GDI-Th, dl-de/by-2-0'}
 });
+/* Dienste des Bundes für alle Länder (24.12.2026): Hochwassergefahrenflächen, Überschwemmungs- und Wasserschutzgebiete aus den Meldungen der Länder (BfG),
+   Schutzgebiete der Natur (BfN). Gefragt wird an Punkten in Grad; die Antwort liest machbarkeit-umgebung.js, dort steht dieselbe Liste für den Browser. */
+export const BUND = Object.freeze({
+  gefahr: {url: 'https://geoportal.bafg.de/arcgis1/services/INSPIRE/NZ/MapServer/WmsServer', layer: 'NZ.HazardArea', format: 'text/xml'},
+  wasser: {url: 'https://geoportal.bafg.de/arcgis1/services/INSPIRE/AM/MapServer/WmsServer', layer: 'AM.DrinkingWaterProtectionArea,AM.MineralSpringProtectionArea,AM.Floodplain', format: 'application/geo+json'},
+  natur: {url: 'https://geodienste.bfn.de/ogc/wms/schutzgebiet', layer: 'Naturschutzgebiete,Nationalparke,Nationale_Naturmonumente,Fauna_Flora_Habitat_Gebiete,Vogelschutzgebiete,Biosphaerenreservate,Landschaftsschutzgebiete,Naturparke', format: 'application/geo+json'}
+});
+export function bundAnfrage(was, [lat, lon]) {
+  const d = BUND[was], r = .0005;
+  return d.url + '?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetFeatureInfo&SRS=EPSG:4326&BBOX=' + [lon - r, lat - r, lon + r, lat + r].map(v => v.toFixed(5)).join(',') + '&WIDTH=101&HEIGHT=101&X=50&Y=50&LAYERS=' + d.layer + '&QUERY_LAYERS=' + d.layer + '&STYLES=&FORMAT=image/png&FEATURE_COUNT=30&INFO_FORMAT=' + encodeURIComponent(d.format);
+}
+export function pruefeUmgebung(e) {
+  const was = String(e?.was || ''), l = Array.isArray(e?.punkte) ? e.punkte : []; if (!Object.hasOwn(BUND, was)) throw Error('invalid_request');
+  if (!l.length || l.length > 6 || !l.every(q => Array.isArray(q) && zahl(q[0]) && zahl(q[1]) && q[0] >= 47 && q[0] <= 55.2 && q[1] >= 5.5 && q[1] <= 15.3)) throw Error('invalid_place');
+  return {was, punkte: l.map(q => [q[0], q[1]])};
+}
 const GML = 'text/xml; subtype=gml/3.2.1', jahr = t => t.replace('{jahr}', String(new Date().getFullYear())), zahl = v => typeof v === 'number' && Number.isFinite(v);
 
 // ---------- Anfragen ----------

@@ -75,7 +75,7 @@ export const PHOTON=()=>{const [lat,lon]=O.geo(E0,N0),f=(p,c=[lon,lat])=>({type:
 /* photon: Vorschläge zur Adresse; ohne die Angabe antwortet der Dienst leer. */
 export async function haengeAn(page,{weg=null,hochwasser=false,photon=false,osm=null}={}){
   const da=[],kopf={'access-control-allow-origin':'*'},j=(r,x)=>r.fulfill({headers:kopf,contentType:'application/json',body:JSON.stringify(x)}),leer=png(4,4,new Uint8Array(48).fill(240));
-  await page.route(/owsproxy\.lgl-bw\.de|geodatenzentrum\.de|geoservices\.bayern\.de|lfu\.bayern\.de|lubw\.baden-wuerttemberg\.de|services\.bgr\.de|services\.lgrb-bw\.de|photon\.komoot\.io|eisenbahn-bundesamt\.de|nominatim\.openstreetmap\.org/,r=>{
+  await page.route(/owsproxy\.lgl-bw\.de|geodatenzentrum\.de|geoservices\.bayern\.de|lfu\.bayern\.de|lubw\.baden-wuerttemberg\.de|services\.bgr\.de|services\.lgrb-bw\.de|photon\.komoot\.io|eisenbahn-bundesamt\.de|nominatim\.openstreetmap\.org|geoportal\.bafg\.de|geodienste\.bfn\.de/,r=>{
     const u=new URL(r.request().url());da.push(u.host+u.pathname);if(weg?.test(u.href))return r.abort();
     if(u.pathname.includes('WFS_LGL-BW_ALKIS'))return j(r,wfs(u));if(u.host==='nominatim.openstreetmap.org'){const [lat,lon]=O.geo(...welt(dreh([[2,12]]))[0]);return j(r,osm?[{lat,lon,address:{road:ORT.strasse,house_number:'7',postcode:'99999',town:ORT.name,state:osm}}]:[])}if(u.host==='photon.komoot.io')return j(r,photon&&/linden/i.test(u.searchParams.get('q')||'')?PHOTON():{type:'FeatureCollection',features:[]});
     if(u.host==='services.lgrb-bw.de')return r.fulfill({headers:kopf,contentType:'text/xml',body:/geola_geo/.test(u.search)?'<msGMLOutput><geola_geo_gfl_layer><geola_geo_gfl_feature><Einheit>Tannberg-Formation</Einheit><Legendentext>Kies und Sand über Mergel.</Legendentext></geola_geo_gfl_feature></geola_geo_gfl_layer></msGMLOutput>':'<msGMLOutput></msGMLOutput>'});
@@ -84,6 +84,7 @@ export async function haengeAn(page,{weg=null,hochwasser=false,photon=false,osm=
     const g=/dgm5_rgb_tiles\/(\d+)\/(\d+)\/(\d+)\.png/.exec(u.pathname);if(g)return r.fulfill({headers:kopf,contentType:'image/png',body:gelaende(...g.slice(1).map(Number))});
     if(u.host.includes('lubw')){const treffer=hochwasser&&/2660000[34]/.test(u.pathname)||/GDI_Schutzgebiete_Wasser/.test(u.pathname);return u.pathname.endsWith('/export')?r.fulfill({headers:kopf,contentType:'image/png',body:leer}):j(r,{features:treffer?[{attributes:{OBJECTID:1,KURZNAME:'Tannberg Brunnen II'}}]:[]})}
     if(u.host==='services.bgr.de')return r.fulfill({headers:kopf,contentType:'text/plain',body:'@CC8718 OBJECTID;Legendentext;Legende;\n4;Böden der Moränen;verbreitet Parabraunerden aus Geschiebemergel; gering Gleye;'});
+    if(/bafg|bfn/.test(u.host))return u.pathname.includes('/NZ/')?r.fulfill({headers:kopf,contentType:'text/xml',body:'<FeatureInfoResponse></FeatureInfoResponse>'}):j(r,{type:'FeatureCollection',features:[]});
     if(/GetFeatureInfo/i.test(u.search))return r.fulfill({headers:kopf,contentType:'text/plain',body:''});return r.fulfill({headers:kopf,contentType:'image/png',body:leer});
   });
   return da;

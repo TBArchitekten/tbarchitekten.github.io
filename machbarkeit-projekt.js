@@ -11,12 +11,11 @@ const wahr=(n,ein,mehr)=>n===1?ein:de(n)+' '+mehr,und=l=>l.length<2?l[0]||'':l.s
 // Der Baugrund in einem Halbsatz: Einheit und Gefahren, wenn die Karte sie nennt, sonst ihr erster Satz.
 const boden1=p=>{const w=new Map(p.werte||[]),e=s(w.get('Geologische Einheit')).trim(),g=s(w.get('Gefahren laut Karte')).trim();if(e)return e+(g?', Gefahren laut Karte: '+g:'');const t=ohnePunkt(s(p.satz).split(/\.\s/)[0]);return t.length<=160?t:t.slice(0,160).replace(/[\s,;]+\S*$/,'')+' …'};
 
-/* Gebäudeklasse nach Musterbauordnung § 2, gleich in Bayern und Baden-Württemberg: Es zählt der Fußboden des obersten Geschosses, in dem ein
-   Aufenthaltsraum möglich ist, über dem Gelände im Mittel; dazu Zahl und Größe der Nutzungseinheiten, ohne Keller. */
+/* Die Gebäudeklasse jedes Hauses (K.hausklasse), über dem Gelände im Mittel, und die höchste von allen. */
 function gebaeudeklasse(haeuser,r,feld){
   const je=(haeuser||[]).map(h=>{
-    const e=K.ebenen(h,r),oben=e.at(-1);if(!oben)return null;const ecken=K.ecken(h),boden=ecken.reduce((a,c)=>a+K.gelaendeAn(feld.gelaende,c[0],c[1]),0)/ecken.length,hoehe=oben.boden-boden,we=K.wohnungen(h,r,(feld.baufenster||[]).find(b=>b.id===h.bf)),flaeche=e.filter(x=>x.ebene>=0).reduce((a,x)=>a+x.flaeche,0);
-    const frei=!haeuser.some(q=>q!==h&&K.gemeinsam(K.ecken(q).map(c=>[h.x+(c[0]-h.x)*.995,h.y+(c[1]-h.y)*.995]),ecken)>.01),klasse=hoehe<=7?we<=2&&flaeche<=400?frei?1:2:3:hoehe<=13&&flaeche/we<=400?4:5;return {name:s(h.name),klasse,hoehe,we,flaeche,frei};
+    const ecken=K.ecken(h),boden=ecken.reduce((a,c)=>a+K.gelaendeAn(feld.gelaende,c[0],c[1]),0)/ecken.length,frei=!haeuser.some(q=>q!==h&&K.gemeinsam(K.ecken(q).map(c=>[h.x+(c[0]-h.x)*.995,h.y+(c[1]-h.y)*.995]),ecken)>.01),k=K.hausklasse(h,r,{bf:(feld.baufenster||[]).find(b=>b.id===h.bf),boden,frei});
+    return k&&{name:s(h.name),klasse:k.klasse,hoehe:k.hoehe,we:k.we,flaeche:k.flaeche,frei};
   }).filter(Boolean);
   if(!je.length)return null;const m=je.reduce((a,x)=>x.klasse>a.klasse?x:a);return {...m,je,satz:'Oberster Fußboden '+de(m.hoehe,1)+' m über dem Gelände, '+wahr(m.we,'eine Wohnung','Wohnungen')+'.'};
 }

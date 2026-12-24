@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Machbarkeit: die Bauordnungen aller Länder, Hochwasser und Schutzgebiete in ganz Deutschland · Claude
+- Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Machbarkeit: los otros 14 Länder, Hochwasser, Schutzgebiete». Bisher rechnete die Machbarkeit außerhalb von Bayern und Baden-Württemberg nach der Musterbauordnung und fragte dort weder Hochwasser noch Schutzgebiete ab.
+  - **Abstandsflächen und Vollgeschosse** nach der Bauordnung jedes Landes: Tiefe, Mindestmaß, wie Dach, Giebel, Gauben und Balkone zählen, Erleichterungen für kleine Häuser, feste Tiefen in Mecklenburg-Vorpommern, in Niedersachsen auch um die Ecke gemessen. Unter «Baurecht» steht in zwei, drei Sätzen, wie das Land rechnet, mit Fundstelle und Fassung.
+  - **Hochwasser und Schutzgebiete** kommen in den vierzehn übrigen Ländern vom Bund. Antwortet ein Dienst nicht, steht das da; «unauffällig» heißt es nur, wenn er geantwortet hat.
+  - **Spitzboden:** zählt nicht mehr als Geschoss, wenn dort kein Aufenthaltsraum möglich ist. Die Gebäudeklasse konnte dadurch zu hoch sein.
+  - **Dabei berichtigt:** Ein vorgeschlagener Balkon konnte im Dachgeschoss eine Ebene dazubekommen, ohne dass die Abstandsfläche noch einmal geprüft wurde; der Vorschlag ragte dann über die Grenze. Das betraf auch Bayern.
+  - **Schneller:** Die Suche braucht rund ein Drittel der Zeit, mit denselben Ergebnissen (81.482 Häuser alt gegen neu verglichen).
+- Archivos: `machbarkeit-{kern,umgebung,projekt}.js`, `machbarkeit.js`, `supabase/functions/office-amtsdaten/{core.mjs,index.ts}`, `docs/MACHBARKEIT.md`, `docs/technik/MACHBARKEIT.md`, `docs/ESTADO.md`, Tests.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-amtsdaten`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-machbarkeit-laender.test.mjs` (von Hand nachgerechnet, und für vier Regeln noch einmal Punkt für Punkt aus der Hülle), `tests/office-machbarkeit.test.mjs`, `tests/office-amtsdaten.test.mjs`, `tests/browser/office-machbarkeit.chromium.mjs`.
+- Pendiente / limitaciones: Die Dienste des Bundes sind im Betrieb noch nicht beobachtet; ihre Adressen stammen aus veröffentlichten Beschreibungen. Vorhandene Studien melden «mit einer früheren Fassung gerechnet»; «Neu suchen» genügt. Noch offen aus derselben Liste: Querhäuser.
+- Riesgos o decisiones que necesitan a Gari: Die Studie ersetzt keine Prüfung des Baurechts; vor dem Bauantrag den Gesetzestext ansehen.
+- Nachtrag: PR #461 (Entscheidungen mit Kosten) wurde am 24.12.2026 um 19:59 zusammengeführt; `office-projekt-check` ist veröffentlicht, die 21 geänderten Dateien stimmen auf der Seite.
+- PR: #462
+
+---
+
 ### 2026-12-24 · Kostenberechnung: Entscheidungen mit Kosten, die noch nicht eingerechnet sind · Claude
 - Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Deuda técnica: … resto de #132». Bisher blieb offen, ob das, was der Auftraggeber entschieden hat, in den Kosten angekommen ist.
   - **Übersicht:** «Entscheidungen mit Kosten» nennt, was in der Entscheidungsliste entschieden ist, Geld kostet und hier noch fehlt: Variante, Betrag, Unterschied zur Empfehlung.

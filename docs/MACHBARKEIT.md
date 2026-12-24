@@ -98,7 +98,9 @@ Es ist ein Rahmen für das erste Gespräch, keine Kostenschätzung.
 
 Jeder Punkt sagt in einem Satz, was er für den Entwurf heißt, und nennt seine Quelle: ruhig, zu wissen oder zu beachten. Mit «Im Modell zeigen» liegt die Karte über dem Grundstück.
 
-Starkregen, Gelände, Nachbarschaft und Sonne rechnet das Office selbst aus Gelände und Häusern. Was sich nicht abfragen ließ, steht als nicht abgefragt da, nie als unauffällig. Hochwasser und Schutzgebiete fragt es bisher in Bayern und Baden-Württemberg ab, Denkmäler nur in Bayern; sonst steht da, wer Auskunft gibt.
+Starkregen, Gelände, Nachbarschaft und Sonne rechnet das Office selbst aus Gelände und Häusern. Was sich nicht abfragen ließ, steht als nicht abgefragt da, nie als unauffällig.
+
+Hochwasser und Schutzgebiete kommen in Bayern und Baden-Württemberg vom Landesamt, in den übrigen Ländern aus der Zusammenstellung des Bundes. Dort fehlen kleine Bäche und geschützte Biotope; verbindlich ist die Karte des Landes. Denkmäler fragt das Office nur in Bayern ab; sonst steht da, wer Auskunft gibt.
 
 ## Ins Projekt
 
@@ -127,17 +129,33 @@ Die Gebäudeklasse steht auch beim Baurecht: oberster Fußboden über dem Gelän
 - **Ganz Deutschland:** Häuser in 3D und Gelände von Bund und Ländern (basemap.de).
 - **Die übrigen vierzehn Länder:** Flurstücke und Straßen aus dem offenen Kataster des Landes. Antwortet es nicht, lässt sich das Grundstück im Plan zeichnen; die Karte liegt darunter.
 - **Bebauungspläne:** aus den Verzeichnissen von Bayern, Baden-Württemberg, Berlin, Brandenburg, Hamburg, Mecklenburg-Vorpommern, Nordrhein-Westfalen, Rheinland-Pfalz, Schleswig-Holstein und Thüringen.
-- Hochwasser, Schutzgebiete und Lärm von den Landesämtern in Baden-Württemberg und Bayern, Baugrund vom LGRB (Baden-Württemberg), LfU (Bayern) und der BGR, Schienenlärm vom Eisenbahn-Bundesamt, Denkmal vom BLfD.
+- Hochwasser, Schutzgebiete und Lärm von den Landesämtern in Baden-Württemberg und Bayern; in den übrigen Ländern Hochwasser und Wasserschutz von der Bundesanstalt für Gewässerkunde, Schutzgebiete vom Bundesamt für Naturschutz. Baugrund vom LGRB (Baden-Württemberg), LfU (Bayern) und der BGR, Schienenlärm vom Eisenbahn-Bundesamt, Denkmal vom BLfD.
 
 Alles offene, amtliche Daten, ohne Kosten; nur die Vorschläge zur Adresse und Adressen außerhalb Baden-Württembergs kommen von OpenStreetMap. An die Dienste geht die Adresse oder der Umriss des Grundstücks, an die Suche im Netz Gemeinde, Straße und Name des Plans, sonst nichts aus dem Projekt. Die Daten ersetzen keinen amtlichen Lageplan.
 
 ## Wie gerechnet wird
 
 - **BGF:** Außenmaß je Ebene, im Dach dort, wo 2,30 m lichte Höhe stehen. GRZ und GFZ gelten je Grundstück; mehrere Flurstücke zählen nur mit Baulast zusammen.
-- **Abstandsflächen:** Baden-Württemberg nach § 5 LBO (Fassung 16.03.2026): 0,4 der Wandhöhe, mindestens 2,50 m, Giebel zu einem Viertel, Dächer über 45° zu einem Viertel. Bayern nach Art. 6 BayBO (geltend ab 01.05.2026): 0,4 H, mindestens 3 m, Dächer bis 70° zu einem Drittel; der Giebel zählt ganz, seine Abstandsfläche hat die Form des Giebels. Gauben zählen mit. In Gemeinden über 250.000 Einwohnern, wo kleine Häuser die Umgebung prägen: 1 H, vor zwei Wänden bis 16 m die Hälfte. Balkone bleiben außer Betracht, solange sie schmal genug sind, höchstens 1,50 m vortreten und 2 m vom Nachbarn bleiben. Andere Länder nach der Musterbauordnung; ihre eigene ist noch nicht hinterlegt, das steht dabei.
+- **Abstandsflächen und Vollgeschosse:** nach der Bauordnung des Landes, siehe unten. Welche Fassung gilt, steht unter **Baurecht → Abstandsflächen**. Balkone bleiben außer Betracht, solange sie schmal genug sind, höchstens 1,50 m vortreten und 2 m vom Nachbarn bleiben; einige Länder erlauben etwas mehr.
 - **Hof:** Steht sich ein Haus mit schrägem Umriss selbst gegenüber, zählt auch das: Die Abstandsflächen im Hof dürfen sich nicht überdecken. Bei einem Haus aus mehreren rechtwinkligen Teilen wird der Hof nicht geprüft.
 - **§ 34:** Höhe wie die höheren Nachbarn, GRZ wie die dichteren Flurstücke, Tiefe wie hier hinter der Straße gebaut ist.
 - **Verbauung:** Winkel vom Fenster im EG zur Oberkante der Wand gegenüber.
 - **Sonne:** Sonnenstand ab 7° Höhe, mindestens 10° zur Wand, mit Nachbarhäusern.
 
 **Genauigkeit:** Flächen auf etwa ein Prozent, Verbauung auf ein Grad, Sonne auf rund eine halbe Stunde. Es ist eine erste Antwort und ersetzt keine Prüfung des Baurechts.
+
+## Abstandsflächen in den Ländern
+
+Überall 0,4 der Wandhöhe (H), mindestens 3 m; in Gewerbe- und Industriegebieten 0,2 H. Was abweicht:
+
+- **Baden-Württemberg:** mindestens 2,50 m, vor schmalen Wänden 2 m, im Gewerbe 0,125 H; Giebel und Dächer über 45° zu einem Viertel.
+- **Bayern:** Dächer bis 70° zu einem Drittel, der Giebel in seiner Form. In Gemeinden über 250.000 Einwohnern, wo kleine Häuser die Umgebung prägen, 1 H, vor zwei Wänden bis 16 m die Hälfte.
+- **Bremen, Hamburg, Sachsen, Sachsen-Anhalt:** Dach und Giebel wie in Bayern; in Hamburg mindestens 2,50 m.
+- **Berlin, Brandenburg, Thüringen:** Jeder Punkt der Dachhaut zählt für sich. Ein Dach bis 68° braucht nicht mehr als die Wand darunter.
+- **Niedersachsen:** ebenso, gemessen auch um die Ecke; Giebelspitzen bis 6 m Breite zählen nicht.
+- **Hessen:** mindestens 2,50 m, auf 0,10 m abgerundet; Dächer über 45° zu einem Drittel, vor dem Giebel die mittlere Wandhöhe.
+- **Nordrhein-Westfalen, Rheinland-Pfalz, Saarland:** Giebel und Dächer über 45° zu einem Drittel. In Rheinland-Pfalz zählen kleine Giebel nicht, im Gewerbe gelten 0,25 H.
+- **Schleswig-Holstein:** Dächer über 45° zu einem Viertel, der Giebel in seiner Form.
+- **Mecklenburg-Vorpommern:** 3 m bis Gebäudeklasse 3, 4 m in Klasse 4, 5 m in Klasse 5, gleich wie hoch die Wand ist.
+
+**Kleine Häuser:** Mit höchstens zwei Wohnungen, 400 m² und drei Geschossen genügen 3 m, außer in Baden-Württemberg, Bayern, Hamburg, Hessen, Niedersachsen und Rheinland-Pfalz.
