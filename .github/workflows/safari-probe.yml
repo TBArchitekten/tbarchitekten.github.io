@@ -1,0 +1,25 @@
+name: Safari probe
+on:
+  push:
+    branches: [safari-probe]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: sw_vers && /usr/bin/defaults read /Applications/Safari.app/Contents/Info CFBundleShortVersionString && xcrun simctl list runtimes | grep -i ios
+      - run: npm install --no-save --ignore-scripts playwright@1.63.0 pdfjs-dist@6.2.108 && npx playwright install webkit
+      - name: Playwright WebKit am Mac
+        run: PDFJS=node_modules/pdfjs-dist node probe/playwright.mjs
+      - name: Safari am Mac
+        continue-on-error: true
+        run: sudo safaridriver --enable; PDFJS=node_modules/pdfjs-dist node probe/safari.mjs
+      - name: Safari im iPhone-Simulator
+        continue-on-error: true
+        run: PDFJS=node_modules/pdfjs-dist node probe/safari.mjs ios
