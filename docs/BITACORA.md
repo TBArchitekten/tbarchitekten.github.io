@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Alles Neue mit erfundenen Projekten durchgeprüft, Teil 2: das Skizzenbuch · Claude
+- Qué cambió y por qué: zweiter Teil der Durchsicht vom selben Tag (Edgar Martínez, 24.12.2026, 07:11). Fast alle schweren Fehler lagen hier.
+  - **Zu zweit:** Änderten zwei Personen kurz nacheinander dieselbe Eigenschaft oder löschten je ein Blatt, sahen sie danach Verschiedenes, bis jemand neu öffnete (in 1604 von 3000 erfundenen Abläufen). Jetzt entscheidet je Eigenschaft die Nummer der Datenbank, auch bei Blättern; in 40 000 Abläufen sehen alle dasselbe.
+  - **Flächen:** Ein Kern, der frei im Raum steht, zählte doppelt (BGF 109,0 statt 104,2 m²).
+  - **Haus ändern:** Eine eingetippte Länge drehte die Wand schräg durch das Haus; jetzt geht die Wand am Ende im Ganzen mit. An einer gezogenen Ecke rissen Innenwände ab; jetzt wachsen sie mit. Eine Decke über dem ganzen Haus geht mit. Fenster, die in einer kürzeren Wand keinen Platz mehr haben, lagen übereinander oder ragten hinaus; jetzt fallen sie weg, mit einem Satz und «Rückgängig». Ein Fenster endet spätestens unter der Decke.
+  - **Außen und innen:** Schloss in der Mitte einer Außenwand eine Innenwand an, hielt das Buch sie für innen: Im neuen Geschoss fehlte sie, und in 1:50 lagen ihre Schichten vertauscht.
+  - **Worte:** Sätze nennen nur, was jemand selbst benannt hat, keine Kürzel und keine leeren Namen.
+  - **Ausgabe:** Der Grundriss in 1:100 und 1:50 schneidet keine Notizen mehr ab; vergrößert heißt vergrößert; saubere Dateinamen; «Teilen» steht nur auf Geräten, die teilen können.
+  - **Bedienung:** Die Leiste der Auswahl steht gleich an der Auswahl; auf neuem Papier liegt der letzte Stift in der Hand; Meldungen und Text nutzen am Telefon den Bildschirm; quer steht das Modell neben dem Blatt; lange Dialoge beginnen oben.
+  - **Aufbauten:** Kürzel mit Zusatz (AW 1a); vor dem Verwerfen fragt der Dialog jedes Mal; hat inzwischen jemand anderes gesichert, steht dessen Stand da, und die eigene Fassung lässt sich wieder einsetzen.
+- Archivos: `skizzen-{kern,tafel,tisch,grundriss,waende,bauen,bauteile,raumfeld,worte,sagen,ausgabe,unterlage,laden}.js`, `skizzenbuch.{js,css,html}`, `aufbauten-{kern,dialog}.js`, `aufbauten.css`, `leitidee.html`; neu `tests/office-skizzen-zu-zweit.test.mjs`, erweitert `tests/office-skizzen-{grundriss,worte}.test.mjs`, `tests/browser/office-skizzen{,-grundriss}.chromium.mjs`; `docs/{SKIZZENBUCH,BITACORA}.md`, `docs/technik/SKIZZENBUCH.md`.
+- Base de datos: ninguna. Im Bestand lag beim Prüfen noch keine Skizze, es war also nichts umzurechnen.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: Zufallsabläufe für zwei Personen, Grundrisse, Ecken, Längen und Anweisungen in Worten; ein Rundgang mit zufälligen Strichen und Tippen auf acht Bildschirmgrößen ohne Fund; jeder Zustand als Bild am Telefon (hoch und quer), auf dem iPad und am Rechner. Die neuen Tests schlagen ohne die Änderung an.
+- Pendiente / limitaciones: mit einem echten Pencil und einer echten KI noch nicht geprüft.
+- Nachtrag: PR #446 (Teil 1) wurde am 24.12.2026 um 09:27 zusammengeführt, `office-projekt-check` danach veröffentlicht, die Seiten sind mit main verglichen. Dieselbe Lücke im Planner von Window ist seit 09:18 geschlossen (Window, PR #392).
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-24 · Alles Neue mit erfundenen Projekten durchgeprüft, Teil 1: Karten, Wochen, Kosten, Vergabe, Pages · Claude
 - Qué cambió y por qué: Edgar Martínez, 24.12.2026, 07:11: «Quieres darle una revisada a todo lo nuevo con un proyecto ficticio? … revísalo ahora intentando encontrar errores (de todo tipo), a ver cuántos encuentras y después los resuelves». Erst gesucht, dann gezählt (52), dann repariert. Dieser PR behebt alles außerhalb des Skizzenbuchs; das Skizzenbuch folgt als eigener PR.
   - **Planner mit Bild an einer Aufgabe:** Das ganze Board öffnete sich nicht mehr, sobald eine Aufgabe ein Bild als Anhang hatte. Zwei Funktionen für die Adresse des Bildes fehlten im Code. Im Bestand hatte noch keine Aufgabe ein Bild.
