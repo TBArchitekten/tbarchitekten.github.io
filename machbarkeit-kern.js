@@ -210,7 +210,7 @@ function gaubenHoehe(h,lx,ly){
 }
 /* Was über Gauben gelesen ist. Fehlt eine Angabe, gilt ein üblicher Wert, und er steht als Annahme da. */
 // Zeilen über Gauben und Balkone stehen unter «Gestaltung»; sie zählen trotzdem in der Rechnung.
-const betrifftDran=f=>/gau[bp]|dachaufbau|balkon|zwerch|quer(?:haus|häus|giebel|bau|dach)|widerkehr/i.test(s(f.wert)+' '+s(f.kurz));
+const betrifftDran=f=>/gau[bp]|dachaufbau|balkon/i.test(s(f.wert)+' '+s(f.kurz))||QUER_WORT.test((s(f.wert)+' '+s(f.kurz)).toLowerCase());
 const GAUBEN_WORT=/gau[bp]|dachaufbau/i,BRUCH={'ein drittel':1/3,'zwei drittel':2/3,'die hälfte':.5,'der hälfte':.5,'ein viertel':.25,'drei viertel':.75,'zwei fünftel':.4};
 function gaubenRegeln(zeilen=[]){
   const r={gelesen:0,erlaubt:null,arten:null,min:0,anteil:.5,giebel:1.25,first:.5,breite:0,luecke:1,stirn:{schlepp:1.5,giebel:1.5,flach:1.5},rueck:.5,eineArt:false,einschnitte:null,angenommen:new Set(['anteil','giebel','first','stirn'])},fest=(k,v,wie=Math.min)=>{r[k]=r.angenommen.delete(k)?v:wie(r[k],v)};let stirnGelesen=false;
@@ -224,7 +224,7 @@ function gaubenRegeln(zeilen=[]){
     const m=/(\d+(?:[.,]\d+)?)\s*(?:m|meter)(?![²2\w])/.exec(t),n=m?z(m[1]):null,cm=/(\d+)\s*cm\b/.exec(t),laenge=n??(cm?z(cm[1])/100:null),grad=/(\d{2}(?:[.,]\d+)?)\s*(?:°|grad)/.exec(t),spanneT=/\d+\s*°?\s*(?:bis|–|-)\s*\d+\s*°/.test(t);
     if(grad&&!spanneT&&/(mind|ab|erst|nur|über|größer|≥)/.test(t)){r.min=Math.max(r.min,z(grad[1]));continue}
     const p=/(\d{1,3}(?:[.,]\d+)?)\s*(?:%|prozent)/.exec(t),b=/(\d)\s*\/\s*(\d)/.exec(t),w=Object.keys(BRUCH).find(x=>t.includes(x));
-    if((p||b||w)&&/läng|breit|summe|gesamt|dach|haus/.test(t)){fest('anteil',klemme(p?z(p[1])/100:b?z(b[1])/z(b[2]):BRUCH[w],.05,1));if(QUER_WORT.test(t))r.mitQuer=true;continue}
+    if((p||b||w)&&/läng|breit|summe|gesamt|dach|haus/.test(t)){fest('anteil',klemme(p?z(p[1])/100:b?z(b[1])/z(b[2]):BRUCH[w],.05,1));if(QUER_WORT.test(ohneBezug(t)))r.mitQuer=true;continue}
     if(laenge===null||laenge>12)  {const arten=Object.keys(GAUBE).filter(a=>({schlepp:/schlepp/,flach:/flach/,giebel:/giebelgau|stehend|satteldachgau|sattelgau/})[a].test(t));if(arten.length&&/nur|zulässig|erlaubt/.test(t)&&/gau[bp]/.test(t))r.arten=[...new Set([...(r.arten||[]),...arten])];if(/eine gau[bp]enart|einheitlich|gleiche[rn]? (art|form)/.test(t))r.eineArt=true;const q=/(\d|zwei|drei|eine?)\s*(?:dach)?ziegelreihe/.exec(t);if(q)r.rueck=Math.max(r.rueck,.25*(({zwei:2,drei:3,ein:1,eine:1})[q[1]]||z(q[1])));continue}
     if(/untereinander|zwischen (den )?(einzelnen )?(dach)?gau|voneinander/.test(t))r.luecke=laenge;
     else if(/first/.test(t)&&!/stirn/.test(t))fest('first',laenge,Math.max);
@@ -329,20 +329,31 @@ function balkonVorschlag(h0,r={},feld=null,bf=null,{seiten=null,tief=null}={}){
   return out.filter(k=>k.ebenen.length);
 }
 // ---------- Querhäuser (24.12.2026) ----------
-/* Was über Zwerchgiebel, Quergiebel und Querhäuser gelesen ist. Fehlt eine Angabe, rechnet der Vorschlag mit einem üblichen Wert; geprüft wird nur
-   Gelesenes: anteil an der Fassade, breite, tief (Vorsprung), first (so weit unter dem Hauptfirst). */
-const QUER_WORT=/zwerch|quer(?:haus|häus|giebel|bau|dach)|widerkehr/;
+/* Was über Zwerchgiebel, Quergiebel und Querhäuser (auch «Wiederkehr») gelesen ist. Fehlt eine Angabe, rechnet der Vorschlag mit einem üblichen Wert;
+   geprüft wird nur Gelesenes. anteil: an der Fassade · breite · tief und tiefAnteil: wie weit höchstens vor der Fassade, in Metern und als Teil der
+   Giebelbreite · tiefMin: wie weit mindestens · first: so weit unter dem Hauptfirst · ecke: so weit von der Hausecke · seine Traufe: hoeher über der
+   des Hauses, dach über dem Boden des Dachgeschosses. */
+const QUER_WORT=/zwerch|querh(?:a|ä|ae)us|quer(?:giebel|bau|dach)|wie?derkehr(?!end)/;
+// «60 % der Haupt- oder Querhauslänge» ist ein Maß für etwas anderes, keine Vorschrift über das Querhaus.
+const ohneBezug=t=>t.replace(/haupt-?\s*(?:oder|und|bzw\.?|\/)\s*querh(?:a|ä|ae)us\w*/g,'');
 function querRegeln(zeilen=[]){
-  const r={gelesen:0,erlaubt:null,anteil:1/3,breite:0,tief:0,first:.3,angenommen:new Set(['anteil','first'])},fest=(k,v,wie=Math.min)=>{r[k]=r.angenommen.delete(k)||!r[k]?v:wie(r[k],v)};
+  const r={gelesen:0,erlaubt:null,anteil:1/3,breite:0,tief:0,tiefAnteil:0,tiefMin:0,first:.5,ecke:0,hoeher:null,dach:null,angenommen:new Set(['anteil','first'])},fest=(k,v,wie=Math.min)=>{r[k]=r.angenommen.delete(k)||r[k]===null||!r[k]?v:wie(r[k],v)};
   for(const f of zeilen){
-    if(f.stand==='verworfen')continue;const k=s(f.kurz),t=(s(f.wert)+' · '+k).toLowerCase();if(!QUER_WORT.test(t))continue;r.gelesen++;
+    if(f.stand==='verworfen')continue;const t=ohneBezug((s(f.wert)+' · '+s(f.kurz)).toLowerCase());if(!QUER_WORT.test(t))continue;r.gelesen++;
     if(wirkungVon(f)==='verboten'){if(!/\d/.test(t))r.erlaubt=false;continue}if(r.erlaubt===null)r.erlaubt=true;
-    const w=Object.keys(BRUCH).find(x=>t.includes(x)),p=/(\d{1,3}(?:[.,]\d+)?)\s*(?:%|prozent)/.exec(t),b=/(\d)\s*\/\s*(\d)/.exec(t),m0=/(\d+(?:[.,]\d+)?)\s*(?:m|meter)(?![²2\w])/.exec(t),n=m0?z(m0[1]):null;
-    if((p||b||w)&&/läng|breit|summe|gesamt|dach|haus|fassad|trauf|wand/.test(t)){fest('anteil',klemme(p?z(p[1])/100:b?z(b[1])/z(b[2]):BRUCH[w],.05,1));if(GAUBEN_WORT.test(t))r.mitGauben=true;continue}
-    if(n===null)continue;if(/first/.test(t))fest('first',n,Math.max);else if(/vor(?:tret|spring|sprung|stehen)|tief|vor (?:die|der) (?:fassade|außenwand|gebäudeflucht)/.test(t))fest('tief',n);else if(/breit|läng/.test(t))fest('breite',n);
+    const w=Object.keys(BRUCH).find(x=>t.includes(x)),p=/(\d{1,3}(?:[.,]\d+)?)\s*(?:%|prozent)/.exec(t),b=/(\d)\s*\/\s*(\d)/.exec(t),teil=p?z(p[1])/100:b?z(b[1])/z(b[2]):w?BRUCH[w]:null,m0=/(\d+(?:[.,]\d+)?)\s*(?:m|meter)(?![²2\w])/.exec(t),cm=/(\d+)\s*cm\b/.exec(t),n=m0?z(m0[1]):cm?z(cm[1])/100:null;
+    if(/trauf(?!läng|seit|breit)|wandhöhe/.test(t)&&n!==null){if(/fu(?:ß|ss)boden|dachgeschoss|ffb/.test(t))fest('dach',n);else if(n<=4&&/über|oberhalb|höher/.test(t)&&!/gelände|straße/.test(t))fest('hoeher',n);continue}
+    if(/first/.test(t)&&n!==null){fest('first',n,Math.max);continue}
+    if(/vor(?:tret|spring|sprung|steh|zieh)|auskrag|\btief|vor (?:(?:die|der) )?(?:haupt)?(?:fassade|außenwand|gebäudeflucht)|ab (?:(?:der|die) )?(?:haupt)?(?:fassade|außenwand)|giebelbreite/.test(t)&&(n!==null||teil)){if(/mindest|wenigstens|min\./.test(t)){if(n!==null)fest('tiefMin',n,Math.max)}else{if(n!==null)fest('tief',n);if(teil)fest('tiefAnteil',klemme(teil,.05,1))}continue}
+    if(/ortgang|giebelwand|giebelseite|haus(?:ecke|kante)|gebäudeecke/.test(t)&&/abstand|entfernt|mindest/.test(t)&&n!==null){fest('ecke',n,Math.max);continue}
+    if(teil&&/läng|breit|summe|gesamt|dach|haus|fassad|wand/.test(t)){fest('anteil',klemme(teil,.05,1));if(GAUBEN_WORT.test(t))r.mitGauben=true}
+    if(n!==null&&/breit|läng/.test(t))fest('breite',n);
   }
   return {...r,angenommen:[...r.angenommen]};
 }
+// Wie weit ein Querhaus an diesem Haus höchstens vortreten darf (Infinity: nichts gelesen), und wie hoch seine Traufe höchstens liegt (null: nichts gelesen).
+const querTief=(h,R)=>Math.min(R.tief||Infinity,R.tiefAnteil?R.tiefAnteil*spanne(h):Infinity),imDach=(h,r)=>ebenen(h,r).find(e=>e.ebene>=0&&h.traufe-e.boden<(r.licht||2.3)-EPS&&e.boden<first(h)-1);
+const querTraufe=(h,r,R)=>{const e=R.dach!==null?imDach(h,r):null,l=[...(R.hoeher!==null?[h.traufe+R.hoeher]:[]),...(e?[e.boden+R.dach]:[])];return l.length?Math.min(...l):null};
 // Gauben und Balkone, die einem Querhaus im Weg stehen, weichen.
 const raeumeQuer=h=>h.quer?.length?{...h,gauben:(h.gauben||[]).filter(g=>!h.quer.some(q=>Q.stoert(q,g))),balkone:(h.balkone||[]).filter(k=>!h.quer.some(q=>Q.stoert(q,k,.1)))}:h;
 // Warum an diesem Haus kein Querhaus stehen kann, in einem Satz; leer heißt: es kann.
@@ -351,14 +362,16 @@ function querPruefen(h,r,bf){
   const R=r.quer||querRegeln([]),l=h.quer||[],out=[],nein=(t,o={})=>out.push({gut:false,text:t,...o}),gelesen=k=>R.gelesen&&!R.angenommen.includes(k),wort=l.every(q=>!(q.t>=.01))?'Zwerchhaus':'Querhaus';if(R.erlaubt===false)return [{gut:false,text:'Querhäuser und Zwerchgiebel sind nicht zulässig'}];
   if(l.some(q=>!Q.mass(h,q)))nein('Ein '+wort+' passt nicht an dieses Haus: Es ist höher als der First oder steht über die Ecke hinaus');
   for(const i of new Set(l.map(q=>q.seite))){const L=seitenLaenge(h,i),summe=x=>(x||[]).reduce((a,q)=>a+(q.seite===i?q.b:0),0),b=summe(l)+(R.mitGauben?summe(h.gauben):0);if(gelesen('anteil')&&b>R.anteil*L+.005){nein((R.mitGauben&&summe(h.gauben)?wort+' und Gauben zusammen ':wort+' ')+m(b)+' m breit, zulässig sind '+Math.round(R.anteil*100)+' % der Wand, also '+m(R.anteil*L)+' m');break}}
-  if(R.breite&&l.some(q=>q.b>R.breite+.005))nein(wort+' breiter als '+m(R.breite)+' m');if(R.tief&&l.some(q=>q.t>R.tief+.005))nein('Querhaus tritt '+m(Math.max(...l.map(q=>q.t)))+' m vor, zulässig sind '+m(R.tief)+' m');
+  if(R.breite&&l.some(q=>q.b>R.breite+.005))nein(wort+' breiter als '+m(R.breite)+' m');const tief=querTief(h,R),weit=Math.max(...l.map(q=>q.t)),kurz=Math.min(...l.map(q=>q.t));if(weit>tief+.005)nein('Querhaus tritt '+m(weit)+' m vor, zulässig sind '+m(tief)+' m');if(kurz<R.tiefMin-.005)nein('Querhaus tritt '+m(kurz)+' m vor, verlangt sind mindestens '+m(R.tiefMin)+' m');
+  if(R.ecke){const e=Math.min(...l.map(q=>seitenLaenge(h,q.seite)/2-Math.abs(q.x)-q.b/2));if(e<R.ecke-.005)nein(wort+' '+m(Math.max(0,e))+' m neben der Hausecke, verlangt sind '+m(R.ecke)+' m')}
   if(gelesen('first')){const zf=Math.max(...l.map(q=>Q.mass(h,q)?.zf??-Infinity));if(zf>first(h)-R.first+.005)nein('First des Querhauses '+m(first(h)-zf)+' m unter dem Hauptfirst, verlangt sind '+m(R.first)+' m')}
-  // Ob die zulässige Traufhöhe auch für ein Querhaus gilt, muss der Bebauungsplan sagen; sagt er nichts, gilt sie.
-  if(bf?.th&&!R.gelesen){const zv=Math.max(...l.map(q=>Q.mass(h,q)?.zv??-Infinity));if(zv>bf.th+.005)nein('Traufe des '+(wort==='Querhaus'?'Querhauses ':'Zwerchhauses ')+m(zv)+' von höchstens '+m(bf.th),{befreiung:true})}
+  // Seine Traufe: was für Querhäuser gelesen ist, sonst die zulässige Traufhöhe. Sagen die Vorschriften über Querhäuser dazu nichts, ist es ein Hinweis.
+  const zv=Math.max(...l.map(q=>Q.mass(h,q)?.zv??-Infinity)),hoch=querTraufe(h,r,R),genitiv='Traufe des '+(wort==='Querhaus'?'Querhauses ':'Zwerchhauses ');
+  if(hoch!==null){if(zv>hoch+.005)nein(genitiv+m(zv)+' von höchstens '+m(hoch))}else if(bf?.th&&zv>bf.th+.005){if(!R.gelesen)nein(genitiv+m(zv)+' von höchstens '+m(bf.th),{befreiung:true});else out.push({gut:true,hinweis:true,text:genitiv+m(zv)+'. Ob die Traufhöhe '+m(bf.th)+' auch für das Querhaus gilt, steht in keiner gelesenen Vorschrift'})}
   if(l.some((q,i)=>l.some((k,j)=>j>i&&Q.stoert(q,k,0))||(h.gauben||[]).some(g=>Q.stoert(q,g,0))||(h.balkone||[]).some(k=>Q.stoert(q,k,0))))nein(wort+', Gauben und Balkone stehen einander im Weg');
   if(bf){const g=l.map(q=>[q,Q.grund(h,q)]).filter(x=>x[1]),v=Math.max(0,...g.map(([,p])=>vorDerGrenze(p,bf.p)));if(v>.1)nein('Querhaus tritt '+m(v)+' m über die Baugrenze',{befreiung:true});
     for(const zo of bf.zonen||[])if(g.some(([q,p])=>gemeinsam(p,zo.p)>.5&&Q.mass(h,q).zf>zo.gh+.01)){nein('Querhaus höher als GH '+m(zo.gh)+' der Zone',{befreiung:true});break}}
-  if(!out.length)out.push({gut:true,text:Q.text(l).replace(/^e/,'E')+(R.gelesen?': passt zu den Vorschriften':'')});return out;
+  if(!out.some(x=>!x.gut))out.unshift({gut:true,text:Q.text(l).replace(/^e/,'E')+(R.gelesen?': passt zu den Vorschriften':'')});return out;
 }
 /* Ein Querhaus je Traufseite, in der Mitte, so breit wie zulässig und so tief, wie Baufenster, Grenze, GRZ und GFZ es tragen; seine Traufe so hoch wie
    die des Hauses oder so, dass man im Dachgeschoss an ihr steht. Die Seite, die mehr bringt, zuerst. andere: die übrigen Häuser der Variante. Was
@@ -366,11 +379,13 @@ function querPruefen(h,r,bf){
 function querVorschlag(h0,r={},feld=null,bf=null,{seiten=null,andere=[]}={}){
   const R=r.quer||querRegeln([]),alle=Q.traufseiten(h0),basis={...h0,quer:[]};if(R.erlaubt===false||!alle.length)return [];
   const tan=Math.tan(h0.dach.neigung*RAD),licht=r.licht||2.3,verstoss=h=>(feld?pruefe([h,...andere],feld,r):querPruefen(h,r,bf).map(x=>({...x,art:'quer'}))).filter(x=>!x.gut&&!x.offen).map(x=>[x.wer,x.art,x.text].join('|')),schon=new Set(verstoss(basis)),mit=l=>raeumeQuer({...basis,quer:l}),frei0=q=>{const g=Q.grund(h0,q);return !g||andere.every(a=>grundrisse(a).every(p=>gemeinsam(g,p)<.05))},passt=l=>l.every(frei0)&&verstoss(mit(l)).every(a=>schon.has(a)),plus=l=>bgf(mit(l),r);
-  const dach=ebenen(h0,r).find(e=>e.boden<h0.traufe-.05&&h0.traufe-e.boden<licht-EPS),voll=dach?Math.ceil((licht-(h0.traufe-dach.boden))*20-EPS)/20:0,hoehen=[...new Set([0,bf?.th&&!R.gelesen?klemme(Math.floor((bf.th-h0.traufe)*20+EPS)/20,0,voll):0,voll])];
+  const dach=ebenen(h0,r).find(e=>e.boden<h0.traufe-.05&&h0.traufe-e.boden<licht-EPS),voll=dach?Math.ceil((licht-(h0.traufe-dach.boden))*20-EPS)/20:0,grenze=querTraufe(h0,r,R)??(bf?.th&&!R.gelesen?bf.th:null),hoehen=[...new Set([0,grenze!==null?klemme(Math.floor((grenze-h0.traufe)*20+EPS)/20,0,voll):0,voll])];
+  // Wie weit vor: was zulässig ist, ohne Vorschrift höchstens 4 m, in halben Metern zurück bis zum verlangten Maß.
+  const weit=Math.floor(Math.min(querTief(h0,R),R.tief||R.tiefAnteil?Infinity:4)*20+EPS)/20,tiefen=[...new Set([weit,...reihe(0,Math.floor(weit*2+EPS)/2,.5).reverse(),R.tiefMin])].filter(x=>x>=R.tiefMin-.005&&x<=weit+.005);
   const je=(seiten||alle).filter(i=>alle.includes(i)).map(seite=>{
     const L=seitenLaenge(h0,seite);let best=null;
-    for(const s0 of hoehen){const breit=Math.min(R.anteil*L,R.breite||Infinity,2*(spanne(h0)/2-(R.first+s0)/tan));if(breit<1.5)continue;
-      for(const teil of [1,.8,.6]){let gut=false;for(const t of [4,3.5,3,2.5,2,1.5,1,.5,0]){if(R.tief&&t>R.tief+.005)continue;const q=Q.passend(h0,{seite,x:0,b:Math.floor(breit*teil*10)/10,t,s:s0});if(!q)continue;const f=plus([q]);if(best&&f<=best.f+.5)break;if(passt([q])){best={q,f};gut=true;break}}if(gut)break}}
+    for(const s0 of hoehen){const breit=Math.min(R.anteil*L,R.breite||Infinity,L-2*R.ecke,2*(spanne(h0)/2-(R.first+s0)/tan));if(breit<1.5)continue;
+      for(const teil of [1,.8,.6]){let gut=false;for(const t of tiefen){const q=Q.passend(h0,{seite,x:0,b:Math.floor(breit*teil*10)/10,t,s:s0});if(!q)continue;const f=plus([q]);if(best&&f<=best.f+.5)break;if(passt([q])){best={q,f};gut=true;break}}if(gut)break}}
     return best;
   }).filter(x=>x&&x.f>bgf(basis,r)+1).sort((a,b)=>b.f-a.f);
   const out=[];for(const x of je)if(!out.length||passt([...out,x.q])&&plus([...out,x.q])>plus(out)+1)out.push(x.q);return out;
@@ -560,7 +575,7 @@ function pruefe(haeuser,feld,r){
     if(r.dachform?.length)p('dachform',r.dachform.includes(h.dach.form),DACH[h.dach.form]+(r.dachform.includes(h.dach.form)?' ist zulässig':' ist nicht zulässig'),{haus:h.id,wer});
     if(r.neigung&&h.dach.form!=='flach')p('neigung',h.dach.neigung>=(r.neigung.min??0)-.01&&h.dach.neigung<=(r.neigung.max??90)+.01,'Dachneigung '+zahl(h.dach.neigung)+'° von '+(r.neigung.min??0)+' bis '+(r.neigung.max??90)+'°',{haus:h.id,wer});
     if(r.vollgeschosse){const n=ebenen(h,r).filter(x=>x.voll).length;p('vollgeschosse',n<=r.vollgeschosse,n+' Vollgeschosse von höchstens '+r.vollgeschosse,{haus:h.id,wer})}
-    if(h.quer?.length)for(const x of querPruefen(h,r,bf))p('quer',x.gut,x.text,{haus:h.id,wer,...(x.befreiung?{befreiung:true}:{})});
+    if(h.quer?.length)for(const x of querPruefen(h,r,bf))p('quer',x.gut,x.text,{haus:h.id,wer,...(x.hinweis?{hinweis:true}:{}),...(x.befreiung?{befreiung:true}:{})});
     if(h.gauben?.length)for(const x of gaubenPruefen(h,r))p('gauben',x.gut,x.text,{haus:h.id,wer});
     if(h.balkone?.length)for(const x of balkonePruefen(h,r,bf))p('balkon',x.gut,x.text,{haus:h.id,wer,...(x.hinweis?{hinweis:true}:{}),...(x.befreiung?{befreiung:true}:{})});
     if(h.anbau&&r.anbau){const w=wandAus(e,h.anbau.seite).l;p('anbau',h.anbau.t<=(r.anbau.tiefe??99)+.005&&h.anbau.l<=(r.anbau.anteil??1)*w+.005,'Vorbau '+m(h.anbau.t)+' m tief, '+Math.round(h.anbau.l/w*100)+' % der Wand',{haus:h.id,wer})}

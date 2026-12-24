@@ -21,7 +21,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Machbarkeit: … Querhäuser». Bisher kannte die Studie nur das Rechteck mit Vorbau, Gauben und Balkonen.
   - **Ein Baukörper mit eigenem Giebel quer zum First**, vor der Fassade oder bündig mit ihr. «Vorschlagen» setzt ihn, wo er Fläche bringt und Baufenster, Abstandsflächen, GRZ, GFZ, Zonen und Traufhöhe hält. Danach in Zahlen je Seite oder im Modell: Ein Griff zieht ihn an der Wand entlang oder aus der Fassade heraus.
   - **Rechnet überall mit:** Fläche und Vollgeschoss, Grundfläche, Rauminhalt und Hülle, Abstandsflächen nach der Bauordnung des Landes, Blick, Licht zwischen den Häusern, Schatten. Plan, Ansicht, Schnitt (geht hindurch), Modell, Bericht, DXF und IFC zeigen ihn.
-  - **Vorschriften** über Zwerchgiebel, Quergiebel und Querhäuser werden gelesen und geprüft, auch ein Anteil, der für Gauben und Zwerchgiebel zusammen gilt.
+  - **Vorschriften** über Zwerchgiebel, Quergiebel und Querhäuser (Wiederkehren) werden gelesen und geprüft: Anteil, Breite, wie weit mindestens und höchstens vor der Fassade, Traufe, Abstand zum First und zur Hausecke, auch ein Anteil, der für Gauben und Zwerchgiebel zusammen gilt.
   - **Gauben und Balkone** verteilen sich auf die Stücke daneben.
   - **Suche:** auf Wunsch an den fertigen Vorschlägen. Ohne den Haken bleibt sie, wie sie war.
   - **Dabei berichtigt:** Auf dem Telefon und auf dem iPad im Querformat waren die Maße von Gauben und Balkonen abgeschnitten («3,» statt «3,80»). Sie stehen dort jetzt unter der Himmelsrichtung.
