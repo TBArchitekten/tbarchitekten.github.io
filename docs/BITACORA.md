@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-umriss.test.mjs` (ein Rechteck als Umriss ergibt auf die vierte Stelle dieselben Zahlen; ein Trapez von Hand nachgerechnet), `tests/office-skizzen-schraeg.test.mjs` (sieben Formen in 280 nachgemachten Handzügen; 400 Rechtecke und Winkel, keiner wird schräg), `tests/browser/office-skizzen-raum.chromium.mjs`, `tests/browser/office-machbarkeit.chromium.mjs`.
 - Pendiente / limitaciones: Geneigte Dächer gibt es nur mit rechtem Winkel. Der Hof eines Hauses aus mehreren rechtwinkligen Teilen wird nicht geprüft. Mit dem Pencil noch nicht probiert.
 - Nachtrag: PR #459 (Füllen, Lineal, Symmetrie, Spiegeln) wurde am 24.12.2026 um 16:45 zusammengeführt; die 19 geänderten Dateien stimmen auf der Seite.
-- PR: (siehe Merge)
+- PR: #460
 
 ---
 
