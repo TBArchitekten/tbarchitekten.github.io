@@ -816,6 +816,28 @@ function unterlageArt(name){
   const t=s(name).normalize('NFC').toLowerCase();if(/vorbescheid/.test(t))return 'recht';if(/(ü|ue)bersicht|ueberischt|gesamtplan|rahmenplan|leitbild|konzept/.test(t))return 'ueberblick';if(/voranfrage|bauantrag|planunterlagen|variante|machbarkeit/.test(t))return 'entwurf';
   if(/b-?plan\b|bebauungsplan|festsetzung|satzung|bauvorschrift|(^|[^a-zäöü])(ö|oe)bv/.test(t))return 'recht';return /gutachten|begr(ü|ue)ndung|umweltbericht|stellungnahme|abw(ä|ae)gung/.test(t)?'ueberblick':'';
 }
+/* Die wievielte Fassung des Lesens. Seit der zweiten (24.12.2026) bleiben zwei Vorschriften mit derselben Zahl zwei Zeilen, und Sätze ohne Zeile werden
+   nachgelesen. Eine Unterlage aus einer früheren Fassung bietet die Seite zum Nachlesen an. */
+const LESUNG=2;
+/* Sagen zwei gelesene Zeilen dasselbe? Womit gerechnet wird, das gibt es je Geltungsbereich einmal: Da genügt der Wert. Sonst entscheidet der Wortlaut:
+   «mindestens 0,40 m unter dem First» steht in einer Satzung bei den Gauben und noch einmal beim Querhaus. x, y: Zeilen der KI oder der Studie. */
+const WORTE=t=>new Set(s(t).toLowerCase().match(/\d+(?:[.,]\d+)*|\p{L}{3,}/gu)||[]);
+const deckt=(a,b)=>{const x=WORTE(a),y=WORTE(b);if(!x.size||!y.size)return 0;let n=0;for(const w of x)if(y.has(w))n++;return n/Math.min(x.size,y.size)};
+function dieselbe(x,y){
+  if(x.art!==y.art)return false;const klein=t=>s(t).toLowerCase().trim(),wort=klein(x.wert)===klein(y.wert),zahlen=[x,y].every(f=>f.zahl!==null&&f.zahl!==undefined);if(zahlen?x.zahl!==y.zahl:!wort)return false;if(RECHNET.includes(x.art))return true;
+  const von=f=>f.quelle&&typeof f.quelle==='object'?f.quelle:f,a=von(x),b=von(y),p=ziff(a.ziffer),q=ziff(b.ziffer),k=deckt(x.kurz||x.wert,y.kurz||y.wert);
+  // Zwei Nummern, die nichts miteinander zu tun haben, sind zwei Vorschriften; «1.2» und «1.2.2» können dieselbe meinen.
+  if(/^\d/.test(p)&&/^\d/.test(q)&&p!==q&&!p.startsWith(q+'.')&&!q.startsWith(p+'.'))return false;
+  return k>=(wort?.5:.8)&&(!s(a.zitat)||!s(b.zitat)||deckt(a.zitat,b.zitat)>=.8);
+}
+/* Sätze einer Seite, die etwas verlangen und zu denen noch keine Zeile steht, gemessen an den Wörtern der Zitate. zeilen: [{zitat}] dieser Seite. */
+const GEBOT=/(?:^|[^\p{L}])(?:muss|müssen|darf|dürfen|unzulässig|zulässig|mindestens|höchstens|maximal|(?:mind|max)\.|(?:ist|sind)\s[^.]{0,120}\s(?:zu\s\p{L}+n|\p{L}{2,}zu\p{L}{3,}n))(?!\p{L})/iu;
+// Ein Satz endet nicht hinter «max.», «Nr.» oder einem einzelnen Buchstaben («z. B.»).
+const SATZ=/(?<!(?:^|[^\p{L}])(?:\p{L}|[Mm]ax|[Mm]ind|[Cc]a|[Bb]zw|[Nn]r|[Aa]bs|[Aa]rt|[Vv]gl|[Gg]gf|[Ii]nkl|[Ee]inschl|[Gg]em|[Ss]t)\.)(?<=[.;])\s+(?=[\p{Lu}„(]|\d+(?:\.\d+)*\.?\s+\p{Lu})/u;
+function ohneZeile(text,zeilen){
+  const satz=s(text).replace(/(\p{L})-\s*\n\s*(\p{Ll})/gu,'$1$2').replace(/\s+/g,' ').split(SATZ);
+  return satz.map(x=>x.trim()).filter(x=>x.length>=30&&x.length<=400&&WORTE(x).size>4&&GEBOT.test(x)&&!(zeilen||[]).some(z=>WORTE(z.zitat).size>2&&deckt(z.zitat,x)>=.7));
+}
 /* Welche Nummern des Textteils noch keine Zeile haben: Es zählt genau diese Nummer oder eine darunter. */
 const ziff=t=>s(t).toLowerCase().replace(/^(ziffer|nr\.?|§)\s*/,'').replace(/[.)\s]+$/,'');
 function fehlendeZiffern(ziffern,zeilen){const da=(zeilen||[]).map(x=>ziff(x.ziffer));return [...new Set((ziffern||[]).map(ziff))].filter(n=>/^\d/.test(n)&&n.length<=20&&!da.some(d=>d===n||d.startsWith(n+'.')))}
@@ -999,6 +1021,6 @@ function vorgabenAus(state,feld,regeln){
   for(const b of feld.baufenster){const c=mitte(b.p),hoch=gelaendeAn(feld.gelaende,c[0],c[1]);je[b.id]={eg:z(v.eg)??Math.round((hoch+.15)*100)/100,befreiung:z(v.befreiung?.[b.id])||0}}
   return {hoehe:z(v.hoehe)||3,gg:!!v.gg,gelaende:0,schritt:z(v.schritt)||1,tief:z(v.tief)||0,first:v.first==='l'||v.first==='b'?[v.first]:null,anbau:v.anbau&&regeln.anbau?regeln.anbau:null,gauben:v.gauben??!!(regeln.gauben?.gelesen&&regeln.gauben.erlaubt),balkone:(v.balkone??true)&&regeln.balkone?.erlaubt!==false,quer:!!v.quer&&regeln.quer?.erlaubt!==false,je};
 }
-const api={RECHNUNG,spur,mitteVon,standflaeche,umfang,GAUBE,traufseiten,seitenLaenge,anSeite,gaubeMass,gaubenFlaeche,gaubeFlaechen,gaubenHoehe,gaubenRegeln,gaubenVorschlag,gaubenPruefen,mitGauben,haltGrz,gaubenText,recht,hausklasse,quer:Q,querRegeln,querGrund,querPruefen,grundrisse,querVorschlag,raeumeQuer,mitQuer,abstandsUmrisse,balkonEcken,balkonOben,balkonFlaeche,balkonFrei,balkonRegeln,balkonVorschlag,balkonePruefen,balkonText,giebelBreite,mitBalkonen,gaubenReihe,balkonReihe,balkonGeschosse,jeSeite,schiebe,nachziehen,gaubenGrund,betrifftDran,BRUESTUNG,erklaert,wertText,gegenstand,gruppen,wichtigste,stellplatzRegeln,stellplaetze,rangVon,unterlageArt,fehlendeZiffern,verweisArt,fehlendeUnterlagen,zaehlt,groesstesRechteck,teileFenster,zweifel,fremd,THEMEN,WIRKUNG,wirkungVon,rasterAn,LEER,normal,planFehlt,plaeneDazu,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,dreiecke,ueberlapp,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,warumNicht,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
+const api={RECHNUNG,spur,mitteVon,standflaeche,umfang,GAUBE,traufseiten,seitenLaenge,anSeite,gaubeMass,gaubenFlaeche,gaubeFlaechen,gaubenHoehe,gaubenRegeln,gaubenVorschlag,gaubenPruefen,mitGauben,haltGrz,gaubenText,recht,hausklasse,quer:Q,querRegeln,querGrund,querPruefen,grundrisse,querVorschlag,raeumeQuer,mitQuer,abstandsUmrisse,balkonEcken,balkonOben,balkonFlaeche,balkonFrei,balkonRegeln,balkonVorschlag,balkonePruefen,balkonText,giebelBreite,mitBalkonen,gaubenReihe,balkonReihe,balkonGeschosse,jeSeite,schiebe,nachziehen,gaubenGrund,betrifftDran,BRUESTUNG,erklaert,wertText,gegenstand,gruppen,wichtigste,stellplatzRegeln,stellplaetze,rangVon,LESUNG,dieselbe,deckt,ohneZeile,unterlageArt,fehlendeZiffern,verweisArt,fehlendeUnterlagen,zaehlt,groesstesRechteck,teileFenster,zweifel,fremd,THEMEN,WIRKUNG,wirkungVon,rasterAn,LEER,normal,planFehlt,plaeneDazu,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,dreiecke,ueberlapp,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,warumNicht,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
 root.TBA_MACHBARKEIT=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

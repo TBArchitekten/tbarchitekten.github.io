@@ -76,7 +76,9 @@ Was sie bewirken, rechnet überall mit: BGF und Vollgeschoss, Abstandsflächen, 
 
 ## Baurecht
 
-**Was gelesen ist, zählt sofort.** Nichts muss einzeln bestätigt werden. Oben unter **Bitte ansehen** steht nur, was sich widerspricht, nicht ins Gelände passt oder sich keinem Baufenster zuordnen lässt. Höhen und Wohnungen liest das Office zweimal; ergeben beide Lesungen dasselbe, fragt es nicht. Im Textteil prüft es, ob jede Nummer eine Zeile hat, und liest nach, was fehlt.
+**Was gelesen ist, zählt sofort.** Nichts muss einzeln bestätigt werden. Oben unter **Bitte ansehen** steht nur, was sich widerspricht, nicht ins Gelände passt oder sich keinem Baufenster zuordnen lässt. Höhen und Wohnungen liest das Office zweimal; ergeben beide Lesungen dasselbe, fragt es nicht. Im Textteil prüft es, ob jede Nummer und jeder Satz, der etwas verlangt, eine Zeile hat, und liest nach, was fehlt.
+
+**Noch einmal lesen:** Steht das über den Festsetzungen, liest das Office heute genauer als damals. Ein Klick liest die Unterlagen neu und rechnet danach alles neu. Was Sie geändert oder entfernt haben, bleibt so.
 
 **Fehlt noch:** Verweist der Plan auf eine Unterlage, die nicht dabei ist, etwa örtliche Bauvorschriften, steht das da. Liegt sie schon beim Projekt, reicht ein Klick.
 
