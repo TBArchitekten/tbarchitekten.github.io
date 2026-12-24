@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: Desktop eines erfundenen Projekts: umbenennen, verschieben (Datei, Ordner, Suche, Tastatur, daneben tippen), löschen, auch bei 390 px Breite; Terminplan: geschützter Abgabetermin über Dauer, Maus und Vorgang, Löschen mit Verknüpfungen.
 - Pendiente / limitaciones: Noch mit den Kästen des Browsers fragen `app/office-personal.js` (kommt aus Window) und die frühere Projektseite `pages/alt.html`.
 - Nachtrag: PR #451 wurde am 24.12.2026 um 11:33 zusammengeführt; die Seiten sind mit main verglichen.
-- PR: (siehe Merge)
+- PR: #452
 
 ---
 
