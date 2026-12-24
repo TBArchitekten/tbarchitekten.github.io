@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-kosten-entscheidungen.test.mjs`, `tests/office-projekt-check.test.mjs`, `tests/local/office-projekt-check.local.mjs` (echtes Schema: Karte entsteht, wird eingerechnet, schließt sich), `tests/browser/office-kostenberechnung.chromium.mjs` (Chromium und WebKit), `tests/office-anrede.test.mjs` (jetzt auch groß geschriebenes «Du»).
 - Pendiente / limitaciones: Von Issue #132 bleibt die feste Kennung von Räumen und Bauteilen aus Archicad; sie hängt an #129.
 - Nachtrag: PR #460 (Baukörper mit schrägen Seiten) wurde am 24.12.2026 um 17:15 zusammengeführt; die 23 geänderten Dateien stimmen auf der Seite.
-- PR: (siehe Merge)
+- PR: #461
 
 ---
 
