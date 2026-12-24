@@ -22,10 +22,11 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - **Dieselbe Zahl ist nicht dieselbe Vorschrift:** Ob zwei Zeilen dasselbe sagen, entscheidet jetzt der Wortlaut mit seiner Nummer. Nur bei allem, womit gerechnet wird (GRZ, Höhen …), genügt der Wert.
   - **Jeder Satz, der etwas verlangt, braucht eine Zeile.** Bisher prüfte das Office nur die Nummern. Was fehlt, liest es in einem zweiten Durchgang, nur das.
   - **Noch einmal lesen:** Studien, die mit der früheren Fassung gelesen sind, bieten es unter «Baurecht» an. Die neue Lesung ersetzt, was sie in anderen Worten sagt; was jemand berichtigt, bestätigt oder entfernt hat, bleibt.
+  - **Wovon eine Zeile handelt:** «Balkone vor einem Querhaus höchstens 1,50 m» galt als Maß für das Querhaus. Jetzt zählt es für Balkone, und was nur am Querhaus gilt, bindet Gauben und Balkone am übrigen Haus nicht. Neu geprüft wird, an wie vielen Stellen die Traufe unterbrochen sein darf.
 - Archivos: `machbarkeit-kern.js`, `machbarkeit.js`, `supabase/functions/office-machbarkeit-ai/{core.mjs,index.ts}` (v6), `docs/MACHBARKEIT.md`, `docs/technik/MACHBARKEIT.md`, `docs/ESTADO.md`, Tests.
 - Base de datos: ninguna. Eine Unterlage im Stand einer Studie trägt jetzt `lesung`.
 - Deploy de funciones: `office-machbarkeit-ai`, nach dem Zusammenführen; noch nicht geschehen.
-- Cómo verificarlo: `tests/office-machbarkeit.test.mjs` (dieselben Fälle im Werkzeug und auf dem Server), `tests/browser/office-machbarkeit.chromium.mjs` (lesen, berichtigen, entfernen, noch einmal lesen).
+- Cómo verificarlo: `tests/office-machbarkeit.test.mjs` (dieselben Fälle im Werkzeug und auf dem Server), `tests/browser/office-machbarkeit.chromium.mjs` (lesen, berichtigen, entfernen, noch einmal lesen), `tests/office-machbarkeit-quer.test.mjs` (wovon eine Zeile handelt). Alt gegen neu mit 60.000 erfundenen Vorschriften verglichen: Anders gelesen werden nur Zeilen, die ein Querhaus nennen.
 - Pendiente / limitaciones: Mit der wirklichen KI noch nicht gelaufen; die Antworten sind im Test vorgegeben. Ob ein Satz eine Vorschrift ist, entscheidet die KI; was sie im zweiten Durchgang nicht nennt, fragt das Office nicht weiter.
 - Nachtrag: PR #463 (Querhäuser) wurde am 24.12.2026 um 21:37 zusammengeführt; die 16 geänderten Dateien stimmen auf der Seite.
 - PR: #464

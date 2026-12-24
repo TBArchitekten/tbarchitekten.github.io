@@ -60,7 +60,7 @@ Ein Querhaus steht mit eigenem Giebel quer zum First: vor der Fassade oder, mit 
 - **Im Modell** zieht der blaue Griff am Giebel es an der Wand entlang oder aus der Fassade heraus.
 - **In der Suche:** Der Haken «Mit Querhäusern» unter «Vorgaben für die Suche» stellt sie an die fertigen Vorschläge, wo sie Fläche bringen.
 
-Was Bebauungsplan und örtliche Bauvorschriften über Zwerchgiebel, Quergiebel oder Querhäuser (Wiederkehren) sagen, zählt: Anteil an der Fassade, Breite, Vorsprung, Traufe, Abstand zum First und zur Hausecke. Sagen sie nichts, nimmt der Vorschlag höchstens ein Drittel der Fassade und bleibt 50 cm unter dem First; die zulässige Traufhöhe gilt dann auch für das Querhaus.
+Was Bebauungsplan und örtliche Bauvorschriften über Zwerchgiebel, Quergiebel oder Querhäuser (Wiederkehren) sagen, zählt: Anteil an der Fassade, Breite, Vorsprung, Traufe, Abstand zum First und zur Hausecke, wie oft die Traufe unterbrochen sein darf. Sagen sie nichts, nimmt der Vorschlag höchstens ein Drittel der Fassade und bleibt 50 cm unter dem First; die zulässige Traufhöhe gilt dann auch für das Querhaus.
 
 Bei den Abstandsflächen zählt es wie ein eigener Baukörper mit Giebel. Ob ein Land ein schmales Zwerchhaus milder behandelt, prüft das Office nicht; dort kann mehr möglich sein.
 
