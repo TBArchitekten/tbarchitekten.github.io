@@ -12,7 +12,7 @@ test('Assistant reuses Window chat rather than building another UI',()=>{
     assert.ok(shell.includes(needle),'Window shell missing '+needle);
   }
   assert.ok(!shell.includes('data-nav="assistant" aria-label="Assistent" hidden'));
-  for(const needle of ['office-assistant.css?v=office13','app.js?v=office93']){
+  for(const needle of ['office-assistant.css?v=office13','app.js?v=office94']){
     assert.ok(html.includes(needle),'asset cache not bumped '+needle);
   }
   // Kein Rückweg mehr zum alten Assistenten: weder Skripte noch Aufruf.
@@ -65,7 +65,7 @@ test('Direkte Anlage: die Karte ist erledigt, nie eine zweite Kopie, in der Offi
   assert.match(app,/if\(committed\.length\)finalizeInlineReview\(directBatch\.filter\(p=>committed\.some\(c=>c\.request_id===p\.request_id\)\),'applied_direct'\);/);
   assert.match(app,/const createCategoryId=categoryId\|\|\(OFFICE\?'arbeit':'personal'\);/);
   assert.match(app,/sayEvent\(OFFICE\?'Eingetragen\.':'Agregado\.'\)/);
-  assert.match(read('app/index.html'),/app\.js\?v=office93/);
+  assert.match(read('app/index.html'),/app\.js\?v=office94/);
 });
 
 // Gari, 30.11.2026: «le di una explicación y solo me respondió con "Eingetragen"». Bei einer direkten Anlage steht im

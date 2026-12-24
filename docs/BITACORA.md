@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Damit es nicht wiederkommt: GitHub sucht Rufe ins Leere und Verborgenes, das man sieht · Claude
+- Qué cambió y por qué: Die beiden schwersten Fehler der Durchsicht vom selben Tag hatte keine Prüfung gemeldet, obwohl sie offen im Code standen: zwei Funktionen, die es nicht gab (der Planner öffnete sich nicht mehr, sobald eine Aufgabe ein Bild trug), und ein Ruf an eine Funktion, die die App nicht anbietet (die Werkzeuge einer Karte führten aus «Heute» nirgendwohin). Dasselbe bei Feldern, die verborgen sein sollten und doch zu sehen waren.
+  - **Namen:** `scripts/namen-pruefen.mjs` liest alle Skripte der Seiten und des Servers (407) und meldet jeden Namen, den niemand erklärt, dazu jeden Ruf an eines unserer Module (`window.TBA_…`, `ISABELLA_APP` …), den es dort nicht gibt, auch hinter «?.». Am Stand vom Morgen findet die Prüfung genau diese Fehler, am heutigen keinen.
+  - **Verborgenes:** `tests/office-verborgen.test.mjs` meldet auf jeder Seite, wenn eine Klasse das Attribut `hidden` aufhebt.
+  - **Skizzenbuch:** In einem niedrigen Fenster (Telefon quer) stand eine Meldung auf der kleinen Leiste der Auswahl oder des Hauses. Jetzt geht sie nach oben.
+  - Aus `app/app.js` sind sechs Funktionen weg, die seit der Umstellung auf den Server niemand mehr rief; eine davon brauchte selbst eine, die es nicht gab.
+- Archivos: `scripts/namen-pruefen.mjs`, `skizzen-{tisch,bauen,laden}.js`, `skizzenbuch.css`, `app/app.js`, die ladenden Seiten, `.github/workflows/terminplan-audit.yml` (installiert `typescript`, läuft jetzt bei jeder geänderten Seite), `AGENTS.md`, `docs/ESTADO.md`; Tests `tests/office-{namen,verborgen}.test.mjs`, `tests/browser/office-skizzen.chromium.mjs`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: Beide Prüfungen laufen am Stand vor den Reparaturen und melden dort die Fehler; 1468 Einheitentests; Browser-Tests von Skizzenbuch, Leitidee, Nachrichten, Planner, Karten und Chat; fünf Rundgänge auf zufälligen Wegen durch das Skizzenbuch auf Telefon, iPad und Rechner.
+- Pendiente / limitaciones: Von 15 der 185 Module lässt sich nicht genau sagen, was sie anbieten; dort schweigt die Prüfung.
+- Nachtrag: PR #448 wurde am 24.12.2026 um 10:10 zusammengeführt; die Seiten sind mit main verglichen.
+- PR: #449
+
+---
+
 ### 2026-12-24 · Zweiter Durchgang: verdeckte Felder, volle Ordner, klare Worte im Terminplan, Hinweis in der App · Claude
 - Qué cambió y por qué: nach den beiden Reparaturen vom selben Tag (#446, #447) noch einmal durch alle Seiten, diesmal auf zufälligen Wegen und mit einer neuen Prüfung auf Dinge, die verborgen sein sollten.
   - **Vergabe anlegen:** Das Feld «GAEB-Datei» stand immer da, auch bei «leer beginnen». Verborgenes bleibt jetzt auf allen Werkzeugseiten verborgen.
