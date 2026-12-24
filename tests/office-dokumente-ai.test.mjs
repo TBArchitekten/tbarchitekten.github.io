@@ -216,8 +216,8 @@ test('Gespräch: Antworten, Vorschläge mit «Gespräch» als Fundstelle, Lösch
   const ts=read('supabase/functions/office-dokumente-ai/index.ts');
   assert.match(ts,/from\("office_projektdokument_dialogue_messages"\)\s*\.select\("role,body,event_kind,created_at"\)\.eq\("user_id",auth\.user\.id\)\.eq\("dokument_id",dokumentId\)/);
   assert.match(ts,/action==="vorschlaege"\|\|action==="gespraech"\?LISTEN/);
-  assert.match(ts,/if\(anhaenge\.parts\.length>1\)return respond\(400,\{error:"one_document_required"\}\);[\s\S]*pruefe=a=>pruefeGespraech\(a,\{art,zeilen:alle\}\);/);
+  assert.match(ts,/if\(anhaenge\.parts\.length>1\)return respond\(400,\{error:"one_document_required"\}\);[\s\S]*pruefe=a=>pruefeGespraech\(a,\{art,zeilen:alle,lph\}\);/);
   assert.match(ts,/const eingefuegt=text\(input\.text,GRENZE\.text\)\.trim\(\);/);
-  assert.match(ts,/instructions:anweisungen\(aufgabe,art\)\+zusatz/);
+  assert.match(ts,/instructions:anweisungen\(aufgabe,art,lph\)\+zusatz/);
   assert.ok(!/\.(insert|update|delete|upsert)\(/.test(ts),'die Funktion schreibt nichts');
 });

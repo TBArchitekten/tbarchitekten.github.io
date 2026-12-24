@@ -69,10 +69,12 @@ Deno.serve(async req=>{
   // Das Dokument und seine Zeilen unter RLS: wer nicht im Projektteam ist, sieht nichts.
   const dokumentId=String(input.dokument_id||"");
   if(!/^[0-9a-f-]{36}$/i.test(dokumentId))return respond(400,{error:"invalid_document"});
-  const {data:dok,error:dokError}=await sb.from("office_projektdokumente").select("id,art,project_id").eq("id",dokumentId).maybeSingle();
+  const {data:dok,error:dokError}=await sb.from("office_projektdokumente").select("id,art,project_id,meta").eq("id",dokumentId).maybeSingle();
   if(dokError)return respond(503,{error:"documents_unavailable"});
   if(!dok)return respond(403,{error:"no_access"});
   const art=dok.art;
+  // Die Leistungsphase der Planliste: wie in ihren Plannummern, sonst die, die die Seite gerade zeigt.
+  const lph=[dok.meta?.lph,input.lph].map(x=>String(x??"").trim()).find(x=>/^[1-9]$/.test(x))||"";
   // Mappen stehen bei den Entscheidungsvorlagen; zum Kürzen reicht die eine Zeile, ohne ihren Inhalt.
   const kuerzen=action==="kuerzen",mappeId=kuerzen?String(input.zeile_id||""):"";
   // Vorschläge für jede Liste des Projekts (29.11.2026); die übrigen Aufgaben wie bisher.
@@ -85,7 +87,7 @@ Deno.serve(async req=>{
   if(zeilenError)return respond(503,{error:"documents_unavailable"});
   // deno-lint-ignore no-explicit-any
   const alle=(zeilen||[]) as any[];
-  const kopf={heute:heute(),projekt:{nummer:projekt?.number||"",name:projekt?.name||""},liste:art};
+  const kopf={heute:heute(),projekt:{nummer:projekt?.number||"",name:projekt?.name||""},liste:art,...(lph?{leistungsphase:lph}:{})};
 
   // deno-lint-ignore no-explicit-any
   let aufgabe="",schema:any=null,teile:any[]=[],quelle="",pruefe:(a:unknown)=>unknown,zusatz="",gross=false;
@@ -110,11 +112,11 @@ Deno.serve(async req=>{
     // Ein langer eingefügter Text (Protokoll, Mail) kommt als Material, wie bei «vorschlaege».
     const eingefuegt=text(input.text,GRENZE.text).trim();
     quelle=anhaenge.sources[0]?.name||"Gespräch mit dem Assistenten";gross=anhaenge.parts.length>0||!!eingefuegt;
-    aufgabe="gespraech";schema=schemaGespraech(art);
+    aufgabe="gespraech";schema=schemaGespraech(art,lph);
     teile=[{type:"input_text",text:JSON.stringify({...kopf,verlauf,nachricht,auswahl,anhang:anhaenge.sources[0]?.name||"",
       vorhandene_zeilen:kurzZeilenMitNummer(art,alle)})},
       ...(eingefuegt?[{type:"input_text",text:"Material (eingefügter Text):\n"+eingefuegt}]:[]),...anhaenge.parts];
-    pruefe=a=>pruefeGespraech(a,{art,zeilen:alle});
+    pruefe=a=>pruefeGespraech(a,{art,zeilen:alle,lph});
     const wer=await assistentIdentitaet(sb,auth.user.id,"the project list «"+art+"» (Listen)");
     zusatz=wer.block;
   }else if(action==="vorschlaege"){
@@ -124,10 +126,10 @@ Deno.serve(async req=>{
     if(anhaenge.parts.length>1)return respond(400,{error:"one_document_required"});
     if(!anhaenge.parts.length&&!eingefuegt)return respond(400,{error:"document_or_text_required"});
     quelle=text(input.quelle,200).trim()||anhaenge.sources[0]?.name||"eingefügter Text";
-    aufgabe="vorschlaege";schema=schemaVorschlaege(art);
+    aufgabe="vorschlaege";schema=schemaVorschlaege(art,lph);
     teile=[{type:"input_text",text:JSON.stringify({...kopf,quelle,hinweis:text(input.hinweis,600),vorhandene_zeilen:kurzZeilen(art,alle)})},
       ...(eingefuegt?[{type:"input_text",text:"Material (eingefügter Text aus «"+quelle+"»):\n"+eingefuegt}]:[]),...anhaenge.parts];
-    pruefe=a=>pruefeVorschlaege(a,{art,zeilen:alle});
+    pruefe=a=>pruefeVorschlaege(a,{art,zeilen:alle,lph});
   }else if(action==="auswahl"){
     aufgabe=String(input.aufgabe||"");
     if(!AUFGABEN.includes(aufgabe))return respond(400,{error:"invalid_task"});
@@ -215,7 +217,7 @@ Deno.serve(async req=>{
       body:JSON.stringify({
         model:MODEL,store:false,max_output_tokens:action==="vorschlaege"||gross?12000:action==="gespraech"?7000:5000,
         reasoning:{effort:action==="vorschlaege"||action==="gespraech"?"high":"low"},
-        instructions:anweisungen(aufgabe,art)+zusatz,
+        instructions:anweisungen(aufgabe,art,lph)+zusatz,
         input:[{role:"user",content:teile}],
         text:{format:{type:"json_schema",name:"office_dokumente_"+aufgabe+"_v1",strict:true,schema}}
       })

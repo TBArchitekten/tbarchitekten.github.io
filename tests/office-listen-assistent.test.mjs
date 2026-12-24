@@ -28,7 +28,7 @@ test('rein: eine entschiedene Entscheidung ist nie löschbar; Zusammenfassung; l
 
 test('Seite: der Assistent statt «KI fragen», in jeder Liste; die Brücke zur Liste',()=>{
   const html=read('projektdokumente.html'),js=read('projektdokumente.js'),as=read('listen-assistent.js');
-  const fenster=html.indexOf('assistant-window.js?v='),assistent=html.indexOf('listen-assistent.js?v=office3'),seite=html.indexOf('projektdokumente.js?v=office53');
+  const fenster=html.indexOf('assistant-window.js?v='),assistent=html.indexOf('listen-assistent.js?v=office4'),seite=html.indexOf('projektdokumente.js?v=office54');
   assert.ok(fenster>0&&fenster<assistent&&assistent<seite,'Fenster, Assistent, dann die Seite');
   assert.match(html,/assistant-surface\.css\?v=office40/);
   assert.doesNotMatch(js,/data-act="romy">KI fragen</,'kein «KI fragen» mehr in der Liste');
@@ -47,7 +47,7 @@ test('Seite: der Assistent statt «KI fragen», in jeder Liste; die Brücke zur 
   assert.match(js,/async function alleVorschlaege\(art,ja\)\{\n  const liste=offene\(art\);\n  let n=0;\n  await einSchritt\(/);
   assert.match(js,/filter\(z=>z&&window\.TBA_LISTEN_ASSISTENT\.loeschbar\(artVon\(z\.dokument_id\),z\)\)/,'die Seite prüft es noch einmal');
   // Der Assistent fragt die Funktion ab Fassung 4, mit Auswahl, Anhang und Material; das Gespräch gehört der Person.
-  assert.match(as,/action:'gespraech',dokument_id:dok\.id,message:nachricht\.slice\(0,MAX_NACHRICHT\),\n        text:m\.text\|\|undefined,auswahl:b\.auswahl\(\)/);
+  assert.match(as,/action:'gespraech',dokument_id:dok\.id,lph:root\.TBA_PROJEKTDOKUMENTE\?\.planschluessel\(\)\.lph\|\|undefined,message:nachricht\.slice\(0,MAX_NACHRICHT\),\n        text:m\.text\|\|undefined,auswahl:b\.auswahl\(\)/);
   assert.match(as,/from\('office_projektdokument_dialogue_messages'\)\.select\('role,body,event_kind,event_data,created_at'\)\n      \.eq\('dokument_id',dok\.id\)\.eq\('user_id',b\.nutzerId\(\)\)/);
   assert.match(as,/bereit=!error&&data\?\.ready===true&&v>=AB_VERSION/);
   // Text an die Person, nie im Namen anderer; keine Farben von Hand im neuen Teil des Stils.

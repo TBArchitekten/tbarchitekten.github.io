@@ -23,6 +23,22 @@ Plannummern und die Tage der Ausgaben trägt niemand von Hand ein:
 - **Ausgegeben** ist eine Ausgabe mit eingetragenem Datum oder wenn ihr Vorgang im Terminplan abgeschlossen ist (Status «Abgeschlossen» oder Ist-Ende; dann gilt das Ist-Ende). Ist das geplante Datum vorbei, steht sie als «überfällig» (Filter «Überfällig», über den Spalten der Planliste «offen»), bis eine Person sie bestätigt: ein Versandnachweis entsteht nie aus einem geplanten Termin, wie im Eingang.
 - Die Spalten «Ausgabe n» der Planliste und das Excel zeigen dieses Datum.
 
+### Der Stand eines Plans
+
+Der Status heißt in jeder Leistungsphase anders:
+
+| Phase | Stände |
+|---|---|
+| LPH 1 und 2 | Zwischenstand, Vorentwurf |
+| LPH 3 | Teilstand (vorläufig), Arbeitsstand 01, Stand 02, Endstand LPH 3 |
+| LPH 4 | zur Abstimmung, eingereicht, genehmigt |
+| ab LPH 5 | **Vorabzug** (zur Information; danach wird nicht gebaut), **zur Abstimmung** (Fachplaner oder Auftraggeber prüfen ihn), **zur Ausführung** (danach wird gebaut) |
+
+- Beginnt die nächste Phase, behält jeder Plan seinen Stand, bis er weitergeht. Der Filter «Stand einer anderen Phase» zeigt, welche noch fehlen.
+- Eine Ausgabe im Austausch setzt den Stand nach ihrem Titel: «Arbeitsstand 02» zur Abstimmung, «Ausführungsplanung» zur Ausführung. Sagt der Titel nichts darüber, bleibt der Stand.
+- Ein Plan mit dem Index eines Vorabzugs (VA01) wird dabei nie «zur Ausführung». Der Austausch sagt es vorher.
+- Ob ein Plan geprüft ist, weiß das Office nicht; das bestätigt eine Person in der Karte.
+
 ## Entscheidungsliste und Terminplan
 
 - **Entscheidungen aus dem Terminplan:** Stehen im Terminplan Entscheidungen der Bauherrschaft («Entscheidung Bauherrschaft: Fenster (Profil, Farbe, Glas)»), die in der Liste noch fehlen, sagt es die Liste. «In die Liste …» legt je Entscheidung eine Zeile an: Thema «Fenster», als Anlass, was dabei zu entscheiden ist.

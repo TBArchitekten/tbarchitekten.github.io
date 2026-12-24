@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Planliste: der Stand eines Plans heißt in jeder Leistungsphase, wie er dort heißt · Claude
+- Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Planliste: estados de la LPH 5». Bisher kannte die Spalte «Status» nur die Stände der LPH 3; in der Ausführungsplanung passte keiner davon.
+  - **Planliste:** LPH 1 und 2 (Zwischenstand, Vorentwurf), LPH 3 wie bisher, LPH 4 (zur Abstimmung, eingereicht, genehmigt), ab LPH 5 (Vorabzug, zur Abstimmung, zur Ausführung). Welche gelten, sagt die Phase der Liste. Wechselt die Phase, behält jeder Plan seinen Stand; der Filter «Stand einer anderen Phase» zeigt, welche noch weitergehen müssen.
+  - **Austausch:** Eine Ausgabe setzt den Stand nach ihrem Titel und ihrer Phase. Ein Plan mit dem Index eines Vorabzugs wird dabei nie «zur Ausführung»; der Austausch sagt es vor dem Ausgeben. Ob ein Plan geprüft ist, behauptet das Office nirgends.
+  - **KI in den Listen:** Sie kennt die Stände der Phase, um die es geht, und schlägt nur diese vor. Bis jetzt stand in ihrer Anweisung fest «Leistungsphase 3».
+  - **Karten der LPH 5** zeigen in der Planliste, wie viele Pläne zur Ausführung freigegeben sind.
+- Archivos: `projektdokumente{-kern,}.js`, `listen-assistent.js`, `ausgabe-kern.js`, `austausch.js`, `karten-{werkzeuge,zuordnung}.js`, `supabase/functions/office-dokumente-ai/{core.mjs,index.ts,projektdokumente-kern.js}`, Seiten (Fassungen), `docs/{LISTEN-PROJEKTSTART,AUSTAUSCH,ESTADO}.md`; Tests `tests/office-{projektdokumente-listen,austausch,karten-werkzeuge,alle-listen,dokumente-ai}.test.mjs`, `tests/browser/office-listen-pages.chromium.mjs`.
+- Base de datos: ninguna (die Stände stehen als Text in den Zeilen, bestehende bleiben, wie sie sind).
+- Deploy de funciones: `office-dokumente-ai`, noch nicht (nach dem Zusammenführen).
+- Cómo verificarlo: `node --test tests/*.test.cjs tests/*.test.mjs`; Browser: Planliste in der LPH 5 mit Stand, Filter und Ausgabe; Austausch, Mustermappe und LV mit den echten Funktionen der Datenbank.
+- Pendiente / limitaciones: Die Stände der LPH 4 und 5 sind gängige Begriffe des Büroalltags, keine Bürovorlage; heißt einer im Büro anders, ändert er sich an einer Stelle (`STATUS_PLAN_LPH`).
+- Nachtrag: PR #453 wurde am 24.12.2026 um 14:03 zusammengeführt.
+- PR: #454
+
+---
+
 ### 2026-12-24 · Mit der Technik von Safari geprüft: Seiten, die sich seitlich schieben ließen, und Fenster, die unten aufgingen · Claude
 - Qué cambió y por qué: Gari (24.12.2026, 12:58): «Busca e instala WebKit de Playwright en tu entorno para probar las páginas del Office». Alle 70 Browser-Tests liefen mit WebKit, der Technik von Safari auf Mac, iPhone und iPad. Was dort anders war und die Seiten betrifft, ist behoben:
   - **Seitlich verschiebbar:** Ein langer Eintrag in einem Auswahlfeld machte am iPhone die ganze Seite breiter (Vergleich der Kostenberechnung, LV im Projekt, Leitidee, Pläne hochladen in Pages, Datenblätter in der Produktbibliothek). Eine Regel in `shared/minds-design-tokens.css` gilt jetzt für alle Seiten.
