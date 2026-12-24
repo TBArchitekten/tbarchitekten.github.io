@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Alles Neue mit erfundenen Projekten durchgeprüft, Teil 1: Karten, Wochen, Kosten, Vergabe, Pages · Claude
+- Qué cambió y por qué: Edgar Martínez, 24.12.2026, 07:11: «Quieres darle una revisada a todo lo nuevo con un proyecto ficticio? … revísalo ahora intentando encontrar errores (de todo tipo), a ver cuántos encuentras y después los resuelves». Erst gesucht, dann gezählt (52), dann repariert. Dieser PR behebt alles außerhalb des Skizzenbuchs; das Skizzenbuch folgt als eigener PR.
+  - **Planner mit Bild an einer Aufgabe:** Das ganze Board öffnete sich nicht mehr, sobald eine Aufgabe ein Bild als Anhang hatte. Zwei Funktionen für die Adresse des Bildes fehlten im Code. Im Bestand hatte noch keine Aufgabe ein Bild.
+  - **Werkzeuge einer Karte aus «Heute» und dem Kalender:** Ein Tippen schloss nur die Karte. Jetzt führt es nach Work zum Werkzeug des Projekts.
+  - **«Kann noch … warten»:** Hängt an einer Entscheidung im Terminplan nichts, stand in Panorama, Wochen und Gespräch eine erfundene Frist (353 Arbeitstage). Jetzt steht dort nichts, wie in den Listen; bei der Vergabestrategie zählt das erste Leistungsverzeichnis. «morgen» heißt morgen und nicht am nächsten Arbeitstag.
+  - **Leistungen** öffnet mit der Phase, in der das Projekt steckt, auch wenn spätere Karten schon angelegt sind. «Als Nächstes» sagt, was überfällig ist.
+  - **Kick-off:** Die Nachricht an mehrere Büros nennt vor jedem Punkt, wer gemeint ist; Büros stehen mit Namen statt mit Kürzel.
+  - **Datenpool:** Eine Zulage wird nicht mehr als Kennwert angeboten. **Kostenberechnung:** Gruppen ohne Ansatz sagen das, statt «0 €» zu zeigen.
+  - **Am Telefon:** LV, Kostenkontrolle und das Formular der Vergabe passen auf den Bildschirm; in Pages rückt der gewählte Reiter ins Bild.
+  - **Sprache:** Außerhalb des Assistenten siezt das Office überall (Entscheidung vom 28.11.2026); ein Test achtet darauf. Tage und Monate stehen zweistellig, Meldungen im Terminplan nennen Daten nicht mehr in technischer Schreibweise. Sehr blasses Grau ist lesbar.
+- Archivos: `app/{work,karten-platz,task-detail,ahora,braucht-sie,datei-lesen,office-nachrichten,office-wissen}.js`, `app/{work-apple,work-buckets,desktop-buero}.css`, `projekt-check-kern.js` (auch in `supabase/functions/office-projekt-check/`), `besprechung-kern.js`, `wochen-kern.js`, `kickoff-kern.js`, `karten-verweis.js`, `projektbeginn.js`, `vergabe-preise.js`, `kostenberechnung.{js,css}`, `kostenvergleich.js`, `lv.{js,css}`, `controlling.js`, `produktbibliothek.js`, `projektdokumente.js`, `machbarkeit{,-projekt}.js`, `terminplan-{bauzeit,dialogue,features}.js`, `anleitung{.css,-seite.js}`, `oauth-consent.js`, `pages/pages.js`, die ladenden Seiten; neu `tests/office-anrede.test.mjs`, erweitert die Tests zu Karten, Planner-Board, Wochen, Projekt-Check, Kick-off, Vergabepreisen, Pages, Machbarkeit.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-projekt-check` nach dem Zusammenführen (gleicher Kern wie auf der Seite).
+- Cómo verificarlo: drei erfundene Projekte (LPH 1–2, 3, 5) auf der echten Datenbankstruktur mit allen Regeln; Rundgang durch jede Seite am Rechner und am Telefon, jeder Knopf bis in die dritte Ebene. Jeder Fehler hat einen Test, der ohne die Änderung anschlägt, wo sich das prüfen lässt.
+- Pendiente / limitaciones: auf einem echten iPhone nicht angesehen. In Window fehlen dieselben zwei Funktionen im Planner; dort folgt ein eigener PR.
+- Nachtrag: PR #445 (Planner am Telefon) wurde am 23.12.2026 um 23:02 zusammengeführt; die Seiten sind seit 23:04 mit main verglichen.
+- PR: #446
+
+---
+
 ### 2026-12-23 · Planner am Telefon: Filter und Knöpfe hinter «Mehr», die Karten beginnen oben · Claude
 - Qué cambió y por qué: beim Durchsehen der neuen Karten am Telefon aufgefallen: Filter und Knöpfe nahmen dort fünf Zeilen ein, bevor die erste Karte kam.
   - Unter 620 px stehen Filter und Knöpfe hinter «Mehr»; die Wahl der Ansicht bleibt oben. Ein gesetzter Filter bleibt zu sehen, damit niemand Karten vermisst.

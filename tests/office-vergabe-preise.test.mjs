@@ -16,11 +16,12 @@ const lv={titel:'Fenster und Außentüren',ve:'05',bereiche:[
     {id:'p2',oz:'0010',kurztext:'Fenster Holz-Aluminium einflügelig',langtext:'Rahmen aus Lärche, Parkett bauseits',menge:'16',einheit:'St',kg:'334',wahl:{g:1,n:0}},
     {id:'p3',oz:'0020',kurztext:'Fenster Holz-Aluminium einflügelig, Eiche',menge:'16',einheit:'St',kg:'334',wahl:{g:1,n:1}},
     {id:'p4',oz:'0030',kurztext:'Fensterbank Aluminium',menge:'48.5',einheit:'m',kg:'334'},
-    {id:'p5',oz:'0040',kurztext:'Zulage Insektenschutz',menge:'10',einheit:'St',art:'bedarf',kg:'334'}]},
+    {id:'p5',oz:'0040',kurztext:'Insektenschutz',menge:'10',einheit:'St',art:'bedarf',kg:'334'},
+    {id:'p7',oz:'0050',kurztext:'Zulage Schallschutzverglasung',menge:'35',einheit:'m²',kg:'334'}]},
   {id:'b3',oz:'03',titel:'Stundenlohn',positionen:[{id:'p6',oz:'0010',kurztext:'Facharbeiter',menge:'16',einheit:'h',art:'bedarf'}]}]};
 const angebot=(firma,preise,{datum='2027-02-10',nachlass=null}={})=>({datei:firma+'.x84',warnungen:[],gaeb:{phase:'X84',version:'3.3',datum,bieter:{name:firma,ort:'Musterstadt'},summe:null,
   summen:nachlass?{nachlassProzent:nachlass}:null,lv:{bereiche:lv.bereiche.map(b=>({oz:b.oz,titel:'',positionen:b.positionen.map(p=>({oz:p.oz,menge:p.menge,...(preise[p.id]?{ep:preise[p.id]}:{nichtAngeboten:true})})),bereiche:[]}))}}});
-const ALFA=angebot('Alfa Fensterbau',{p1:'3000',p2:'1500',p3:'1700',p4:'90',p5:'180',p6:'66'}),
+const ALFA=angebot('Alfa Fensterbau',{p1:'3000',p2:'1500',p3:'1700',p4:'90',p5:'180',p6:'66',p7:'68'}),
   BETA=angebot('Beta Schreinerei',{p1:'2800',p2:'1600',p3:'1650',p4:'100',p5:'190',p6:'68'},{datum:'2027-02-12',nachlass:'3'}),
   GAMMA=angebot('Gamma Metallbau',{p1:'3100',p2:'1900',p4:'85.555',p5:'0',p6:'70'},{datum:'2027-01-28'});
 const zeile=(angebote,vergabe=null,mehr={})=>({id:'vergabe:v1',vergabe:'v1',titel:'Fenster und Außentüren',ve:'05',updated_at:'2027-04-02T10:00:00Z',project_number:'T-31',project_name:'Haus am Hang',state:{lv,angebote,vergabe},...mehr});
@@ -28,7 +29,8 @@ const von=(liste,id)=>liste.find(e=>e.position===id);
 
 test('Ohne Wahl zählt der Median der Angebote, abzüglich eines Nachlasses; je Position ein Eintrag',()=>{
   const e=V.eintraege([zeile([ALFA,BETA,GAMMA])],R,P,K);
-  assert.deepEqual(e.map(x=>x.position),['p2','p3','p4','p5'],'Pauschale und Stundenlohn sind keine Kennwerte');
+  assert.deepEqual(e.map(x=>x.position),['p2','p3','p4','p5'],'Pauschale, Stundenlohn und Zulage sind keine Kennwerte');
+  for(const [kurztext,n] of [['Zulage für Sonderfarbe',0],['Als Zulage: Eckverbindung',0],['Mehrpreis Eiche',0],['Zuschlagstoffe Estrich',1],['Fenster, Zulage enthalten',1]]){const q=JSON.parse(JSON.stringify(lv));q.bereiche[1].positionen=[{...q.bereiche[1].positionen[0],kurztext}];assert.equal(V.eintraege([zeile([ALFA],null,{state:{lv:q,angebote:[ALFA],vergabe:null}})],R,P,K).length,n,kurztext)}
   const f=von(e,'p2');
   // Beta: 1.600 € abzüglich 3 % = 1.552 €; Median aus 1.500, 1.552 und 1.900.
   assert.equal(f.epCent,155200n);assert.equal(f.detail,'Median aus 3 Angeboten, 1.500,00 € bis 1.900,00 €');
@@ -87,7 +89,7 @@ test('Ohne Angebote gibt es nichts und wird nichts nachgeladen; ein Fehler hält
 
 test('Die drei Seiten laden den Kern nach dem Datenpool; die Rechenkerne kommen erst bei Bedarf',()=>{
   for(const f of ['kostenberechnung.html','projektdokumente.html','produktbibliothek.html']){
-    const h=read(f);assert.ok(h.indexOf('kosten-pool.js?v=office5')>0&&h.indexOf('kosten-pool.js?v=office5')<h.indexOf('vergabe-preise.js?v=1'),f);
+    const h=read(f);assert.ok(h.indexOf('kosten-pool.js?v=office5')>0&&h.indexOf('kosten-pool.js?v=office5')<h.indexOf('vergabe-preise.js?v=2'),f);
     assert.doesNotMatch(h,/lv-kern\.js/,f+': die LV-Kerne lädt vergabe-preise.js selbst');
   }
   // Nachgeladen wird dieselbe Fassung wie im LV-Werkzeug.

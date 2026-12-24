@@ -190,7 +190,7 @@ function pruefteil(checklist,checks,name='Checklist'){
   return '<div class="minds-task-section"><div class="minds-task-section-head"><strong>'+name+'</strong><span>'+checklist.filter(c=>c.done).length+'/'+checklist.length+(nicht?' · '+nicht+' nicht gemacht':'')+'</span></div>'+
     '<div id="taskDetailChecks">'+checks+'</div><button type="button" class="minds-task-inline-add" id="taskDetailAddCheck">＋ Schritt hinzufügen</button></div>';
 }
-function zurSkizze(ctx,ziel){app()?.closeModal?.();app()?.showSection?.('work');window.MINDS_WORK?.oeffneWerkzeug(ctx.task.project_id,'skizzen',ziel)}
+function zurSkizze(ctx,ziel){app()?.closeModal?.();app()?.show?.('work');window.MINDS_WORK?.oeffneWerkzeug(ctx.task.project_id,'skizzen',ziel)}
 // Was das Office belegen kann, steht am Prüfpunkt; den Haken setzt eine Person, und der Beleg bleibt beim Punkt.
 function platzZeigen(ctx){
   const ort=$('[data-task-detail]');if(!ort)return;

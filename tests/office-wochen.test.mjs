@@ -28,6 +28,19 @@ test('Rauten: was hinausgeht, was der Auftraggeber entscheidet; Internes ist kei
   // Dieselbe Regel nimmt der Projekt-Check: eine interne Freigabe ist keine Abgabe.
   const p=plan('LPH2','2027-01-11'),m2=p.state.tasks.find(x=>x.id==='m02').start,tag=n=>W.plus(m2,n);assert.ok(!C.pruefe({heute:tag(-1),plaene:[p],karten:[],listen:{},angaben:{}},{planung}).some(x=>x.schluessel.startsWith('abgabe:')&&x.bezug.vorgang==='m02'));
 });
+test('Was warten kann: Hängt im Terminplan nichts an einer Entscheidung, steht keine Zahl da; die Vergabestrategie wartet, bis das erste Leistungsverzeichnis beginnt',async()=>{
+  const {MUSTER}=await import('../scripts/vergabe/muster.mjs'),st=JSON.parse(JSON.stringify(MUSTER)),B=require('../besprechung-kern.js'),fr=st.tasks.find(x=>x.schritt==='strategie_freigabe'),netz=planung.analyze(st);
+  assert.ok(!st.tasks.some(x=>x.dependencies.some(d=>d.pred===fr.id))&&netz.byId[fr.id].totalFloatAT>100,'im Netz hängt nichts an ihr: bis zum letzten Auftrag sind es mehr als hundert Arbeitstage');
+  const lv=st.tasks.filter(x=>x.schritt==='lv').map(x=>x.start).sort()[0],frei=new Set(st.project.calendar?.nonWorkingDates||[]),n=C.wartezeit(st,fr,netz);
+  assert.equal(n,Math.max(0,C.arbeitstage(fr.end,lv,frei)-1),'bis zum Arbeitstag vor dem ersten LV');assert.ok(n<100);
+  const l=W.wochen(W.montag(fr.start),26),z=W.zeile({id:'p',number:'2701',name:'Haus am Hang'},[{id:'v',phase:'LPH6',state:st}],l,regel),e=z.wochen.flatMap(w=>w.ereignisse).find(x=>x.vorgang===fr.id);assert.equal(e.puffer,n);
+  // Steht sie allein (keine Leistungsverzeichnisse), sagt das Office nichts; das Ende eines Plans dagegen kann nicht warten; ein eigener Zieltermin gilt.
+  const kurz=x=>({project:{calendar:{nonWorkingDates:[]}},tasks:[t({id:'a',type:'milestone',name:'Freigabe Strategie',owner:'Auftraggeber',end:'2027-01-11',dependencies:[],...x}),t({id:'b',start:'2027-01-18',end:'2027-03-05',dependencies:[]})]}),w=(q,id)=>C.wartezeit(q,q.tasks.find(y=>y.id===id),planung.analyze(q));
+  assert.equal(w(kurz({schritt:'strategie_freigabe'}),'a'),null);assert.equal(w(kurz({}),'a'),null);assert.equal(w(kurz({}),'b'),0);assert.equal(w(kurz({deadline:'2027-01-14'}),'a'),3);
+  assert.equal(W.wartet({puffer:null}),'','ohne Zahl kein Satz');
+  // Das Gespräch rechnet nach derselben Regel.
+  for(const q of [st,kurz({}),kurz({deadline:'2027-01-14'}),plan('LPH2','2027-01-11').state,plan('LPH3','2027-01-11').state,plan('LPH5','2027-01-11').state]){const a=planung.analyze(q);for(const y of q.tasks)assert.equal(B.wartezeit(q,y,a),C.wartezeit(q,y,a),y.id)}
+});
 test('Entscheidungen: je Projekt, zuerst ohne Puffer; der Text für den Auftraggeber nach Datum und ohne Puffer',()=>{
   const l=W.wochen('2027-01-11',26),z=W.zeile({id:'p',number:'2701',name:'Haus am Hang'},[plan('LPH2','2027-01-11')],l,regel),e=W.entscheidungen([z],26);
   assert.equal(e.length,1);const f=e[0].liste.map(x=>x.puffer);assert.ok(f.length>=2);assert.deepEqual(f,[...f].sort((a,b)=>a-b));assert.equal(W.wartet({puffer:0}),'kann nicht warten');assert.equal(W.wartet({puffer:1}),'kann 1 Arbeitstag warten');assert.equal(W.wartet({puffer:null}),'');

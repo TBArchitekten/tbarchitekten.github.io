@@ -249,9 +249,9 @@ test('Die Funktion rechnet mit denselben Kernen wie die Seite; Anmeldung und RLS
 test('Seite, Work, Werkzeuge und Anleitung',()=>{
   const html=lies('kostenvergleich.html'),js=lies('kostenvergleich.js'),css=lies('kostenvergleich.css');
   const reihenfolge=['kosten-rechnen.js?v=office7','kosten-import.js?v=office5','projektdokumente-export.js?v=office8','kostenvergleich-kern.js?v=office4',
-    'assistant-window.js?v=1','kostenvergleich-assistent.js?v=office3','kostenvergleich.js?v=office7'];
+    'assistant-window.js?v=1','kostenvergleich-assistent.js?v=office3','kostenvergleich.js?v=office8'];
   let vorher=-1;for(const s of reihenfolge){const i=html.indexOf(s);assert.ok(i>vorher,'Reihenfolge: '+s);vorher=i}
-  assert.match(html,/kostenberechnung\.css\?v=office17/);assert.match(html,/kostenvergleich\.css\?v=office2/);
+  assert.match(html,/kostenberechnung\.css\?v=office18/);assert.match(html,/kostenvergleich\.css\?v=office2/);
   assert.match(js,/window\.TBA_OFFICE_TOOL=Object\.freeze\(\{kind:'kostenvergleich'/);
   assert.match(js,/\.eq\('id',doc\.id\)\.eq\('server_revision',serverRevision\)/,'gespeichert nur auf die erwartete Revision');
   assert.match(js,/office_kosten_versions'\)\.insert\(\{instance_id:aktuell\.id,label:\('Vor Übernahme aus dem Kostenvergleich/,'vor der Übernahme hält die Kostenberechnung ihren Stand fest');

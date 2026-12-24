@@ -38,7 +38,7 @@ function zeile(p,plaene,liste,{check,planung=null}){
     const netz=planung?.analyze?(()=>{try{return planung.analyze(st)}catch{return null}})():null;
     for(const t of offen){
       if(t.start>ende||t.end<anfang)continue;
-      if(t.type==='milestone'){const i=index(liste,t.start);if(i<0)continue;const art=artVon(t,check),f=netz?.valid?netz.byId[t.id]?.totalFloatAT??null:null;
+      if(t.type==='milestone'){const i=index(liste,t.start);if(i<0)continue;const art=artVon(t,check),f=check.wartezeit(st,t,netz);
         z.wochen[i].ereignisse.push({art,am:iso(t.start),name:check.ohneCode(t.name),plan:pl.id,vorgang:t.id,phase:pl.phase,entwurf,puffer:f});continue}
       const buero=check.BUERO.test(s(t.owner)),a=Math.max(0,index(liste,t.start<anfang?anfang:t.start)),b=t.end>ende?liste.length-1:index(liste,t.end);
       for(let i=a;i<=b;i++){const w=z.wochen[i];if(!entwurf){buero?w.buero++:w.andere++}w.laufend.push({name:check.ohneCode(t.name),wer:s(t.owner),bis:iso(t.end),buero,plan:pl.id,vorgang:t.id,phase:pl.phase,entwurf})}

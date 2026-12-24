@@ -178,7 +178,7 @@ function zurZeile(x){
 function entscheidungen(){
   const e=daten.entscheidungen;
   const karte=(x,knoepfe)=>'<article class="wissen-entscheidung" data-status="'+esc(x.status)+'"'+(ausListe(x)?' data-aus-liste="1"':'')+'><h4>'+esc(x.title)+'</h4>'+
-    (x.body?'<p>'+esc(x.body)+'</p>':'')+
+    (x.body?'<p>'+esc(x.body.replace(/([^.])\.\.(?!\.)/g,'$1.'))+'</p>':'')+ // «… e.V.» am Satzende: ein Punkt
     '<p class="wissen-meta">'+[x.occurred_at?'am '+datum(x.occurred_at):'',
       x.status==='confirmed'&&x.metadata?.entschieden_von?'beschlossen von '+name(x.metadata.entschieden_von):'',
       ausListe(x)&&x.metadata?.entscheider?'Entscheider: '+x.metadata.entscheider:'',
@@ -497,7 +497,7 @@ async function panorama({sb,project}){
 function panoramaHtml(w,heute=new Date()){
   if(!w||!w.imTeam)return '';
   const tag=iso=>{const d=new Date(iso);if(isNaN(d))return '';
-    const t=x=>x.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin'});
+    const t=x=>x.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Berlin'});
     const gestern=new Date(heute.getTime()-864e5);
     return t(d)===t(heute)?'heute':t(d)===t(gestern)?'gestern':d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',timeZone:'Europe/Berlin'})};
   const KURZ={beitrag:'geteilt',seite_neu:'Seite neu',seite_geaendert:'fortgeschrieben',seite_zusammengefuehrt:'zusammengeführt',

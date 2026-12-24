@@ -113,7 +113,7 @@ const INHALT={
   auftraggeber:()=>feld('auftraggeber','name','Name',{platz:'Familie Muster'})+wahl('auftraggeber','art','Art',A.AUFTRAGGEBER),
   entscheidung:()=>{
     const ab=A.abgeleitet(angaben).entscheidung,eigen=angaben.entscheidung&&angaben.entscheidung.quelle!=='abgeleitet'&&s(wert('entscheidung').wer).trim();
-    return (ab&&!eigen&&!wert('entscheidung').offen?'<p class="pa-folgt" style="flex:1 1 100%">Es entscheidet '+esc(ab.wert.wer)+'. <button type="button" class="pa-link" data-anders>Jemand anders</button></p>':feld('entscheidung','wer','Wer entscheidet',{platz:'z. B. beide Eheleute, Projektsteuerung'}))+
+    return (ab&&!eigen&&!wert('entscheidung').offen?'<p class="pa-folgt" style="flex:1 1 100%">Es entscheidet '+esc(ab.wert.wer)+(/\.$/.test(s(ab.wert.wer).trim())?'':'.')+' <button type="button" class="pa-link" data-anders>Jemand anders</button></p>':feld('entscheidung','wer','Wer entscheidet',{platz:'z. B. beide Eheleute, Projektsteuerung'}))+
       feld('entscheidung','rhythmus','Treffen',{platz:'z. B. alle zwei Wochen, dienstags'});
   },
   ort:()=>'<div data-adresse>'+feld('ort','adresse','Adresse oder Gemarkung und Flurstück',{platz:'Hauptstraße 1, 86150 Augsburg',klasse:'breit'})+'</div>'+feld('ort','land','Bundesland',{werte:A.LAENDER}),

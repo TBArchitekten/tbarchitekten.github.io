@@ -743,7 +743,7 @@ function zugangBox(aktive){
   return '<section class="card pb-box" data-zugang><h2 class="pb-h2">Voller Zugang zum Controlling</h2>'+
     '<p class="meta">Nur wer hier steht, sieht Sätze, Gehälter und die Stunden je Person aller Projekte und trägt im Controlling ein. Admin zu sein reicht dafür nicht.</p>'+
     '<ul class="ct-zugang">'+drauf.map(x=>'<li><span>'+esc(x.display_name||'—')+(x.role==='admin'?' <span class="meta">Admin</span>':'')+'</span>'+
-      (x.user_id===nutzer.id?'<span class="meta">du</span>':'<button type="button" class="btn btn-quiet btn-danger" data-zugang-weg="'+esc(x.user_id)+'">Entfernen</button>')+'</li>').join('')+'</ul>'+
+      (x.user_id===nutzer.id?'<span class="meta">Sie</span>':'<button type="button" class="btn btn-quiet btn-danger" data-zugang-weg="'+esc(x.user_id)+'">Entfernen</button>')+'</li>').join('')+'</ul>'+
     (ohne.length?'<div class="pb-dok-neu"><select class="pb-input" data-zugang-person aria-label="Person">'+ohne.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.display_name||'—')+'</option>').join('')+'</select>'+
       '<button type="button" class="btn" data-zugang-geben>Zugang geben</button></div>':'')+'</section>';
 }

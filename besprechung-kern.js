@@ -88,9 +88,18 @@ function verschoben(m,tage,planung){
   // Was nur vielleicht kommt («Optionaler Folgeplanlauf»), ist nicht das Ende.
   return {erste:l[0]||null,letzte:l.filter(x=>!/^optional/i.test(x.name)).at(-1)||l.at(-1)||null,ende:r.projectFinishDeltaAT>0};
 }
+/* Wie viele Arbeitstage ein Vorgang warten kann, bevor etwas nachrückt; null, wenn im Terminplan nichts an ihm hängt: Dieselbe Regel steht in
+   projekt-check-kern.js, mit Begründung; ein Test vergleicht beide. */
+function wartezeit(state,t,netz){
+  const n=netz?.valid?netz.byId[t.id]?.totalFloatAT??null:null,alle=Array.isArray(state?.tasks)?state.tasks:[];if(n===null||n<=0)return n;
+  if(iso(t.deadline)||iso(t.protectedDate)||alle.some(x=>(Array.isArray(x?.dependencies)?x.dependencies:[]).some(a=>s(a?.pred)===s(t.id))))return n;
+  if(t.schritt!=='strategie_freigabe')return null;
+  const lv=alle.filter(x=>x?.schritt==='lv'&&iso(x.start)).map(x=>iso(x.start)).sort()[0],tage=netz.calendar?.index,a=tage?.get(iso(t.end||t.start)),b=tage?.get(lv);
+  return a===undefined||b===undefined?null:Math.max(0,Math.min(n,b-a-1));
+}
 // Vorher: wie lange die Entscheidung warten kann, und was als Erstes von ihr abhängt → {puffer,haengtAb}|null
 function spielraum({plaene=[],code='',planung=null}={}){
-  const m=amMeilenstein(plaene,code);if(!m||m.t.status==='Abgeschlossen'||m.t.actualEnd)return null;let n=null;try{const a=planung?.analyze?.(m.state);n=a?.valid?a.byId[m.t.id]?.totalFloatAT??null:null}catch{}
+  const m=amMeilenstein(plaene,code);if(!m||m.t.status==='Abgeschlossen'||m.t.actualEnd)return null;let n=null;try{n=wartezeit(m.state,m.t,planung?.analyze?.(m.state))}catch{}
   return n===null?null:{puffer:Math.max(0,n),haengtAb:n>0?null:verschoben(m,1,planung)?.erste||null};
 }
 /* Danach: Die Entscheidung kommt erst am Tag «bis». Der Terminplan bleibt, wie er freigegeben ist (Edgar Martínez, 22.12.2026: «se trabaja
@@ -174,7 +183,10 @@ function nachricht(b){
   // Was im Auftakt zum Projekt gesagt wurde (Kostenvorgabe, Freigabe der Vorplanung), gehört zum Wichtigsten.
   block('Besprochen haben wir:',pu.filter(p=>p.art==='projekt'&&/^(besprochen|geklaert)$/.test(p.erg?.status)&&s(p.erg.text).trim()).map(p=>dazu(p.titel)+satzOhne(p.erg.text)));block('Festgelegt:',neu.filter(n=>n.art==='festlegung').map(n=>n.titel));
   const ihrTeil=p=>p.erg.vonIhnen?p.erg.vonIhnen+bis(p.erg.bis):p.art==='entscheidung'?dazu(p.titel)+'Ihre Entscheidung'+(iso(p.erg.bis)?' bis '+tag(p.erg.bis):'')+(p.erg.text?'. '+gross(satzOhne(p.erg.text)):''):alsPunkt(p);
-  block('Von Ihnen brauchen wir:',[...dran.map(ihrTeil),...tun.filter(ihre).map(n=>(n.vonIhnen||n.titel)+bis(n.bis))]);block('Wir kümmern uns um:',tun.filter(n=>!ihre(n)).map(alsNeu));
+  // Geht sie an mehrere Büros, steht vor jeder Zeile, wen sie meint; an eines allein wäre das doppelt.
+  const partei=(name,disziplin)=>{const p=g.find(q=>s(name).trim()&&glatt(q.name)===glatt(name)),c=E().code(p?p.disziplin:disziplin);return p?.rolle==='auftraggeber'||c==='AG'||!p&&ag&&/^(ag|bauherr\p{L}*|auftraggeber\p{L}*)$/iu.test(s(name).trim())?'Auftraggeber':E().NAME[c]||p?.name||s(name).trim()};
+  const mehrere=new Set(g.map(p=>partei(p.name,p.disziplin))).size>1,fuer=(name,disziplin,t)=>mehrere&&partei(name,disziplin)?partei(name,disziplin)+': '+t:t;
+  block('Von Ihnen brauchen wir:',[...dran.map(p=>fuer(p.erg.wer,p.disziplin,ihrTeil(p))),...tun.filter(ihre).map(n=>(n.vonIhnen||fuer(n.wer,n.disziplin,n.titel))+bis(n.bis))]);block('Wir kümmern uns um:',tun.filter(n=>!ihre(n)).map(alsNeu));
   block('Noch zu entscheiden:',neu.filter(n=>n.art==='entscheidung').map(n=>(n.text?dazu(n.titel)+satzOhne(n.text):n.titel)+bis(n.bis)));block('Offen geblieben:',of.filter(p=>!dran.includes(p)).map(alsPunkt));
   z.push('',iso(b.einwaende)?'Haben wir etwas falsch verstanden, sagen Sie es uns bitte bis zum '+tag(b.einwaende)+'.':'Haben wir etwas falsch verstanden, sagen Sie es uns bitte.',...gruss(b.ich));
   const v=b.optionen?.vorlage,alt=s(v?.name).trim();return {betreff:v?.nachricht&&alt?/^(aw|re|antwort):/i.test(alt)?alt:'AW: '+alt:[b.projekt,s(b.titel)||'Gespräch',tag(b.datum)].filter(Boolean).join(' · '),text:z.join('\n')};
@@ -222,6 +234,6 @@ function register(b,{team=[],zeilen=new Map(),karten=[]}={}){
 }
 const entscheidet=r=>(r.entscheidungen||[]).some(x=>x.daten?.status==='entschieden');
 function titelFuer(mit=[],datum='',heute=''){const g=gaeste(mit);return (datum&&datum>heute?'Besprechung':'Gespräch')+(g.length?' mit '+auf(g.map(p=>p.name.replace(/^Auftraggeber$/,'dem Auftraggeber')),3):'')}
-const api={ZUM_PROJEKT,STANDARD,istGespraech,geplant,titelAus,artAus,runde,alsGast,tagesordnung,REIHE,NAME,STATUS,NEU,wahl,einladung,kalender,uebernehme,ergebnisText,optionText,hat,unfertig,kapitel,protokollBlatt,nachricht,register,entscheidet,titelFuer,spielraum,folge,zeilenAus,wordText,istProtokoll,schriftstueck,gaeste,mitAG,codes,kurz,wochentag,punktSatz};
+const api={ZUM_PROJEKT,STANDARD,istGespraech,geplant,titelAus,artAus,runde,alsGast,tagesordnung,REIHE,NAME,STATUS,NEU,wahl,einladung,kalender,uebernehme,ergebnisText,optionText,hat,unfertig,kapitel,protokollBlatt,nachricht,register,entscheidet,titelFuer,wartezeit,spielraum,folge,zeilenAus,wordText,istProtokoll,schriftstueck,gaeste,mitAG,codes,kurz,wochentag,punktSatz};
 root.TBA_BESPRECHUNG=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

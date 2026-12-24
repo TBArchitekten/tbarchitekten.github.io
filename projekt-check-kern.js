@@ -29,7 +29,9 @@ function arbeitstage(von,bis,frei=new Set()){
 }
 // Ein kurzes Kennzeichen für einen langen Inhalt: Der Schlüssel einer Karte hat höchstens 160 Zeichen.
 const kennung=t=>{let h=0x811c9dc5;for(const c of s(t)){h^=c.codePointAt(0);h=Math.imul(h,0x01000193)>>>0}return h.toString(36)};
-const inTagen=n=>n===0?'heute':n===1?'morgen':'in '+n+' Arbeitstagen';
+// n zählt Arbeitstage, «heute» und «morgen» sind Kalendertage: Freitags ist der nächste Arbeitstag der Montag, nicht morgen.
+const inTagen=(n,am,heute)=>am===heute?'heute':am===plus(heute,1)?'morgen':n>1?'in '+n+' Arbeitstagen':'';
+const wannAm=(n,am,heute)=>[inTagen(n,am,heute),'am '+wochentag(am)+', '+d(am)].filter(Boolean).join(', ');
 // Womit etwas das Büro verlässt oder ein Gespräch mit dem Auftraggeber ansteht.
 const ABGABE=/pr(ä|ae)sentation|abgabe|übergeben|übergabe|übermittelt|versandt|versendet|vorlegen|vorgelegt|bereitstellen|bereitgestellt|ausgabe|ausgegeben|entscheidungsbesprechung|kostenbesprechung|abschlussbesprechung|kick-?off|projektauftakt/i;
 // «Konzept … intern freigegeben» verlässt das Büro nicht, auch wenn eine Präsentation darin vorkommt.
@@ -64,6 +66,16 @@ const VORAUS=[
   {key:'brandschutz',ab:['LPH3','LPH4'],gewicht:54,wenn:a=>/mfh|buero|oeffentlich/.test(s(a?.aufgabe?.wert?.nutzung))||Number(a?.aufgabe?.wert?.einheiten)>2,titel:'Ist geklärt, ob ein Brandschutznachweis mit Prüfung nötig ist?',warum:'Die Gebäudeklasse entscheidet über Rettungswege, Bauteile und eine Prüfung durch Dritte.',such:['brandschutz','gebäudeklasse','rettungsweg'],fach:'BRS'},
   {key:'baumschutz',ab:['LPH2','LPH3'],gewicht:44,titel:'Stehen geschützte Bäume auf dem Grundstück?',warum:'Eine Fällung braucht oft eine Genehmigung und ist nur von Oktober bis Februar möglich.',such:['baumschutz','baumbestand','fällung','rodung']}
 ];
+/* Wie viele Arbeitstage ein Vorgang warten kann, bevor etwas nachrückt. null: Es lässt sich nicht sagen, denn im Terminplan hängt nichts an ihm; der
+   rechnerische Puffer reicht dann bis zum letzten Tag des Plans und sagt über die Sache nichts. Die Freigabe der Vergabestrategie ist mit keinem Vorgang
+   verknüpft und trägt doch jedes Leistungsverzeichnis: Sie kann warten, bis das erste beginnt. Dieselbe Regel steht in besprechung-kern.js (Test). */
+function wartezeit(state,t,netz){
+  const n=netz?.valid?netz.byId[t.id]?.totalFloatAT??null:null,alle=Array.isArray(state?.tasks)?state.tasks:[];if(n===null||n<=0)return n;
+  if(iso(t.deadline)||iso(t.protectedDate)||alle.some(x=>(Array.isArray(x?.dependencies)?x.dependencies:[]).some(a=>s(a?.pred)===s(t.id))))return n;
+  if(t.schritt!=='strategie_freigabe')return null;
+  const lv=alle.filter(x=>x?.schritt==='lv'&&iso(x.start)).map(x=>iso(x.start)).sort()[0],tage=netz.calendar?.index,a=tage?.get(iso(t.end||t.start)),b=tage?.get(lv);
+  return a===undefined||b===undefined?null:Math.max(0,Math.min(n,b-a-1));
+}
 const ANTWORT_VORAUS=[['geklaert','Geklärt'],['nicht_noetig','Nicht nötig'],['niemand','Noch niemand']];
 
 function planCheck({p,heute,karten,angaben,leitidee,gespraeche=[],eingang=[]},m,out){
@@ -71,7 +83,7 @@ function planCheck({p,heute,karten,angaben,leitidee,gespraeche=[],eingang=[]},m,
   if(!alle.length||pr.entwurf===true)return;
   const frei=new Set(pr.calendar?.nonWorkingDates||[]),ph=phase(p.phase),link={terminplan:p.id};
   const planung=PLANUNG.has(p.phase),netz=m?.planung?.analyze?m.planung.analyze(st):null;
-  const puffer=id=>netz?.valid?netz.byId[id]?.totalFloatAT??null:null;
+  const puffer=t=>wartezeit(st,t,netz);
   // Sind alle Karten eines Vorgangs erledigt, ist er es auch: danach fragt das Office nicht.
   const jeVorgang=new Map();for(const k of karten){const l=k.metadata?.office_planner?.terminplan;if(l?.instance_id===p.id)for(const id of l.executes||[])jeVorgang.set(id,(jeVorgang.get(id)??true)&&!!k.completed_at)}
   const vorbei=alle.filter(t=>!fertig(t)&&iso(t.end)&&t.end<heute&&!jeVorgang.get(t.id));
@@ -95,7 +107,7 @@ function planCheck({p,heute,karten,angaben,leitidee,gespraeche=[],eingang=[]},m,
     const n=arbeitstage(heute,naechste.start,frei),vor=alle.filter(t=>t.type==='milestone'&&istAbgabe(t)&&iso(t.start)&&t.start<naechste.start).sort((a,b)=>b.start.localeCompare(a.start))[0];
     const meine=karten.filter(k=>k.metadata?.office_planner?.terminplan?.instance_id===p.id&&iso(k.due_date)&&k.due_date.slice(0,10)<=naechste.start&&(!vor||k.due_date.slice(0,10)>vor.start));
     const offen=meine.filter(k=>!k.completed_at),erledigt=meine.filter(k=>k.completed_at),nenne=(l,n)=>aufzaehlen(l.map(k=>'«'+s(k.title).replace(/^[A-Z]\d?\s*·\s*/,'').replace(/\s*\(M\d{2}[A-Z]?\)\s*$/,'')+'»'),n);
-    out.push({schluessel:'abgabe:'+p.id+':'+naechste.id+':'+naechste.start,art:'termin',titel:ohneCode(naechste.name)+' '+inTagen(n)+', am '+wochentag(naechste.start)+', '+d(naechste.start),
+    out.push({schluessel:'abgabe:'+p.id+':'+naechste.id+':'+naechste.start,art:'termin',titel:ohneCode(naechste.name)+' '+wannAm(n,naechste.start,heute),
       text:(offen.length?'Dafür noch offen: '+nenne(offen,4)+'.':'')+(erledigt.length?(offen.length?' Erledigt: ':'Alles dafür ist erledigt: ')+nenne(erledigt,offen.length?3:4)+'.':''),
       warum:meine.length?'So ist es Standard im Büro. Braucht dieses Projekt etwas anderes?':'Der Tag steht im Terminplan '+ph+'.',gewicht:n<=5?92:78,faellig:naechste.start,
       bezug:{...link,vorgang:naechste.id,karten:offen.map(k=>k.id)},antworten:[...(istAusgabe(naechste)?[['ausgabe','Ausgabe vorbereiten']]:[]),...(istGespraech(naechste)?[['gespraech','Tagesordnung und Einladung']]:[]),...(meine.length?[['standard','Bleibt beim Standard'],['anders','Etwas ist anders …']]:[])]});
@@ -113,14 +125,14 @@ function planCheck({p,heute,karten,angaben,leitidee,gespraeche=[],eingang=[]},m,
   // 3 · Eine Entscheidung, die der Terminplan verlangt: mit dem, was sie warten kann.
   for(const t of kommend.filter(t=>t!==naechste&&ENTSCHEIDET.test(t.name)).slice(0,2)){
     // «Projektstart: Auftrag bestätigt, bis Donnerstag …»: nie zwei Doppelpunkte in einem Titel.
-    const f=puffer(t.id),g=istGespraech(t),name=ohneCode(t.name);
+    const f=puffer(t),g=istGespraech(t),name=ohneCode(t.name);
     out.push({schluessel:'entscheidet:'+p.id+':'+t.id+':'+t.start,art:'termin',titel:name+(name.includes(':')?', ':': ')+(g?'am ':'bis ')+wochentag(t.start)+', '+d(t.start),text:f===null?'':f>0?'Kann '+zahl(f,'Arbeitstag','Arbeitstage')+' warten, ohne dass sich das Ende verschiebt.':'Kein Puffer: Jeder Tag später verschiebt das Ende.',
       warum:'',gewicht:f!==null&&f<=0?82:64,faellig:t.start,bezug:{...link,vorgang:t.id,puffer:f},antworten:[g?['gespraech','Tagesordnung und Einladung']:['gefallen','Ist entschieden …']]});
   }
   // Jedes andere Gespräch der nächsten zehn Arbeitstage, solange es niemand vorbereitet
   for(const t of alle.filter(t=>istGespraech(t)&&!fertig(t)&&iso(t.start)&&t.start>=heute&&t.start<=bis&&t!==naechste&&!(t.type==='milestone'&&ENTSCHEIDET.test(t.name))&&!gespraeche.some(g=>g.vorgang?.vorgang===t.id&&g.vorgang.plan===p.id)).sort((a,b)=>a.start.localeCompare(b.start)).slice(0,1)){
     const n=arbeitstage(heute,t.start,frei);
-    out.push({schluessel:'gespraech:'+p.id+':'+t.id+':'+t.start,art:'termin',titel:ohneCode(t.name)+' '+inTagen(n)+', am '+wochentag(t.start)+', '+d(t.start),text:'Die Tagesordnung steht schon da, aus dem, was mit diesen Leuten offen ist.',warum:'',gewicht:n<=5?73:59,faellig:t.start,bezug:{...link,vorgang:t.id},antworten:[['gespraech','Vorbereiten und einladen']]});
+    out.push({schluessel:'gespraech:'+p.id+':'+t.id+':'+t.start,art:'termin',titel:ohneCode(t.name)+' '+wannAm(n,t.start,heute),text:'Die Tagesordnung steht schon da, aus dem, was mit diesen Leuten offen ist.',warum:'',gewicht:n<=5?73:59,faellig:t.start,bezug:{...link,vorgang:t.id},antworten:[['gespraech','Vorbereiten und einladen']]});
   }
   // 4 · Der Terminplan ist noch ein Vorschlag.
   const alt=iso(p.created_at||p.updated_at);
@@ -141,7 +153,7 @@ function planCheck({p,heute,karten,angaben,leitidee,gespraeche=[],eingang=[]},m,
   const alleBueros=laeuft.filter(t=>einBuero(t)>=0),buero=alleBueros.some(bald)?alleBueros:[],sonst=laeuft.filter(t=>einBuero(t)<0&&bald(t)),noch=n=>n===0?'Der Tag ist heute.':'Noch '+zahl(n,'Arbeitstag','Arbeitstage')+'.',warum='Eine kurze Nachfrage jetzt spart eine Woche danach.';
   if(buero.length>1){
     const tage=[...new Set(buero.map(t=>t.end))],am=e=>aufzaehlen(buero.filter(t=>t.end===e).sort((a,b)=>einBuero(a)-einBuero(b)).map(t=>s(t.owner).trim()),6)+' bis '+d(e),n=arbeitstage(heute,tage[0],frei);
-    out.push({schluessel:'wartet:'+p.id+':fachplaner:'+tage[0],art:'hinweis',titel:'Wartet auf die Beiträge von '+tage.slice(0,3).map(am).join('; '),text:tage.length===1?noch(n):n===0?'Der erste Tag ist heute.':'Der erste Tag ist '+inTagen(n)+'.',warum,gewicht:60,faellig:tage[0],bezug:{...link,vorgaenge:buero.map(t=>t.id)},antworten:[['austausch','Zum Austausch']]});
+    out.push({schluessel:'wartet:'+p.id+':fachplaner:'+tage[0],art:'hinweis',titel:'Wartet auf die Beiträge von '+tage.slice(0,3).map(am).join('; '),text:tage.length===1?noch(n):'Der erste Tag ist '+(inTagen(n,tage[0],heute)||'der nächste Arbeitstag')+'.',warum,gewicht:60,faellig:tage[0],bezug:{...link,vorgaenge:buero.map(t=>t.id)},antworten:[['austausch','Zum Austausch']]});
   }
   for(const t of [...(buero.length===1?buero:[]),...sonst.slice(0,1)]){
     const auf=andere(t);let name=ohneCode(t.name);if(auf.length===1&&name.startsWith(auf[0]+' · '))name=name.slice(auf[0].length+3);if(dabei(t))name=name.replace(BEDINGT,'');
@@ -289,6 +301,6 @@ function zusammen(live,gespeichert,heute){
 // Vom Office beantwortet: die letzten, damit jemand widersprechen kann.
 const beantwortet=(gespeichert,heute,tage=14)=>gespeichert.filter(f=>f.status==='beantwortet'&&['dokument','wissen'].includes(f.antwort_quelle)&&iso(f.beantwortet_am)&&kt(iso(f.beantwortet_am),heute)<=tage&&!f.bezug?.bestaetigt).sort((a,b)=>s(b.beantwortet_am).localeCompare(s(a.beantwortet_am)));
 
-const api={VORAUS,ANTWORT_VORAUS,REGEL,REGEL_SERVER,ENTSCHEIDET,vergabeQuellen,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,ohneCode,phase,ABGABE,BUERO,istAbgabe,istAusgabe,zeigtEntwurf,istGespraech,fertig};
+const api={VORAUS,ANTWORT_VORAUS,REGEL,REGEL_SERVER,ENTSCHEIDET,vergabeQuellen,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,wartezeit,ohneCode,phase,ABGABE,BUERO,istAbgabe,istAusgabe,zeigtEntwurf,istGespraech,fertig};
 root.TBA_PROJEKT_CHECK=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
