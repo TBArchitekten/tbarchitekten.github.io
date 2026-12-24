@@ -22,6 +22,17 @@ function ordne(z){
   if(z.stifte[z.werkzeug]?.w&&!z.reihe.includes(z.werkzeug))z.werkzeug=z.reihe[0];return z;
 }
 const istStift=(z,k)=>!!z.stifte[k]?.w;
+/* Was von den Einstellungen zur Person gehört und auf jedem Gerät gleich ist: die Stifte mit ihrer Reihenfolge, die Farben, Radierer, Formen und die
+   Regler am Rand. Womit gerade gezeichnet wird, ob der Finger zeichnet und was zuletzt gebaut wurde, bleibt beim Gerät. */
+const MIT=['reihe','schnell','radierer','form','fest','ruhe','rand','schrift'];
+function satz(z){const o={stifte:{}};for(const k of [...new Set([...z.reihe,...ARTEN,'form','text','schablone'])].filter(k=>z.stifte[k]))o.stifte[k]={...z.stifte[k]};for(const k of MIT)if(z[k]!==undefined&&z[k]!==null)o[k]=JSON.parse(JSON.stringify(z[k]));return o}
+// Nimmt einen Satz an, der von einem anderen Gerät kommt; was darin fehlt oder unbrauchbar ist, bleibt, wie es war.
+function nimm(z,w){
+  if(!w||typeof w!=='object'||!w.stifte||!Array.isArray(w.reihe))return false;const gut=x=>x&&typeof x==='object'&&typeof x.c==='string'&&x.g>0&&x.g<=60;
+  for(const k of Object.keys(z.stifte))if(!ARTEN.includes(k)&&!['form','text','schablone'].includes(k))delete z.stifte[k];for(const [k,x] of Object.entries(w.stifte))if(gut(x)&&/^[\w-]{1,24}$/.test(k))z.stifte[k]={...x};
+  for(const k of MIT){if(w[k]===undefined){if(['ruhe','rand','schrift'].includes(k))delete z[k];continue}if(k==='schnell'&&!(Array.isArray(w[k])&&w[k].length===6))continue;z[k]=k==='radierer'?{...z[k],...w[k]}:Array.isArray(w[k])?[...w[k]]:w[k]}
+  ordne(z);return true;
+}
 
 /* Die Linie eines Stifts, wie in einer Zeichnungslegende: Der Fineliner bleibt gleich breit, die Feder atmet mit dem Druck, der Bleistift zeigt das
    Korn des Papiers, der Marker deckt nicht, der Pinsel setzt spitz an und schwillt. Was am Bildschirm zu stark wäre, bleibt so stark, wie das Feld
@@ -126,5 +137,5 @@ function neu(o){
   }
   return {zeige,blase,pipette,staerker,gezogen,rand};
 }
-window.TBA_SKIZZE_LEISTE=Object.freeze({neu,ordne,istStift,male,stufen,ARTEN,REIHE,SATZ,licht});
+window.TBA_SKIZZE_LEISTE=Object.freeze({neu,ordne,satz,nimm,istStift,male,stufen,ARTEN,REIHE,SATZ,licht});
 })();

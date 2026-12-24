@@ -3,7 +3,7 @@
    skizzen-auswahl.js; Bild, PDF, Teilen: skizzen-ausgabe.js. window.TBA_SKIZZE_TISCH.oeffne({ort,sb,ich,name,skizze,projekt,zurueck}). */
 (()=>{
 'use strict';
-const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN,L=window.TBA_SKIZZE_LEISTE,S=window.TBA_SKIZZE_SCHABLONEN,U=window.TBA_SKIZZE_UNTERLAGE,V=window.TBA_SKIZZE_SPEICHER,TF=window.TBA_SKIZZE_TAFEL,R=window.TBA_SKIZZE_RAUM,GR=window.TBA_SKIZZE_GRUNDRISS;
+const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN,L=window.TBA_SKIZZE_LEISTE,S=window.TBA_SKIZZE_SCHABLONEN,U=window.TBA_SKIZZE_UNTERLAGE,V=window.TBA_SKIZZE_SPEICHER,TF=window.TBA_SKIZZE_TAFEL,R=window.TBA_SKIZZE_RAUM,GR=window.TBA_SKIZZE_GRUNDRISS,SC=window.TBA_SKIZZE_SCHRIFT;
 const s=v=>v===undefined||v===null?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const el=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
 const merker={lies(k,sonst){try{const v=JSON.parse(localStorage.getItem('tba-skizze-'+k));return v??sonst}catch{return sonst}},schreib(k,v){try{localStorage.setItem('tba-skizze-'+k,JSON.stringify(v))}catch{}}};
@@ -17,7 +17,7 @@ const I={
   brief:svg('<path d="M20.5 4L3.500 10.500l6.500 3 3 6.500z"/><path d="M20.5 4L10 13.500"/>'),linie:svg('<path d="M4.5 19.5l15-15"/>'),pfeil:svg('<path d="M4.5 19.5l15-15M10.5 4.5h9v9"/>'),mass:svg('<path d="M2 12h20M5 7.5v9M19 7.5v9M3 14l4-4M17 14l4-4"/>'),rechteck:svg('<rect x="3.5" y="6" width="17" height="12" rx=".6"/>'),kreis:svg('<circle cx="12" cy="12" r="8"/>'),flaeche:svg('<path d="M4 8l9-4 7.5 7-4 9H5.5z"/><path d="M8 19.5L15.5 6.5M13 19.7l5.6-9.7M4.7 14l4.5-8"/>'),
   auge:svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),zu:svg('<path d="M4 4l16 16M9.5 5.9A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.8 3.5M6.2 7.5A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4-.9"/>'),
   schloss:svg('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'),offen:svg('<rect x="5" y="11" width="14" height="9.5" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.7-1.5"/>'),
-  plus:svg('<path d="M12 5v14M5 12h14"/>'),weg:svg('<path d="M4 6.5h16M9.5 6V4h5v2M6.5 6.5l1 14h9l1-14M10.2 10.5v6M13.8 10.5v6"/>'),kopie:svg('<rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>'),
+  plus:svg('<path d="M12 5v14M5 12h14"/>'),suche:svg('<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>'),weg:svg('<path d="M4 6.5h16M9.5 6V4h5v2M6.5 6.5l1 14h9l1-14M10.2 10.5v6M13.8 10.5v6"/>'),kopie:svg('<rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>'),
   vorn:svg('<rect x="8" y="8" width="8" height="8" rx="1.2" class="voll"/><path d="M4 13V5a1 1 0 0 1 1-1h8M20 11v8a1 1 0 0 1-1 1h-8"/>'),hinten:svg('<rect x="8" y="8" width="8" height="8" rx="1.2"/><path d="M4 12V5a1 1 0 0 1 1-1h7v4M20 12v7a1 1 0 0 1-1 1h-7v-4" class="voll"/>'),dreh:svg('<path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4.5V11h-6.5"/>'),
   auf:svg('<path d="M6 15l6-6 6 6"/>'),ab:svg('<path d="M6 9l6 6 6-6"/>'),stift:svg('<path d="M4 20l1-4.5L16.5 4l3.5 3.5L8.5 19z"/>'),haken:svg('<path d="M5 12.5l4.5 4.5L19 7"/>'),farbe:svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M3.5 12h17"/>')
 };
@@ -37,8 +37,9 @@ const ganz={vorher:null,setz(ja){
     try{const D=f.ownerDocument,p=D.createElement('div');p.style.cssText='position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)';D.body.append(p);const c=D.defaultView.getComputedStyle(p),e=document.documentElement.style;for(const [a,b] of [['oben','Top'],['rechts','Right'],['unten','Bottom'],['links','Left']])e.setProperty('--rand-'+a,c['padding'+b]);p.remove()}catch{}
   }else if(this.vorher!==null){f.setAttribute('style',this.vorher);this.vorher=null;for(const a of ['oben','rechts','unten','links'])document.documentElement.style.removeProperty('--rand-'+a)}
 }};
-/* mitBild: beim Schließen entsteht das Bild der Skizze (für die Leitidee). zurueck({skizze,leer,geaendert,stand,bild}) */
-async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu=null,mitBild=false,marke=''}){
+/* mitBild: beim Schließen entsteht das Bild der Skizze (für die Leitidee). marke, stelle: wohin es beim Öffnen geht. zurueck({skizze,leer,geaendert,
+   stand,schrift,bild}); schrift: fertig, wenn auch die Handschrift gelesen ist. */
+async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu=null,mitBild=false,marke='',stelle=null}){
   ganz.setz(true);document.documentElement.classList.add('sz-offen');
   const h=el(`<section class="sz-tisch" aria-label="Skizze">
     <div class="sz-flaeche" data-flaeche></div>
@@ -61,6 +62,21 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   ort.append(h);
   const $=q=>h.querySelector(q),$$=q=>[...h.querySelectorAll(q)],flaeche=$('[data-flaeche]');
   const z=(()=>{const g=merker.lies('stifte',{});return {...VORGABE,...g,bau:{...VORGABE.bau,...g.bau},radierer:{...VORGABE.radierer,...g.radierer},stifte:{...JSON.parse(JSON.stringify(g.stifte||{})),...Object.fromEntries(Object.entries(VORGABE.stifte).map(([k,v])=>[k,{...v,...g.stifte?.[k]}]))},schnell:Array.isArray(g.schnell)&&g.schnell.length===6?g.schnell:[...VORGABE.schnell]}})();L.ordne(z);
+  /* Der Satz Stifte gehört zur Person und liegt deshalb auch im Office (office_einstellungen): Was am iPad eingestellt ist, liegt am Rechner bereit.
+     'satz' auf dem Gerät: {stand: Zeit der Datenbank, die hier bekannt ist; offen: noch nicht im Office; zeit}. */
+  const SATZ='skizzen_stifte',GRUNDSATZ=JSON.stringify(L.satz(L.ordne(JSON.parse(JSON.stringify(VORGABE)))));let satzDa=JSON.stringify(L.satz(z)),satzUhr=0,satzBereit=false;
+  function sichere(){merker.schreib('stifte',z);const j=JSON.stringify(L.satz(z));if(j===satzDa)return;satzDa=j;merker.schreib('satz',{...merker.lies('satz',null),offen:true,zeit:Date.now()});clearTimeout(satzUhr);satzUhr=setTimeout(()=>void sendeSatz(),2500)}
+  async function sendeSatz(){clearTimeout(satzUhr);if(!satzBereit||!merker.lies('satz',null)?.offen)return;const j=satzDa;try{const r=await V.merkeEinstellung(sb,ich,SATZ,JSON.parse(j));merker.schreib('satz',{stand:r.updated_at,offen:j!==satzDa,zeit:Date.now()})}catch(e){console.warn('Stifte sichern',e)}}
+  async function holeSatz(){
+    const da=satzDa,m=merker.lies('satz',null);let f;try{f=await V.einstellung(sb,ich,SATZ)}catch(e){console.warn('Stifte holen',e);return}satzBereit=true;
+    if(!f){if(satzDa!==GRUNDSATZ){merker.schreib('satz',{offen:true,zeit:Date.now()});await sendeSatz()}return}
+    if(m?.stand===f.updated_at||m?.offen&&m.zeit>Date.parse(f.updated_at)&&satzDa===da)return void sendeSatz();
+    // Wer in der Zwischenzeit schon an einem Stift gedreht hat, behält genau das.
+    const eigene=JSON.parse(da),jetzt=L.satz(z),anders=(a,b)=>JSON.stringify(a)!==JSON.stringify(b),hier=satzDa!==da,w={...f.wert,stifte:{...f.wert?.stifte}};for(const [k,x] of Object.entries(jetzt.stifte))if(anders(x,eigene.stifte[k]))w.stifte[k]=x;for(const k of Object.keys(jetzt))if(k!=='stifte'&&anders(jetzt[k],eigene[k]))w[k]=jetzt[k];
+    if(!L.nimm(z,w))return;zuletzt=stift=L.istStift(z,z.werkzeug)?z.werkzeug:z.reihe[0];satzDa=JSON.stringify(L.satz(z));merker.schreib('satz',{stand:f.updated_at,offen:hier,zeit:Date.now()});if(!zuGemacht)setzeGeraet();if(hier)void sendeSatz();
+    // Dieses Gerät hatte schon seinen eigenen Satz und kennt den gemeinsamen noch nicht: Er lässt sich mit einem Tippen zurückholen und gilt dann überall.
+    if(!m&&!hier&&da!==GRUNDSATZ&&da!==satzDa)return ()=>melde('Hier liegen jetzt die Stifte von Ihrem anderen Gerät.',{rueck:()=>{L.nimm(z,eigene);setzeGeraet()},ms:9000});
+  }
   const grob=matchMedia('(pointer:coarse)').matches,grundzoom=grob?5.2:4;let zuletzt=L.istStift(z,z.werkzeug)?z.werkzeug:z.reihe[0],stift=zuletzt,dicht=false; // zuletzt: Stift oder Radierer; stift: der letzte Stift
 
   // ---------- Zeichnung, Sicherung, Unterlagen ----------
@@ -71,7 +87,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
     if(art==='schritte'){merkeSchritt(x);nachAenderung()}
     else if(art==='zurueck')zurueckNehmen();else if(art==='wieder')wiederholen();
     else if(art==='wahl')zeigeAuswahl();else if(art==='rahmen')setzeAuswahl(x);
-    else if(art==='sicht'){zeigeZoom();setzeText();lager.ruhe();sichtBald();bauen.stelle()}else if(art==='groesse'){setzeText();bauen.stelle()}else if(art==='blatt'){if(fertigGeladen){bauen.waehle('');raum.frisch()}}else if(art==='gemalt'||art==='ruht')schaerfeBald();
+    else if(art==='sicht'){fundRahmen();zeigeZoom();setzeText();lager.ruhe();sichtBald();bauen.stelle()}else if(art==='groesse'){setzeText();bauen.stelle()}else if(art==='blatt'){if(fertigGeladen){bauen.waehle('');raum.frisch()}}else if(art==='gemalt'||art==='ruht')schaerfeBald();
     else if(art==='beruehrt'){lager.ruhe();textZu()}else if(art==='stift')stiftDa();else if(art==='strecke')eiche(x);
     else if(art==='tippen')tippe(x.art,x.p);
     // Zeichnet der Stift, setzt ein kurzer Tipp mit dem Finger trotzdem Marke, Text und Schablone, und eine Marke öffnet er immer.
@@ -101,7 +117,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   function zeigeZoom(){const e=$('[data-zoom]');e.textContent=tafel.prozent()}
   function zeigeMass(){const m=d().seite.massstab,e=$('[data-masszahl]');e.textContent=m?'1:'+mz(m):'';e.parentElement.classList.toggle('an',!!m)}
   function zeigeBlattzahl(){const n=d().blaetter.length,e=$('[data-blattzahl]');e.hidden=n<2;e.textContent=n}
-  function nachAenderung(){if(!fertigGeladen)return;zeigeMass();zeigeBlattzahl();vorschauBald();if(blase?.neu)blase.neu();bauen.leiste();if(z.werkzeug==='bau')tafel.nass();raum.frisch();zeigeRaumknopf()}
+  function nachAenderung(){if(!fertigGeladen)return;zeigeMass();zeigeBlattzahl();vorschauBald();liesBald();if(blase?.neu)blase.neu();bauen.leiste();if(z.werkzeug==='bau')tafel.nass();raum.frisch();zeigeRaumknopf()}
   // «3D» steht da, sobald es etwas zu zeigen gibt: einen Lageplan oder einen Baukörper.
   function zeigeRaumknopf(){const b=$('[data-raum]');b.hidden=!(R.grund(d())?.art==='lage'||R.bauten(d()).length||R.hatWaende(d()));b.setAttribute('aria-pressed',raum.auf);if(b.hidden&&raum.auf)raum.schliesse({merken:false})}
 
@@ -112,7 +128,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
     tafel.setzeGeraet(w==='radierer'?{art:'r',g:z.radierer.g,ganz:z.radierer.ganz}:w==='lasso'?{art:'l'}:w==='hand'?{art:'h'}:w==='pipette'?{art:'p'}:w==='strecke'?{art:'g',form:'strecke',c:M.farbe('blau'),g:.35}:w==='text'?{art:'t'}:w==='schablone'?{art:'k'}:w==='marke'?{art:'m'}:w==='bau'?{art:'e',hand:bauen.hand}:w==='form'?z.form==='flaeche'?{art:'f',c:farbeVon('form'),o:.28}:{art:'g',form:z.form,c:farbeVon('form'),g:x.g,...(x.o?{o:x.o}:{}),papier:z.fest}:{art:'s',w:x.w,c:farbeVon(w),g:x.g,...(x.o?{o:x.o}:{}),...(z.ruhe!=null?{ruhe:z.ruhe/100*.85}:{}),papier:z.fest});
     if(L.istStift(z,w))zuletzt=stift=w;else if(w==='radierer')zuletzt=w;leiste.zeige();const da=WERKZEUGE.some(x=>x[0]===w)||w==='strecke',mehr=$('[data-weitere]');mehr.innerHTML=da?I[w==='strecke'?'form':w]:I.plus;mehr.classList.toggle('an',da);$$('[data-stift]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.stift===w||w==='strecke'&&b.dataset.stift==='form'));zeigeFarben();
     if(w==='bau')void raum.vorbereiten().catch(()=>{});bauen.leiste();sagen.zeig();tafel.nass();
-    if(!['strecke','hand','pipette'].includes(w))merker.schreib('stifte',z);
+    if(!['strecke','hand','pipette'].includes(w))sichere();
   }
   function waehleStift(w){textZu();if(z.werkzeug!==w){z.werkzeug=w;zu();setzeGeraet();return false}return true}
   const fuerFarbe=()=>z.stifte[z.werkzeug]?z.werkzeug:L.istStift(z,stift)?stift:z.reihe[0];
@@ -177,6 +193,32 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   async function fort(nachricht,adresse){await schliesse();if(window.self!==window.top&&window.name!=='tba-werkzeug')window.parent.postMessage({tbaOfficeTool:'oeffnen',...nachricht},location.origin);else location.href=adresse}
   function hinZu(i){const x=d().dinge.get(i);if(!x)return;const auf_=K.blattVon(d(),x.b);if(auf_?.da===0)tu([['b',{id:auf_.id,da:1}]]);const q=Math.max(tafel.sicht.z,grundzoom*.7);tafel.bewege(q,tafel.breite/2-x.x*q,tafel.hoehe*.36-x.y*q,{ruhig:true})}
   const wach=()=>{if(document.visibilityState==='visible')void marken.frisch()};document.addEventListener('visibilitychange',wach);
+
+  // ---------- Handschrift lesen und in der Skizze suchen (skizzen-schrift.js) ----------
+  /* gelesen: Zeichen der Striche → Text. Gelesen wird in einer Pause, beim Schließen und beim Öffnen, wenn noch etwas offen ist; nur, was neu ist. */
+  const gelesen=SC.kennt(skizze);let liest=null,leseUhr=0;
+  const liesBald=(ms=40000)=>{clearTimeout(leseUhr);if(z.schrift!==false&&fertigGeladen)leseUhr=setTimeout(()=>{if(tafel.zeichnet)return liesBald(8000);void liesSchrift()},ms)};
+  function liesSchrift(dok=d()){
+    clearTimeout(leseUhr);if(z.schrift===false||navigator.onLine===false)return Promise.resolve(false);
+    return liest||(liest=(async()=>{const neu=await SC.lies(sb,skizze.id,dok,gelesen);if(neu)await sichereText(dok);return neu})().catch(e=>{console.warn('Handschrift',e);return false}).finally(()=>{liest=null}));
+  }
+  async function sichereText(dok){const {lesetext,...orte}=SC.packe(dok,gelesen),{stellen:_a,ohne:_b,...rest}=skizze.merkmale||{},merkmale={...rest,...orte};await V.aendere(sb,skizze.id,{merkmale,lesetext});Object.assign(skizze,{merkmale,lesetext})}
+  // Eine Stelle zeigen: so nah, dass sie sich lesen lässt, kurz umrandet
+  let fund=null;const fundRahmen=()=>{if(!fund)return;const v=tafel.sicht,k=fund.k;fund.e.style.cssText='left:'+((k[0])*v.z+v.x)+'px;top:'+((k[1])*v.z+v.y)+'px;width:'+(k[2]-k[0])*v.z+'px;height:'+(k[3]-k[1])*v.z+'px'};
+  function zeigeStelle(o){
+    const b=K.blattVon(d(),o.b);if(b&&M.verdeckt(b,{geschoss:Number.isInteger(aktiv().ge)?aktiv().ge:undefined})){if(b.da===0)tu([['b',{id:b.id,da:1}]]);if(Number.isInteger(b.ge))tafel.blatt=b.id}
+    const w=Math.max(o.w,o.h,.5),k=[o.x-w*.05,o.y-w*.05,o.x+Math.max(o.w,.5)+w*.05,o.y+Math.max(o.h,.5)+w*.05];tafel.passe(K.weiter(k,w*1.1),{rand:20,oben:70,unten:$('.sz-dock').offsetHeight+10,sanft:false,hoechstens:Math.max(grundzoom*1.4,36/Math.max(o.h,.5))});
+    fund?.e.remove();clearTimeout(fund?.uhr);fund={k,e:el('<div class="sz-fund" aria-hidden="true"></div>')};flaeche.after(fund.e);fundRahmen();fund.uhr=setTimeout(()=>{fund?.e.remove();fund=null},4200);
+  }
+  function suchBlase(anker){
+    const b=auf(anker,`<div class="sz-kopf"><strong>Suchen</strong><span data-liest></span></div><input class="pb-input" type="search" data-q placeholder="Text, auch von Hand geschrieben" aria-label="In dieser Skizze suchen" autocomplete="off"><div class="sz-fundliste" data-fundliste role="list"></div><label class="sz-schalter"><input type="checkbox" data-schrift ${z.schrift===false?'':'checked'}><span>Handschrift lesen<small>Die KI liest, was geschrieben ist, damit die Suche es findet.</small></span></label>`,{klasse:'sz-suche'});if(!b)return;
+    const q=b.querySelector('[data-q]'),l=b.querySelector('[data-fundliste]'),sagt=b.querySelector('[data-liest]');let da=[];
+    const zeig=()=>{da=SC.finde(SC.stellen(d(),gelesen),q.value).slice(0,60);l.innerHTML=da.length?da.map((x,i)=>`<button type="button" class="sz-zeile" role="listitem" data-i="${i}">${x.m?I.stift:I.text}<span>${esc(kurzText(x.t,90))}${d().blaetter.length>1?'<small>'+esc(blattname(K.blattVon(d(),x.b)||aktiv()))+'</small>':''}</span></button>`).join(''):'<p class="sz-hilfe">'+(q.value.trim()?'Nichts gefunden.':'Auf den Blättern steht noch kein Text.')+'</p>';platziere(b,anker)};
+    const frisch=()=>{if(z.schrift===false)return;sagt.textContent='liest …';void liesSchrift().then(()=>{if(!b.isConnected)return;sagt.textContent='';zeig()})};
+    q.oninput=zeig;q.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter'&&da.length){e.preventDefault();l.querySelector('button').click()}else if(e.key==='Escape')zu()};b.querySelector('[data-schrift]').onchange=e=>{if(e.target.checked)delete z.schrift;else z.schrift=false;sichere();frisch()};
+    l.onclick=e=>{const i=e.target.closest('[data-i]')?.dataset.i;if(i===undefined)return;const x=da[i];if(b.classList.contains('unten'))zu();zeigeStelle({b:x.b,x:x.k[0],y:x.k[1],w:x.k[2],h:x.k[3]})};
+    zeig();if(!grob)q.focus();if(SC.gruppen(d()).some(g=>!gelesen.has(g.m)))frisch();
+  }
 
   // ---------- Ein neuer Index liegt vor (skizzen-fassung.js) ----------
   async function pruefeFassung(){
@@ -272,7 +314,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
 
   // ---------- Bauen und das Modell daneben (skizzen-bauen.js, skizzen-raumfeld.js) ----------
   const bauen=window.TBA_SKIZZE_BAUEN.neu({d,frei:()=>meldungFrei(),tu:ops=>{const neu=ops.some(o=>o[0]==='+'),erst=neu&&!R.bauten(d()).length&&!R.hatWaende(d());tu(GR.mitDecken(d(),ops));if(neu)melde('');if(erst&&merker.lies('raum',true)!==false)void raum.oeffne()},still:ops=>{tafel.vorschau([]);if(ops.length)tafel.vorschau(GR.mitDecken(d(),ops));raum.frisch()},blatt:()=>aktiv().id,nass:()=>tafel.nass(),hinweis:(t,p)=>tafel.hinweis(t,p),melde:(t,q={})=>melde(t,{...q,...(q.rueck?{rueck:zurueckNehmen}:{})}),h,schirm:p=>tafel.schirm(p),rahmen:()=>({b:tafel.breite,h:tafel.hoehe,oben:62}),dock:()=>leisten(),sagen:()=>{zu();sagen.oeffne()},blaseBei:(p,k)=>{const b=blaseBei(p,k);if(b)b.neuOrt=()=>{platziere(b,b.anker);halteSichtbar(b)};return b},typen:()=>typen,aufbau:skizze.project_id?aufbau:null,produkt:x=>AU.produkt({sb,...x}),geschossBlatt,zeige:k=>zeigeBau(k),
-    an:()=>z.werkzeug==='bau',massstab:m=>tu([['s',{massstab:m}]]),umfeld:()=>raum.umfeld(),vorgabe:z.bau,sichere:()=>merker.schreib('stifte',z),auf,zu,platziere,I,el,esc,gewaehlt:()=>raum.frisch()});
+    an:()=>z.werkzeug==='bau',massstab:m=>tu([['s',{massstab:m}]]),umfeld:()=>raum.umfeld(),vorgabe:z.bau,sichere,auf,zu,platziere,I,el,esc,gewaehlt:()=>raum.frisch()});
   // Dasselbe mit Worten (skizzen-sagen.js)
   const sagen=window.TBA_SKIZZE_SAGEN.neu({h,el,esc,I,sb,skizze,d,tu:ops=>{const erst=!R.bauten(d()).length&&!R.hatWaende(d());tu(GR.mitDecken(d(),ops));if(erst&&merker.lies('raum',true)!==false)void raum.oeffne()},blatt:()=>aktiv().id,wahl:()=>bauen.wahl,waehle:i=>bauen.waehle(i),umfeld:()=>raum.umfeld(),baukoerper:x=>bauen.ausWorten(x),grundriss:i=>bauen.grundriss(i),modus:m=>{const da=bauen.modus();if(m==='haus'?da!=='haus':da==='haus')bauen.setzeModus(m)},massstab:m=>tu([['s',{massstab:m}]]),mitte:()=>tafel.welt(tafel.breite/2,tafel.hoehe*.44),richtung:()=>raum.umfeld()?.netz?.richtungen?.[0]||0,womit:()=>bauen.wand.womit(),typen:()=>typen,
     aussenwaende:()=>bauen.wand.aussenwaende(),geschossBlatt,zeige:k=>zeigeBau(k),melde,zurueck:zurueckNehmen,an:()=>z.werkzeug==='bau',gewechselt:()=>{bauen.leiste();bauen.stelle()}});
@@ -414,9 +456,9 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
 
   // ---------- Mehr ----------
   function mehrBlase(anker){
-    const A=window.TBA_SKIZZE_AUSGABE,b=auf(anker,`<button type="button" class="sz-zeile" data-papier>${I.farbe}<span>Papier</span></button><button type="button" class="sz-zeile" data-mass>${I.massstab}<span>Maßstab</span></button><hr><button type="button" class="sz-zeile" data-aus="teilen">${I.pfeil}<span>Teilen oder herunterladen<small>Als Bild oder PDF, auch auf dem Plan</small></span></button>${projekt?`<button type="button" class="sz-zeile" data-aus="desktop">${I.bild}<span>In den Desktop legen<small>Als PDF im Ordner «Skizzen»</small></span></button><button type="button" class="sz-zeile" data-aus="verschicken">${I.brief}<span>Verschicken<small>Als PDF, mit Empfängern und Nachricht im Austausch</small></span></button>`:''}<button type="button" class="sz-zeile" data-aus="ablage">${I.kopie}<span>Als Bild kopieren</span></button><hr><button type="button" class="sz-zeile" data-entstehung>${I.redo}<span>Entstehung ansehen<small>Strich für Strich, wie die Skizze gewachsen ist</small></span></button><button type="button" class="sz-zeile" data-name>${I.stift}<span>Umbenennen</span></button><label class="sz-schalter"><input type="checkbox" data-finger ${tafel.fingerZeichnet||!tafel.nurStift?'checked':''}><span>Mit dem Finger zeichnen<small>Aus: Finger schieben und zoomen, der Stift zeichnet.</small></span></label><div class="sz-deck sz-randwahl"><span>Regler am Rand</span><div class="sz-segmente">${[['links','Links'],['rechts','Rechts'],['aus','Aus']].map(([k,n])=>`<button type="button" data-rand="${k}" aria-pressed="${(z.rand===false?'aus':z.rand||'links')===k}">${n}</button>`).join('')}</div></div><button type="button" class="sz-zeile" data-nur>${I.kahl}<span>Nur die Zeichnung zeigen</span></button><button type="button" class="sz-zeile" data-hilfe>${I.text}<span>Gesten und Tasten</span></button>`);if(!b)return;
-    b.querySelector('[data-finger]').onchange=e=>{z.finger=e.target.checked;fingerRegel();merker.schreib('stifte',z)};
-    b.onclick=e=>{const t=e.target.closest('button');if(!t)return;const x=t.dataset;if('papier' in x){zu();papierBlase(anker)}if('mass' in x){zu();massstabBlase(anker)}if('name' in x){zu();void umbenennen()}if('hilfe' in x){zu();hilfe()}if('nur' in x)kahl(true);if(x.rand){z.rand=x.rand==='aus'?false:x.rand;setzeGeraet();b.querySelectorAll('[data-rand]').forEach(q=>q.setAttribute('aria-pressed',q===t))}if('entstehung' in x){zu();void A.entstehung({sb,skizze,h,lager,el,I})}
+    const A=window.TBA_SKIZZE_AUSGABE,b=auf(anker,`<button type="button" class="sz-zeile" data-papier>${I.farbe}<span>Papier</span></button><button type="button" class="sz-zeile" data-mass>${I.massstab}<span>Maßstab</span></button><hr><button type="button" class="sz-zeile" data-aus="teilen">${I.pfeil}<span>Teilen oder herunterladen<small>Als Bild oder PDF, auch auf dem Plan</small></span></button>${projekt?`<button type="button" class="sz-zeile" data-aus="desktop">${I.bild}<span>In den Desktop legen<small>Als PDF im Ordner «Skizzen»</small></span></button><button type="button" class="sz-zeile" data-aus="verschicken">${I.brief}<span>Verschicken<small>Als PDF, mit Empfängern und Nachricht im Austausch</small></span></button>`:''}<button type="button" class="sz-zeile" data-aus="ablage">${I.kopie}<span>Als Bild kopieren</span></button><hr><button type="button" class="sz-zeile" data-suchen>${I.suche}<span>In der Skizze suchen<small>Auch, was von Hand geschrieben ist</small></span></button><button type="button" class="sz-zeile" data-entstehung>${I.redo}<span>Entstehung ansehen<small>Strich für Strich, wie die Skizze gewachsen ist</small></span></button><button type="button" class="sz-zeile" data-name>${I.stift}<span>Umbenennen</span></button><label class="sz-schalter"><input type="checkbox" data-finger ${tafel.fingerZeichnet||!tafel.nurStift?'checked':''}><span>Mit dem Finger zeichnen<small>Aus: Finger schieben und zoomen, der Stift zeichnet.</small></span></label><div class="sz-deck sz-randwahl"><span>Regler am Rand</span><div class="sz-segmente">${[['links','Links'],['rechts','Rechts'],['aus','Aus']].map(([k,n])=>`<button type="button" data-rand="${k}" aria-pressed="${(z.rand===false?'aus':z.rand||'links')===k}">${n}</button>`).join('')}</div></div><button type="button" class="sz-zeile" data-nur>${I.kahl}<span>Nur die Zeichnung zeigen</span></button><button type="button" class="sz-zeile" data-hilfe>${I.text}<span>Gesten und Tasten</span></button>`);if(!b)return;
+    b.querySelector('[data-finger]').onchange=e=>{z.finger=e.target.checked;fingerRegel();sichere()};
+    b.onclick=e=>{const t=e.target.closest('button');if(!t)return;const x=t.dataset;if('papier' in x){zu();papierBlase(anker)}if('mass' in x){zu();massstabBlase(anker)}if('name' in x){zu();void umbenennen()}if('suchen' in x){zu();suchBlase(anker)}if('hilfe' in x){zu();hilfe()}if('nur' in x)kahl(true);if(x.rand){z.rand=x.rand==='aus'?false:x.rand;setzeGeraet();b.querySelectorAll('[data-rand]').forEach(q=>q.setAttribute('aria-pressed',q===t))}if('entstehung' in x){zu();void A.entstehung({sb,skizze,h,lager,el,I})}
       if(x.aus){zu();void A.oeffne(x.aus,{sb,ich,projekt,skizze,d:d(),lager,dialog,melde,titel:titel(),feld:null,geschoss:Number.isInteger(aktiv().ge)?aktiv().ge:undefined,dateiName:dateiName(),marken:marken.fuerListe,fort})}};
   }
   // Ein Name, den jedes System annimmt: Sonderzeichen werden zu Leerzeichen, der Tag ist der hiesige.
@@ -449,8 +491,8 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   async function merkeStand(){
     clearTimeout(vorschauUhr);if(!fertigGeladen||!vorschauOffen)return;if(lager.laedt()&&!dicht){vorschauBald();return}vorschauOffen=false;const l=[...d().dinge.values()],un=l.filter(x=>x.a==='u'),v=vorschaubild();
     const mk=l.filter(x=>x.a==='m'),merkmale={...(mk.length?{marken:mk.length,erledigt:mk.filter(x=>x.erledigt).length}:{}),striche:l.filter(x=>x.a==='s').length,blaetter:d().blaetter.length,...(d().seite.massstab?{massstab:d().seite.massstab}:{}),...(un.length?{unterlagen:un.length,dateien:[...new Set(un.map(x=>x.datei).filter(Boolean))].slice(0,60),plaene:[...new Set(un.map(x=>[x.nummer,x.index].filter(Boolean).join(' · ')).filter(Boolean))].slice(0,20)}:{})};
-    const text=l.filter(x=>x.a==='t'||x.a==='m'&&x.t||x.a==='f'&&x.t).map(x=>x.t).join('\n').slice(0,12000);
-    try{await V.aendere(sb,skizze.id,{merkmale,lesetext:text,vorschau:v});skizze.merkmale=merkmale;skizze.vorschau=v}catch(e){vorschauOffen=true;console.warn('Vorschau',e)}
+    const {lesetext,...orte}=SC.packe(d(),gelesen);Object.assign(merkmale,orte);
+    try{await V.aendere(sb,skizze.id,{merkmale,lesetext,vorschau:v});Object.assign(skizze,{merkmale,lesetext,vorschau:v})}catch(e){vorschauOffen=true;console.warn('Vorschau',e)}
   }
 
   // ---------- Knöpfe, Tasten, Ablage ----------
@@ -464,7 +506,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   function zeigeAlles(sanft=true){const k=K.inhalt(d());if(K.istLeer(k))tafel.hundert();else tafel.passe(k,{rand:28,oben:60,unten:$('.sz-dock').offsetHeight,sanft,hoechstens:grundzoom*2})}
   const taste=e=>{
     if(e.target.closest?.('input,textarea,select,[contenteditable],dialog')||document.querySelector('dialog[open]'))return;const m=e.metaKey||e.ctrlKey,k=e.key.toLowerCase();
-    if(m&&k==='z'){e.preventDefault();e.shiftKey?wiederholen():zurueckNehmen();return}if(m&&k==='y'){e.preventDefault();wiederholen();return}if(m&&k==='d'){e.preventDefault();duplizieren();return}
+    if(m&&k==='f'){e.preventDefault();suchBlase($('[data-mehr]'));return}if(m&&k==='z'){e.preventDefault();e.shiftKey?wiederholen():zurueckNehmen();return}if(m&&k==='y'){e.preventDefault();wiederholen();return}if(m&&k==='d'){e.preventDefault();duplizieren();return}
     if(m&&k==='a'){e.preventDefault();z.werkzeug='lasso';setzeGeraet();tafel.waehle(K.reihe(d(),aktiv().id).filter(x=>!(x.a==='u'&&x.fest)).map(x=>x.i));return}if(m||e.altKey)return;
     if(k===','||k==='.'){leiste.staerker(k==='.'?1:-1);return}if(k==='tab'){e.preventDefault();kahl();return}if(k==='i'){pipetteAn();return}
     const w=/^[1-9]$/.test(k)?z.reihe[k-1]:{e:'radierer',l:'lasso',v:'lasso',f:'form',t:'text',p:'marke',b:'bau',h:'hand'}[k];if(w){zu();z.werkzeug=w;setzeGeraet();return}
@@ -481,20 +523,22 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   // ---------- Los ----------
   zeigeTitel();fingerRegel();setzeGeraet();zeigeZoom();let zuGemacht=false;
   async function schliesse({ohneZurueck=false}={}){
-    if(zuGemacht)return;zuGemacht=true;textZu();zu();bauen.waehle('');raum.schliesse({merken:false});await marken.fertig();dicht=true;clearTimeout(schaerfeUhr);clearTimeout(sichtUhr);tafel.waehle([]);
+    if(zuGemacht)return;zuGemacht=true;textZu();zu();bauen.waehle('');raum.schliesse({merken:false});await marken.fertig();dicht=true;clearTimeout(schaerfeUhr);clearTimeout(sichtUhr);clearTimeout(leseUhr);tafel.waehle([]);
     const v=tafel.sicht;merker.schreib('sicht-'+skizze.id,{z:K.rund(v.z,4),m:tafel.welt(tafel.breite/2,tafel.hoehe/2).map(n=>K.rund(n,2)),b:tafel.blatt});
-    const leer=!d().dinge.size&&d().blaetter.length===1,bild=mitBild&&!leer?window.TBA_SKIZZE_AUSGABE.png(d(),{lager,lang:2400,raster:false}).catch(()=>null):null;sitz.stapel();const stand=merkeStand();
+    const leer=!d().dinge.size&&d().blaetter.length===1,bild=mitBild&&!leer?window.TBA_SKIZZE_AUSGABE.png(d(),{lager,lang:2400,raster:false}).catch(()=>null):null;sitz.stapel();const dok=d(),stand=merkeStand(),schrift=stand.then(()=>liesSchrift(dok));void sendeSatz();
     document.removeEventListener('visibilitychange',wach);document.removeEventListener('keydown',taste);document.removeEventListener('copy',kopiert);document.removeEventListener('cut',kopiert);document.removeEventListener('paste',eingefuegt);removeEventListener('beforeprint',vorDruck);removeEventListener('afterprint',nachDruck);
-    h.classList.add('geht');sitz.schliesse();ganz.setz(false);document.documentElement.classList.remove('sz-offen');if(!ohneZurueck)void zurueck({skizze,leer,geaendert,stand,bild});await Promise.all([stand,bild]);setTimeout(()=>{h.remove();sagen.zerstoere();raum.zerstoere();bauen.zerstoere();tafel.zerstoere();lager.zerstoere()},ohneZurueck?0:240);
+    h.classList.add('geht');sitz.schliesse();ganz.setz(false);document.documentElement.classList.remove('sz-offen');if(!ohneZurueck)void zurueck({skizze,leer,geaendert,stand,schrift,bild});await Promise.all([stand,bild]);setTimeout(()=>{h.remove();sagen.zerstoere();raum.zerstoere();bauen.zerstoere();tafel.zerstoere();lager.zerstoere()},ohneZurueck?0:240);
   }
   try{
-    await sitz.lade();if(zuGemacht)return null;tafel.setzeDok(sitz.dok);fertigGeladen=true;window.TBA_SKIZZE_BAUTEILE.setzeTypen([]);void aufbautenLaden();for(const f of sitz.dateien())for(const x of d().dinge.values())if(x.lokal===f.id)lager.gib(x,f.blob);sitz.uebertrageAlle();
+    // Die Stifte kommen mit den Strichen; lässt das Netz auf sich warten, liegen die von diesem Gerät bereit.
+    const satz=holeSatz(),satzRecht=Promise.race([satz,new Promise(ok=>setTimeout(ok,900))]);await Promise.all([sitz.lade(),satzRecht]);if(zuGemacht)return null;tafel.setzeDok(sitz.dok);fertigGeladen=true;window.TBA_SKIZZE_BAUTEILE.setzeTypen([]);void aufbautenLaden();for(const f of sitz.dateien())for(const x of d().dinge.values())if(x.lokal===f.id)lager.gib(x,f.blob);sitz.uebertrageAlle();
     const v=merker.lies('sicht-'+skizze.id,null);tafel.blatt=v?.b&&K.blattVon(d(),v.b)?v.b:d().blaetter.at(-1).id;if(v?.m)tafel.bewege(v.z,tafel.breite/2-v.m[0]*v.z,tafel.hoehe/2-v.m[1]*v.z,{ruhig:true});else if(d().dinge.size)zeigeAlles(false);else tafel.bewege(grundzoom,24,76,{ruhig:true});
     zeigeMass();zeigeBlattzahl();zeigeZoom();setzeGeraet();sitz.verbinde();h.classList.add('da');
     zeigeRaumknopf();if(R.grund(d())?.art==='lage'){void raum.vorbereiten().catch(()=>{});if(!neu&&R.bauten(d()).length&&merker.lies('raum',true)!==false&&innerWidth>=900)void raum.oeffne()}
-    void marken.frisch();if(!neu)void pruefeFassung();if(marke&&d().dinge.has(marke)){hinZu(marke);marken.zeige(marke)}
+    void marken.frisch();if(!neu)void pruefeFassung();if(marke&&d().dinge.has(marke)){hinZu(marke);marken.zeige(marke)}else if(stelle)zeigeStelle(stelle);liesBald(4000);
     if(neu)await neu({unterlage,unterlageHolen,lageplanHolen,mehrere,tu,benenne,papier:()=>papierBlase($('[data-mehr]'))});
     if(!merker.lies('gezeigt',false)){merker.schreib('gezeigt',true);melde(grob?'Zwei Finger schieben und zoomen, zwei Finger tippen macht rückgängig. Am Ende eines Strichs still halten: Es wird eine Form.':'Mausrad zoomt, Leertaste schiebt. Am Ende eines Strichs still halten: Es wird eine Form.',{ms:9000})}
+    void satz.then(sag=>{if(!zuGemacht)sag?.()});
   }catch(e){console.error('Skizze',e);melde('Die Skizze lässt sich nicht laden: '+(e?.message||'keine Verbindung'),{ms:20000})}
   return {schliesse,sitz,tafel,lager,unterlage,merkeStand,get offen(){return sitz.offen>0||vorschauOffen},async flush(){sitz.stapel();await Promise.all([sitz.ende(),merkeStand()])},el:h};
 }

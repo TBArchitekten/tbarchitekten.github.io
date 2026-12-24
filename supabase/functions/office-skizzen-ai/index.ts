@@ -1,8 +1,9 @@
-// TBA Office · KI des Skizzenbuchs (23.12.2026, Claude): aus einem Satz und dem Stand eines Blatts werden feste Anweisungen für die Zeichnung.
+// TBA Office · KI des Skizzenbuchs (23.12.2026, Claude): aus einem Satz und dem Stand eines Blatts werden feste Anweisungen für die Zeichnung
+// (bauen); aus einem Bogen mit den geschriebenen Stellen wird ihr Text, damit die Suche die Handschrift findet (lesen, 24.12.2026).
 // Wie office-machbarkeit-ai: Anmeldung und Mitgliedschaft prüfen, die Skizze unter RLS mit der Sitzung der Person lesen, dann fragen.
-// Schreibt nichts; gezeichnet wird im Browser, als ein Schritt, der sich zurücknehmen lässt.
+// Schreibt nichts; gezeichnet und gesichert wird im Browser.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {ANWEISUNG,GRENZE,MODEL,SCHEMA,VERSION,VERTRAG,eingabe,pruefeAntwort,pruefeStand,pruefeWorte,validId} from "./core.mjs";
+import {ANWEISUNG,GRENZE,LESEN_ANWEISUNG,LESEN_SCHEMA,LESEN_VERTRAG,MODEL,SCHEMA,VERSION,VERTRAG,eingabe,pruefeAntwort,pruefeAnzahl,pruefeBild,pruefeLesen,pruefeStand,pruefeWorte,validId} from "./core.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
@@ -31,7 +32,7 @@ Deno.serve(async req=>{
   if(origin&&origin!==ORIGIN)return respond(403,{error:"origin_forbidden"});
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
   if(req.method!=="POST")return respond(405,{error:"method_not_allowed"});
-  if(Number(req.headers.get("content-length")||"0")>GRENZE.stand*4)return respond(413,{error:"request_too_large"});
+  if(Number(req.headers.get("content-length")||"0")>GRENZE.bild+2000)return respond(413,{error:"request_too_large"});
   const authHeader=req.headers.get("authorization")||"",token=/^Bearer\s+(\S+)$/i.exec(authHeader)?.[1];
   if(!token)return respond(401,{error:"authentication_required"});
   const apiUrl=Deno.env.get("SUPABASE_URL")||"",publicKey=Deno.env.get("SUPABASE_ANON_KEY")||Deno.env.get("SUPABASE_PUBLISHABLE_KEY")||"";
@@ -41,18 +42,29 @@ Deno.serve(async req=>{
   const {data:auth,error:authError}=await sb.auth.getUser(token);
   if(authError||!auth.user)return respond(401,{error:"invalid_session"});
   // deno-lint-ignore no-explicit-any
-  let input:any;
-  try{const raw=await req.text();if(raw.length>GRENZE.stand*4)return respond(413,{error:"request_too_large"});input=JSON.parse(raw)}catch{return respond(400,{error:"invalid_json"})}
+  let input:any,laenge=0;
+  try{const raw=await req.text();laenge=raw.length;if(laenge>GRENZE.bild+2000)return respond(413,{error:"request_too_large"});input=JSON.parse(raw)}catch{return respond(400,{error:"invalid_json"})}
   const action=input?.action;
-  if(!["status","bauen"].includes(action))return respond(400,{error:"invalid_request"});
+  if(!["status","bauen","lesen"].includes(action))return respond(400,{error:"invalid_request"});
+  if(action!=="lesen"&&laenge>GRENZE.stand*4)return respond(413,{error:"request_too_large"});
   const {data:member,error:memberError}=await sb.from("office_members").select("role").eq("user_id",auth.user.id).eq("is_active",true).maybeSingle();
   if(memberError||!member)return respond(403,{error:"not_an_office_member"});
   const secret=Deno.env.get("TBA_OFFICE_OPENAI_API_KEY")||"";
   if(action==="status")return respond(200,{ready:!!secret,version:VERSION,model:MODEL});
   if(!secret)return respond(503,{error:"ai_not_configured"});
   if(!validId(input.skizze_id))return respond(400,{error:"invalid_sketch"});
-  let worte="",stand="";
-  try{worte=pruefeWorte(input.worte);stand=pruefeStand(input.stand)}catch(error){return respond(400,{error:String((error as Error)?.message||"invalid_request")})}
+  // Zwei Aufträge, ein Weg: was gefragt wird, in welcher Form die Antwort kommt und wer sie prüft
+  // deno-lint-ignore no-explicit-any
+  let auftrag:{name:string,schema:any,anweisung:string,vertrag:string,inhalt:any[],pruefe:(v:any)=>any,details:Record<string,unknown>};
+  try{
+    if(action==="lesen"){
+      const bild=pruefeBild(input.bild),anzahl=pruefeAnzahl(input.anzahl);
+      auftrag={name:"office_skizzen_lesen_v1",schema:LESEN_SCHEMA,anweisung:LESEN_ANWEISUNG,vertrag:LESEN_VERTRAG,inhalt:[{type:"input_text",text:"Felder auf dem Bogen: 1 bis "+anzahl},{type:"input_image",image_url:bild,detail:"high"}],pruefe:v=>pruefeLesen(v,anzahl),details:{art:"lesen",stellen:anzahl}};
+    }else{
+      const worte=pruefeWorte(input.worte),stand=pruefeStand(input.stand);
+      auftrag={name:"office_skizzen_bauen_v1",schema:SCHEMA,anweisung:ANWEISUNG,vertrag:VERTRAG,inhalt:eingabe(worte,stand),pruefe:pruefeAntwort,details:{art:"bauen",zeichen:worte.length}};
+    }
+  }catch(error){return respond(400,{error:String((error as Error)?.message||"invalid_request")})}
   const {data:skizze,error:skizzeError}=await sb.from("office_skizzen").select("id,project_id").eq("id",input.skizze_id).maybeSingle();
   if(skizzeError)return respond(503,{error:"sketch_unavailable"});
   if(!skizze)return respond(403,{error:"no_access"});
@@ -65,8 +77,8 @@ Deno.serve(async req=>{
   const frage=(streng:boolean)=>fetch("https://api.openai.com/v1/responses",{
     method:"POST",signal:controller.signal,headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
     body:JSON.stringify({
-      model:MODEL,store:false,max_output_tokens:8000,reasoning:{effort:"low"},instructions:streng?ANWEISUNG:ANWEISUNG+"\n\n"+VERTRAG,input:[{role:"user",content:eingabe(worte,stand)}],
-      text:{format:streng?{type:"json_schema",name:"office_skizzen_bauen_v1",strict:true,schema:SCHEMA}:{type:"json_object"}}
+      model:MODEL,store:false,max_output_tokens:8000,reasoning:{effort:"low"},instructions:streng?auftrag.anweisung:auftrag.anweisung+"\n\n"+auftrag.vertrag,input:[{role:"user",content:auftrag.inhalt}],
+      text:{format:streng?{type:"json_schema",name:auftrag.name,strict:true,schema:auftrag.schema}:{type:"json_object"}}
     })
   });
   // deno-lint-ignore no-explicit-any
@@ -77,13 +89,13 @@ Deno.serve(async req=>{
     if(!response.ok){console.error("Office sketch AI provider failed",response.status);return respond(502,{error:response.status===429?"ai_quota_exhausted":"ai_provider_unavailable"})}
     provider=await response.json();
     // Verbrauch je Funktion und Projekt, ohne Person (Übersicht für Administratoren).
-    await verbrauchSchreiben(dienstFuer(createClient),{funktion:"skizzen",modell:MODEL,payload:provider,projectId:skizze.project_id,details:{zeichen:worte.length,schema:streng}});
+    await verbrauchSchreiben(dienstFuer(createClient),{funktion:"skizzen",modell:MODEL,payload:provider,projectId:skizze.project_id,details:{...auftrag.details,schema:streng}});
   }catch(error){
     console.error("Office sketch AI request did not complete",String((error as Error)?.name||"request_failed"));
     return respond(504,{error:"ai_timeout_or_network"});
   }finally{clearTimeout(timeout)}
   const ausgabe=outputText(provider);
   if(!ausgabe)return respond(502,{error:"ai_incomplete"});
-  let result;try{result=pruefeAntwort(JSON.parse(ausgabe))}catch{return respond(502,{error:"ai_invalid_response"})}
+  let result;try{result=auftrag.pruefe(JSON.parse(ausgabe))}catch{return respond(502,{error:"ai_invalid_response"})}
   return respond(200,{version:VERSION,authority:"none",model:MODEL,result});
 });

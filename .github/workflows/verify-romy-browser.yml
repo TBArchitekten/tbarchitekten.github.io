@@ -217,6 +217,10 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-skizzen-sagen.chromium.mjs
+      - name: Exercise handwriting in the sketchbook (found in the overview and opened at the place, only new passages read, off on request) and one set of pens on every device with a synthetic Supabase
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-skizzen-schrift.chromium.mjs
   # Dieselben Tests mit WebKit, der Technik von Safari auf Mac, iPhone und iPad (24.12.2026): Was dort anders ist, sieht Chromium nicht. Eine
   # neuere Playwright-Fassung als oben, weil die Geräte neuer sind. Was WebKit hier nicht kann, überspringt der einzelne Test und sagt, warum.
   webkit:
@@ -237,7 +241,7 @@ jobs:
         env:
           CI: 'true'
           SAFARI: '1'
-        run: NODE_OPTIONS="--import $PWD/tests/browser/fixtures/safari.mjs" node --test tests/browser/office-fenster.chromium.mjs tests/browser/office-desktop-ordner.chromium.mjs tests/browser/office-skizzen.chromium.mjs tests/browser/office-skizzen-raum.chromium.mjs tests/browser/office-skizzen-grundriss.chromium.mjs tests/browser/office-skizzen-sagen.chromium.mjs tests/browser/office-pages.chromium.mjs tests/browser/office-leitidee.chromium.mjs tests/browser/office-machbarkeit.chromium.mjs
+        run: NODE_OPTIONS="--import $PWD/tests/browser/fixtures/safari.mjs" node --test tests/browser/office-fenster.chromium.mjs tests/browser/office-desktop-ordner.chromium.mjs tests/browser/office-skizzen.chromium.mjs tests/browser/office-skizzen-schrift.chromium.mjs tests/browser/office-skizzen-raum.chromium.mjs tests/browser/office-skizzen-grundriss.chromium.mjs tests/browser/office-skizzen-sagen.chromium.mjs tests/browser/office-pages.chromium.mjs tests/browser/office-leitidee.chromium.mjs tests/browser/office-machbarkeit.chromium.mjs
       - name: Werkzeuge, Planner und Nachrichten mit der Technik von Safari
         env:
           CI: 'true'
