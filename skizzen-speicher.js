@@ -3,7 +3,7 @@
    Tabellen: office_skizzen (eine Zeile je Skizze), office_skizze_schritte (nur anfügen; kennung vergibt das Gerät). window.TBA_SKIZZE_SPEICHER. */
 (()=>{
 'use strict';
-const K=window.TBA_SKIZZE_KERN,D=()=>window.TBA_AUSTAUSCH_DATEIEN,BUCKET='minds-work',FELDER='id,project_id,eigen,titel,merkmale,angeheftet,archiviert,created_by,created_at,updated_by,updated_at';
+const K=window.TBA_SKIZZE_KERN,D=()=>window.TBA_AUSTAUSCH_DATEIEN,BUCKET='minds-work',FELDER='id,project_id,eigen,titel,merkmale,lesetext,angeheftet,archiviert,created_by,created_at,updated_by,updated_at';
 const s=v=>v===undefined||v===null?'':String(v),muss=r=>{if(r?.error)throw Object.assign(Error(r.error.message||s(r.error)),{code:r.error.code});return r?.data};
 
 // ---------- Auf dem Gerät ----------
@@ -16,7 +16,7 @@ async function amGeraet(lade,schreibt,fn,sonst){
 const lege=(lade,z)=>amGeraet(lade,true,q=>q.put(z),m=>{m.set(z.id,z)}),nimmWeg=(lade,id)=>amGeraet(lade,true,q=>q.delete(id),m=>{m.delete(id)}),alles=lade=>amGeraet(lade,false,q=>q.getAll(),m=>[...m.values()]);
 
 // ---------- Übersicht ----------
-async function liste(sb,{projekt=null,ich,archiv=false,hoechstens=600}){let q=sb.from('office_skizzen').select(FELDER+',lesetext').eq('archiviert',archiv);q=projekt?q.eq('project_id',projekt):q.eq('eigen',ich);return muss(await q.order('angeheftet',{ascending:false}).order('updated_at',{ascending:false}).limit(hoechstens))||[]}
+async function liste(sb,{projekt=null,ich,archiv=false,hoechstens=600}){let q=sb.from('office_skizzen').select(FELDER).eq('archiviert',archiv);q=projekt?q.eq('project_id',projekt):q.eq('eigen',ich);return muss(await q.order('angeheftet',{ascending:false}).order('updated_at',{ascending:false}).limit(hoechstens))||[]}
 async function vorschauen(sb,ids){const m=new Map();for(let i=0;i<ids.length;i+=12)for(const z of muss(await sb.from('office_skizzen').select('id,vorschau').in('id',ids.slice(i,i+12)))||[])m.set(z.id,z.vorschau||'');return m}
 async function anlegen(sb,{projekt=null,ich,titel='',merkmale={},stapel=[]}){
   // Die Kennung kommt von hier: Reißt das Netz beim Anlegen, schickt es shared/netz.js noch einmal, und es entsteht trotzdem nur eine Skizze.
@@ -41,8 +41,12 @@ async function kopiere(sb,{von,projekt=null,ich,titel}){
   const wandle=x=>{if(x.a!=='u'||!neu.has(x.datei||x.pfad))return x;const {datei,pfad,...rest}=x;return {...rest,...neu.get(datei||pfad)}};
   for(const was of K.alsSchritte(d,{wandle}))muss(await sb.from('office_skizze_schritte').upsert({skizze_id:z.id,kennung:K.kennung(16),was,person:ich},{onConflict:'skizze_id,kennung',ignoreDuplicates:true}));
   }catch(e){try{await aendere(sb,z.id,{archiviert:true});await loesche(sb,z.id)}catch{}throw e} // Eine halbe Kopie bleibt nicht liegen
-  const v=(await vorschauen(sb,[von.id]).catch(()=>new Map())).get(von.id);return v?await aendere(sb,z.id,{vorschau:v}).catch(()=>z)||z:z;
+  const v=(await vorschauen(sb,[von.id]).catch(()=>new Map())).get(von.id),dazu={...(v?{vorschau:v}:{}),...(von.lesetext?{lesetext:von.lesetext}:{})};return Object.keys(dazu).length?await aendere(sb,z.id,dazu).catch(()=>z)||z:z;
 }
+
+// ---------- Was eine Person eingestellt hat, auf jedem Gerät gleich (office_einstellungen) ----------
+const einstellung=async(sb,ich,schluessel)=>muss(await sb.from('office_einstellungen').select('wert,updated_at').eq('user_id',ich).eq('schluessel',schluessel).maybeSingle());
+const merkeEinstellung=async(sb,ich,schluessel,wert)=>muss(await sb.from('office_einstellungen').upsert({user_id:ich,schluessel,wert},{onConflict:'user_id,schluessel'}).select('updated_at').single());
 
 // ---------- Eine offene Skizze ----------
 /* melde('zustand',{art:'gesichert'|'sichert'|'offline'|'gesperrt',text}) · ('fremd',zeilen) · ('dabei',[{name}]) · ('datei',{lokal,ding,...}) */
@@ -111,5 +115,5 @@ function sitzung({sb,ich,name='',skizze,melde=()=>{}}){
 }
 // Skizzen, von denen auf diesem Gerät noch etwas liegt (nach einem Abbruch ohne Netz)
 async function liegengeblieben(ich){return [...new Set([...(await alles('offen')||[]),...(await alles('dateien')||[])].filter(z=>z.ich===ich).map(z=>z.skizze))]}
-window.TBA_SKIZZE_SPEICHER=Object.freeze({liste,vorschauen,anlegen,eine,aendere,loesche,schritte,holDatei,ablegen,kopiere,sitzung,liegengeblieben});
+window.TBA_SKIZZE_SPEICHER=Object.freeze({liste,vorschauen,anlegen,eine,aendere,loesche,schritte,holDatei,ablegen,kopiere,einstellung,merkeEinstellung,sitzung,liegengeblieben});
 })();

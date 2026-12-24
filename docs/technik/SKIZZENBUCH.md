@@ -7,13 +7,14 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 - `skizzen-kern.js`: rechnen ohne DOM (auch in Node): Punkte packen, Schritte anwenden und umkehren, Radieren, Formen erkennen, Maßstab.
 - `skizzen-malen.js`: malt eine Skizze auf ein Canvas; `maler()` malt in Scheiben, damit der Stift auch bei tausend Strichen nicht wartet.
 - `skizzen-tafel.js`: die Zeichenfläche (Stift, Finger, Maus, Zoom, Auswahl), ohne Datenbank und Knöpfe.
-- `skizzen-leiste.js`: die Leiste. Ein Stift ist `z.stifte[k]={w: Art, c: Farbe, g: mm, o: Deckkraft}`, `z.reihe` ihre Reihenfolge; `male()` zieht die Linie mit `skizzen-malen.js`, `REIHE` sind die Stärken der Tuschefüller. Dazu der Regler am Rand, das Ziehen auf einer Linie und der Ring der Pipette. Gespeichert wird je Gerät (`tba-skizze-stifte`).
+- `skizzen-leiste.js`: die Leiste. Ein Stift ist `z.stifte[k]={w: Art, c: Farbe, g: mm, o: Deckkraft}`, `z.reihe` ihre Reihenfolge; `male()` zieht die Linie mit `skizzen-malen.js`, `REIHE` sind die Stärken der Tuschefüller. Dazu der Regler am Rand, das Ziehen auf einer Linie und der Ring der Pipette. `satz()` und `nimm()`: was davon zur Person gehört und auf jedem Gerät gleich ist (`office_einstellungen`, Schlüssel `skizzen_stifte`); auf dem Gerät liegt es unter `tba-skizze-stifte`.
 - `skizzen-tisch.js`: die offene Skizze mit Stiften, Blättern, Maßstab, Menüs; `ganz` lässt den Rahmen der App über das ganze Fenster wachsen.
 - `skizzen-unterlage.js` (Fotos, PDF, Nachschärfen), `skizzen-auswahl.js` (Pläne und Dateien wählen), `skizzen-schablonen.js`, `skizzen-ausgabe.js` (PDF, Bild, Entstehung), `skizzen-speicher.js` (sichern).
 - `skizzen-raum.js`: Baukörper rechnen, ohne DOM (auch in Node): Lageplan aus der Studie, was die Hand meint (`gemeint`), was aus alten Strichen wird (`ausStrichen`), Papier ↔ Meter, Haus in der Schreibweise von `machbarkeit-kern.js`.
 - `skizzen-bauteile.js`: malt Lageplan und Baukörper; `skizzen-bauen.js`: die Hand mit dem Werkzeug und die Leiste am Haus; `skizzen-raumfeld.js`: das Modell daneben mit Zahlen, Regeln, Varianten und der Übergabe an die Studie.
 - `skizzen-grundriss.js`: Wände rechnen, ohne DOM: aus einem Zug gerade Wände (`ausZug`), Anschlüsse und Umrisse, Räume, Sitz der Öffnungen, Verschieben mit den Nachbarn (`bewege`), Mengen, Körper für das Modell, vom Baukörper zu seinen Außenwänden (`vereint`, `ausUmriss`). `aufbauten-kern.js`: was ein Aufbau ist (Vorlagen, Schichten, Dicke, Schnitt, Kürzel, Produkte mit Mengen), ohne DOM; `aufbauten-dialog.js` und `aufbauten.css`: laden, sichern, Dialog, Auswahl aus der Produktbibliothek. `skizzen-waende.js`: die Hand für Wand, Decke, Fenster, Tür, ihre Leisten, Räume und Geschosse; `skizzen-bauen.js` ruft sie auf.
 - `skizzen-marken.js`: die Marken. `skizzen-fassung.js`: ein neuerer Index unter der Skizze (rechnen ohne Datenbank).
+- `skizzen-schrift.js`: die Handschrift für die Suche, bis auf das Bild und den Aufruf ohne DOM.
 - `skizzen-laden.js` lädt dasselbe auf einer anderen Seite nach (Leitidee). Liste und Fassungen wie in `skizzenbuch.html`; der Test vergleicht beide.
 
 **Eine Skizze ist eine Folge von Schritten**
@@ -53,6 +54,16 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 - `supabase/functions/office-skizzen-ai`: prüft Anmeldung, Mitgliedschaft und die Skizze unter RLS, zählt die Anfrage und fragt dann. `core.mjs` ist der Vertrag (Anweisungen, Grenzen, Anleitung für das Modell); nimmt der Anbieter das Schema nicht an, geht derselbe Vertrag als Text mit. Geprüft wird jede Antwort in `pruefeAntwort()`. Die Funktion schreibt nichts als den Verbrauch (`skizzen`).
 - Das Modell rechnet keine Geometrie: Wo eine Tür sitzt, wie sich eine Wand verschiebt, ob ein Haus in das Baufenster passt (`platz()`), entscheidet der Browser. Was nicht aufgeht, kommt als Satz zurück; der Rest wird gezeichnet.
 
+**Handschrift und Suche**
+- `gruppen()` sucht je Blatt die geschriebenen Stellen. Gemessen wird in Bildpunkten beim Schreiben: Wie fein ein Strich gepackt ist, sagt den Zoom, bei dem er entstand (`feinheitVon`), deshalb ist dieselbe Handschrift auf einem Notizblatt und auf einem A0-Plan gleich groß. Lange gerade Striche, Schraffur, erkannte Formen und Marker fallen weg. Ob eine Stelle Schrift ist, entscheidet das Lesen.
+- `bogen()` legt höchstens 60 Stellen auf ein Bild von 1536 × 1536 Punkten, jede mit Nummer und in gleicher Buchstabenhöhe; `lies()` schickt es an `office-skizzen-ai` (`lesen`). Zurück kommt je Nummer ein Text, leer bei Gezeichnetem.
+- Eine Stelle erkennt man an den Kennungen ihrer Striche (`m`). Wandert sie, bleibt sie gelesen; kommt ein Strich dazu, wird nur sie neu gelesen. `packe()` schreibt `lesetext` (eine Zeile je Stelle) und in `merkmale` dazu `stellen` (Blatt, Kasten in mm, `m`) und `ohne` (angesehen, keine Schrift).
+- Gelesen wird 40 Sekunden nach dem letzten Strich, beim Schließen, beim Suchen und beim Öffnen, wenn noch etwas offen ist. Ohne Netz oder Guthaben wird es beim nächsten Mal nachgeholt.
+- `suche()` prüft eine Zeile der Übersicht und nennt die Stelle, `finde()` sucht in der offenen Skizze; `zeigeStelle()` führt hin.
+
+**Stifte auf jedem Gerät**
+- `holeSatz()` fragt beim Öffnen und wartet höchstens 0,9 Sekunden. Es gilt der jüngere Stand nach der Uhr der Datenbank (`updated_at`, vom Trigger); was hier inzwischen verstellt wurde, bleibt. Hatte ein Gerät schon einen eigenen Satz, holt ihn «Rückgängig» zurück. Gesichert wird zweieinhalb Sekunden nach einer Änderung und beim Schließen.
+
 **Marken**
 - Ding `{a:'m',x,y,nr,t,ref:{art:'aufgabe'|'klaerung'|'frage',id},erledigt}`. Was daraus geworden ist, steht im Planner und in den Listen; die Marke liest es beim Öffnen und beim Zurückkommen (`frisch`) und schreibt nur `erledigt`, als stiller Schritt ohne Rückgängig.
 - Aufgabe: `isabella_tasks` mit `metadata.skizze={id,marke,nr}`, Person in `minds_work_task_assignees`, Ausschnitt als Anhang (`…/tasks/<Aufgabe>/…-marke-<nr>.jpg`). Listenzeile: `daten.skizze` mit demselben Inhalt; sonst nur Felder aus `projektdokumente-kern.js` (der Test vergleicht).
@@ -62,7 +73,8 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 - `neuere()` vergleicht Nummer und Index der Unterlagen mit den letzten Ständen (`skizzen-auswahl.js`), der Rang kommt aus `plankopf-kern.js`. `tausch()` hält Lage und Maß; ein anderes Blattformat wird im selben Verhältnis umgerechnet. Die gelben Felder kommen aus demselben Vergleich wie im Austausch (`plan-vergleich.js`).
 
 **Daten**
-- `office_skizzen`: eine Zeile je Skizze, entweder `project_id` (Projektteam) oder `eigen` (nur die Person, auch kein Admin). `vorschau` ist ein kleines JPEG für die Übersicht, `merkmale` nennt Striche, Blätter, Maßstab, Pläne und Dateien, `lesetext` den geschriebenen Text für die Suche.
+- `office_skizzen`: eine Zeile je Skizze, entweder `project_id` (Projektteam) oder `eigen` (nur die Person, auch kein Admin). `vorschau` ist ein kleines JPEG für die Übersicht, `merkmale` nennt Striche, Blätter, Maßstab, Pläne und Dateien, `lesetext` alles Geschriebene, eine Zeile je Stelle. `updated_at` ändert sich, wenn jemand zeichnet, benennt, anheftet oder ablegt, nicht beim Auffrischen von Bild und Suchtext.
+- `office_einstellungen`: was eine Person an einem Werkzeug eingestellt hat, je Schlüssel eine Zeile, die nur sie sieht.
 - `office_skizze_schritte`: nur anfügen. `kennung` vergibt das Gerät; derselbe Stapel kommt nie doppelt an (`on conflict do nothing`).
 - Stapel gehen nach knapp einer Sekunde hinaus und liegen bis zur Bestätigung in IndexedDB (`tba-skizzen`), neue Unterlagen ebenso. Fremdes kommt über Realtime, sonst alle 25 Sekunden und beim Zurückkommen.
 - Unterlagen einer Projektskizze sind Dateien des Desktops (Ordner «Skizzen», `metadata.skizzen`), die einer eigenen liegen unter `<Person>/personal/skizzen/…`.
@@ -70,4 +82,4 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 **PDF**
 - `skizzen-ausgabe.js` gibt `skizzen-malen.js` eine Zeichenfläche, die PDF schreibt (`pdfFlaeche`): Striche als Flächen, das Korn des Bleistifts als Kachel. Der Plan darunter ist die eingebettete Originalseite (pdf-lib, erst beim Ausgeben geladen, mit Prüfsumme), auch bei gedrehten Seiten.
 
-**Tests:** `tests/office-skizzen{,-raum,-grundriss,-worte}.test.mjs`, `tests/browser/office-skizzen{,-raum,-grundriss,-sagen}.chromium.mjs`, `tests/sql/office-skizzen-acceptance.sql`.
+**Tests:** `tests/office-skizzen{,-raum,-grundriss,-worte,-schrift}.test.mjs`, `tests/browser/office-skizzen{,-raum,-grundriss,-sagen,-schrift}.chromium.mjs`, `tests/sql/office-{skizzen,einstellungen}-acceptance.sql`.

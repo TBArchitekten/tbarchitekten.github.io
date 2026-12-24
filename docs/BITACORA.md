@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Skizzenbuch: die Handschrift wird gefunden, und die Stifte liegen auf jedem Gerät bereit · Claude
+- Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Skizzenbuch: … plumas en todos los aparatos, buscar en la letra a mano».
+  - **Suchen:** Die Übersicht findet jetzt auch, was mit dem Stift geschrieben ist, zeigt darunter die Zeile und öffnet die Skizze genau dort. In der offenen Skizze gibt es «In der Skizze suchen».
+  - **Gelesen wird sparsam:** Das Skizzenbuch sucht selbst, welche Striche Schrift sind, und schickt der KI nur diese Stellen, auf einem Bogen und jede nur einmal. Wer eine Notiz verschiebt, löst nichts aus. Es lässt sich je Person ausschalten.
+  - **Stifte:** Satz, Farben und Regler gehören zur Person. Was am iPad eingestellt ist, liegt am Rechner bereit. Hatte ein Gerät schon einen eigenen Satz, lässt er sich mit einem Tippen zurückholen.
+  - **Dabei berichtigt:** Eine Skizze galt als geändert, sobald das Office ihr Bild auffrischte, auch wenn jemand sie nur angesehen hatte. Datum und Person ändern sich jetzt nur noch, wenn jemand zeichnet, benennt, anheftet oder ablegt.
+- Archivos: `skizzen-schrift.js` (neu), `skizzen-{tisch,leiste,speicher,kern,laden}.js`, `skizzenbuch.{js,html,css}`, `supabase/functions/office-skizzen-ai/`, `docs/SKIZZENBUCH.md`, `docs/technik/SKIZZENBUCH.md`, Tests.
+- Base de datos: Migration `20261224150000_office_einstellungen.sql` (neue Tabelle `office_einstellungen`, nur eigene Zeilen; Trigger der Skizzen). Noch nicht angewendet; Anwendung nach dem Zusammenführen.
+- Deploy de funciones: `office-skizzen-ai`, nach dem Zusammenführen.
+- Cómo verificarlo: `tests/office-skizzen-schrift.test.mjs`, `tests/browser/office-skizzen-schrift.chromium.mjs` (Chromium und WebKit), `tests/sql/office-einstellungen-acceptance.sql`.
+- Pendiente / limitaciones: Wie gut eine wirkliche Handschrift gelesen wird, zeigt erst der erste Gebrauch; im Test sind die Antworten vorgegeben.
+- Nachtrag: PR #456 (die leichtere App) wurde am 24.12.2026 um 15:01 zusammengeführt; die 46 geänderten Dateien stimmen auf der Seite. Genauer zu PR #455: Unsichtbar waren drei vorgeschlagene Aufgaben, zwei vom 18.12.2026 und eine vom 24.12.2026.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-24 · Die App ohne das, was nur Window hat: ein Drittel weniger zu laden (#117) · Claude
 - Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Deuda técnica: #117». Die App des Office begann als Kopie von Window und trug dessen persönliche Bereiche verborgen mit: Gedächtnis, Routinen, Berechtigungen, Fähigkeiten, Diagnose, Feed, Ideen, Lecturas, Thoughts, Selbstprüfung, den alten Eingang. Im Office waren sie nie zu sehen, aber jedes Telefon lud sie mit.
   - **Entfernt:** rund 180 Funktionen aus `app/app.js` und `app/work.js` (von 721.000 auf 522.000 Zeichen), ihre Bildschirme und Knöpfe in `app/shell.js` und 95.000 Zeichen Gestaltung, die zu nichts mehr gehörten. Dazu eine Handvoll übriger Namen in den Werkzeugen.

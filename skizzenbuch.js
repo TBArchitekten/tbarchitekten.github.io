@@ -3,7 +3,7 @@
    Die offene Skizze ist skizzen-tisch.js. Aufruf: ?projekt=…[&skizze=…] oder mit &datei=… gleich auf einer Datei des Desktops zeichnen. */
 (()=>{
 'use strict';
-const V=window.TBA_SKIZZE_SPEICHER,TI=window.TBA_SKIZZE_TISCH,{I,el,esc}=TI,U=window.TBA_SKIZZE_UNTERLAGE,sb=window.MINDS_SUPABASE;
+const V=window.TBA_SKIZZE_SPEICHER,TI=window.TBA_SKIZZE_TISCH,{I,el,esc}=TI,U=window.TBA_SKIZZE_UNTERLAGE,sb=window.MINDS_SUPABASE,SC=window.TBA_SKIZZE_SCHRIFT;
 const root=document.getElementById('sb'),params=new URLSearchParams(location.search),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,uuid=k=>UUID.test(params.get(k)||'')?params.get(k):null;
 const PROJEKT=uuid('projekt'),IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug',inApp=!!window.WINDOW_NATIVE?.available,s=v=>v===undefined||v===null?'':String(v),grob=matchMedia('(pointer:coarse)').matches;
 let ich='',name='',projekt=null,projekte=[],namen=new Map(),buch=PROJEKT&&params.get('eigen')!=='1'?'projekt':'eigen',archiv=false,liste=[],suche='',tisch=null,bilder=new Map(),laden=0;
@@ -20,16 +20,22 @@ function rahmen(){
       <div class="pb-actions">${PROJEKT?`<div class="sb-schalter" role="tablist" aria-label="Skizzenbuch"><button type="button" role="tab" data-buch="projekt" aria-selected="${buch==='projekt'}">Projekt</button><button type="button" role="tab" data-buch="eigen" aria-selected="${buch==='eigen'}">Nur für mich</button></div>`:projekte.length?`<label class="sb-projekt"><span class="sr">Skizzenbuch eines Projekts öffnen</span><select class="pb-input" data-projekt><option value="">Skizzenbuch eines Projekts …</option>${projekte.map(p=>`<option value="${p.id}">${esc([p.number,p.name].filter(Boolean).join(' · '))}</option>`).join('')}</select></label>`:''}</div></header>
     <p class="sb-melde" data-melde role="status"></p>
     ${archiv?'':`<section class="sb-neu" aria-label="Neue Skizze"><button type="button" class="sb-start haupt" data-start="blatt">${I.stift}<span><strong>Leeres Blatt</strong><small>Notieren und skizzieren</small></span></button>${buch==='projekt'?`<button type="button" class="sb-start" data-start="plan">${I.massstab}<span><strong>Auf einem Plan</strong><small>Letzter Index, im Maßstab</small></span></button><button type="button" class="sb-start" data-start="lageplan">${I.bau}<span><strong>Auf dem Lageplan</strong><small>Häuser zeichnen, in 3D</small></span></button>`:''}<label class="sb-start">${I.bild}<span><strong>${grob?'Auf einem Foto':'Auf einem Bild oder PDF'}</strong><small>${grob?'Aufnehmen oder auswählen':'Auswählen oder hierher ziehen'}</small></span><input type="file" accept="image/*,.heic,.heif,application/pdf,.pdf" multiple hidden data-datei></label></section>`}
-    <div class="sb-leiste">${archiv?'<h2>Papierkorb</h2>':''}<input class="pb-input" type="search" placeholder="Suchen: Name, Text, Plannummer" aria-label="Skizzen durchsuchen" data-suche value="${esc(suche)}" hidden><button type="button" class="btn btn-quiet" data-archiv>${archiv?'‹ Zurück zu den Skizzen':'Papierkorb'}</button></div>
+    <div class="sb-leiste">${archiv?'<h2>Papierkorb</h2>':''}<input class="pb-input" type="search" placeholder="Suchen: Name, Text, Handschrift, Plan" aria-label="Skizzen durchsuchen" data-suche value="${esc(suche)}" hidden><button type="button" class="btn btn-quiet" data-archiv>${archiv?'‹ Zurück zu den Skizzen':'Papierkorb'}</button></div>
     <div class="sb-raster" data-raster><p class="meta">Skizzen werden geholt …</p></div></div>`;
 }
-const treffer=()=>{const q=suche.toLowerCase().trim().split(/\s+/).filter(Boolean);return liste.filter(z=>{const t=[z.titel,z.lesetext,...(z.merkmale?.plaene||[])].join(' ').toLowerCase();return q.every(w=>t.includes(w))})};
-function karte(z){
+// Was die Suche findet, mit der Stelle, an der es steht: getippt oder von Hand geschrieben
+const treffer=()=>suche.trim()?liste.flatMap(z=>{const f=SC.suche(z,suche);return f?[{z,...f}]:[]}):liste.map(z=>({z,stelle:null,t:''})),funde=new Map();
+// Die gesuchten Worte in der Zeile hervorheben; steht das Wort weit hinten, beginnt sie kurz davor.
+function auszug(t){
+  const w=suche.toLocaleLowerCase('de').split(/\s+/).filter(Boolean),k=t.toLocaleLowerCase('de'),i=Math.min(...w.map(x=>k.indexOf(x)).filter(n=>n>=0),Infinity),ab=i===Infinity||i<34?0:t.lastIndexOf(' ',i-18)+1,z=(ab?'… ':'')+t.slice(ab,ab+96)+(t.length>ab+96?' …':'');
+  const da=w.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).filter(Boolean);return da.length?z.split(new RegExp('('+da.join('|')+')','gi')).map((x,n)=>n%2?'<mark>'+esc(x)+'</mark>':esc(x)).join(''):esc(z);
+}
+function karte({z,t}){
   const m=z.merkmale||{},wer=z.created_by&&z.created_by!==ich?namen.get(z.created_by):'',b=bilder.get(z.id);
-  return `<article class="sb-karte${z.angeheftet?' oben':''}" data-id="${z.id}"><a href="${esc(adresse(z.id))}" data-oeffne="${z.id}"><span class="sb-bild">${b?`<img alt="" src="${esc(b)}">`:b===''?`<i>${I.stift}</i>`:''}</span><span class="sb-text"><strong class="${s(z.titel).trim()?'':'leer'}">${esc(s(z.titel).trim()||'Ohne Titel')}</strong><small>${esc(wann(z.updated_at))}${wer?' · '+esc(wer):''}${m.massstab?' · 1:'+window.TBA_SKIZZE_KERN.massstabText(m.massstab):''}${m.blaetter>1?' · '+m.blaetter+' Blätter':''}</small></span></a>${z.angeheftet?'<span class="sb-nadel" title="Angeheftet"></span>':''}<button type="button" class="sb-mehr" data-mehr="${z.id}" aria-label="Mehr zu ${esc(s(z.titel).trim()||'dieser Skizze')}" aria-expanded="false">${I.mehr}</button></article>`;
+  return `<article class="sb-karte${z.angeheftet?' oben':''}" data-id="${z.id}"><a href="${esc(adresse(z.id))}" data-oeffne="${z.id}"><span class="sb-bild">${b?`<img alt="" src="${esc(b)}">`:b===''?`<i>${I.stift}</i>`:''}</span><span class="sb-text"><strong class="${s(z.titel).trim()?'':'leer'}">${esc(s(z.titel).trim()||'Ohne Titel')}</strong><small>${esc(wann(z.updated_at))}${wer?' · '+esc(wer):''}${m.massstab?' · 1:'+window.TBA_SKIZZE_KERN.massstabText(m.massstab):''}${m.blaetter>1?' · '+m.blaetter+' Blätter':''}</small>${t?`<small class="sb-fund">${auszug(t)}</small>`:''}</span></a>${z.angeheftet?'<span class="sb-nadel" title="Angeheftet"></span>':''}<button type="button" class="sb-mehr" data-mehr="${z.id}" aria-label="Mehr zu ${esc(s(z.titel).trim()||'dieser Skizze')}" aria-expanded="false">${I.mehr}</button></article>`;
 }
 function zeigeListe(){
-  const r=$('[data-raster]');if(!r)return;const l=treffer(),e=$('[data-suche]');e.hidden=liste.length<7&&!suche;
+  const r=$('[data-raster]');if(!r)return;const l=treffer(),e=$('[data-suche]');e.hidden=liste.length<3&&!suche;funde.clear();for(const f of l)if(f.stelle)funde.set(f.z.id,f.stelle);
   r.innerHTML=l.length?l.map(karte).join(''):`<p class="sb-leer">${suche?'Nichts gefunden.':archiv?'Der Papierkorb ist leer.':buch==='eigen'?'Noch leer. Ein Blatt nehmen und loszeichnen: Es wird von selbst gesichert.':'Noch keine Skizze in diesem Projekt. Die erste kann ein leeres Blatt sein, ein Foto von der Baustelle oder der letzte Grundriss.'}</p>`;
   beob?.disconnect();for(const k of r.querySelectorAll('.sb-karte'))if(!bilder.has(k.dataset.id))beob?.observe(k);
 }
@@ -42,14 +48,16 @@ function uebersicht(){rahmen();void holeListe()}
 
 // ---------- In eine Skizze und zurück ----------
 const adresse=(id=null)=>{const p=new URLSearchParams();if(PROJEKT)p.set('projekt',PROJEKT);if(buch==='eigen'&&PROJEKT)p.set('eigen','1');if(id)p.set('skizze',id);const q=p.toString();return location.pathname+(q?'?'+q:'')};
-async function oeffneTisch(skizze,{neu=null,frisch=false,schieben=true,marke=''}={}){
+async function oeffneTisch(skizze,{neu=null,frisch=false,schieben=true,marke='',stelle=null}={}){
   if(tisch)return;tisch={warten:true};if(schieben)history.pushState({skizze:skizze.id},'',adresse(skizze.id));
-  const t=await TI.oeffne({ort:document.body,sb,ich,name,skizze,projekt:skizze.project_id?projekt||projekte.find(p=>p.id===skizze.project_id)||{id:skizze.project_id}:null,neu,marke,zurueck:({leer,stand})=>{
+  const t=await TI.oeffne({ort:document.body,sb,ich,name,skizze,projekt:skizze.project_id?projekt||projekte.find(p=>p.id===skizze.project_id)||{id:skizze.project_id}:null,neu,marke,stelle,zurueck:({leer,stand,schrift})=>{
     tisch=null;if(new URLSearchParams(location.search).get('skizze'))history.replaceState(null,'',adresse());
     // Ein Blatt, auf dem nichts steht, bleibt nicht liegen.
     if(leer&&frisch){void V.aendere(sb,skizze.id,{archiviert:true}).then(()=>V.loesche(sb,skizze.id)).catch(()=>{}).then(holeListe);return}
     if(!$('[data-raster]'))uebersicht();const z=liste.find(q=>q.id===skizze.id);if(!z)liste.unshift(skizze);else Object.assign(z,skizze,{updated_at:new Date().toISOString()});bilder.delete(skizze.id);if(skizze.vorschau)bilder.set(skizze.id,skizze.vorschau);zeigeListe();
     void Promise.resolve(stand).then(()=>{if(skizze.vorschau)bilder.set(skizze.id,skizze.vorschau);void holeListe()});
+    // Was von Hand geschrieben ist, findet die Suche, sobald es gelesen ist.
+    void schrift?.then(neu=>{if(neu&&!tisch)void holeListe()});
   }});
   if(tisch?.warten)tisch=t;
 }
@@ -64,8 +72,8 @@ async function aufPlan(nummer){
   await neueSkizze({neu:t=>t.unterlage({datei_id:p.datei_id,plan:p})});
 }
 const mitDateien=l=>{const f=[...l].filter(x=>U.istBild(x)||U.istPdf(x));if(!f.length)return melde('Zeichnen geht auf Bildern und PDF.');void neueSkizze({neu:t=>t.mehrere(f)})};
-async function auf(id,{schieben=true,marke=''}={}){
-  const z=liste.find(q=>q.id===id)||await V.eine(sb,id).catch(()=>null);if(!z)return melde('Diese Skizze gibt es nicht mehr, oder sie gehört zu einem Projekt, das Sie nicht sehen.');if(z.archiviert)return melde('Diese Skizze liegt im Papierkorb. Dort lässt sie sich zurückholen.');await oeffneTisch({...z},{schieben,marke});
+async function auf(id,{schieben=true,marke='',stelle=null}={}){
+  const z=liste.find(q=>q.id===id)||await V.eine(sb,id).catch(()=>null);if(!z)return melde('Diese Skizze gibt es nicht mehr, oder sie gehört zu einem Projekt, das Sie nicht sehen.');if(z.archiviert)return melde('Diese Skizze liegt im Papierkorb. Dort lässt sie sich zurückholen.');await oeffneTisch({...z},{schieben,marke,stelle});
 }
 
 // ---------- Was sich mit einer Skizze tun lässt ----------
@@ -92,7 +100,7 @@ function bestaetige(titel,text,knopf){const q=dialog(`<h2>${esc(titel)}</h2><p>$
 function waehleProjekt(){const q=dialog(`<h2>In welches Projekt?</h2><p>Das Projektteam sieht dann die Kopie. Ihre eigene Skizze bleibt, wie sie ist.</p><div class="sb-projektwahl">${projekte.map(p=>`<button type="button" data-p="${p.id}">${esc([p.number,p.name].filter(Boolean).join(' · '))}</button>`).join('')}</div><div class="sz-knopfreihe"><button type="button" class="btn" data-nein>Abbrechen</button></div>`);return new Promise(ok=>{let w=null;q.addEventListener('click',e=>{const p=e.target.closest('[data-p]');if(p){w=p.dataset.p;q.close()}});q.addEventListener('close',()=>ok(w))})}
 
 root.addEventListener('click',e=>{
-  const o=e.target.closest('[data-oeffne]');if(o){if(e.metaKey||e.ctrlKey)return;e.preventDefault();if(archiv)return melde('Zum Zeichnen erst zurückholen.');void auf(o.dataset.oeffne);return}
+  const o=e.target.closest('[data-oeffne]');if(o){if(e.metaKey||e.ctrlKey)return;e.preventDefault();if(archiv)return melde('Zum Zeichnen erst zurückholen.');void auf(o.dataset.oeffne,{stelle:suche.trim()?funde.get(o.dataset.oeffne)||null:null});return}
   const t=e.target.closest('button');if(!t)return;const x=t.dataset;
   if(x.mehr)return menue(t,liste.find(z=>z.id===x.mehr));if(x.start==='blatt')void neueSkizze();if(x.start==='plan')void neueSkizze({neu:q=>q.unterlageHolen()});if(x.start==='lageplan')void neueSkizze({neu:q=>q.lageplanHolen()});
   if(x.buch&&x.buch!==buch){buch=x.buch;archiv=false;suche='';liste=[];history.replaceState(null,'',adresse());uebersicht()}if('archiv' in x){archiv=!archiv;suche='';liste=[];uebersicht()}if('nochmal' in x)void holeListe();

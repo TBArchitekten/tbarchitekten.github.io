@@ -4,7 +4,7 @@
   const UID=window.__uid||'11111111-1111-4111-8111-111111111111';
   const session={access_token:'fake',token_type:'bearer',expires_at:Math.floor(Date.now()/1000)+3600,expires_in:3600,user:{id:UID,email:'person@fixture.invalid'}};
   const DB=window.__db=JSON.parse(JSON.stringify(window.__db0||{}));window.__files=[];window.__rpc=[];window.__fehlt=new Set(window.__fehlt0||[]);
-  const EINDEUTIG={office_aufbauten:[['project_id','kuerzel']],office_projects:[['number']],office_project_members:[['project_id','user_id']],office_projekt_angaben:[['project_id','schluessel']],office_projekt_fragen:[['project_id','schluessel']],
+  const EINDEUTIG={office_einstellungen:[['user_id','schluessel']],office_aufbauten:[['project_id','kuerzel']],office_projects:[['number']],office_project_members:[['project_id','user_id']],office_projekt_angaben:[['project_id','schluessel']],office_projekt_fragen:[['project_id','schluessel']],
     office_leitideen:[['project_id']],office_project_abschnitte:[['project_id','abschnitt']],isabella_tasks:[['client_key']],minds_work_folders:[['project_id','parent_id','name']],office_projektdokumente:[['project_id','art']],office_muster_erkenntnisse:[['schluessel']],office_abgleich_hinweise:[['schluessel']],office_push_nachrichten:[['dedupe']],office_skizze_schritte:[['skizze_id','kennung']]};
   let n=0,t=Date.parse('2026-12-22T10:00:00Z');const uuid=()=>'00000000-0000-4000-8000-'+String(++n).padStart(12,'0'),jetzt=()=>new Date(t+=1000).toISOString();
   const kopie=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));

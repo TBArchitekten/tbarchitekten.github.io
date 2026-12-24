@@ -47,6 +47,9 @@ function entpacke(text){
   return l;
 }
 
+// Wie fein ein Strich gespeichert ist; daran steht, bei welchem Zoom er entstand (feinheitFuer).
+const feinheitVon=text=>{try{return klemme(b64zurueck(s(text).slice(0,4))[1]||6,3,16)}catch{return 6}};
+
 // ---------- Glätten ----------
 /* Was der Stift liefert, zittert und kommt ungleich dicht. glaetter(px) nimmt Rohpunkte an und behält so viele, wie die Kurve braucht:
    auf geraden Strecken wenige, in Bögen viele. px: Millimeter je Bildpunkt beim Zeichnen; ruhe 0..1: wie stark beruhigt wird. */
@@ -428,7 +431,7 @@ function getroffen(x,p,r){
 }
 const inhalt=d=>{let k=leer();for(const x of d.dinge.values())k=vereint(k,ausmass(x));return k};
 
-const api={s,klemme,misch,abstand,rund,kennung,packe,entpacke,feinheitFuer,glaetter,WERKZEUGE,werkzeug,radien,umriss,linie,svgPfad,laeufe,kreis,
+const api={s,klemme,misch,abstand,rund,kennung,packe,entpacke,feinheitFuer,feinheitVon,glaetter,WERKZEUGE,werkzeug,radien,umriss,linie,svgPfad,laeufe,kreis,
   leer,istLeer,vereint,weiter,schneidet,kasten,zumSegment,zurLinie,innen,flaeche,laenge,schwerpunkt,radiere,ecken,winkel,rasten,erkenne,massstabAus,massstabText,meter,quadrat,eichen,meterAus,
   BLATT0,NEU,dokument,blattVon,obenauf,schritt,umkehr,bestaetigt,nummer,beiseite,legeZurueck,vorschau,ohneVorschau,reihe,ausSchritten,alsSchritte,punkteVon,ausmass,wendeAn,mal,versetzt,dicht,um,imLasso,getroffen,inhalt,textZeilen,umbrochen};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TBA_SKIZZE_KERN=Object.freeze(api);
