@@ -357,7 +357,7 @@ function bestaetigt(d,schritte,nr){
 }
 /* Die Dinge in der Reihenfolge, in der sie liegen: nach Blatt, darin Unterlagen, dann Flächen und Bauteile, darüber alles Gezeichnete; sonst nach
    ihrer Höhe. */
-const RANG={u:0,f:1,e:1};
+const RANG={u:0,f:1,e:1.5};
 function reihe(d,blatt=null){
   const ord=new Map(d.blaetter.map((b,i)=>[b.id,i])),l=[...d.dinge.values()].filter(x=>blatt?x.b===blatt||(!ord.has(x.b)&&blatt===d.blaetter[0].id):true),o=x=>ord.get(x.b)??0;
   return l.sort((p,q)=>o(p)-o(q)||(RANG[p.a]??2)-(RANG[q.a]??2)||(p.z??0)-(q.z??0)||p._z-q._z||p._l-q._l);
@@ -378,6 +378,14 @@ const mal=(a,b)=>[a[0]*b[0]+a[2]*b[1],a[1]*b[0]+a[3]*b[1],a[0]*b[2]+a[2]*b[3],a[
 function punkteVon(x){
   let l=PUNKTE.get(x);if(l&&l.p===x.p&&l.m===x.m)return l.l;
   try{l=entpacke(x.p);if(x.m)l=l.map(p=>{const q=wendeAn(x.m,p);return [q[0],q[1],p[2],p[3]]})}catch{l=[]}PUNKTE.set(x,{p:x.p,m:x.m,l});return l;
+}
+/* Löcher einer gefüllten Fläche (lo: gepackte Vielecke wie p), mit derselben Matrix. mitteIn: wo in einer Fläche ihre Zahl steht, bei einem Winkel oder
+   Ring nicht im Leeren */
+const LOECHER=new WeakMap();
+function loecherVon(x){if(!x.lo?.length)return [];const da=LOECHER.get(x);if(da&&da.lo===x.lo&&da.m===x.m)return da.l;let l=[];try{l=x.lo.map(q=>entpacke(q).map(p=>x.m?wendeAn(x.m,p):[p[0],p[1]]))}catch{}LOECHER.set(x,{lo:x.lo,m:x.m,l});return l}
+function mitteIn(l,loecher=[]){
+  const ringe=[l,...loecher],drin=p=>innen(p,l)&&!loecher.some(q=>innen(p,q)),weit=p=>{let n=Infinity;for(const q of ringe)for(let i=0;i<q.length;i++)n=Math.min(n,zumSegment(p,q[i],q[(i+1)%q.length]));return n},s0=schwerpunkt(l),k=kasten(l,0),gut=Math.sqrt(flaeche(l))*.22;if(drin(s0)&&weit(s0)>gut)return s0;
+  let best=null,b=k[2]-k[0],h=k[3]-k[1],m=[(k[0]+k[2])/2,(k[1]+k[3])/2];for(let r=0;r<3;r++){for(let i=0;i<=16;i++)for(let j=0;j<=16;j++){const p=[m[0]+(i/16-.5)*b,m[1]+(j/16-.5)*h];if(!drin(p))continue;const n=weit(p)-abstand(p,s0)*.02;if(!best||n>best.n)best={n,p}}if(!best)return s0;m=best.p;b/=5;h/=5}return best.p;
 }
 const textZeilen=x=>s(x.t).split('\n');
 // Zeilen umbrechen, die breiter sind als erlaubt: an Leerzeichen, ein zu langes Wort in sich. breite(Text) misst → Text mit Zeilenschaltungen
@@ -406,7 +414,7 @@ function ausmass(x){
 /* Verschieben, Drehen, Skalieren (m: Matrix a b c d e f, gleichmäßig). → die Änderung für den Schritt '~' */
 function versetzt(x,m){
   const k=Math.hypot(m[0],m[1]),w=Math.atan2(m[1],m[0]);
-  if(x.a==='s'||x.a==='f'||x.a==='g')return {m:(x.m?mal(m,x.m):m).map((v,i)=>rund(v,i<4?6:4)),...(x.g&&Math.abs(k-1)>1e-6?{g:rund(x.g*k,4)}:{})};
+  if(x.a==='s'||x.a==='f'||x.a==='g')return {m:(x.m?mal(m,x.m):m).map((v,i)=>rund(v,i<4?6:4)),...(Math.abs(k-1)>1e-6?{...(x.g?{g:rund(x.g*k,4)}:{}),...(x.ab?{ab:rund(x.ab*k,4)}:{}),...(x.fl?{fl:rund(x.fl*k*k,2)}:{})}:{})};
   if(x.ax)return {ax:paare(x.ax).flatMap(p=>wendeAn(m,p)).map(n=>rund(n,3)),...(Math.abs(k-1)>1e-6?{s:rund(x.s*k,3)}:{})};
   if(x.pl)return {pl:paare(x.pl).flatMap(p=>wendeAn(m,p)).map(n=>rund(n,3))};
   if(x.a==='u'||x.a==='k'||x.a==='e'){const q=wendeAn(m,[x.x+x.w/2,x.y+x.v/2]),b=x.w*k,h=x.v*k;return {x:rund(q[0]-b/2),y:rund(q[1]-h/2),w:rund(b),v:rund(h),d:rund((x.d||0)+w,5),...(x.lb&&Math.abs(k-1)>1e-6?{lb:rund(x.lb*k),...(x.ta?{ta:rund(x.ta*k)}:{})}:{})}}
@@ -423,7 +431,7 @@ function imLasso(x,v){
 function getroffen(x,p,r){
   if(x.a==='s')return zurLinie(p,punkteVon(x))<=r+x.g*.5;
   if(x.a==='g')return zurLinie(p,punkteVon(x))<=r+(x.g||0)*.5;
-  if(x.a==='f')return innen(p,punkteVon(x));
+  if(x.a==='f')return innen(p,punkteVon(x))&&!loecherVon(x).some(l=>innen(p,l));
   if(x.ax)return zumSegment(p,[x.ax[0],x.ax[1]],[x.ax[2],x.ax[3]])<=r+(x.s||0)/2;
   if(x.pl){const l=paare(x.pl);return zurLinie(p,[...l,l[0]])<=r}
   if(x.a==='e'){const c=Math.cos(x.d||0),e=Math.sin(x.d||0),u=p[0]-x.x-x.w/2,v=p[1]-x.y-x.v/2;return Math.abs(u*c+v*e)<=x.w/2+r&&Math.abs(v*c-u*e)<=x.v/2+r}
@@ -434,6 +442,6 @@ const inhalt=d=>{let k=leer();for(const x of d.dinge.values())k=vereint(k,ausmas
 
 const api={s,klemme,misch,abstand,rund,kennung,packe,entpacke,feinheitFuer,feinheitVon,glaetter,WERKZEUGE,werkzeug,radien,umriss,linie,svgPfad,laeufe,kreis,
   leer,istLeer,vereint,weiter,schneidet,kasten,zumSegment,zurLinie,innen,flaeche,laenge,schwerpunkt,radiere,ecken,winkel,rasten,erkenne,massstabAus,massstabText,meter,quadrat,eichen,meterAus,
-  BLATT0,NEU,dokument,blattVon,obenauf,schritt,umkehr,bestaetigt,nummer,beiseite,legeZurueck,vorschau,ohneVorschau,reihe,ausSchritten,alsSchritte,punkteVon,ausmass,wendeAn,mal,versetzt,dicht,um,imLasso,getroffen,inhalt,textZeilen,umbrochen};
+  BLATT0,NEU,dokument,blattVon,obenauf,schritt,umkehr,bestaetigt,nummer,beiseite,legeZurueck,vorschau,ohneVorschau,reihe,ausSchritten,alsSchritte,loecherVon,mitteIn,punkteVon,ausmass,wendeAn,mal,versetzt,dicht,um,imLasso,getroffen,inhalt,textZeilen,umbrochen};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TBA_SKIZZE_KERN=Object.freeze(api);
 })(typeof globalThis!=='undefined'?globalThis:this);

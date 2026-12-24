@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Skizzenbuch: füllen mit einem Tippen, Lineal, Symmetrie und Spiegeln · Claude
+- Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Skizzenbuch: … simetría, regla a escala, Poché».
+  - **Füllen:** Ein Tippen in eine umrandete Fläche füllt sie, voll wie eine geschnittene Wand, schraffiert oder mit einem Ton. Sie reicht bis an die Linien, auch wenn die mit der Hand gezogen sind. Ist eine Linie offen, zeigt ein Kreis die Stelle, statt dass alles vollläuft.
+  - **Räume aus einem Plan messen:** Mit dem Ton steht die Quadratmeterzahl in der Fläche. Das geht in jedem unterlegten Plan mit Maßstab; an Türöffnungen hört der Raum auf. In einem gebauten Grundriss gilt der genaue Umriss des Raums.
+  - **Lineal:** liegt über der Zeichnung und trägt Meter im Maßstab der Skizze. Ein Strich an seiner Kante wird gerade und nennt seine Länge.
+  - **Symmetrie:** Zeichnen, Bauen und Radieren geschehen auf beiden Seiten einer Achse. Sie rastet in der Mitte des Hauses ein.
+  - **Spiegeln:** eine Auswahl an Ort und Stelle oder als Kopie daneben, etwa die Nachbarwohnung mit gemeinsamer Wand. Türen schlagen spiegelbildlich auf, Treppen laufen andersherum.
+  - **Dabei berichtigt:** Bei einem quadratischen Haus konnte ein Pultdach die Richtung wechseln, wenn man das Haus verschob. In der Kostenberechnung geht nicht mehr verloren, was jemand gerade tippt, wenn sich die Seite im Hintergrund neu zeichnet (etwa bei einem Speicherkonflikt); gefunden durch einen Test, der in der CI manchmal hängen blieb.
+- Archivos: `skizzen-{hilfen,fuellen,spiegel}.js` (neu), `skizzen-{tafel,tisch,malen,kern,bauteile,dach,leiste,laden}.js`, `skizzenbuch.{html,css}`, `kostenberechnung.js`, `docs/SKIZZENBUCH.md`, `docs/technik/SKIZZENBUCH.md`, Tests.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: `tests/office-skizzen-hilfen.test.mjs`, `tests/browser/office-skizzen-hilfen.chromium.mjs` (Chromium und WebKit), `tests/browser/office-kostenberechnung.chromium.mjs`.
+- Pendiente / limitaciones: Am iPad mit dem Pencil noch nicht probiert. Die gemessene Fläche ist ein Anhaltspunkt, keine Flächenberechnung.
+- Nachtrag: PR #458 (Treppen, Dächer, Maßketten) wurde am 24.12.2026 um 16:21 zusammengeführt; `office-skizzen-ai` ist veröffentlicht, die 52 geänderten Dateien stimmen auf der Seite.
+- PR: #459
+
+---
+
 ### 2026-12-24 · Skizzenbuch: Treppen, Dächer und Maßketten im Grundriss, mit der Hand und mit Worten · Claude
 - Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Skizzenbuch: … Maßketten, techos y escaleras».
   - **Treppen:** gerade, L, U oder Spindel, mit Podest oder gewendelt. Der Strich beginnt am Antritt und zeigt die Richtung; an einer Wand legt sich die Treppe an. Steigungen und Auftritt kommen aus der Geschosshöhe. Die Decke darüber ist an dieser Stelle offen, das Geschoss darüber zeigt die Treppe ganz.

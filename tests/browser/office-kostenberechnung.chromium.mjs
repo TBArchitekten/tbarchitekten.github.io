@@ -421,7 +421,11 @@ test('Konflikt: ein neuerer Stand auf dem Server wird nicht überschrieben',asyn
     await page.click('.tab[data-tab="quellen"]');
     await page.fill('[data-key="st:bezug.BGF"]','412,5');
     await page.press('[data-key="st:bezug.BGF"]','Tab');
+    // Während die Meldung kommt, tippt jemand schon im nächsten Feld: Das Getippte bleibt stehen, mit dem Zeiger darin, und zählt beim Verlassen.
+    await page.waitForTimeout(150);await page.focus('[data-key="st:bezug.BRI"]');await page.keyboard.type('1650');
     await page.locator('.kb-banner.warn',{hasText:'Nicht gespeichert'}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>[document.activeElement.dataset.key,document.activeElement.value]),['st:bezug.BRI','1650']);
+    await page.keyboard.press('Tab');await page.waitForTimeout(150);assert.match(await page.inputValue('[data-key="st:bezug.BRI"]'),/^1\.?650/);
     assert.equal(await page.locator('.kb-banner.warn [data-act="sichern"]').count(),1);
     assert.equal(await page.locator('.kb-banner.warn [data-act="neuladen"]').count(),1);
     const s=await stand(page);

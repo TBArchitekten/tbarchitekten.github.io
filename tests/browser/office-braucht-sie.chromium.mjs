@@ -201,7 +201,7 @@ test('Vorschläge der nächtlichen Pflege: mit Datei und Zitat; die Projektleitu
     v('m3','commitment','Angebot einholen',{kind:'aufgabe',faellig:'2027-02-01',quelle:'Protokoll 04.pdf'}),
     v('m4','commitment','Ohne Herkunft',{proposal_origin:undefined})]}),'2027-01-20');
   try{
-    await page.evaluate(()=>{window.__fakeRpc={office_akte_vorschlag_entscheiden:({p_id,p_status})=>{const z=window.__db.minds_work_memory.find(x=>x.id===p_id);
+    await page.evaluate(()=>{window.__fakeRpc={office_akte_vorschlag_entscheiden:({p_id,p_status})=>{const z=window.__db.minds_work_memory.find(x=>x.id===p_id);if(window.__schneller===p_id)z.status='confirmed';
       if(z.status!=='proposed')return {data:{status:z.status,offen:false},error:null};if(p_id==='m3')return {data:null,error:{code:'42501',message:'Entscheiden kann nur die Projektleitung.'}};
       z.status=p_status==='aufgabe'?'confirmed':p_status;return {data:{status:z.status,offen:true},error:null}}}});
     await page.evaluate(()=>window.MINDS_BANDEJA.load(true));await page.evaluate(()=>window.ISABELLA_APP.show('feed',{inbox:true}));
@@ -214,8 +214,8 @@ test('Vorschläge der nächtlichen Pflege: mit Datei und Zitat; die Projektleitu
     assert.match(await page.locator('.ahora-meldung').first().innerText(),/Als Aufgabe im Planner angelegt\./);
     // Was die Datenbank ablehnt, steht mit ihrem Satz da, und die Karte bleibt.
     await k('Angebot einholen').getByRole('button',{name:'Verwerfen'}).click();await page.waitForFunction(()=>/Entscheiden kann nur die Projektleitung\./.test(document.querySelector('.ahora-meldung')?.textContent||''));assert.equal(await k('Angebot einholen').count(),1);
-    // Hat es inzwischen jemand entschieden, geht die Karte mit einem Satz.
-    await page.evaluate(()=>{window.__db.minds_work_memory.find(x=>x.id==='m1').status='confirmed'});await k('Abnahme der Statik').getByRole('button',{name:'Bestätigen'}).click();await k('Abnahme der Statik').waitFor({state:'detached'});
+    // Hat es inzwischen jemand entschieden, geht die Karte mit einem Satz. Die andere Entscheidung fällt mit dem Klick: Stünde sie früher in der Datenbank, wäre die Karte vielleicht schon weg.
+    await page.evaluate(()=>{window.__schneller='m1'});await k('Abnahme der Statik').getByRole('button',{name:'Bestätigen'}).click();await k('Abnahme der Statik').waitFor({state:'detached'});
     assert.match(await page.locator('.ahora-meldung').first().innerText(),/war schon entschieden\./);
     assert.deepEqual(await page.evaluate(()=>window.__rpc.filter(r=>r[0]==='office_akte_vorschlag_entscheiden').map(r=>[r[1].p_id,r[1].p_status])),[['m2','aufgabe'],['m3','rejected'],['m1','confirmed']]);
     assert.equal(await page.evaluate(()=>window.__db.isabella_tasks.length),0,'die Karte entsteht in der Datenbank, nicht ein zweites Mal hier');assert.deepEqual(fehler,[]);

@@ -24,7 +24,7 @@ function ordne(z){
 const istStift=(z,k)=>!!z.stifte[k]?.w;
 /* Was von den Einstellungen zur Person gehört und auf jedem Gerät gleich ist: die Stifte mit ihrer Reihenfolge, die Farben, Radierer, Formen und die
    Regler am Rand. Womit gerade gezeichnet wird, ob der Finger zeichnet und was zuletzt gebaut wurde, bleibt beim Gerät. */
-const MIT=['reihe','schnell','radierer','form','fest','ruhe','rand','schrift'];
+const MIT=['reihe','schnell','radierer','form','fuell','fest','ruhe','rand','schrift'];
 function satz(z){const o={stifte:{}};for(const k of [...new Set([...z.reihe,...ARTEN,'form','text','schablone'])].filter(k=>z.stifte[k]))o.stifte[k]={...z.stifte[k]};for(const k of MIT)if(z[k]!==undefined&&z[k]!==null)o[k]=JSON.parse(JSON.stringify(z[k]));return o}
 // Nimmt einen Satz an, der von einem anderen Gerät kommt; was darin fehlt oder unbrauchbar ist, bleibt, wie es war.
 function nimm(z,w){

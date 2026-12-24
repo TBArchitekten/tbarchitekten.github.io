@@ -136,9 +136,19 @@ Liegt zu einem Plan, auf dem Sie gezeichnet haben, inzwischen ein neuerer Index 
 
 Maße aus einer Skizze sind Anhaltspunkte. Verbindlich bleibt der Plan.
 
+## Füllen, Lineal und Symmetrie
+
+- **Füllen:** unter den Formen die Füllung wählen (Ton, voll, Schraffur, Kreuzschraffur) und in eine umrandete Fläche tippen. Sie reicht bis an die Linien, auch wenn die mit der Hand gezogen sind. Schließt sich eine Linie nicht, zeigt ein Kreis die Stelle, und **Trotzdem füllen** schließt sie. Noch einmal getippt, wechselt die Füllung; dieselbe Schraffur dreht sich.
+- **Räume im Plan messen:** Mit dem Ton steht die Quadratmeterzahl in der Fläche. Ein Tippen in den Raum eines Plans genügt; an Türöffnungen hört die Fläche auf, **Auch dahinter** geht weiter. Die Zahl ist ein Anhaltspunkt, keine Flächenberechnung.
+- **Lineal** (beim Maßstab): Es liegt über der Zeichnung. Ein Strich, der an seiner Kante beginnt, wird gerade und nennt seine Länge. Mit dem Finger verschieben, mit zweien drehen, am Rechner mit dem Mausrad.
+- **Symmetrie** (beim Maßstab): Was Sie zeichnen, bauen oder radieren, geschieht auf beiden Seiten der Achse. Am Griff lässt sie sich verschieben und drehen; in der Mitte des Hauses rastet sie ein. Änderungen danach gelten für jede Seite einzeln.
+- **Spiegeln:** In der Leiste einer Auswahl, an Ort und Stelle oder als Kopie daneben. Aus einer Wohnung wird so die Nachbarwohnung mit gemeinsamer Wand; Türen schlagen spiegelbildlich auf.
+
+Lineal und Achse sehen nur Sie; in der Skizze steht, was damit gezeichnet ist.
+
 ## Auswählen und Text
 
-- Das **Lasso** umkreist, was zusammengehört; ein Tippen wählt einen einzelnen Strich. Danach verschieben, drehen, vergrößern, umfärben, duplizieren oder auf ein anderes Blatt legen.
+- Das **Lasso** umkreist, was zusammengehört; ein Tippen wählt einen einzelnen Strich. Danach verschieben, drehen, spiegeln, vergrößern, umfärben, duplizieren oder auf ein anderes Blatt legen.
 - **Text** beginnt dort, wo Sie tippen, und bricht am Rand des Bildschirms um. Auf dem iPad schreibt der Stift von Hand hinein.
 - Kopieren und Einfügen geht auch von einer Skizze in die andere.
 
