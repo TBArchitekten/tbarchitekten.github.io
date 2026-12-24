@@ -81,13 +81,13 @@
    if(!bridge?.canEdit()){root.alert('Nur mit Bearbeitungsrecht und ohne Speicherkonflikt möglich.');return;}
    const state=bridge.read();
    const date=new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'});
-   const label=root.prompt('Bezeichnung des neuen Basisplan-Snapshots', 'Freigabestand '+date);
+   const label=root.prompt('Wie soll der Basisplan heißen?','Freigabestand '+date);
    if(label===null)return;
    try{
      const r=planner.captureBaseline(state,label,new Date().toISOString());
      activeBaseline=r.baseline.id;preview=null;
      bridge.write(r.state);
-     root.alert('Basisplan in der lokalen Planung ergänzt. Die bestätigte Speicherung wird über die Serverrevision geprüft.');
+     root.alert('Der Basisplan «'+String(label).trim()+'» ist festgehalten.');
      if(dialog?.open)renderAnalysis();
    }catch(e){root.alert(e.message||'Basisplan konnte nicht erstellt werden.');}
  }
@@ -115,8 +115,8 @@
  function applySuccessors(){
    if(!preview||!bridge?.canEdit())return;
    if(preview.signature!==JSON.stringify(bridge.read())){preview=null;renderAnalysis();root.alert('Der Plan wurde seit der Vorschau geändert. Bitte erneut prüfen.');return}
-   if(preview.missedDeadlines.length&&!root.confirm('Der Vorschlag überschreitet geschützte Termine oder Deadlines. Trotzdem ausdrücklich übernehmen?'))return;
-   if(!root.confirm(preview.updates.length+' Folgetermine gemäß Vorschau übernehmen? Der Änderungsvorgang wird versioniert gespeichert.'))return;
+   if(preview.missedDeadlines.length&&!root.confirm('Der Vorschlag überschreitet geschützte Termine oder Abgaben. Trotzdem übernehmen?'))return;
+   if(!root.confirm(preview.updates.length+(preview.updates.length===1?' Folgetermin':' Folgetermine')+' wie in der Vorschau übernehmen?'))return;
    const state=preview.state;preview=null;
    bridge.write(state);renderAnalysis();
  }

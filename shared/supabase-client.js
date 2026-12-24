@@ -48,6 +48,8 @@
     catch (error) { return { v: 1, ok: false, error: String(error?.message || error) }; }
   };
   window.WINDOW_NATIVE = Object.freeze({ available: true, version: 1, call });
+  // The app cannot print a page. Without a word the button would simply do nothing.
+  window.print = () => window.alert('Drucken und «Als PDF sichern» gehen in der App nicht. Bitte dafür das Office im Browser öffnen: tbarchitekten.github.io');
   try { localStorage.removeItem(office.storageKey); } catch {}
 
   let cached = null;

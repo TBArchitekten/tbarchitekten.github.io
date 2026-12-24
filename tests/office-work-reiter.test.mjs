@@ -68,8 +68,8 @@ test('Werkzeugseiten im Rahmen: ohne Rücksprung, nie die App im Rahmen, Revisio
   assert.match(kb,/window\.TBA_OFFICE_TOOL=Object\.freeze\(\{kind:'kosten',revision:\(\)=>serverRevision,pending:\(\)=>ausstehend\|\|laeuft,flush:\(\)=>speichernJetzt\(\)\}\)/);
   assert.match(kb,/if\(IM_REITER\)\{fehler\('Bitte in TBA Office neu anmelden\.'\);return\}/);
   assert.match(kb,/if\(IM_REITER\)dialog\.addEventListener\('close',\(\)=>\{if\(!angelegt\)window\.parent\.postMessage\(\{tbaOfficeTool:'abgebrochen'\},location\.origin\)\},\{once:true\}\)/);
-  assert.match(kbHtml,/kostenberechnung\.css\?v=office18/);
-  assert.match(kbHtml,/kostenberechnung\.js\?v=office29/);
+  assert.match(kbHtml,/kostenberechnung\.css\?v=office19/);
+  assert.match(kbHtml,/kostenberechnung\.js\?v=office30/);
 });
 
 test('Im Rahmen leiht die Seite die Brücke der App (die App nimmt nur den Hauptrahmen an)',()=>{
@@ -78,7 +78,7 @@ test('Im Rahmen leiht die Seite die Brücke der App (die App nimmt nur den Haupt
   assert.ok(client.indexOf('parentNative.call(message.type, message)')<client.indexOf('if (!bridge) bridge = window.webkit?.messageHandlers?.windowNative;'),
     'erst die Brücke der App, dann die eigene');
   for(const p of ['app/index.html','index.html','terminplan.html','kostenberechnung.html','produktbibliothek.html','projektdokumente.html','app/live/index.html'])
-    assert.match(read(p),/supabase-client\.js\?v=office5/,p);
+    assert.match(read(p),/supabase-client\.js\?v=office6/,p);
 });
 
 test('Karte: Status als Etikett neben dem Datum (Vorschlag A), der Kreis nur zum Erledigen',()=>{

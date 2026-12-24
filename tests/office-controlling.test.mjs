@@ -85,7 +85,7 @@ test('Übersicht nach Projektnummer (Gari, 25.11.2026): aufsteigend; im Projekt 
 
 test('Seite: Tokens zuerst, Kern vor der Seite, Marke im Rahmen, Anmeldung wie die anderen Werkzeuge',()=>{
   const html=read('controlling.html'),js=read('controlling.js');
-  assert.match(html,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=7">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office8">\n<link rel="stylesheet" href="\.\/controlling\.css\?v=office9">/);
+  assert.match(html,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=7">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office9">\n<link rel="stylesheet" href="\.\/controlling\.css\?v=office9">/);
   assert.match(html,/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
   assert.ok(html.indexOf('controlling-kern.js?v=office8')<html.indexOf('controlling.js?v=office12'));
   assert.ok(html.includes("<script>if(window.self!==window.top&&window.name!=='tba-werkzeug')document.documentElement.classList.add('im-reiter')</script>"));
