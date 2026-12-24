@@ -728,7 +728,7 @@ test('Pages im Büro: antworten, Klärungen erst mit «Stellen» zeigen, zurück
   await page.selectOption('#alsWahl','bauherr');assert.doesNotMatch(await text(),/Klärung|zögert/);assert.match(await text(),/Vorschau: fragen und antworten kann nur die Bauherrschaft/);await page.selectOption('#alsWahl','fachplanung');assert.doesNotMatch(await page.textContent('#tabs'),/Fragen/);assert.deepEqual(fehler,[]);await page.close();
 });
 
-test('Pages: Planlauf der Fachplanung; ihre Dateien und ihr Text bleiben, bis alles da ist, und kommen nur einmal an',async()=>{
+test('Pages: Planlauf der Fachplanung; ihre Dateien und ihr Text bleiben, bis alles da ist, und kommen nur einmal an',{skip:process.env.SAFARI&&'den Inhalt einer hochgeladenen Datei gibt WebKit dem Test nicht heraus'},async()=>{
   LAUF=[];OBEN={};LFEHLER=null;PUTFEHLER=0;const konto=t=>({pages:{access_token:t,user:{id:'u2',email:'tina@example.org',user_metadata:{}}}}),datei=(name,n)=>({name,mimeType:'application/pdf',buffer:Buffer.alloc(n,1)});
   for(const t of ['pages-fach-token','pages-lauf-token']){const a=await seite(konto(t));await a.page.goto(adresse('pages/'));await a.page.waitForSelector('#app:not(.hidden)');assert.doesNotMatch(await a.page.textContent('#tabs'),/Planlauf/,t+': ohne Schalter nicht, bei der Bauherrschaft nie');await a.page.close()}
   const {page,fehler,aufrufe}=await seite(konto('pages-fach-lauf-token'),390);await page.goto(adresse('pages/#planlauf'));await page.waitForSelector('#v-planlauf:not(.hidden)');const text=()=>page.textContent('#planlauf'),melde=k=>page.textContent(`[data-pl-melde="${k}"]`);

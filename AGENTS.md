@@ -29,6 +29,7 @@ Si trabajas sin acceso al repositorio (un chat normal), termina dándole a Gari 
 - Si cambias un JS o CSS, sube su `?v=` en el HTML que lo carga. GitHub Pages guarda en caché.
 - **Colores, letra y formas solo desde `shared/minds-design-tokens.css`**, que toda página carga primero (Gari, 24.11.2026). Azul `--m-blue` = todo lo que se puede pulsar (botones, enlaces, selección, pestañas activas, casillas); lo demás neutro; los estados usan sus tonos del archivo. Ningún color nuevo escrito a mano en una página: si falta uno, va al archivo. Lo vigila `tests/office-gestaltung.test.mjs`. Excepción (Gari, 05.12.2026): en la entrada del chat (con el asistente y en Nachrichten), el cursor, el botón principal (voz o enviar) y el borde al escribir toman el color del avatar (`--m-akzent…`, en el mismo archivo); sin color, el azul.
 - **Preguntas al usuario: `window.TBA_FENSTER`** (`shared/fenster.js`: `ja`, `eingabe`, `hinweis`, `waehle`), nunca `confirm`, `prompt` ni `alert` (24.12.2026). No detiene la página: después de la respuesta, volver a leer lo que pudo cambiar. En las pruebas de navegador, `tests/browser/fixtures/fenster.mjs` responde que sí.
+- **Safari cuenta** (iPhone, iPad, Mac): las pruebas de navegador corren también con WebKit (job «webkit»). Una prueba nueva que use algo que WebKit no tiene lleva `{skip:process.env.SAFARI&&'razón'}`; lo que falle allí por la página se arregla en la página.
 - Cambios en `main` = publicados en ~1 minuto. Trabaja en una rama y abre un PR.
 
 ## Phase 6 · Romy Live und Office-MCP (08.11.2026)

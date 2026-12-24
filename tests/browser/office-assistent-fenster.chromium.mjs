@@ -59,6 +59,8 @@ async function seite(datei,fake,viewport={width:1440,height:900}){
 }
 const kasten=(page,sel)=>page.locator(sel).evaluate(e=>{const r=e.getBoundingClientRect();return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height),
   rechts:Math.round(innerWidth-r.right),unten:Math.round(innerHeight-r.bottom)}});
+// Bis nichts mehr in Bewegung ist, gleich wie lange es dauert.
+const ruhe=async page=>{await page.waitForTimeout(60);await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.playState==='running'&&a.effect?.getComputedTiming().endTime!==Infinity).map(a=>a.finished.catch(()=>{}))))};
 async function ziehe(page,sel,dx,dy){
   const b=await page.locator(sel).boundingBox();
   const x=b.x+b.width/2,y=b.y+b.height/2;
@@ -87,16 +89,16 @@ test('Terminplan: Reiter unten rechts, verschieben zu und offen, öffnet von sei
     // wie nötig nach oben).
     await page.click('#assistantToggle');
     await page.locator('#assistantBody').waitFor();
-    await page.waitForTimeout(300);
+    await ruhe(page);
     const offen=await kasten(page,panel);
     assert.equal(offen.x,k.x);
     assert.ok(offen.y<=k.y&&offen.unten>=8&&(offen.y===k.y||offen.unten===8),'oben: '+JSON.stringify([k,offen]));
     assert.ok(offen.w>=440&&offen.h>=500,'offen groß: '+JSON.stringify(offen));
     await foto(page,'tp-2-offen-links-oben');
     // Vergrößern und zurück.
-    await page.click('#assistantWide');await page.waitForTimeout(300);
+    await page.click('#assistantWide');await ruhe(page);
     assert.ok((await kasten(page,panel)).w>=780);
-    await page.click('#assistantWide');await page.waitForTimeout(300);
+    await page.click('#assistantWide');await ruhe(page);
     // Größe an der freien Ecke (rechts unten, weil die Ecke links oben gemerkt ist).
     const vorher=await kasten(page,panel);
     await ziehe(page,`${panel} .assistant-resize`,60,-80);
@@ -109,7 +111,7 @@ test('Terminplan: Reiter unten rechts, verschieben zu und offen, öffnet von sei
     assert.equal(await page.locator(panel).getAttribute('data-ecke'),'ru');
     assert.deepEqual([k.rechts,k.unten],[8,8]);
     await page.keyboard.press('Escape');
-    await page.waitForTimeout(300);
+    await ruhe(page);
     k=await kasten(page,panel);
     assert.deepEqual([k.rechts,k.unten,k.w,k.h],[8,8,242,54]);
     // Neu laden: die Stelle bleibt.
@@ -133,7 +135,7 @@ test('Kostenberechnung: dasselbe Fenster wie der Terminplan, verschiebbar; Detai
     await foto(page,'kb-1-reiter');
     await page.click('#asToggle');
     await page.locator('#asBody').waitFor();
-    await page.waitForTimeout(300);
+    await ruhe(page);
     const offen=await kasten(page,panel);
     assert.deepEqual([offen.rechts,offen.unten],[22,20]);
     assert.ok(offen.w>=440&&offen.h>=500,'offen: '+JSON.stringify(offen));
@@ -170,7 +172,7 @@ test('iPhone: der Reiter und das offene Fenster unten über die Breite, ohne Ver
     await page.reload();await page.locator('#officePlanLabel',{hasText:'Testhaus'}).waitFor();
     const zu=await kasten(page,'#assistantPanel');
     assert.deepEqual([zu.rechts,zu.unten],[10,10],'am Telefon gilt keine gemerkte Stelle');
-    await page.click('#assistantToggle');await page.locator('#assistantBody').waitFor();await page.waitForTimeout(300);
+    await page.click('#assistantToggle');await page.locator('#assistantBody').waitFor();await ruhe(page);
     const offen=await kasten(page,'#assistantPanel');
     assert.deepEqual([offen.x,offen.rechts,offen.unten],[10,10,10],'unten über die Breite');
     assert.deepEqual(fehler,[]);

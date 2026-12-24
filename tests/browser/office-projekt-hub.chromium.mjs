@@ -64,7 +64,7 @@ test('Hub: anmelden, eigenes Passwort, dann der Planstand, Termine, Dokumente, V
     assert.equal(await page.locator('[data-view="modell"]').isVisible(),false,'ohne sicheren 3D-Link keine Ansicht');
     assert.equal(await page.locator('#modelFrame').getAttribute('src'),'about:blank','kein unsicherer Link');
     await page.locator('.site-nav [data-view="plaene"]').click();
-    const plaene=await page.locator('#view-plaene').innerText();
+    const plaene=await page.locator('#view-plaene').textContent();
     assert.match(plaene,/Planstand 08\.12\.2026/);assert.match(plaene,/Grundriss EG/);assert.doesNotMatch(plaene,/Alter Plan/);
     await page.locator('.site-nav [data-view="dokumente"]').click();
     const doks=await page.locator('#view-dokumente').innerText();

@@ -89,7 +89,7 @@ test('Nicht im Team, nicht Leitung, nicht Admin: nur Ansicht',async()=>{
 
 // PDF (Gari, 30.11.2026): mit den Verbindungen der Übersicht und gleich in A2 quer. Chrome kennt das Wort «A2» in
 // @page nicht; mit «A2 landscape» öffnete der Druckdialog in A4 hoch und das PDF hatte keine Pfeile.
-test('PDF: Verbindungen wie die Übersicht, A2 quer ohne Umstellen',async()=>{
+test('PDF: Verbindungen wie die Übersicht, A2 quer ohne Umstellen',{skip:process.env.SAFARI&&'ein PDF druckt nur Chromium ohne Fenster'},async()=>{
   const {ctx,page,fehler}=await oeffne('member',true);
   try{
     await page.evaluate(()=>{window.__gedruckt=0;window.print=()=>{window.__gedruckt++}});
