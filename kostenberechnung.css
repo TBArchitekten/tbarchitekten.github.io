@@ -10,6 +10,7 @@
   --kb-src-bg:var(--m-information-soft);--kb-err:var(--m-error);--kb-sel:var(--m-blue-soft);--kb-font:var(--m-type-system);
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--kb-bg);color:var(--kb-ink);font-family:var(--kb-font);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45}
 a{color:var(--kb-link);text-decoration:none}a:hover{color:var(--m-link-hover);text-decoration:underline}

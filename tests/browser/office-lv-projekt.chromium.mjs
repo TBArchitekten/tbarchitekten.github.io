@@ -263,7 +263,9 @@ test('Leer beginnen: Titel und Position anlegen, Prüfung, GAEB X83 aus dem Proj
   const {ctx,page,fehler}=await oeffne();
   try{
     await page.locator('[data-act="neu"]').click();
-    const dlg=page.locator('#lvDialog');
+    const dlg=page.locator('#lvDialog'),datei=dlg.locator('[data-feld-datei]');
+    // Nach der GAEB-Datei fragt der Dialog erst, wenn das LV aus einer kommt.
+    assert.equal(await datei.isVisible(),false);await dlg.locator('select[name="grundlage"]').selectOption('datei');assert.equal(await datei.isVisible(),true);await dlg.locator('select[name="grundlage"]').selectOption('leer');assert.equal(await datei.isVisible(),false);
     await dlg.locator('input[name="ve"]').fill('12');
     await dlg.locator('input[name="titel"]').fill('Trockenbau');
     await Promise.all([page.waitForURL(/lv\.html\?id=/),dlg.locator('button[type="submit"]').click()]);

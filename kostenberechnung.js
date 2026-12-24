@@ -250,7 +250,7 @@ async function ladeKostenberechnung(id){
     if(m?.gruppen)markiereVorbelegt(row.state,m.gruppen);
   }
   doc=row;st=row.state;serverRevision=Number(row.server_revision);
-  if(!Number.isSafeInteger(serverRevision)||serverRevision<1)throw Error('Keine gültige Serverrevision.');
+  if(!Number.isSafeInteger(serverRevision)||serverRevision<1)throw Error('Der gespeicherte Stand der Kostenberechnung lässt sich nicht lesen.');
   let leitet=false,team=false;
   if(mitglied.role!=='admin'&&row.owner_id!==nutzer.id){
     const [p,t]=await Promise.all([sb.from('office_projects').select('projektleiter_id').eq('id',row.project_id).maybeSingle(),

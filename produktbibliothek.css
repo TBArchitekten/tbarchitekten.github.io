@@ -12,6 +12,7 @@
   --pb-err:var(--m-error);--pb-mute:var(--m-ink-soft);--pb-mute-bg:var(--m-fill);--pb-font:var(--m-type-system);
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--pb-bg);color:var(--pb-ink);font-family:var(--pb-font);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45}
 a{color:var(--pb-link);text-decoration:none}a:hover{color:var(--m-blue-hover);text-decoration:underline}

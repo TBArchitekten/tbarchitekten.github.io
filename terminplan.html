@@ -590,7 +590,7 @@ html.tp-pages #tpInsights{display:none!important}
 <script src="./office-config.js?v=1"></script>
 <!-- In the Window app (account Office) this client borrows the app's session; in the browser it is the usual office client. -->
 <script src="./shared/netz.js?v=1"></script>
-<script src="./shared/supabase-client.js?v=office5"></script>
+<script src="./shared/supabase-client.js?v=office6"></script>
 <script src="./shared/fehler-melden.js?v=1"></script>
 </head>
 <body>
@@ -707,7 +707,7 @@ html.tp-pages #tpInsights{display:none!important}
           <div class="assistant-calendar">
             <h3>Projektkalender · zusätzliche arbeitsfreie Tage</h3>
             <p class="dep-note">Alle arbeitsfreien Tage außer Samstag und Sonntag. Neue Terminpläne enthalten die gesetzlichen Feiertage in Bayern für sechs Jahre; örtliche Feiertage und Betriebsferien hier ergänzen.</p>
-            <textarea id="assistantNonWorkingDates" placeholder="YYYY-MM-DD, YYYY-MM-DD" rows="2" aria-label="Arbeitsfreie Kalendertage"></textarea>
+            <textarea id="assistantNonWorkingDates" placeholder="24.12.2026, 28.12.2026" rows="2" aria-label="Arbeitsfreie Kalendertage"></textarea>
             <button type="button" id="assistantSaveCalendar">Kalender übernehmen</button>
           </div>
         </div>
@@ -715,7 +715,7 @@ html.tp-pages #tpInsights{display:none!important}
       <section class="dialogue-section" aria-label="Terminplan Gespräch">
         <div class="dialogue-label">
           <strong>Terminplan Gespräch</strong>
-          <small>Nur dieser Terminplan · persönliche Verlaufsspeicherung · keine Daten aus MINDS</small>
+          <small>Nur zu diesem Terminplan. Den Verlauf sehen nur Sie.</small>
           <div class="ai-mode" role="status">
             <strong id="dialogueAssistantName">KI-Assistent</strong>
             <span id="dialogueAIStatus">Prüfe Verfügbarkeit …</span>
@@ -865,7 +865,7 @@ html.tp-pages #tpInsights{display:none!important}
 <script src="./terminplan-engine.js?v=office2"></script>
 <script src="./terminplan-planning.js?v=office2"></script>
 <script src="./terminplan-schritte.js?v=office3"></script>
-<script src="./terminplan-features.js?v=office4"></script>
+<script src="./terminplan-features.js?v=office5"></script>
 <script src="./kosten-rechnen.js?v=office7"></script>
 <script src="./gewerke.js?v=2"></script>
 <script src="./bauzeit.js?v=4"></script>
@@ -1092,12 +1092,12 @@ html.tp-pages #tpInsights{display:none!important}
     clearTimeout(saveTimer);
     $('#conflictMessage').textContent=message;
     $('#conflictBanner').hidden=false;
-    setSaveStatus('Speicherkonflikt · kein weiterer Schreibzugriff');
+    setSaveStatus('Speicherkonflikt · nicht gespeichert');
   }
   async function flushSave(){
     if(inFlightSave||!pendingSave||!canEdit||!PLAN_ID||saveConflict)return;
     if(!Number.isSafeInteger(serverRevision)||serverRevision<1){
-      raiseSaveConflict('Keine gültige Serverrevision. Bitte Daten als JSON sichern und neu laden.');
+      raiseSaveConflict('Der gespeicherte Stand lässt sich nicht bestimmen. Bitte Ihre Änderungen als JSON sichern und neu laden.');
       return;
     }
     clearTimeout(saveTimer);
@@ -1138,7 +1138,7 @@ html.tp-pages #tpInsights{display:none!important}
         // A later local edit or a concurrent server write cannot yield a success receipt.
         if(batch.signature!==approved.signature||serverRevision!==approved.baseRevision+1){
           dialogueApproved=null;
-          addDialogue('system_receipt','Nicht verifiziert: Der freigegebene Vorschlag wurde durch einen anderen lokalen Stand ersetzt.','warning',approved.requestId);
+          addDialogue('system_receipt','Gespeichert ist ein anderer Stand als der freigegebene: Der Plan wurde hier inzwischen weiter geändert. Bitte die Termine noch einmal prüfen.','warning',approved.requestId);
         }else{
           const {data:observed,error:readError}=await sb.from('office_terminplan_instances')
             .select('server_revision,state').eq('id',PLAN_ID).single();
@@ -1150,12 +1150,11 @@ html.tp-pages #tpInsights{display:none!important}
           });
           dialogueApproved=null;
           if(receipt.status!=='verified'){
-            addDialogue('system_receipt','NICHT VERIFIZIERT: Der gespeicherte Stand stimmt nicht mit der Freigabe überein. Bitte JSON sichern und neu laden.','warning',approved.requestId);
+            addDialogue('system_receipt','Der gespeicherte Stand stimmt nicht mit Ihrer Freigabe überein. Bitte Ihre Änderungen als JSON sichern und neu laden.','warning',approved.requestId);
             throw new Error('Unverified post-write receipt');
           }
-          addDialogue('system_receipt','Verifiziert: Änderung in Projektterminplan '+PLAN_ID+
-            ' gespeichert und mit Serverrevision '+receipt.verified_revision+
-            ' erneut gelesen. Beleg: '+receipt.receipt_id,'receipt',approved.requestId);
+          addDialogue('system_receipt','Gespeichert: Die Änderung steht im Terminplan (Revision '+receipt.verified_revision+
+            '). Der gespeicherte Stand ist noch einmal gelesen und stimmt mit Ihrer Freigabe überein.','receipt',approved.requestId);
         }
       }
       if(!pendingSave)setSaveStatus('gespeichert · Revision '+serverRevision);
@@ -1167,11 +1166,11 @@ html.tp-pages #tpInsights{display:none!important}
     }catch(error){
       console.error('Office Terminplan conditional save failed',error);
       if(dialogueApproved){
-        addDialogue('system_receipt','Speicherung nicht verifiziert. Keine Erfolgsmeldung: bitte lokalen JSON-Stand sichern.','warning',dialogueApproved.requestId);
+        addDialogue('system_receipt','Die Änderung ist noch nicht gespeichert. Bitte als JSON sichern und neu laden.','warning',dialogueApproved.requestId);
         dialogueApproved=null;
       }
       if(!pendingSave)pendingSave={signature:JSON.stringify(data),state:clone(data)};
-      raiseSaveConflict('Der Stand auf dem Server kann neuer sein oder die Speicherung ist unklar. Ihre Änderungen bleiben im Browser. Sichern Sie zuerst die lokale JSON-Datei und laden Sie danach neu.');
+      raiseSaveConflict('Im Office liegt vielleicht ein neuerer Stand, oder das Speichern wurde unterbrochen. Ihre Änderungen bleiben in diesem Fenster: bitte zuerst als JSON sichern, danach neu laden.');
     }finally{
       inFlightSave=null;
       if(pendingSave&&!saveFailed&&!saveConflict)setTimeout(()=>{void flushSave();},0);
@@ -2342,7 +2341,7 @@ html.tp-pages #tpInsights{display:none!important}
         .select('server_revision,state').eq('id',PLAN_ID).single();
       if(error||!remote||remote.server_revision!==serverRevision||
         dialogueEngine.stable(remote.state)!==dialogueEngine.stable(data)){
-        raiseSaveConflict('Serverstand weicht ab. Lokale Daten als JSON sichern und neu laden.');
+        raiseSaveConflict('Im Office liegt inzwischen ein anderer Stand. Bitte Ihre Änderungen als JSON sichern und neu laden.');
         dialogueProposal=null;
         addDialogue('assistant','Nicht ausgeführt: Serverstand geändert oder nicht lesbar.','warning',proposal.request_id);
         return;
@@ -2417,13 +2416,13 @@ html.tp-pages #tpInsights{display:none!important}
     if(auditChange?.changedIds.length){
       const p=document.createElement('p');
       p.className='assistant-caveat';
-      p.textContent='Letzte Terminänderung: '+auditChange.changedIds.length+' Vorgang/Vorgänge geändert · '+auditChange.downstreamIds.length+' nachgelagerte Vorgänge. Nachgelagert bedeutet nicht automatisch verschoben.';
+      p.textContent='Letzte Terminänderung: '+auditChange.changedIds.length+(auditChange.changedIds.length===1?' Vorgang':' Vorgänge')+' geändert · '+auditChange.downstreamIds.length+' nachgelagerte Vorgänge. Nachgelagert bedeutet nicht automatisch verschoben.';
       host.prepend(p);
     }
     const selected=data.tasks.find(t=>t.id===selectedId);
     $('#assistantSelection').textContent=selected?'Ausgewählt: '+selected.name:'Vorgang im Gantt oder in der Tabelle auswählen.';
     $('#assistantPreview').disabled=!selected||!canEdit||!auditEngine;
-    const exceptionDates=(data.project?.calendar?.nonWorkingDates||[]).join(', ');
+    const exceptionDates=(data.project?.calendar?.nonWorkingDates||[]).map(tagLang).join(', ');
     if($('#assistantNonWorkingDates').dataset.calendarSignature!==exceptionDates){
       $('#assistantNonWorkingDates').value=exceptionDates;
       $('#assistantNonWorkingDates').dataset.calendarSignature=exceptionDates;
@@ -3293,14 +3292,15 @@ html.tp-pages #tpInsights{display:none!important}
   $('#assistantSaveCalendar').onclick=()=>{
     if(!canEdit||saveConflict||!auditEngine)return;
     const raw=$('#assistantNonWorkingDates').value.trim();
-    const entries=raw?raw.split(/[\s,;]+/).filter(Boolean):[];
+    // Getippt wird 24.12.2026; auch 2026-12-24 geht.
+    const entries=raw?raw.split(/[\s,;]+/).filter(Boolean).map(x=>x.replace(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/,(_,t,m,j)=>j+'-'+m.padStart(2,'0')+'-'+t.padStart(2,'0'))):[];
     if(entries.length>366||entries.some(x=>!auditEngine.validDate(x))){
-      toast('Bitte gültige Daten YYYY-MM-DD eingeben (maximal 366).');return;
+      toast('Bitte jeden Tag so schreiben: 24.12.2026 (höchstens 366).');return;
     }
     data.project.calendar={...(data.project.calendar||{}),nonWorkingDates:[...new Set(entries)].sort()};
     proposedShift=null;
     render();
-    toast('Projektkalender aktualisiert. Weitere Feiertage werden nicht angenommen.');
+    toast('Kalender übernommen: '+data.project.calendar.nonWorkingDates.length+(data.project.calendar.nonWorkingDates.length===1?' arbeitsfreier Tag.':' arbeitsfreie Tage.'));
   };
   $('#assistantApply').onclick=()=>{
     if(!proposedShift||!canEdit||!auditEngine)return;

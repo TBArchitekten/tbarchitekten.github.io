@@ -131,6 +131,9 @@ async function enhance({sb,folders,files,refresh,projectName,office=false,projec
       'Verschieben fehlgeschlagen.','Verschoben.');
   }
   async function removeFolder(item){
+    // Was darin liegt, weiß die Datenbank; hier ist nur geladen, was gerade zu sehen ist.
+    const zahl=async(tabelle,feld)=>(await sb.from(tabelle).select('id').eq(feld,item.id).limit(500)).data?.length||0,[unter,drin]=await Promise.all([zahl(folderTable,'parent_id'),zahl(fileTable,'folder_id')]);
+    if(unter||drin){setStatus('„'+item.name+'“ ist nicht leer: '+[unter&&unter+' Ordner',drin&&drin+(drin===1?' Datei':' Dateien')].filter(Boolean).join(' und ')+'. Löschen lassen sich nur leere Ordner.');return}
     if(!window.confirm('Leeren Ordner „'+item.name+'“ endgültig löschen?'))return;
     let request=sb.from(folderTable).delete().eq('id',item.id);
     if(office&&projectId)request=request.eq('project_id',projectId);

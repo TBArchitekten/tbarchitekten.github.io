@@ -108,7 +108,7 @@ test('Weihnachtspause und M07 halten: Vorschlag mit Folgen, Übernehmen sichert 
     assert.deepEqual([anfrage.expected_revision,anfrage.plan_id],[3,'tp-t']);
     assert.equal(await page.isEnabled('#dialogueApprove'),true);
     await page.click('#dialogueApprove');
-    await page.waitForFunction(()=>/Verifiziert: Änderung in Projektterminplan/.test(document.querySelector('#dialogueStream')?.textContent||''),null,{timeout:15000});
+    await page.waitForFunction(()=>/Gespeichert: Die Änderung steht im Terminplan \(Revision \d+\)/.test(document.querySelector('#dialogueStream')?.textContent||''),null,{timeout:15000});
     assert.equal(dialoge.length,1);
     assert.match(dialoge[0],/^Diese Planänderung übernehmen\?\n\nNeu arbeitsfrei: 23\.12\.2026, 07\.01\.2027, 08\.01\.2027\n/);
     assert.match(dialoge[0],/\nAusführungsplanung finalisieren und Prüfhinweise einarbeiten: 10 → 7 AT, neu 18\.03\.2027–30\.03\.2027\n/);

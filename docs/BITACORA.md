@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Zweiter Durchgang: verdeckte Felder, volle Ordner, klare Worte im Terminplan, Hinweis in der App · Claude
+- Qué cambió y por qué: nach den beiden Reparaturen vom selben Tag (#446, #447) noch einmal durch alle Seiten, diesmal auf zufälligen Wegen und mit einer neuen Prüfung auf Dinge, die verborgen sein sollten.
+  - **Vergabe anlegen:** Das Feld «GAEB-Datei» stand immer da, auch bei «leer beginnen». Verborgenes bleibt jetzt auf allen Werkzeugseiten verborgen.
+  - **Desktop:** Wer einen vollen Ordner löschen wollte, wurde gefragt, ob der «leere» Ordner weg soll, und danach ging es nicht. Jetzt steht gleich da, was darin liegt.
+  - **Terminplan:** Meldungen nannten Kennungen, Serverrevision und Snapshots. Jetzt sagen sie, ob es gespeichert ist und was zu tun ist. Arbeitsfreie Tage stehen und tippen sich als 24.12.2026 (die technische Schreibweise geht weiter).
+  - **iPhone-App:** «Drucken» blieb stumm; jetzt steht da, dass es im Browser geht. Die App selbst beantwortete keine Rückfragen der Seiten, sicherte keine Dateien und öffnete weder Mail noch Telefon; das behebt ein eigener PR in Window (#393), mit einer neuen Fassung der App.
+- Archivos: `terminplan.html`, `terminplan-features.js`, `terminplan-hilfe.html`, `app/office-desktop-ops.js`, `kostenberechnung.{js,css}`, `produktbibliothek.css`, `shared/supabase-client.js`, die ladenden Seiten; Tests `tests/office-desktop.test.mjs`, `tests/browser/office-{desktop-ordner,lv-projekt,terminplan-planer}.chromium.mjs`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: 16 Seiten auf zufälligen Wegen am Rechner und am Telefon; Einheitentests und die Browser-Tests von 23 betroffenen Seiten und Abläufen.
+- Pendiente / limitaciones: Umbenennen und Verschieben im Desktop fragen noch mit dem Fenster des Browsers.
+- Nachtrag: PR #447 (Skizzenbuch) wurde am 24.12.2026 um 09:53 zusammengeführt; die Seiten sind mit main verglichen.
+- PR: #448
+
+---
+
 ### 2026-12-24 · Alles Neue mit erfundenen Projekten durchgeprüft, Teil 2: das Skizzenbuch · Claude
 - Qué cambió y por qué: zweiter Teil der Durchsicht vom selben Tag (Edgar Martínez, 24.12.2026, 07:11). Fast alle schweren Fehler lagen hier.
   - **Zu zweit:** Änderten zwei Personen kurz nacheinander dieselbe Eigenschaft oder löschten je ein Blatt, sahen sie danach Verschiedenes, bis jemand neu öffnete (in 1604 von 3000 erfundenen Abläufen). Jetzt entscheidet je Eigenschaft die Nummer der Datenbank, auch bei Blättern; in 40 000 Abläufen sehen alle dasselbe.

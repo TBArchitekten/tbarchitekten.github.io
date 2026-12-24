@@ -12,7 +12,7 @@ test('Office Desktop has shared office root and per-project tree without activat
   assert.match(work,/documentScope\(sb\.from\('minds_work_files'\)/);
   assert.match(work,/project\?\.id\|\|null/);
   assert.match(shell,/data-work-view="desktop">Desktop/);
-  assert.match(html,/office-desktop-ops\.js\?v=office4/);
+  assert.match(html,/office-desktop-ops\.js\?v=office\d+/);
   assert.match(html,/work\.js\?v=office121/);
   assert.match(work,/const SHOW_BURO=false;/,'Büro Desktop hidden for now (Gari, 07.11.2026)');
 });
@@ -61,7 +61,7 @@ test('Desktop des Projektteams (Gari, 25.11.2026): Leiste nennt das Team, Dateie
   assert.match(ops,/if\(!office&&!ownUpload\(item\)\)\{setStatus\('Löschen kann diese Datei nur, wer sie hochgeladen hat\.'\);return\}/);
   assert.match(ops,/if\(isFolder\|\|office\|\|ownUpload\(item\)\)create\('Löschen'/);
   assert.match(work,/rows=gewaehlt\.filter\(f=>String\(f\.storage_path\|\|''\)\.split\('\/'\)\[0\]===uid\)/);
-  assert.match(read('app/index.html'),/office-desktop-ops\.js\?v=office46/);
+  assert.match(read('app/index.html'),/office-desktop-ops\.js\?v=office47/);
 });
 test('wer eine Datei löscht, liest, wo sie dann fehlt: Austausch, Leitidee, Machbarkeit (23.12.2026)',()=>{
   const ops=read('app/office-desktop-ops.js');

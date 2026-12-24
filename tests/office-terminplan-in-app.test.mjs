@@ -8,7 +8,7 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
 test('terminplan.html uses the bridged client and the app sign-in, and returns to the app', ()=>{
   const html=read('terminplan.html');
-  const client=html.indexOf('./shared/supabase-client.js?v=office5'),config=html.indexOf('./office-config.js'),inline=html.indexOf('const sb=window.MINDS_SUPABASE||');
+  const client=html.indexOf('./shared/supabase-client.js?v=office6'),config=html.indexOf('./office-config.js'),inline=html.indexOf('const sb=window.MINDS_SUPABASE||');
   assert.ok(config>0&&client>config&&inline>client,'config, then the shared client, then the page script');
   assert.match(html,/const inApp=!!window\.WINDOW_NATIVE\?\.available;/);
   assert.match(html,/function needSignIn\(\)\{\n\s*if\(inApp\)\{void window\.WINDOW_NATIVE\.call\('session\.signIn'\);return\}\n\s*if\(IN_WORK\)\{document\.body\.innerHTML='<div class="empty">Bitte in TBA Office neu anmelden\.<\/div>';return\}\n\s*location\.href='\.\/';/);
@@ -24,7 +24,7 @@ test('terminplan.html uses the bridged client and the app sign-in, and returns t
 test('The start page (Anmeldung, Passwort) borrows the app session too', ()=>{
   // Mitglieder und «Passwort ändern» sind seit dem 27.11.2026 in der App; hier bleiben Anmeldung und erstes Passwort.
   const index=read('index.html'),app=read('app.js');
-  assert.ok(index.indexOf('./shared/supabase-client.js?v=office5')>index.indexOf('./office-config.js'));
+  assert.ok(index.indexOf('./shared/supabase-client.js?v=office6')>index.indexOf('./office-config.js'));
   assert.ok(index.includes('./app.js?v=10'));
   assert.match(app,/const sb=window\.MINDS_SUPABASE\|\|supabase\.createClient\(/);
   assert.match(app,/if\(!session&&inApp\)\{void window\.WINDOW_NATIVE\.call\('session\.signIn'\);location\.replace\('\.\/app\/'\);return\}/);
