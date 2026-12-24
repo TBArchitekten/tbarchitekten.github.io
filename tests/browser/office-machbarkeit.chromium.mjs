@@ -313,3 +313,15 @@ test('«Skizzieren» führt mit dem Lageplan ins Skizzenbuch; eine Variante, die
     await page.route('**/skizzenbuch.html*',r=>r.fulfill({contentType:'text/html',body:'Skizzenbuch'}));await page.click('[data-skizzieren]');await page.waitForURL(new RegExp('skizzenbuch\\.html\\?projekt='+P+'&lageplan='+M));assert.deepEqual(fehler,[]);
   }finally{await t.ctx.close()}
 });
+test('Ein Baukörper mit schrägen Seiten aus dem Skizzenbuch: im Plan, im Schnitt und im Bericht derselbe Umriss; Maße strecken ihn, Dach und Gauben gibt es nicht',async()=>{
+  const haus=o=>({id:'h1',name:'Haus A',bf:'b1',x:14.5,y:18,l:18,b:14,dreh:0,eg:507.05,gelaende:506.9,hoehe:3,gg:false,dach:{form:'flach',neigung:0,first:'l'},traufe:513.45,anbau:null,gauben:[],balkone:[],...o}),um=[[-9,-7],[9,-7],[7.5,7],[4,7],[4.4,0],[-4,0],[-4,7],[-9,7]];
+  const t=await seite({db:studie({varianten:[{id:'v1',name:'Skizze: Hof',haeuser:[haus({um}),haus({id:'h2',name:'Haus B',bf:'b2',x:45.5,y:20,l:14,b:9,um:[[-7,-4.5],[7,-4.5],[4,4.5],[-7,4.5]]})]}]})}),{page,fehler}=t,h=async()=>(await t.stand()).varianten[0].haeuser[0];
+  try{
+    await t.reiter('entwurf');const tafel=page.locator('[data-tafel]');assert.match(await tafel.innerText(),/Haus A\s+über alles 18,0 × 14,0 m[\s\S]*Haus B\s+über alles 14,0 × 9,0 m/);await tafel.locator('details').first().evaluate(d=>{d.open=true});assert.match(await tafel.innerText(),/Schräger Umriss aus dem Skizzenbuch, \d+,\d m² Grundfläche/);
+    assert.equal(await page.locator('[data-k="h.0.form"]').count(),0);assert.equal(await page.locator('[data-gauben-v="0"],[data-balkon-v="0"]').count(),0);const f0=K.standflaeche(await h());
+    await page.fill('[data-k="h.0.l"]','19,8');await page.press('[data-k="h.0.l"]','Tab');const n=await h();assert.equal(n.l,19.8);assert.ok(Math.abs(K.standflaeche(n)/f0-1.1)<.002,'der Umriss geht mit');assert.equal(n.um.length,8);await page.locator('[data-zurueck]:visible').first().click();assert.equal((await h()).l,18);
+    await page.click('[data-sicht="plan"]');assert.equal(await page.locator('.mb-buehne svg .mb-koerper').count(),2);const ecken=await page.locator('.mb-buehne svg .mb-koerper').first().evaluate(p=>p.getAttribute('d').match(/-?[\d.]+ -?[\d.]+/g).length);assert.equal(ecken,8);await t.foto('mb-schraeg-plan');
+    await page.click('[data-sicht="schnitt"]');await page.locator('.mb-shaus').first().waitFor();await t.foto('mb-schraeg-schnitt');
+    await page.click('[data-bericht]');await page.locator('.mb-blatt').first().waitFor();await page.waitForTimeout(400);await t.foto('mb-schraeg-bericht',{fullPage:true});assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
+});

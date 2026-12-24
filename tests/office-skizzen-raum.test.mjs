@@ -46,9 +46,10 @@ test('Ein Winkel, ein T, ein U: mehrere Teile, zusammen so groß wie gezeichnet,
   K.schritt(d,['~','e1',R.ding(lage,{x:20,y:14,l:8,b:8},0)],2);const zwei=R.haeuser(d,lage,r);assert.equal(zwei[0].gruppe,undefined);assert.equal(M.pruefe(zwei,feld,regeln).filter(p=>p.art==='abstand').length,1);
 });
 
-test('Was kein Haus ist, wird keins: ein Strich, ein Baum, ein Dreieck, eine Notiz',()=>{
+// Seit dem 24.12.2026 darf ein Baukörper schräge Seiten haben: Ein Dreieck, mit dem Werkzeug gezeichnet, ist einer (tests/office-skizzen-schraeg.test.mjs).
+test('Was kein Haus ist, wird keins: ein Strich, ein Baum, eine Notiz',()=>{
   saat=3;const rund=(rr,k=0)=>Array.from({length:70},(_,i)=>{const [x,y]=mm([14,18]),a=i/69*6.4,q=rr+k*Math.abs(Math.sin(a*5));return [x+q*Math.cos(a),y+q*Math.sin(a),.5,0]});
-  for(const [was,l] of [['Strich',hand([[6,12],[22,12]].map(mm),{offen:true})],['Baum',rund(20)],['Baumkrone',rund(20,4)],['Dreieck',hand([[6,11],[20,11],[13,24]].map(mm))],['Punkt',[[80,80,.5,0]]]])assert.equal(R.gemeint(plan(l),netz),null,was);
+  for(const [was,l] of [['Strich',hand([[6,12],[22,12]].map(mm),{offen:true})],['Baum',rund(20)],['Baumkrone',rund(20,4)],['Punkt',[[80,80,.5,0]]]])assert.equal(R.gemeint(plan(l),netz),null,was);
   assert.deepEqual(R.ausStrichen(lage,[strich(rund(20)),{a:'t',t:'III',x:10,y:10,g:4,i:'t'}],netz),[]);
 });
 

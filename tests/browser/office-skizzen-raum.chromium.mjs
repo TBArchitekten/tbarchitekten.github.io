@@ -111,6 +111,48 @@ test('In die Studie übernehmen: als Variante, die sich dort weiterrechnen läss
   }finally{await t.ctx.close()}
 });
 
+// Ein keilförmiges Grundstück: Die Baugrenze im Osten läuft schräg.
+const KEIL=[F('s','strasse',kasten(-6,34,66,42),{name:'Bergstraße'}),F('g1','grundstueck',[[0,0],[34,0],[26,34],[0,34]],{name:'101'}),F('b1','baufenster',[[5,5],[28.7,5],[23,29],[5,29]],{name:'BF 1'})],keil=()=>studie(stand({flaechen:KEIL,festsetzungen:[Z('r2','grz','0,4',.4),Z('r3','gfz','1,2',1.2)]}));
+test('Schräg gezeichnet bleibt schräg: an der Baugrenze entlang, mit Flachdach, im Modell und als Grundriss; «Rechtwinklig» macht daraus ein Rechteck',async()=>{
+  const t=await seite({db:{office_machbarkeiten:[keil()]}}),{page}=t,wand=n=>page.evaluate(n=>{const R=window.TBA_SKIZZE_RAUM,g=R.grund(window.__sz.tafel.dok),e=window.TBA_SKIZZE_KERN.eckenVon(haeuser()[0]).map(q=>R.zuPlan(g,q)),a=e[n],b=e[(n+1)%e.length];return {a,b,mitte:[(a[0]+b[0])/2,(a[1]+b[1])/2],alle:e}},n),bfWeg=q=>Math.abs((q[0]-28.7)*24-(q[1]-5)*-5.7)/Math.hypot(5.7,24);
+  try{
+    await t.lage();await t.zug([[12,6],[27.9,5.8],[25.2,17],[12.2,17],[12,6.2]]);let [m]=await t.meter();assert.equal(m.um?.length,4,'ein schräger Umriss');const auf=(await wand(0)).alle.filter(q=>bfWeg(q)<.02);assert.equal(auf.length,2,'die Ostwand liegt auf der Baugrenze');
+    assert.match(await page.locator('[data-meldung]').innerText(),/Mit schrägen Seiten gezeichnet\.\s*Rechtwinklig/);await t.modell();await bilder(page);assert.match(await t.werte(),/BGF\s+\d{3} m²[\s\S]*Hält ein, was der Bebauungsplan hier verlangt/);assert.equal(await page.locator('.sz-bau [data-bau^=dach]').count(),0,'mit schrägen Seiten ist es ein Flachdach');await t.foto('schraeg');
+    // Eine Wand ziehen: Die schräge Nachbarin läuft in ihrer Richtung weiter.
+    const flaeche=()=>page.evaluate(()=>{const R=window.TBA_SKIZZE_RAUM;return R.inhaltVon(R.mass(R.grund(window.__sz.tafel.dok),haeuser()[0]))}),f0=await flaeche(),nord=await page.evaluate(()=>{const R=window.TBA_SKIZZE_RAUM,g=R.grund(window.__sz.tafel.dok),e=window.TBA_SKIZZE_KERN.eckenVon(haeuser()[0]).map(q=>R.zuPlan(g,q));let k=0;e.forEach((a,i)=>{const b=e[(i+1)%4],m=(a[1]+b[1])/2;if(m>(e[k][1]+e[(k+1)%4][1])/2)k=i});return k}),w=await wand(nord);
+    await t.zug([w.mitte,[w.mitte[0],w.mitte[1]+3]],{wackel:0});const w2=await wand(nord);nah(w2.mitte[1],w.mitte[1]+3,.13);assert.equal(w2.alle.filter(q=>bfWeg(q)<.03).length,2,'noch immer auf der Baugrenze');assert.ok(await flaeche()>f0+30);
+    // Im Modell geht es genauso.
+    await bilder(page);const griff=await page.evaluate(n=>{const g=window.__modell.zustand().griffe.find(q=>q.teil==='wand'&&q.i===n),r=document.querySelector('.mb-3d').getBoundingClientRect();return g?[g.bild[0]+r.left,g.bild[1]+r.top]:null},nord);assert.ok(griff,'ein Griff an jeder Wand');const f1=await flaeche();await page.mouse.move(...griff);await page.mouse.down();await page.mouse.move(griff[0]+4,griff[1]-14,{steps:4});await page.mouse.move(griff[0]+8,griff[1]-30,{steps:4});await page.mouse.up();assert.notEqual(Math.round(await flaeche()),Math.round(f1));await page.click('[data-undo]');nah(await flaeche(),f1,.1);
+    // Maße über alles: strecken, der Umriss geht mit
+    await page.click('[data-bau=genau]');assert.match(await page.locator('.sz-genauwahl').innerText(),/m² Grundfläche[\s\S]*Länge über alles[\s\S]*Breite über alles[\s\S]*Rechtwinklig/);const [v]=await t.meter();await page.fill('[data-f=l]',String((v.l*1.5).toFixed(2)).replace('.',','));await page.press('[data-f=l]','Tab');nah(await flaeche(),f1*1.5,.4);await page.keyboard.press('Escape');await page.click('[data-undo]');
+    // Die Außenwände als Grundriss, auch die schräge
+    await page.click('[data-bau=waende]');await page.waitForFunction(()=>haeuser().filter(x=>x.e==='wand').length===4);const winkel=await page.evaluate(()=>haeuser().filter(x=>x.e==='wand').map(x=>Math.abs(Math.atan2(x.ax[3]-x.ax[1],x.ax[2]-x.ax[0])*180/Math.PI)%90));assert.equal(winkel.filter(x=>x>1&&x<89).length,1);await t.foto('schraeg-grundriss');assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Ein Haus um einen Hof, mit schrägem Flügel: ein Umriss, ein Körper; die Zahl der Geschosse steht im Haus, die Regel für den Hof daneben',async()=>{
+  const t=await seite(),{page}=t;
+  try{
+    await t.lage();await t.zug([[5.5,9.5],[23.5,9.5],[18.8,27],[14.6,27],[16.8,17],[11,17],[11,27],[5.5,27],[5.5,9.8]]);const l=await t.meter();assert.equal(l.length,1);assert.equal(l[0].um?.length,8);await t.modell();await bilder(page);
+    await page.waitForFunction(()=>/Im Hof überdecken sich die Abstandsflächen auf \d+/.test(document.querySelector('.sz-raum-text')?.innerText||''));await t.foto('hof');
+    // Antippen im Hof trifft das Haus nicht, daneben im Flügel schon.
+    const trifft=p=>page.evaluate(p=>{const R=window.TBA_SKIZZE_RAUM;return window.TBA_SKIZZE_KERN.getroffen(haeuser()[0],R.zuPapier(R.grund(window.__sz.tafel.dok),p),0)},p);assert.deepEqual([await trifft([13.5,23]),await trifft([8,23]),await trifft([12,13])],[false,true,true]);
+    await page.click('[data-bau=genau]');await page.click('[data-gerade]');const [r]=await t.meter();assert.equal(r.um,undefined,'der Kasten um den Umriss');nah(r.l,l[0].l,.02);assert.equal(await page.locator('.sz-bau [data-bau^=dach]').count(),3);assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
+test('Aus dem Rechteck an der Ecke gezogen, und zurück: Es rastet im rechten Winkel wieder ein und hat sein Dach von vorher; in der Studie bleibt der Umriss',async()=>{
+  const t=await seite(),{page}=t,ecke=()=>page.evaluate(()=>{const R=window.TBA_SKIZZE_RAUM,g=R.grund(window.__sz.tafel.dok);return window.TBA_SKIZZE_KERN.eckenVon(haeuser()[0]).map(q=>R.zuPlan(g,q)).sort((a,b)=>b[1]*5+b[0]-a[1]*5-a[0])[0]}); // die Ecke im Nordosten
+  try{
+    await t.lage();await t.zug([[8,12],[20,12],[20,22],[8,22],[8,12]]);await t.modell();const [a]=await t.meter();assert.equal(a.dach,'sattel');const e=await ecke();
+    await t.zug([e,[e[0]-3,e[1]]],{wackel:0});let [b]=await t.meter();assert.equal(b.um?.length,4);nah((await ecke())[0],e[0]-3,.2);nah((await ecke())[1],e[1],.02,'auf einer Höhe mit der Nachbarecke');assert.equal((await t.haeuser())[0].dach,'sattel','das Dach von vorher ist nicht vergessen');await t.foto('ecke');
+    await page.click('[data-uebernehmen]');await page.waitForFunction(()=>window.__db.office_machbarkeiten[0].state.varianten?.length===1);const s=K.normal((await page.evaluate(()=>window.__db.office_machbarkeiten[0])).state),h=s.varianten[0].haeuser[0];assert.equal(h.um.length,4);assert.equal(h.dach.form,'flach');nah(K.standflaeche(h),a.l*a.b-1.5*a.b,1.5);
+    await t.zug([await ecke(),[e[0]-.15,e[1]+.1]],{wackel:0});[b]=await t.meter();assert.equal(b.um,undefined,'wieder ein Rechteck');nah(b.l,a.l,.02);nah(b.b,a.b,.02);assert.equal((await t.haeuser())[0].dach,'sattel');assert.equal(await page.locator('.sz-bau [data-bau=dach-sattel]').getAttribute('aria-pressed'),'true');
+    // Schräg gezeichnet und doch gerade gemeint
+    await page.keyboard.press('Escape');await t.zug([[37,10],[50,10],[46,20],[37,20],[37,10.2]]);assert.equal((await t.meter()).at(-1).um?.length,4);await page.click('[data-meldung] button');const l=await t.meter();assert.equal(l.length,2);assert.equal(l[1].um,undefined);assert.equal(l[1].t,'B');assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
 test('Aus Strichen, die schon da sind: auswählen, «Als Baukörper», mit First und Geschossen, wie sie gezeichnet sind',async()=>{
   const t=await seite(),{page}=t;
   try{
