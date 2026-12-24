@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-machbarkeit-quer.test.mjs` (von Hand gerechnet, gegen ein Raster und Punkt für Punkt nachgemessen, geschlossene Körper), `tests/browser/office-machbarkeit.chromium.mjs` (Chromium und WebKit). Ohne Querhaus rechnet der Kern wie vorher: 9.000 Häuser und 900 Hauspaare alt gegen neu verglichen, kein Unterschied.
 - Pendiente / limitaciones: Ob ein Land ein schmales Zwerchhaus bei den Abstandsflächen milder behandelt, prüft das Office nicht; es rechnet es voll mit. Balkone vor dem Giebel eines Querhauses gibt es nicht. Die IFC-Datei ist noch nicht in Archicad geöffnet.
 - Nachtrag: PR #462 (Bauordnungen aller Länder) wurde am 24.12.2026 um 20:39 zusammengeführt; `office-amtsdaten` ist veröffentlicht, die 12 geänderten Dateien stimmen auf der Seite.
-- PR: (siehe Merge)
+- PR: #463
 
 ---
 
