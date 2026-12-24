@@ -14,7 +14,7 @@ const require=createRequire(import.meta.url);
 const K=require('../projekt-hub-kern.js'),H=require('../pages/hub-kern.js');
 
 test('Regeln der Funktion: Kurzname, Startpasswort, E-Mail, Dateiname, Termine, Bereiche',()=>{
-  assert.equal(slugAus('2608','Schwarz Höhenweg'),'2608-schwarz-hoehenweg');
+  assert.equal(slugAus('2703','Haus Größenweg'),'2703-haus-groessenweg');
   assert.equal(slugAus('','Grünwald / Süd'),'gruenwald-sued');
   assert.equal(slugAus('',''),'projekt');
   let n=0;const zufall=k=>Uint8Array.from({length:k},()=>(n++*37)%256);

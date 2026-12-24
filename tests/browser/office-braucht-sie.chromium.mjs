@@ -191,6 +191,37 @@ test('Schreibtisch: je geleitetem Projekt die Frage, die am meisten wiegt; «Im 
   }finally{await ctx.close()}
 });
 
+// 24.12.2026: Die nächtliche Pflege der Projektakten schlug Aufgaben vor, die nirgends zu sehen waren, und entscheiden konnte nur das Konto,
+// unter dem ein Vorschlag technisch gespeichert ist. Jetzt sieht ihn die Projektleitung mit Datei und Zitat und entscheidet.
+test('Vorschläge der nächtlichen Pflege: mit Datei und Zitat; die Projektleitung entscheidet, gleich wem sie technisch gehören',async()=>{
+  const v=(id,art,title,metadata,o={})=>({id,project_id:P,user_id:'22222222-2222-4222-8222-222222222222',memory_type:art,title,body:'Steht im Vertrag.',status:'proposed',occurred_at:null,created_at:'2027-01-19T03:00:00Z',updated_at:'2027-01-19T03:00:00Z',metadata:{author_kind:'system',proposal_origin:'romy_akte_pflege',...metadata},...o});
+  const {ctx,page,fehler,foto}=await panorama(db0({minds_work_files:[{id:'f1',project_id:P,name:'Vertrag Tragwerk.pdf'}],minds_work_memory:[
+    v('m1','deadline','Abnahme der Statik',{source_file_id:'f1',source_quote:'Abnahme am 20.02.2027'},{occurred_at:'2027-02-20'}),
+    v('m2','commitment','Unterlagen nachreichen',{source_file_id:'f1',source_quote:'bis 12.02.2027 nachzureichen'}),
+    v('m3','commitment','Angebot einholen',{kind:'aufgabe',faellig:'2027-02-01',quelle:'Protokoll 04.pdf'}),
+    v('m4','commitment','Ohne Herkunft',{proposal_origin:undefined})]}),'2027-01-20');
+  try{
+    await page.evaluate(()=>{window.__fakeRpc={office_akte_vorschlag_entscheiden:({p_id,p_status})=>{const z=window.__db.minds_work_memory.find(x=>x.id===p_id);
+      if(z.status!=='proposed')return {data:{status:z.status,offen:false},error:null};if(p_id==='m3')return {data:null,error:{code:'42501',message:'Entscheiden kann nur die Projektleitung.'}};
+      z.status=p_status==='aufgabe'?'confirmed':p_status;return {data:{status:z.status,offen:true},error:null}}}});
+    await page.evaluate(()=>window.MINDS_BANDEJA.load(true));await page.evaluate(()=>window.ISABELLA_APP.show('feed',{inbox:true}));
+    const k=t=>page.locator('.cockpit-card').filter({hasText:t}).first();await k('Abnahme der Statik').waitFor();await foto('vorschlaege');
+    assert.match(await k('Abnahme der Statik').innerText(),/FRIST · 20\.02\. · HAUS AM HANG[\s\S]*Vertrag Tragwerk\.pdf · Vorschlag der KI/i);
+    await k('Abnahme der Statik').locator('summary').click();assert.match(await k('Abnahme der Statik').innerText(),/Steht im Vertrag\.[\s\S]*Abnahme am 20\.02\.2027/);
+    assert.match(await k('Unterlagen nachreichen').innerText(),/Vertrag Tragwerk\.pdf/,'auch ein Vorschlag von früher, ohne Art und Dateiname, nennt seine Datei');
+    assert.match(await k('Angebot einholen').innerText(),/bis 01\.02\.[\s\S]*Protokoll 04\.pdf/i);assert.equal(await page.getByText('Ohne Herkunft').count(),0);
+    await k('Unterlagen nachreichen').getByRole('button',{name:'Als Aufgabe anlegen'}).click();await k('Unterlagen nachreichen').waitFor({state:'detached'});
+    assert.match(await page.locator('.ahora-meldung').first().innerText(),/Als Aufgabe im Planner angelegt\./);
+    // Was die Datenbank ablehnt, steht mit ihrem Satz da, und die Karte bleibt.
+    await k('Angebot einholen').getByRole('button',{name:'Verwerfen'}).click();await page.waitForFunction(()=>/Entscheiden kann nur die Projektleitung\./.test(document.querySelector('.ahora-meldung')?.textContent||''));assert.equal(await k('Angebot einholen').count(),1);
+    // Hat es inzwischen jemand entschieden, geht die Karte mit einem Satz.
+    await page.evaluate(()=>{window.__db.minds_work_memory.find(x=>x.id==='m1').status='confirmed'});await k('Abnahme der Statik').getByRole('button',{name:'Bestätigen'}).click();await k('Abnahme der Statik').waitFor({state:'detached'});
+    assert.match(await page.locator('.ahora-meldung').first().innerText(),/war schon entschieden\./);
+    assert.deepEqual(await page.evaluate(()=>window.__rpc.filter(r=>r[0]==='office_akte_vorschlag_entscheiden').map(r=>[r[1].p_id,r[1].p_status])),[['m2','aufgabe'],['m3','rejected'],['m1','confirmed']]);
+    assert.equal(await page.evaluate(()=>window.__db.isabella_tasks.length),0,'die Karte entsteht in der Datenbank, nicht ein zweites Mal hier');assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 test('Erkenntnisse bei den Mustern: einzeln entscheiden, notieren; das Muster nennt die Zahl',async()=>{
   const e=(id,o={})=>({id,schluessel:id,muster:'terminplan',phase:'LPH2',titel:'«Vermessung»: sechs Wochen statt 10 Arbeitstagen',befund:'Das Vermessungsbüro nennt sechs Wochen. «frühestens in sechs Wochen»',vorschlag:'Dauer im Muster prüfen.',project_id:P,quelle:'ki',fundstelle:'Angebot.pdf, Seite 1',status:'offen',created_at:'2027-01-15T04:10:00Z',...o});
   const {ctx,page,fehler,foto,db}=await panorama(db0({office_muster_erkenntnisse:[e('e1'),e('e2',{titel:'Zweite',phase:'LPH5'}),e('e3',{titel:'Alt',status:'verworfen',entschieden_am:'2027-01-10T10:00:00Z'})]}),'2027-01-20');

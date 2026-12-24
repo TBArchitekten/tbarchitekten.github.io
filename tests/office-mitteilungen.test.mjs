@@ -39,8 +39,8 @@ test('nur Adressen der Push-Dienste der Browser', () => {
 
 test('was der Browser zeigt und wohin ein Klick führt', () => {
   const chat = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
-  assert.deepEqual(core.webInhalt({id: 'n1', ziel: 'chat', quelle_id: chat, titel: 'Antonia · 2401 Bernried', text: 'Kannst du kurz schauen?'}),
-    {title: 'Antonia · 2401 Bernried', body: 'Kannst du kurz schauen?', url: './#section=nachrichten&chat=' + chat, tag: 'chat-' + chat});
+  assert.deepEqual(core.webInhalt({id: 'n1', ziel: 'chat', quelle_id: chat, titel: 'Anna · 2701 Haus am Hang', text: 'Kannst du kurz schauen?'}),
+    {title: 'Anna · 2701 Haus am Hang', body: 'Kannst du kurz schauen?', url: './#section=nachrichten&chat=' + chat, tag: 'chat-' + chat});
   assert.equal(core.webZiel({ziel: 'romy', dedupe: 'anfrage:123'}), './#section=feed');
   assert.equal(core.webZiel({ziel: 'romy', dedupe: 'nachricht:1'}), './#section=assistant');
   assert.equal(core.webZiel({ziel: 'chat', quelle_id: 'keine-uuid'}), './#section=assistant', 'nur eine echte Kennung führt in den Chat');

@@ -45,12 +45,12 @@ test('Complete PDF rows can be proposed with unresolved arrows but never called 
   tasks:[{row_id:'t1',group_code:'g1',name:'Vorplanung',type:'task',
     start:'2026-07-27',end:'2026-09-01',owner:'ARC',category:'arch',note:'',predecessors:[]}]
  };
- const original={project:{name:'Bernried',start:'2026-11-05',end:'2027-03-09'},
+ const original={project:{name:'Haus am Hang',start:'2026-11-05',end:'2027-03-09'},
   groups:[{id:'existing',name:'Vorher',wbs:'A',category:'arch'}],
   tasks:[{id:'old',group:'existing',name:'Alt',type:'task',start:'2026-11-05',end:'2027-03-09'}]};
  assert.equal(validateRebuild(source).ok,true);
  const result=rebuild.preview({state:original,result:source,revision:2,requestId:'test',
-  sourceName:'Bernried.pdf',standDate:'2026-11-05',mode:'rebuild'});
+  sourceName:'Haus am Hang.pdf',standDate:'2026-11-05',mode:'rebuild'});
  assert.equal(result.proposal.unresolved_dependencies.length,1);
  assert.equal(result.proposal.graph_not_transcribed,true);
  assert.equal(result.proposal.counts.links,0);
@@ -102,7 +102,7 @@ test('Completed reconstruction discloses previous links even if the new source h
 
 test('Since 07.11.2026 Work is Window\'s own work.js on Window\'s tables (one data model)',()=>{
  const index=read('app/index.html'),work=read('app/work.js'),ops=read('app/office-desktop-ops.js');
- assert.match(index,/<script src="\.\/work\.js\?v=office122"><\/script>/);
+ assert.match(index,/<script src="\.\/work\.js\?v=office123"><\/script>/);
  assert.doesNotMatch(index,/office-work\.js|office-window-work-surface\.js/);
  assert.ok(!fs.existsSync(new URL('../app/office-work.js',import.meta.url)));
  for(const table of ['isabella_projects','isabella_tasks','minds_work_buckets','minds_work_folders','minds_work_files'])

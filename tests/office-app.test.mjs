@@ -77,7 +77,7 @@ test('Office runs the shared Window chat under Office profile; the former assist
   assert.match(src('office.css'),/\.office-app \[hidden\]\{display:none !important\}/);
   assert.match(src('app.js'),/^const OFFICE=true;$/m);
   assert.match(src('work.js'),/window\.MINDS_WORK=/);
-  assert.match(appIndex,/src="\.\/work\.js\?v=office122"/);
+  assert.match(appIndex,/src="\.\/work\.js\?v=office123"/);
 });
 test('Sync: members only, everyone sees the projects, own calendar, no realtime',()=>{
   const sync=src('sync.js');
@@ -117,9 +117,9 @@ test('Fristen are the milestones of the Terminpläne',()=>{
   // The logic, run on a sample plan.
   const sandbox={};new Function('window',fr)(sandbox);
   const rows=sandbox.TBA_OFFICE_FRISTEN.rowsFrom([
-    {id:'p1',project_id:'a',project_name:'Bernried',state:{tasks:[{id:1,type:'milestone',name:'Abgabe Entwurf',start:'2026-11-13'},{id:2,type:'task',name:'Entwurf',start:'2026-11-01'}]},office_projects:{name:'Bernried Wohnhaus',status:'aktiv'}},
+    {id:'p1',project_id:'a',project_name:'Haus am Hang',state:{tasks:[{id:1,type:'milestone',name:'Abgabe Entwurf',start:'2026-11-13'},{id:2,type:'task',name:'Entwurf',start:'2026-11-01'}]},office_projects:{name:'Haus am Hang Neubau',status:'aktiv'}},
     {id:'p2',project_id:'b',state:{tasks:[{id:1,type:'milestone',name:'Alt',start:'2026-12-01'}]},office_projects:{name:'Archiv',status:'archiviert'}}]);
-  assert.deepEqual(rows.map(r=>[r.title,r.date,r.project,r.projectKey]),[['Abgabe Entwurf','2026-11-13','Bernried Wohnhaus','a']]);
+  assert.deepEqual(rows.map(r=>[r.title,r.date,r.project,r.projectKey]),[['Abgabe Entwurf','2026-11-13','Haus am Hang Neubau','a']]);
 });
 
 test('Project team: collaborative Office membership without mandatory lead',()=>{

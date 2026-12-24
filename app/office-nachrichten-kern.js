@@ -113,7 +113,7 @@ function initialen(name){
   return ((w[0]?.[0]||'?')+(w.length>1?w[w.length-1][0]:'')).toUpperCase();
 }
 
-// Die Vorschau in der Liste: «Du: …», «Antonia: …», «Gelöscht», «Datei».
+// Die Vorschau in der Liste: «Du: …», «Anna: …», «Gelöscht», «Datei».
 function vorschau(letzte,ich,namen){
   if(!letzte)return 'Noch keine Nachricht';
   const wer=letzte.user_id===ich?'Du':(String(namen?.[letzte.user_id]||'').split(/\s+/)[0]||'Jemand');

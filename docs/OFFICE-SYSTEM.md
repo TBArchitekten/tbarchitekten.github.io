@@ -271,7 +271,7 @@ Auf jeder Datei im Desktop steht, ob sie gelesen ist; «Lesen» liest sie sofort
 
 Aus der Lesefassung lesen:
 - der Assistent (Suche im Volltext, mit Fundstelle);
-- jede Nacht um 3:30 die **Akte-Pflege**: sie schlägt aus neuen Dokumenten Fristen, Entscheidungen und Aufgaben vor, mit wörtlichem Zitat. Die Vorschläge stehen unter «Braucht Sie» und im Panorama, bis jemand sie bestätigt;
+- jede Nacht um 3:30 die **Akte-Pflege**: sie schlägt aus neuen Dokumenten Fristen, Entscheidungen und Aufgaben vor, mit Datei und wörtlichem Zitat; was schon vorbei ist, lässt sie weg. Die Vorschläge stehen auf dem Schreibtisch der Projektleitung unter «Braucht Sie»: bestätigen, als Aufgabe anlegen oder verwerfen;
 - jede Nacht die **Wissenspflege** des Office: aus jedem neuen oder geänderten Dokument ein Beitrag ins Projektwissen, für jedes Projekt und mit dem Stand des Inhalts. Ist das Datum unklar, steht «Stand unklar» bei den offenen Fragen; geraten wird nicht. Dokumente, deren Name oder Ordner «privat», «persönlich» oder «vertraulich» sagt, liest sie nicht.
 
 ## Projektwissen
@@ -411,6 +411,8 @@ In einzelnen Werkzeugen hilft eine eigene KI, die nur dort schreibt und nur nach
 - **Musterabgleich**, täglich 3:23: neue Fassungen von Prüfpunkten der Bibliotheken LPH 1 bis 3, LPH 5 und LPH 6 und 7, je Karte gegen ihre eigene Bibliothek, als Vorschlag an die Projektleitung.
 - **Fristen prüfen**, werktags 6:47.
 - **Assistent meldet sich**: alle 15 Minuten wird geprüft, ob es Änderungen, Fristen oder Anfragen gibt; er schreibt nur in den Kontaktzeiten.
+
+Fällt die KI eine Nacht aus, geht nichts verloren: Die Unterlagen kommen in der nächsten Nacht wieder dran. Ob eine Nacht gelungen ist und woran es sonst lag, steht im Systemstatus (Admin).
 
 ## Wo das Team es sieht
 

@@ -206,6 +206,25 @@ test('Systemstatus prüft Guthaben und Monatslimit', () => {
   assert.match(leer, /<span class="pill status-fehler">Gestört<\/span><span class="status-inhalt"><span class="row-title">Guthaben bei OpenAI/);
 });
 
+// 24.12.2026: Eine Nacht ohne Guthaben war nur an ausbleibenden Seiten zu merken; der Status sagte weiter «alle in Ordnung».
+test('Systemstatus nennt die Nachtläufe, was nicht gelungen ist und warum', () => {
+  const zeile = p => { const h = U.systemstatusHtml({stand: '2026-12-24T11:00:00Z', pruefungen: [p]}, null); return [/pill status-(\w+)/.exec(h)[1], /row-title">([^<]*)</.exec(h)[1], /row-sub">([^<]*)</.exec(h)[1]]; };
+  const am = '2026-12-24T03:10:00Z';
+  assert.deepEqual(zeile({bereich: 'akte', status: 'ok', zuletzt_ok: am, projekte: 7, gescheitert: 0, gruende: []}),
+    ['ok', 'Vorschläge für die Projektakten (nachts)', 'Zuletzt am 24.12. um 04:10 Uhr; 7 Projekte geprüft.']);
+  assert.deepEqual(zeile({bereich: 'akte', status: 'warnung', zuletzt_ok: am, projekte: 7, gescheitert: 2, gruende: ['timeout', 'office_akte_register_unavailable', '<b>x</b>']})[2],
+    'In 2 von 7 Projekten nicht gelungen; zuletzt gelungen am 24.12. um 04:10 Uhr. Grund: die Zeit ist abgelaufen; die Datenbank hat nicht geantwortet. Die Unterlagen kommen in der nächsten Nacht noch einmal dran.');
+  assert.match(zeile({bereich: 'akte', status: 'fehler', zuletzt_ok: null, projekte: 3, gescheitert: 3, gruende: ['model_credit']})[2], /^In keinem Projekt gelungen\. Grund: das Guthaben bei OpenAI war aufgebraucht\./);
+  assert.equal(zeile({bereich: 'wissen', status: 'ok', zuletzt_ok: am, laeufe: 42, gescheitert: 0, schritte_fehler: 0, gruende: []})[2], '42 Läufe in der letzten Nacht, alle gelungen.');
+  assert.equal(zeile({bereich: 'wissen', status: 'warnung', zuletzt_ok: am, laeufe: 42, gescheitert: 0, schritte_fehler: 60, gruende: ['model_credit']})[2],
+    '42 Läufe in der letzten Nacht, 60 Schritte nicht gelungen. Grund: das Guthaben bei OpenAI war aufgebraucht.');
+  assert.equal(zeile({bereich: 'wissen', status: 'warnung', laeufe: 0})[2], 'In den letzten 30 Stunden nicht gelaufen.');
+  // Jedes Wort, das die Läufe festhalten, hat hier einen Satz; «unknown» sagt lieber nichts.
+  const woerter = new Set([...read('supabase/functions/_shared/akte-pflege.mjs').matchAll(/'(model_[a-z_]+|timeout)'/g), ...read('supabase/functions/_office/wissen-pflege.mjs').matchAll(/return '(model_[a-z_]+|timeout|conflict|database)'/g)].map(m => m[1]));
+  assert.ok(woerter.size >= 8, [...woerter].join());
+  for (const w of woerter) if (w !== 'model_failed_') assert.match(zeile({bereich: 'wissen', status: 'warnung', laeufe: 1, schritte_fehler: 1, gruende: [w]})[2], / Grund: \S/, w);
+});
+
 test('Die Seiten zeigen nie eine Person und maskieren fremden Text', () => {
   const html = U.kostenHtml({...DATEN, projekte: [{id: 'p1', nummer: 'T-1', name: '<img src=x onerror=alert(1)>'}]});
   assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));

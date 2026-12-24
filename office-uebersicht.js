@@ -536,7 +536,7 @@ function postenWerte(form){
 
 // ── Systemstatus ──
 // Warum ein nächtlicher Lauf nicht gelungen ist (feste Wörter aus den Läufen, 24.12.2026).
-const GRUND={model_credit:'das Guthaben bei OpenAI war aufgebraucht',model_busy:'OpenAI war überlastet',model_failed:'OpenAI hat die Anfrage abgelehnt',
+const GRUND={model_credit:'das Guthaben bei OpenAI war aufgebraucht',model_busy:'OpenAI war überlastet',model_down:'OpenAI hat nicht geantwortet',model_failed:'OpenAI hat die Anfrage abgelehnt',
   model_incomplete:'die Antwort der KI war unvollständig',model_answer_unreadable:'die Antwort der KI war nicht brauchbar',timeout:'die Zeit ist abgelaufen',
   conflict:'jemand hat gleichzeitig geschrieben',database:'die Datenbank hat nicht geantwortet'};
 function gruendeText(liste){

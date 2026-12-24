@@ -248,9 +248,6 @@ begin
     if v_row.memory_type <> 'commitment' then
       raise exception 'Nur eine vorgeschlagene Aufgabe wird zur Karte.' using errcode = '22023';
     end if;
-    if not exists (select 1 from public.office_projects p where p.id = v_row.project_id and p.status = 'aktiv') then
-      raise exception 'Das Projekt ist archiviert.' using errcode = '22023';
-    end if;
     begin
       v_bis := coalesce(nullif(v_row.metadata->>'faellig', '')::date, (v_row.occurred_at at time zone 'Europe/Berlin')::date);
     exception when others then v_bis := null;
