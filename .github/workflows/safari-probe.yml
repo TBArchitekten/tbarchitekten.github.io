@@ -7,28 +7,23 @@ permissions:
 jobs:
   mac:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: office
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-save --ignore-scripts pdfjs-dist@6.2.108 pdfjs4@npm:pdfjs-dist@4.10.38
-      - name: Safari am Mac
-        continue-on-error: true
-        run: node probe/los.mjs mac
-      - name: Safari auf dem iPhone (Simulator)
-        continue-on-error: true
+      - run: npm install --no-save --ignore-scripts pdfjs-dist@6.2.108 three@0.180.0
+      - name: Die Seiten des Office auf dem iPhone (Simulator)
         run: |
+          xcrun simctl list runtimes | grep iOS
           ID=$(xcrun simctl list devices available | grep -E "iPhone 1[67]" | tail -1 | grep -oE "[0-9A-F-]{36}")
           xcrun simctl list devices available | grep "$ID"
-          node probe/los.mjs ios "$ID"
-      - name: Safari auf dem iPad (Simulator)
-        continue-on-error: true
-        run: |
-          ID=$(xcrun simctl list devices available | grep -E "iPad (Pro|Air)" | tail -1 | grep -oE "[0-9A-F-]{36}")
-          xcrun simctl list devices available | grep "$ID"
-          node probe/los.mjs ios "$ID"
+          node probe/office.mjs "$ID"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

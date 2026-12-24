@@ -1,0 +1,14 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Auswahl</title>
+<style>body{margin:14px;font:14px system-ui}label{display:flex;align-items:center;gap:8px;min-width:0}select{font-size:14px;border:1px solid #999;border-radius:9px;padding:7px 9px;min-height:40px;background:#fff;max-width:min(420px,70vw)}</style>
+<div id="hier"></div>
+<script type="module">
+const zeile=t=>fetch('/zeile',{method:'POST',body:t}),hier=document.getElementById('hier'),b=()=>document.documentElement.scrollWidth-document.documentElement.clientWidth;
+await zeile('Browser: '+navigator.userAgent+' · '+innerWidth);
+const lang='Abgegeben 03.11.2026: Kostenbesprechung mit der Bauherrschaft vor dem Bauantrag, eine lange Zeile, die nie endet';
+const teile={auswahl:'<label>Stand <select><option>'+lang+'</option></select></label>',auswahlImBlock:'<div style="position:relative"><select style="width:100%"><option>'+lang+'</option></select></div>',datei:'<label style="display:block;position:relative">auswählen<input type="file" style="position:absolute;right:20px;width:1px;height:1px;opacity:0"></label>',dateiSichtbar:'<div><input type="file" style="width:100%"></div>',gruppe:'<div><select style="width:100%"><optgroup label="'+lang+'"><option>'+lang+'</option></optgroup></select></div>'};
+const regeln=['','X{contain:paint}','X{contain:layout paint}','X{contain:content}','X{contain:strict;height:40px}','X{overflow:hidden}','X{overflow:clip}','X{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}','X{-webkit-appearance:none;appearance:none}','X{-webkit-appearance:none;appearance:none;overflow:hidden}','X{position:relative;overflow:hidden}','X{transform:translateZ(0)}','X{clip-path:inset(0)}','X{display:block}','*:has(>X){overflow:clip}','*:has(>X){overflow:hidden}','*:has(>X){contain:paint}','X{contain:paint}*:has(>X){overflow-x:clip}','body{overflow-x:clip}','body{overflow-x:hidden}'];
+for(const [n,h] of Object.entries(teile)){hier.innerHTML=h;const x=n.startsWith('datei')?'input[type=file]':'select',aus=[];
+  for(const r of regeln){const s=document.createElement('style');s.textContent=r.replaceAll('X',x);document.head.append(s);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));aus.push((r||'ohne')+' → '+b());s.remove()}
+  await zeile(n+': '+aus.join(' | '))}
+hier.innerHTML='';await fetch('/fertig',{method:'POST',body:'fertig'});
+</script></html>
