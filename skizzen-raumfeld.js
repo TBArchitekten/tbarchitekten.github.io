@@ -8,7 +8,7 @@
 (()=>{
 'use strict';
 const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN,R=window.TBA_SKIZZE_RAUM,G=window.TBA_SKIZZE_GRUNDRISS,A=window.TBA_AUFBAUTEN_KERN,B=window.TBA_SKIZZE_BAUTEILE,TR=window.TBA_SKIZZE_TREPPEN,DA=window.TBA_SKIZZE_DACH,s=v=>v===undefined||v===null?'':String(v);
-const RECHNEN=['machbarkeit-quer.js?v=1','machbarkeit-kern.js?v=13','machbarkeit-kosten.js?v=2','kosten-rechnen.js?v=office7'],ZEIGEN=['machbarkeit-bild.js?v=6','machbarkeit-3d.js?v=9'],STIL='machbarkeit-3d.css?v=2';
+const RECHNEN=['machbarkeit-quer.js?v=1','machbarkeit-kern.js?v=14','machbarkeit-kosten.js?v=2','kosten-rechnen.js?v=office7'],ZEIGEN=['machbarkeit-bild.js?v=6','machbarkeit-3d.js?v=9'],STIL='machbarkeit-3d.css?v=2';
 const de=(n,k=0)=>n.toLocaleString('de-DE',{minimumFractionDigits:k,maximumFractionDigits:k}),zahl=t=>Number(s(t).replace(/\./g,'').replace(',','.')),flaeche=R.flaeche;
 const da=n=>document.querySelector('script[src*="/'+n.split('?')[0]+'?"],link[href*="/'+n.split('?')[0]+'?"]');
 const lade=n=>da(n)?Promise.resolve():new Promise((ok,nein)=>{const css=/\.css\?/.test(n),e=document.createElement(css?'link':'script');e.onload=()=>ok();e.onerror=()=>{e.remove();nein(Error('Das Modell lässt sich gerade nicht laden. Bitte mit Netz noch einmal.'))};if(css){e.rel='stylesheet';e.href='./'+n}else{e.async=false;e.src='./'+n}document.head.append(e)});
