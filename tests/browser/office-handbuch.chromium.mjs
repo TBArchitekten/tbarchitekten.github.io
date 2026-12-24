@@ -48,7 +48,7 @@ test('Lesen: Kapitel darüber, «Weiter» zur nächsten Anleitung, auch zu den g
   }finally{await ctx.close()}
 });
 
-test('Drucken: Umschlag, Inhalt und alle Anleitungen in einem Dokument, Kapitel wählbar, kein Verweis ins Leere',async()=>{
+test('Drucken: Umschlag, Inhalt und alle Anleitungen in einem Dokument, Kapitel wählbar, kein Verweis ins Leere',{skip:process.env.SAFARI&&'ein PDF druckt nur Chromium ohne Fenster'},async()=>{
   const {ctx,page,fehler,foto}=await auf('anleitung.html?druck');
   try{
     await page.waitForFunction(()=>/etwa \d+ Seiten/.test(document.querySelector('#aDrucken')?.textContent||''),null,{timeout:30000});assert.equal(await page.locator('.a-teil').count(),LISTE.length);await foto('handbuch-druck');

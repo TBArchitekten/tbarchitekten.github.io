@@ -15,7 +15,8 @@ function kleiner(c,lang){const f=Math.min(1,lang/Math.max(c.width,c.height)),k=l
 /* Ein PDF: seiten, texte(k) mit Lage (Ursprung oben links, in Punkten), bild(k,lang) als Canvas, ausschnitt(k,{x,y,b,h},f) scharf in f Bildpunkten
    je Punkt (für die Skizze: malt nebenher und lässt sich abbrechen), schliesse(). */
 async function oeffne(blob){
-  const doc=await(await pdfLib()).getDocument({data:new Uint8Array(await blob.arrayBuffer()),...PDF_DAZU}).promise,blatt=async k=>{const p=await doc.getPage(k),v=p.getViewport({scale:1});return {p,v}};
+  const auf=(await pdfLib()).getDocument({data:new Uint8Array(await blob.arrayBuffer()),...PDF_DAZU});let doc;try{doc=await auf.promise}catch(e){void auf.destroy();throw e}
+  const blatt=async k=>{const p=await doc.getPage(k),v=p.getViewport({scale:1});return {p,v}};
   return {seiten:doc.numPages,
     async texte(k=1){const {p,v}=await blatt(k),t=(await p.getTextContent()).items.filter(i=>'str' in i&&i.str.trim()).slice(0,40000).map(i=>{const [x,y]=v.convertToViewportPoint(i.transform[4],i.transform[5]);return {s:i.str.trim(),x,y,w:i.width||0,h:i.height||Math.hypot(i.transform[2],i.transform[3])||0}});return {texte:t,breite:v.width,hoehe:v.height}},
     async bild(k=1,lang=2000){const {p,v}=await blatt(k),f=Math.min(8,lang/Math.max(v.width,v.height)),vp=p.getViewport({scale:f}),c=leinwand(vp.width,vp.height),g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
@@ -23,7 +24,8 @@ async function oeffne(blob){
       await p.render({canvasContext:g,viewport:vp,intent:'print',background:'rgb(255,255,255)'}).promise;return c},
     async groesse(k=1){const {v}=await blatt(k);return {breite:v.width,hoehe:v.height}},
     ausschnitt(k,{x,y,b,h},f){const c=leinwand(b*f,h*f);let r=null,aus=false;return {bild:c,abbrechen(){aus=true;r?.cancel()},ende:(async()=>{const {p}=await blatt(k);if(aus)return null;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);r=p.render({canvasContext:g,viewport:p.getViewport({scale:f,offsetX:-x*f,offsetY:-y*f}),background:'rgb(255,255,255)'});try{await r.promise;return c}catch(e){if(aus||e?.name==='RenderingCancelledException')return null;throw e}})()}},
-    schliesse(){void doc.destroy?.()}};
+    // Über den Auftrag: Er beendet auch den Arbeiter; doc.destroy gibt es in dieser Fassung von pdf.js nicht mehr.
+    schliesse(){void auf.destroy()}};
 }
 // Plankopf, Räume und Vorschaubilder einer Plandatei; seite: welches Blatt
 async function lies(datei,{kennungen=[],nurText=false,seite=1}={}){

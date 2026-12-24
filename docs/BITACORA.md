@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Mit der Technik von Safari geprüft: Seiten, die sich seitlich schieben ließen, und Fenster, die unten aufgingen · Claude
+- Qué cambió y por qué: Gari (24.12.2026, 12:58): «Busca e instala WebKit de Playwright en tu entorno para probar las páginas del Office». Alle 70 Browser-Tests liefen mit WebKit, der Technik von Safari auf Mac, iPhone und iPad. Was dort anders war und die Seiten betrifft, ist behoben:
+  - **Seitlich verschiebbar:** Ein langer Eintrag in einem Auswahlfeld machte am iPhone die ganze Seite breiter (Vergleich der Kostenberechnung, LV im Projekt, Leitidee, Pläne hochladen in Pages, Datenblätter in der Produktbibliothek). Eine Regel in `shared/minds-design-tokens.css` gilt jetzt für alle Seiten.
+  - **Lange Fenster** begannen unten, wenn ihr erster Knopf am Ende steht; Safari rollt einen Augenblick später als andere Browser. `shared/fenster.js` sorgt auf jeder Seite dafür, dass sie oben beginnen; die beiden eigenen Helfer im Skizzenbuch entfallen.
+  - **Umbenennen:** In Safari war der Name nicht gewählt, obwohl das Fenster offen war.
+  - **Mustermappe:** «Mit der KI kürzen» brach in Safari ab, wenn ein Text der Seite gerade nicht zu sehen war.
+  - Beim Suchen aufgefallen, in jedem Browser: Jede PDF, die das Office öffnet, um sie zu lesen, blieb danach im Speicher (Lesen der Dateien im Hintergrund, Austausch, Machbarkeit, Skizzenbuch). In der heutigen Fassung von pdf.js heißt das Schließen anders, und der alte Ruf tat nichts. Jetzt wird jede wieder geschlossen, auch die kaputten.
+- Damit es so bleibt: Bei jedem PR laufen 24 Browser-Tests auch mit WebKit (`tests/browser/fixtures/safari.mjs`, neuer Lauf «webkit»). Was WebKit dort nicht kann (PDF drucken, Mikrofon, Entwicklerwerkzeuge), überspringt der Test und nennt den Grund.
+- Archivos: `shared/{minds-design-tokens.css,fenster.js}`, `projektdokumente.js`, `app/datei-lesen.js`, `austausch-dateien.js`, `machbarkeit-unterlage.js`, `skizzen-{tisch,laden}.js`, `skizzenbuch.js`, alle Seiten (Fassungen), `.github/workflows/verify-romy-browser.yml`, `docs/ESTADO.md`, `AGENTS.md`; Tests `tests/browser/office-{fenster,datei-lesen}.chromium.mjs` und 14 weitere.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: Alle 70 Dateien liefen mit WebKit, die betroffenen nach der Reparatur noch einmal; je ein Test für Auswahlfeld, lange Fenster, den gewählten Namen und geschlossene PDFs (ohne die Reparatur scheitert er). Das echte Safari 27.2 auf einem Mac von GitHub zeigt dieselben beiden Fehler ohne die Regeln und keinen mit ihnen.
+- Pendiente / limitaciones: Mikrofon, Drucken und die iPhone-App selbst prüft WebKit hier nicht.
+- Nachtrag: PR #452 wurde am 24.12.2026 um 13:40 zusammengeführt; die Seiten sind mit main verglichen.
+- PR: #453
+
+---
+
 ### 2026-12-24 · Desktop: Verschieben im Baum der Ordner; alle Fragen in eigenen Fenstern · Claude
 - Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Desktop: „Umbenennen“ und „Verschieben“ mit eigenen Fenstern». Bisher fragte der Desktop mit den Kästen des Browsers; das Ziel beim Verschieben war eine Nummer aus einer Liste.
   - **Verschieben:** Das Fenster zeigt alle Ordner als Baum, das Projekt zuoberst, ab elf Einträgen mit Suche. Ein Ordner kommt nicht in sich selbst und nicht neben einen mit demselben Namen; wo es nicht geht, steht der Grund dabei. Bei den Ordnern für alle Projekte ließ sich eine Datei bisher ganz nach oben schieben, wo keine Seite sie zeigt; das geht nicht mehr.

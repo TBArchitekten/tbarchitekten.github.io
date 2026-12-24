@@ -3804,7 +3804,8 @@ function mappeAenderungInnen(el,v){
 // Tippen auf der Seite (26.11.2026: direkt im Text der Seite, wie im PDF): gespeichert wird nach einer kurzen Pause,
 // neu gezeichnet erst beim Verlassen. Einzeilige Texte (Name, Hersteller, Kennwerte) ohne Zeilenumbruch.
 function mmText(el){
-  if(!el.isContentEditable)return el.value;
+  // Nicht über isContentEditable: Safari verneint es für alles, was gerade nicht gezeichnet ist.
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))return el.value;
   let t=el.innerText.replace(/\r/g,'');if(t.endsWith('\n'))t=t.slice(0,-1);
   return el.hasAttribute('data-einzeilig')?t.replace(/\s*\n\s*/g,' '):t;
 }

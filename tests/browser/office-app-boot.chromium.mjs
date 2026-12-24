@@ -78,7 +78,7 @@ test('Sync drops what the server no longer returns and keeps what was never ther
 
 // Wie bei Claude (Gari, 28.11.2026): im Eingabefeld diktiert das Mikrofon, die Schallwelle daneben spricht. Seit dem
 // 29.11.2026 im Chat selbst: das Eingabefeld wird zur Sprachleiste, «Beenden» bringt es zurück (kein Blatt).
-test('Composer like Claude: microphone dictates, the sound wave turns the composer into the voice bar',async()=>{
+test('Composer like Claude: microphone dictates, the sound wave turns the composer into the voice bar',{skip:process.env.SAFARI&&'WebKit hat hier kein erfundenes Mikrofon'},async()=>{
   const {page,errors}=await boot('');
   try{
     await page.click('[data-nav="assistant"]');
@@ -302,7 +302,7 @@ test('Work: Was spät antwortet, malt nichts ins andere Projekt; was hochlädt, 
 });
 
 // Ein ganzer Ordner in den Desktop gezogen (23.12.2026): galt als eine Datei und scheiterte. Hier zieht der Browser wirklich.
-test('Work: Ein Ordner in den Desktop gezogen bringt seine Unterordner mit; noch einmal gezogen kommt nur, was fehlt',async()=>{
+test('Work: Ein Ordner in den Desktop gezogen bringt seine Unterordner mit; noch einmal gezogen kommt nur, was fehlt',{skip:process.env.SAFARI&&'braucht die Entwicklerwerkzeuge von Chromium'},async()=>{
   const os=await import('node:os'),W=fs.mkdtempSync(path.join(os.tmpdir(),'ablage-')),lege=(p,b)=>{fs.mkdirSync(path.dirname(path.join(W,p)),{recursive:true});fs.writeFileSync(path.join(W,p),b)};
   lege('Bestand/Fotos/a.txt','1');lege('Bestand/Fotos/b.txt','22');lege('Bestand/Bericht.txt','333');lege('Bestand/.DS_Store','x');lege('lose.txt','4444');
   const page=await browser.newPage({viewport:{width:1400,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());

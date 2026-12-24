@@ -4,16 +4,27 @@
      await TBA_FENSTER.eingabe('Neuer Name',{wert,label,knopf,hinweis,max,art,pruefe})        → Text oder null (pruefe(text) gibt einen Satz zurück, wenn etwas nicht geht)
      await TBA_FENSTER.hinweis('Drucken geht hier nicht.',{text})                             → nach «OK»
      await TBA_FENSTER.waehle('Wohin?',[{id,name,tiefe,aus,dazu}],{gewaehlt,knopf,suche})     → {id} oder null
-   Esc, ein Tippen daneben und «Abbrechen» bedeuten Nein. Stil in fenster.css, nur mit den Farben aus minds-design-tokens.css. */
+   Esc, ein Tippen daneben und «Abbrechen» bedeuten Nein. Stil in fenster.css, nur mit den Farben aus minds-design-tokens.css.
+   Dazu gilt für jedes Fenster der Seite (<dialog>): Es beginnt oben, auch wenn sein erster Knopf ganz unten steht. */
 (function(root){
 'use strict';
 const doc=root.document,s=v=>v===null||v===undefined?'':String(v),esc=v=>s(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Beim Öffnen wählt der Browser das Erste, was sich bedienen lässt, und rollt dorthin. Steht das am Ende eines langen Textes, fehlt der Anfang;
+   Safari rollt erst einen Augenblick später. Dann ist die Überschrift gewählt, und alles steht oben. */
+const P=root.HTMLDialogElement?.prototype,auf=P?.showModal;
+if(auf)P.showModal=function(){
+  auf.call(this);
+  const a=doc.activeElement;if(!a||a===this||!this.contains(a)||a.autofocus)return;
+  const roller=[];for(let n=a.parentElement;n;n=n.parentElement){if(n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(root.getComputedStyle(n).overflowY))roller.push(n);if(n===this)break}
+  const unten=a.getBoundingClientRect().bottom;if(!roller.some(n=>n.scrollTop>0||unten>n.getBoundingClientRect().bottom+1))return;
+  const t=this.querySelector('h1,h2,h3')||this;if(!t.hasAttribute('tabindex'))t.tabIndex=-1;t.style.outline='none';t.focus({preventScroll:true});for(const n of roller)n.scrollTop=0;
+};
 let nr=0;
 // Mehrere Fragen kommen nacheinander, nie übereinander.
 let reihe=Promise.resolve();
 const nacheinander=tu=>{const p=reihe.then(tu,tu);reihe=p.catch(()=>{});return p};
 
-function fenster(titel,innen,{breit=false,zu,beim}){
+function fenster(titel,innen,{breit=false,zu,beim,gezeigt}){
   return new Promise(ok=>{
     const id='tf-'+(++nr),d=doc.createElement('dialog');d.className='tf-fenster'+(breit?' breit':'');d.setAttribute('aria-labelledby',id);
     d.innerHTML='<form method="dialog" novalidate><h2 id="'+id+'">'+esc(titel)+'</h2>'+innen+'</form>';
@@ -27,7 +38,7 @@ function fenster(titel,innen,{breit=false,zu,beim}){
     for(const art of ['keydown','keyup','keypress'])d.addEventListener(art,e=>e.stopPropagation());
     // Wer Enter noch gedrückt hält, wenn die Frage erscheint, hat sie nicht beantwortet.
     d.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.repeat)e.preventDefault()},true);
-    doc.body.append(d);beim(d,schliesse);d.showModal();d.querySelector('[autofocus],[data-zuerst]')?.focus();
+    doc.body.append(d);beim(d,schliesse);d.showModal();d.querySelector('[autofocus],[data-zuerst]')?.focus();gezeigt?.(d);
   });
 }
 // Ein langer Text rollt für sich; die Knöpfe bleiben stehen.
@@ -40,9 +51,11 @@ const hinweis=(satz,{text='',knopf='OK'}={})=>nacheinander(()=>fenster(satz,absa
 const eingabe=(titel,{wert='',label='',knopf='Speichern',hinweis:dazu='',max=200,art='text',platz='',pruefe=null,leer='Bitte etwas eingeben.'}={})=>nacheinander(()=>fenster(titel,
   '<label class="tf-feld">'+(label?'<span>'+esc(label)+'</span>':'')+'<input type="'+(art==='url'?'url':'text')+'" name="wert" value="'+esc(wert)+'" maxlength="'+max+'" placeholder="'+esc(platz)+'" autocomplete="off"'+(art==='url'?' inputmode="url" autocapitalize="none" spellcheck="false"':'')+(label?'':' aria-label="'+esc(titel)+'"')+' data-zuerst></label>'+(dazu?'<p class="tf-dazu">'+esc(dazu)+'</p>':'')+'<p class="tf-fehler" role="alert" hidden></p>'+knoepfe(knopf),{zu:null,beim(d,schliesse){
     const f=d.querySelector('input'),fehler=d.querySelector('.tf-fehler'),sage=t=>{fehler.textContent=t;fehler.hidden=!t;f.setAttribute('aria-invalid',String(!!t))};
-    // Der Name ohne Endung ist gewählt: So bleibt «.pdf» stehen, wenn man gleich tippt.
-    f.addEventListener('focus',()=>{const p=/\.[a-z0-9]{2,5}$/i.exec(f.value);try{f.setSelectionRange(0,p&&p.index>0?p.index:f.value.length)}catch{}},{once:true});f.addEventListener('input',()=>sage(''));
+    f.addEventListener('input',()=>sage(''));
     d.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const t=f.value.trim(),x=!t&&leer||pruefe?.(t)||'';if(x){sage(x);f.focus();return}schliesse(t)});
+  },gezeigt(d){
+    // Der Name ohne Endung ist gewählt: So bleibt «.pdf» stehen, wenn man gleich tippt. Erst jetzt, weil Safari die Wahl beim Öffnen wieder aufhebt.
+    const f=d.querySelector('input'),p=/\.[a-z0-9]{2,5}$/i.exec(f.value);try{f.setSelectionRange(0,p&&p.index>0?p.index:f.value.length)}catch{}
   }}));
 
 /* Eine Liste zum Wählen, auch als Baum (tiefe). aus: der Grund, warum etwas nicht geht; es bleibt sichtbar, lässt sich aber nicht wählen. */

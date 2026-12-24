@@ -232,7 +232,7 @@ test('Anlegen: Baubeginn nach Meilenstein, Zuschnitt aus der Kostenberechnung, E
 // PDF des Bauzeitenplans (Gari, 09.12.2026: «que aparezca en el formato que debe ser para que se lea bien todo … si se
 // ocupa un formato como A1, hazlo»): A1 quer statt A2 auf 48 %, nichts verkleinert, Spalten so breit wie ihre Texte,
 // Kalenderwochen statt unlesbarer Tage, Namen neben den Balken.
-test('PDF: Bauzeitenplan in A1 quer, lesbar ohne Verkleinern',async()=>{
+test('PDF: Bauzeitenplan in A1 quer, lesbar ohne Verkleinern',{skip:process.env.SAFARI&&'ein PDF druckt nur Chromium ohne Fenster'},async()=>{
   const voll=vollerPlan();
   const {ctx,page,fehler}=await oeffne('terminplan.html?id=bz-voll',undefined,attrappe([voll]));
   try{
