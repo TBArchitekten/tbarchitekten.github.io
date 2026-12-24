@@ -535,6 +535,14 @@ function postenWerte(form){
 }
 
 // ── Systemstatus ──
+// Warum ein nächtlicher Lauf nicht gelungen ist (feste Wörter aus den Läufen, 24.12.2026).
+const GRUND={model_credit:'das Guthaben bei OpenAI war aufgebraucht',model_busy:'OpenAI war überlastet',model_failed:'OpenAI hat die Anfrage abgelehnt',
+  model_incomplete:'die Antwort der KI war unvollständig',model_answer_unreadable:'die Antwort der KI war nicht brauchbar',timeout:'die Zeit ist abgelaufen',
+  conflict:'jemand hat gleichzeitig geschrieben',database:'die Datenbank hat nicht geantwortet'};
+function gruendeText(liste){
+  const w=[...new Set((Array.isArray(liste)?liste:[]).map(x=>GRUND[x]||(/_unavailable$/.test(String(x))?GRUND.database:'')).filter(Boolean))];
+  return w.length?' Grund: '+w.join('; ')+'.':'';
+}
 const STATUS={ok:'In Ordnung',warnung:'Ansehen',fehler:'Gestört',unbekannt:'Unbekannt',ausstehend:'Noch nicht gelaufen'};
 function pruefungText(p){
   const s=p.status;
@@ -546,6 +554,18 @@ function pruefungText(p){
     case 'pflege':return {titel:'Nächtliche Pflege des Assistenten',text:p.zuletzt_ok
       ?(s==='ok'?'Zuletzt am ':'Seit mehr als 30 Stunden nicht gelaufen; zuletzt am ')+datum(p.zuletzt_ok)+' um '+zeit(p.zuletzt_ok)+' Uhr.'
       :'Seit mehr als 30 Stunden nicht gelaufen.'};
+    case 'akte':{
+      const n=Number(p.projekte)||0,m=Number(p.gescheitert)||0,wann=p.zuletzt_ok?datum(p.zuletzt_ok)+' um '+zeit(p.zuletzt_ok)+' Uhr':'';
+      return {titel:'Vorschläge für die Projektakten (nachts)',text:m
+        ?(m===n?'In keinem Projekt gelungen':'In '+ganz.format(m)+' von '+ganz.format(n)+' Projekten nicht gelungen')+(wann?'; zuletzt gelungen am '+wann:'')+'.'+gruendeText(p.gruende)+' Die Unterlagen kommen in der nächsten Nacht noch einmal dran.'
+        :s==='warnung'?(wann?'Seit '+wann+' nicht gelaufen.':'Noch nie gelungen.')
+        :s==='ok'?'Zuletzt am '+wann+'; '+ganz.format(n)+(n===1?' Projekt':' Projekte')+' geprüft.':''};
+    }
+    case 'wissen':{
+      const n=Number(p.laeufe)||0,m=Number(p.gescheitert)||0,k=Number(p.schritte_fehler)||0;
+      return {titel:'Wissenspflege des Projektwissens (nachts)',text:s==='unbekannt'?'':!n?'In den letzten 30 Stunden nicht gelaufen.'
+        :ganz.format(n)+(n===1?' Lauf':' Läufe')+' in der letzten Nacht'+(m?', '+ganz.format(m)+' davon nicht gelungen':'')+(k?', '+ganz.format(k)+(k===1?' Schritt':' Schritte')+' nicht gelungen':'')+(m||k?'.'+gruendeText(p.gruende):', alle gelungen.')};
+    }
     case 'zeitplaene':{
       const jobs=Array.isArray(p.jobs)?p.jobs:[],schlecht=jobs.filter(j=>j.status==='fehler'||j.status==='warnung').length,
         neu=jobs.filter(j=>j.status==='ausstehend').length;
