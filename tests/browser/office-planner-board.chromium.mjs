@@ -1,4 +1,5 @@
 // Chromium: das Planner-Board springt nach einer Änderung nicht mehr an den Anfang (Gari, 23.11.2026).
+// Und es steht auch, wenn eine Aufgabe ein Bild trägt (24.12.2026): Daran hing das ganze Board.
 // Supabase ist eine lokale Attrappe – kein Netz, keine Produktion.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,6 +32,7 @@ const harness=`<!doctype html><html lang="de"><head><meta charset="utf-8"><meta 
 localStorage.setItem('minds-work-project','p1');localStorage.setItem('minds-work-view','planner');
 window.TBA_OFFICE_CONFIG={};window.__writes=[];
 const FIX=${JSON.stringify(fixtures)};
+for(const [id,path] of Object.entries(window.__bilder||{}))FIX.isabella_tasks.find(t=>t.id===id).attachments=[{id:'a',path,name:'Skizze, Marke 1.jpg',mime:'image/jpeg'}];
 function q(table){const st={table,op:'select',filters:[],single:false};
   const b=new Proxy({}, {get(_,k){
     if(k==='then')return (res,rej)=>Promise.resolve(run()).then(res,rej);
@@ -45,7 +47,7 @@ function q(table){const st={table,op:'select',filters:[],single:false};
     return {data:st.single?(rows[0]||null):rows,error:null,count:rows.length};}
   return b;}
 window.MINDS_SUPABASE={auth:{getSession:async()=>({data:{session:{user:{id:'u1'}}}})},from:q,rpc:async()=>({data:[],error:null}),
-  storage:{from:()=>({createSignedUrl:async()=>({data:null,error:null})})}};
+  storage:{from:eimer=>({createSignedUrl:async pfad=>{(window.__signiert||=[]).push(eimer+':'+pfad);return /marke/.test(pfad)?{data:{signedUrl:'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'},error:null}:{data:null,error:{message:'Object not found'}}}})}};
 window.MINDS_WORK_TEAM={members:async()=>[],open:async()=>{}};
 window.ISABELLA_APP={getState:()=>({}),openModal:(title,html)=>{const e=document.getElementById('modalRoot');e.hidden=false;e.innerHTML='<h1>'+title+'</h1>'+html},
   closeModal:()=>{const e=document.getElementById('modalRoot');e.hidden=true;e.innerHTML=''}};
@@ -81,6 +83,27 @@ test('Planner: nach einer Änderung bleibt das Board, wo es war (ganz rechts, Er
    assert.ok(Math.abs(nachher.left-vorher)<2,'seitliche Position bleibt: vorher '+vorher+', nachher '+nachher.left);
    assert.equal(nachher.offen,true,'«Erledigte Aufgaben» bleibt offen');
    assert.deepEqual(await page.evaluate(()=>window.__writes.map(w=>w.table)),['isabella_tasks']);
+   assert.deepEqual(errors,[]);
+ }finally{await page.close()}
+});
+
+test('Planner: eine Aufgabe mit Bild zeigt es auf ihrer Karte; fehlt die Datei, bleibt die Karte ohne Bild, und das Board steht',async()=>{
+ const page=await browser.newPage({viewport:{width:1280,height:800}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ try{
+   await page.addInitScript(()=>{window.__bilder={'t0-0':'u1/p1/tasks/t0-0/marke-1.jpg','t1-0':'u1/p1/tasks/t1-0/weg.jpg'}});
+   await page.goto(`http://localhost:${server.address().port}/app/__planner_board__.html#section=work`);
+   await page.locator('[data-work-task="t7-0"]').waitFor({state:'attached'});
+   assert.equal(await page.locator('.work-board [data-work-task]').count(),16,'alle Karten sind da');
+   await page.waitForFunction(()=>/^data:image/.test(document.querySelector('[data-work-task="t0-0"] .work-task-cover')?.src||''));
+   assert.equal(await page.locator('[data-work-task="t0-0"] .work-task-cover').isVisible(),true);
+   await page.waitForFunction(()=>document.querySelector('[data-work-task="t1-0"] .work-task-cover')?.hidden);
+   assert.equal(await page.locator('[data-work-task="t1-0"] .work-task-cover').isVisible(),false);
+   // Neu gezeichnet: dieselbe Adresse, kein zweiter Weg zum Speicher, und das Bild steht sofort da.
+   await page.evaluate(()=>{document.querySelector('.work-board').dataset.alt='1'});await page.locator('[data-work-toggle="t2-0"]').click();
+   await page.waitForFunction(()=>{const b=document.querySelector('.work-board');return b&&!b.dataset.alt});
+   assert.match(await page.locator('[data-work-task="t0-0"] .work-task-cover').getAttribute('src'),/^data:image/);
+   assert.deepEqual(await page.evaluate(()=>window.__signiert.filter(x=>/marke/.test(x))),['minds-work:u1/p1/tasks/t0-0/marke-1.jpg']);
    assert.deepEqual(errors,[]);
  }finally{await page.close()}
 });

@@ -198,7 +198,7 @@ function inboxZeichnen(box,{force=false,heute=true,titel=false,leer=''}={}){
     nachher:()=>Promise.resolve(B?.load?.(true)).then(()=>{inboxGeaendert()})});
 }
 // Nach einer Handlung: Heute und das Panel des Schreibtischs neu zeichnen (erzwungen: der geklickte Knopf hat noch den Fokus).
-const LEER_PANEL='Nichts wartet auf dich.';
+const LEER_PANEL='Nichts wartet auf Sie.';
 function inboxGeaendert(){
   paint();paintInbox(true);
   document.querySelectorAll('[data-braucht-host]').forEach(box=>inboxZeichnen(box,{force:true,leer:LEER_PANEL}));

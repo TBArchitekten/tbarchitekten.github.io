@@ -32,7 +32,7 @@ function satz(e){
   const z=ziel(e);if(!z)return '';const w=e.werte||{},v=z.werte,t=l=>l.filter(Boolean).join('; ');
   if(z.block==='lieferumfang')return z.name+' · '+t([v.umfang01&&'Arbeitsstand 01: '+v.umfang01,v.umfang_end&&'Endstand: '+v.umfang_end,iso(w.tag01)||iso(w.tag_end)?'zugesagt: '+v.termin:v.termin==='ja'?'Termine bestätigt':v.termin?'kann die Termine nicht bestätigen':'']);
   if(z.block==='kostenbeitrag')return 'Kosten '+z.name+': '+[v.kostengruppen,v.tiefe,v.preisstand&&'Preisstand '+v.preisstand,v.format,v.termin&&'bis '+v.termin].filter(Boolean).join(', ');
-  if(z.block==='schnittstellen')return 'Schnittstelle «'+z.an.thema+'»: '+(v.entscheidung?v.entscheidung+(v.zustaendig?' ('+v.zustaendig+')':''):'plant '+name(v.zustaendig));
+  if(z.block==='schnittstellen')return 'Schnittstelle «'+z.an.thema+'»: '+(v.entscheidung?v.entscheidung+(v.zustaendig?' ('+name(v.zustaendig)+')':''):'plant '+name(v.zustaendig));
   const [,feld]=s(e.feld).split(':');return (AUSTAUSCH[feld]||RHYTHMUS[feld])+': '+Object.values(v)[0];
 }
 const W=V().werk({art:ART,gruppe:GRUPPE,reihenfolge:REIHENFOLGE,kennung,ziel,satz});

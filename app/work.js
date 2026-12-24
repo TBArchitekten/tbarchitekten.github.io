@@ -195,7 +195,7 @@ async function render(){
       project=null;
       const body=$('#workBody'),host=$('#workToolHost');
       if(host)host.hidden=true;
-      if(body){body.hidden=false;body.innerHTML='<div class="work-empty" role="status"><p>Noch keine Projekte.</p><p class="small">Projekte legst du unter Tools → Projekte an.</p><a class="secondary" href="#section=projects">Projekte öffnen</a></div>'}
+      if(body){body.hidden=false;body.innerHTML='<div class="work-empty" role="status"><p>Noch keine Projekte.</p><p class="small">Neue Projekte entstehen unter Tools → Projekte.</p><a class="secondary" href="#section=projects">Projekte öffnen</a></div>'}
       $$('[data-work-view]').forEach(b=>{b.hidden=b.dataset.workView!=='overview'});
       zeigeAbschnitte();
       return;
@@ -1607,9 +1607,20 @@ function taskCard(t,preview=false){
   </article>`
 }
 
+/* Bilder an Karten: Das Board zeichnet sofort, die Bilder kommen nach. Eine Adresse gilt eine Stunde und wird so lange wiederverwendet, damit ein
+   neu gezeichnetes Board nicht flackert. Ist das Bild nicht (mehr) da, bleibt die Karte ohne. */
+const BILD_GILT=3600;
+function cachedWorkUrl(path){const m=workSignedCache.get(path);if(!m)return '';if(m.bis>Date.now())return m.url;workSignedCache.delete(path);return ''}
+async function workSignedUrl(path){
+  const da=cachedWorkUrl(path);if(da)return da;
+  try{
+    const {data,error}=await sb.storage.from('minds-work').createSignedUrl(path,BILD_GILT);if(error||!data?.signedUrl)return '';
+    workSignedCache.set(path,{url:data.signedUrl,bis:Date.now()+(BILD_GILT-300)*1000});return data.signedUrl;
+  }catch(e){console.warn('Bild an der Karte',e?.message||e);return ''}
+}
 async function hydratePlannerImages(root=document){
   const imgs=[...root.querySelectorAll?.('[data-work-task-image],[data-work-edit-image]')||[]].filter(x=>!x.dataset.loaded);
-  await Promise.all(imgs.map(async img=>{const path=img.dataset.workTaskImage||img.dataset.workEditImage;if(!path)return;const url=await workSignedUrl(path);if(url&&img.isConnected){img.src=url;img.dataset.loaded='1'}}));
+  await Promise.all(imgs.map(async img=>{const path=img.dataset.workTaskImage||img.dataset.workEditImage;if(!path)return;const url=await workSignedUrl(path);if(!img.isConnected)return;if(url){img.src=url;img.dataset.loaded='1'}else img.hidden=true}));
 }
 // Karten aus der Aufgabenbibliothek mit einem Klick (Edgar Martínez, 22.12.2026): Phase wählen, Ergebnis ansehen, anlegen.
 async function ausBibliothek(phase=null){

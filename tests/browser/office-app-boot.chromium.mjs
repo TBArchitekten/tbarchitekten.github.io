@@ -549,7 +549,7 @@ test('Schreibtisch: «Braucht Sie» leer nur ein Satz, «überfällig» führt z
   await page.goto(`http://localhost:${server.address().port}/app/#section=feed`);
   try{
     await page.waitForFunction(()=>window.ISABELLA_APP?.getState?.().tasks.some(t=>t.id==='k-alt'),null,{timeout:15000});
-    await page.locator('.desk-panel--braucht.is-leer .ahora-leer',{hasText:'Nichts wartet auf dich.'}).waitFor({timeout:10000});
+    await page.locator('.desk-panel--braucht.is-leer .ahora-leer',{hasText:'Nichts wartet auf Sie.'}).waitFor({timeout:10000});
     assert.equal(await page.evaluate(()=>document.body.dataset.section),'assistant','#section=feed öffnet am Desktop den Schreibtisch');
     assert.equal(await page.locator('.desk-panel--braucht .desk-panel-title').innerText(),'Braucht Sie');
     const hinweis=page.locator('[data-desk-ueberfaellig]');

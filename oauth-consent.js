@@ -69,7 +69,7 @@ function signIn(){
 }
 async function start(){
   if(!sb){show('done');$('doneTitle').textContent='Office nicht erreichbar';$('doneText').textContent='Die Verbindung zum Office konnte nicht geladen werden. Bitte neu laden.';return}
-  if(!/^[A-Za-z0-9_-]{8,200}$/.test(authorizationId)){show('done');$('doneTitle').textContent='Keine Verbindungsanfrage';$('doneText').textContent='Öffne diese Seite aus der App, die du verbinden willst (z. B. Claude → Connectors).';return}
+  if(!/^[A-Za-z0-9_-]{8,200}$/.test(authorizationId)){show('done');$('doneTitle').textContent='Keine Verbindungsanfrage';$('doneText').textContent='Öffnen Sie diese Seite aus der App, die Sie verbinden wollen (z. B. Claude → Connectors).';return}
   $('approve').onclick=()=>void decide(true);
   $('deny').onclick=()=>void decide(false);
   try{(await session())?await loadConsent():signIn()}catch(e){status(errorText(e),true)}

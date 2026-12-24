@@ -51,7 +51,7 @@ test('Teil I erklärt die LPH 5: Grundleistungen a) bis f) mit ihren Karten, Pla
 
 test('Gestaltung wie die anderen Anleitungen: Tokens und anleitung.css, Farben nur aus Tokens',()=>{
   assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=7">/);
-  assert.match(seite,/<link rel="stylesheet" href="\.\/anleitung\.css\?v=office11">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/anleitung\.css\?v=office12">/);
   const stil=seite.slice(seite.indexOf('<style>'),seite.indexOf('</style>'));
   assert.doesNotMatch(stil,/#[0-9a-fA-F]{3,6}\b|rgb\(/,'Farben nur aus shared/minds-design-tokens.css');
   assert.match(seite,/<html lang="de">/);
@@ -97,7 +97,7 @@ test('Alle Codes: Tabelle und shared/codes-lph5.js aus der Bibliothek, aktuell; 
 
 test('Karten im Projekt laden die Codes der LPH 5 und verlinken jede Bibliothek auf ihre Anleitung',()=>{
   const index=read('app/index.html'),detail=read('app/task-detail.js');
-  const c3=index.indexOf('../shared/codes-lph3.js?v=1'),c5=index.indexOf('../shared/codes-lph5.js?v=1'),karte=index.indexOf('./task-detail.js?v=office15');
+  const c3=index.indexOf('../shared/codes-lph3.js?v=1'),c5=index.indexOf('../shared/codes-lph5.js?v=1'),karte=index.indexOf('./task-detail.js?v=office16');
   assert.ok(c3>0&&c5>c3&&c5<karte,'vor der Karte geladen');
   assert.match(detail,/\{vorsatz:'L5\.',modul:\(\)=>window\.TBA_LPH5_CODES,seite:'planner-lph5-hilfe\.html',/);
   assert.match(detail,/href="\.\.\/planner-lph5-hilfe\.html#alle-codes" target="_blank" rel="noopener">Alle Codes erklärt ›<\/a>/);

@@ -37,31 +37,31 @@
    if(!result.valid)return {kind:"answer",text:"Die Was-wäre-wenn-Prüfung ist derzeit nicht belastbar: "+
      result.reason+"\nKeine Änderung vorgenommen."};
    const spanish=/[¿¡]|\b(qué|que pasa|entrega|retraso|tarde|d[ií]as|si llega|si termina|cu[aá]nto)\b/i.test(String(userMessage||""));
-   const delta=n=>n>0?"+"+n:String(n);
+   const delta=n=>n>0?"+"+n:String(n),tag=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||""))?d.slice(8,10)+"."+d.slice(5,7)+"."+d.slice(0,4):String(d??"–");
    const warnings=result.newWarnings.slice(0,5).map(x=>
-     x.name+" ("+x.kind+": "+x.limit+", neues Ende "+x.end+")").join("; ");
+     x.name+" ("+x.kind+": "+tag(x.limit)+", neues Ende "+tag(x.end)+")").join("; ");
    const prefix=spanish?
      "Simulación, sin guardar cambios · "+result.taskName:
      "Was-wäre-wenn-Simulation · "+result.taskName;
    const milestone=result.assumption==='milestone_date_shift';
    const assumptionEs=milestone?
-     "Supuesto: el hito se desplaza de "+result.before.end+" a "+result.after.end+
+     "Supuesto: el hito se desplaza de "+tag(result.before.end)+" a "+tag(result.after.end)+
        " ("+result.extraAT+" días laborables más tarde).":
-     "Supuesto: el inicio no cambia ("+result.before.start+"); la entrega pasa de "+
-       result.before.end+" a "+result.after.end+
+     "Supuesto: el inicio no cambia ("+tag(result.before.start)+"); la entrega pasa de "+
+       tag(result.before.end)+" a "+tag(result.after.end)+
        " ("+result.extraAT+" días laborables más tarde).";
    const assumptionDe=milestone?
-     "Annahme: Der Meilenstein verschiebt sich vom "+result.before.end+" auf "+
-       result.after.end+" ("+result.extraAT+" AT später).":
-     "Annahme: Der Anfang bleibt "+result.before.start+"; die Lieferung endet statt am "+
-       result.before.end+" am "+result.after.end+" ("+result.extraAT+" zusätzliche AT).";
+     "Annahme: Der Meilenstein verschiebt sich vom "+tag(result.before.end)+" auf "+
+       tag(result.after.end)+" ("+result.extraAT+" AT später).":
+     "Annahme: Der Anfang bleibt "+tag(result.before.start)+"; die Lieferung endet statt am "+
+       tag(result.before.end)+" am "+tag(result.after.end)+" ("+result.extraAT+" zusätzliche AT).";
    const lines=spanish?[
      prefix,
      assumptionEs,
      "Se desplazarían "+result.changedSuccessors.length+" actividades sucesoras de "+
        result.affectedCount+" sucesores registrados.",
-     "Fin de las actividades del plan: "+result.before.projectFinish+" → "+
-       result.after.projectFinish+" ("+delta(result.projectFinishDeltaAT)+" días laborables).",
+     "Fin de las actividades del plan: "+tag(result.before.projectFinish)+" → "+
+       tag(result.after.projectFinish)+" ("+delta(result.projectFinishDeltaAT)+" días laborables).",
      "Holgura total de esta actividad, según el cálculo actual que incluye límites de Deadline: "+
        result.before.totalFloatAT+" → "+result.after.totalFloatAT+" días laborables.",
      "Nuevos incumplimientos de Deadline o fecha protegida: "+
@@ -76,8 +76,8 @@
      assumptionDe,
      result.changedSuccessors.length+" von "+result.affectedCount+
        " dokumentierten Nachfolgern müssten verschoben werden.",
-     "Letztes Vorgangsende im Plan: "+result.before.projectFinish+" → "+
-       result.after.projectFinish+" ("+delta(result.projectFinishDeltaAT)+" AT).",
+     "Letztes Vorgangsende im Plan: "+tag(result.before.projectFinish)+" → "+
+       tag(result.after.projectFinish)+" ("+delta(result.projectFinishDeltaAT)+" AT).",
      "Gesamtpuffer dieses Vorgangs nach derzeitiger deadline-begrenzter Berechnung: "+
        result.before.totalFloatAT+" → "+result.after.totalFloatAT+" AT.",
      "Neu überschrittene Deadlines/geschützte Termine: "+result.newWarnings.length+

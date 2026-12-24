@@ -518,7 +518,7 @@ test('Sätze und Gehälter: Wochenstunden, Stundensatz und Selbstkostensatz, neu
     // Voller Zugang (nur Admins vergeben ihn): Person C bekommt ihn und verliert ihn wieder.
     const zugang=page.locator('[data-zugang]');
     // Nur die Liste zählt: der Admin steht darauf (seit der Migration), sich selbst entfernt er hier nicht.
-    assert.deepEqual(await zugang.locator('li').allTextContents(),['Test Admin Admindu']);
+    assert.deepEqual(await zugang.locator('li').allTextContents(),['Test Admin AdminSie']);
     assert.deepEqual(await zugang.locator('[data-zugang-person] option').allTextContents(),['Person B','Person C']);
     await zugang.locator('[data-zugang-person]').selectOption({label:'Person C'});
     await zugang.locator('[data-zugang-geben]').click();

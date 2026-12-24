@@ -282,7 +282,11 @@ function zeigen(){
 // Name steht im Titel jedes Bereichs. Am Telefon wischt man durch die Bereiche wie bisher.
 function navPasst(){
   const n=$('#tabs');if(!n)return;const l=n.closest('.leiste');n.classList.remove('kompakt');l?.classList.remove('eng','kurz');
-  if(matchMedia('(max-width:949px)').matches)return;
+  if(matchMedia('(max-width:949px)').matches){
+    // Der gewählte Bereich steht ganz im Bild, nicht halb hinter dem Rand; daneben ist zu sehen, dass es weitergeht.
+    const a=n.querySelector('[aria-current=page]');if(a&&n.scrollWidth>n.clientWidth+1){const r=a.getBoundingClientRect(),w=n.getBoundingClientRect();n.scrollLeft+=r.left-w.left-(w.width-r.width)/2}
+    return;
+  }
   if(n.scrollWidth>n.clientWidth+1)l?.classList.add('kurz');
   if(n.scrollWidth>n.clientWidth+1){n.classList.add('kompakt');l?.classList.remove('kurz')}
   // Reichen auch die Symbole nicht (Büro bei rund 1000 px: Bilder, Kontakt und Zugänge lagen unerreichbar hinter dem Rand),

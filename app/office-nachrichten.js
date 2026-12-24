@@ -255,7 +255,7 @@
     if(n.geloescht_am)return '';
     const liste=K.reaktionenListe(n.reaktionen,ich,namen());
     if(!liste.length)return '';
-    return `<div class="nn-reaktionen">${liste.map(r=>`<button type="button" class="nn-reaktion${r.ich?' is-ich':''}" data-nn-reaktion="${esc(r.emoji)}" data-nn-fuer="${esc(n.id)}" title="${esc(r.namen.join(', '))}" aria-label="${esc(r.emoji+' von '+r.namen.join(', ')+(r.ich?'. Noch einmal tippen nimmt deine Reaktion zurück.':'. Tippen reagiert genauso.'))}"><span class="nn-reaktion-emoji">${esc(r.emoji)}</span>${r.anzahl>1?`<span class="nn-reaktion-zahl">${r.anzahl}</span>`:''}</button>`).join('')}</div>`;
+    return `<div class="nn-reaktionen">${liste.map(r=>`<button type="button" class="nn-reaktion${r.ich?' is-ich':''}" data-nn-reaktion="${esc(r.emoji)}" data-nn-fuer="${esc(n.id)}" title="${esc(r.namen.join(', '))}" aria-label="${esc(r.emoji+' von '+r.namen.join(', ')+(r.ich?'. Noch einmal tippen nimmt Ihre Reaktion zurück.':'. Tippen reagiert genauso.'))}"><span class="nn-reaktion-emoji">${esc(r.emoji)}</span>${r.anzahl>1?`<span class="nn-reaktion-zahl">${r.anzahl}</span>`:''}</button>`).join('')}</div>`;
   }
   const SVG_REAGIEREN='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M8.6 14.2c.8 1.2 2 1.9 3.4 1.9s2.6-.7 3.4-1.9M9.3 9.6h.01M14.7 9.6h.01"/></svg>';
   const SVG_ANTWORTEN='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9.5 7 5 11.5 9.5 16"/><path d="M5.5 11.5h8a5 5 0 0 1 5 5v1"/></svg>';
@@ -307,7 +307,7 @@
   function kopfZeichnen(){
     const c=chatVon(aktiv);
     $('[data-nn-titel]').textContent=c?.titel||'';
-    $('[data-nn-untertitel]').textContent=c?(c.mitglieder||[]).map(m=>m.user_id===ich?'du':m.name).join(', '):'';
+    $('[data-nn-untertitel]').textContent=c?(c.mitglieder||[]).map(m=>m.user_id===ich?'Sie':m.name).join(', '):'';
     const sel=$('[data-nn-mitteilungen]');
     const arten=c?.art==='direkt'?['alle','aus']:['alle','erwaehnungen','aus'];
     sel.innerHTML=arten.map(a=>`<option value="${a}"${(c?.mitteilungen||'alle')===a?' selected':''}>${esc(MITTEILUNGEN_TEXT[a])}</option>`).join('');
@@ -556,7 +556,7 @@
     if(!box)return;
     const n=id?nachrichtVon(id):null;
     box.hidden=!n;
-    box.innerHTML=n?`<div class="nn-zitat-leiste-text"><strong>${n.user_id===ich?'Antwort auf deine Nachricht':'Antwort an '+esc(nameVon(n.user_id))}</strong><span>${esc(K.zitatKurz(n))}</span></div>
+    box.innerHTML=n?`<div class="nn-zitat-leiste-text"><strong>${n.user_id===ich?'Antwort auf Ihre Nachricht':'Antwort an '+esc(nameVon(n.user_id))}</strong><span>${esc(K.zitatKurz(n))}</span></div>
       <button type="button" data-nn-zitat-weg="${wo}" aria-label="Antwort abbrechen" title="Antwort abbrechen">×</button>`:'';
   }
   // Antworten: im Gespräch mit Zitat (im Faden auch dort). Die Eingabe bekommt den Fokus.
@@ -798,7 +798,7 @@
         if(error){meldung('Das hat nicht geklappt.');kopfZeichnen();return}
         const c=chatVon(aktiv);if(c)c.mitteilungen=art;
         navAktualisieren();
-        meldung(art==='aus'?'Aus diesem Chat kommen keine Mitteilungen mehr.':art==='erwaehnungen'?'Mitteilungen nur, wenn dich jemand erwähnt.':'Mitteilungen zu allen Nachrichten.');
+        meldung(art==='aus'?'Aus diesem Chat kommen keine Mitteilungen mehr.':art==='erwaehnungen'?'Mitteilungen nur, wenn jemand Sie erwähnt.':'Mitteilungen zu allen Nachrichten.');
       }
       if(e.target.matches('[data-nn-datei]')){
         const dateien=[...(e.target.files||[])];

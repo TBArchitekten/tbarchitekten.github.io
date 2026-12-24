@@ -87,7 +87,7 @@ test('PDF und Stände: Briefkopf, Datum, Bezeichnung, A4 quer, nur Farben aus de
 test('Seite lädt die neuen Fassungen',()=>{
   assert.match(html,/projektdokumente\.css\?v=office29/);
   assert.match(html,/projektdokumente-export\.js\?v=office8/);
-  assert.match(html,/projektdokumente\.js\?v=office50/);
+  assert.match(html,/projektdokumente\.js\?v=office51/);
   assert.match(lies('kostenvergleich.html'),/projektdokumente-export\.js\?v=office8/);
 });
 

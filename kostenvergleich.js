@@ -104,7 +104,7 @@ function dialogNeu(vorwahl){
   dialog.innerHTML='<form class="dlg" method="dialog"><h2>Kostenvergleich anlegen</h2>'+
     '<label class="feld">Projekt<select name="projekt" required>'+d.anlegbar.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===vorwahl?' selected':'')+'>'+esc(p.number+' · '+p.name)+'</option>').join('')+'</select></label>'+
     '<label class="feld">Titel<input name="titel" required maxlength="160" placeholder="z. B. Holzbau, Fenster, Rohbau"></label>'+
-    '<p class="meta">Je Vergabeeinheit ein Kostenvergleich. Bieter und Teilleistungen trägst du danach ein, oder der Assistent übernimmt sie aus einem Angebot oder einer Tabelle.</p>'+
+    '<p class="meta">Je Vergabeeinheit ein Kostenvergleich. Bieter und Teilleistungen tragen Sie danach ein, oder der Assistent übernimmt sie aus einem Angebot oder einer Tabelle.</p>'+
     '<p class="meta att" id="kvNeuFehler" hidden></p>'+
     '<div class="dlg-actions"><button type="button" class="btn" data-dlg="abbrechen">Abbrechen</button><button type="submit" class="btn btn-primary">Anlegen</button></div></form>';
   const f=dialog.querySelector('form');
@@ -271,7 +271,7 @@ function werkzeuge(){
 function banner(){
   // Wie in der Kostenberechnung: wer nur ansieht, liest oben, wer fortschreiben kann.
   let h=kannBearbeiten?'':'<div class="kb-banner info">Nur Ansicht: Fortschreiben können das Projektteam, die Projektleitung und wer den Kostenvergleich angelegt hat.</div>';
-  if(konflikt)h+='<div class="kb-banner warn"><strong>Nicht gespeichert:</strong> Der Kostenvergleich wurde inzwischen an anderer Stelle geändert. Lade ihn neu; deine letzte Eingabe kannst du vorher als Datei sichern.'+
+  if(konflikt)h+='<div class="kb-banner warn"><strong>Nicht gespeichert:</strong> Der Kostenvergleich wurde inzwischen an anderer Stelle geändert. Bitte neu laden; Ihre letzte Eingabe können Sie vorher als Datei sichern.'+
     '<div class="kb-banner-actions"><button type="button" class="btn" data-act="neu-laden">Neu laden</button><button type="button" class="btn" data-act="sichern">Als Datei sichern</button></div></div>';
   if(ui.meldung)h+='<div class="kb-banner info" role="status">'+esc(ui.meldung)+' <button type="button" class="link" data-act="meldung-weg">Ausblenden</button></div>';
   if(rechnung.kobe.fehlt.length)h+='<div class="kb-banner warn">'+rechnung.kobe.fehlt.length+(rechnung.kobe.fehlt.length===1?' Verknüpfung zeigt':' Verknüpfungen zeigen')+
@@ -519,7 +519,7 @@ function zeilePanel(z){
 }
 function verknuepfung(z,r){
   if(!kobe){
-    return (kobeListe.length?'<p class="meta">Die Kostenberechnung ist gerade nicht lesbar.</p>':'<p class="meta">Für dieses Projekt gibt es keine Kostenberechnung im Office. Den Wert kannst du von Hand eintragen (netto):</p>')+
+    return (kobeListe.length?'<p class="meta">Die Kostenberechnung ist gerade nicht lesbar.</p>':'<p class="meta">Für dieses Projekt gibt es keine Kostenberechnung im Office. Den Wert können Sie von Hand eintragen (netto):</p>')+
       '<label class="feld">Kostenberechnung netto<input inputmode="decimal" data-k="zk:'+esc(z.id)+'" data-feld="kobe-betrag" data-z="'+esc(z.id)+'" value="'+esc(fmtEingabe(z.kobe.betrag))+'"'+(kannBearbeiten?'':' disabled')+'></label>';
   }
   const calc=(()=>{try{return R.berechne(kobe.state)}catch{return null}})();
@@ -674,7 +674,7 @@ function dialogStand(){
 }
 function standZurueck(id){
   const v=(ui.staende||[]).find(x=>x.id===id);if(!v)return;
-  bestaetigen('Stand «'+v.label+'» wiederherstellen?','Der Kostenvergleich steht danach wieder so da wie damals. Halte vorher einen Stand fest, wenn du den jetzigen behalten willst.','Wiederherstellen',async()=>{
+  bestaetigen('Stand «'+v.label+'» wiederherstellen?','Der Kostenvergleich steht danach wieder so da wie damals. Halten Sie vorher einen Stand fest, wenn Sie den jetzigen behalten wollen.','Wiederherstellen',async()=>{
     const {data,error}=await sb.from('office_kostenvergleich_versions').select('state').eq('id',id).maybeSingle();
     if(error||!data){ui.meldung='Der Stand ist nicht lesbar.';render();return}
     st=K.normalisiere(data.state);ui.panel=null;ui.meldung='Stand «'+v.label+'» wiederhergestellt.';geaendert();render();

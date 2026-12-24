@@ -25,7 +25,9 @@
 .lv-mini{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 .lv-mini td,.lv-mini th{padding:5px 0;border-top:1px solid var(--m-border-soft);text-align:left}
 .lv-mini th{font-weight:600;color:var(--m-ink-soft);border-top:0}
+.lv-mini td+td,.lv-mini th+th{padding-left:12px}
 .lv-mini .z{text-align:right;white-space:nowrap}
+@media (max-width:600px){.lv-mini .lv-proz{display:block}}
 .lv-liste{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:13px}
 .lv-liste li.att{color:var(--m-attention)}
 .lv-vorbem{white-space:pre-line;font-size:13px;color:var(--m-ink-soft);line-height:1.55;margin:0}
@@ -54,11 +56,11 @@
 .ps-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* Vergabe abschließen (v0.3) */
 .vg-raster{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
-@media (max-width:980px){.vg-raster{grid-template-columns:1fr}}
-.vg-form{display:grid;gap:14px}
-.vg-form fieldset{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+@media (max-width:980px){.vg-raster{grid-template-columns:minmax(0,1fr)}}
+.vg-form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.vg-form fieldset{min-width:0;border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
 .vg-form legend{font-size:12px;font-weight:600;color:var(--m-ink-soft);padding:0;margin:0 0 6px}
-.vg-feld{display:grid;gap:4px;font-size:12.5px;color:var(--m-ink-soft)}
+.vg-feld{display:grid;gap:4px;min-width:0;align-content:start;font-size:12.5px;color:var(--m-ink-soft)}
 .vg-feld.breit{grid-column:1/-1}
 .vg-feld input,.vg-feld select,.vg-feld textarea{font:inherit;font-size:14px;color:var(--m-ink);background:var(--m-field);border:1px solid var(--m-border);border-radius:var(--m-radius-control);padding:8px 10px;min-height:38px;box-sizing:border-box;width:100%}
 .vg-feld textarea{resize:vertical;line-height:1.45}

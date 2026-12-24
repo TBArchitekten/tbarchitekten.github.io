@@ -1,10 +1,11 @@
 /* TBA Office · Wofür: Jede Liste und jedes Werkzeug nennt die Aufgaben der Phase, für die man es braucht, mit ihrem Stand im Projekt (23.12.2026,
    Claude). Der Weg zurück von karten-platz.js: dort bringt die Karte ihr Werkzeug mit, hier sagt das Werkzeug, welche Karten auf es warten.
    Einbinden nach karten-werkzeuge.js: <script src="./karten-verweis.js" data-werkzeug="skizzen">; ohne Angabe gilt die offene Liste (?liste=).
-   Die Zeile steht unter der Überschrift der Seite (data-ort: an ihrem Ende) und bleibt, auch wenn die Seite neu zeichnet. Nur lesen. */
+   Die Zeile steht unter der Überschrift der Seite (data-ort: an ihrem Ende) und bleibt, auch wenn die Seite neu zeichnet. Nur lesen.
+   data-nicht: Ist dieses Element da, steht sie nicht da (eine einzelne Ausgabe wird nicht für alle Aufgaben gebraucht, der Austausch schon). */
 (()=>{
 'use strict';
-const ICH=document.currentScript,FEST=(ICH?.dataset.werkzeug||'').split(' ').filter(Boolean),TABELLE=ICH?.dataset.tabelle||'',ORT=ICH?.dataset.ort||'';
+const ICH=document.currentScript,FEST=(ICH?.dataset.werkzeug||'').split(' ').filter(Boolean),TABELLE=ICH?.dataset.tabelle||'',ORT=ICH?.dataset.ort||'',NICHT=ICH?.dataset.nicht||'';
 const W=()=>window.TBA_KARTEN_WERKZEUGE,sb=()=>window.MINDS_SUPABASE,UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),wahr=(n,e,m)=>n+' '+(n===1?e:m);
 const tag=i=>/^\d{4}-/.test(s(i))?s(i).slice(8,10)+'.'+s(i).slice(5,7)+'.':'',IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
@@ -32,6 +33,7 @@ const STIL='.kv{margin:8px 0 0;font-size:13.5px;line-height:1.45;color:var(--m-i
   '.kv li b{font-weight:600;color:var(--m-ink)}.kv li small{grid-column:1;font-size:12.5px}.kv li em{grid-row:1;grid-column:2;font-style:normal;font-size:12.5px;white-space:nowrap}.kv li em.spaet{color:var(--m-attention)}.kv li.fertig b{font-weight:500;color:var(--m-ink-soft)}@media print{.kv{display:none}}';
 function zeichne(){
   const h=ORT?document.querySelector(ORT):[...document.querySelectorAll('header h1')].find(x=>!x.closest('dialog,[hidden]')),eltern=ORT?h:h?.parentElement;if(!eltern||!W()||!tasks)return;
+  if(NICHT&&document.querySelector(NICHT)){eltern.querySelector(':scope>.kv')?.remove();return}
   const l=meine(),da=eltern.querySelector(':scope>.kv'),marke=JSON.stringify([offen,l.map(t=>[t.id,t.completed_at,t.due_date,t.title])]);
   if(!l.length){da?.remove();return}if(da?.dataset.marke===marke&&eltern.lastElementChild===da)return;
   if(!document.getElementById('kv-stil')){const st=document.createElement('style');st.id='kv-stil';st.textContent=STIL;document.head.append(st)}

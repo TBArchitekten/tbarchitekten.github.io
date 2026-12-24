@@ -34,7 +34,7 @@ test('Jede Karte und jeder Prüfpunkt steht mit Erklärung in der Anleitung; ges
 
 test('Gestaltung wie die anderen Anleitungen: Tokens und anleitung.css, Farben nur aus Tokens',()=>{
   assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=7">/);
-  assert.match(seite,/<link rel="stylesheet" href="\.\/anleitung\.css\?v=office11">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/anleitung\.css\?v=office12">/);
   const stil=seite.slice(seite.indexOf('<style>'),seite.indexOf('</style>'));
   assert.doesNotMatch(stil,/#[0-9a-fA-F]{3,6}\b|rgb\(/,'Farben nur aus shared/minds-design-tokens.css');
   assert.match(seite,/<html lang="de">/);
@@ -107,7 +107,7 @@ test('Jeder Code in Karten und Listen hat eine Bedeutung und führt an eine Stel
 
 test('Karten und Listen laden die Codes und zeigen sie mit Bedeutung',()=>{
   const index=read('app/index.html'),detail=read('app/task-detail.js'),pd=read('projektdokumente.js'),pdh=read('projektdokumente.html');
-  assert.ok(index.indexOf('../shared/codes-lph3.js?v=1')>0&&index.indexOf('../shared/codes-lph3.js?v=1')<index.indexOf('./task-detail.js?v=office15'),'vor der Karte geladen');
+  assert.ok(index.indexOf('../shared/codes-lph3.js?v=1')>0&&index.indexOf('../shared/codes-lph3.js?v=1')<index.indexOf('./task-detail.js?v=office16'),'vor der Karte geladen');
   assert.ok(pdh.indexOf('./shared/codes-lph3.js?v=1')>0&&pdh.indexOf('./shared/codes-lph3.js?v=1')<pdh.indexOf('./projektdokumente.js?v='),'vor den Listen geladen');
   assert.match(detail,/codeVerweise\(t,officeInfo,checklist\)\+/);
   assert.match(detail,/<strong>Codes in dieser Karte<\/strong>/);

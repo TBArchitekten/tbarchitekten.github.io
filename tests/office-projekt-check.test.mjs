@@ -22,6 +22,15 @@ test('Die nächste Abgabe: Arbeitstage, was offen ist, was Standard ist; ohne Pe
   assert.equal(x.text,'Dafür noch offen: «Varianten». Erledigt: «Kostenrahmen».');assert.match(x.warum,/^So ist es Standard im Büro\./);assert.equal(x.gewicht,92);
   assert.ok(!JSON.stringify(r).includes('Anna'),'nie eine Aussage über eine Person');assert.deepEqual(r.map(x=>x.gewicht),[...r.map(x=>x.gewicht)].sort((a,b)=>b-a));
 });
+test('«morgen» ist der nächste Kalendertag: Freitags steht vor dem Montag kein «morgen»',()=>{
+  const p=plan('LPH2',{zieltermin:'2027-03-12'}),m=p.state.tasks.find(t=>t.id==='m03');m.start=m.end='2027-02-08';const titel=heute=>pruefe({heute,plaene:[p],karten:[],angaben:{}}).find(x=>x.schluessel.includes(':m03:'))?.titel;
+  assert.equal(titel('2027-02-05'),'Zwischenpräsentation beim Auftraggeber am Montag, 08.02.2027');assert.equal(titel('2027-02-07'),'Zwischenpräsentation beim Auftraggeber morgen, am Montag, 08.02.2027');
+  assert.equal(titel('2027-02-08'),'Zwischenpräsentation beim Auftraggeber heute, am Montag, 08.02.2027');assert.equal(titel('2027-02-04'),'Zwischenpräsentation beim Auftraggeber in 2 Arbeitstagen, am Montag, 08.02.2027');
+});
+test('Hängt im Terminplan nichts an einer Entscheidung, nennt das Panorama keine Zahl',()=>{
+  const p=plan('LPH2',{zieltermin:'2027-03-12'}),m=p.state.tasks.find(t=>t.id==='m04'),frage=()=>pruefe({heute:m.start,plaene:[p],karten:[],angaben:{}}).find(x=>x.schluessel.includes(':m04:'));
+  assert.match(frage().text,/^(Kann \d+ Arbeitstage? warten|Kein Puffer)/);for(const t of p.state.tasks)t.dependencies=t.dependencies.filter(d=>d.pred!=='m04');const f=frage();assert.equal(f.text,'');assert.equal(f.bezug.puffer,null);assert.equal(f.gewicht,64);
+});
 test('Kein Titel trägt zwei Doppelpunkte, auch wenn der Vorgang selbst einen hat',()=>{
   const l=['LPH2','LPH3','LPH5'].flatMap(ph=>['2027-01-04','2027-01-08','2027-02-05','2027-03-01'].flatMap(heute=>pruefe({heute,plaene:[plan(ph)],karten:[],angaben:{}}))).filter(x=>x.schluessel.startsWith('entscheidet:')).map(x=>x.titel);
   assert.ok(l.some(t=>/^Projektstart: Auftrag bestätigt, bis Montag, 11\.01\.2027$/.test(t)),l.join(' | '));assert.ok(l.some(t=>/[^:]: bis /.test(t)));assert.deepEqual(l.filter(t=>(t.match(/:/g)||[]).length>1),[]);

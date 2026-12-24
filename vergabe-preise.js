@@ -7,7 +7,8 @@
  *  - eine Position zählt einmal, gleich wie viele Firmen angeboten haben; die Spanne der Angebote steht dabei;
  *  - ohne Firmennamen: Der Kennwert geht mit seiner Fundstelle in die Kostenberechnung eines anderen Projekts;
  *  - Kostenstand ist das Quartal der Angebote.
- * Pauschalen und Stundenlohn sind keine Kennwerte. Es wird nur gelesen, nichts kopiert.
+ * Pauschalen, Stundenlohn und Zulagen sind keine Kennwerte: Eine Zulage nennt nur den Unterschied zu einer anderen Position, nicht den Preis
+ * eines Bauteils. Es wird nur gelesen, nichts kopiert.
  *  - eintraege(vergaben, R, P, {L, S, PS}): rein und ohne DOM.
  *  - laden(sb): beim ersten Bedarf die Vergaben mit Angeboten und die Rechenkerne dazu; gibt es keine, wird nichts nachgeladen.
  */
@@ -22,6 +23,7 @@ const KERNE=Object.freeze([['TBA_LV','./lv-kern.js?v=4'],['TBA_PREISSPIEGEL','./
 const quartal=d=>/^\d{4}-(0[1-9]|1[0-2])/.test(String(d||''))?String(d).slice(0,4)+'-Q'+Math.ceil(Number(String(d).slice(5,7))/3):'';
 // Einheitspreis in Tausendstel Euro, abzüglich eines Nachlasses in Hundertstel Prozent, in Cent.
 const cent=(epM,nachlass)=>(epM*(10000n-nachlass)+50000n)/100000n;
+const ZULAGE=/^\s*(als\s+)?(zulagen?|zul\.|zuschlag|zuschläge|aufschlag|aufpreis|mehrpreis|minderpreis|mehraufwand)(?!\p{L})/iu;
 const prozentText=s=>String(Number(s)/100).replace('.',',')+' %';
 
 function eintraege(vergaben,R,P,{L,S,PS}){
@@ -36,7 +38,7 @@ function eintraege(vergaben,R,P,{L,S,PS}){
     let titel='';
     for(const z of ps.zeilen){
       if(z.typ==='titel'){titel=z.titel;continue}
-      if(z.art==='pauschal'||z.einheit==='psch'||!R.EINHEITEN.includes(z.einheit))continue;
+      if(z.art==='pauschal'||z.einheit==='psch'||!R.EINHEITEN.includes(z.einheit)||ZULAGE.test(z.kurztext||''))continue;
       const preise=z.werte.flatMap((w,j)=>w.epM!==null&&w.epM>0n?[{j,cent:cent(w.epM,nachlass[j])}]:[]).filter(x=>x.cent>0n);
       if(!preise.length)continue;
       const wahl=preise.find(x=>x.j===gewaehlt),werte=preise.map(x=>x.cent),min=werte.reduce((a,b)=>a<b?a:b),max=werte.reduce((a,b)=>a>b?a:b),n=preise.length,

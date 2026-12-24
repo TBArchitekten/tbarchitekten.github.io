@@ -865,16 +865,16 @@ html.tp-pages #tpInsights{display:none!important}
 <script src="./terminplan-engine.js?v=office2"></script>
 <script src="./terminplan-planning.js?v=office2"></script>
 <script src="./terminplan-schritte.js?v=office3"></script>
-<script src="./terminplan-features.js?v=office3"></script>
+<script src="./terminplan-features.js?v=office4"></script>
 <script src="./kosten-rechnen.js?v=office7"></script>
 <script src="./gewerke.js?v=2"></script>
 <script src="./bauzeit.js?v=4"></script>
-<script src="./terminplan-bauzeit.js?v=2"></script>
+<script src="./terminplan-bauzeit.js?v=3"></script>
 <script src="./vergabe.js?v=3"></script>
 <script src="./terminplan-vergabe.js?v=3"></script>
 <!-- Terminplan festlegen (22.12.2026): Fassung, abgestimmt, mitgeteilt; danach nur mit Grund. -->
 <script src="./terminplan-festlegen.js?v=1"></script>
-<script src="./terminplan-dialogue.js?v=office38"></script>
+<script src="./terminplan-dialogue.js?v=office39"></script>
 <script src="./terminplan-rebuild.js?v=office40"></script>
 <script src="./assistant-window.js?v=1"></script>
 <script src="./assistant-warten.js?v=1"></script>
@@ -1323,6 +1323,8 @@ html.tp-pages #tpInsights{display:none!important}
     });
   }
   function parseDate(s){const [y,m,d]=s.split('-').map(Number);return new Date(Date.UTC(y,m-1,d))}
+  // In Sätzen steht ein Tag ausgeschrieben, nie in der technischen Schreibweise.
+  function tagLang(s){return /^\d{4}-\d{2}-\d{2}/.test(s||'')?s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4):String(s||'–')}
   function fmtDate(s){return parseDate(s).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'2-digit',timeZone:'UTC'})}
   function iso(d){return d.toISOString().slice(0,10)}
   function addDays(s,n){const d=parseDate(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)}
@@ -1530,7 +1532,7 @@ html.tp-pages #tpInsights{display:none!important}
       const days=Math.max(1,Math.round(Number(input.value)||current));
       const candidate=endFromWorkdays(task.start,days);
       if(task.protectedDate&&candidate>task.protectedDate&&
-         !confirm('Der geschützte Abgabetermin '+task.protectedDate+' wird überschritten. Trotzdem ändern?')){
+         !confirm('Der geschützte Abgabetermin '+tagLang(task.protectedDate)+' wird überschritten. Trotzdem ändern?')){
         renderLeft();return;
       }
       task.end=candidate;
@@ -1829,7 +1831,7 @@ html.tp-pages #tpInsights{display:none!important}
     const wasMoved=drag.moved;
     const modified=data.tasks.find(t=>t.id===drag.id);
     if(wasMoved&&modified?.protectedDate&&modified.end>modified.protectedDate){
-      if(!confirm('Geschützter Abgabetermin '+modified.protectedDate+' wird überschritten. Trotzdem ändern?')){
+      if(!confirm('Geschützter Abgabetermin '+tagLang(modified.protectedDate)+' wird überschritten. Trotzdem ändern?')){
         modified.start=drag.origStart;
         modified.end=drag.origEnd;
         drag.moved=false;
@@ -1867,11 +1869,11 @@ html.tp-pages #tpInsights{display:none!important}
     const predName=pred?.name||item.predecessorId||'unbekannt';
     if(item.code==='dependency_violation'){
       const side=item.targetSide==='start'?'Beginn':'Ende';
-      return name+' · '+item.relation+' zu '+predName+': '+side+' frühestens '+item.minimum+', aktuell '+item.actual+'.';
+      return name+' · '+item.relation+' zu '+predName+': '+side+' frühestens '+tagLang(item.minimum)+', aktuell '+tagLang(item.actual)+'.';
     }
-    if(item.code==='protected_deadline')return name+': geschützter Abgabetermin '+item.minimum+' überschritten (Ende '+item.actual+').';
+    if(item.code==='protected_deadline')return name+': geschützter Abgabetermin '+tagLang(item.minimum)+' überschritten (Ende '+tagLang(item.actual)+').';
     if(item.code==='invalid_protected_date')return name+': geschützter Termin ist kein gültiges Datum.';
-    if(item.code==='deadline_overrun')return name+': Deadline '+item.minimum+' überschritten, Planende '+item.actual+' (Warnung, keine Terminverschiebung).';
+    if(item.code==='deadline_overrun')return name+': Deadline '+tagLang(item.minimum)+' überschritten, Planende '+tagLang(item.actual)+' (Warnung, keine Terminverschiebung).';
     if(item.code==='invalid_deadline')return name+': Deadline ist kein gültiges Datum.';
     if(item.code==='invalid_lag')return name+': Abstand zur Beziehung '+predName+' ist ungültig.';
     if(item.code==='invalid_calendar')return 'Projektkalender enthält ein ungültiges Datum.';
@@ -1973,7 +1975,7 @@ html.tp-pages #tpInsights{display:none!important}
            dialogueProposal.edited_tasks.map(t=>t.name).join(' · ')+
            '. '+dialogueProposal.new_issue_codes.length+' zusätzliche Regelhinweise. Noch nicht gespeichert.'
         : 'Vorschlag für '+(data.tasks.find(t=>t.id===dialogueProposal.task_id)?.name||dialogueProposal.task_id)+
-          ': '+dialogueProposal.before.start+' → '+dialogueProposal.after.start+
+          ': '+tagLang(dialogueProposal.before.start)+' → '+tagLang(dialogueProposal.after.start)+
           ' · '+dialogueProposal.affected_ids.length+' verknüpfte Nachfolger. Erst nach Freigabe wird gespeichert.';
     $('#dialogueApprove').disabled=missingGraph||!valid||!canEdit||!!TEMPLATE_ID||saveConflict||!!dialogueApproved||dialogueWriting;
     $('#dialogueReject').disabled=dialogueWriting;
@@ -2282,7 +2284,7 @@ html.tp-pages #tpInsights{display:none!important}
     }
     const task=review.state.tasks.find(t=>t.id===proposal.task_id);
     if(task?.protectedDate&&task.end>task.protectedDate&&
-       !confirm('Geschützter Abgabetermin '+task.protectedDate+' wird überschritten. Trotzdem übernehmen?'))return;
+       !confirm('Geschützter Abgabetermin '+tagLang(task.protectedDate)+' wird überschritten. Trotzdem übernehmen?'))return;
     if(proposal.kind==='replace_plan'){
       if(proposal.graph_not_transcribed){
         addDialogue('assistant','Nicht übernommen: Im PDF sind Pfeile sichtbar, aber keine ihrer Beziehungen wurde übertragen. Ein vollständiger Ersatz würde die Verknüpfungen verlieren.','warning',proposal.request_id);
@@ -2314,7 +2316,7 @@ html.tp-pages #tpInsights{display:none!important}
     if(proposal.kind==='schritte'&&!confirm('Diese Planänderung übernehmen?\n\n'+schritteEngine.liste(proposal.bericht).join('\n')+
       '\n\nDie bisherige Fassung wird vorher als Version gesichert.'))return;
     if(proposal.kind==='add_tasks'){
-      const summary=proposal.created_tasks.map(t=>t.name+' ('+t.start+' – '+t.end+')').join('\n');
+      const summary=proposal.created_tasks.map(t=>t.name+' ('+tagLang(t.start)+' – '+tagLang(t.end)+')').join('\n');
       const warning=proposal.new_issue_codes.length?'\nAchtung: '+proposal.new_issue_codes.length+' neue Regelhinweise.':'';
       if(!confirm('Neue Vorgänge erstellen?\n\n'+summary+warning+
         '\n\nBestehende Vorgänge werden nicht verändert.'))return;
@@ -2323,9 +2325,9 @@ html.tp-pages #tpInsights{display:none!important}
       const protectedOverruns=review.state.tasks.filter(t=>
         proposal.edited_tasks.some(e=>e.id===t.id)&&t.protectedDate&&t.end>t.protectedDate);
       if(protectedOverruns.length&&!confirm('Geschützte Abgabetermine würden überschritten:\n'+
-        protectedOverruns.map(t=>t.name+': '+t.protectedDate+' → '+t.end).join('\n')+
+        protectedOverruns.map(t=>t.name+': '+tagLang(t.protectedDate)+' → '+tagLang(t.end)).join('\n')+
         '\n\nTrotzdem fortfahren?'))return;
-      const summary=proposal.edited_tasks.map(t=>t.name+' ('+t.start+' – '+t.end+', '+t.owner+
+      const summary=proposal.edited_tasks.map(t=>t.name+' ('+tagLang(t.start)+' – '+tagLang(t.end)+', '+t.owner+
         ', '+t.dependencies.length+' Vorgänger)').join('\n');
       const warning=proposal.new_issue_codes.length?'\nAchtung: '+proposal.new_issue_codes.length+' neue Regelhinweise.':'';
       if(!confirm('Bestehende Vorgänge aktualisieren?\n\n'+summary+warning+
@@ -2433,7 +2435,7 @@ html.tp-pages #tpInsights{display:none!important}
     if(proposedShift){
       const p=proposedShift;
       const newCount=p.newIssues.length;
-      draft.textContent='Vorschau: '+p.before.start+' – '+p.before.end+' → '+p.after.start+' – '+p.after.end+'. '+p.affectedIds.length+' nachgelagerte Vorgänge, '+newCount+' zusätzliche Regelhinweise. Keine Folgeaufgabe wurde automatisch verschoben.';
+      draft.textContent='Vorschau: '+tagLang(p.before.start)+' – '+tagLang(p.before.end)+' → '+tagLang(p.after.start)+' – '+tagLang(p.after.end)+'. '+p.affectedIds.length+' nachgelagerte Vorgänge, '+newCount+' zusätzliche Regelhinweise. Keine Folgeaufgabe wurde automatisch verschoben.';
       if(newCount)draft.textContent+=' Erster neuer Hinweis: '+auditMessage(p.newIssues[0]);
       apply.hidden=false;
     }
@@ -2596,7 +2598,7 @@ html.tp-pages #tpInsights{display:none!important}
     if(!obj.name||!obj.start||!obj.end){toast('Name und Termine sind erforderlich.');return}
     if(obj.end<obj.start){toast('Der Endtermin liegt vor dem Anfangstermin.');return}
     if(obj.protectedDate&&obj.end>obj.protectedDate&&
-       !confirm('Geschützter Abgabetermin '+obj.protectedDate+' wird überschritten. Trotzdem speichern?'))return;
+       !confirm('Geschützter Abgabetermin '+tagLang(obj.protectedDate)+' wird überschritten. Trotzdem speichern?'))return;
     const idx=data.tasks.findIndex(t=>t.id===id);
     obj.durationAT=type==='milestone'?0:workDuration(obj.start,obj.end);
     const draft=clone(data);
@@ -3308,7 +3310,7 @@ html.tp-pages #tpInsights{display:none!important}
     const next=proposedShift.state;
     const item=next.tasks.find(t=>t.id===proposedShift.taskId);
     if(item?.protectedDate&&item.end>item.protectedDate&&
-       !confirm('Geschützter Abgabetermin '+item.protectedDate+' wird überschritten. Änderung trotzdem übernehmen?'))return;
+       !confirm('Geschützter Abgabetermin '+tagLang(item.protectedDate)+' wird überschritten. Änderung trotzdem übernehmen?'))return;
     proposedShift=null;
     data=next;
     render();

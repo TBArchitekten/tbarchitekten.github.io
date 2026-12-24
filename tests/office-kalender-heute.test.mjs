@@ -56,7 +56,7 @@ test('Heute am Desktop: «Braucht Sie» als Panel im Schreibtisch, Heute führt 
   assert.match(app,/if\(OFFICE&&name==='feed'&&!windowShell&&window\.matchMedia\?\.\('\(min-width: 950px\)'\)\?\.matches\)\{\s*name='assistant';setTimeout\(\(\)=>window\.MINDS_DESK\?\.zeigeBraucht\?\.\(\),0\);/);
   assert.ok(app.indexOf("if(OFFICE&&name==='bandeja'){name='feed'")<app.indexOf("if(OFFICE&&name==='feed'&&!windowShell"),'auch der Eingang landet im Schreibtisch');
   assert.match(ahora,/inbox:\{panel:inboxPanel,zaehler:inboxZaehler\}/);
-  assert.match(ahora,/const LEER_PANEL='Nichts wartet auf dich\.';/);
+  assert.match(ahora,/const LEER_PANEL='Nichts wartet auf Sie\.';/);
   assert.match(ahora,/document\.querySelectorAll\('\[data-braucht-host\]'\)\.forEach\(box=>inboxZeichnen\(box,\{force:true,leer:LEER_PANEL\}\)\);/,'nach einer Handlung neu gezeichnet, auch mit Fokus auf dem Knopf');
   assert.match(css,/body\.desk-enabled #desktopLenses \[data-nav="feed"\]\{display:none\}/);
   assert.match(dash,/data-desk-ueberfaellig>' \+ ueberfaellig \+ ' überfällig<\/button>/);

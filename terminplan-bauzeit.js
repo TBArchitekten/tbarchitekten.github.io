@@ -125,7 +125,7 @@
     if(act==='anker'&&anker?.soll&&anker?.ist){
       const cal=E.calendarOf(d),n=arbeitstage(anker.ist,anker.soll,cal);
       if(!n)return;
-      if(!root.confirm('Den ganzen Bauzeitenplan um '+Math.abs(n)+' Arbeitstage '+(n>0?'später':'früher')+' legen (Baubeginn '+de(anker.soll)+')?'))return;
+      if(!root.confirm('Den ganzen Bauzeitenplan um '+Math.abs(n)+(Math.abs(n)===1?' Arbeitstag ':' Arbeitstage ')+(n>0?'später':'früher')+' legen (Baubeginn '+de(anker.soll)+')?'))return;
       for(const t of d.tasks||[]){t.start=E.shiftWorkdays(t.start,n,cal);t.end=E.shiftWorkdays(t.end,n,cal)}
       const daten=(d.tasks||[]).flatMap(t=>[t.start,t.end]).sort();
       d.project.start=daten[0]||d.project.start;d.project.end=daten.at(-1)||d.project.end;d.project.baubeginn=anker.soll;

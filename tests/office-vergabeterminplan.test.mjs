@@ -188,7 +188,7 @@ test('Kette und Netz: Eingaben werden geprüft',()=>{
 
 test('Leiste im Terminplan: Vergabeübersicht und Hinweise; Muster auch im Dialog (seit 20.12.2026, aus dem Bauzeitenplan)',()=>{
   const tp=read('terminplan.html');
-  const i=tp.indexOf('./terminplan-bauzeit.js?v=2'),j=tp.indexOf('./vergabe.js?v=3'),k=tp.indexOf('./terminplan-vergabe.js?v=3');
+  const i=tp.indexOf('./terminplan-bauzeit.js?v=3'),j=tp.indexOf('./vergabe.js?v=3'),k=tp.indexOf('./terminplan-vergabe.js?v=3');
   assert.ok(i>0&&j>i&&k>j,'Skripte in dieser Reihenfolge');
   assert.match(tp,/<div class="bz-leiste" id="vgLeiste" hidden><\/div>/);
   assert.match(tp,/TBATerminplanVergabe\?\.mount\(\{sb,read:\(\)=>data,write:next=>\{data=next;render\(\)\},canEdit:\(\)=>canEdit&&!saveConflict,\n\s+focus:id=>selectAuditTask\(id\),heute:\(\)=>localIsoToday\(\),istMuster:\(\)=>!!TEMPLATE_ID,toast:m=>toast\(m\)\}\)/);
