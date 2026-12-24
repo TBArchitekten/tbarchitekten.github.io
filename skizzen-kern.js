@@ -402,11 +402,13 @@ function umbrochen(t,erlaubt,breite){
 }
 // Achsen (ax) und Vielecke (pl) der Bauteile liegen als flache Reihe x, y, x, y … vor.
 const paare=l=>{const o=[];for(let i=0;i+1<l.length;i+=2)o.push([l[i],l[i+1]]);return o};
+// Die Ecken eines gedrehten Kastens, bei einem Baukörper mit schrägen Seiten (um: Ecken als Anteile des Kastens) die seines Umrisses
+const eckenVon=x=>{const c=Math.cos(x.d||0),e=Math.sin(x.d||0),X=x.x+x.w/2,Y=x.y+x.v/2;return (x.um?paare(x.um):[[0,0],[1,0],[1,1],[0,1]]).map(([a,b])=>{const u=(a-.5)*x.w,v=(b-.5)*x.v;return [X+u*c-v*e,Y+u*e+v*c]})};
 function ausmass(x){
   if(x.a==='s')return kasten(punkteVon(x),x.g*(werkzeug(x.w).gleich?.5:werkzeug(x.w).neigung&&punkteVon(x).some(p=>p[3]>.02)?5:1.1));
   if(x.a==='f'||x.a==='g')return kasten(punkteVon(x),(x.g||0)*.5+(x.form==='mass'?4:x.form==='pfeil'?x.g*5:0));
   if(x.ax)return kasten(paare(x.ax),(x.s||0)*1.1);if(x.pl)return kasten(paare(x.pl),.5);
-  if(x.a==='u'||x.a==='k'||x.a==='e'){const c=Math.cos(x.d||0),e=Math.sin(x.d||0),mx=x.x+x.w/2,my=x.y+x.v/2,l=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>[mx+i*x.w/2*c-j*x.v/2*e,my+i*x.w/2*e+j*x.v/2*c]);return kasten(l,x.a==='e'?.5:0)}
+  if(x.a==='u'||x.a==='k'||x.a==='e')return kasten(eckenVon(x),x.a==='e'?.5:0);
   if(x.a==='t'){const z=textZeilen(x);return [x.x,x.y,x.x+Math.max(x.w||0,...z.map(t=>t.length*x.g*.56)),x.y+z.length*x.g*1.32]}
   if(x.a==='m')return [x.x-5,x.y-12,x.x+5,x.y+1];
   return leer();
@@ -434,6 +436,7 @@ function getroffen(x,p,r){
   if(x.a==='f')return innen(p,punkteVon(x))&&!loecherVon(x).some(l=>innen(p,l));
   if(x.ax)return zumSegment(p,[x.ax[0],x.ax[1]],[x.ax[2],x.ax[3]])<=r+(x.s||0)/2;
   if(x.pl){const l=paare(x.pl);return zurLinie(p,[...l,l[0]])<=r}
+  if(x.um){const l=eckenVon(x);return innen(p,l)||r>0&&zurLinie(p,[...l,l[0]])<=r}
   if(x.a==='e'){const c=Math.cos(x.d||0),e=Math.sin(x.d||0),u=p[0]-x.x-x.w/2,v=p[1]-x.y-x.v/2;return Math.abs(u*c+v*e)<=x.w/2+r&&Math.abs(v*c-u*e)<=x.v/2+r}
   const k=ausmass(x);return p[0]>=k[0]-r&&p[0]<=k[2]+r&&p[1]>=k[1]-r&&p[1]<=k[3]+r;
 }
@@ -442,6 +445,6 @@ const inhalt=d=>{let k=leer();for(const x of d.dinge.values())k=vereint(k,ausmas
 
 const api={s,klemme,misch,abstand,rund,kennung,packe,entpacke,feinheitFuer,feinheitVon,glaetter,WERKZEUGE,werkzeug,radien,umriss,linie,svgPfad,laeufe,kreis,
   leer,istLeer,vereint,weiter,schneidet,kasten,zumSegment,zurLinie,innen,flaeche,laenge,schwerpunkt,radiere,ecken,winkel,rasten,erkenne,massstabAus,massstabText,meter,quadrat,eichen,meterAus,
-  BLATT0,NEU,dokument,blattVon,obenauf,schritt,umkehr,bestaetigt,nummer,beiseite,legeZurueck,vorschau,ohneVorschau,reihe,ausSchritten,alsSchritte,loecherVon,mitteIn,punkteVon,ausmass,wendeAn,mal,versetzt,dicht,um,imLasso,getroffen,inhalt,textZeilen,umbrochen};
+  BLATT0,NEU,dokument,blattVon,obenauf,schritt,umkehr,bestaetigt,nummer,beiseite,legeZurueck,vorschau,ohneVorschau,reihe,ausSchritten,alsSchritte,loecherVon,mitteIn,punkteVon,eckenVon,ausmass,wendeAn,mal,versetzt,dicht,um,imLasso,getroffen,inhalt,textZeilen,umbrochen};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TBA_SKIZZE_KERN=Object.freeze(api);
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -83,7 +83,7 @@ Geprüft werden Länge, Breite, Lage im Baufenster, Dachneigung, Firstrichtung, 
 
 Wer an einem Vorschlag etwas ändert, arbeitet an einer eigenen Variante weiter. Der Vorschlag bleibt, wie er war.
 
-**Von Hand:** **Skizzieren** oben öffnet den Lageplan der Studie im Skizzenbuch. Dort gezeichnete Häuser kommen mit «In die Studie übernehmen» als Variante hierher.
+**Von Hand:** **Skizzieren** oben öffnet den Lageplan der Studie im Skizzenbuch. Dort gezeichnete Häuser kommen mit «In die Studie übernehmen» als Variante hierher. Häuser mit schrägen Seiten behalten ihren Umriss, in Modell, Schnitt, Bericht, DXF und IFC; sie haben ein Flachdach, keine Gauben und keine Balkone.
 
 ## Kosten und Zeit
 
@@ -135,6 +135,7 @@ Alles offene, amtliche Daten, ohne Kosten; nur die Vorschläge zur Adresse und A
 
 - **BGF:** Außenmaß je Ebene, im Dach dort, wo 2,30 m lichte Höhe stehen. GRZ und GFZ gelten je Grundstück; mehrere Flurstücke zählen nur mit Baulast zusammen.
 - **Abstandsflächen:** Baden-Württemberg nach § 5 LBO (Fassung 16.03.2026): 0,4 der Wandhöhe, mindestens 2,50 m, Giebel zu einem Viertel, Dächer über 45° zu einem Viertel. Bayern nach Art. 6 BayBO (geltend ab 01.05.2026): 0,4 H, mindestens 3 m, Dächer bis 70° zu einem Drittel; der Giebel zählt ganz, seine Abstandsfläche hat die Form des Giebels. Gauben zählen mit. In Gemeinden über 250.000 Einwohnern, wo kleine Häuser die Umgebung prägen: 1 H, vor zwei Wänden bis 16 m die Hälfte. Balkone bleiben außer Betracht, solange sie schmal genug sind, höchstens 1,50 m vortreten und 2 m vom Nachbarn bleiben. Andere Länder nach der Musterbauordnung; ihre eigene ist noch nicht hinterlegt, das steht dabei.
+- **Hof:** Steht sich ein Haus mit schrägem Umriss selbst gegenüber, zählt auch das: Die Abstandsflächen im Hof dürfen sich nicht überdecken. Bei einem Haus aus mehreren rechtwinkligen Teilen wird der Hof nicht geprüft.
 - **§ 34:** Höhe wie die höheren Nachbarn, GRZ wie die dichteren Flurstücke, Tiefe wie hier hinter der Straße gebaut ist.
 - **Verbauung:** Winkel vom Fenster im EG zur Oberkante der Wand gegenüber.
 - **Sonne:** Sonnenstand ab 7° Höhe, mindestens 10° zur Wand, mit Nachbarhäusern.

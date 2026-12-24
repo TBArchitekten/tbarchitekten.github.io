@@ -5,7 +5,7 @@
 (()=>{
 'use strict';
 const M=()=>window.TBA_SKIZZE_MALEN,s=v=>v===undefined||v===null?'':String(v),farbe=n=>M().farbe(n);
-const ROEMISCH=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX'],geschosse=e=>(ROEMISCH[e.g]||s(e.g))+(e.dach&&e.dach!=='flach'?'+D':'');
+const ROEMISCH=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX'],geschosse=e=>(ROEMISCH[e.g]||s(e.g))+(!e.um&&e.dach&&e.dach!=='flach'?'+D':'');
 const weg=(ctx,p,zu=true)=>{p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));if(zu)ctx.closePath()};
 // Strichlinien selbst gezogen: So sehen sie am Bildschirm und im PDF gleich aus. muster: [Strich, Lücke, Strich, Lücke, …] in mm
 function gestrichelt(ctx,p,muster){
@@ -47,18 +47,22 @@ function huellen(d,sichtbar=b=>b.da!==0){
   const w=[],o=new Set(),da=new Map(d.blaetter.map(b=>[b.id,sichtbar(b)])),hs=[];for(const x of d.dinge.values())if(x.a==='e'){if(x.ax&&da.get(x.b))w.push([(x.ax[0]+x.ax[2])/2,(x.ax[1]+x.ax[3])/2]);else if(x.e==='haus')hs.push(x)}
   if(w.length)for(const h of hs)if(w.some(p=>window.TBA_SKIZZE_KERN.getroffen(h,p,-.01)))o.add(h.i);return o;
 }
+// Der Schatten eines Umrisses, der auch einspringt: jede Seite für sich, alle gleich herum, damit sich nichts doppelt oder aufhebt
+function wurf(ctx,p,l){const v=[l,-l],fl=q=>q.reduce((s,a,i)=>{const b=q[(i+1)%q.length];return s+a[0]*b[1]-b[0]*a[1]},0),lege=q=>weg(ctx,fl(q)<0?[...q].reverse():q);lege(p);p.forEach((a,i)=>{const b=p[(i+1)%p.length];lege([a,b,[b[0]+v[0],b[1]+v[1]],[a[0]+v[0],a[1]+v[1]]])});lege(p.map(a=>[a[0]+v[0],a[1]+v[1]]))}
+const innenlinie=(p,r)=>{const U=window.TBA_UMRISS,l=U.vz(p)<0?[...p].reverse():p;return U.wachse(l,-r)};
 function haus(ctx,e,v,deck){
-  const b=e.w/2,h=e.v/2,d=e.d||0,c=Math.cos(d),q=Math.sin(d),X=e.x+b,Y=e.y+h,um=([x,y])=>[X+x*c-y*q,Y+x*q+y*c],ecken=[[-b,-h],[b,-h],[b,h],[-b,h]].map(um),dicht=(e.o??1)*deck,tinte=farbe(v.dunkel?'weiss':'tinte'),flach=!e.dach||e.dach==='flach';
+  const b=e.w/2,h=e.v/2,d=e.d||0,c=Math.cos(d),q=Math.sin(d),X=e.x+b,Y=e.y+h,um=([x,y])=>[X+x*c-y*q,Y+x*q+y*c],K=window.TBA_SKIZZE_KERN,ecken=K.eckenVon(e),dicht=(e.o??1)*deck,tinte=farbe(v.dunkel?'weiss':'tinte'),flach=!!e.um||!e.dach||e.dach==='flach';
   if(v.huellen?.has(e.i)){ctx.globalAlpha=dicht;ctx.strokeStyle=farbe('grau3');ctx.lineWidth=.18;ctx.beginPath();gestrichelt(ctx,ecken,[1.6,1]);ctx.stroke();ctx.globalAlpha=1;return}
   // Schatten nach Nordosten, so lang, wie das Haus hoch ist
-  const lang=Math.min(((e.g||1)*3+(flach?0:2))*.5*(v.massstab?1000/v.massstab:4),Math.min(e.w,e.v)*1.4);ctx.globalAlpha=.22*dicht;ctx.fillStyle=farbe(v.dunkel?'grau3':'tinte');ctx.beginPath();weg(ctx,huelle([...ecken,...ecken.map(p=>[p[0]+lang*.7,p[1]-lang*.7])]));ctx.fill();
+  const lang=Math.min(((e.g||1)*3+(flach?0:2))*.5*(v.massstab?1000/v.massstab:4),Math.min(e.w,e.v)*1.4);ctx.globalAlpha=.22*dicht;ctx.fillStyle=farbe(v.dunkel?'grau3':'tinte');ctx.beginPath();if(e.um)wurf(ctx,ecken,lang*.7);else weg(ctx,huelle([...ecken,...ecken.map(p=>[p[0]+lang*.7,p[1]-lang*.7])]));ctx.fill();
   ctx.globalAlpha=dicht;ctx.fillStyle=v.papier;ctx.beginPath();weg(ctx,ecken);ctx.fill();
   const strich=(l,g)=>{ctx.lineWidth=g;ctx.beginPath();for(const [p,r] of l){const a=um(p),z=um(r);ctx.moveTo(a[0],a[1]);ctx.lineTo(z[0],z[1])}ctx.stroke()},klein=Math.min(e.w,e.v),umriss=Math.max(.3,Math.min(.55,klein*.02));
   ctx.strokeStyle=tinte;ctx.lineCap='butt';ctx.lineJoin='miter';
-  if(flach){const r=Math.min(1,klein*.05);ctx.lineWidth=.13;ctx.beginPath();weg(ctx,[[-b+r,-h+r],[b-r,-h+r],[b-r,h-r],[-b+r,h-r]].map(um));ctx.stroke()}
+  if(flach){const r=Math.min(1,klein*.05);ctx.lineWidth=.13;ctx.beginPath();weg(ctx,e.um?innenlinie(ecken,r):[[-b+r,-h+r],[b-r,-h+r],[b-r,h-r],[-b+r,h-r]].map(um));ctx.stroke()}
   else{const l=e.first!=='b',halb=e.dach==='walm'?Math.max(0,l?b-h:h-b):l?b:h,f=l?[[-halb,0],[halb,0]]:[[0,-halb],[0,halb]];if(halb>0)strich([f],.2);if(e.dach==='walm')strich([[[-b,-h],f[0]],[l?[-b,h]:[b,-h],f[0]],[l?[b,-h]:[-b,h],f[1]],[[b,h],f[1]]],.2)}
   ctx.lineWidth=umriss;ctx.beginPath();weg(ctx,ecken);ctx.stroke();
   // Geschosse: beim geneigten Dach neben dem First, sonst in der Mitte
+  if(e.um){const m=K.mitteIn(ecken),t=geschosse(e),frei=Math.min(...ecken.map((a,i)=>K.zumSegment(m,a,ecken[(i+1)%ecken.length]))),g=Math.max(1.6,Math.min(14,frei*.6,frei*2/Math.max(1,t.length*.62)));ctx.save();ctx.translate(m[0],m[1]);ctx.rotate(aufrecht(d));schreib(ctx,{...v},t,0,0,g,tinte,500,false);ctx.restore();ctx.globalAlpha=1;return}
   const t=geschosse(e),quer=e.v>e.w*1.5,w=aufrecht(d+(quer?Math.PI/2:0)),B=quer?e.v:e.w,H=quer?e.w:e.v,g=Math.max(1.6,Math.min(14,H*(flach?.3:.24),B*.8/Math.max(1,t.length*.62))),laengs=flach?false:(e.first!=='b')!==quer;ctx.save();ctx.translate(X,Y);ctx.rotate(w);schreib(ctx,{...v},t,0,laengs?-H*.25:0,g,tinte,500,!flach&&!laengs);ctx.restore();ctx.globalAlpha=1;
 }
 

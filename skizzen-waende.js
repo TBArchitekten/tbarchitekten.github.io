@@ -204,7 +204,7 @@ function neu(o){
     b.onchange=e=>{if('mit' in e.target.dataset){mit=e.target.checked;return}if(e.target.dataset.f==='gh'){const n=zahl(e.target.value);if(!(n>=2&&n<=12)){zeig();return o.melde('Bitte eine Höhe zwischen 2 und 12 Metern.')}const gh=Math.round(n*100)/100;o.tu([['b',{id:o.blatt(),gh}],...R.treppenNach(o.d(),o.blatt(),gh)])}};
   }
   /* Vom Baukörper zum Grundriss: teile (Rechtecke in Metern) → seine Außenwände, innen am Umriss, auf einem eigenen Blatt */
-  function beginnen(teile){const p=G.vereint(teile);if(!p)return false;const st=dickeVon('aussenwand'),x=grund();o.geschossBlatt(0,G.ausUmriss(p,st).map(w=>({a:'e',e:'wand',...R.wandDing(x,{...w,s:st}),...mitTyp('aussenwand')})),{neu:true});v.wandart='innenwand';o.sichere();return true}
+  function beginnen(teile){const p=teile.length===1&&teile[0].um?R.umrissVon(teile[0]):G.vereint(teile);if(!p)return false;const st=dickeVon('aussenwand'),x=grund();o.geschossBlatt(0,G.ausUmriss(p,st).map(w=>({a:'e',e:'wand',...R.wandDing(x,{...w,s:st}),...mitTyp('aussenwand')})),{neu:true});v.wandart='innenwand';o.sichere();return true}
 
   const geschossKnopf=()=>'<button type="button" class="sz-ge" data-opt="geschoss" aria-label="Geschoss: '+R.geschossName(geschoss())+'" aria-expanded="false">'+R.geschossName(geschoss())+'</button>';
   // Was die Werkzeugleiste zum Gewählten zeigt: womit das nächste Teil gezeichnet wird
