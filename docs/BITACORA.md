@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: Alle 70 Dateien liefen mit WebKit, die betroffenen nach der Reparatur noch einmal; je ein Test für Auswahlfeld, lange Fenster, den gewählten Namen und geschlossene PDFs (ohne die Reparatur scheitert er). Das echte Safari 27.2 auf einem Mac von GitHub zeigt dieselben beiden Fehler ohne die Regeln und keinen mit ihnen.
 - Pendiente / limitaciones: Mikrofon, Drucken und die iPhone-App selbst prüft WebKit hier nicht.
 - Nachtrag: PR #452 wurde am 24.12.2026 um 13:40 zusammengeführt; die Seiten sind mit main verglichen.
-- PR: (siehe Merge)
+- PR: #453
 
 ---
 
