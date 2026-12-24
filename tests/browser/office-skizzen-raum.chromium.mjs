@@ -85,10 +85,12 @@ test('Verschieben, Wände ziehen, drehen, Maße eintippen; jeder Griff ist ein S
   }finally{await t.ctx.close()}
 });
 
+// Das Modell zeigt eine neue Ansicht erst mit dem nächsten Bild; vorher stimmen die Stellen am Bildschirm nicht.
+const bilder=(page,n=4)=>page.evaluate(n=>new Promise(ok=>{const weiter=()=>n-->0?requestAnimationFrame(weiter):ok();weiter()}),n);
 test('Im Modell ziehen verschiebt die Zeichnung; die Skizze liegt auf dem Boden, und jedes Transparentpapier ist eine Variante',async()=>{
   const t=await seite(),{page}=t;
   try{
-    await t.lage();await t.zug([[8,12],[20,12],[20,22],[8,22],[8,12]]);await t.modell();await page.waitForTimeout(300);const [a]=await t.meter();
+    await t.lage();await t.zug([[8,12],[20,12],[20,22],[8,22],[8,12]]);await t.modell();await bilder(page);const [a]=await t.meter();
     // Der Griff an der Südwand im Modell, dann das Haus selbst
     const griff=await page.evaluate(()=>{const g=window.__modell.zustand().griffe.find(q=>q.teil==='wand'&&q.i===0),r=document.querySelector('.mb-3d').getBoundingClientRect();return [g.bild[0]+r.left,g.bild[1]+r.top]});await page.mouse.move(...griff);await page.mouse.down();await page.mouse.move(griff[0]-6,griff[1]+16,{steps:4});await page.mouse.move(griff[0]-12,griff[1]+34,{steps:4});await page.mouse.up();
     const [b]=await t.meter();assert.ok(b.b>a.b+.4||b.l>a.l+.4,'das Haus ist gewachsen: '+[a.l,a.b,b.l,b.b]);nah(b.y+b.b/2,a.y+a.b/2,.02,'die Nordwand bleibt');await page.click('[data-undo]');nah((await t.meter())[0].b,a.b);

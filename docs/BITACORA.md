@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Skizzenbuch: dünne Wände im Modell lassen sich auch mit dem Finger fassen · Claude
+- Qué cambió y por qué: Von oben ist eine Innenwand im Modell nur etwa drei Pixel breit; antippen und ziehen ging nur, wenn man sie genau traf, mit dem Finger also fast nie. Jetzt gilt, was dicht daneben liegt (Maus 5, Stift 8, Finger 14 Pixel). Genau Getroffenes geht vor. Ziehen lässt sich so nur, was schon gewählt ist; sonst dreht sich das Modell wie bisher. Dasselbe gilt für die Griffe an den Häusern, auch in der Machbarkeit.
+  - Aufgefallen ist es an einem Test, der bei GitHub einmal scheiterte: Er las die Stelle der Wand, bevor das Modell die neue Ansicht gezeichnet hatte. Drei Tests warten jetzt auf das Bild statt auf eine Zeit.
+- Archivos: `machbarkeit-3d.js`, `skizzen-{raumfeld,laden}.js` und die ladenden Seiten (Fassungen); Tests `tests/browser/office-{skizzen-grundriss,skizzen-raum,machbarkeit}.chromium.mjs`.
+- Base de datos: ninguna.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: vier Pixel neben einer gewählten Innenwand tippen wählt sie ab, noch einmal tippen wieder an, ziehen verschiebt sie; ohne die Änderung scheitert der Test. Browser-Tests von Skizzenbuch, Modell und Machbarkeit.
+- Pendiente / limitaciones: mit einem echten Finger noch nicht probiert.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-24 · Handbuch: zwei Namen, die auf der Seite anders heißen · Claude
 - Qué cambió y por qué: Zum Schluss der Durchsicht vom selben Tag wurde jeder Name, den eine Anleitung in «…» nennt (887), auf den Seiten gesucht. Zwei stimmten nicht: In Pages gibt es kein «Ansicht: Bauherrschaft», sondern das Auge mit «Büro», «Bauherrschaft» und «Fachplanung»; im Skizzenbuch heißt der Regler «Ruhige Hand».
 - Archivos: `docs/{PAGES,SKIZZENBUCH}.md`, `docs/technik/PAGES.md`.
