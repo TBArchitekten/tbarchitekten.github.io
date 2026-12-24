@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-machbarkeit.test.mjs` (dieselben Fälle im Werkzeug und auf dem Server), `tests/browser/office-machbarkeit.chromium.mjs` (lesen, berichtigen, entfernen, noch einmal lesen).
 - Pendiente / limitaciones: Mit der wirklichen KI noch nicht gelaufen; die Antworten sind im Test vorgegeben. Ob ein Satz eine Vorschrift ist, entscheidet die KI; was sie im zweiten Durchgang nicht nennt, fragt das Office nicht weiter.
 - Nachtrag: PR #463 (Querhäuser) wurde am 24.12.2026 um 21:37 zusammengeführt; die 16 geänderten Dateien stimmen auf der Seite.
-- PR: (siehe Merge)
+- PR: #464
 
 ---
 
