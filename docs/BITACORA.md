@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `node --test tests/*.test.cjs tests/*.test.mjs`; Browser: Planliste in der LPH 5 mit Stand, Filter und Ausgabe; Austausch, Mustermappe und LV mit den echten Funktionen der Datenbank.
 - Pendiente / limitaciones: Die Stände der LPH 4 und 5 sind gängige Begriffe des Büroalltags, keine Bürovorlage; heißt einer im Büro anders, ändert er sich an einer Stelle (`STATUS_PLAN_LPH`).
 - Nachtrag: PR #453 wurde am 24.12.2026 um 14:03 zusammengeführt.
-- PR: (siehe Merge)
+- PR: #454
 
 ---
 
