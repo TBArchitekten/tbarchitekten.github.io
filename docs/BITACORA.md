@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: Zufallsabläufe für zwei Personen, Grundrisse, Ecken, Längen und Anweisungen in Worten; ein Rundgang mit zufälligen Strichen und Tippen auf sechs Bildschirmgrößen ohne Fund; jeder Zustand als Bild am Telefon (hoch und quer), auf dem iPad und am Rechner. Die neuen Tests schlagen ohne die Änderung an.
 - Pendiente / limitaciones: mit einem echten Pencil und einer echten KI noch nicht geprüft.
 - Nachtrag: PR #446 (Teil 1) wurde am 24.12.2026 um 09:27 zusammengeführt, `office-projekt-check` danach veröffentlicht, die Seiten sind mit main verglichen. Dieselbe Lücke im Planner von Window ist seit 09:18 geschlossen (Window, PR #392).
-- PR: (siehe Merge)
+- PR: #447
 
 ---
 
