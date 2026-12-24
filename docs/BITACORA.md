@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Skizzenbuch und Machbarkeit: Baukörper mit schrägen Seiten · Claude
+- Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Skizzenbuch: contornos inclinados». Bisher wurde aus jedem Umriss ein Rechteck oder ein Winkel aus Rechtecken.
+  - **Zeichnen:** Was deutlich schräg gezogen ist, bleibt schräg, auch um einen Hof herum. Entlang einer schrägen Baugrenze liegt die Wand genau auf ihr. Was nur ungenau gezogen ist, wird weiterhin gerade; «Rechtwinklig» macht aus einem schrägen Haus eines ohne schräge Seiten.
+  - **Ändern:** Jede Wand hat einen Griff, ihre Nachbarn behalten dabei ihre Richtung. Neu sind Griffe an den Ecken: Aus einem Rechteck wird ein schräges Haus und wieder zurück, dann mit dem Dach von vorher.
+  - **Rechnen:** Fläche, Abstandsflächen, Baufenster, Sonne, Kostenrahmen, Modell, Schnitt, Schatten, Bericht, DXF und IFC rechnen mit dem Umriss. Ein solches Haus hat ein Flachdach, keine Gauben und keine Balkone. Steht es sich in einem Hof selbst gegenüber, wird das geprüft (Musterbauordnung § 6 Abs. 3).
+  - **Grundriss:** «Außenwände zeichnen» folgt dem schrägen Umriss.
+- Archivos: `umriss.js` (neu), `skizzen-{raum,bauen,bauteile,kern,spiegel,waende,worte,sagen,laden}.js`, `machbarkeit-{kern,bild,3d,kosten}.js`, `machbarkeit.{js,html}`, `skizzenbuch.html`, `docs/{SKIZZENBUCH,MACHBARKEIT}.md`, `docs/technik/SKIZZENBUCH.md`, Tests.
+- Base de datos: ninguna. Ein Haus in `state.varianten` kann ein Feld `um` tragen; ältere Studien ändern sich nicht.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: `tests/office-umriss.test.mjs` (ein Rechteck als Umriss ergibt auf die vierte Stelle dieselben Zahlen; ein Trapez von Hand nachgerechnet), `tests/office-skizzen-schraeg.test.mjs` (sieben Formen in 280 nachgemachten Handzügen; 400 Rechtecke und Winkel, keiner wird schräg), `tests/browser/office-skizzen-raum.chromium.mjs`, `tests/browser/office-machbarkeit.chromium.mjs`.
+- Pendiente / limitaciones: Geneigte Dächer gibt es nur mit rechtem Winkel. Der Hof eines Hauses aus mehreren rechtwinkligen Teilen wird nicht geprüft. Mit dem Pencil noch nicht probiert.
+- Nachtrag: PR #459 (Füllen, Lineal, Symmetrie, Spiegeln) wurde am 24.12.2026 um 16:45 zusammengeführt; die 19 geänderten Dateien stimmen auf der Seite.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-24 · Skizzenbuch: füllen mit einem Tippen, Lineal, Symmetrie und Spiegeln · Claude
 - Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Skizzenbuch: … simetría, regla a escala, Poché».
   - **Füllen:** Ein Tippen in eine umrandete Fläche füllt sie, voll wie eine geschnittene Wand, schraffiert oder mit einem Ton. Sie reicht bis an die Linien, auch wenn die mit der Hand gezogen sind. Ist eine Linie offen, zeigt ein Kreis die Stelle, statt dass alles vollläuft.

@@ -36,8 +36,10 @@ Ein neues Blatt beginnt mit **Auf dem Lageplan**, oder in der Machbarkeit mit **
 
 **Zeichnen:** das Werkzeug **Bauen** wählen (der Würfel), in der Leiste darüber **Baukörper**, und den Umriss ziehen. Zwei Seiten genügen auch, oder nur die Diagonale. Das Haus steht gerade da, ausgerichtet an Grenzen und Baugrenzen, mit seinen Maßen; ein Winkel wird aus zwei Teilen. Es beginnt mit so vielen Geschossen, wie an dieser Stelle zulässig sind, und mit dem Dach, das der Bebauungsplan verlangt. Wer es anders will, stellt es rechts in derselben Leiste ein.
 
+**Schräge Seiten:** Was deutlich schräg gezeichnet ist, bleibt schräg, auch um einen Hof herum. Entlang einer schrägen Baugrenze liegt die Wand genau auf ihr. Ein solches Haus ist ein Körper mit Flachdach. War es doch gerade gemeint, macht **Rechtwinklig** daraus ein Rechteck.
+
 **Ändern:**
-- Im Haus ziehen verschiebt es. Die Punkte an den Wänden ändern Länge und Breite, der abgesetzte Punkt dreht.
+- Im Haus ziehen verschiebt es. Die Punkte an den Wänden ändern Länge und Breite, die Quadrate an den Ecken machen eine Seite schräg, der abgesetzte Punkt dreht. Steht am Ende wieder alles im rechten Winkel, ist auch das Dach von vorher zurück.
 - Die Leiste am Haus stellt Geschosse, Dach und Firstrichtung. Unter den drei Punkten stehen Länge, Breite, Geschosshöhe, Neigung und Name zum Eintippen.
 - Aus Strichen, die schon da sind: mit dem Lasso auswählen, dann **Als Baukörper**. Eine Linie in der Mitte liest das Office als First, Linien aus den Ecken als Walm, römische Ziffern als Geschosse.
 

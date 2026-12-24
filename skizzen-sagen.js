@@ -55,7 +55,7 @@ function neu(o){
     const d=o.d(),b=o.blatt(),x=R.grund(d);if(!x)return {felder:[],koerper:[],nord:0};const hier=K.reihe(d,b).some(q=>q.a==='u'&&q.art==='lage'),u=o.umfeld(),ARTEN={baufenster:'Baufenster',grundstueck:'Grundstück'},zahl={};
     const roh=!hier?[]:u?(u.r.st?.flaechen||[]).filter(f=>ARTEN[f.art]&&!f.aus&&f.p?.length>2).map(f=>[f.art,s(f.name),f.p]):(x.f||[]).filter(f=>ARTEN[f[0]]&&!f[2]).map(f=>[f[0],s(f[1]),f[3].flatMap((c,i)=>i%2?[]:[[x.geo[0]+c/100,x.geo[1]-f[3][i+1]/100]])]);
     const felder=roh.slice(0,40).map(([a,n,p])=>{zahl[a]=(zahl[a]||0)+1;return {art:ARTEN[a],name:n.trim()||ARTEN[a]+' '+zahl[a],p}});
-    return {felder,nord:Number(u?u.r.st?.grundlage?.nord:x.geo[4])||0,koerper:R.bauten(d,b).map(e=>({i:e.i,name:s(e.t),...R.mass(x,e),g:e.g||1,dach:e.dach||'flach',n:e.n||0,gr:e.gr||''}))};
+    return {felder,nord:Number(u?u.r.st?.grundlage?.nord:x.geo[4])||0,koerper:R.bauten(d,b).map(e=>({i:e.i,name:s(e.t),...R.mass(x,e),g:e.g||1,dach:e.um?'flach':e.dach||'flach',n:e.n||0,gr:e.gr||''}))};
   }
   function zeichne(g,anweisungen,{karte,lage=lageplan(),blatt=art()}={}){
     if(!anweisungen.length)return {getan:0,nicht:[],schritte:0};if(!R.grund(o.d()))o.massstab(anweisungen.some(q=>q.tun==='koerper')?200:100);const x=R.grund(o.d()),b=o.blatt(),w=o.womit(),finde=(name,art)=>{const n=s(name).trim().toLocaleLowerCase('de'),je={aussen:'aussenwand',innen:'innenwand',decke:'decke'}[art],l=(je?[je]:['aussenwand','innenwand']).flatMap(a=>A.alle(a,o.typen())),t=l.find(q=>A.titel(q).toLocaleLowerCase('de')===n)||l.find(q=>s(q.kuerzel).toLocaleLowerCase('de').replace(' ','')===n.replace(' ','')&&n)||l.find(q=>n.length>2&&A.titel(q).toLocaleLowerCase('de').includes(n));return t?{id:t.id,dicke:A.dicke(t)}:null};

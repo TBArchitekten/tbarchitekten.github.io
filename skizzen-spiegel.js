@@ -26,7 +26,7 @@ function gespiegelt(x,achse){
   if(x.a==='k'||x.a==='e'){
     const z=an(m,[x.x+x.w/2,x.y+x.v/2]),ort={x:rund(z[0]-x.w/2),y:rund(z[1]-x.v/2)},w=2*achse.w-(x.d||0);
     // Ein Haus und eine Öffnung sind in sich gleich; Schablone und Treppe haben eine linke und eine rechte Hand.
-    if(x.e==='haus')return {...ort,d:rund(winkel(w),5)};
+    if(x.e==='haus')return {...ort,d:rund(winkel(w),5),...(x.um?{um:x.um.map((n,i)=>i%2?rund(1-n,5):n).reduce((l,n,i,q)=>i%2?[[q[i-1],n],...l]:l,[]).flat()}:{})};
     if(x.e==='oeffnung')return {...ort,d:rund(winkel(w),5),...(x.art==='tuer'?{au:-(x.au||1)}:{})};
     return {...ort,d:rund(winkel(w+Math.PI),5),...(x.a==='k'?{s:x.s?null:1}:{sp:x.sp?null:1})};
   }

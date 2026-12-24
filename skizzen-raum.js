@@ -67,12 +67,14 @@ function ketten(l){
 /* Wohin ein Umriss läuft, und wie sehr: Vier Seiten im rechten Winkel zeigen auf dieselbe Richtung, ein Kreis oder eine Baumkrone auf keine.
    → {w (Bogenmaß, 0 bis 90 Grad), klar 0..1} */
 function richtung(p){const q=duenn(p,.45);let a=0,b=0,l=0;for(let i=0;i<q.length;i++){const u=q[i],v=q[(i+1)%q.length],d=abst(u,v);if(d<.4)continue;const w=Math.atan2(v[1]-u[1],v[0]-u[0])*4,g=d*Math.min(1,d/2.5);a+=g*Math.cos(w);b+=g*Math.sin(w);l+=g}const w=Math.atan2(b,a)/4;return {w:(w+Math.PI/2)%(Math.PI/2),klar:l?Math.hypot(a,b)/l:0}}
+// Fast waagerecht heißt waagerecht: Was kaum fünf Grad schief liegt, richtet sich am Blatt aus.
+const amPapier=w=>neben(0,w)<5*RAD?0:w;
 const neben=(a,b)=>{const d=Math.abs(((a-b)%(Math.PI/2)+Math.PI/2)%(Math.PI/2));return Math.min(d,Math.PI/2-d)};
 /* Aus dem Umriss die Rechtecke, die er meint. Jede Wand der Hand wird eine gerade Linie; wo zwei fast auf einer Höhe liegen, ist es eine. Danach
    füllt sich das Netz dieser Linien: ein Feld, meist; zwei oder drei bei einem Winkel. richtungen: an diese (Bogenmaß) legt sich der Umriss an,
    linien(w): dort liegen die Baugrenzen, je [x-Werte], [y-Werte] im gedrehten Netz. → {w, teile:[{x,y,l,b}], p} oder null */
 function rechtecke(p,{richtungen=[],linien=()=>[[],[]]}={}){
-  const F=flaeche(p);if(F<14)return null;const r=richtung(p);if(r.klar<.5)return null;let w=r.w;const an=richtungen.map(x=>((x%(Math.PI/2))+Math.PI/2)%(Math.PI/2)).sort((a,b)=>neben(a,w)-neben(b,w))[0];if(an!==undefined&&neben(an,w)<9*RAD)w=an;
+  const F=flaeche(p);if(F<14)return null;const r=richtung(p);if(r.klar<.5)return null;let w=r.w;const an=richtungen.map(x=>((x%(Math.PI/2))+Math.PI/2)%(Math.PI/2)).sort((a,b)=>neben(a,w)-neben(b,w))[0];w=an!==undefined&&neben(an,w)<9*RAD?an:amPapier(w);
   const q=dreh(duenn(p,.55),-w),X=[],Y=[];for(let i=0;i<q.length;i++){const a=q[i],b=q[(i+1)%q.length],dx=Math.abs(b[0]-a[0]),dy=Math.abs(b[1]-a[1]);if(dy>dx*1.7&&dy>1)X.push([(a[0]+b[0])/2,dy]);else if(dx>dy*1.7&&dx>1)Y.push([(a[1]+b[1])/2,dx])}
   const [BX,BY]=linien(w),legt=(l,fest)=>{const o=[];for(const [v,g] of l.sort((a,b)=>a[0]-b[0])){const t=o.at(-1);if(t&&v-t.v<1.7){t.v=(t.v*t.g+v*g)/(t.g+g);t.g+=g}else o.push({v,g})}const u=o.filter(t=>t.g>=1.8);if(u.length<2)return [];const f=u.map(t=>{const n=fest.map(x=>[Math.abs(x-t.v),x]).sort((a,b)=>a[0]-b[0])[0];return n&&n[0]<=.9?n[1]:null}),bei=f.find(x=>x!==null)??u[0].v;return u.map((t,i)=>f[i]??bei+Math.round((t.v-bei)*2)/2)};
   const x=legt(X,BX),y=legt(Y,BY);if(x.length<2||y.length<2||x.length>7||y.length>7)return null;
@@ -81,6 +83,69 @@ function rechtecke(p,{richtungen=[],linien=()=>[[],[]]}={}){
     if(!best||best.f<8)break;for(let a=best.i;a<=best.k;a++)for(let b=best.j;b<=best.m;b++)voll[a][b]=false;const l=cm(x[best.k+1]-x[best.i]),b=cm(y[best.m+1]-y[best.j]);if(Math.min(l,b)<2)continue;const m=dreh([[(x[best.i]+x[best.k+1])/2,(y[best.j]+y[best.m+1])/2]],w)[0];teile.push({x:m[0],y:m[1],l,b})}
   const sum=teile.reduce((a,t)=>a+t.l*t.b,0);return teile.length&&sum>F*.78&&sum<F*1.28?{w,teile,p}:null;
 }
+
+/* Ein Umriss, der schräge Seiten hat und haben soll. Als gerade gilt, was weniger als 11 Grad vom Netz des Hauses abweicht (kurze Seiten auch etwas
+   mehr): So genau zieht keine Hand. Was deutlicher abweicht, bleibt schräg und legt sich an, was es in der Nähe gibt: eine Baugrenze, 30, 45 oder 60
+   Grad, eine zweite Seite, die fast gleich läuft; sonst liegen seine Ecken im halben Meter. → {w, teile:[{x,y,l,b,um}], p} oder null, wenn alles im
+   rechten Winkel gemeint ist oder sich kein Haus ergibt */
+const U=()=>root.TBA_UMRISS||(typeof require!=='undefined'?require('./umriss.js'):null),knick=(a,b,c)=>{const w=Math.atan2(c[1]-b[1],c[0]-b[0])-Math.atan2(b[1]-a[1],b[0]-a[0]);return Math.abs(Math.atan2(Math.sin(w),Math.cos(w)))};
+function eckenAus(p,um){
+  const m=[p.reduce((a,q)=>a+q[0],0)/p.length,p.reduce((a,q)=>a+q[1],0)/p.length];let k=0;p.forEach((q,i)=>{if(abst(q,m)>abst(p[k],m))k=i});const ring=[...p.slice(k),...p.slice(0,k)];let q=duenn([...ring,ring[0]],klemme(um*.014,.45,1.1)).slice(0,-1);
+  for(let r=0;r<60&&q.length>3;r++){
+    const n=q.length,kn=q.map((b,i)=>knick(q[(i+n-1)%n],b,q[(i+1)%n])),i=kn.indexOf(Math.min(...kn));if(kn[i]<15*RAD){q.splice(i,1);continue}
+    const L=q.map((a,i)=>abst(a,q[(i+1)%n])),j=L.indexOf(Math.min(...L));if(L[j]>=Math.max(.9,um*.035))break;
+    // Ein kurzes Stück ist eine runde Ecke: Sie liegt, wo sich die Nachbarn treffen.
+    const [a,b,c,d]=[(j+n-1)%n,j,(j+1)%n,(j+2)%n].map(i=>q[i]),x=gerade(a,b,c,d);if(x&&x.t>.95&&x.u<.05&&abst(x.q,b)<L[j]*2.5+.8)q[j]=x.q;else q[j]=[(b[0]+c[0])/2,(b[1]+c[1])/2];q.splice((j+1)%n,1);
+  }
+  return {q,ring};
+}
+// Die Gerade, die eine Seite der Hand am besten trifft: Mitte und Richtung aus dem mittleren Stück des Strichs
+function ausgleich(ring,a,b){
+  const l=abst(a,b),nah=c=>{let k=0;ring.forEach((q,i)=>{if(abst(q,c)<abst(ring[k],c))k=i});return k},i=nah(a),j=nah(b),teil=j>i?ring.slice(i,j+1):[...ring.slice(i),...ring.slice(0,j+1)],w0=Math.atan2(b[1]-a[1],b[0]-a[0]),q=teil.filter(p=>{const t=((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/(l*l);return t>.12&&t<.88});
+  if(q.length<4)return {m:[(a[0]+b[0])/2,(a[1]+b[1])/2],r:w0,l,bauch:0};const bauch=Math.max(...q.map(p=>Math.abs((b[0]-a[0])*(a[1]-p[1])-(a[0]-p[0])*(b[1]-a[1]))/l)),m=[q.reduce((s,p)=>s+p[0],0)/q.length,q.reduce((s,p)=>s+p[1],0)/q.length];let xx=0,xy=0,yy=0;for(const p of q){const u=p[0]-m[0],v=p[1]-m[1];xx+=u*u;xy+=u*v;yy+=v*v}let r=Math.atan2(2*xy,xx-yy)/2;if(Math.cos(r-w0)<0)r+=Math.PI;return {m,r:Math.abs(Math.sin(r-w0))>.35?w0:r,l,bauch};
+}
+function vieleck(p,netz=LEER){
+  const F=flaeche(p),um=laenge([...p,p[0]]);if(F<14)return null;const {q,ring}=eckenAus(p,um),n=q.length;if(n<3||n>14)return null;
+  // Sieben Ecken und mehr, und alle nach außen: Das ist rund gemeint, ein Baum oder ein Kreis.
+  if(n>6){const z=q.map((b,i)=>{const a=q[(i+n-1)%n],c=q[(i+1)%n];return Math.sign((b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]))});if(Math.abs(z.reduce((a,b)=>a+b,0))===n)return null}
+  const k=q.map((a,i)=>ausgleich(ring,a,q[(i+1)%n]));if(k.reduce((s,e)=>s+e.bauch,0)>um*.05)return null; // lauter Bögen: ein Oval, eine Wolke; auch eine unruhige Hand bleibt darunter
+  const wert=c=>k.reduce((s,e)=>{const d=neben(e.r,c.w)/(9*RAD);return d<1?s+e.l*(1-d*d*.4):s},0)*(c.fest?1.15:1),c0=[...netz.richtungen.map(r=>({w:viertel(r),fest:true})),...k.map(e=>({w:viertel(e.r)}))].sort((a,b)=>wert(b)-wert(a))[0];
+  let w=c0.w;if(!c0.fest){let a=0,b=0;for(const e of k)if(neben(e.r,w)<9*RAD){a+=e.l*Math.cos(e.r*4);b+=e.l*Math.sin(e.r*4)}w=amPapier(viertel(Math.atan2(b,a)/4))}
+  for(const e of k)e.schraeg=neben(e.r,w)>Math.max(11*RAD,Math.atan(.6/e.l));if(!k.some(e=>e.schraeg))return null;
+  // Ab hier im Netz des Hauses: Gerade Seiten liegen auf einer Zahl, waagerecht oder senkrecht.
+  const N=x=>dreh([x],-w)[0],[BX,BY]=netz.linien(w),linien=[[],[]];let bei=[null,null];
+  for(const e of k){e.m=N(e.m);e.r-=w;if(!e.schraeg){e.a=Math.abs(Math.cos(e.r))<.7071?0:1;linien[e.a].push(e)}}
+  for(const a of [0,1]){
+    const gr=[];for(const e of linien[a].sort((x,y)=>x.m[a]-y.m[a])){const t=gr.at(-1);if(t&&e.m[a]-t.v<.6){t.v=(t.v*t.g+e.m[a]*e.l)/(t.g+e.l);t.g+=e.l;t.e.push(e)}else gr.push({v:e.m[a],g:e.l,e:[e]})}
+    for(const g of gr){const f=(a?BY:BX).map(x=>[Math.abs(x-g.v),x]).sort((x,y)=>x[0]-y[0])[0];if(f&&f[0]<=.9)g.fest=f[1]}const b0=gr.find(g=>g.fest!==undefined)?.fest??gr[0]?.v??null;bei[a]=b0;for(const g of gr){const v=g.fest??b0+Math.round((g.v-b0)*2)/2;for(const e of g.e)e.v=v}
+  }
+  // Trifft eine Seite auf eine feste schräge Linie, bekommt die Wand am anderen Ende so viel, dass die Länge dazwischen rund ist.
+  const glatt=o=>{for(const a of [0,1]){const v=[...new Set(linien[a].map(e=>e.v))];if(v.length!==1||(a?BY:BX).includes(v[0]))continue;const l=o.map((p,i)=>[p,o[(i+1)%o.length]]).filter(([p,q])=>Math.abs(p[1-a]-q[1-a])<1e-6&&(Math.abs(p[a]-v[0])<1e-6)!==(Math.abs(q[a]-v[0])<1e-6)).map(([p,q])=>{const [da,dort]=Math.abs(p[a]-v[0])<1e-6?[p,q]:[q,p];return da[a]-dort[a]}).sort((x,y)=>Math.abs(y)-Math.abs(x))[0];if(!l)continue;const um=Math.round(l*2)/2-l;if(Math.abs(um)>1e-6)for(const p of o)if(Math.abs(p[a]-v[0])<1e-6)p[a]+=um}return o};
+  const rund2=(v,a)=>{const b=bei[a]??(bei[a]=v),nah=linien[a].map(e=>e.v).filter(x=>Math.abs(x-v)<.45).sort((x,y)=>Math.abs(x-v)-Math.abs(y-v))[0];return nah??b+Math.round((v-b)*2)/2};
+  const kanten=(netz.kanten||[]).map(([a,b])=>{const u=N(a),v=N(b);return {p:u,r:Math.atan2(v[1]-u[1],v[0]-u[0])}}),quer=(r,s)=>{const d=((r-s)%Math.PI+Math.PI)%Math.PI;return Math.min(d,Math.PI-d)},richte=(r,ziel)=>Math.cos(ziel-r)<0?ziel+Math.PI:ziel;
+  for(const e of k.filter(e=>e.schraeg).sort((a,b)=>b.l-a.l)){
+    const weg=c=>Math.abs((e.m[0]-c.p[0])*Math.sin(c.r)-(e.m[1]-c.p[1])*Math.cos(c.r)),g=kanten.filter(c=>quer(e.r,c.r)<8*RAD).sort((a,b)=>weg(a)-weg(b))[0];
+    if(g){e.r=richte(e.r,g.r);e.fest=true;if(weg(g)<1.2)e.m=[g.p[0]+Math.cos(g.r)*((e.m[0]-g.p[0])*Math.cos(g.r)+(e.m[1]-g.p[1])*Math.sin(g.r)),g.p[1]+Math.sin(g.r)*((e.m[0]-g.p[0])*Math.cos(g.r)+(e.m[1]-g.p[1])*Math.sin(g.r))];continue}
+    const da=k.filter(x=>x.schraeg&&x.fertig&&x!==e&&neben(x.r,e.r)<7*RAD)[0],stufe=[45,30,60,120,135,150].map(x=>x*RAD).find(x=>quer(e.r,x)<(x===45*RAD||x===135*RAD?4.5:3)*RAD);
+    if(da){const z=[0,1,2,3].map(i=>da.r+i*Math.PI/2).sort((a,b)=>Math.abs(Math.sin((a-e.r)/2))-Math.abs(Math.sin((b-e.r)/2)))[0];e.r=z;e.fest=true;da.fest=da.fest||false}else if(stufe!==undefined){e.r=richte(e.r,stufe);e.fest=true}e.fertig=true;
+  }
+  // Viele Ecken und kaum eine Seite, die sich nach etwas richtet: eine Krone, kein Haus.
+  if(n>6&&k.reduce((s,e)=>s+(!e.schraeg||e.fest?e.l:0),0)<um*.5)return null;
+  const gl=e=>e.schraeg?{p:e.m,u:[Math.cos(e.r),Math.sin(e.r)]}:e.a?{p:[0,e.v],u:[1,0]}:{p:[e.v,0],u:[0,1]},poly=[];
+  for(let i=0;i<n;i++){
+    const a=k[(i+n-1)%n],b=k[i],A=gl(a),B=gl(b),x=U().treffen(A.p,A.u,B.p,B.u)||N(q[i]),fa=!a.schraeg||a.fest,fb=!b.schraeg||b.fest;
+    if(fa&&fb){poly.push(x);continue}
+    if(fa||fb){const e=fa?a:b;if(!e.schraeg){const c=[...x];c[e.a]=e.v;c[1-e.a]=rund2(x[1-e.a],1-e.a);poly.push(c)}else poly.push(x);continue}
+    poly.push([rund2(x[0],0),rund2(x[1],1)]);
+  }
+  let o=glatt(poly).filter((a,i)=>{const v=poly[(i+n-1)%n],z=poly[(i+1)%n];return abst(a,z)>.05&&knick(v,a,z)>2*RAD});if(U().vz(o)<0)o.reverse();if(!U().geht(o)||U().rechteckig(o))return null;
+  const f=U().flaeche(o);if(!(f>F*.78&&f<F*1.28))return null;const t=U().kasten(o),m=dreh([t.m],w)[0];return {w,teile:[{x:m[0],y:m[1],l:t.l,b:t.b,um:t.um}],p};
+}
+// Schräg, wo es so gemeint ist, sonst rechtwinklig; gerade: dasselbe ganz im rechten Winkel, falls sich das jemand anders wünscht
+function formAus(p,netz=LEER){const v=vieleck(p,netz),r=rechtecke(p,netz);return v?{...v,gerade:r}:r}
+const inhaltVon=t=>t.um?U().flaeche(t.um):t.l*t.b;
+// Der Umriss eines Baukörpers {x,y,l,b,um?,w} im Plan, gegen den Uhrzeiger
+const umrissVon=t=>dreh((t.um||U().rechteck(t.l,t.b)).map(q=>[t.x+q[0],t.y+q[1]]),t.w,[t.x,t.y]);
 
 // ---------- Was darin steht ----------
 const ROEMISCH=t=>{const m=/^(I{1,4}|IV|VI{0,3}|IX|V)\b/.exec(t);return m?{I:1,II:2,III:3,IIII:4,IV:4,V:5,VI:6,VII:7,VIII:8,IX:9}[m[1]]:0};
@@ -115,9 +180,9 @@ function lies(teil,zeichen){
 /* Aus Grundstück und Baufenstern: die Richtungen ihrer langen Seiten, und im gedrehten Netz die Lage der Baugrenzen. */
 function netzAus(feld){
   const kante=p=>p.map((a,i)=>{const b=p[(i+1)%p.length];return [Math.atan2(b[1]-a[1],b[0]-a[0]),abst(a,b)]}),lang=ps=>ps.flatMap(kante).sort((a,b)=>b[1]-a[1]).slice(0,12).map(e=>e[0]),bfs=feld?.baufenster||[];
-  return {richtungen:[...lang(bfs.map(b=>b.p)),...lang(feld?.grundstuecke||[])],linien:w=>{const X=[],Y=[];for(const b of bfs){const q=dreh(b.p,-w);q.forEach((a,i)=>{const e=q[(i+1)%q.length];if(Math.abs(e[0]-a[0])<.12)X.push((a[0]+e[0])/2);if(Math.abs(e[1]-a[1])<.12)Y.push((a[1]+e[1])/2)})}return [X,Y]}};
+  return {richtungen:[...lang(bfs.map(b=>b.p)),...lang(feld?.grundstuecke||[])],linien:w=>{const X=[],Y=[];for(const b of bfs){const q=dreh(b.p,-w);q.forEach((a,i)=>{const e=q[(i+1)%q.length];if(Math.abs(e[0]-a[0])<.12)X.push((a[0]+e[0])/2);if(Math.abs(e[1]-a[1])<.12)Y.push((a[1]+e[1])/2)})}return [X,Y]},kanten:bfs.flatMap(b=>b.p.map((a,i)=>[a,b.p[(i+1)%b.p.length]]))};
 }
-const LEER={richtungen:[],linien:()=>[[],[]]},viertel=w=>((w%(Math.PI/2))+Math.PI/2)%(Math.PI/2);
+const LEER={richtungen:[],linien:()=>[[],[]],kanten:[]},viertel=w=>((w%(Math.PI/2))+Math.PI/2)%(Math.PI/2);
 // Ein Rechteck aus zwei gegenüberliegenden Ecken, in einer Richtung w
 function ausEcken(a,b,w,netz){
   const [p,q]=dreh([a,b],-w),[X,Y]=netz.linien(w),fest=(v,l)=>{const n=l.map(x=>[Math.abs(x-v),x]).sort((c,d)=>c[0]-d[0])[0];return n&&n[0]<=.9?n[1]:null},seite=(u,v,l)=>{let c=fest(u,l),d=fest(v,l);if(c===null&&d===null){c=u;d=u+Math.round((v-u)*2)/2}else if(c===null)c=d+Math.round((u-d)*2)/2;else if(d===null)d=c+Math.round((v-c)*2)/2;return [Math.min(c,d),Math.max(c,d)]};
@@ -127,9 +192,9 @@ function ausEcken(a,b,w,netz){
    p in Metern → {w,teile} oder null */
 function gemeint(p,netz=LEER){
   if(p.length<2)return null;const l=laenge(p),a=p[0],b=p.at(-1),s0=abst(a,b);if(l<3)return null;
-  const haupt=w=>{const n=netz.richtungen.map(viertel).sort((u,v)=>neben(u,w)-neben(v,w))[0];return n!==undefined&&neben(n,w)<9*RAD?n:w};
+  const haupt=w=>{const n=netz.richtungen.map(viertel).sort((u,v)=>neben(u,w)-neben(v,w))[0];return n!==undefined&&neben(n,w)<9*RAD?n:amPapier(w)};
   if(s0/l>.93){const w=netz.richtungen.length?viertel(netz.richtungen[0]):0,q=dreh([[b[0]-a[0],b[1]-a[1]]],-w)[0];return Math.min(Math.abs(q[0]),Math.abs(q[1]))<2.4?null:ausEcken(a,b,w,netz)}
-  const zu=geschlossen(p);if(zu)return rechtecke(zu,netz);
+  const zu=geschlossen(p);if(zu)return formAus(zu,netz);
   const q=duenn(p,Math.max(.6,l*.03)),r=rechtecke([...p,p[0]],netz);if(r&&s0<l*.5)return r;
   // Zwei Seiten: die Ecke dazwischen
   if(q.length===3){const u=Math.atan2(q[1][1]-q[0][1],q[1][0]-q[0][0]),v=Math.atan2(q[2][1]-q[1][1],q[2][0]-q[1][0]);if(neben(u,v)<22*RAD&&Math.abs(Math.sin(u-v))>.8)return ausEcken(a,b,haupt(viertel(abst(q[0],q[1])>=abst(q[1],q[2])?u:v)),netz)}
@@ -137,20 +202,28 @@ function gemeint(p,netz=LEER){
 }
 /* Beim Verschieben: Liegt eine Seite nahe an einer Baugrenze, legt sie sich an. t: {x,y,l,b,w} in Metern → {x,y} */
 function angelegt(t,netz,weit=.7){
-  const [X,Y]=netz.linien(t.w),[c]=dreh([[t.x,t.y]],-t.w),zug=(m,h,l)=>{let best=0,d=weit;for(const v of l)for(const s0 of [-1,1]){const q=v-(m+s0*h);if(Math.abs(q)<d){d=Math.abs(q);best=q}}return best},[m]=dreh([[c[0]+zug(c[0],t.l/2,X),c[1]+zug(c[1],t.b/2,Y)]],t.w);return {x:m[0],y:m[1]};
+  const [X,Y]=netz.linien(t.w),[c]=dreh([[t.x,t.y]],-t.w),rand=t.um?[0,1].map(k=>t.um.flatMap((a,i)=>Math.abs(a[k]-t.um[(i+1)%t.um.length][k])<.02?[a[k]]:[])):[[-t.l/2,t.l/2],[-t.b/2,t.b/2]];
+  const zug=(m,r,l)=>{let best=0,d=weit;for(const v of l)for(const h of r){const q=v-(m+h);if(Math.abs(q)<d){d=Math.abs(q);best=q}}return best},dx=zug(c[0],rand[0],X),dy=zug(c[1],rand[1],Y);
+  // Liegt keine gerade Seite an, vielleicht eine schräge
+  if(t.um&&!dx&&!dy){let best=null;const e=dreh(t.um.map(q=>[t.x+q[0],t.y+q[1]]),t.w,[t.x,t.y]);for(let i=0;i<e.length;i++){const s0=U().seite(e,i);for(const [a,b] of netz.kanten||[]){const l=abst(a,b)||1,u=[(b[0]-a[0])/l,(b[1]-a[1])/l];if(Math.abs(u[0]*s0.u[1]-u[1]*s0.u[0])>.012)continue;const d=(a[0]-s0.a[0])*s0.n[0]+(a[1]-s0.a[1])*s0.n[1];if(Math.abs(d)<weit&&(!best||Math.abs(d)<Math.abs(best.d)))best={d,n:s0.n}}}if(best)return {x:t.x+best.n[0]*best.d,y:t.y+best.n[1]*best.d}}
+  const [m]=dreh([[c[0]+dx,c[1]+dy]],t.w);return {x:m[0],y:m[1]};
 }
 
 // ---------- Vom Papier zum Haus und zurück ----------
 /* Ein Baukörper in der Skizze: {a:'e',e:'haus',x,y,w,v (Millimeter, ungedreht), d (Bogenmaß), g Geschosse, dach, n Neigung, first 'l'|'b', t Name,
-   hg Geschosshöhe, wenn jemand sie festlegt}. first 'l': Der First läuft in Richtung w. */
-function ding(x,t,w,mehr={}){const k=mmJeMeter(x),m=zuPapier(x,[t.x,t.y]),l=t.l*k,b=t.b*k;return {a:'e',e:'haus',x:K.rund(m[0]-l/2,3),y:K.rund(m[1]-b/2,3),w:K.rund(l,3),v:K.rund(b,3),d:K.rund(-w+(x.d||0),5),...mehr}}
-function mass(x,e){const k=mmJeMeter(x),m=zuPlan(x,[e.x+e.w/2,e.y+e.v/2]);return {x:m[0],y:m[1],l:cm(e.w/k),b:cm(e.v/k),w:-(e.d||0)+(x.d||0)}}
+   hg Geschosshöhe, wenn jemand sie festlegt}. first 'l': Der First läuft in Richtung w. Mit schrägen Seiten dazu um: [u,v,…], seine Ecken als
+   Anteile des Kastens (0 bis 1, wie x und y auf dem Papier); beim Größerziehen und Drehen ändert sich daran nichts. */
+const alsAnteil=t=>t.um.flatMap(([a,b])=>[K.rund(a/t.l+.5,5),K.rund(.5-b/t.b,5)]);
+function ding(x,t,w,mehr={}){const k=mmJeMeter(x),m=zuPapier(x,[t.x,t.y]),l=t.l*k,b=t.b*k;return {a:'e',e:'haus',x:K.rund(m[0]-l/2,3),y:K.rund(m[1]-b/2,3),w:K.rund(l,3),v:K.rund(b,3),d:K.rund(-w+(x.d||0),5),...(t.um?{um:alsAnteil(t)}:{}),...mehr}}
+function mass(x,e){const k=mmJeMeter(x),m=zuPlan(x,[e.x+e.w/2,e.y+e.v/2]),l=cm(e.w/k),b=cm(e.v/k),um=[];if(e.um)for(let i=0;i<e.um.length;i+=2)um.push([K.rund((e.um[i]-.5)*l,3),K.rund((.5-e.um[i+1])*b,3)]);return {x:m[0],y:m[1],l,b,w:-(e.d||0)+(x.d||0),...(e.um?{um}:{})}}
 const grad=w=>{const g=((w/RAD)%180+180)%180;return Math.round((g>90?g-180:g)*1000)/1000};
+// Ein Rechteck sieht nach einer halben Drehung gleich aus, ein schräger Umriss nicht.
+const gradVon=t=>t.um?Math.round(Math.atan2(Math.sin(t.w),Math.cos(t.w))/RAD*1000)/1000:grad(t.w);
 const bfVon=(t,r)=>{const bfs=r?.feld?.baufenster||[];if(!bfs.length)return null;const e=r.M.ecken(t),teil=b=>r.M.ueberlapp(e,b.p),l=bfs.map(b=>[b,teil(b)]).sort((a,b)=>b[1]-a[1]);return l[0][1]>.5?l[0][0]:null};
 /* Ein Haus in der Schreibweise von machbarkeit-kern.js. r: {M,feld,regeln,vorgaben}. Liegt die zulässige Traufe knapp unter den gewünschten
    Geschossen, werden die Geschosse etwas niedriger (nie unter 2,75 m), nicht das Haus unzulässig. */
 function haus(t,e,r){
-  const {M,feld,regeln,vorgaben}=r,g=klemme(Math.round(e.g)||1,1,20),form=['flach','sattel','walm'].includes(e.dach)?e.dach:'flach',h={id:e.i||'neu',name:e.t?'Haus '+e.t:'Haus',x:t.x,y:t.y,l:t.l,b:t.b,dreh:grad(t.w)},bf=bfVon(h,r);
+  const {M,feld,regeln,vorgaben}=r,g=klemme(Math.round(e.g)||1,1,20),form=!t.um&&['flach','sattel','walm'].includes(e.dach)?e.dach:'flach',h={id:e.i||'neu',name:e.t?'Haus '+e.t:'Haus',x:t.x,y:t.y,l:t.l,b:t.b,...(t.um?{um:t.um}:{}),dreh:gradVon(t)},bf=bfVon(h,r);
   const gelaende=M.gelaendeAn(feld.gelaende,t.x,t.y),eg=bf&&vorgaben?.je?.[bf.id]?.eg||Math.round((gelaende+.15)*100)/100,zu=form==='flach'?.4:.3,H=Number(e.hg)||vorgaben?.hoehe||3;
   Object.assign(h,{bf:bf?.id||'',eg,gelaende,hoehe:H,gg:!!(bf&&vorgaben?.gg),dach:{form,neigung:form==='flach'?0:klemme(Number(e.n)||30,3,75),first:e.first==='b'?'b':'l'},anbau:null,gauben:[],balkone:[],traufe:Math.round((eg+g*H+zu)*100)/100});
   if(!e.hg&&bf){const max=M.hoechsteTraufe(h,bf,feld,regeln),je=max===null?0:(max-eg-zu)/g;if(max!==null&&max<h.traufe&&je>=2.75){h.traufe=Math.floor(max*100+1e-6)/100;h.hoehe=Math.floor(je*1000)/1000}}
@@ -158,15 +231,15 @@ function haus(t,e,r){
 }
 /* Womit ein neues Haus beginnt: das Dach, das der Bebauungsplan verlangt, und so viele Geschosse, wie an dieser Stelle zulässig sind. */
 function vorschlag(t,r,will={}){
-  const erlaubt=r?.regeln?.dachform||[],N=r?.regeln?.neigung,dach=will.dach||(erlaubt.length&&!erlaubt.includes('flach')?erlaubt[0]:'flach'),o={dach,n:will.n||klemme(dach==='walm'?28:32,N?.min??5,N?.max??60),first:will.first||(t.l>=t.b?'l':'b')};
-  if(will.g)return {...o,g:will.g};if(t.l*t.b<45)return {...o,g:1};if(!r)return {...o,g:2};
+  const erlaubt=r?.regeln?.dachform||[],N=r?.regeln?.neigung,dach=t.um?'flach':will.dach||(erlaubt.length&&!erlaubt.includes('flach')?erlaubt[0]:'flach'),o={dach,n:will.n||klemme(dach==='walm'?28:32,N?.min??5,N?.max??60),first:will.first||(t.l>=t.b?'l':'b')};
+  if(will.g)return {...o,g:will.g};if(inhaltVon(t)<45)return {...o,g:1};if(!r)return {...o,g:2};
   const h=haus(t,{...o,g:1},r),bf=(r.feld.baufenster||[]).find(b=>b.id===h.bf);if(!bf||!(bf.gh||bf.th||r.regeln.vollgeschosse))return {...o,g:r.regeln?.vollgeschosse||2};
   const max=r.M.hoechsteTraufe(h,bf,r.feld,r.regeln),n=max===null?1:Math.floor((max-h.eg-(dach==='flach'?.4:.3))/2.75+1e-6);return {...o,g:klemme(Math.min(n,r.regeln.vollgeschosse||20),1,20)};
 }
 const bauten=(d,blatt=null)=>K.reihe(d).filter(e=>e.a==='e'&&e.e==='haus'&&(blatt?e.b===blatt:K.blattVon(d,e.b)?.da!==0));
 /* Alle Häuser eines Blatts. Was sich berührt, ist ein Gebäude: Zwischen seinen Teilen gibt es keine Abstandsflächen. */
 function haeuser(d,x,r,blatt=null){
-  const l=bauten(d,blatt).map(e=>haus(mass(x,e),e,r)),e=l.map(h=>r.M.ecken({...h,l:h.l+.3,b:h.b+.3})),g=l.map((_,i)=>i),wurzel=i=>g[i]===i?i:(g[i]=wurzel(g[i]));
+  const l=bauten(d,blatt).map(e=>haus(mass(x,e),e,r)),e=l.map(h=>r.M.ecken(h.um?{...h,um:U().wachse(h.um,.15)}:{...h,l:h.l+.3,b:h.b+.3})),g=l.map((_,i)=>i),wurzel=i=>g[i]===i?i:(g[i]=wurzel(g[i]));
   for(let i=0;i<l.length;i++)for(let j=i+1;j<l.length;j++)if(r.M.ueberlapp(e[i],e[j])>.05)g[wurzel(j)]=wurzel(i);
   l.forEach((h,i)=>{const w=wurzel(i);if(g.some((_,j)=>j!==i&&wurzel(j)===w))h.gruppe='g'+w});return l;
 }
@@ -224,7 +297,7 @@ function ausStrichen(x,dinge,netz=LEER){
   const inUm=z=>um.some(u=>z.p.filter(a=>innen(a,u.p)).length>z.p.length*.7);for(const k of ketten(offen.filter(z=>!inUm(z))))um.push(k);
   const benutzt=new Set(um.flatMap(u=>u.teile)),out=[];
   for(const u of um.sort((a,b)=>flaeche(b.p)-flaeche(a.p))){
-    const r=rechtecke(u.p,netz);if(!r)continue;const drin=l.filter(z=>!benutzt.has(z)&&z.p.filter(a=>innen(a,u.p)).length>z.p.length*.7),t=texte.filter(q=>innen(zuPlan(x,[q.x+q.g,q.y+q.g*.7]),u.p));
+    const r=formAus(u.p,netz);if(!r||r.teile[0].um?.length<4)continue;const drin=l.filter(z=>!benutzt.has(z)&&z.p.filter(a=>innen(a,u.p)).length>z.p.length*.7),t=texte.filter(q=>innen(zuPlan(x,[q.x+q.g,q.y+q.g*.7]),u.p));
     if(out.some(h=>innen([r.teile[0].x,r.teile[0].y],h.p)))continue;const alle=t.map(q=>ausText(q.t)).reduce((a,b)=>({...a,...b}),{});
     r.teile.forEach((e,k)=>{
       const netz1=z=>z.p.map(a=>{const c=dreh([a],-r.w,[e.x,e.y])[0];return [c[0]-e.x,c[1]-e.y]}),hier=drin.map(z=>({z,p:netz1(z),papier:z.papier})).filter(z=>{const c=z.p[z.p.length>>1];return Math.abs(c[0])<=e.l/2+.6&&Math.abs(c[1])<=e.b/2+.6}),q=lies(e,hier);
@@ -234,6 +307,6 @@ function ausStrichen(x,dinge,netz=LEER){
   return out.map(({p,...q})=>q);
 }
 
-const api={LAGE,lageAus,grund,zuPlan,zuPapier,mmJeMeter,beschneide,duenn,geschlossen,ketten,richtung,rechtecke,lies,ausText,netzAus,LEER,gemeint,angelegt,ding,mass,grad,haus,vorschlag,bauten,haeuser,freierName,rechne,waende,wandDing,oeffnungen,oeffDing,hatWaende,decken,deckeDing,treppen,treppeAus,treppeAls,treppeDing,treppenNach,daecher,massketten,GH,geschossVon,geschossName,geschosse,mitWaenden,blattFuer,gebaut,ausStrichen,flaeche,innen,laenge,dreh};
+const api={U,vieleck,formAus,inhaltVon,umrissVon,alsAnteil,LAGE,lageAus,grund,zuPlan,zuPapier,mmJeMeter,beschneide,duenn,geschlossen,ketten,richtung,rechtecke,lies,ausText,netzAus,LEER,gemeint,angelegt,ding,mass,grad,haus,vorschlag,bauten,haeuser,freierName,rechne,waende,wandDing,oeffnungen,oeffDing,hatWaende,decken,deckeDing,treppen,treppeAus,treppeAls,treppeDing,treppenNach,daecher,massketten,GH,geschossVon,geschossName,geschosse,mitWaenden,blattFuer,gebaut,ausStrichen,flaeche,innen,laenge,dreh};
 root.TBA_SKIZZE_RAUM=Object.freeze(api);if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
