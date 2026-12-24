@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-skizzen-schrift.test.mjs`, `tests/browser/office-skizzen-schrift.chromium.mjs` (Chromium und WebKit), `tests/sql/office-einstellungen-acceptance.sql`.
 - Pendiente / limitaciones: Wie gut eine wirkliche Handschrift gelesen wird, zeigt erst der erste Gebrauch; im Test sind die Antworten vorgegeben.
 - Nachtrag: PR #456 (die leichtere App) wurde am 24.12.2026 um 15:01 zusammengeführt; die 46 geänderten Dateien stimmen auf der Seite. Genauer zu PR #455: Unsichtbar waren drei vorgeschlagene Aufgaben, zwei vom 18.12.2026 und eine vom 24.12.2026.
-- PR: (siehe Merge)
+- PR: #457
 
 ---
 
