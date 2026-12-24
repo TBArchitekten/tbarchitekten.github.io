@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: Beide Prüfungen laufen am Stand vor den Reparaturen und melden dort die Fehler; 1468 Einheitentests; Browser-Tests von Skizzenbuch, Leitidee, Nachrichten, Planner, Karten und Chat; fünf Rundgänge auf zufälligen Wegen durch das Skizzenbuch auf Telefon, iPad und Rechner.
 - Pendiente / limitaciones: Von 15 der 185 Module lässt sich nicht genau sagen, was sie anbieten; dort schweigt die Prüfung.
 - Nachtrag: PR #448 wurde am 24.12.2026 um 10:10 zusammengeführt; die Seiten sind mit main verglichen.
-- PR: (siehe Merge)
+- PR: #449
 
 ---
 
