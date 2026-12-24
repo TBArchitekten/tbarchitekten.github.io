@@ -314,7 +314,7 @@ test('Leser nicht erreichbar: klare Meldung, das Dokument kommt trotzdem von Han
       context:new Response(JSON.stringify({error:'ai_timeout_or_network'}),{status:504,headers:{'content-type':'application/json'}})}})});
     await page.setInputFiles('#pbLeserDatei',PDF);
     await page.click('[data-lesen]');
-    await page.locator('.pb-banner.warn',{hasText:'Der Leser hat nicht rechtzeitig geantwortet. Du kannst das Dokument trotzdem von Hand übernehmen.'}).waitFor();
+    await page.locator('.pb-banner.warn',{hasText:'Der Leser hat nicht rechtzeitig geantwortet. Sie können das Dokument trotzdem von Hand übernehmen.'}).waitFor();
     assert.equal(await page.locator('[data-ohne-lesen]').isDisabled(),false);
     await page.click('[data-ohne-lesen]');
     await page.locator('h1',{hasText:'Dokument von Hand übernehmen'}).waitFor();

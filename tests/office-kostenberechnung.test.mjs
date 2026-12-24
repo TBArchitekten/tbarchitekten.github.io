@@ -329,7 +329,7 @@ test('die Seite lädt den Office-Client wie der Terminplan, und die Module mit V
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(seite,/@supabase\/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
   for(const s of ['./office-config.js?v=1','./shared/supabase-client.js?v=office7','./kosten-rechnen.js?v=office7',
-    './kosten-import.js?v=office5','./kosten-assistent.js?v=office7','./kosten-pool.js?v=office5','./vergabe-preise.js?v=2','./kostenberechnung.js?v=office31','./kostenberechnung.css?v=office19',
+    './kosten-import.js?v=office5','./kosten-assistent.js?v=office7','./kosten-pool.js?v=office5','./vergabe-preise.js?v=2','./kostenberechnung.js?v=office32','./kostenberechnung.css?v=office20',
     './assistant-surface.css?v=office40','./assistant-window.js?v=1'])
     assert.ok(seite.includes(s),'fehlt: '+s);
   assert.ok(seite.indexOf('kosten-rechnen.js')<seite.indexOf('kosten-import.js')&&seite.indexOf('kosten-import.js')<seite.indexOf('kosten-assistent.js')&&
@@ -446,7 +446,8 @@ test('Anleitungen: Kostenberechnung neu, Terminplan überarbeitet, beide im Stil
   assert.equal((teil3.match(/<div class="abb-scroll"><svg viewBox="0 0 1000 \d+" role="img" aria-label="[^"]+">/g)||[]).length,6);
   assert.ok(!/<img\b|data:image|<image\b/.test(hilfe),'die Anleitung bettet Bilder ein');
   assert.deepEqual([...hilfe.matchAll(/Abbildung (\d+)\./g)].map(m=>Number(m[1])),[1,2,3,4,5,6,7,8,9,10,11,12]);
-  assert.match(hilfe,/href="https:\/\/pub\.graphisoft\.de\/gsmucftp\/bim-modellierungsrichtlinien\/GRAPHISOFT-Literatur-BIM-Modellierungsrichtlinien-fur-ARCHICAD-28\.pdf"/);
+  // Die Ausgabe für die Fassung, mit der das Büro arbeitet
+  assert.equal((hilfe.match(/href="https:\/\/pub\.graphisoft\.de\/gsmucftp\/bim-modellierungsrichtlinien\/GRAPHISOFT-Literatur-BIM-Modellierungsrichtlinien-fur-Archicad-26\.pdf"/g)||[]).length,2);
   // Die Richtlinien verlangen, dass man sie nennt (CC BY-NC-SA 4.0): eine Zeile unter «Normen und Regelwerke».
   assert.equal((hilfe.match(/CC BY-NC-SA 4\.0/g)||[]).length,1);
   // Jede Kostengruppe in der Zuordnung gibt es in der Gliederung (3. Ebene, 2. Ebene bei 400 und 600).

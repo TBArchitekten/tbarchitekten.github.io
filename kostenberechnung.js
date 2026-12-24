@@ -267,7 +267,7 @@ async function ladeKostenberechnung(id){
   }
   ui.tab=tabAusHash()||'uebersicht';ui.zu=ladeZu();ui.seit=new URLSearchParams(location.hash.slice(1)).get('seit')||'';
   render();
-  void ladeStaende();void ladeProjektangabe();
+  void ladeStaende();void ladeProjektangabe();void ladeEntscheidungen();
 }
 // Kostenvorgabe aus den Angaben zum Projekt (22.12.2026): dieselbe Zahl steht nur einmal im Projekt; hier genügt ein Klick.
 let angabe=null,leitidee=null;
@@ -433,7 +433,8 @@ async function dialogAbgeben(v){
   if(!v.state){const x=await holeStand(v.id).catch(()=>null);if(!x?.state){ui.meldung='Dieser Stand lässt sich gerade nicht lesen.';render();return}v.state=x.state;standSumme(v)}
   let an=v.an;
   if(!an){const {data}=await sb.from('office_projekt_angaben').select('wert').eq('project_id',doc.project_id).eq('schluessel','auftraggeber').maybeSingle();an=String(data?.wert?.name||'').trim()}
-  const p=K.pruefung(v.state,{R}),texte=K.saetze(p,R);
+  const p=K.pruefung(v.state,{R}),texte=K.saetze(p,R),nichtDrin=E?E.offene(entscheidungsFaelle(v.state)):[];
+  if(nichtDrin.length)texte.unshift((nichtDrin.length===1?'Eine Entscheidung mit Kosten ist':nichtDrin.length+' Entscheidungen mit Kosten sind')+' nicht eingerechnet: '+nichtDrin.map(f=>f.nr+' '+f.thema).join(', ')+'.');
   dialog.innerHTML='<form class="dlg" id="kbAbgabe" method="dialog"><h2>Als abgegeben eintragen</h2>'+
     '<p style="margin:0">«'+esc(v.label)+'»: '+R.euro(v.cent)+' netto, '+R.euro(v.brutto)+' brutto.</p>'+
     (texte.length?'<div class="kb-banner warn" style="margin:0"><strong>Das gehört zu diesem Stand:</strong><ul class="archiv-hinweise">'+texte.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':'')+
@@ -644,7 +645,7 @@ function render(){
   else if(istStand)banner='<div class="kb-banner info"><strong>«'+esc(istStand.label)+'», nur zum Ansehen.</strong> Festgehalten am '+esc(datum(istStand.created_at))+(istStand.abgegeben_am?', abgegeben am '+esc(datum(istStand.abgegeben_am))+' an '+esc(istStand.abgegeben_an):'')+'.'+
     '<div class="kb-banner-actions"><a class="btn" href="'+esc(adresse())+'">Zur heutigen Fassung</a><a class="btn" href="'+esc(adresse({},'tab=vergleich&seit='+istStand.id))+'">Was ist seitdem anders?</a></div></div>';
   else if(!kannBearbeiten)banner='<div class="kb-banner info">Nur Ansicht: Fortschreiben können das Projektteam, die Projektleitung und wer die Kostenberechnung angelegt hat.</div>';
-  if(konflikt)banner+='<div class="kb-banner warn"><strong>Nicht gespeichert.</strong> Auf dem Server liegt ein neuerer Stand, oder die Verbindung ist unterbrochen. Deine Änderungen sind noch in diesem Fenster.'+
+  if(konflikt)banner+='<div class="kb-banner warn"><strong>Nicht gespeichert.</strong> Auf dem Server liegt ein neuerer Stand, oder die Verbindung ist unterbrochen. Ihre Änderungen sind noch in diesem Fenster.'+
     '<div class="kb-banner-actions"><button type="button" class="btn" data-act="sichern">Meine Fassung als Datei sichern</button><button type="button" class="btn" data-act="neuladen">Neu laden</button></div></div>';
   if(ui.meldung)banner+='<div class="kb-banner info" role="status">'+esc(ui.meldung)+'</div>';
   const tabs='<nav class="tabs" role="tablist" aria-label="Ansichten">'+TABS.map(([k,t])=>'<button type="button" class="tab" role="tab" data-act="tab" data-tab="'+k+'" aria-selected="'+(ui.tab===k)+'">'+t+'</button>').join('')+'</nav>';
@@ -731,7 +732,7 @@ function tabUebersicht(){
     '<div class="sumrow"><div><p style="margin:0;font-weight:700">Summe netto'+(g.vollstaendig?'':', vorläufig')+'</p>'+
     '<p class="meta">zzgl. '+esc(R.zahl(st.ustProzent))+' % USt. '+R.euro(calc.ustCent)+' · brutto '+R.euro(calc.bruttoCent)+'</p></div>'+
     '<p class="num" style="margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em">'+R.euro(g.bekanntCent)+'</p></div></section>';
-  return karten+'<div class="cols">'+liste+'<aside class="side" aria-label="Was noch fehlt">'+karteFehlt()+karteArchicad()+karteHerkunft()+'</aside></div>';
+  return karten+'<div class="cols">'+liste+'<aside class="side" aria-label="Was noch fehlt">'+karteFehlt()+karteEntscheidungen()+karteArchicad()+karteHerkunft()+'</aside></div>';
 }
 // Was zuletzt abgegeben wurde, steht neben dem, was heute gilt.
 function abgabeZeile(){
@@ -768,6 +769,66 @@ function karteFehlt(){
       '<button type="button" class="todo-link" data-act="goto" data-art="'+esc(x.art)+'" data-kg="'+esc(x.kg||'')+'" data-id="'+esc(x.positionId||'')+'" data-code="'+esc(x.code||'')+'">'+esc(x.text)+'</button></div></div>').join('')+'</div>'+
     (f.length>7?'<p style="margin:6px 0 10px"><button type="button" class="btn btn-quiet" style="padding:0" data-act="alle-fehlt" aria-expanded="'+!!ui.alleFehlt+'">'+
       (ui.alleFehlt?'Weniger anzeigen':'Alle '+f.length+' ansehen')+'</button></p>':'')+'</section>';
+}
+// ---------- Entscheidungen mit Kosten (24.12.2026, Issue #132) ----------
+// Was der Auftraggeber entschieden hat, steht in der Entscheidungsliste des Projekts; was davon Geld kostet und hier noch fehlt, in dieser Karte.
+// Eingerechnet wird nur, was jemand übernimmt. Die Angabe dazu bleibt im Stand (st.entscheidungen); gerechnet wird in kosten-entscheidungen.js.
+const E=window.TBA_KOSTEN_ENTSCHEIDUNGEN;let entschieden=null;
+async function ladeEntscheidungen(){
+  if(!E||!doc?.project_id||istMuster||istArchiv)return;
+  try{
+    const {data:d,error:e1}=await sb.from('office_projektdokumente').select('id').eq('project_id',doc.project_id).eq('art','entscheidungsliste').limit(1);if(e1)throw e1;if(!d?.length)return;
+    const {data,error}=await window.TBA_NETZ.alle(()=>sb.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id',d[0].id).order('nr').order('id'));if(error)throw error;
+    entschieden=(data||[]).filter(z=>z.daten?.status==='entschieden');if(entschieden.length)render();
+  }catch(e){console.warn('Entscheidungen',e?.message||e)}
+}
+const entscheidungsFaelle=(stand=st)=>entschieden&&E?E.faelle({zeilen:entschieden,stand,id:doc?.id,R}):[];
+const entscheidungText=f=>f.variante+': '+f.text+(f.cent===null?'':' · '+R.euro(f.cent)+' netto');
+const entscheidungMehr=f=>!f.mehr||f.mehr.cent===0n?'':(f.mehr.cent>0n?R.euro(f.mehr.cent)+' mehr':R.euro(-f.mehr.cent)+' weniger')+' als '+f.mehr.gegen+(f.mehr.empfohlen?', unsere Empfehlung':'');
+function karteEntscheidungen(){
+  if(istMuster||istArchiv||istStand)return '';const l=entscheidungsFaelle();if(!l.length)return '';
+  const offen=E.offene(l),fertig=l.filter(f=>f.wie),knopf=(act,text,f)=>'<button type="button" class="btn'+(act==='en-nehmen'?'':' btn-quiet')+'" data-act="'+act+'" data-id="'+esc(f.id)+'" aria-label="'+esc(f.nr+' '+f.thema+': '+text.replace(' …',''))+'">'+text+'</button>';
+  const zeile=f=>'<li><p class="en-kopf"><strong>'+esc(f.nr)+'</strong> '+esc(f.thema)+'</p><p class="meta">'+[entscheidungText(f),entscheidungMehr(f),f.satz].filter(Boolean).map(esc).join('<br>')+
+    (f.weg?'<br><span class="att">Die Position dazu gibt es nicht mehr.</span>':f.geaendert?'<br><span class="att">Seit dem letzten Eintrag anders entschieden.</span>':'')+'</p>'+
+    (kannBearbeiten?'<div class="en-knoepfe">'+knopf('en-nehmen','Einrechnen …',f)+knopf('en-drin','Schon drin',f)+knopf('en-ohne','Ohne Folgen',f)+'</div>':'')+'</li>';
+  const erledigt=f=>'<li><p class="en-kopf"><strong>'+esc(f.nr)+'</strong> '+esc(f.thema)+'</p><p class="meta">'+esc(E.WIE[f.wie])+(f.marke?.am?' am '+esc(datum(f.marke.am))+(f.marke.von?', '+esc(f.marke.von):''):'')+
+    (f.position&&posNachId(f.position)?' · <button type="button" class="kb-zur" data-act="waehle" data-id="'+esc(f.position)+'">zur Position</button>':'')+(f.marke&&kannBearbeiten?' · <button type="button" class="kb-zur" data-act="en-wieder" data-id="'+esc(f.id)+'">wieder öffnen</button>':'')+'</p></li>';
+  return '<section class="card kb-entsch" aria-label="Entscheidungen mit Kosten" style="padding:18px 20px"><div class="en-titel"><h2 class="kb-h2">Entscheidungen mit Kosten</h2>'+(offen.length?'<span class="chip chip-att">'+offen.length+' offen</span>':'<span class="chip chip-ok">eingerechnet</span>')+'</div>'+
+    (offen.length?'<p class="meta" style="margin-top:6px">Vom Auftraggeber entschieden, hier noch nicht eingerechnet.</p><ul class="en-liste">'+offen.map(zeile).join('')+'</ul>':'')+
+    (fertig.length?'<details class="en-fertig"'+(ui.enFertig?' open':'')+'><summary data-act="en-fertig">'+fertig.length+' erledigt</summary><ul class="en-liste">'+fertig.map(erledigt).join('')+'</ul></details>':'')+'</section>';
+}
+function merkeEntscheidung(f,wie,position=''){st.entscheidungen={...(st.entscheidungen||{}),[f.id]:{wie,spur:f.spur,...(position?{position}:{}),am:heuteIso(),von:wer()}}}
+// In eine vorhandene Position oder als neue: Vor dem Übernehmen steht da, was sich ändert.
+function dialogEntscheidung(f){
+  const erg=new Map(calc.positionen.map(r=>[r.id,r])),da=(st.positionen||[]).filter(p=>p.status!=='entfaellt'),[ki,kp]=f.ref.split(':'),verknuepft=ki===doc.id&&da.some(p=>p.id===kp)?kp:'',vorKg=E.kostengruppe(f,st.katalog);
+  const reihe=[...da].sort((a,b)=>Number(b.kg===vorKg)-Number(a.kg===vorKg)||String(a.kg).localeCompare(String(b.kg))),name=p=>'KG '+(p.kg||'–')+' · '+kurz(p.titel||titel(p.kg)||p.bauteiltyp||'Position',56)+' · '+(erg.get(p.id)?.betragCent!=null?R.euro(erg.get(p.id).betragCent):'offen');
+  const wahl={wohin:verknuepft?'da':'neu',position:verknuepft||reihe[0]?.id||'',kg:vorKg};
+  dialog.innerHTML='<form class="dlg" id="kbEntsch" method="dialog"><h2>'+esc(f.nr)+' einrechnen</h2><p style="margin:0"><strong>'+esc(f.thema)+'</strong><br>'+esc(entscheidungText(f))+'</p>'+
+    '<fieldset class="en-wohin"><legend>Wohin?</legend>'+(da.length?'<label class="check"><input type="radio" name="wohin" value="da"'+(wahl.wohin==='da'?' checked':'')+'> In eine vorhandene Position</label><select name="position" aria-label="Position">'+reihe.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===wahl.position?' selected':'')+'>'+esc(name(p))+'</option>').join('')+'</select>':'')+
+      '<label class="check"><input type="radio" name="wohin" value="neu"'+(wahl.wohin==='neu'?' checked':'')+'> Als neue Position in der Kostengruppe</label><input name="kg" list="kbKgListe" inputmode="numeric" maxlength="3" placeholder="z. B. 335" aria-label="Kostengruppe" value="'+esc(wahl.kg)+'"></fieldset>'+
+    '<p class="en-vorschau" id="kbEntschWas" aria-live="polite"></p>'+(/Listenpreis Material|Angebot Material/.test(f.quelle)?'<p class="meta att" style="margin:0">Materialpreis: Einbau, Kleber und Zubehör fehlen darin.</p>':'')+
+    '<div class="dlg-actions"><button type="button" class="btn" data-dlg="zu">Abbrechen</button><button class="btn btn-primary" type="submit">Einrechnen</button></div></form>';
+  const form=dialog.querySelector('form'),was=dialog.querySelector('#kbEntschWas'),ok=form.querySelector('[type="submit"]'),el=form.elements;
+  const je=(p,r)=>p.modus==='betrag'?euroGenau(r?.betragCent):euroEp(r?.kennwertCent,p.einheit);
+  const rechne=()=>{
+    if(el.wohin.value==='da'){
+      const p=posNachId(el.position.value),alt=erg.get(p?.id),vorher=p&&(alt?.betragCent!=null)?'Bis '+datum(heuteIso())+': '+je(p,alt)+(R.ARTEN[p.kennwert?.art]?' ('+R.ARTEN[p.kennwert.art].kurz+')':'')+'.':'',x=E.inPosition(p,f,{kostenstand:st.kostenstand,vorher,R});if(x.grund)return x;
+      const neu=R.position(x.p,st);return {...x,satz:(p.modus==='betrag'?'Betrag ':'Kennwert '+je(p,alt)+' → '+je(x.p,neu)+', Betrag ')+R.euro(alt?.betragCent??0n)+' → '+R.euro(neu.betragCent??0n)+' netto.'+(p.modus==='betrag'?'':' Die Menge bleibt.')};
+    }
+    const kg=el.kg.value.trim();if(!KG_MUSTER.test(kg))return {grund:kg?'Bitte eine Kostengruppe mit drei Ziffern.':'In welche Kostengruppe?'};if(!titel(kg))return {grund:'KG '+kg+' gibt es in dieser Gliederung nicht.'};
+    const aus=st.gruppen?.[kg]?.status==='entfaellt'?kg:entfaelltMit(kg);if(aus)return {grund:'KG '+aus+' ist in dieser Kostenberechnung als «entfällt» markiert. Bitte zuerst wieder aufnehmen.'};
+    const p=E.alsPosition(f,{id:neueId('p:'),kg,kostenstand:st.kostenstand,R}),neu=R.position(p,st);return {p,neu:true,satz:'Neue Position in '+kgName(kg)+': '+(neu.betragCent!=null?R.euro(neu.betragCent)+' netto.':'noch ohne Betrag.')};
+  };
+  const zeig=()=>{const x=rechne();was.textContent=x.grund||x.satz;was.classList.toggle('att',!!x.grund);ok.disabled=!!x.grund;if(el.position)el.position.disabled=el.wohin.value!=='da';el.kg.disabled=el.wohin.value!=='neu'};
+  form.addEventListener('input',zeig);form.addEventListener('change',zeig);zeig();dialog.showModal();ok.focus();
+  form.addEventListener('submit',ev=>{
+    ev.preventDefault();const x=rechne();if(x.grund){zeig();return}
+    if(x.neu){let nach=-1;st.positionen=st.positionen||[];st.positionen.forEach((q,i)=>{if(q.kg===x.p.kg)nach=i});if(nach>=0)st.positionen.splice(nach+1,0,x.p);else st.positionen.push(x.p)}
+    else st.positionen=st.positionen.map(q=>q.id===x.p.id?x.p:q);
+    merkeEntscheidung(f,'uebernommen',x.p.id);dialog.close();
+    ui.tab='positionen';ui.sicht='kg';ui.elAuswahl=null;ui.kgAuswahl=null;ui.pool=null;ui.auswahl=x.p.id;if(!filterZeigt(x.p.kg))ui.filter=x.p.kg[0]+'00';aufklappenBis(x.p.kg);
+    ui.meldung=f.nr+' ist eingerechnet: '+x.satz;merkeTab();geaendert();render();
+  });
 }
 function karteArchicad(){
   const imp=st.importe||[];
@@ -1751,6 +1812,7 @@ root.addEventListener('click',ev=>{
   if(act==='schliessen'){ui.pool=null;ui.auswahl=null;ui.kgAuswahl=null;ui.elAuswahl=null;ui.loeschen=null;render();return}
   if(act==='el'){ui.elAuswahl=d.id;ui.auswahl=null;ui.kgAuswahl=null;ui.loeschen=null;render();return}
   if(act==='alle-fehlt'){ui.alleFehlt=!ui.alleFehlt;render();return}
+  if(act==='en-fertig'){ui.enFertig=!b.parentElement.open;return}
   if(act==='pool'){const p=(st.positionen||[]).find(x=>x.id===d.id);if(!p||!P)return;ui.auswahl=p.id;ui.pool=poolStart(p);ui.tab='positionen';render();
     setTimeout(()=>root.querySelector('[data-pool="suche"]')?.focus({preventScroll:true}),0);return}
   if(act==='pool-zu'){ui.pool=null;render();return}
@@ -1779,6 +1841,11 @@ root.addEventListener('click',ev=>{
     ui.meldung='Kennwert übernommen: '+euroEp(g.epCent,g.einheit)+' aus '+g.ursprung.nr+(g.ursprung.quelle?', '+g.ursprung.quelle:'')+
       (g.ursprung.kostenstand&&g.ursprung.kostenstand!==st.kostenstand?' (Kostenstand '+R.quartalText(g.ursprung.kostenstand)+')':'')+'.';
     ui.pool=null;geaendert();render();return;
+  }
+  if(act.startsWith('en-')){
+    const f=entscheidungsFaelle().find(x=>x.id===d.id);if(!f)return;if(act==='en-nehmen'){dialogEntscheidung(f);return}
+    if(act==='en-wieder'){const {[f.id]:_,...rest}=st.entscheidungen||{};st.entscheidungen=rest;ui.meldung=f.nr+' ist wieder offen.'}else{merkeEntscheidung(f,act==='en-drin'?'enthalten':'ohne');ui.meldung=f.nr+': '+(act==='en-drin'?'schon drin.':'ohne Folgen für die Kosten.')}
+    geaendert();render();return;
   }
   if(act==='stand-abgeben'){const v=(ui.staende||[]).find(x=>x.id===d.id);if(v)void dialogAbgeben(v);return}
   if(act==='pos-neu'){neuePosition(d.kg||'',d.el||'',d.quelle==='tabelle');return}

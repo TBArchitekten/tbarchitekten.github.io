@@ -793,7 +793,7 @@ async function lassLesen(){
     renderPruefen();
   }catch(e){
     console.error('Leser',e);
-    meldung((e?.message||'Der Leser hat nicht geantwortet.')+' Du kannst das Dokument trotzdem von Hand übernehmen.','warn');
+    meldung((e?.message||'Der Leser hat nicht geantwortet.')+' Sie können das Dokument trotzdem von Hand übernehmen.','warn');
     root.querySelectorAll('button').forEach(b=>b.disabled=false);
   }
 }
@@ -826,7 +826,7 @@ function renderPruefen(){
       <h1>${r.text?'Die KI hat das Dokument gelesen':'Dokument von Hand übernehmen'}</h1>
       <p class="pb-intro">${esc(r.text||'Trag ein, was die Bibliothek übernehmen soll. Gespeichert wird erst mit «Prüfen und übernehmen».')}</p></div></header>
     <div class="pb-banner" data-meldung hidden></div>
-    ${r.erkannt===false?'<div class="pb-banner warn">Das sieht nicht nach einem Herstellerdokument aus. Du kannst es trotzdem von Hand übernehmen.</div>':''}
+    ${r.erkannt===false?'<div class="pb-banner warn">Das sieht nicht nach einem Herstellerdokument aus. Sie können es trotzdem von Hand übernehmen.</div>':''}
     <div class="pb-cols">
       <section class="card pb-box pb-vorschau" aria-label="Dokument">
         <p class="pb-dateiname">${esc(leser.datei?.name||'')}</p>
@@ -1112,7 +1112,7 @@ async function importStarten(){
   if(!eingabe.produkte.length){
     imp.laeuft=false;renderDateiliste();
     root.querySelectorAll('.pb-drop input,#pbImportProjekt').forEach(x=>x.disabled=false);
-    meldung('In den Unterlagen hat die KI kein Produkt erkannt. Du kannst einen Eintrag von Hand anlegen und die Dateien dort hochladen.','warn');
+    meldung('In den Unterlagen hat die KI kein Produkt erkannt. Sie können einen Eintrag von Hand anlegen und die Dateien dort hochladen.','warn');
     root.querySelector('.pb-box .pb-actions')?.insertAdjacentHTML('afterbegin','<a class="btn" href="./produktbibliothek.html?neu=hand">Von Hand anlegen</a>');
     return;
   }
