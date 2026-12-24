@@ -18,8 +18,11 @@ const worte = t => new Set(s(t).toLowerCase().match(/\d+(?:[.,]\d+)*|\p{L}{3,}/g
 const deckt = (a, b) => { const x = worte(a), y = worte(b);if (!x.size || !y.size) return 0;let n = 0;for (const w of x) if (y.has(w)) n++;return n / Math.min(x.size, y.size); };
 export function dieselbe(x, y) {
   if (x.art !== y.art) return false;const klein = t => s(t).toLowerCase().trim(), wort = klein(x.wert) === klein(y.wert), zahlen = [x, y].every(f => f.zahl !== null && f.zahl !== undefined);if (zahlen ? x.zahl !== y.zahl : !wort) return false;if (RECHNET.includes(x.art)) return true;
-  const p = nummer(x.ziffer), q = nummer(y.ziffer), k = deckt(x.kurz || x.wert, y.kurz || y.wert);if (/^\d/.test(p) && /^\d/.test(q) && p !== q && !p.startsWith(q + '.') && !q.startsWith(p + '.')) return false;
-  return k >= (wort ? .5 : .8) && (!s(x.zitat) || !s(y.zitat) || deckt(x.zitat, y.zitat) >= .8);
+  if (deckt(x.kurz || x.wert, y.kurz || y.wert) < (wort ? .5 : .8)) return false;
+  const p = nummer(x.ziffer), q = nummer(y.ziffer), m = [x, y].map(f => worte(f.zitat).size), z = s(x.zitat) && s(y.zitat) ? deckt(x.zitat, y.zitat) : null;
+  if (z >= .95 && Math.min(...m) >= .8 * Math.max(...m)) return true;
+  if (/^\d/.test(p) && /^\d/.test(q) && p !== q && !p.startsWith(q + '.') && !q.startsWith(p + '.')) return false;
+  return z === null || !!x.bild || !!y.bild || z >= .8;
 }
 const norm = t => s(t).toLowerCase().replace(/[„“”»«"'’‚‘]/gu, '').replace(/-\s*\n\s*/g, '').replace(/[\s­]+/gu, '').trim();
 export const validId = id => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
@@ -85,7 +88,7 @@ export function pruefeAntwort(json, seiten, fenster) {
     const p = seiten[Number(f?.stelle) - 1], wert = kurz(f?.wert, 300), zitat = kurz(f?.zitat, 240);if (!ARTEN.includes(f?.art) || !p || !wert) continue;
     const danach = seiten.find(q => q.name === p.name && q.seite === p.seite + 1 && q.text), davor = seiten.find(q => q.name === p.name && q.seite === p.seite - 1 && q.text), belegt = p.bild ? null : steht(p.text, zitat) || !!danach && steht(p.text + '\n' + danach.text, zitat) || !!davor && steht(davor.text + '\n' + p.text, zitat);
     if (belegt === false) { ohne++;const z = wert.match(/\d+(?:[.,]\d+)*/g) || [];if (!z.length || !z.every(x => p.text.includes(x))) continue; }
-    const roh = kurz(f.gilt_fuer, 60) || p.fenster || 'alle', zone = /\s*[·,-]?\s*\bZone\b.*$/i.test(roh) && !namen.has(roh.toLowerCase()), gilt = zone ? roh.replace(/\s*[·,-]?\s*\bZone\b.*$/i, '').trim() || p.fenster || 'alle' : roh, ziel = /^alle?$|^gesamt/i.test(gilt) ? 'alle' : namen.get(gilt.toLowerCase()) || gilt, zahl = Number.isFinite(f.zahl) ? f.zahl : null, zeile = { art: f.art, wert, zahl, kurz: kurz(f.kurz, 140), ziffer: kurz(f.ziffer, 40), zitat };
+    const roh = kurz(f.gilt_fuer, 60) || p.fenster || 'alle', zone = /\s*[·,-]?\s*\bZone\b.*$/i.test(roh) && !namen.has(roh.toLowerCase()), gilt = zone ? roh.replace(/\s*[·,-]?\s*\bZone\b.*$/i, '').trim() || p.fenster || 'alle' : roh, ziel = /^alle?$|^gesamt/i.test(gilt) ? 'alle' : namen.get(gilt.toLowerCase()) || gilt, zahl = Number.isFinite(f.zahl) ? f.zahl : null, zeile = { art: f.art, wert, zahl, kurz: kurz(f.kurz, 140), ziffer: kurz(f.ziffer, 40), zitat, bild: !!p.bild };
     // Zweimal dasselbe zählt einmal. Zwei Vorschriften mit derselben Zahl («0,40 m» bei den Gauben und beim Querhaus) sind zwei.
     if (out.some(y => y.zone === zone && y.gilt.toLowerCase() === ziel.toLowerCase() && dieselbe(zeile, y))) continue;
     out.push({ art: f.art, wert, zahl, einheit: kurz(f.einheit, 30), wirkung: WIRKUNGEN.includes(f.wirkung) ? f.wirkung : '', kurz: kurz(f.kurz, 140), gilt: ziel, zone, ziffer: kurz(f.ziffer, 40), quelle: p.name, seite: p.seite, zitat, bild: !!p.bild, ...(belegt === false ? { unbelegt: true } : {}) });

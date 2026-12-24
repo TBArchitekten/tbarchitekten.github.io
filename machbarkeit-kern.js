@@ -825,10 +825,14 @@ const WORTE=t=>new Set(s(t).toLowerCase().match(/\d+(?:[.,]\d+)*|\p{L}{3,}/gu)||
 const deckt=(a,b)=>{const x=WORTE(a),y=WORTE(b);if(!x.size||!y.size)return 0;let n=0;for(const w of x)if(y.has(w))n++;return n/Math.min(x.size,y.size)};
 function dieselbe(x,y){
   if(x.art!==y.art)return false;const klein=t=>s(t).toLowerCase().trim(),wort=klein(x.wert)===klein(y.wert),zahlen=[x,y].every(f=>f.zahl!==null&&f.zahl!==undefined);if(zahlen?x.zahl!==y.zahl:!wort)return false;if(RECHNET.includes(x.art))return true;
-  const von=f=>f.quelle&&typeof f.quelle==='object'?f.quelle:f,a=von(x),b=von(y),p=ziff(a.ziffer),q=ziff(b.ziffer),k=deckt(x.kurz||x.wert,y.kurz||y.wert);
-  // Zwei Nummern, die nichts miteinander zu tun haben, sind zwei Vorschriften; «1.2» und «1.2.2» können dieselbe meinen.
+  if(deckt(x.kurz||x.wert,y.kurz||y.wert)<(wort?.5:.8))return false;
+  const von=f=>f.quelle&&typeof f.quelle==='object'?f.quelle:f,a=von(x),b=von(y),p=ziff(a.ziffer),q=ziff(b.ziffer),m=[a,b].map(f=>WORTE(f.zitat).size),z0=s(a.zitat)&&s(b.zitat)?deckt(a.zitat,b.zitat):null;
+  // Wörtlich dasselbe ist dasselbe, auch wenn zwei Unterlagen es verschieden nummerieren.
+  if(z0>=.95&&Math.min(...m)>=.8*Math.max(...m))return true;
+  // Sonst sind zwei Nummern, die nichts miteinander zu tun haben, zwei Vorschriften; «1.2» und «1.2.2» können dieselbe meinen.
   if(/^\d/.test(p)&&/^\d/.test(q)&&p!==q&&!p.startsWith(q+'.')&&!q.startsWith(p+'.'))return false;
-  return k>=(wort?.5:.8)&&(!s(a.zitat)||!s(b.zitat)||deckt(a.zitat,b.zitat)>=.8);
+  // Aus der Zeichnung ist das Zitat oft nur ein Zeichen («E» für Einzelhäuser): Dann genügen Wert und Kurzfassung.
+  return z0===null||!!a.bild||!!b.bild||z0>=.8;
 }
 /* Sätze einer Seite, die etwas verlangen und zu denen noch keine Zeile steht, gemessen an den Wörtern der Zitate. zeilen: [{zitat}] dieser Seite. */
 const GEBOT=/(?:^|[^\p{L}])(?:muss|müssen|darf|dürfen|unzulässig|zulässig|mindestens|höchstens|maximal|(?:mind|max)\.|(?:ist|sind)\s[^.]{0,120}\s(?:zu\s\p{L}+n|\p{L}{2,}zu\p{L}{3,}n))(?!\p{L})/iu;
