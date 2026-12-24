@@ -8,14 +8,15 @@ const FELDER='id,art,kuerzel,name,schichten,stand,notiz,archiviert,server_revisi
 const I=p=>'<svg class="ab-i" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>',PLUS=I('<path d="M12 5v14M5 12h14"/>'),HOCH=I('<path d="M12 19V5M6 11l6-6 6 6"/>'),WEG=I('<path d="M6 6l12 12M18 6 6 18"/>'),ZURUECK=I('<path d="M15 5l-7 7 7 7"/>'),SUCHE=I('<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>');
 const ordne=l=>[...l].sort((a,b)=>Object.keys(A.ARTEN).indexOf(a.art)-Object.keys(A.ARTEN).indexOf(b.art)||s(a.kuerzel).localeCompare(s(b.kuerzel),'de',{numeric:true}));
 
+const veraltet=()=>Object.assign(Error('Diesen Aufbau hat inzwischen jemand geändert.'),{veraltet:true});
 async function laden(sb,projekt){const {data,error}=await sb.from('office_aufbauten').select(FELDER).eq('project_id',projekt).order('kuerzel');if(error)throw Error(error.message);return ordne((data||[]).map(A.ausZeile))}
 async function sichern(sb,projekt,t){
   const zeile={art:t.art,kuerzel:s(t.kuerzel).trim().replace(/^([A-ZÄÖÜ]+) ?(\d)/,'$1 $2'),name:s(t.name).trim(),stand:t.stand||'annahme',notiz:s(t.notiz).trim(),schichten:t.schichten.map(x=>({n:s(x.n).trim(),d:Number(x.d),...(x.produkt?{produkt:x.produkt,pn:s(x.pn).slice(0,200)}:{})}))};
   const sag=e=>{if(e.code==='23505')throw Error(zeile.kuerzel+' gibt es in diesem Projekt schon.');throw Error(e.message)};
   if(!t.eigen){const {data,error}=await sb.from('office_aufbauten').insert({...zeile,project_id:projekt}).select(FELDER).single();if(error)sag(error);return A.ausZeile(data)}
-  const {data,error}=await sb.from('office_aufbauten').update(zeile).eq('id',t.id).eq('server_revision',t.rev).select(FELDER);if(error)sag(error);if(!data?.length){const e=Error('Diesen Aufbau hat inzwischen jemand geändert. Er steht jetzt so da, wie er gesichert ist; bitte noch einmal ändern.');e.veraltet=true;throw e}return A.ausZeile(data[0]);
+  const {data,error}=await sb.from('office_aufbauten').update(zeile).eq('id',t.id).eq('server_revision',t.rev).select(FELDER);if(error)sag(error);if(!data?.length){throw veraltet()}return A.ausZeile(data[0]);
 }
-async function archivieren(sb,t){const {data,error}=await sb.from('office_aufbauten').update({archiviert:true}).eq('id',t.id).eq('server_revision',t.rev).select(FELDER);if(error)throw Error(error.message);if(!data?.length)throw Error('Diesen Aufbau hat inzwischen jemand geändert. Bitte noch einmal öffnen.');return A.ausZeile(data[0])}
+async function archivieren(sb,t){const {data,error}=await sb.from('office_aufbauten').update({archiviert:true}).eq('id',t.id).eq('server_revision',t.rev).select(FELDER);if(error)throw Error(error.message);if(!data?.length)throw veraltet();return A.ausZeile(data[0])}
 
 // Produkte: einmal geladen, solange die Seite offen ist
 let produkte=null;const holeProdukte=sb=>produkte||(produkte=sb.from('office_produkte').select('id,name,hersteller,serie,kategorie,merkmale,farbe').eq('archiviert',false).order('name').limit(1000).then(({data,error})=>{if(error){produkte=null;throw Error(error.message)}return data||[]}));
@@ -58,18 +59,29 @@ function dialog(o){
   }
   async function produktSeite(){
     const x=t.schichten[wofuer];q.innerHTML='<header><button type="button" class="ab-knopf" data-zurueck aria-label="Zurück zu den Schichten">'+ZURUECK+'</button><h2>'+esc(x.n||'Schicht '+(wofuer+1))+'</h2></header><div data-auswahl></div>';
-    auswahl(q.querySelector('[data-auswahl]'),{sb:o.sb,ab:A.abteilung(x.n,t.art),wahl:x.produkt,nimm:p=>{const d=A.produktDicke(p);x.produkt=p.id;x.pn=A.produktName(p);const andere=d&&Math.abs(d-Number(x.d))>.05;if(andere)x.d=d;geaendert=true;zurueck();if(andere)sage(de(d)+' mm aus dem Produkt übernommen.',true)}});
+    auswahl(q.querySelector('[data-auswahl]'),{sb:o.sb,ab:A.abteilung(x.n,t.art),wahl:x.produkt,nimm:p=>{const d=A.produktDicke(p);x.produkt=p.id;x.pn=A.produktName(p);const andere=d&&Math.abs(d-Number(x.d))>.05;if(andere)x.d=d;anders();zurueck();if(andere)sage(de(d)+' mm aus dem Produkt übernommen.',true)}});
   }
-  const zurueck=()=>{seite='schichten';schichtenSeite()},sage=(m,gut=false)=>{const e=q.querySelector('.ab-fehler');if(!e)return;e.textContent=m;e.hidden=!m;e.classList.toggle('gut',gut)},frisch=()=>{q.querySelector('.ab-bild').innerHTML=bild()},liste=i=>{q.querySelector('.ab-schichten').innerHTML=t.schichten.map(zeile).join('');frisch();if(i!==undefined)q.querySelector('[data-i="'+i+'"] [data-n]')?.focus()};
-  q.addEventListener('input',e=>{const x=e.target,li=x.closest('[data-i]');if(x.name==='stand'){t.stand=x.value;geaendert=true;return}if(x.dataset.f){t[x.dataset.f]=x.dataset.f==='kuerzel'?x.value.toLocaleUpperCase('de'):x.value;geaendert=true;return}if(!li)return;const y=t.schichten[+li.dataset.i];geaendert=true;
+  const zurueck=()=>{seite='schichten';schichtenSeite()},sage=(m,gut=false,knopf='')=>{const e=q.querySelector('.ab-fehler');if(!e)return;e.textContent=m;if(knopf){const k=el('<button type="button" data-meine></button>');k.textContent=knopf;e.append(' ',k)}e.hidden=!m;e.classList.toggle('gut',gut)},frisch=()=>{q.querySelector('.ab-bild').innerHTML=bild()},liste=i=>{q.querySelector('.ab-schichten').innerHTML=t.schichten.map(zeile).join('');frisch();if(i!==undefined)q.querySelector('[data-i="'+i+'"] [data-n]')?.focus()};
+  q.addEventListener('input',e=>{const x=e.target,li=x.closest('[data-i]');if(x.name==='stand'){t.stand=x.value;anders();return}if(x.dataset.f){t[x.dataset.f]=x.dataset.f==='kuerzel'?A.kuerzel(x.value):x.value;anders();return}if(!li)return;const y=t.schichten[+li.dataset.i];anders();
     if('n' in x.dataset){y.n=x.value;const v=A.SCHICHTEN.find(([n])=>n===x.value);if(v&&!(Number(y.d)>0)){y.d=v[1];li.querySelector('[data-d]').value=de(v[1])}frisch()}else if('d' in x.dataset){const n=zahl(x.value);y.d=Number.isFinite(n)&&n>=0?n:0;frisch()}});
+  q.addEventListener('change',e=>{if(e.target.dataset.f==='kuerzel')e.target.value=t.kuerzel});
   q.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest?.('[data-i]')&&e.target.tagName==='INPUT'){e.preventDefault();const i=+e.target.closest('[data-i]').dataset.i;if(i===t.schichten.length-1&&s(t.schichten[i].n).trim()){t.schichten.push({n:'',d:0});liste(i+1)}else q.querySelector('[data-i="'+(i+1)+'"] [data-n]')?.focus()}});
   q.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||laeuft)return;const d=b.dataset,i=+b.closest('[data-i]')?.dataset.i;
-    if('zu' in d)return schliesse();if('zurueck' in d)return zurueck();if('neu' in d){t.schichten.push({n:'',d:0});geaendert=true;return liste(t.schichten.length-1)}if('weg' in d){t.schichten.splice(i,1);geaendert=true;return liste()}if('hoch' in d){t.schichten.splice(i-1,0,...t.schichten.splice(i,1));geaendert=true;return liste()}
-    if('ohne' in d){delete t.schichten[i].produkt;delete t.schichten[i].pn;geaendert=true;return liste()}if('produkt' in d){wofuer=i;seite='produkt';return void produktSeite()}
-    if('sichern' in d){const f=A.fehlt(t,o.liste);if(f)return sage(f);laeuft=true;b.disabled=true;sage('');try{ergebnis=await sichern(o.sb,o.projekt,t);geaendert=false;q.close()}catch(x){console.warn('Aufbau',x);sage(x.message);if(x.veraltet)ergebnis={veraltet:true}}finally{laeuft=false;if(b.isConnected)b.disabled=false}}
-    if('archiv' in d){if(b.dataset.sicher!=='1'){b.dataset.sicher='1';b.textContent='Wirklich archivieren?';return}laeuft=true;try{ergebnis=await archivieren(o.sb,t);geaendert=false;q.close()}catch(x){console.warn('Aufbau',x);sage(x.message)}finally{laeuft=false}}});
-  // Ein halb fertiger Aufbau geht nicht mit einem versehentlichen Tippen verloren.
+    if('zu' in d)return schliesse();if('zurueck' in d)return zurueck();if('neu' in d){t.schichten.push({n:'',d:0});anders();return liste(t.schichten.length-1)}if('weg' in d){t.schichten.splice(i,1);anders();return liste()}if('hoch' in d){t.schichten.splice(i-1,0,...t.schichten.splice(i,1));anders();return liste()}
+    if('ohne' in d){delete t.schichten[i].produkt;delete t.schichten[i].pn;anders();return liste()}if('produkt' in d){wofuer=i;seite='produkt';return void produktSeite()}
+    if('sichern' in d){const f=A.fehlt(t,o.liste);if(f)return sage(f);laeuft=true;b.disabled=true;sage('');try{ergebnis=await sichern(o.sb,o.projekt,t);geaendert=false;q.close()}catch(x){console.warn('Aufbau',x);if(x.veraltet)await neuerStand();else sage(x.message)}finally{laeuft=false;if(b.isConnected)b.disabled=false}}
+    if('archiv' in d){if(b.dataset.sicher!=='1'){b.dataset.sicher='1';b.textContent='Wirklich archivieren?';return}laeuft=true;try{ergebnis=await archivieren(o.sb,t);geaendert=false;q.close()}catch(x){console.warn('Aufbau',x);if(x.veraltet)await neuerStand();else sage(x.message)}finally{laeuft=false}}
+    if('meine' in d&&meine){Object.assign(t,meine);meine=null;anders();schichtenSeite();sage('Ihre Fassung steht wieder da. «Sichern» ersetzt damit den Stand von eben.',true)}});
+  // War jemand schneller, steht danach dessen Stand da; die eigene Fassung lässt sich mit einem Tippen wieder einsetzen.
+  let meine=null;
+  async function neuerStand(){
+    ergebnis={veraltet:true};let da=null;try{const {data,error}=await o.sb.from('office_aufbauten').select(FELDER).eq('id',t.id).limit(1);if(error)throw Error(error.message);da=data?.[0]?A.ausZeile(data[0]):null}catch(x){console.warn('Aufbau',x);return sage('Diesen Aufbau hat inzwischen jemand geändert. Sein Stand lässt sich gerade nicht holen; bitte noch einmal sichern.')}
+    if(!da||da.archiviert)return sage('Diesen Aufbau hat inzwischen jemand archiviert.');
+    meine={kuerzel:t.kuerzel,name:t.name,stand:t.stand,notiz:t.notiz,schichten:t.schichten};Object.assign(t,{rev:da.rev,kuerzel:da.kuerzel,name:da.name,stand:da.stand,notiz:da.notiz||'',schichten:da.schichten.map(x=>({...x}))});geaendert=false;schichtenSeite();
+    sage('Diesen Aufbau hat inzwischen jemand geändert. Hier steht jetzt dieser Stand.',false,'Meine Fassung wieder einsetzen');
+  }
+  // Ein halb fertiger Aufbau geht nicht mit einem versehentlichen Tippen verloren; nach jeder weiteren Änderung fragt es neu.
+  const anders=()=>{geaendert=true;if(gefragt){gefragt=false;sage('')}};
   let gefragt=false;function schliesse(){if(geaendert&&!gefragt){gefragt=true;if(seite!=='schichten')zurueck();sage('Noch nicht gesichert. Noch einmal schließen verwirft die Änderung.');return}q.close()}
   q.addEventListener('cancel',e=>{e.preventDefault();if(seite==='produkt')zurueck();else schliesse()});
   schichtenSeite();document.body.append(q);q.showModal();return new Promise(ok=>q.addEventListener('close',()=>{q.remove();ok(ergebnis)}));

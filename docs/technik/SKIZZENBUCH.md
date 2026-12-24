@@ -19,7 +19,8 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 **Eine Skizze ist eine Folge von Schritten**
 - Gespeichert wird nie ein Bild, sondern jeder Schritt: `['+',ding]`, `['-',id]`, `['~',id,{…}]`, `['b',{…}]` (Blatt), `['x',id]`, `['s',{…}]` (Papier, Maßstab). Rückgängig ist ein neuer Schritt.
 - Maße in Millimetern auf dem Papier. Ein Strich ist ein kurzer Text (`packe`, rund vier Zeichen je Punkt); Versetztes bekommt eine Matrix (`m`) statt neuer Punkte.
-- Es gilt je Eigenschaft der Schritt mit der höheren Nummer (`nr`). Eigenes ohne Nummer gilt vorerst als zuletzt; was währenddessen Fremdes ankommt, wartet (`wartet`) bis `bestaetigt()`.
+- Es gilt je Eigenschaft der Schritt mit der höheren Nummer (`nr`), auch bei Blättern: `d.stand` merkt sich für jedes Ding, welche Nummer welche Eigenschaft gesetzt hat. Mehrere Schritte einer Zeile ordnet `nummer(nr,k)`. Eigenes trägt bis zur Antwort der Datenbank eine vorläufige Nummer über allen anderen, in seiner Reihenfolge; `bestaetigt()` setzt die echte ein. So sehen alle am Ende dasselbe, gleich in welcher Reihenfolge etwas ankommt (`tests/office-skizzen-zu-zweit.test.mjs`).
+- Was die Hand gerade bewegt, ist kein Schritt: `vorschau()` legt es über das Geltende und nimmt es wieder weg, `beiseite()` und `legeZurueck()` heben ein Ding auf, solange jemand daran arbeitet (Radieren, Text). Ein Schritt entsteht beim Loslassen.
 - Wie hoch ein Ding liegt, trägt es selbst (`z`), eins über allem, was beim Zeichnen da war.
 
 **Baukörper und Modell**
@@ -29,12 +30,16 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/SKIZZENBUC
 - Das Baurecht rechnet `machbarkeit-kern.js` (`pruefe`, `kennzahlen`). Was sich berührt, bekommt dieselbe `gruppe` und hält zu sich keinen Abstand. Liegt die zulässige Traufe knapp unter den gewünschten Geschossen, werden sie niedriger, nie unter 2,75 m.
 - `skizzen-raumfeld.js` lädt nach: `machbarkeit-kern.js`, `machbarkeit-kosten.js`, `kosten-rechnen.js` beim ersten Baukörper oder Lageplan, `machbarkeit-3d.js` und `machbarkeit-3d.css` erst mit dem Feld. Die Fassungen stehen in der Datei; der Test vergleicht sie mit `machbarkeit.html`.
 - Das Modell bekommt die Skizze als Bild auf den Boden (`ueber`); `karte()` malt nur dieses Bild neu. Griffe im Modell rufen `bauen.imRaum()` und ändern dieselben Dinge.
-- Geht das Modell auf, wird der Tisch schmaler. Liegt ein Haus noch so da, wie `zeigeBau()` es hingelegt hat (`nochGezeigt()`), passt es sich der neuen Breite an; hat jemand seither verschoben oder gezoomt, bleibt sein Ausschnitt.
+- Die Leisten richten sich nach der Breite des Tischs (`@container tisch`), nicht des Bildschirms. Ist er niedrig (Telefon quer), steht das Modell rechts statt unten.
+- Geht das Modell auf, wird der Tisch schmaler. Liegt ein Haus noch so da, wie `zeigeBau()` es hingelegt hat (`nochGezeigt()`), passt es sich der neuen Breite an; hat jemand seither verschoben oder gezoomt, bleibt sein Ausschnitt, und nur ein gewähltes Haus rückt unter den Leisten hervor (`legeFrei()`).
 - Übergabe: `state.varianten` der Studie, Kennung aus Skizze und Blatt, mit `server_revision` geschützt; zweimal übernommen bleibt es eine Variante. Offen in `machbarkeit.html`, holt sie den neuen Stand, sobald sie wieder zu sehen ist.
 
 **Grundriss**
 - Dinge: Wand `{a:'e',e:'wand',ax:[x0,y0,x1,y1] (Achse, mm),s (Dicke, mm),typ}`; Öffnung `{a:'e',e:'oeffnung',an (Wand),art:'fenster'|'tuer',x,y,w,v,d,bh,hh (m),sp,au}`, gerechnet als Meter entlang ihrer Wand, sodass sie mit ihr wandert; Decke `{a:'e',e:'decke',pl:[x,y,…],s,typ}`; Raum `{a:'e',e:'raum',x,y,t}` trägt nur den Namen, Fläche und Form entstehen aus den Wänden. Ohne `typ` gilt die eigene Dicke.
 - Gerechnet wird in Metern, x nach Osten, y nach Norden. Punkte unter 6 cm Abstand sind eine Ecke (`NAH`); endet eine Achse innerhalb der Dicke einer anderen Wand, ist es ein Stoß.
+- `raeume()`: Ein Kern, der frei in einem Raum steht, ist ein Loch in ihm (`loecher`) und kein eigenes Haus. Ob ein Punkt im Raum liegt, sagt `imRaum()`, wo eine Wand ins Freie geht, `freieSeite()`; beides nie aus der Wandmitte raten.
+- `bewege()` kennt drei Griffe: quer, eine Ecke, eine Länge. Nichts wird dabei schief: Eine neue Länge schiebt die Wand am Ende im Ganzen, anstoßende Wände werden in ihrer Richtung länger oder kürzer. Was danach aus den Öffnungen wird, sagt `mitWand()` (bleibt, rückt höchstens um seine Breite, oder fällt weg), was aus der Decke, `mitDecken()`. Hand und Worte nehmen dieselben Regeln.
+- Eine Öffnung endet spätestens unter der Decke (`lichte()`), in der Eingabe wie in den Mengen.
 - Wände malt das Blatt auf einmal (`grundriss` in `skizzen-bauteile.js`), deshalb plant die Tafel bei jeder Änderung an ihnen das ganze Bild neu. Ab 80 Bildpunkten je Meter und in 1:50 auf dem Papier stehen die Schichten da. Häuser, in denen Wände stehen, zeigen nur ihren Umriss (`huellen`).
 - Geschoss ist eine Eigenschaft des Blatts: `ge` (0 = EG), `gh` Höhe von Boden zu Boden in Metern. `verdeckt()` in `skizzen-malen.js` legt Blätter über dem Geschoss des aktiven Blatts beiseite, ohne sie auszublenden; in der Ausgabe zählt `nurGeschoss`. `geschosse()` und `gebaut()` in `skizzen-raum.js` stapeln sie für Modell und Mengen; mehrere Blätter für ein Geschoss sind Varianten.
 - Höhe einer Wand: Geschosshöhe weniger die Decke darüber, sonst 30 cm. Ohne gezeichnete Decke steht das Geschoss im Modell auf einer Platte, die in keiner Menge vorkommt.

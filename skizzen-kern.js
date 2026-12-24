@@ -256,25 +256,74 @@ const meterAus=t=>{const m=/^\s*(\d+(?:[.,]\d+)?)\s*(mm|cm|m)?\s*$/i.exec(s(t));
 
 // ---------- Das Dokument und seine Schritte ----------
 /* Schritte (eine Liste je Sicherung): ['+',ding] kommt dazu · ['-',id] geht · ['~',id,{…}] ändert sich · ['b',{…}] ein Blatt (neu oder geändert) ·
-   ['x',blattId] Blatt weg · ['s',{…}] die Seite (Papier, Maßstab). nr: die Nummer aus der Datenbank; wer noch keine hat, gilt als zuletzt.
-   Kommen zwei Personen sich in die Quere, gilt je Eigenschaft der spätere Schritt; gelöscht bleibt gelöscht, bis es jemand wieder holt.
+   ['x',blattId] Blatt weg · ['s',{…}] die Seite (Papier, Maßstab). nr: die Nummer aus der Datenbank. Sie ordnet alles: Bei allen steht am Ende, was
+   herauskommt, wenn man die Schritte in dieser Reihenfolge anwendet, gleich, wann sie bei wem ankommen.
+   Eigenes ohne Nummer gilt vorerst als zuletzt, in der Reihenfolge, in der es geschah (NEU+1, NEU+2 …). Trifft es sich mit Fremdem, wartet das
+   Fremde, bis die eigene Nummer da ist (bestaetigt). Je Eigenschaft gilt der spätere Schritt; gelöscht bleibt gelöscht, bis es jemand wieder holt; ein
+   Ding, das wieder da ist, ist so, wie es geholt wurde, mit dem, was danach geschah.
    Wie hoch ein Ding liegt, trägt es selbst (z: eins über allem, was beim Zeichnen da war): So liegt nach «Rückgängig» alles, wie es lag. */
-const BLATT0='b0',NEU=Number.MAX_SAFE_INTEGER;
-function dokument(){return {dinge:new Map(),blaetter:[{id:BLATT0,name:'Blatt 1',da:1,nr:0}],seite:{papier:'punkte',ton:'weiss',weite:5,massstab:0},stand:new Map(),bis:0,lauf:0,hoch:0,wartet:[]}}
+const BLATT0='b0',NEU=2**52,unterwegs=n=>n>=NEU;
+// Eine Zeile der Datenbank trägt mehrere Schritte unter einer Nummer; auch sie haben eine Reihenfolge.
+const nummer=(nr,k)=>nr+Math.min(k,2**20-1)*2**-20;
+const ERSTES=()=>[{id:BLATT0,name:'Blatt 1',da:1,nr:0}];
+/* stand: je Ding {da: Nummer, bei der es kam oder ging, f: je geänderte Eigenschaft ihre Nummer}; '' ist die Seite. nummern: welche vorläufige Nummer ein
+   eigener Schritt hat. vorab: Änderungen an Dingen, die gerade nicht da sind. beiseite: was gerade geschrieben oder radiert wird. probe: was beim Ziehen
+   schon zu sehen, aber noch kein Schritt ist, je Ding und Eigenschaft der Wert, der wirklich gilt. folge: die Schritte der Blätter; es sind wenige, sie
+   werden der Reihe nach neu gelesen, wenn einer dazwischen gehört. */
+function dokument(){return {dinge:new Map(),blaetter:ERSTES(),seite:{papier:'punkte',ton:'weiss',weite:5,massstab:0},stand:new Map(),bis:0,lauf:0,hoch:0,wartet:[],zaehler:0,nummern:new WeakMap(),vorab:new Map(),beiseite:new Map(),probe:new Map(),folge:[]}}
 function blattVon(d,id){return d.blaetter.find(b=>b.id===id)}
-function schritt(d,o,nr=NEU){
-  const [was,a,b]=o,merke=k=>d.stand.set(k,nr);let warten=false;
-  /* Eigenes ohne Nummer gilt vorerst als zuletzt. Kommt währenddessen etwas Fremdes an, das am Ende das spätere sein kann, wartet es, bis die
-     eigene Nummer da ist (bestaetigt). */
-  const spaeter=k=>{const v=d.stand.get(k)??-1;if(v===NEU&&nr!==NEU)warten=true;return v>nr},ende=x=>{if(warten)d.wartet.push([o,nr]);return x};
-  if(was==='+'){const k='?'+a.i;if(spaeter(k))return ende(null);merke(k);const x={...a,_z:nr,_l:d.dinge.get(a.i)?._l??++d.lauf};if(x.z>d.hoch)d.hoch=x.z;d.dinge.set(a.i,x);return x}
-  if(was==='-'){const k='?'+a;if(spaeter(k))return ende(null);merke(k);const x=d.dinge.get(a)||null;d.dinge.delete(a);return x}
-  if(was==='~'){const x=d.dinge.get(a);if(!x)return null;for(const [f,v] of Object.entries(b||{})){const k=a+'.'+f;if(f==='i'||f[0]==='_'||spaeter(k))continue;merke(k);if(v===null)delete x[f];else x[f]=v}if(x.z>d.hoch)d.hoch=x.z;return ende(x)}
-  if(was==='b'){let x=blattVon(d,a.id);if(!x){if(spaeter('?'+a.id))return ende(null);x={id:a.id,name:'',da:1,nr};d.blaetter.push(x)}for(const [f,v] of Object.entries(a)){const k=a.id+'.'+f;if(f==='id'||spaeter(k))continue;merke(k);if(v===null)delete x[f];else x[f]=v}d.blaetter.sort((p,q)=>(p.h??0)-(q.h??0));return ende(x)}
-  if(was==='x'){if(spaeter('?'+a))return ende(null);merke('?'+a);if(d.blaetter.length>1)d.blaetter=d.blaetter.filter(x=>x.id!==a);return null}
-  if(was==='s'){for(const [f,v] of Object.entries(a||{})){const k='s.'+f;if(spaeter(k))continue;merke(k);if(v===null)delete d.seite[f];else d.seite[f]=v}return ende(d.seite)}
-  return null;
+const ding=(d,i)=>d.dinge.get(i)||d.beiseite.get(i)||null;
+function schritt(d,o,nr){
+  const [was,a,b]=o;let n=nr;if(n===undefined){n=NEU+ ++d.zaehler;const l=d.nummern.get(o);if(l)l.push(n);else d.nummern.set(o,[n])}
+  if(was==='b'||was==='x')return blattSchritt(d,o,n);
+  const i=was==='s'?'':was==='+'?a.i:a,fremd=!unterwegs(n);let st=d.stand.get(i);if(!st){if(!'+-~s'.includes(was))return null;d.stand.set(i,st={da:-1,f:null})}
+  const warte=()=>{d.wartet.push([o,n]);return null};
+  // Eigenschaften setzen; was gerade selbst geändert wird, wartet, und was gerade gezogen wird, ändert sich dahinter
+  const hinten=d.probe.get(i),echt=(x,f)=>hinten?.has(f)?hinten.get(f):x[f];
+  const setze=(x,werte)=>{let offen=false;st.f||=new Map();for(const [f,v] of Object.entries(werte||{})){if(f==='i'||f[0]==='_')continue;const m=st.f.get(f)??-1;if(fremd&&unterwegs(m)){offen=true;continue}if(m>n)continue;st.f.set(f,n);if(hinten?.has(f))hinten.set(f,v===null?undefined:v);else if(v===null)delete x[f];else x[f]=v}if(offen)warte();return x};
+  if(was==='s')return setze(d.seite,a);
+  const alt=ding(d,i);
+  if(was==='~'){
+    if(!alt){if(st.da<=n||fremd&&unterwegs(st.da)){const l=d.vorab.get(i);if(l)l.push([o,n]);else d.vorab.set(i,[[o,n]])}return null}
+    if(fremd&&unterwegs(st.da))return warte();if(st.da>n)return null;
+    const x=setze(alt,b);if(x.z>d.hoch)d.hoch=x.z;return x;
+  }
+  if(was!=='+'&&was!=='-')return null;
+  if(fremd&&unterwegs(st.da))return warte();if(st.da>n)return null;st.da=n;
+  const spaeter=[...st.f||[]].filter(([,m])=>m>n);
+  if(was==='-'){
+    // Was danach geändert wurde, gilt wieder, wenn jemand das Ding dazwischen geholt hat.
+    if(alt&&spaeter.length)d.vorab.set(i,[...d.vorab.get(i)||[],...spaeter.map(([f,m])=>[['~',i,{[f]:echt(alt,f)??null}],m])]);st.f=null;d.dinge.delete(i);d.beiseite.delete(i);d.probe.delete(i);return alt;
+  }
+  const x={...a,_z:n,_l:alt?._l??++d.lauf};st.f=spaeter.length?new Map(spaeter):null;for(const [f] of spaeter)if(alt){const v=echt(alt,f);if(v===undefined)delete x[f];else x[f]=v}
+  d.probe.delete(i);(d.beiseite.has(i)?d.beiseite:d.dinge).set(i,x);if(x.z>d.hoch)d.hoch=x.z;
+  const vor=d.vorab.get(i);if(vor){d.vorab.delete(i);for(const [q,m] of vor.sort((p,q)=>p[1]-q[1]))if(m>n)schritt(d,q,m)}
+  // Mein Eigenes liegt vorerst darüber; ob es das spätere ist, sagt erst seine Nummer: Dann wird noch einmal verglichen.
+  if(fremd&&st.f&&[...st.f.values()].some(unterwegs))warte();
+  return x;
 }
+/* Ein Blatt entsteht mit Namen und Lage; wer nur etwas daran ändert, holt ein gelöschtes nicht zurück. Das letzte Blatt bleibt. */
+function blattAuf(l,o,n){
+  const [was,a]=o;if(was==='x')return [l.length>1?l.filter(x=>x.id!==a):l,null];
+  let x=l.find(q=>q.id===a.id);if(!x){if(!('name' in a&&('da' in a||'h' in a)))return [l,null];x={id:a.id,name:'',da:1,nr:n};l.push(x)}
+  for(const [f,v] of Object.entries(a)){if(f==='id')continue;if(v===null)delete x[f];else x[f]=v}
+  l.sort((p,q)=>(p.h??0)-(q.h??0));return [l,x];
+}
+function blattSchritt(d,o,n){
+  const hinten=!d.folge.length||d.folge.at(-1)[1]<=n;d.folge.push([o,n]);if(hinten){const [l,x]=blattAuf(d.blaetter,o,n);d.blaetter=l;return x}
+  falte(d);return o[0]==='b'?blattVon(d,o[1].id)||null:null;
+}
+function falte(d){
+  d.folge.sort((p,q)=>p[1]-q[1]);let l=ERSTES();for(const [o,n] of d.folge)l=blattAuf(l,o,n)[0];
+  d.blaetter=l.map(x=>{const da=blattVon(d,x.id);if(!da)return x;for(const f of Object.keys(da))delete da[f];return Object.assign(da,x)});
+}
+/* Nur am Bildschirm, kein Schritt: Was gerade geschrieben oder radiert wird, liegt so lange beiseite. Was in der Zeit von anderen kommt, gilt danach;
+   hat es jemand gelöscht, kommt es nicht zurück (null). */
+function beiseite(d,i){const x=d.dinge.get(i);if(!x)return null;d.dinge.delete(i);d.beiseite.set(i,x);return x}
+// Beim Ziehen: Das Bild zeigt es schon, ein Schritt ist es noch nicht. ohneVorschau: Es steht wieder da, was gilt, auch wenn es inzwischen jemand geändert hat.
+function vorschau(d,[,i,werte]){const x=ding(d,i);if(!x)return null;let r=d.probe.get(i);if(!r)d.probe.set(i,r=new Map());for(const [f,v] of Object.entries(werte)){if(!r.has(f))r.set(f,x[f]);if(v===null)delete x[f];else x[f]=v}return x}
+function ohneVorschau(d){for(const [i,r] of d.probe){const x=ding(d,i);if(x)for(const [f,v] of r)if(v===undefined)delete x[f];else x[f]=v}d.probe.clear()}
+function legeZurueck(d,i){const x=d.beiseite.get(i);if(!x)return null;d.beiseite.delete(i);d.dinge.set(i,x);return x}
 // Ein neues Ding liegt obenauf.
 const obenauf=(d,x)=>{if(x.z===undefined)x.z=++d.hoch;return x};
 // Was einen Schritt rückgängig macht, gerechnet vor dem Schritt
@@ -290,9 +339,16 @@ function umkehr(d,o){
 }
 // Die Nummer aus der Datenbank kommt nach dem Sichern dazu. → true, wenn dadurch Fremdes nachträglich gilt (dann neu malen)
 function bestaetigt(d,schritte,nr){
-  for(const o of schritte){const [was,a,b]=o,setz=k=>{if(d.stand.get(k)===NEU)d.stand.set(k,nr)};
-    if(was==='+'||was==='-'||was==='x')setz('?'+(was==='+'?a.i:a));if(was==='+'){const x=d.dinge.get(a.i);if(x&&x._z===NEU)x._z=nr}
-    if(was==='~')for(const f of Object.keys(b||{}))setz(a+'.'+f);if(was==='b')for(const f of Object.keys(a))setz(a.id+'.'+f);if(was==='s')for(const f of Object.keys(a||{}))setz('s.'+f)}
+  let blatt=false;const zeile=nr;
+  for(let k=0;k<schritte.length;k++){
+    const o=schritte[k],[was,a,b]=o,l=d.nummern.get(o),n=l?.shift(),nr=nummer(zeile,k);if(n===undefined)continue;
+    if(was==='b'||was==='x'){const e=d.folge.find(q=>q[1]===n);if(e){e[1]=nr;blatt=true}continue}
+    const i=was==='s'?'':was==='+'?a.i:a,st=d.stand.get(i);if(!st)continue;
+    if((was==='+'||was==='-')&&st.da===n){st.da=nr;const x=ding(d,i);if(x&&x._z===n)x._z=nr}
+    if(st.f)for(const f of Object.keys((was==='~'?b:was==='s'?a:null)||{}))if(st.f.get(f)===n)st.f.set(f,nr);
+    for(const e of d.vorab.get(i)||[])if(e[1]===n)e[1]=nr;
+  }
+  if(blatt)falte(d);
   d.bis=Math.max(d.bis,nr);if(!d.wartet.length)return false;
   const l=d.wartet.sort((p,q)=>p[1]-q[1]);d.wartet=[];for(const [o,n] of l)schritt(d,o,n);return true;
 }
@@ -304,7 +360,7 @@ function reihe(d,blatt=null){
   return l.sort((p,q)=>o(p)-o(q)||(RANG[p.a]??2)-(RANG[q.a]??2)||(p.z??0)-(q.z??0)||p._z-q._z||p._l-q._l);
 }
 // Alles auf einmal: gespeicherte Schritte in ihrer Reihenfolge
-function ausSchritten(zeilen,d=dokument()){for(const z of zeilen){for(const o of z.was||[])try{schritt(d,o,z.nr)}catch{}d.bis=Math.max(d.bis,z.nr)}return d}
+function ausSchritten(zeilen,d=dokument()){for(const z of zeilen){(z.was||[]).forEach((o,k)=>{try{schritt(d,o,nummer(z.nr,k))}catch{}});d.bis=Math.max(d.bis,z.nr)}return d}
 
 /* Der jetzige Stand als kürzeste Folge von Schritten, in Stapeln von höchstens gross Zeichen: für eine Kopie. blatt: nur dieses Blatt. */
 function alsSchritte(d,{gross=900000,wandle=x=>x}={}){
@@ -321,6 +377,18 @@ function punkteVon(x){
   try{l=entpacke(x.p);if(x.m)l=l.map(p=>{const q=wendeAn(x.m,p);return [q[0],q[1],p[2],p[3]]})}catch{l=[]}PUNKTE.set(x,{p:x.p,m:x.m,l});return l;
 }
 const textZeilen=x=>s(x.t).split('\n');
+// Zeilen umbrechen, die breiter sind als erlaubt: an Leerzeichen, ein zu langes Wort in sich. breite(Text) misst → Text mit Zeilenschaltungen
+function umbrochen(t,erlaubt,breite){
+  return s(t).split('\n').flatMap(z=>{
+    if(breite(z)<=erlaubt)return [z];const aus=[];let jetzt='';
+    for(let w of z.split(/(?<=\s)(?=\S)/)){
+      if(jetzt&&breite((jetzt+w).trimEnd())>erlaubt){aus.push(jetzt.trimEnd());jetzt=''}
+      while(!jetzt&&breite(w.trimEnd())>erlaubt&&w.trimEnd().length>1){let n=w.length-1;while(n>1&&breite(w.slice(0,n))>erlaubt)n--;aus.push(w.slice(0,n));w=w.slice(n)}
+      jetzt+=w;
+    }
+    return [...aus,jetzt.trimEnd()];
+  }).join('\n');
+}
 // Achsen (ax) und Vielecke (pl) der Bauteile liegen als flache Reihe x, y, x, y … vor.
 const paare=l=>{const o=[];for(let i=0;i+1<l.length;i+=2)o.push([l[i],l[i+1]]);return o};
 function ausmass(x){
@@ -362,6 +430,6 @@ const inhalt=d=>{let k=leer();for(const x of d.dinge.values())k=vereint(k,ausmas
 
 const api={s,klemme,misch,abstand,rund,kennung,packe,entpacke,feinheitFuer,glaetter,WERKZEUGE,werkzeug,radien,umriss,linie,svgPfad,laeufe,kreis,
   leer,istLeer,vereint,weiter,schneidet,kasten,zumSegment,zurLinie,innen,flaeche,laenge,schwerpunkt,radiere,ecken,winkel,rasten,erkenne,massstabAus,massstabText,meter,quadrat,eichen,meterAus,
-  BLATT0,NEU,dokument,blattVon,obenauf,schritt,umkehr,bestaetigt,reihe,ausSchritten,alsSchritte,punkteVon,ausmass,wendeAn,mal,versetzt,dicht,um,imLasso,getroffen,inhalt,textZeilen};
+  BLATT0,NEU,dokument,blattVon,obenauf,schritt,umkehr,bestaetigt,nummer,beiseite,legeZurueck,vorschau,ohneVorschau,reihe,ausSchritten,alsSchritte,punkteVon,ausmass,wendeAn,mal,versetzt,dicht,um,imLasso,getroffen,inhalt,textZeilen,umbrochen};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TBA_SKIZZE_KERN=Object.freeze(api);
 })(typeof globalThis!=='undefined'?globalThis:this);

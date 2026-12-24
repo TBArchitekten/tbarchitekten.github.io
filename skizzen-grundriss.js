@@ -42,7 +42,9 @@ function umrisse(waende){
 }
 
 // ---------- Räume ----------
-/* Geschlossene Flächen zwischen den Achsen, nach innen bis an die Wandkanten. → {raeume:[{p,flaeche,mitte,waende}], aussen:[{p,flaeche}]} */
+/* Geschlossene Flächen zwischen den Achsen, nach innen bis an die Wandkanten. → {raeume:[{p,flaeche,mitte,waende,loecher?}], aussen:[{p,flaeche}]}
+   Steht etwas frei in einem Raum (ein Kern, ein Bad im Loft), ist sein Umriss ein Loch in diesem Raum (loecher) und kein zweites Haus: Es zählt weder
+   bei der BGF noch bei der Fläche des Raums mit. Ob ein Punkt in einem Raum liegt, sagt imRaum. */
 function raeume(waende){
   const orte=[],ort=p=>{for(let i=0;i<orte.length;i++)if(abst(orte[i],p)<=NAH)return i;orte.push([...p]);return orte.length-1},teil=[];
   // Jede Achse an Ecken, Stößen und Kreuzungen teilen
@@ -56,17 +58,21 @@ function raeume(waende){
   const halb=l.flatMap((t,i)=>[{von:t.a,zu:t.b,w:t.w,i,um:0},{von:t.b,zu:t.a,w:t.w,i,um:1}]),ab=new Map();for(const h of halb){const p=orte[h.von],q=orte[h.zu];h.winkel=Math.atan2(q[1]-p[1],q[0]-p[0]);if(!ab.has(h.von))ab.set(h.von,[]);ab.get(h.von).push(h)}for(const x of ab.values())x.sort((a,b)=>a.winkel-b.winkel);
   const gegen=h=>halb[h.i*2+(h.um?0:1)],weiter=h=>{const x=ab.get(h.zu),j=x.indexOf(gegen(h));return x[(j-1+x.length)%x.length]},gesehen=new Set(),innenL=[],aussenL=[];
   for(const h of halb){if(gesehen.has(h))continue;const ring=[];let x=h;while(!gesehen.has(x)&&ring.length<4000){gesehen.add(x);ring.push(x);x=weiter(x)}
-    const achse=ring.map(r=>orte[r.von]),F=flaeche(achse),u=ring.map(r=>richt(orte[r.von],orte[r.zu])),n=ring.length;if(Math.abs(F)<.05)continue;
+    // Die Kante läuft neben der Achse ihrer Wand, nicht von Knoten zu Knoten: Zwei Stöße, die um ein paar Zentimeter versetzt sind, teilen sich einen Knoten.
+    const achse=ring.map(r=>orte[r.von]),F=flaeche(achse),u=ring.map(r=>{const w=waende[r.w],v=richt(w.a,w.b);return punkt(v,[orte[r.zu][0]-orte[r.von][0],orte[r.zu][1]-orte[r.von][1]])<0?[-v[0],-v[1]]:v}),n=ring.length;if(Math.abs(F)<.05)continue;
     // Linksherum liegt der Raum links; außen herum die Außenkante, auch sie links der Laufrichtung.
-    const kante=ring.map((r,i)=>plus(orte[r.von],links(u[i]),waende[r.w].s/2)),p=[];ring.forEach((r,i)=>{const j=(i+n-1)%n,s=schnitt(kante[j],u[j],kante[i],u[i]);if(s&&Math.abs(kreuz(u[j],u[i]))>.02)p.push(s);else if(waende[ring[j].w].s!==waende[r.w].s||punkt(u[j],u[i])<0){p.push(plus(orte[r.von],links(u[j]),waende[ring[j].w].s/2),kante[i])}});
-    if(p.length<3)continue;const f=Math.abs(flaeche(p)),eintrag={p,flaeche:f,achse,waende:[...new Set(ring.map(r=>waende[r.w].i))]};if(F>0){if(flaeche(p)>.2)innenL.push({...eintrag,mitte:innenpunkt(p)})}else aussenL.push(eintrag)}
-  return {raeume:innenL.sort((a,b)=>b.flaeche-a.flaeche),aussen:aussenL};
+    const an=(i,o)=>{const w=waende[ring[i].w];return plus(plus(w.a,u[i],punkt([o[0]-w.a[0],o[1]-w.a[1]],u[i])),links(u[i]),w.s/2)},kante=ring.map((r,i)=>an(i,orte[r.von])),p=[];
+    ring.forEach((r,i)=>{const j=(i+n-1)%n,x=schnitt(kante[j],u[j],kante[i],u[i]);if(x&&Math.abs(kreuz(u[j],u[i]))>.02)p.push(x);else{const vor=an(j,orte[r.von]);if(abst(vor,kante[i])>.001||punkt(u[j],u[i])<0)p.push(vor,kante[i])}});
+    if(p.length<3)continue;const f=Math.abs(flaeche(p)),eintrag={p,flaeche:f,achse,waende:[...new Set(ring.map(r=>waende[r.w].i))]};if(F>0){if(flaeche(p)>.2)innenL.push(eintrag)}else aussenL.push(eintrag)}
+  const frei=aussenL.filter(a=>{const um=innenL.filter(r=>!r.waende.some(w=>a.waende.includes(w))&&innen(a.achse[0],r.p)).sort((x,y)=>Math.abs(flaeche(x.p))-Math.abs(flaeche(y.p)))[0];if(!um)return true;(um.loecher||=[]).push(a.p);um.flaeche-=a.flaeche;return false});
+  return {raeume:innenL.map(r=>({...r,mitte:innenpunkt(r.p,r.loecher)})).sort((a,b)=>b.flaeche-a.flaeche),aussen:frei};
 }
 const innen=(q,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const [x1,y1]=p[i],[x2,y2]=p[j];if((y1>q[1])!==(y2>q[1])&&q[0]<(x2-x1)*(q[1]-y1)/(y2-y1)+x1)c=!c}return c};
+const imRaum=(q,r)=>innen(q,r.p)&&!(r.loecher||[]).some(l=>innen(q,l));
 // Eine Stelle weit weg von allen Wänden: dort steht der Name des Raums.
-function innenpunkt(p){
-  const xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);let best=null;const weit=q=>Math.min(...p.map((a,i)=>fuss(q,a,p[(i+1)%p.length]).n)),m=[(x0+x1)/2,(y0+y1)/2];
-  for(let i=1;i<16;i++)for(let j=1;j<16;j++){const q=[x0+(x1-x0)*i/16,y0+(y1-y0)*j/16];if(!innen(q,p))continue;const w=weit(q)-abst(q,m)*.12;if(!best||w>best.w)best={w,q}}return best?best.q:m;
+function innenpunkt(p,loecher=[]){
+  const xs=p.map(a=>a[0]),ys=p.map(a=>a[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);let best=null;const weit=q=>Math.min(...[p,...loecher].flatMap(r=>r.map((a,i)=>fuss(q,a,r[(i+1)%r.length]).n))),m=[(x0+x1)/2,(y0+y1)/2];
+  for(let i=1;i<16;i++)for(let j=1;j<16;j++){const q=[x0+(x1-x0)*i/16,y0+(y1-y0)*j/16];if(!imRaum(q,{p,loecher}))continue;const w=weit(q)-abst(q,m)*.12;if(!best||w>best.w)best={w,q}}return best?best.q:m;
 }
 
 // ---------- Vom Zug zur Wand ----------
@@ -109,15 +115,49 @@ function ausZug(p,waende=[],{richtungen=[],raster=.125,nah=.5,fein=false}={}){
 }
 
 // ---------- Ändern: Was verbunden ist, bleibt verbunden ----------
-/* Eine Wand quer verschieben oder eine Ecke ziehen. was: {i,quer:Meter} (nach links von a nach b) oder {p:Punkt, zu:Punkt}. → [{i,a,b}] nur, was sich ändert */
+/* Eine Wand quer verschieben, eine Ecke ziehen oder eine Wand auf eine Länge bringen. was: {i,quer:Meter} (nach links von a nach b), {p:Punkt, zu:Punkt,
+   i? (die Wand, deren Ende man hält)} oder {i,laenge:Meter}. → [{i,a,b}] nur, was sich ändert */
 function bewege(waende,was){
-  const neu=waende.map(w=>({...w,a:[...w.a],b:[...w.b]})),ist=(p,q)=>abst(p,q)<=NAH,geh=(von,zu)=>{for(const w of neu)for(const e of ['a','b'])if(ist(waende[neu.indexOf(w)][e],von))w[e]=[...zu]};
-  if(was.p)geh(was.p,was.zu);
+  const neu=waende.map(w=>({...w,a:[...w.a],b:[...w.b]})),ist=(p,q)=>abst(p,q)<=NAH,schraeg=(v,w)=>Math.abs(kreuz(richt(v.a,v.b),richt(w.a,w.b)))>.1,
+    stoesst=(p,v)=>{const f=fuss(p,v.a,v.b);return f.n<=v.s/2+NAH&&f.t>0&&f.t<1&&!ist(p,v.a)&&!ist(p,v.b)?f:null},anDurchlaufender=(p,ausser)=>waende.some(v=>!ausser.includes(v)&&stoesst(p,v));
+  if(was.laenge>0){
+    // Fest bleibt das linke, bei einer senkrechten Wand das untere Ende; hängt nur eines der beiden frei, bewegt sich das freie.
+    const w=waende.find(w=>w.i===was.i);if(!w)return [];const l=abst(w.a,w.b),v=richt(w.a,w.b),haengt=e=>{const da=waende.filter(x=>x!==w&&schraeg(x,w)),ecke=da.filter(x=>ist(x.a,w[e])||ist(x.b,w[e]));return (ecke.length?ecke:da.filter(x=>stoesst(w[e],x))).map(x=>({x,weit:Math.round(Math.min(abst(x.a,w[e]),abst(x.b,w[e]))*100)}))},A=haengt('a'),B=haengt('b'),b=A.length&&B.length||!A.length&&!B.length?Math.abs(v[0])>=Math.abs(v[1])?v[0]>0:v[1]>0:!B.length;
+    const ende=b?'b':'a',u=b?v:[-v[0],-v[1]],um=was.laenge-l,winkel=x=>Math.abs(kreuz(richt(x.a,x.b),v));if(Math.abs(um)<.0005)return [];
+    // Treffen sich dort mehrere, geht die mit, die genau an der Ecke endet; bei einer Außenwand die Außenwand.
+    const l2=b?B:A,umrisse=l2.length>1?raeume(waende).aussen:[],frei=x=>freieSeite(x,umrisse)?0:1,quer=l2.length?l2.map(q=>({...q,frei:l2.length>1?frei(q.x):0})).sort((x,y)=>x.weit-y.weit||x.frei-y.frei||winkel(y.x)-winkel(x.x))[0].x:null;
+    // Steht dort eine Wand quer, geht sie im Ganzen mit: Das Haus wird länger, nicht schief.
+    if(quer)return bewege(waende,{i:quer.i,quer:um*punkt(u,links(richt(quer.a,quer.b)))});return bewege(waende,{i:w.i,p:w[ende],zu:plus(w[ende],u,um)});
+  }
+  if(was.p){
+    // Läuft unter der Ecke eine Wand durch, treffen sich dort nur zwei Stöße: Dann bewegt sich allein die Wand, die man hält.
+    const hier=waende.filter(w=>ist(w.a,was.p)||ist(w.b,was.p)),allein=was.i&&anDurchlaufender(was.p,hier);
+    for(const [j,w] of neu.entries())for(const e of ['a','b'])if(ist(waende[j][e],was.p)&&(!allein||w.i===was.i))w[e]=[...was.zu];
+    // Was an einer Wand anstößt, die sich dabei dreht, bleibt an ihr: Es wird in seiner Richtung länger oder kürzer.
+    waende.forEach((w,k)=>{const n=neu[k];if(!(abst(n.a,w.a)>1e-9||abst(n.b,w.b)>1e-9)||abst(n.a,n.b)<.1)return;const u=richt(n.a,n.b),L=abst(n.a,n.b);
+      waende.forEach((v,j)=>{if(j===k)return;for(const e of ['a','b']){if(ist(v[e],was.p))continue;const f=stoesst(v[e],w);if(!f)continue;const x=schnitt(v.a,richt(v.a,v.b),n.a,u),t=x&&punkt([x[0]-n.a[0],x[1]-n.a[1]],u)/L;neu[j][e]=x&&Math.abs(kreuz(richt(v.a,v.b),u))>.1&&t>=0&&t<=1&&abst(x,v[e])<=abst(was.p,was.zu)*4+.01?x:plus(n.a,u,f.t*L)}})});
+  }
   else{
-    const k=waende.findIndex(w=>w.i===was.i);if(k<0)return [];const w=waende[k],u=richt(w.a,w.b),n=links(u),a=plus(w.a,n,was.quer),b=plus(w.b,n,was.quer);
+    const k=waende.findIndex(w=>w.i===was.i);if(k<0)return [];
+    // Eine Wand aus mehreren Stücken in einer Flucht, ohne dass am Übergang etwas abzweigt, geht im Ganzen mit.
+    const reihe=[k],rand=[{p:waende[k].a},{p:waende[k].b}];for(const r of rand)for(let m=0;m<waende.length;m++){const da=waende.map((v,j)=>({v,j})).filter(({v,j})=>!reihe.includes(j)&&(ist(v.a,r.p)||ist(v.b,r.p)));if(da.length!==1||schraeg(da[0].v,waende[k])||anDurchlaufender(r.p,[...reihe.map(j=>waende[j]),da[0].v]))break;reihe.push(da[0].j);r.p=ist(da[0].v.a,r.p)?da[0].v.b:da[0].v.a}
+    const w=reihe.length>1?{...waende[k],a:rand[0].p,b:rand[1].p}:waende[k],u=richt(w.a,w.b),n=links(richt(waende[k].a,waende[k].b)),dabei=j=>reihe.includes(j),a=plus(w.a,n,was.quer),b=plus(w.b,n,was.quer);
     // Anschließende Wände werden länger oder kürzer und behalten ihre Richtung.
-    const ecke=(alt,neuP)=>{const andere=waende.map((v,j)=>({v,j})).filter(({v,j})=>j!==k&&(ist(v.a,alt)||ist(v.b,alt)));if(!andere.length)return neuP;for(const {v} of andere){const x=schnitt(v.a,richt(v.a,v.b),a,u);if(x&&Math.abs(kreuz(richt(v.a,v.b),u))>.1&&abst(x,alt)<Math.abs(was.quer)*4+.01)return x}return neuP},A=ecke(w.a,a),B=ecke(w.b,b);
-    waende.forEach((v,j)=>{if(j===k)return;for(const e of ['a','b']){if(ist(v[e],w.a))neu[j][e]=[...A];else if(ist(v[e],w.b))neu[j][e]=[...B];else{const f=fuss(v[e],w.a,w.b);if(f.n<=w.s/2+NAH&&f.t>0&&f.t<1){const x=schnitt(v.a,richt(v.a,v.b),A,richt(A,B));if(x&&Math.abs(kreuz(richt(v.a,v.b),u))>.1)neu[j][e]=x}}}});neu[k].a=A;neu[k].b=B;
+    const ecke=(alt,neuP)=>{const andere=waende.map((v,j)=>({v,j})).filter(({v,j})=>!dabei(j)&&(ist(v.a,alt)||ist(v.b,alt)));if(!andere.length)for(const [j,v] of waende.entries()){const f=dabei(j)?null:stoesst(alt,v);if(f&&fuss(neuP,v.a,v.b).n>v.s/2+NAH&&schraeg(v,w))andere.push({v,j})}
+      let best=null;for(const {v} of andere){const x=schnitt(v.a,richt(v.a,v.b),a,u);if(x&&schraeg(v,w)&&abst(x,alt)<Math.abs(was.quer)*4+.01&&(!best||abst(x,alt)<abst(best,alt)-1e-9))best=x}return best||neuP},A=ecke(w.a,a),B=ecke(w.b,b);
+    const spaeter=[],enden=[[w.a,A],[w.b,B]],bleibt=p=>waende.some((v,j)=>!dabei(j)&&(ist(v.a,p)||ist(v.b,p))&&!schraeg(v,w));
+    waende.forEach((v,j)=>{
+      if(dabei(j)){for(const e of ['a','b'])neu[j][e]=[...(ist(v[e],w.a)?A:ist(v[e],w.b)?B:plus(v[e],n,was.quer))];return}
+      for(const e of ['a','b']){
+        const z=enden.find(([p])=>ist(v[e],p));
+        if(z){
+          // Was in derselben Flucht jenseits anschließt, bleibt stehen, ebenso, was dort nur an einer durchlaufenden Wand anstößt. Was quer dazu steht,
+          // reicht dann bis zu beiden.
+          if(!schraeg(v,w))continue;const [p,q]=z,o=v[e==='a'?'b':'a'];if(anDurchlaufender(p,[...reihe.map(m=>waende[m]),v]))continue;if(Math.abs(kreuz([q[0]-v.a[0],q[1]-v.a[1]],richt(v.a,v.b)))>.02+abst(v[e],p)){spaeter.push([j,e,p,q]);continue}neu[j][e]=bleibt(p)&&abst(o,p)>abst(o,q)?[...v[e]]:[...q];
+        }else if(stoesst(v[e],w)){const x=schnitt(v.a,richt(v.a,v.b),A,richt(A,B));if(x&&schraeg(v,w))neu[j][e]=x}
+      }});
+    // Eine dritte Wand an der Ecke, die nicht zur neuen Ecke zeigt, wird nicht schief: Sie bleibt, wenn dort noch eine Wand steht, sonst reicht sie bis zur bewegten.
+    for(const [j,e,p,q] of spaeter){const v=waende[j];if(neu.some((x,k)=>{if(k===j)return false;const f=fuss(v[e],x.a,x.b);return f.n<=x.s/2+NAH&&f.t>=0&&f.t<=1}))continue;const x=schnitt(v.a,richt(v.a,v.b),A,richt(A,B));neu[j][e]=x&&abst(x,p)<Math.abs(was.quer)*4+.01?x:[...q]}
   }
   return neu.filter((w,j)=>abst(w.a,waende[j].a)>1e-6||abst(w.b,waende[j].b)>1e-6).filter(w=>abst(w.a,w.b)>.1).map(({i,a,b})=>({i,a,b}));
 }
@@ -129,19 +169,59 @@ function sitz(w,m,breit,andere=[],raster=.05){
   const l=abst(w.a,w.b),rand=.12;if(l<breit+2*rand)return null;const passt=x=>x-breit/2>=rand-1e-6&&x+breit/2<=l-rand+1e-6&&andere.every(o=>Math.abs(o.m-x)>=(o.w+breit)/2+.1-1e-6),r=x=>Math.round(x/raster)*raster,s=klemme(r(m),breit/2+rand,l-breit/2-rand);
   if(passt(s))return cm(s);let best=null;for(let d=raster;d<l;d+=raster)for(const x of [m-d,m+d]){const q=r(x);if(passt(q)&&(best===null||Math.abs(q-m)<Math.abs(best-m)))best=q;if(best!==null)return cm(best)}return null;
 }
+/* Was aus den Öffnungen einer Wand wird, wenn sie sich ändert (alt, neu: die Wand vorher und nachher; l: ihre Öffnungen {i,m,w}). Sie bleiben, wo sie im
+   Haus sind. Wer dort nicht mehr passt, rückt höchstens um seine Breite; wer auch dann keinen Platz hat, geht mit der Wand (weg). → [{...o,m}|{...o,weg:true}] */
+function mitWand(alt,neu,l){
+  const u=richt(neu.a,neu.b),v=richt(alt.a,alt.b),L=abst(neu.a,neu.b),da=[],o=l.map(x=>{const p=plus(alt.a,v,x.m);return {...x,z:punkt([p[0]-neu.a[0],p[1]-neu.a[1]],u)}}),ragt=x=>Math.max(0,.12-(x.z-x.w/2),x.z+x.w/2-(L-.12));
+  const frei=x=>da.every(y=>Math.abs(y.m-x.z)>=Math.min((y.w+x.w)/2+.1,Math.abs(y.z-x.z))-1e-6);
+  for(const x of [...o].sort((a,b)=>ragt(a)-ragt(b))){if(ragt(x)<1e-6&&frei(x))x.m=cm(x.z);else{const m=sitz(neu,x.z,x.w,da);if(m===null||Math.abs(m-x.z)>Math.max(x.w,.6)){x.weg=true;continue}x.m=m}da.push(x)}
+  return o.map(({z,...x})=>x);
+}
+/* Auf welcher Seite einer Wand es ins Freie geht: 1 links (von a nach b), -1 rechts, 0 nirgends. aussen: die Umrisse aus raeume(). Nachgesehen wird die
+   ganze Wand entlang: In ihrer Mitte kann eine Innenwand anstoßen, und eine lange Wand kann im Haus weiterlaufen. */
+function freieSeite(w,aussen){
+  if(!aussen.length)return 0;const u=richt(w.a,w.b),n=links(u),l=abst(w.a,w.b),z=Math.max(5,Math.min(60,Math.ceil(l/.2))),draussen=q=>!aussen.some(r=>innen(q,r.p));let L=0,R=0;
+  for(let i=0;i<z;i++){const c=plus(w.a,u,l*(i+.5)/z),a=draussen(plus(c,n,w.s/2+.04)),b=draussen(plus(c,n,-w.s/2-.04));if(a!==b)a?L++:R++}
+  const m=Math.max(L,R);return m*l/z<Math.min(.5,l*.3)?0:L>R?1:-1;
+}
+/* Eine Decke, die genau über dem Haus liegt, geht mit, wenn sich seine Wände ändern. vor, nach: die Umrisse aus raeume(); decken: [{i,p}] → nur, was mitgeht */
+function mitHaus(vor,nach,decken){
+  const am=(p,q)=>p.every(c=>q.some((b,i)=>fuss(c,b,q[(i+1)%q.length]).n<.03)),mitte=p=>{const xs=p.map(q=>q[0]),ys=p.map(q=>q[1]);return [(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2]};
+  return decken.flatMap(d=>{const a=vor.find(u=>am(d.p,u.p)&&am(u.p,d.p));if(!a||!nach.length||am(d.p,nach[0].p)&&am(nach[0].p,d.p))return [];const m=mitte(a.p),b=[...nach].sort((u,w)=>abst(mitte(u.p),m)-abst(mitte(w.p),m))[0];return [{...d,p:[...b.p].reverse()}]});
+}
+/* Dasselbe für Schritte an der Zeichnung d, ob von Hand, mit Worten oder weil ein Aufbau dicker wird: ops → ops, dahinter die der Decken */
+function mitDecken(d,ops){
+  const R=RAUM(),x=R.grund(d),blaetter=new Set();if(!x)return ops;
+  for(const [a,i,w] of ops){const e=a==='+'?i:a==='-'||a==='~'?d.dinge.get(i):null;if(e?.a==='e'&&e.e==='wand'&&(a!=='~'||'ax' in w||'s' in w))blaetter.add(e.b)}
+  const dazu=[];let nach=null;
+  for(const b of blaetter){
+    const decken=R.decken(d,x,b).filter(f=>!ops.some(o=>o[1]===f.i&&(o[0]==='-'||o[2]?.pl)));if(!decken.length)continue;
+    if(!nach){nach={...d,dinge:new Map(d.dinge)};for(const [a,i,w] of ops){if(a==='+')nach.dinge.set(i.i,{...i});else if(a==='-')nach.dinge.delete(i);else if(a==='~'&&nach.dinge.has(i))nach.dinge.set(i,{...nach.dinge.get(i),...w})}}
+    for(const f of mitHaus(raeume(R.waende(d,x,b)).aussen,raeume(R.waende(nach,x,b)).aussen,decken))dazu.push(['~',f.i,R.deckeDing(x,f.p)]);
+  }
+  return dazu.length?[...ops,...dazu]:ops;
+}
 const FENSTER={w:1.26,bh:.9,hh:1.38},TUER={w:1.01,bh:0,hh:2.135};
 
 // ---------- Mengen und Körper ----------
+// Eine Öffnung endet spätestens unter der Decke; so hoch ist sie wirklich.
+const lichte=(o,h)=>Math.max(0,Math.min(o.hh,h-(o.bh||0)));
 /* geschoss: {waende,oeffnungen,decken,hoehe (Geschosshöhe), decke (Dicke der Decke über dem Geschoss)}. → Flächen je Typ ohne Öffnungen, Räume, Umriss */
 function mengen({waende,oeffnungen=[],decken=[],hoehe=3,decke=.3}){
-  const h=Math.max(1,hoehe-decke),r=raeume(waende),u=umrisse(waende),je=new Map(),loch=w=>oeffnungen.filter(o=>o.an===w.i).reduce((a,o)=>a+o.w*Math.min(o.hh,h),0);
+  const h=Math.max(1,hoehe-decke),r=raeume(waende),u=umrisse(waende),je=new Map(),loch=w=>oeffnungen.filter(o=>o.an===w.i).reduce((a,o)=>a+o.w*lichte(o,h),0);
   waende.forEach((w,j)=>{const q=u[j],l=(abst(q.l0,q.l1)+abst(q.r0,q.r1))/2,k=w.typ||'',x=je.get(k)||{typ:k,laenge:0,flaeche:0};x.laenge+=l;x.flaeche+=Math.max(0,l*h-loch(w));je.set(k,x)});
-  const nrf=r.raeume.reduce((a,x)=>a+x.flaeche,0),bgf=r.aussen.reduce((a,x)=>a+x.flaeche,0);return {nrf,bgf,raeume:r.raeume,aussen:r.aussen,typen:[...je.values()],decken:decken.map(q=>({typ:q.typ||'',flaeche:Math.abs(flaeche(q.p))})),fensterzahl:oeffnungen.filter(o=>o.art==='fenster').length,fenster:oeffnungen.filter(o=>o.art==='fenster').reduce((a,o)=>a+o.w*o.hh,0),tueren:oeffnungen.filter(o=>o.art==='tuer').length};
+  const nrf=r.raeume.reduce((a,x)=>a+x.flaeche,0),bgf=r.aussen.reduce((a,x)=>a+x.flaeche,0);return {nrf,bgf,raeume:r.raeume,aussen:r.aussen,typen:[...je.values()],decken:decken.map(q=>({typ:q.typ||'',flaeche:Math.abs(flaeche(q.p))})),fensterzahl:oeffnungen.filter(o=>o.art==='fenster').length,fenster:oeffnungen.filter(o=>o.art==='fenster').reduce((a,o)=>a+o.w*lichte(o,h),0),tueren:oeffnungen.filter(o=>o.art==='tuer').length};
 }
 // Die Wandfläche eines Raums ringsum, ohne Fenster und Türen. raum: aus raeume(); hoch: lichte Höhe
-function wandflaeche(raum,{waende,oeffnungen=[]},hoch){const um=raum.p.reduce((a,p,i)=>a+abst(p,raum.p[(i+1)%raum.p.length]),0);let loch=0;for(const o of oeffnungen){const w=waende.find(x=>x.i===o.an);if(!w)continue;const u=richt(w.a,w.b),n=links(u),c=plus(w.a,u,o.m);if([1,-1].some(v=>innen(plus(c,n,v*(w.s/2+.1)),raum.p)))loch+=o.w*Math.min(o.hh,hoch)}return Math.max(0,um*hoch-loch)}
-// Ein Vieleck als Dreiecke (Ohren abschneiden); reicht für Grundrisse
-function dreiecke(p){
+function wandflaeche(raum,{waende,oeffnungen=[]},hoch){const um=[raum.p,...(raum.loecher||[])].reduce((a,r)=>a+r.reduce((q,p,i)=>q+abst(p,r[(i+1)%r.length]),0),0);let loch=0;for(const o of oeffnungen){const w=waende.find(x=>x.i===o.an);if(!w)continue;const u=richt(w.a,w.b),n=links(u),c=plus(w.a,u,o.m);if([1,-1].some(v=>imRaum(plus(c,n,v*(w.s/2+.1)),raum)))loch+=o.w*lichte(o,hoch)}return Math.max(0,um*hoch-loch)}
+// Ein Vieleck als Dreiecke (Ohren abschneiden); reicht für Grundrisse. Mit Löchern: Streifen von Ecke zu Ecke, darin die Stücke zwischen den Kanten
+function dreiecke(p,loecher=[]){
+  if(loecher.length){
+    const r=[p,...loecher].flatMap(q=>q.map((a,i)=>[a,q[(i+1)%q.length]])).filter(([a,b])=>Math.abs(a[1]-b[1])>1e-9),y=[...new Set([p,...loecher].flat().map(a=>a[1]))].sort((a,b)=>a-b),o=[];
+    for(let i=0;i+1<y.length;i++){const u=y[i],v=y[i+1];if(v-u<1e-9)continue;const bei=([a,b],t)=>a[0]+(b[0]-a[0])*(t-a[1])/(b[1]-a[1]),l=r.filter(([a,b])=>Math.min(a[1],b[1])<=u+1e-9&&Math.max(a[1],b[1])>=v-1e-9).map(k=>[bei(k,u),bei(k,v)]).sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
+      for(let j=0;j+1<l.length;j+=2){const [a,d]=l[j],[b,c]=l[j+1];if(b-a>1e-9)o.push([[a,u],[b,u],[c,v]]);if(c-d>1e-9)o.push([[a,u],[c,v],[d,v]])}}
+    return o;
+  }
   let l=(flaeche(p)<0?[...p].reverse():[...p]).map(a=>[...a]);const o=[];for(let runde=0;l.length>3&&runde<2000;runde++){let ok=false;for(let i=0;i<l.length;i++){const a=l[(i+l.length-1)%l.length],b=l[i],c=l[(i+1)%l.length];if(kreuz([b[0]-a[0],b[1]-a[1]],[c[0]-b[0],c[1]-b[1]])<=1e-9)continue;if(l.some(q=>q!==a&&q!==b&&q!==c&&innen(q,[a,b,c])))continue;o.push([a,b,c]);l.splice(i,1);ok=true;break}if(!ok)break}if(l.length===3)o.push(l);return o;
 }
 const prisma=(p,z0,z1,ziel)=>{const l=flaeche(p)<0?[...p].reverse():p;l.forEach((a,i)=>{const b=l[(i+1)%l.length];ziel.push([...a,z0],[...b,z0],[...b,z1],[...a,z0],[...b,z1],[...a,z1])});for(const t of dreiecke(l)){ziel.push(...t.map(a=>[...a,z1]));ziel.push(...[...t].reverse().map(a=>[...a,z0]))}};
@@ -181,6 +261,6 @@ function vereint(l){
 // Ein Umriss (Außenkante, linksherum) → die Achsen seiner Wände mit der Dicke s, innen daran
 function ausUmriss(p,s0){const l=flaeche(p)<0?[...p].reverse():p,n=l.length,g=l.map((a,i)=>{const u=richt(a,l[(i+1)%n]);return {q:plus(a,links(u),s0/2),u}}),k=g.map((b,i)=>{const a=g[(i+n-1)%n];return schnitt(a.q,a.u,b.q,b.u)||b.q});return k.map((a,i)=>({a,b:k[(i+1)%n]}))}
 
-const api={NAH,FENSTER,TUER,anschluesse,umrisse,raeume,innenpunkt,ausZug,bewege,sitz,mengen,wandflaeche,dreiecke,koerper,vereint,ausUmriss,fuss,schnitt,richt,links,plus,abst,flaeche,innen};
+const api={NAH,FENSTER,TUER,anschluesse,umrisse,raeume,innenpunkt,ausZug,bewege,sitz,mitWand,mitHaus,mitDecken,freieSeite,lichte,mengen,wandflaeche,dreiecke,koerper,vereint,ausUmriss,fuss,schnitt,richt,links,plus,abst,flaeche,innen,imRaum};
 root.TBA_SKIZZE_GRUNDRISS=Object.freeze(api);if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

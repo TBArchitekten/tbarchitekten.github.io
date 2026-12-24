@@ -3,9 +3,11 @@
    skizzen-auswahl.js; Bild, PDF, Teilen: skizzen-ausgabe.js. window.TBA_SKIZZE_TISCH.oeffne({ort,sb,ich,name,skizze,projekt,zurueck}). */
 (()=>{
 'use strict';
-const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN,L=window.TBA_SKIZZE_LEISTE,S=window.TBA_SKIZZE_SCHABLONEN,U=window.TBA_SKIZZE_UNTERLAGE,V=window.TBA_SKIZZE_SPEICHER,TF=window.TBA_SKIZZE_TAFEL,R=window.TBA_SKIZZE_RAUM;
+const K=window.TBA_SKIZZE_KERN,M=window.TBA_SKIZZE_MALEN,L=window.TBA_SKIZZE_LEISTE,S=window.TBA_SKIZZE_SCHABLONEN,U=window.TBA_SKIZZE_UNTERLAGE,V=window.TBA_SKIZZE_SPEICHER,TF=window.TBA_SKIZZE_TAFEL,R=window.TBA_SKIZZE_RAUM,GR=window.TBA_SKIZZE_GRUNDRISS;
 const s=v=>v===undefined||v===null?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const el=html=>{const t=document.createElement('template');t.innerHTML=html.trim();return t.content.firstElementChild};
+// Ein langer Dialog beginnt oben, auch wenn sein erster Knopf am Ende steht.
+const vonOben=q=>{if(!q.scrollTop)return;const t=q.querySelector('h2');if(t){t.tabIndex=-1;t.focus({preventScroll:true})}q.scrollTop=0};
 const merker={lies(k,sonst){try{const v=JSON.parse(localStorage.getItem('tba-skizze-'+k));return v??sonst}catch{return sonst}},schreib(k,v){try{localStorage.setItem('tba-skizze-'+k,JSON.stringify(v))}catch{}}};
 const svg=p=>'<svg viewBox="0 0 24 24" class="sz-i" aria-hidden="true" focusable="false">'+p+'</svg>';
 const I={
@@ -61,7 +63,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   ort.append(h);
   const $=q=>h.querySelector(q),$$=q=>[...h.querySelectorAll(q)],flaeche=$('[data-flaeche]');
   const z=(()=>{const g=merker.lies('stifte',{});return {...VORGABE,...g,bau:{...VORGABE.bau,...g.bau},radierer:{...VORGABE.radierer,...g.radierer},stifte:{...JSON.parse(JSON.stringify(g.stifte||{})),...Object.fromEntries(Object.entries(VORGABE.stifte).map(([k,v])=>[k,{...v,...g.stifte?.[k]}]))},schnell:Array.isArray(g.schnell)&&g.schnell.length===6?g.schnell:[...VORGABE.schnell]}})();L.ordne(z);
-  const grob=matchMedia('(pointer:coarse)').matches,grundzoom=grob?5.2:4;let zuletzt=L.istStift(z,z.werkzeug)?z.werkzeug:z.reihe[0],dicht=false;
+  const grob=matchMedia('(pointer:coarse)').matches,grundzoom=grob?5.2:4;let zuletzt=L.istStift(z,z.werkzeug)?z.werkzeug:z.reihe[0],stift=zuletzt,dicht=false; // zuletzt: Stift oder Radierer; stift: der letzte Stift
 
   // ---------- Zeichnung, Sicherung, Unterlagen ----------
   let fertigGeladen=false,geaendert=false;const undo=[],redo=[];
@@ -108,12 +110,12 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   function setzeGeraet(){
     const w=z.werkzeug,x=wert(w);
     tafel.setzeGeraet(w==='radierer'?{art:'r',g:z.radierer.g,ganz:z.radierer.ganz}:w==='lasso'?{art:'l'}:w==='hand'?{art:'h'}:w==='pipette'?{art:'p'}:w==='strecke'?{art:'g',form:'strecke',c:M.farbe('blau'),g:.35}:w==='text'?{art:'t'}:w==='schablone'?{art:'k'}:w==='marke'?{art:'m'}:w==='bau'?{art:'e',hand:bauen.hand}:w==='form'?z.form==='flaeche'?{art:'f',c:farbeVon('form'),o:.28}:{art:'g',form:z.form,c:farbeVon('form'),g:x.g,...(x.o?{o:x.o}:{}),papier:z.fest}:{art:'s',w:x.w,c:farbeVon(w),g:x.g,...(x.o?{o:x.o}:{}),...(z.ruhe!=null?{ruhe:z.ruhe/100*.85}:{}),papier:z.fest});
-    if(L.istStift(z,w)||w==='radierer')zuletzt=w;leiste.zeige();const da=WERKZEUGE.some(x=>x[0]===w)||w==='strecke',mehr=$('[data-weitere]');mehr.innerHTML=da?I[w==='strecke'?'form':w]:I.plus;mehr.classList.toggle('an',da);$$('[data-stift]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.stift===w||w==='strecke'&&b.dataset.stift==='form'));zeigeFarben();
+    if(L.istStift(z,w))zuletzt=stift=w;else if(w==='radierer')zuletzt=w;leiste.zeige();const da=WERKZEUGE.some(x=>x[0]===w)||w==='strecke',mehr=$('[data-weitere]');mehr.innerHTML=da?I[w==='strecke'?'form':w]:I.plus;mehr.classList.toggle('an',da);$$('[data-stift]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.stift===w||w==='strecke'&&b.dataset.stift==='form'));zeigeFarben();
     if(w==='bau')void raum.vorbereiten().catch(()=>{});bauen.leiste();sagen.zeig();tafel.nass();
     if(!['strecke','hand','pipette'].includes(w))merker.schreib('stifte',z);
   }
   function waehleStift(w){textZu();if(z.werkzeug!==w){z.werkzeug=w;zu();setzeGeraet();return false}return true}
-  const fuerFarbe=()=>z.stifte[z.werkzeug]?z.werkzeug:L.istStift(z,zuletzt)?zuletzt:z.reihe[0];
+  const fuerFarbe=()=>z.stifte[z.werkzeug]?z.werkzeug:L.istStift(z,stift)?stift:z.reihe[0];
   function zeigeFarben(){
     const jetzt=wert(fuerFarbe()).c;$('[data-farben]').innerHTML=`<button type="button" class="sz-farbe sz-jetzt" data-palette style="--tinte:${M.farbe(jetzt)}" aria-label="Farbe: ${esc(FARBNAME[jetzt]||'eigene')}. Alle Farben" aria-expanded="false"></button>`+z.schnell.map(c=>`<button type="button" class="sz-farbe" data-farbe="${esc(c)}" style="--tinte:${M.farbe(c)}" aria-label="${esc(FARBNAME[c]||c)}" title="${esc(FARBNAME[c]||c)}" aria-pressed="${c===jetzt}"></button>`).join('');
   }
@@ -204,7 +206,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   const aktiv=()=>K.blattVon(d(),tafel.blatt)||d().blaetter.at(-1),blattname=b=>s(b.name).trim()||'Blatt';
   function neuesBlatt(){
     const n=d().blaetter.length,h0=Math.max(0,...d().blaetter.map((b,i)=>b.h??i)),id=K.kennung(8);if(n>=24)return melde('Mehr als 24 Blätter übereinander sieht man nicht mehr.');
-    tu([['b',{id,name:'Transparentpapier '+n,da:1,h:h0+1,schleier:.55}]]);tafel.blatt=id;melde('Neues Transparentpapier. Was darunter liegt, scheint durch.');if(['lasso','hand'].includes(z.werkzeug)){z.werkzeug=zuletzt;setzeGeraet()}
+    tu([['b',{id,name:'Transparentpapier '+n,da:1,h:h0+1,schleier:.55}]]);tafel.blatt=id;melde('Neues Transparentpapier. Was darunter liegt, scheint durch.');if(['lasso','hand','radierer'].includes(z.werkzeug)){z.werkzeug=L.istStift(z,stift)?stift:z.reihe[0];setzeGeraet()}
   }
   /* Ein Geschoss hat sein eigenes Blatt: Ist es da, kommt es nach vorn; sonst liegt ein neues darüber, mit dem, was mitkommen soll. */
   function geschossBlatt(n,dinge=[],{neu=false}={}){
@@ -223,8 +225,9 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
     };
     const malen=()=>{for(const q of d().blaetter)if(!bilder.has(q.id)||true){const k=K.inhalt(d()),f=K.istLeer(k)?[0,0,120,90]:k;bilder.set(q.id,M.bild(d(),{lang:112,nur:q.id,feld:quadratisch(f,4/3),bilder:x=>lager.bilder(x),ohneRaster:true,ohneMarken:true}).bild.toDataURL())}b.querySelectorAll('[data-mini]').forEach(i=>{i.src=bilder.get(i.dataset.mini)})};
     zeig();setTimeout(malen,30);let uhr=0;b.neu=()=>{clearTimeout(uhr);uhr=setTimeout(()=>{if(blase===b&&!b.zieht){zeig();malen()}},250)};
-    b.oninput=e=>{const t=e.target;b.zieht=true;if(t.dataset.schleier){const q=K.blattVon(d(),t.dataset.schleier);if(q.vor===undefined)b.vorher=b.vorher||{id:q.id,schleier:q.schleier??null};K.schritt(d(),['b',{id:q.id,schleier:+t.value/100}]);tafel.neu()}if(t.dataset.kraft){const x=d().dinge.get(t.dataset.kraft);b.vorher=b.vorher||{i:x.i,o:x.o??null};K.schritt(d(),['~',x.i,{o:+t.value/100}]);tafel.neu()}};
-    b.onchange=e=>{const t=e.target,v=b.vorher;b.zieht=false;b.vorher=null;if(!v)return;const o=v.id?['b',{id:v.id,schleier:+t.value/100}]:['~',v.i,{o:+t.value/100}],weg=v.id?['b',{id:v.id,schleier:v.schleier}]:['~',v.i,{o:v.o}];merkeSchritt({ops:[o],zurueck:[weg]});nachAenderung()};
+    // Beim Ziehen ändert sich nur das Bild; ein Schritt wird es, wenn der Regler steht.
+    b.oninput=e=>{const t=e.target,blatt=t.dataset.schleier,i=t.dataset.kraft,x=blatt?K.blattVon(d(),blatt):null;b.zieht=true;if(i)K.vorschau(d(),['~',i,{o:+t.value/100}]);else if(!x)return;else{b.alt??={wert:x.schleier};x.schleier=+t.value/100}b.vorher={blatt,i};tafel.neu()};
+    b.onchange=e=>{const w=+e.target.value/100,v=b.vorher,alt=b.alt;b.zieht=false;b.vorher=b.alt=null;if(!v)return;if(!v.blatt)return tu([['~',v.i,{o:w}]]);const x=K.blattVon(d(),v.blatt);if(!x)return;if(alt.wert===undefined)delete x.schleier;else x.schleier=alt.wert;tu([['b',{id:v.blatt,schleier:w}]])};
     b.onclick=e=>{
       const t=e.target.closest('button');if(!t)return;const x=t.dataset;
       if('neu' in x){neuesBlatt();return}
@@ -248,6 +251,11 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   const zeigeBau=k=>{tafel.passe(K.weiter(k,(innerWidth<700?1.2:3)*R.mmJeMeter(R.grund(d()))),{rand:14,oben:64,unten:leisten()+28,hoechstens:grundzoom*14});gezeigt={k,z:tafel.sicht.z,m:mitteDerTafel()}};
   // Steht das Haus noch so da, wie zeigeBau es hingelegt hat? Dann passt es sich auch der neuen Breite an. → sein Kasten oder null
   const nochGezeigt=()=>{if(!gezeigt)return null;const m=mitteDerTafel();return Math.abs(tafel.sicht.z/gezeigt.z-1)<1e-6&&Math.hypot(m[0]-gezeigt.m[0],m[1]-gezeigt.m[1])*gezeigt.z<2?gezeigt.k:null};
+  // Liegt ein Haus zum Teil unter den Leisten, rückt das Blatt; ist es dafür zu groß, wird es kleiner.
+  function legeFrei(x){
+    if(!x||x.a!=='e')return;const k=K.ausmass(x),a=tafel.schirm([k[0],k[1]]),c=tafel.schirm([k[2],k[3]]),f=[16,76,tafel.breite-16,tafel.hoehe-leisten()-28];if(c[0]-a[0]>f[2]-f[0]||c[1]-a[1]>f[3]-f[1])return zeigeBau(k);
+    const um=(u,o,von,bis)=>u<von?von-u:o>bis?bis-o:0,dx=um(a[0],c[0],f[0],f[2]),dy=um(a[1],c[1],f[1],f[3]),v=tafel.sicht;if(dx||dy)tafel.bewege(v.z,v.x+dx,v.y+dy,{ruhig:true});
+  }
   // So hoch stehen unten die Leisten: Stifte, Bauteile und die Zeile zum Sagen
   const leisten=()=>[$('.sz-dock'),h.querySelector('.sz-bauwahl:not([hidden])'),h.querySelector('.sz-sagen:not([hidden])')].reduce((n,e)=>n+(e?.offsetHeight||0),12);
   // ---------- Aufbauten des Projekts (aufbauten-kern.js, aufbauten-dialog.js) ----------
@@ -255,7 +263,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   async function aufbautenLaden(){if(!skizze.project_id)return;try{typen=await AU.laden(sb,skizze.project_id);if(zuGemacht)return;angleichen();aufbautenZeigen()}catch(e){console.warn('Aufbauten',e)}}
   function aufbautenZeigen(){window.TBA_SKIZZE_BAUTEILE.setzeTypen(typen);bauen.leiste();tafel.neu();raum.frisch()}
   // Ein geänderter Aufbau gibt allen Wänden und Decken, die aus ihm sind, seine Dicke. → wie viele es waren
-  function angleichen(){const x=R.grund(d());if(!x)return 0;const k=R.mmJeMeter(x),ops=[];for(const e of d().dinge.values()){const t=e.a==='e'&&e.typ&&typen.find(q=>q.id===e.typ);if(!t)continue;const n=K.rund(AK.dicke(t)*k,3);if(Math.abs(n-e.s)>.005)ops.push(['~',e.i,{s:n}])}if(ops.length)leise(ops);return ops.length}
+  function angleichen(){const x=R.grund(d());if(!x)return 0;const k=R.mmJeMeter(x),ops=[];for(const e of d().dinge.values()){const t=e.a==='e'&&e.typ&&typen.find(q=>q.id===e.typ);if(!t)continue;const n=K.rund(AK.dicke(t)*k,3);if(Math.abs(n-e.s)>.005)ops.push(['~',e.i,{s:n}])}if(ops.length)leise(GR.mitDecken(d(),ops));return ops.length}
   async function produkteInsProjekt(l){if(!l.length)return;try{const r=await AU.insProjekt(sb,skizze.project_id,l,titel());melde([r.neu?r.neu+(r.neu===1?' Produkt':' Produkte')+' für das Projekt vorgeschlagen':'',r.da?r.da+(r.da===1?' steht':' stehen')+' schon im Projekt':'',r.verworfen?r.verworfen+(r.verworfen===1?' wurde':' wurden')+' im Projekt schon verworfen':''].filter(Boolean).join(', ')+'.',{ms:5200})}catch(e){console.warn('Produkte',e);melde('Nicht übernommen: '+s(e?.message),{ms:6000})}}
   async function aufbau({von=null,art=null}){
     const n=von?.eigen?[...d().dinge.values()].filter(e=>e.typ===von.id).length:0,t=await AU.dialog({sb,projekt:skizze.project_id,von,art,liste:typen,bestand:n?'in dieser Skizze an '+n+(n===1?' Stelle':' Stellen'):''});if(!t||zuGemacht)return null;if(t.veraltet){await aufbautenLaden();return null}
@@ -263,14 +271,14 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   }
 
   // ---------- Bauen und das Modell daneben (skizzen-bauen.js, skizzen-raumfeld.js) ----------
-  const bauen=window.TBA_SKIZZE_BAUEN.neu({d,tu:ops=>{const neu=ops.some(o=>o[0]==='+'),erst=neu&&!R.bauten(d()).length&&!R.hatWaende(d());tu(ops);if(neu)melde('');if(erst&&merker.lies('raum',true)!==false)void raum.oeffne()},still:ops=>{tafel.tu(ops,{still:true});raum.frisch()},blatt:()=>aktiv().id,nass:()=>tafel.nass(),hinweis:(t,p)=>tafel.hinweis(t,p),melde:(t,q={})=>melde(t,{...q,...(q.rueck?{rueck:zurueckNehmen}:{})}),h,schirm:p=>tafel.schirm(p),rahmen:()=>({b:tafel.breite,h:tafel.hoehe,oben:62}),dock:()=>leisten(),sagen:()=>{zu();sagen.oeffne()},blaseBei:(p,k)=>{const b=blaseBei(p,k);if(b)b.neuOrt=()=>{platziere(b,b.anker);halteSichtbar(b)};return b},typen:()=>typen,aufbau:skizze.project_id?aufbau:null,produkt:x=>AU.produkt({sb,...x}),geschossBlatt,zeige:k=>zeigeBau(k),
+  const bauen=window.TBA_SKIZZE_BAUEN.neu({d,tu:ops=>{const neu=ops.some(o=>o[0]==='+'),erst=neu&&!R.bauten(d()).length&&!R.hatWaende(d());tu(GR.mitDecken(d(),ops));if(neu)melde('');if(erst&&merker.lies('raum',true)!==false)void raum.oeffne()},still:ops=>{tafel.vorschau([]);if(ops.length)tafel.vorschau(GR.mitDecken(d(),ops));raum.frisch()},blatt:()=>aktiv().id,nass:()=>tafel.nass(),hinweis:(t,p)=>tafel.hinweis(t,p),melde:(t,q={})=>melde(t,{...q,...(q.rueck?{rueck:zurueckNehmen}:{})}),h,schirm:p=>tafel.schirm(p),rahmen:()=>({b:tafel.breite,h:tafel.hoehe,oben:62}),dock:()=>leisten(),sagen:()=>{zu();sagen.oeffne()},blaseBei:(p,k)=>{const b=blaseBei(p,k);if(b)b.neuOrt=()=>{platziere(b,b.anker);halteSichtbar(b)};return b},typen:()=>typen,aufbau:skizze.project_id?aufbau:null,produkt:x=>AU.produkt({sb,...x}),geschossBlatt,zeige:k=>zeigeBau(k),
     an:()=>z.werkzeug==='bau',massstab:m=>tu([['s',{massstab:m}]]),umfeld:()=>raum.umfeld(),vorgabe:z.bau,sichere:()=>merker.schreib('stifte',z),auf,zu,platziere,I,el,esc,gewaehlt:()=>raum.frisch()});
   // Dasselbe mit Worten (skizzen-sagen.js)
-  const sagen=window.TBA_SKIZZE_SAGEN.neu({h,el,esc,I,sb,skizze,d,tu:ops=>{const erst=!R.bauten(d()).length&&!R.hatWaende(d());tu(ops);if(erst&&merker.lies('raum',true)!==false)void raum.oeffne()},blatt:()=>aktiv().id,wahl:()=>bauen.wahl,waehle:i=>bauen.waehle(i),umfeld:()=>raum.umfeld(),baukoerper:x=>bauen.ausWorten(x),grundriss:i=>bauen.grundriss(i),modus:m=>{const da=bauen.modus();if(m==='haus'?da!=='haus':da==='haus')bauen.setzeModus(m)},massstab:m=>tu([['s',{massstab:m}]]),mitte:()=>tafel.welt(tafel.breite/2,tafel.hoehe*.44),richtung:()=>raum.umfeld()?.netz?.richtungen?.[0]||0,womit:()=>bauen.wand.womit(),typen:()=>typen,
+  const sagen=window.TBA_SKIZZE_SAGEN.neu({h,el,esc,I,sb,skizze,d,tu:ops=>{const erst=!R.bauten(d()).length&&!R.hatWaende(d());tu(GR.mitDecken(d(),ops));if(erst&&merker.lies('raum',true)!==false)void raum.oeffne()},blatt:()=>aktiv().id,wahl:()=>bauen.wahl,waehle:i=>bauen.waehle(i),umfeld:()=>raum.umfeld(),baukoerper:x=>bauen.ausWorten(x),grundriss:i=>bauen.grundriss(i),modus:m=>{const da=bauen.modus();if(m==='haus'?da!=='haus':da==='haus')bauen.setzeModus(m)},massstab:m=>tu([['s',{massstab:m}]]),mitte:()=>tafel.welt(tafel.breite/2,tafel.hoehe*.44),richtung:()=>raum.umfeld()?.netz?.richtungen?.[0]||0,womit:()=>bauen.wand.womit(),typen:()=>typen,
     aussenwaende:()=>bauen.wand.aussenwaende(),geschossBlatt,zeige:k=>zeigeBau(k),melde,zurueck:zurueckNehmen,an:()=>z.werkzeug==='bau',gewechselt:()=>{bauen.leiste();bauen.stelle()}});
   const raum=window.TBA_SKIZZE_RAUMFELD.neu({h,sb,projekt,skizze,tafel,bauen,d,blatt:()=>aktiv().id,melde,merker,el,esc,I,blattname,lageAlt,typen:()=>typen,insProjekt:skizze.project_id?produkteInsProjekt:null,fort:(n,a)=>fort(n,a),
-    // Wird der Tisch schmaler oder breiter, bleibt zu sehen, was zu sehen war: das Grundstück ganz, sonst derselbe Ausschnitt.
-    beiWechsel:()=>{const vor=tafel.sichtbar(),g=grundstueck(),ganz=g&&vor[0]<=g[0]&&vor[1]<=g[1]&&vor[2]>=g[2]&&vor[3]>=g[3],b=tafel.breite;zeigeRaumknopf();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(tafel.zeichnet||zuGemacht)return;const haus=nochGezeigt();if(haus)zeigeBau(haus);else if(ganz)zeigeGrundstueck();else if(Math.abs(tafel.breite/b-1)>.02)tafel.zoomeUm(tafel.breite/2,tafel.hoehe/2,tafel.breite/b,{ruhig:true})}))},
+    // Wird der Tisch schmaler oder breiter, bleibt zu sehen, was zu sehen war: das Grundstück ganz, sonst derselbe Ausschnitt; ein gewähltes Haus, das ganz zu sehen war, bleibt es.
+    beiWechsel:()=>{const vor=tafel.sichtbar(),g=grundstueck(),ganz=g&&vor[0]<=g[0]&&vor[1]<=g[1]&&vor[2]>=g[2]&&vor[3]>=g[3],b=tafel.breite,w=d().dinge.get(bauen.wahl),k=w&&K.ausmass(w),frei=k&&vor[0]<=k[0]&&vor[1]<=k[1]&&vor[2]>=k[2]&&vor[3]>=k[3];zeigeRaumknopf();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(tafel.zeichnet||zuGemacht)return;const haus=nochGezeigt();if(haus)zeigeBau(haus);else if(ganz)zeigeGrundstueck();else if(Math.abs(tafel.breite/b-1)>.02)tafel.zoomeUm(tafel.breite/2,tafel.hoehe/2,tafel.breite/b,{ruhig:true});if(!haus&&frei)legeFrei(d().dinge.get(bauen.wahl))}))},
     // Eine Variante ansehen: ihr Blatt vorn, die anderen Varianten ausgeblendet
     wechsle:id=>{const l=d().blaetter.filter(b=>b.id!==d().blaetter[0].id&&R.bauten(d(),b.id).length&&(b.da!==0)!==(b.id===id)).map(b=>['b',{id:b.id,da:b.id===id?1:0}]);if(l.length)tu(l);tafel.blatt=id;raum.frisch()}});
   // Die Studie hat sich geändert, seit ihr Lageplan auf das Blatt kam: fragen, nicht von selbst tauschen.
@@ -353,13 +361,23 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   let feld=null;
   function schreibe(p,x=null){
     textZu();const g=x?x.g:K.rund(z.stifte.text.g*grundzoom/tafel.sicht.z,3),t=el('<textarea class="sz-text" rows="1" spellcheck="true" lang="de" aria-label="Text"></textarea>');t.value=x?x.t:'';t.style.color=x?x.c:farbeVon('text');feld={t,p:[p[0],x?p[1]:p[1]-g*.6],g,x};h.append(t);
-    const wachse=()=>{t.style.width='1px';t.style.height='1px';t.style.width=Math.max(60,t.scrollWidth+8)+'px';t.style.height=t.scrollHeight+'px'};t.addEventListener('input',wachse);setzeText();wachse();if(x){K.schritt(d(),['-',x.i]);tafel.neu(K.ausmass(x))}t.focus();
+    // Rechts am Bildschirm bricht die Zeile um; beginnt der Text knapp vor dem Rand, rückt das Blatt vorher zur Seite.
+    const links=()=>tafel.schirm(feld.p)[0],fehlt=Math.min(300,tafel.breite*.62)-(tafel.breite-14-links());if(!x&&fehlt>0){const v=tafel.sicht;tafel.bewege(v.z,v.x-fehlt,v.y,{ruhig:true})}
+    const wachse=()=>{t.style.whiteSpace='pre';t.style.width=t.style.height='1px';const w=t.scrollWidth+8,frei=tafel.breite-14-links();feld.frei=frei>=120&&w>frei?frei:0;if(feld.frei)t.style.whiteSpace='pre-wrap';t.style.width=Math.max(60,feld.frei||w)+'px';t.style.height=t.scrollHeight+'px'};
+    feld.wachse=wachse;t.addEventListener('input',wachse);setzeText();if(x){K.beiseite(d(),x.i);tafel.neu(K.ausmass(x))}t.focus();
     t.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();textZu()}e.stopPropagation()});t.addEventListener('blur',()=>setTimeout(()=>{if(feld?.t===t)textZu()},120));
   }
-  function setzeText(){if(!feld)return;const q=tafel.schirm(feld.p),r=flaeche.getBoundingClientRect(),o=h.getBoundingClientRect();feld.t.style.left=q[0]+r.left-o.left+'px';feld.t.style.top=q[1]+r.top-o.top+'px';feld.t.style.fontSize=feld.g*tafel.sicht.z+'px'}
+  function setzeText(){if(!feld)return;const q=tafel.schirm(feld.p),r=flaeche.getBoundingClientRect(),o=h.getBoundingClientRect();feld.t.style.left=q[0]+r.left-o.left+'px';feld.t.style.top=q[1]+r.top-o.top+'px';feld.t.style.fontSize=feld.g*tafel.sicht.z+'px';feld.wachse?.()}
   function textZu(){
-    if(!feld)return;const {t,p,g,x}=feld;feld=null;const inhalt=t.value.replace(/\s+$/,'');t.remove();
-    if(x){const {_z,_l,...alt}=x;K.schritt(d(),['+',alt]);const y=d().dinge.get(x.i);if(y){y._z=_z;y._l=_l}tafel.neu(K.ausmass(y||x));if(inhalt===x.t)return;tu(inhalt?[['~',x.i,{t:inhalt}]]:[['-',x.i]]);return}
+    if(!feld)return;const {t,p,g,x,frei}=feld,roh=t.value.replace(/\s+$/,'');feld=null;
+    // Die Zeilen bleiben, wie sie beim Schreiben standen.
+    const c=frei?document.createElement('canvas').getContext('2d'):null;if(c)c.font=getComputedStyle(t).font;const inhalt=c?K.umbrochen(roh,frei,w=>c.measureText(w).width):roh;t.remove();
+    if(x){
+      const da=K.legeZurueck(d(),x.i);tafel.neu(K.ausmass(da||x));if(inhalt===x.t)return;
+      // Hat ihn jemand in der Zeit gelöscht, geht das Geschriebene nicht verloren: Es kommt als neuer Text.
+      if(!da){const {_z,_l,z:_h,...alt}=x;if(inhalt)tu([['+',{...alt,i:K.kennung(),t:inhalt}]]);return}
+      tu(inhalt?[['~',x.i,{t:inhalt}]]:[['-',x.i]]);return;
+    }
     if(inhalt.trim())tu([['+',{i:K.kennung(),a:'t',b:aktiv().id,x:K.rund(p[0]),y:K.rund(p[1]),t:inhalt.slice(0,4000),g,c:farbeVon('text')}]]);
   }
 
@@ -401,7 +419,8 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
     b.onclick=e=>{const t=e.target.closest('button');if(!t)return;const x=t.dataset;if('papier' in x){zu();papierBlase(anker)}if('mass' in x){zu();massstabBlase(anker)}if('name' in x){zu();void umbenennen()}if('hilfe' in x){zu();hilfe()}if('nur' in x)kahl(true);if(x.rand){z.rand=x.rand==='aus'?false:x.rand;setzeGeraet();b.querySelectorAll('[data-rand]').forEach(q=>q.setAttribute('aria-pressed',q===t))}if('entstehung' in x){zu();void A.entstehung({sb,skizze,h,lager,el,I})}
       if(x.aus){zu();void A.oeffne(x.aus,{sb,ich,projekt,skizze,d:d(),lager,dialog,melde,titel:titel(),feld:null,geschoss:Number.isInteger(aktiv().ge)?aktiv().ge:undefined,dateiName:dateiName(),marken:marken.fuerListe,fort})}};
   }
-  const dateiName=()=>[projekt?.number,titel()==='Ohne Titel'?'Skizze':titel(),new Date().toISOString().slice(0,10)].filter(Boolean).join('_').replace(/[^\p{L}\p{N}._ -]+/gu,'-').slice(0,110);
+  // Ein Name, den jedes System annimmt: Sonderzeichen werden zu Leerzeichen, der Tag ist der hiesige.
+  const dateiName=()=>[projekt?.number,titel()==='Ohne Titel'?'Skizze':titel()].filter(Boolean).map(t=>s(t).normalize('NFC').replace(/[^\p{L}\p{N}._-]+/gu,' ').replace(/^[ .-]+|[ .-]+$/g,'').slice(0,90).trim()).filter(Boolean).concat(new Date().toLocaleDateString('sv-SE')).join('_');
   function papierBlase(anker){
     const b=auf(anker,'',{klasse:'sz-papierwahl'});if(!b)return;
     const zeig=()=>{const e=d().seite,muster=p=>{const q=K.dokument();q.seite={...e,papier:p,weite:0,flucht:[[24,14]]};return M.bild(q,{lang:120,feld:[0,0,48,34]}).bild.toDataURL()};b.innerHTML=`<div class="sz-kopf"><strong>Papier</strong></div><div class="sz-papiere">${PAPIERE.map(([k,n])=>`<button type="button" data-p="${k}" aria-pressed="${(e.papier||'blanko')===k}"><img alt="" src="${muster(k)}"><span>${n}</span></button>`).join('')}</div><div class="sz-toene">${TOENE.map(([k,n])=>`<button type="button" data-ton="${k}" aria-pressed="${(e.ton||'weiss')===k}" style="--tinte:${M.farbe(k)}"><i></i>${n}</button>`).join('')}</div>${['karo','punkte','linien','iso'].includes(e.papier)?`<label class="sz-regler sz-deck"><span>Weite ${dual(e.weite||(e.papier==='linien'?8:5))} mm</span><input type="range" min="2" max="20" step="1" value="${e.weite||(e.papier==='linien'?8:5)}" data-weite></label>`:''}${e.papier==='flucht'?`<div class="sz-knoepfe"><button type="button" data-flucht="1">Ein Fluchtpunkt</button><button type="button" data-flucht="2">Zwei Fluchtpunkte</button></div><p class="sz-hilfe">Linien mit «Formen» oder nach kurzem Stillhalten laufen genau auf die Fluchtpunkte zu.</p>`:''}`;platziere(b,anker)};
@@ -411,7 +430,7 @@ async function oeffne({ort,sb,ich,name='',skizze,projekt=null,zurueck=()=>{},neu
   function hilfe(){dialog(`<h2>Gesten und Tasten</h2><div class="sz-hilfeliste"><h3>Mit Stift und Finger</h3><dl><dt>Stift</dt><dd>zeichnet, der Handballen zählt nicht</dd><dt>Zwei Finger</dt><dd>schieben und zoomen</dd><dt>Zwei Finger tippen</dt><dd>rückgängig, drei Finger: wiederholen, vier: nur die Zeichnung</dd><dt>Still halten am Ende eines Strichs</dt><dd>macht daraus eine Linie, einen Kreis, ein Rechteck; danach lässt sich die Form noch ziehen</dd><dt>Finger liegen lassen</dt><dd>nimmt die Farbe dieser Stelle auf</dd><dt>Bleistift flach halten</dt><dd>schattiert</dd></dl><h3>Baukörper</h3><dl><dt>Zeichnen</dt><dd>den Umriss, zwei Seiten oder nur die Diagonale; es wird ein gerades Haus</dd><dt>Im Haus ziehen</dt><dd>verschieben; an den Punkten der Wände: größer oder kleiner; am abgesetzten Punkt: drehen</dd><dt>Umschalttaste</dt><dd>ohne Einrasten</dd></dl><h3>In der Leiste</h3><dl><dt>Auf einem Stift nach oben oder unten ziehen</dt><dd>Stärke, ebenso mit dem Regler am Rand; seitlich weggezogen stellt er feiner</dd><dt>Den gewählten Stift noch einmal antippen</dt><dd>Art, Farbe, Deckkraft und ruhige Hand; «Weiterer Stift» legt einen zweiten mit eigener Farbe und Stärke daneben</dd></dl><h3>Am Rechner</h3><dl><dt>1 bis 9, E</dt><dd>Stifte der Leiste, Radierer</dd><dt>Komma, Punkt</dt><dd>dünner, stärker</dd><dt>I, Alt und Klick</dt><dd>Farbe aus der Skizze</dd><dt>Tabulator</dt><dd>nur die Zeichnung</dd><dt>L, F, B, T, P</dt><dd>Auswählen, Formen, Baukörper, Text, Marke</dd><dt>Umschalttaste</dt><dd>gerade Linien</dd><dt>Leertaste, mittlere Maustaste</dt><dd>Papier schieben</dd><dt>Mausrad</dt><dd>zoomen; 0 zeigt alles</dd><dt>Strg Z, Strg Umschalt Z</dt><dd>rückgängig, wiederholen</dd><dt>Strg C, V, D</dt><dd>kopieren, einfügen (auch Bilder), duplizieren</dd><dt>N</dt><dd>neues Transparentpapier</dd></dl></div><div class="sz-knopfreihe"><button type="button" class="btn btn-primary" data-nein>Schließen</button></div>`,{breit:true})}
 
   // ---------- Dialoge ----------
-  function dialog(html,{breit=false}={}){const q=el('<dialog class="sz-dialog'+(breit?' breit':'')+'"></dialog>');q.innerHTML=html;document.body.append(q);q.addEventListener('close',()=>setTimeout(()=>q.remove(),0));q.addEventListener('click',e=>{if(e.target.closest('[data-nein]')||e.target===q)q.close()});q.addEventListener('keydown',e=>e.stopPropagation());q.showModal();return q}
+  function dialog(html,{breit=false}={}){const q=el('<dialog class="sz-dialog'+(breit?' breit':'')+'"></dialog>');q.innerHTML=html;document.body.append(q);q.addEventListener('close',()=>setTimeout(()=>q.remove(),0));q.addEventListener('click',e=>{if(e.target.closest('[data-nein]')||e.target===q)q.close()});q.addEventListener('keydown',e=>e.stopPropagation());q.showModal();vonOben(q);return q}
   function frage({titel:t,wert:w='',knopf='Speichern',platz='',hinweis='',zahl=false}){const q=dialog(`<form method="dialog"><h2>${esc(t)}</h2>${hinweis?'<p>'+esc(hinweis)+'</p>':''}<input class="pb-input" name="w" value="${esc(w)}" placeholder="${esc(platz)}" autocomplete="off" maxlength="200" ${zahl?'inputmode="decimal"':''}><div class="sz-knopfreihe"><button type="button" class="btn" data-nein>Abbrechen</button><button type="submit" class="btn btn-primary">${esc(knopf)}</button></div></form>`);const i=q.querySelector('input');i.focus();i.select();return new Promise(ok=>{q.querySelector('form').onsubmit=()=>{q.wert=i.value.trim()};q.addEventListener('close',()=>ok(q.wert||''))})}
   async function benenne(t){skizze.titel=t.slice(0,200);zeigeTitel();try{await V.aendere(sb,skizze.id,{titel:skizze.titel})}catch{melde('Der Name ist noch nicht gesichert.')}}
   async function umbenennen(){const t=await frage({titel:'Skizze benennen',wert:s(skizze.titel),knopf:'Speichern',platz:'z. B. Treppe, Variante 2'});if(t&&t!==skizze.titel)await benenne(t)}

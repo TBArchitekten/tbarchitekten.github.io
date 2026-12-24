@@ -75,10 +75,10 @@ function gerechnet(d,blatt,aus=null){
 }
 const flaecheText=n=>(n>=10?n.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1}):n.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}))+' m²';
 const TON={beton:'grau4',mauerwerk:'grau3',daemmung:'grau1',holz:'sand',luft:'',duenn:'grau2'};
-// Welche Seite einer Wand außen liegt: 1 links, -1 rechts von a nach b
-function aussen(w,raeume){const g=G(),u=g.richt(w.a,w.b),n=g.links(u),m=g.plus(w.a,u,g.abst(w.a,w.b)/2),drin=v=>raeume.some(r=>g.innen(g.plus(m,n,v*(w.s/2+.15)),r.p)),l=drin(1),r=drin(-1);return l&&!r?-1:!l&&r?1:-1}
+// Welche Seite einer Wand außen liegt: 1 links, -1 rechts von a nach b; ohne Außenseite (innen, oder nichts schließt sich) die rechte
+const aussen=(w,umrisse)=>G().freieSeite(w,umrisse)||-1;
 function schichten(ctx,g,w,umriss,P,v,f){
-  const t=A()?.finde(w.typ,typen);if(!t)return;const gg=G(),u=gg.richt(w.a,w.b),n=gg.links(u),au=aussen(w,g.raeume.raeume),l=gg.abst(w.a,w.b),summe=A().dicke(t)||1,von=gg.plus(w.a,u,-w.s*3),bis=gg.plus(w.a,u,l+w.s*3);let o=w.s/2;
+  const t=A()?.finde(w.typ,typen);if(!t)return;const gg=G(),u=gg.richt(w.a,w.b),n=gg.links(u),au=aussen(w,g.raeume.aussen),l=gg.abst(w.a,w.b),summe=A().dicke(t)||1,von=gg.plus(w.a,u,-w.s*3),bis=gg.plus(w.a,u,l+w.s*3);let o=w.s/2;
   // Erst der Grundton, etwas über den Rand: So bleibt an der Gehrung keine Fuge.
   const ton=TON[A().material([...t.schichten].sort((a,b)=>b.d-a.d)[0].n)];ctx.fillStyle=ctx.strokeStyle=ton?farbe(ton):v.papier;ctx.lineWidth=.2*f;ctx.lineJoin='bevel';ctx.beginPath();weg(ctx,umriss);ctx.fill();ctx.stroke();ctx.lineJoin='miter';
   ctx.save();ctx.beginPath();weg(ctx,umriss);ctx.clip();const linien=[];for(const s0 of t.schichten){const d=s0.d/1000/summe*w.s,a=o,b=o-d,c=TON[A().material(s0.n)];ctx.fillStyle=c?farbe(c):v.papier;ctx.beginPath();weg(ctx,[P(gg.plus(von,n,au*a)),P(gg.plus(bis,n,au*a)),P(gg.plus(bis,n,au*b)),P(gg.plus(von,n,au*b))]);ctx.fill();o=b;linien.push(b)}
@@ -101,7 +101,7 @@ function grundriss(ctx,d,blatt,v,deck,aus=null){
   const je=new Map(g.waende.map(w=>[w.i,w]));for(const o of g.oeffnungen)oeffnung(ctx,x,o,je.get(o.an),v,tinte,f);
   // Räume: Name und Fläche, wo Platz ist
   const h=Math.min(v.schrift||2.8,k*.28),namen=window.TBA_SKIZZE_KERN.reihe(d,blatt).filter(e=>e.a==='e'&&e.e==='raum'&&!aus?.has(e.i));
-  for(const r of g.raeume.raeume){const n=namen.find(e=>innen(R().zuPlan(x,[e.x,e.y]),r.p)),z=[s(n?.t),flaecheText(r.flaeche),s(n?.bb?.n)].filter(Boolean),xs=r.p.map(p=>p[0]),ys=r.p.map(p=>p[1]),bw=(Math.max(...xs)-Math.min(...xs))*k,bh=(Math.max(...ys)-Math.min(...ys))*k,hh=Math.min(h,bw/(Math.max(...z.map(t=>t.length))*.62),bh/(1.5*z.length+.3));if(hh<h*.42)continue;const m=P(r.mitte);z.forEach((t,i)=>schreib(ctx,v,t,m[0],m[1]+(i-(z.length-1)/2)*hh*1.35,hh,tinte,i===0&&z.length>1?600:400,false))}
+  for(const r of g.raeume.raeume){const n=namen.find(e=>G().imRaum(R().zuPlan(x,[e.x,e.y]),r)),z=[s(n?.t),flaecheText(r.flaeche),s(n?.bb?.n)].filter(Boolean),xs=r.p.map(p=>p[0]),ys=r.p.map(p=>p[1]),bw=(Math.max(...xs)-Math.min(...xs))*k,bh=(Math.max(...ys)-Math.min(...ys))*k,hh=Math.min(h,bw/(Math.max(...z.map(t=>t.length))*.62),bh/(1.5*z.length+.3));if(hh<h*.42)continue;const m=P(r.mitte);z.forEach((t,i)=>schreib(ctx,v,t,m[0],m[1]+(i-(z.length-1)/2)*hh*1.35,hh,tinte,i===0&&z.length>1?600:400,false))}
   ctx.globalAlpha=1;
 }
 // Ein Teil für sich, während das Lasso ihn trägt

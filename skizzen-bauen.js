@@ -54,7 +54,7 @@ function neu(o){
     const mm=n*k,dm=(mm-(quer?a.w:a.v))/2*zu,c=um({...x,...a},quer?dm:0,quer?0:dm),w=quer?mm:a.w,v=quer?a.v:mm;still([['~',x.i,{x:K.rund(c[0]-w/2,3),y:K.rund(c[1]-v/2,3),w:K.rund(w,3),v:K.rund(v,3)}]]);return n;
   }
   // Beim Ziehen stand alles schon da; gesichert wird ein Schritt, vom Anfang bis hierher.
-  function sichere(alt){const nach=alt.map(([i])=>[i,lage(ding(i)||{})]);still(alt.map(([i,l])=>['~',i,l]));const ops=nach.map(([i,l],j)=>{const u=Object.fromEntries(Object.entries(l).filter(([f,w])=>w!==undefined&&w!==alt[j][1][f]));return Object.keys(u).length?['~',i,u]:null}).filter(Boolean);if(ops.length)o.tu(ops)}
+  function sichere(alt){const nach=alt.map(([i])=>[i,ding(i)&&lage(ding(i))]);still([]);const ops=nach.map(([i,l])=>{const x=ding(i);if(!x||!l)return null;const da=lage(x),u=Object.fromEntries(Object.entries(l).filter(([f,w])=>w!==undefined&&w!==da[f]));return Object.keys(u).length?['~',i,u]:null}).filter(Boolean);if(ops.length)o.tu(ops)}
   /* Dieselben Griffe im Modell, in Metern: schieben [dx,dy] · wand [Seite 0 bis 3, Meter] · hoch Meter · fertig */
   let vomRaum=null;const SEITE=['s','o','n','w'];
   function imRaum(art,id,w){
@@ -77,7 +77,7 @@ function neu(o){
     if(!q.zieht){if(q.art==='schieben')waehle(q.id===wahl?wahl:q.id);leiste();return}
     sichere(q.art==='schieben'?q.alt:[[q.id,q.alt]]);leiste();
   }
-  function abbruch(){if(fremd){fremd=false;wand.abbruch();leiste();return}const q=zug;zug=null;vorschau=null;o.hinweis('');if(q?.zieht)still((q.art==='schieben'?q.alt:[[q.id,q.alt]]).map(([i,l])=>['~',i,l]));leiste()}
+  function abbruch(){if(fremd){fremd=false;wand.abbruch();leiste();return}const q=zug;zug=null;vorschau=null;o.hinweis('');if(q?.zieht)still([]);leiste()}
   /* Häuser hinstellen: l: [{t:{x,y,l,b,w} in Metern, will:{g,dach,n,first}}]; weg: Kennungen, die dafür gehen */
   function setze(l,weg=[]){
     const x=grund(),r=recht(),v=o.vorgabe,gr=l.length>1?K.kennung(6):'',name=R.freierName(o.d(),o.blatt()),ops=[...new Set(weg)].map(i=>['-',i]),ids=[];
@@ -141,7 +141,7 @@ function neu(o){
   // Noch einmal auf das Werkzeug tippen: womit ein neues Haus beginnt
   function vorgabe(anker){
     const v=o.vorgabe,r=recht(),b=o.auf(anker,'',{klasse:'sz-genauwahl'});if(!b)return;
-    const zeig=()=>{b.innerHTML='<div class="sz-kopf"><strong>Neuer Baukörper</strong></div><p class="sz-hilfe">Umriss, zwei Seiten oder die Diagonale zeichnen.</p><div class="sz-wahl2" role="group" aria-label="Geschosse"><span>Geschosse</span>'+[[0,r?'zulässig':'2'],[1,'I'],[2,'II'],[3,'III'],[4,'IV'],[5,'V']].filter(([n])=>r||n!==2).map(([n,t])=>'<button type="button" data-g="'+n+'" aria-pressed="'+((v.g||0)===n)+'">'+(n===0&&!r?'II':t)+'</button>').join('')+'</div><div class="sz-wahl2" role="group" aria-label="Dach"><span>Dach</span><button type="button" data-dach="auto" aria-pressed="'+(!v.dach||v.dach==='auto')+'">'+(r?'nach Plan':'von selbst')+'</button>'+DACH.map(([k,n,p])=>'<button type="button" data-dach="'+k+'" aria-label="'+n+'" title="'+n+'" aria-pressed="'+(v.dach===k)+'">'+bild(p)+'</button>').join('')+'</div>'};zeig();o.platziere(b,anker);
+    const zeig=()=>{b.innerHTML='<div class="sz-kopf"><strong>Neuer Baukörper</strong></div><p class="sz-hilfe">Umriss, zwei Seiten oder die Diagonale zeichnen.</p><div class="sz-wahl2" role="group" aria-label="Geschosse"><span>Geschosse</span>'+[...(r?[[0,'zulässig'],[1,'I'],[2,'II']]:[[1,'I'],[0,'II']]),[3,'III'],[4,'IV'],[5,'V']].map(([n,t])=>'<button type="button" data-g="'+n+'" aria-pressed="'+((v.g||0)===n)+'">'+t+'</button>').join('')+'</div><div class="sz-wahl2" role="group" aria-label="Dach"><span>Dach</span><button type="button" data-dach="auto" aria-pressed="'+(!v.dach||v.dach==='auto')+'">'+(r?'nach Plan':'von selbst')+'</button>'+DACH.map(([k,n,p])=>'<button type="button" data-dach="'+k+'" aria-label="'+n+'" title="'+n+'" aria-pressed="'+(v.dach===k)+'">'+bild(p)+'</button>').join('')+'</div>'};zeig();o.platziere(b,anker);
     b.onclick=e=>{const q=e.target.closest('button');if(!q)return;if(q.dataset.g!==undefined)v.g=+q.dataset.g;if(q.dataset.dach)v.dach=q.dataset.dach;o.sichere();zeig()};
   }
   /* «Als Baukörper»: aus gewählten Strichen, mit First, Graten und Ziffern, die darin stehen */
