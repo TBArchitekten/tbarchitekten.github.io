@@ -154,6 +154,17 @@ test('Register: Ausgaben, Planliste und Pages bekommen nur, was auf den Plänen 
   assert.deepEqual([r.pages.art,r.pages.fuer_bauherr,r.pages.fuer_fachplanung,r.pages.plaene.length],['vorabzug',true,false,2]);
   assert.equal(A.register({titel:'x',datum:'2027-02-01',plaene:[],unterlagen:[],empfaenger:[],pages:{bauherr:true}}).pages,null,'ohne Pläne kein Planstand');
 });
+test('Der Stand danach, in den Worten der Phase; ein Vorabzug wird nie «zur Ausführung», und das steht vorher da',()=>{
+  const st=(titel,lph,index='a')=>A.register({titel,lph,datum:'2027-05-21',plaene:A.zuordnen([EG({kopf:{index}})],{zeilen:ZL,nummerVon}),empfaenger:[]},{nummerVon,zeilen:ZL}).planliste[0].daten.status;
+  // Die Abgaben der Aufgabenbibliothek LPH 5, wie sie heißen und wie ihr Vorgang heißt
+  const soll={A2:'zur Abstimmung',A3:'zur Abstimmung',A4:'zur Abstimmung',A5:'zur Abstimmung',A6:'zur Ausführung',A7:'zur Ausführung'};
+  for(const x of K.ABGABEN.LPH5){assert.equal(st(x.titel,'5'),soll[x.code],x.titel);assert.equal(st(x.name,'5'),soll[x.code],x.name)}
+  assert.equal(st('Vorabzug 02 an die Fachplaner','5'),'Vorabzug');assert.equal(st('Prüfung Ausführungsstand durch den Auftraggeber','5'),'zur Abstimmung');assert.equal(st('Geprüfte Ausführungsplanung','5'),'zur Ausführung');assert.equal(st('Pläne für die Baustelle','5'),undefined,'der Titel sagt nichts: der Stand bleibt');
+  assert.equal(st('Ausgabe der Ausführungsplanung','5','VA02'),'Vorabzug');
+  assert.equal(st('Planpaket Arbeitsstand 01','3'),'Arbeitsstand 01');assert.equal(st('Zwischenpräsentation','2'),'Zwischenstand');assert.equal(st('Schlusspräsentation und Übergabe','2'),'Vorentwurf');assert.equal(st('Bauantrag','4'),'eingereicht');
+  const pl=A.zuordnen([EG({kopf:{index:'VA02'}})],{zeilen:ZL,nummerVon}),hin=(titel,lph)=>A.pruefe(pl,{lph,titel}).filter(h=>h.art==='vorabzug').map(h=>h.text);
+  assert.match(hin('Ausgabe der Ausführungsplanung','5')[0],/trägt noch den Index eines Vorabzugs \(VA02\); in der Planliste steht er deshalb als «Vorabzug»/);assert.deepEqual(hin('Arbeitsstand 02','5'),[]);assert.deepEqual(hin('Schlussübergabe','3'),[]);
+});
 test('Prüfpunkte: ein Haken nur, wo der ganze Satz belegt ist; sonst steht der Beleg daneben',()=>{
   const aus=(id)=>{let r=null;(function w(o){if(Array.isArray(o))o.forEach(w);else if(o&&typeof o==='object'){if(o.id===id)r=o;Object.values(o).forEach(w)}})(BIB3);return r},k=aus('L3.A2.AUS'),karte={id:'k',checklist:k.checks.map((text,i)=>({id:k.checkCodes[i],text}))};
   const pl=A.zuordnen([EG(),SC()],{zeilen:ZL,nummerVon}),b=A.belege(karte,{titel:'Arbeitsstand 01',datum:'2027-02-01',plaene:pl,unterlagen:[],fehlt:[{titel:'Lageplan'}],empfaenger:[{name:'Familie Beispiel',rolle:'auftraggeber'}],kreis:[],text:'Bitte geben Sie uns Ihre Rückmeldung bis zum 08.02.2027.',fristen:{auftraggeber:{datum:'2027-02-08'}},terminplan:true,pages:{}});

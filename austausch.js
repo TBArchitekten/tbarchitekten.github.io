@@ -180,7 +180,7 @@ function stand(){
   const ph=w.phase,opt=a.optionen,pg={bauherr:pages.seite?opt.bauherr??a.empfaenger.some(e=>e.rolle==='auftraggeber'):false,fachplanung:pages.seite?opt.fachplanung??a.empfaenger.some(e=>e.rolle==='fachplaner'):false,link:PAGES};
   const en=(listen.entscheidungsliste||[]).map(z=>z.daten).filter(d=>d.status==='vorgelegt').map(d=>({thema:d.thema||d.frage,bis:K.faelligAm('entscheidungsliste',d)})),frei=(w.karte?.checklist||[]).some(c=>/nicht die freigabe/i.test(s(c.text)));
   const basis={titel:a.titel,datum:a.datum||heute(),phase:ph,plaene:pl,unterlagen:un,fehlt:fehlt.map(z=>({zeile:z.id,titel:z.daten.titel})),gueltig,empfaenger:a.empfaenger,fristen:w.fristen,pages:pg,terminplan:un.some(u=>/terminplan/i.test(u.name)),keineFreigabe:frei,projekt:projekt.name,absender:ichName,entscheidungen:en};
-  return {...basis,w,offen,weg,leute,neu:A.nachricht(basis),hinweise:A.pruefe(pl,{heute:heute(),lph:s(K.planschluessel().lph),projektnummer:projekt.number,fristen:w.fristen,ag:a.empfaenger.some(e=>e.rolle==='auftraggeber')}).filter(h=>!(a.optionen.gesehen||[]).includes(h.art+':'+h.plaene.join(','))),unterlagenOffen:A.unterlagenOffen(w.umfang,un)};
+  return {...basis,w,offen,weg,leute,neu:A.nachricht(basis),hinweise:A.pruefe(pl,{heute:heute(),lph:s(K.planschluessel().lph),titel:a.titel,projektnummer:projekt.number,fristen:w.fristen,ag:a.empfaenger.some(e=>e.rolle==='auftraggeber')}).filter(h=>!(a.optionen.gesehen||[]).includes(h.art+':'+h.plaene.join(','))),unterlagenOffen:A.unterlagenOffen(w.umfang,un)};
 }
 
 // ---------- Vorbereiten ----------
@@ -418,7 +418,7 @@ async function ausgebenJetzt(x,datum){
     // Der Ordner trägt ab jetzt den Tag der Ausgabe.
     await D.benennen(sb,ord,ordnerName(z,datum));
     x=stand();const w=x.w,punkte=w.karte?A.belege(w.karte,{...x,text:t.text,kreis:x.leute,zeilen:listen.planliste||[]}):[],versand=x.pages.bauherr||x.pages.fachplanung?'Pages, E-Mail':'E-Mail';
-    const p=A.register({...x,ausgabeNr:0,versandweg:versand,phaseText:PHASE[w.phase]||'',pages:x.pages,termin:w.vorgang&&w.vorgang.status!=='Abgeschlossen'&&w.plan?{plan:w.plan.id,vorgang:w.vorgang.id}:null,punkte},{nummerVon,zeilen:listen.planliste||[]});
+    const p=A.register({...x,lph:s(K.planschluessel().lph),ausgabeNr:0,versandweg:versand,phaseText:PHASE[w.phase]||'',pages:x.pages,termin:w.vorgang&&w.vorgang.status!=='Abgeschlossen'&&w.plan?{plan:w.plan.id,vorgang:w.vorgang.id}:null,punkte},{nummerVon,zeilen:listen.planliste||[]});
     // Festgehalten wird, was gerechnet ist: Nummer, Titel, Index und Vermerk stehen danach in der Ausgabe selbst. Es geht erst mit dem Aufruf
     // hinaus: Reißt die Verbindung vorher ab, ist der Entwurf noch der Entwurf.
     const fest={titel:a.titel,empfaenger:a.empfaenger,nachricht:a.nachricht,optionen:(({fehlte,...o})=>o)(a.optionen),inhalt:{plaene:x.plaene.map(({klein,vorher,liest,ohneVergleich,vergleich,kopf,eigen,...q})=>({...q,vorher:vorher?{index:vorher.index,datum:vorher.datum,datei_id:vorher.datei_id}:null})),unterlagen:[...(pl?[pl]:[]),...a.inhalt.unterlagen],fehlt:x.fehlt}};

@@ -97,7 +97,7 @@ function unterlagenOffen(u=[],unterlagen=[]){return u.filter(x=>!x.plan&&!unterl
 
 /* ---------- Was jemand ansehen sollte ---------- */
 // → [{art,text,plaene:[id],knoepfe:[[wert,Text]]}], Wichtiges zuerst. Was in Ordnung ist, steht nicht da.
-function pruefe(plaene,{heute='',lph='',projektnummer='',gelesen=true,fristen={},ag=true}={}){
+function pruefe(plaene,{heute='',lph='',titel='',projektnummer='',gelesen=true,fristen={},ag=true}={}){
   const out=[],nenn=p=>zitat(p.titel||p.name),wenn=(l,ein,mehr,extra={})=>{if(l.length)out.push({plaene:l.map(p=>p.id),text:l.length===1?ein(l[0]):mehr(l),...extra})};
   const zahlen=new Map();for(const p of plaene)if(p.nummer){const x=PN().lesen(p.nummer),n=x.nummer?[x.planart.replace('SN','SC'),x.geschoss.toUpperCase(),+x.lfd].join('|'):p.nummer;zahlen.set(n,[...(zahlen.get(n)||[]),p])}
   for(const l of zahlen.values())if(l.length>1)out.push({art:'doppelt',plaene:l.map(p=>p.id),text:aufzaehlen(l.map(nenn))+' tragen dieselbe Nummer: '+l[0].nummer+'.'});
@@ -105,6 +105,7 @@ function pruefe(plaene,{heute='',lph='',projektnummer='',gelesen=true,fristen={}
   for(const p of plaene)for(const w of p.kopf?.widerspruch||[])if(w.was==='index'&&p.eigen?.index===undefined)out.push({art:'widerspruch',plaene:[p.id],text:nenn(p)+': Im Plankopf steht '+w.plankopf+', im Dateinamen '+w.dateiname+'.',knoepfe:[['index:'+w.plankopf,w.plankopf],['index:'+w.dateiname,w.dateiname]]});
   wenn(plaene.filter(p=>p.index&&p.kopf?.woher?.index==='dateiname'&&p.kopf?.mitText&&p.eigen?.index===undefined),p=>nenn(p)+': Der Index '+p.index+' steht nur im Dateinamen, im Plankopf fehlt er.',l=>'Bei '+l.length+' Plänen steht der Index nur im Dateinamen, im Plankopf fehlt er: '+aufzaehlen(l.map(p=>p.titel),4)+'.',{art:'nur_dateiname'});
   wenn(plaene.filter(p=>p.lage==='zurueck'),p=>nenn(p)+' trägt '+p.index+'; ausgegeben ist schon '+p.vorher.index+' vom '+tag(p.vorher.datum)+'.',l=>l.length+' Pläne tragen einen älteren Index als die letzte Ausgabe: '+aufzaehlen(l.map(p=>p.titel+' ('+p.index+' statt '+p.vorher.index+')'),4)+'.',{art:'zurueck'});
+  if(standAus(titel,lph)==='zur Ausführung')wenn(plaene.filter(vorabIndex),p=>nenn(p)+' trägt noch den Index eines Vorabzugs ('+p.index+'); in der Planliste steht er deshalb als «Vorabzug», nicht «zur Ausführung».',l=>l.length+' Pläne tragen noch den Index eines Vorabzugs und stehen in der Planliste deshalb nicht auf «zur Ausführung»: '+aufzaehlen(l.map(p=>p.titel+' ('+p.index+')'),4)+'.',{art:'vorabzug'});
   // Der teuerste Fehler: der Plan ist anders, der Index gleich. Zwei verschiedene Pläne mit demselben Namen.
   wenn(plaene.filter(p=>p.lage==='gleich'&&p.vergleich?.anders),p=>nenn(p)+' hat sich seit dem '+tag(p.vorher.datum)+' geändert, trägt aber weiter den Index '+p.index+'.',l=>l.length+' Pläne haben sich geändert und tragen noch den alten Index: '+aufzaehlen(l.map(p=>p.titel+' ('+p.index+')'),4)+'.',{art:'gleicher_index'});
   wenn(plaene.filter(p=>p.lage==='neuer_index'&&p.vergleich&&!p.vergleich.anders),p=>nenn(p)+' hat den neuen Index '+p.index+'; eine Änderung in der Zeichnung ist nicht zu finden.',l=>l.length+' Pläne haben einen neuen Index, aber keine Änderung in der Zeichnung: '+aufzaehlen(l.map(p=>p.titel),4)+'.',{art:'ohne_aenderung'});
@@ -243,17 +244,27 @@ function belege(karte,a){
 
 /* ---------- Was beim Ausgeben in die Register kommt ---------- */
 function formateVon(plaene,unterlagen=[]){const e=new Set([...plaene,...unterlagen].flatMap(p=>[endung(p.name),...(p.austausch||[]).map(x=>endung(x.name))])),d=e.has('dwg')||e.has('dxf'),i=e.has('ifc');return d&&i?'PDF + DWG + IFC':d?'PDF + DWG':i?'PDF + IFC':'PDF'}
-const standAus=t=>/arbeitsstand 0?1\b/i.test(t)?'Arbeitsstand 01':/(stand|vorabzug) 0?2\b/i.test(t)?'Stand 02':/abschluss|entwurfsdokumentation|endstand|schlussübergabe/i.test(t)?'Endstand LPH 3':'';
+/* Welchen Stand die Planliste danach nennt, in den Worten der Phase (STATUS_PLAN_LPH in projektdokumente-kern.js). Leer: Der Titel der Ausgabe sagt
+   darüber nichts, dann bleibt der Stand, wie er ist. */
+const STAND_AUS={
+  2:t=>/zwischen(präsentation|stand)/i.test(t)?'Zwischenstand':/vorentwurf|schlusspräsentation/i.test(t)?'Vorentwurf':'',
+  3:t=>/arbeitsstand 0?1\b/i.test(t)?'Arbeitsstand 01':/(stand|vorabzug) 0?2\b/i.test(t)?'Stand 02':/abschluss|entwurfsdokumentation|endstand|schlussübergabe/i.test(t)?'Endstand LPH 3':'',
+  4:t=>/abstimm/i.test(t)?'zur Abstimmung':/bauantrag|eingabeplan|genehmigungsplanung/i.test(t)?'eingereicht':'',
+  5:t=>/vorabzug/i.test(t)?'Vorabzug':/arbeitsstand|planlauf 0?\d|detailpaket|abstimm|(^|[^a-zäöü])prüf(ung|stand|paket)/i.test(t)?'zur Abstimmung':/ausführungs(planung|stand|pläne)|zur ausführung|fortschreibung/i.test(t)?'zur Ausführung':''
+};
+const standAus=(t,lph='3')=>{const n=Number(lph)||3;return STAND_AUS[n<=2?2:n>=5?5:n](s(t))};
+// Ein Plan mit dem Index eines Vorabzugs (VA01) ist nie «zur Ausführung», wie auch immer die Ausgabe heißt.
+const vorabIndex=p=>/^VA/i.test(s(p.index));
 const artAus=plaene=>!plaene.length?'unterlagen':plaene.some(p=>/^VA/i.test(p.index))?'vorabzug':plaene.some(p=>p.index)?'freigabe':'praesentation';
-/* a: {id,titel,datum,art,phase,plaene,unterlagen,empfaenger,versandweg,ausgabeNr,zeileAusgabe,pages,termin:{plan,vorgang}|null,punkte}
+/* a: {id,titel,datum,art,phase,lph (die der Planliste),plaene,unterlagen,empfaenger,versandweg,ausgabeNr,zeileAusgabe,pages,termin:{plan,vorgang}|null,punkte}
    nummerVon: rechnet die Plannummer einer Zeile. → die Aufträge für office_ausgabe_ausgeben. */
 function register(a,{nummerVon=()=>'',zeilen=[],aenderungen=[]}={}){
   void aenderungen;
-  const pl=a.plaene||[],un=a.unterlagen||[],n=Number(a.ausgabeNr)||0,sp=n>=1&&n<=10?'a'+n:'',stand=standAus(a.titel);
+  const pl=a.plaene||[],un=a.unterlagen||[],n=Number(a.ausgabeNr)||0,sp=n>=1&&n<=10?'a'+n:'',jeder=standAus(a.titel,a.lph||s(a.phase).slice(3));
   const inhalt=[...pl.map(p=>[p.nummer||p.titel,p.index&&'('+p.index+')'].filter(Boolean).join(' ')),...(pl.length?['Planliste']:[]),...un.map(u=>s(u.titel||u.name))].join(', ');
   const zeile={datum:a.datum,anlass:s(a.titel),empfaenger:(a.empfaenger||[]).map(e=>s(e.name)).join(', '),formate:formateVon(pl,un),inhalt:inhalt.slice(0,3000),versandweg:s(a.versandweg),nachweis:'Ausgabe vom '+tag(a.datum)+' (Austausch)'};
   const planliste=pl.map(p=>{
-    const g=PN().lesen(p.nummer),alt=zeilen.find(z=>z.id===p.zeile)?.daten||{},d={index:s(p.index),indexdatum:p.datum||a.datum,aenderung:s(p.aenderung).slice(0,1000)};
+    const stand=jeder==='zur Ausführung'&&vorabIndex(p)?'Vorabzug':jeder,g=PN().lesen(p.nummer),alt=zeilen.find(z=>z.id===p.zeile)?.daten||{},d={index:s(p.index),indexdatum:p.datum||a.datum,aenderung:s(p.aenderung).slice(0,1000)};
     if(stand)d.status=stand;if(sp&&p.index)d[sp]=s(p.index);
     if(!s(alt.massstab)&&p.massstab)d.massstab=p.massstab;if(!s(alt.format)&&/^A[0-4]$/.test(p.format))d.format=p.format;
     if(p.zeile)return {zeile:p.zeile,daten:d};

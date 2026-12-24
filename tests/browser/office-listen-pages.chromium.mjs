@@ -22,7 +22,7 @@ async function seite(db,{liste='entscheidungsliste',zeit='2027-01-05T10:00:00+01
   const ctx=await browser.newContext({viewport}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));await fensterJa(page);await page.clock.install({time:new Date(zeit)});
   await page.route(/cdn\.jsdelivr\.net/,r=>r.request().url().includes('@supabase')?r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}):r.fulfill({status:404}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   await page.addInitScript(db=>{window.__db0=db;window.__fakeRpc={office_pages_frage_stellen:a=>{for(const x of a.p)window.__db.office_pages_fragen.push({id:'f'+window.__db.office_pages_fragen.length,project_id:a.p_projekt,an:'bauherr',frage:x.frage,von:'Anna Beispiel',am:new Date().toISOString(),bis:x.bis,zeile_id:x.zeile,antwort:null,antwort_von:null,antwort_am:null,zurueck_am:null});return {data:a.p.length,error:null}}}},db);
-  await page.goto('http://localhost:'+server.address().port+'/projektdokumente.html?projekt='+P+'&liste='+liste);await page.locator('h1',{hasText:liste==='klaerungsliste'?'Klärungsliste':'Entscheidungsliste'}).waitFor();
+  await page.goto('http://localhost:'+server.address().port+'/projektdokumente.html?projekt='+P+'&liste='+liste);await page.locator('h1',{hasText:{klaerungsliste:'Klärungsliste',planliste:'Planliste'}[liste]||'Entscheidungsliste'}).waitFor();
   return {ctx,page,fehler,db:n=>page.evaluate(n=>window.__db[n]||[],n),rpc:n=>page.evaluate(n=>window.__rpc.filter(r=>r[0]===n).map(r=>r[1]),n),foto:n=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),fullPage:true}):null,gespeichert:()=>page.waitForFunction(()=>document.querySelector('[data-speicher]')?.textContent==='gespeichert'),
     zelle:(i,k)=>page.locator('tr[data-zeile] td[data-k="'+k+'"], td[data-k="'+k+'"]').nth(i)};
 }
@@ -58,4 +58,18 @@ test('Klärung an die Bauherrschaft: erst mit «Stellen» steht sie in Pages; ih
   const z=(await t.db('office_projektdokument_zeilen')).find(x=>x.id==='z-k-0').daten;assert.deepEqual([z.status,z.loesung],['gelöst','Bauherrschaft am 05.01.2027: Ja, er bleibt.']);assert.deepEqual(await marken(),['Bauherrschaft fragt'],'eine gelöste Klärung trägt keine Marke');
   // Die Frage der Bauherrschaft beantwortet man in Pages; von hier geht es dorthin. Eine Klärung mit den Fachplanern hat keinen Teil dafür.
   await auf(2);assert.match(await detail.innerText(),/Wann beginnt der Rohbau\? \(Frage der Bauherrschaft, Familie Muster, 05\.01\.2027\)/);assert.equal(await detail.locator('[data-act="frage-pages"]').count(),1);await auf(1);assert.equal(await detail.locator('.pd-feld-titel',{hasText:'Bauherrschaft in Pages'}).count(),0);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+// Die Stände heißen in jeder Phase anders (24.12.2026). Was aus der LPH 3 kommt, geht nicht verloren, nur weil es nicht mehr zur Wahl steht.
+test('Planliste in der LPH 5: Vorabzug, zur Abstimmung, zur Ausführung; der Stand aus der LPH 3 bleibt stehen, bis der Plan weitergeht',async()=>{
+  const p=(i,titel,status,x={})=>Z('p',i,{planart:'GR',geschoss:titel.split(' ')[1],lfd:'1',titel,massstab:'1:50',format:'A1',zustaendig:'',status,index:'',aenderung:'',bemerkung:'',...x});
+  const t=await seite(DB({office_projektdokumente:[{id:'d-p',project_id:P,art:'planliste',meta:{lph:'5'}}],office_projektdokument_zeilen:[p(0,'Grundriss EG','Endstand LPH 3',{index:'b',a1:'b'}),p(1,'Grundriss OG','Vorabzug',{index:'VA01'}),p(2,'Grundriss UG','zur Ausführung',{index:'a',a1:'a'})]}),{liste:'planliste'}),{page}=t;
+  const chips=async()=>(await page.locator('.pd-filter .chip[data-act="filter"]').allInnerTexts()).map(x=>x.replace(/\s+/g,' ').trim());assert.deepEqual(await chips(),['Alle 3','In Bearbeitung 0','Vorabzug 1','Zur Abstimmung 0','Zur Ausführung 1','Stand einer anderen Phase 1','Noch nie ausgegeben 1','Ersetzt oder entfällt 0']);await t.foto('planliste-lph5');
+  assert.match(await page.locator('body').innerText(),/3 Pläne · 1 Vorabzug · 1 zur Ausführung · 1 auf dem Stand einer anderen Phase/);
+  await page.click('.chip[data-f="frueher"]');await page.locator('td[data-k="titel"]',{hasText:'Grundriss EG'}).waitFor();assert.equal(await page.locator('td[data-k="titel"]').count(),1);
+  // In der Zelle steht der alte Stand gewählt, dazu nur die der Phase; wer weitergeht, wählt einen davon.
+  await page.locator('td[data-k="status"]').first().click();const wahl=page.locator('select[data-edit][data-k="status"]');await wahl.waitFor();
+  assert.equal(await wahl.inputValue(),'Endstand LPH 3');assert.deepEqual((await wahl.locator('option').allInnerTexts()).filter(Boolean),['in Bearbeitung','Vorabzug','zur Abstimmung','zur Ausführung','ersetzt','entfällt','Endstand LPH 3']);
+  await wahl.selectOption('in Bearbeitung');await t.gespeichert();assert.equal((await t.db('office_projektdokument_zeilen'))[0].daten.status,'in Bearbeitung');await page.click('.chip[data-f="alle"]');assert.ok(!(await chips()).some(x=>x.startsWith('Stand einer anderen')),'den Filter gibt es nur, solange er etwas findet');
+  assert.deepEqual(t.fehler,[]);await t.ctx.close();
 });

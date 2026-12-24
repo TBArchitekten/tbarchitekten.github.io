@@ -226,7 +226,7 @@ test('Planliste: Plannummer aus dem Planschlüssel, Ausgaben als Spalten, Zähle
   assert.deepEqual(K.planschluessel(),{kuerzel:'ABC',lph:'3',trenn:'-'});
   const q=[zeile('a',1,{...p[2].daten,status:'Arbeitsstand 01',index:'A',a1:'A'}),zeile('b',2,{...p[3].daten,status:'entfällt'}),zeile('c',3,p[4].daten)];
   assert.equal(K.zusammenfassung('planliste',K.zaehle('planliste',q,HEUTE)),'2 Pläne · 1 in Bearbeitung · 1 Arbeitsstand 01 · 1 schon ausgegeben · 1 ersetzt oder entfallen');
-  assert.deepEqual(K.zaehleFilter('planliste',q,HEUTE),{alle:3,'in Bearbeitung':1,'Teilstand (vorläufig)':0,'Arbeitsstand 01':1,'Stand 02':0,'Endstand LPH 3':0,nie_ausgegeben:1,weg:1});
+  assert.deepEqual(K.zaehleFilter('planliste',q,HEUTE),{alle:3,'in Bearbeitung':1,'Teilstand (vorläufig)':0,'Arbeitsstand 01':1,'Stand 02':0,'Endstand LPH 3':0,frueher:0,nie_ausgegeben:1,weg:1});
   assert.equal(K.erledigt('planliste',q[1].daten),true,'entfällt ist grau');
   assert.deepEqual(K.filtere('planliste',p,{disziplin:'AN'}).map(z=>z.daten.titel),['Ansicht Nord','Ansicht Ost','Ansicht Süd','Ansicht West'],'Filter nach Planart');
   assert.equal(K.zellText('planliste','plannummer',q[0].daten,{nr:1}),'ABC-3-GR-EG-01');
@@ -315,4 +315,22 @@ test('Seite: Vorbelegung geladen, alle Listen bearbeitbar, «KI fragen» in jede
   // «Gründung» stehen dort als Fachbegriff in Fragen, nicht als Titel der DIN 276.
   const py=read('scripts/muster-lph3/build_xlsx.py');
   for(const z of V.fragenliste.slice(0,20))assert.ok(py.includes(z.frage.slice(0,40).replace(/"/g,'\\"'))||py.includes(z.frage.slice(0,40)),'aus der Vorlage: '+z.code);
+});
+
+// Die Bürovorlage kennt nur die Stände der LPH 3; der Muster-Planner LPH 5 nennt eigene (24.12.2026).
+test('Planliste: Die Stände heißen wie in der Phase; was einen aus einer anderen trägt, bleibt stehen und ist zu finden',()=>{
+  const alt=K.planschluessel(),status=()=>K.SPALTEN.planliste.find(sp=>sp.key==='status').werte,Z=l=>l.map((daten,i)=>({id:'z'+i,nr:i+1,daten:{titel:'Plan '+i,...daten}}));
+  try{
+    const muster=JSON.parse(read('supabase/functions/office-muster-mcp/muster-planner-lph5.json')),satz=JSON.stringify(muster).match(/Planstatus festgelegt \(([^)]+)\)/)[1].split(', ');
+    K.setzePlanschluessel({kuerzel:'2701',lph:'5'});assert.deepEqual(status(),['in Bearbeitung',...satz,'ersetzt','entfällt'],'wie im Muster-Planner LPH 5');
+    const l=Z([{status:'Endstand LPH 3',a1:'a'},{status:'Vorabzug',a2:'VA01'},{status:'zur Ausführung',a3:'a'},{status:'ersetzt'},{status:''}]);
+    assert.equal(K.zusammenfassung('planliste',K.zaehle('planliste',l)),'4 Pläne · 1 Vorabzug · 1 zur Ausführung · 1 auf dem Stand einer anderen Phase · 3 schon ausgegeben · 1 ersetzt oder entfallen');
+    assert.deepEqual(K.FILTER.planliste.map(f=>f[1]),['Alle','In Bearbeitung','Vorabzug','Zur Abstimmung','Zur Ausführung','Stand einer anderen Phase','Noch nie ausgegeben','Ersetzt oder entfällt']);
+    assert.deepEqual(K.filtere('planliste',l,{filter:'frueher'}).map(z=>z.id),['z0'],'was noch weitergehen muss');assert.deepEqual(K.filtere('planliste',l,{filter:'zur Ausführung'}).map(z=>z.id),['z2']);
+    for(const lph of ['6','7','8']){K.setzePlanschluessel({lph});assert.ok(status().includes('zur Ausführung'),'LPH '+lph)}
+    for(const lph of ['1','2']){K.setzePlanschluessel({lph});assert.deepEqual(status(),['in Bearbeitung','Zwischenstand','Vorentwurf','ersetzt','entfällt'])}
+    K.setzePlanschluessel({lph:'4'});assert.ok(status().includes('eingereicht'));K.setzePlanschluessel({lph:''});assert.deepEqual(status(),K.STATUS_PLAN,'solange die Phase offen ist, die der Bürovorlage');
+    // Jede Vorlage beginnt mit einem Stand ihrer Phase.
+    for(const lph of ['2','3','5']){K.setzePlanschluessel({lph});for(const z of K.vorlageFuer('planliste',V))assert.ok(status().includes(z.status),lph+' '+z.titel)}
+  }finally{K.setzePlanschluessel(alt)}
 });

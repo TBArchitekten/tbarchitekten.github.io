@@ -117,7 +117,7 @@ Pläne, die laut Aufgabenbibliothek zu dieser Abgabe gehören und fehlen. Was bl
 ## Ausgeben
 
 - Vorbereiten kann das ganze Team. **Ausgeben kann nur die Projektleitung** (oder ein Admin). Alle anderen klicken «Der Projektleitung vorlegen»; sie bekommt eine Mitteilung und sieht die Ausgabe unter «Braucht Sie».
-- Das Office schreibt in einem Zug: Liste «Ausgaben», Planliste (Index, Datum, Änderung), Pages, wenn gewünscht, den Vorgang im Terminplan und die Prüfpunkte der Karte, die sich belegen lassen. Geht ein Teil nicht, wird nichts geschrieben.
+- Das Office schreibt in einem Zug: Liste «Ausgaben», Planliste (Index, Datum, Änderung und Stand), Pages, wenn gewünscht, den Vorgang im Terminplan und die Prüfpunkte der Karte, die sich belegen lassen. Geht ein Teil nicht, wird nichts geschrieben.
 - Das Office verschickt keine E-Mail. «E-Mail öffnen» füllt Betreff und Text im eigenen Programm; «Paket laden» gibt alle Dateien mit der Planliste als ZIP.
 
 ## Danach

@@ -623,7 +623,7 @@ function besprechungDialog(){
       for(const [i,art] of ['klaerungsliste','entscheidungsliste'].entries()){
         knopf.textContent='Die KI liest ('+(i+1)+' von 2) …';
         const dok=await sichereDokument(art);
-        const antwort=await romyAufruf({action:'vorschlaege',dokument_id:dok.id,quelle,text,hinweis:form.hinweis.value.trim(),attachments});
+        const antwort=await romyAufruf({action:'vorschlaege',dokument_id:dok.id,lph:K.planschluessel().lph||undefined,quelle,text,hinweis:form.hinweis.value.trim(),attachments});
         ablauf.n[art]=await vorschlaegeSpeichern(art,antwort.result.vorschlaege,antwort.quelle||quelle);
         if(antwort.result.text)ablauf.texte.push(antwort.result.text);
         ablauf.hinweise.push(...(antwort.result.hinweise||[]));
@@ -805,7 +805,8 @@ function kopfText(art,sp){
 const STATUS_KLASSE={'offen':'offen','in Klärung':'klaerung','gelöst':'ok','Vorbehalt':'att','Entscheidungspunkt':'ag','entfällt':'mute',
   'vorbereitet':'offen','vorgelegt':'klaerung','entschieden':'ok','vertagt':'att',
   'beantwortet':'ok','Termin vereinbart':'klaerung','angefragt':'klaerung','Angebot liegt vor':'klaerung','empfohlen':'ag','beauftragt':'ok',
-  'v0 Vorschlag':'offen','offen – Kick-off':'att','v1 abgestimmt':'ok','geändert':'att'};
+  'v0 Vorschlag':'offen','offen – Kick-off':'att','v1 abgestimmt':'ok','geändert':'att',
+  'zur Abstimmung':'klaerung','eingereicht':'klaerung','genehmigt':'ok','zur Ausführung':'ok','ersetzt':'mute'};
 // Auswahlwerte der weiteren Listen als Marke: ja/nein, beauftragt, Rückmeldung.
 const WERT_KLASSE={erforderlich:{ja:'klaerung','prüfen':'att'},beauftragt:{ja:'ok',angefragt:'klaerung'},vollstaendig:{ja:'ok',nein:'att'},
   rueckmeldung:{'stimmt überein':'ok','Vorbehalt':'att','ausstehend':'offen'}};
@@ -959,7 +960,7 @@ function editor(art,z,sp){
   const a=' class="pd-in" data-edit data-z="'+z.id+'" data-k="'+sp.key+'"';
   if(sp.typ==='lang')return '<textarea'+a+' rows="3">'+esc(v)+'</textarea>';
   if(sp.typ==='datum')return '<input'+a+' value="'+esc(K.datumLang(v))+'" placeholder="TT.MM." inputmode="numeric" autocomplete="off">';
-  if(sp.typ==='auswahl')return '<select'+a+'><option value=""></option>'+sp.werte.map(w=>'<option'+(w===v?' selected':'')+'>'+esc(w)+'</option>').join('')+'</select>';
+  if(sp.typ==='auswahl')return '<select'+a+'><option value=""></option>'+sp.werte.map(w=>'<option'+(w===v?' selected':'')+'>'+esc(w)+'</option>').join('')+(v&&!sp.werte.includes(v)?'<option selected>'+esc(v)+'</option>':'')+'</select>';
   if(sp.typ==='mehrfach')return '<input'+a+' value="'+esc(Array.isArray(v)?v.join(', '):'')+'" placeholder="z. B. TWP, HLS" autocomplete="off" list="pdDisziplinen">';
   if(sp.typ==='meilenstein')return '<input'+a+' value="'+esc(terminEingabe(v))+'" placeholder="M03 oder TT.MM." autocomplete="off" list="pdMeilensteine">';
   if(sp.typ==='zustaendigkeit')return '<select'+a+' aria-label="'+esc(sp.kopf)+'"><option value=""></option>'+sp.werte.map(w=>'<option'+(w===v?' selected':'')+' title="'+esc(K.LEGENDE.find(l=>l[0]===w)?.[1]||'')+'">'+esc(w)+'</option>').join('')+'</select>';
@@ -1031,7 +1032,7 @@ function renderListe(){
     (alle.length||!weitere?'<button type="button" class="btn" data-act="excel" data-art="'+art+'">'+esc(excelText)+'</button>':'')+
     (alle.length?'<button type="button" class="btn" data-act="pdf-liste">PDF</button>':'')+
     (dokumente[art]?'<button type="button" class="btn" data-act="staende-liste">Stände</button>':'');
-  const filter='<div class="pd-filter">'+K.FILTER[art].map(([k,l])=>'<button type="button" class="chip" data-act="filter" data-f="'+esc(k)+'" aria-pressed="'+(ui.filter===k)+'">'+esc(l)+' '+fz[k]+'</button>').join('')+
+  const filter='<div class="pd-filter">'+K.FILTER[art].filter(([k,,nurWenn])=>!nurWenn||fz[k]||ui.filter===k).map(([k,l])=>'<button type="button" class="chip" data-act="filter" data-f="'+esc(k)+'" aria-pressed="'+(ui.filter===k)+'">'+esc(l)+' '+fz[k]+'</button>').join('')+
     (K.MIT_DISZIPLIN.includes(art)?disziplinWahl(art):'')+
     (art==='entscheidungsliste'?themaWahl(alle):'')+
     (art==='klaerungsliste'?'<label class="pd-sel"><span>Runde</span><select data-act="runde">'+K.RUNDEN.map(r=>'<option'+(r===runde?' selected':'')+'>'+r+'</option>').join('')+'</select></label>':'')+

@@ -143,8 +143,8 @@ test('Entscheidungsliste: Filter nach Thema (Kern und Seite)',()=>{
   assert.match(pd,/\(art==='entscheidungsliste'\?themaWahl\(alle\):''\)\+/);
   assert.match(pd,/if\(el\.matches\('\[data-act="thema"\]'\)\)\{ui\.thema=el\.value;renderListe\(\);return\}/);
   assert.match(pd,/let sicht=K\.filtere\(art,alle,\{filter:ui\.filter,disziplin:ui\.disziplin,thema:ui\.thema,suche:ui\.suche\}\);/);
-  assert.match(html,/projektdokumente-kern\.js\?v=office16/);
-  assert.match(html,/projektdokumente\.js\?v=office53/);
+  assert.match(html,/projektdokumente-kern\.js\?v=office17/);
+  assert.match(html,/projektdokumente\.js\?v=office54/);
 });
 
 test('Abnahme in der isolierten Datenbank: erwartetes Ergebnis und Schritt in CI',()=>{
