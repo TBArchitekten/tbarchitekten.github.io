@@ -887,9 +887,9 @@ $('#zugaenge').addEventListener('click',async e=>{
   const b=e.target.closest('[data-zg]');if(!b)return;const a=b.dataset.zg;
   try{
     if(a==='einrichten'){b.disabled=true;await hub('anlegen');ZG.stand=await hub('status');R.zugaenge();meldung('Zugänge eingerichtet. Jetzt den ersten Zugang anlegen.')}
-    else if(a==='passwort'){if(!confirm('Ein neues Startpasswort setzen? Das bisherige Passwort gilt dann nicht mehr.'))return;
+    else if(a==='passwort'){if(!await window.TBA_FENSTER.ja('Ein neues Startpasswort setzen?',{text:'Das bisherige Passwort gilt dann nicht mehr.',knopf:'Neu setzen'}))return;
       const r=await hub('passwort_neu',{user_id:b.dataset.id}),z=(ZG.stand.zugaenge||[]).find(x=>x.user_id===b.dataset.id);ZG.ergebnis={...r,name:z?.name||''};ZG.stand=await hub('status');R.zugaenge()}
-    else if(a==='entfernen'){if(!confirm('Den Zugang von '+(b.dataset.name||'dieser Person')+' entfernen? Die Person sieht die Seite danach nicht mehr.'))return;
+    else if(a==='entfernen'){if(!await window.TBA_FENSTER.ja('Den Zugang von '+(b.dataset.name||'dieser Person')+' entfernen?',{text:'Die Person sieht die Seite danach nicht mehr.',knopf:'Entfernen',gefahr:true}))return;
       await hub('zugang_entfernen',{user_id:b.dataset.id});ZG.stand=await hub('status');R.zugaenge();meldung('Zugang entfernt.')}
     else if(a==='kopieren'){try{await navigator.clipboard.writeText($('#zgText')?.textContent||'');meldung('Kopiert. Bitte persönlich weitergeben.')}catch{meldung('Kopieren ging nicht; bitte den Text markieren.')}}
     else if(a==='ausblenden'){ZG.ergebnis=null;R.zugaenge()}

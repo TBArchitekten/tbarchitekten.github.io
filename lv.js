@@ -1184,7 +1184,7 @@ function herunterladen(phase){
       .replace(/[^\w]+/g,'-').replace(/^-|-$/g,'');
     const name=(teil(lv.projekt?.nummer)||'LV')+'_VE'+teil(lv.ve)+'_'+(teil(lv.titel)||'LV')+'.'+phase;
     laden(new Blob([xml],{type:'application/xml'}),name);
-  }catch(e){alert(e.message||'Export nicht möglich.')}
+  }catch(e){void window.TBA_FENSTER.hinweis('Die GAEB-Datei ließ sich nicht schreiben.',{text:e.message||''})}
 }
 // Kodierung aus der XML-Deklaration (GAEB-Dateien älterer Programme sind oft ISO-8859-1).
 function dekodiere(buf){
@@ -1194,7 +1194,7 @@ function dekodiere(buf){
 }
 async function oeffneDatei(f){
   if(!f)return;
-  if(f.size>40*1024*1024){alert('Die Datei ist größer als 40 MB.');return}
+  if(f.size>40*1024*1024){void window.TBA_FENSTER.hinweis('Die Datei ist größer als 40 MB.');return}
   try{
     const g=L.gaebLesen(dekodiere(new Uint8Array(await f.arrayBuffer())));
     // Rechnerische Prüfung (L7.REP.1): Gesamtbetrag des Bieters gegen Menge × Einheitspreis.
@@ -1209,7 +1209,7 @@ async function oeffneDatei(f){
       rechnerisch.push('Summe im Angebot '+L.euro(L.skaliert(g.summe,2))+', gerechnet '+L.euro(r.nettoCent)+'.'+(g.phase==='X84'?' Welche Positionen nur Bedarf oder Wahl sind, steht nicht im Angebot; im Preisspiegel rechnet das Office mit dem LV.':''));
     aktuell={lv:g.lv,quelle:'datei',angebote:[],info:{dateiname:f.name,phase:g.phase,version:g.version,projekt:g.projekt,bieter:g.bieter,warnungen:g.warnungen,rechnerisch}};
     ansicht='lv';meldung=null;offen.clear();zeichne();
-  }catch(e){alert('Die Datei ließ sich nicht lesen: '+(e.message||e))}
+  }catch(e){void window.TBA_FENSTER.hinweis('Die Datei ließ sich nicht lesen.',{text:String(e.message||e)})}
   finally{datei.value=''}
 }
 

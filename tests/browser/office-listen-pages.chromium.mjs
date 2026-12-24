@@ -3,6 +3,7 @@
 // FOTOS=<Ordner> für Bilder.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {fensterJa} from './fixtures/fenster.mjs';
 import {chromium} from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -18,7 +19,7 @@ const Z=(dok,i,daten)=>({id:'z-'+dok+'-'+i,dokument_id:'d-'+dok,nr:i+1,daten,cre
 const DB=(x={})=>({office_members:[{user_id:ICH,display_name:'Anna Beispiel',role:'member',is_active:true}],office_projects:[{id:P,number:'2701',name:'Haus am Hang',status:'aktiv',projektleiter_id:ICH}],office_project_members:[{project_id:P,user_id:ICH}],
   office_terminplan_instances:[plan()],office_projektdokumente:[{id:'d-e',project_id:P,art:'entscheidungsliste',meta:{}},{id:'d-k',project_id:P,art:'klaerungsliste',meta:{runde:'01'}}],office_projektdokument_zeilen:[],office_pages_wahlen:[],office_pages_fragen:[],office_pages_seiten:[{project_id:P,bereiche:{fragen:true}}],...x});
 async function seite(db,{liste='entscheidungsliste',zeit='2027-01-05T10:00:00+01:00',viewport={width:1440,height:1000}}={}){
-  const ctx=await browser.newContext({viewport}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));page.on('dialog',d=>void d.accept());await page.clock.install({time:new Date(zeit)});
+  const ctx=await browser.newContext({viewport}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));await fensterJa(page);await page.clock.install({time:new Date(zeit)});
   await page.route(/cdn\.jsdelivr\.net/,r=>r.request().url().includes('@supabase')?r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}):r.fulfill({status:404}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   await page.addInitScript(db=>{window.__db0=db;window.__fakeRpc={office_pages_frage_stellen:a=>{for(const x of a.p)window.__db.office_pages_fragen.push({id:'f'+window.__db.office_pages_fragen.length,project_id:a.p_projekt,an:'bauherr',frage:x.frage,von:'Anna Beispiel',am:new Date().toISOString(),bis:x.bis,zeile_id:x.zeile,antwort:null,antwort_von:null,antwort_am:null,zurueck_am:null});return {data:a.p.length,error:null}}}},db);
   await page.goto('http://localhost:'+server.address().port+'/projektdokumente.html?projekt='+P+'&liste='+liste);await page.locator('h1',{hasText:liste==='klaerungsliste'?'Klärungsliste':'Entscheidungsliste'}).waitFor();

@@ -13,7 +13,7 @@ test('Office Desktop has shared office root and per-project tree without activat
   assert.match(work,/project\?\.id\|\|null/);
   assert.match(shell,/data-work-view="desktop">Desktop/);
   assert.match(html,/office-desktop-ops\.js\?v=office\d+/);
-  assert.match(html,/work\.js\?v=office121/);
+  assert.match(html,/work\.js\?v=office122/);
   assert.match(work,/const SHOW_BURO=false;/,'Büro Desktop hidden for now (Gari, 07.11.2026)');
 });
 test('Nested folder operations are real and deletion requires explicit confirmation',()=>{
@@ -21,9 +21,17 @@ test('Nested folder operations are real and deletion requires explicit confirmat
   assert.match(ops,/minds_work_folders/);
   assert.match(ops,/minds_work_files/);
   for(const op of ['Umbenennen','Verschieben','Löschen'])assert.ok(ops.includes(op));
-  assert.match(ops,/window\.confirm/);
+  assert.match(ops,/if\(!await F\(\)\.ja\('Den leeren Ordner/);assert.match(ops,/if\(!await F\(\)\.ja\('«'\+label\(item\)\+'» löschen\?'/);
   assert.match(ops,/canManage/);
-  assert.match(ops,/descendants\.has\(target\)/);
+  // Wohin ein Ordner darf: nicht in sich selbst, nicht dorthin, wo er schon liegt, und nicht neben einen Ordner mit demselben Namen.
+  const w={};new Function('window','document',ops)(w,{querySelector:()=>null});const {baum}=w.TBA_OFFICE_DESKTOP;
+  const F=[['p','Pläne',null],['g','Grundrisse','p'],['s','Schnitte','p'],['a','10 Ansichten','g'],['b','9 Ansichten','g'],['f','Fotos',null],['fg','grundrisse','f']].map(([id,name,parent_id])=>({id,name,parent_id}));
+  const l=baum(F,'Haus am Hang',{jetzt:'p',ordner:F[1]}),zeile=x=>'  '.repeat(x.tiefe)+x.name+(x.aus?' · '+x.aus:'');
+  assert.deepEqual(l.map(zeile),['Haus am Hang','  Fotos · Einen Ordner «Grundrisse» gibt es dort schon.','    grundrisse','  Pläne · liegt schon hier','    Schnitte'],'ohne sich selbst und seine Unterordner');
+  assert.deepEqual(baum(F,'Haus am Hang',{jetzt:null}).map(zeile),['Haus am Hang · liegt schon hier','  Fotos','    grundrisse','  Pläne','    Grundrisse','      9 Ansichten','      10 Ansichten','    Schnitte'],'eine Datei: jeder Ordner, nach Zahl und Name sortiert');
+  // Bei den Ordnern für alle Projekte zeigt keine Seite einzelne Dateien ganz oben: Eine Datei dorthin zu legen hieße, sie zu verlieren.
+  assert.equal(baum(F,'Für alle Projekte',{jetzt:'p',obenNurOrdner:true})[0].aus,'Hier liegen nur Ordner.');assert.equal(baum(F,'Für alle Projekte',{jetzt:'p',ordner:F[2],obenNurOrdner:true})[0].aus,undefined,'ein Ordner darf dorthin');
+  assert.equal(baum([{id:'x',name:'X',parent_id:'y'},{id:'y',name:'Y',parent_id:'x'}],'P').length,1,'ein Kreis hält nichts auf');
 });
 test('Files and metadata are private to active Office members, but visible across project teams',()=>{
   const sql=read('supabase/migrations/20261104203250_office_desktop_v1.sql');
@@ -61,7 +69,7 @@ test('Desktop des Projektteams (Gari, 25.11.2026): Leiste nennt das Team, Dateie
   assert.match(ops,/if\(!office&&!ownUpload\(item\)\)\{setStatus\('Löschen kann diese Datei nur, wer sie hochgeladen hat\.'\);return\}/);
   assert.match(ops,/if\(isFolder\|\|office\|\|ownUpload\(item\)\)create\('Löschen'/);
   assert.match(work,/rows=gewaehlt\.filter\(f=>String\(f\.storage_path\|\|''\)\.split\('\/'\)\[0\]===uid\)/);
-  assert.match(read('app/index.html'),/office-desktop-ops\.js\?v=office47/);
+  assert.match(read('app/index.html'),/office-desktop-ops\.js\?v=office48/);
 });
 test('wer eine Datei löscht, liest, wo sie dann fehlt: Austausch, Leitidee, Machbarkeit (23.12.2026)',()=>{
   const ops=read('app/office-desktop-ops.js');

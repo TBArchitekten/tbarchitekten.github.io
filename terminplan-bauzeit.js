@@ -110,22 +110,23 @@
       (offen&&liste.length?'<ul class="bz-liste">'+liste.map(h=>'<li class="'+(h.schwere==='warnung'?'bz-att':'')+'"><span>'+esc(h.text)+'</span>'+
         (h.taskId?'<button type="button" class="btn btn-quiet" data-bz="zeigen" data-id="'+esc(h.taskId)+'">Zeigen</button>':'')+'</li>').join('')+'</ul>':'');
   }
-  function klick(ev){
+  async function klick(ev){
     const b=ev.target.closest('[data-bz]');if(!b)return;
     const act=b.dataset.bz;
     if(act==='hinweise'){offen=!offen;refresh();return}
     if(act==='zeigen'){bridge.focus(b.dataset.id);return}
     if(!bridge.canEdit())return;
-    const d=JSON.parse(JSON.stringify(bridge.read()));
+    const lies=()=>JSON.parse(JSON.stringify(bridge.read()));
     if(act==='freigeben'){
-      if(!root.confirm('Bauzeitenplan freigeben? Danach stehen seine Meilensteine in den Fristen des Teams, und sie lassen sich in Pages veröffentlichen.'))return;
-      d.project.entwurf=false;d.project.freigegeben={am:bridge.heute()};d.project.standLabel='Freigegeben';d.project.standDate=bridge.heute();
+      if(!await root.TBA_FENSTER.ja('Den Bauzeitenplan freigeben?',{text:'Danach stehen seine Meilensteine in den Fristen des Teams, und sie lassen sich in Pages veröffentlichen.',knopf:'Freigeben'}))return;
+      const d=lies();d.project.entwurf=false;d.project.freigegeben={am:bridge.heute()};d.project.standLabel='Freigegeben';d.project.standDate=bridge.heute();
       bridge.write(d);bridge.toast('Bauzeitenplan freigegeben.');return;
     }
     if(act==='anker'&&anker?.soll&&anker?.ist){
-      const cal=E.calendarOf(d),n=arbeitstage(anker.ist,anker.soll,cal);
+      const n=arbeitstage(anker.ist,anker.soll,E.calendarOf(lies()));
       if(!n)return;
-      if(!root.confirm('Den ganzen Bauzeitenplan um '+Math.abs(n)+(Math.abs(n)===1?' Arbeitstag ':' Arbeitstage ')+(n>0?'später':'früher')+' legen (Baubeginn '+de(anker.soll)+')?'))return;
+      if(!await root.TBA_FENSTER.ja('Den ganzen Bauzeitenplan um '+Math.abs(n)+(Math.abs(n)===1?' Arbeitstag ':' Arbeitstage ')+(n>0?'später':'früher')+' legen?',{text:'Baubeginn ist dann der '+de(anker.soll)+'.',knopf:'Verschieben'}))return;
+      const d=lies(),cal=E.calendarOf(d);
       for(const t of d.tasks||[]){t.start=E.shiftWorkdays(t.start,n,cal);t.end=E.shiftWorkdays(t.end,n,cal)}
       const daten=(d.tasks||[]).flatMap(t=>[t.start,t.end]).sort();
       d.project.start=daten[0]||d.project.start;d.project.end=daten.at(-1)||d.project.end;d.project.baubeginn=anker.soll;

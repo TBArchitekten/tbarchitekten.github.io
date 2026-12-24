@@ -75,14 +75,14 @@
       (offen==='hinweise'&&liste.length?'<ul class="bz-liste">'+liste.map(h=>'<li class="'+(h.schwere==='warnung'?'bz-att':'')+'"><span>'+esc(h.text)+'</span>'+
         (h.taskId?'<button type="button" class="btn btn-quiet" data-vg="zeigen" data-id="'+esc(h.taskId)+'">Zeigen</button>':'')+'</li>').join('')+'</ul>':'');
   }
-  function klick(ev){
+  async function klick(ev){
     const b=ev.target.closest('[data-vg]');if(!b)return;
     const act=b.dataset.vg;
     if(act==='uebersicht'||act==='hinweise'){offen=offen===act?'':act;refresh();return}
     if(act==='zeigen'){bridge.focus(b.dataset.id);return}
     if(act==='nachziehen'){zeigeNachzug();return}
     if(act==='freigeben'&&bridge.canEdit?.()&&!bridge.istMuster?.()&&typeof bridge.write==='function'){
-      if(!root.confirm?.('Vergabeterminplan freigeben? Danach stehen seine Meilensteine (Entscheidungen der Bauherrschaft, Versand, Vergabevorschlag und Auftrag) in den Fristen des Teams.'))return;
+      if(!await root.TBA_FENSTER.ja('Den Vergabeterminplan freigeben?',{text:'Danach stehen seine Meilensteine in den Fristen des Teams: Entscheidungen der Bauherrschaft, Versand, Vergabevorschlag und Auftrag.',knopf:'Freigeben'}))return;
       const d=JSON.parse(JSON.stringify(bridge.read())),heute=bridge.heute();
       d.project.entwurf=false;d.project.freigegeben={am:heute};d.project.standLabel='Freigegeben';d.project.standDate=heute;
       bridge.write(d);bridge.toast?.('Vergabeterminplan freigegeben.');

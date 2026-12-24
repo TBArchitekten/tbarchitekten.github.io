@@ -185,12 +185,12 @@ root.addEventListener('click',async e=>{
   try{
     if(act==='anlegen'){b.disabled=true;await hubAufruf('anlegen');stand=await hubAufruf('status');zeichne();setzeMeldung('Die Seite ist angelegt. Legen Sie jetzt die Zugänge für die Bauherrschaft an.')}
     else if(act==='passwort'){
-      if(!window.confirm('Ein neues Startpasswort setzen? Das bisherige Passwort gilt dann nicht mehr.'))return;
+      if(!await window.TBA_FENSTER.ja('Ein neues Startpasswort setzen?',{text:'Das bisherige Passwort gilt dann nicht mehr.',knopf:'Neu setzen'}))return;
       const r=await hubAufruf('passwort_neu',{user_id:b.dataset.id});
       const z=(stand.zugaenge||[]).find(x=>x.user_id===b.dataset.id);
       ergebnis={...r,name:z?.name||''};stand=await hubAufruf('status');zeichne();
     }else if(act==='entfernen'){
-      if(!window.confirm('Den Zugang von '+(b.dataset.name||'dieser Person')+' entfernen? Die Person sieht die Seite dieses Projekts danach nicht mehr.'))return;
+      if(!await window.TBA_FENSTER.ja('Den Zugang von '+(b.dataset.name||'dieser Person')+' entfernen?',{text:'Die Person sieht die Seite dieses Projekts danach nicht mehr.',knopf:'Entfernen',gefahr:true}))return;
       await hubAufruf('zugang_entfernen',{user_id:b.dataset.id});stand=await hubAufruf('status');zeichne();setzeMeldung('Zugang entfernt.');
     }else if(act==='kopieren'){
       const text=root.querySelector('[data-zugang-text]')?.textContent||'';

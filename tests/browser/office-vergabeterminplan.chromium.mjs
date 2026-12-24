@@ -3,6 +3,7 @@
 // VERGABE_FOTOS gesetzt ist.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {fensterJa} from './fixtures/fenster.mjs';
 import {chromium} from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -50,7 +51,7 @@ const attrappe=`(function(){
 async function oeffne(seite,viewport={width:1440,height:900}){
   const ctx=await browser.newContext({viewport});
   const page=await ctx.newPage();const fehler=[];page.on('pageerror',e=>fehler.push(e.message));
-  page.on('dialog',d=>d.accept());
+  await fensterJa(page);
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:attrappe}));
   await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   await page.goto(`http://localhost:${server.address().port}/${seite}`);
@@ -202,11 +203,11 @@ test('Nachziehen: Die Leiste nennt die betroffenen Vergaben, der Dialog zeigt si
 test('Wer die App wechselt, verliert nichts: Eine eben gemachte Änderung ist gespeichert, bevor die Seite im Hintergrund ist',async()=>{
   const P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',PLAN='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',state=JSON.parse(JSON.stringify(MUSTER));Object.assign(state.project,{entwurf:true,standLabel:'Entwurf'});
   const db={office_members:[{user_id:ICH,email:'p@fixture.invalid',display_name:'Anna Beispiel',role:'projektleiter',is_active:true,must_change_password:false}],office_projects:[{id:P,number:'2702',name:'Atelierhaus Moos',status:'aktiv',projektleiter_id:ICH}],office_project_members:[{project_id:P,user_id:ICH}],office_terminplan_instances:[{id:PLAN,project_id:P,owner_id:ICH,phase:'LPH6',is_archived:false,server_revision:1,updated_at:'2027-01-05T09:00:00Z',state}],office_projekt_angaben:[],office_gewerke:[]};
-  const ctx=await browser.newContext({viewport:{width:1180,height:820},locale:'de-DE'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));page.on('dialog',d=>d.accept());await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  const ctx=await browser.newContext({viewport:{width:1180,height:820},locale:'de-DE'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));await fensterJa(page);await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   await page.addInitScript(db=>{window.__db0=db},db);await page.goto(`http://localhost:${server.address().port}/terminplan.html?id=${PLAN}`);
   try{
     await page.locator('[data-vg="freigeben"]').waitFor();
-    const stand=await page.evaluate(async()=>{document.querySelector('[data-vg="freigeben"]').click();const vorher=window.__db.office_terminplan_instances[0].state.project.entwurf;Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));for(let i=0;i<10;i++)await Promise.resolve();await new Promise(r=>setTimeout(r,120));return [vorher,window.__db.office_terminplan_instances[0].state.project.entwurf]});
+    const stand=await page.evaluate(async()=>{document.querySelector('[data-vg="freigeben"]').click();for(let i=0;i<400&&document.querySelector('[data-vg="freigeben"]');i++)await new Promise(r=>setTimeout(r,1));const vorher=window.__db.office_terminplan_instances[0].state.project.entwurf;Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange'));for(let i=0;i<10;i++)await Promise.resolve();await new Promise(r=>setTimeout(r,120));return [vorher,window.__db.office_terminplan_instances[0].state.project.entwurf]});
     assert.deepEqual(stand,[true,false],'nach 120 ms, die gewöhnliche Pause ist 450 ms');assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });

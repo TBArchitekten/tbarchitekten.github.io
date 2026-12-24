@@ -3,6 +3,7 @@
 // Kopfzeile des Büros. Synthetisches Supabase im sessionStorage, kein Netz.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {fensterJa} from './fixtures/fenster.mjs';
 import {chromium} from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -44,7 +45,7 @@ test('Klärungsliste: Rückgängig, Löschen mit Nummer zurück, Spalten wie Exc
   const ctx=await browser.newContext({viewport:{width:1440,height:1000},deviceScaleFactor:1,acceptDownloads:true});
   await ctx.clock.install({time:new Date('2026-12-07T09:00:00')});
   const page=await ctx.newPage();const fehler=[];
-  page.on('pageerror',e=>fehler.push(e.message));page.on('dialog',d=>void d.accept());
+  page.on('pageerror',e=>fehler.push(e.message));await fensterJa(page);
   await page.addInitScript(()=>{window.__druck=[];window.print=()=>{const b=document.querySelector('.pd-druck-bereich');
     window.__druck.push({text:b?.innerText||'',html:document.documentElement.classList.contains('pd-drucken-liste')});window.dispatchEvent(new Event('afterprint'))}});
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));

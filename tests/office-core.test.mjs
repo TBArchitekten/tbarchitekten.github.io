@@ -266,7 +266,7 @@ test('Window design: the start page is the sign-in, Mitglieder in the app menu, 
   assert.match(tokens,/--m-blue:#0062cc;/);
   assert.match(tokens,/--m-type-system:-apple-system/);
   assert.match(tokens,/--m-type:var\(--m-type-system\);/);
-  assert.match(index,/minds-design-tokens\.css\?v=\d+">\s*<link rel="stylesheet" href="\.\/style\.css/,'tokens before the page CSS');
+  assert.match(index,/minds-design-tokens\.css\?v=\d+">\s*<link rel="stylesheet" href="\.\/shared\/fenster\.css\?v=\d+">\s*<link rel="stylesheet" href="\.\/style\.css/,'tokens before the page CSS');
   assert.doesNotMatch(css,/--m-(blue|ink|paper|type)\s*:/,'style.css does not define its own colours or type');
   assert.match(css,/button\.primary\{[^}]*background:var\(--m-blue\)/);
   assert.doesNotMatch(css,/Arial,Helvetica,sans-serif\}/,'no Arial page font');
@@ -279,6 +279,6 @@ test('Window design: the editor uses the same chrome and returns to the Terminpl
   assert.match(editor,/<a href="\.\/app\/#section=plans" id="officeBack">‹ Terminpläne<\/a>/);
   assert.match(editor,/back\.href='\.\/app\/#section=plans'/);
   assert.match(css,/--accent:var\(--m-blue\);/);
-  assert.match(editor,/<title>TBA Office · Terminplan<\/title>\n<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=\d+">\n<style>/,'tokens before the inline style');
+  assert.match(editor,/<title>TBA Office · Terminplan<\/title>\n<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=\d+">\n<link rel="stylesheet" href="\.\/shared\/fenster\.css\?v=\d+">\n<style>/,'tokens before the inline style');
   assert.match(css,/@media print\{html,body\{font-family:Arial,Helvetica,sans-serif\}\}/,'print layout keeps its font');
 });

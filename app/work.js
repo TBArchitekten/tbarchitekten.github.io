@@ -958,7 +958,7 @@ async function renderDesktop(){
   bueroBinden();if(anleitungen)void BUERO().zeigeAnleitungen($('[data-wb-anleitungen]'));
   $('[data-work-up]')?.addEventListener('click',()=>{folderId=folders.find(x=>x.id===folderId)?.parent_id||null;void renderDesktop()});
   $$('[data-work-file]').forEach(b=>b.onclick=()=>void openFile(b.dataset.workFile));
-  await window.TBA_OFFICE_DESKTOP?.enhance({sb,folders,files,refresh:renderDesktop,projectName:imBuero()?'Für alle Projekte':project?.name||'Büro',buero,skizziere:!imBuero()&&project?.id?id=>oeffneSkizzen({datei:id}):null});
+  await window.TBA_OFFICE_DESKTOP?.enhance({sb,folders,files,refresh:renderDesktop,projectName:imBuero()?'Für alle Projekte':project?.name||'Büro',buero,fuerAlle:imBuero(),skizziere:!imBuero()&&project?.id?id=>oeffneSkizzen({datei:id}):null});
   const dupesButton=$('[data-work-dupes]');
   if(dupesButton){dupesButton.onclick=()=>void duplicatesPanel();
     loadDuplicateGroups().then(groups=>{const n=groups.reduce((a,g)=>a+g.length-1,0);if(n&&document.body.contains(dupesButton)){dupesButton.hidden=false;dupesButton.textContent='Duplikate · '+n}}).catch(()=>{})}
@@ -2063,7 +2063,7 @@ function editTask(task,bucketId){
   if(task)$('#workDeleteTask').onclick=()=>void deleteWorkTask(task);
 }
 async function deleteWorkTask(task){
-  if(!task||!window.confirm(`„${task.title}“ wirklich löschen?`))return;
+  if(!task||!await window.TBA_FENSTER.ja('«'+task.title+'» löschen?',{text:'Zurückholen lässt sich die Aufgabe nicht.',knopf:'Löschen',gefahr:true}))return;
   const paths=taskAttachments(task).map(a=>a?.path).filter(Boolean);
   const {error}=await sb.from('isabella_tasks').delete().eq('id',task.id);
   if(error){setStatus('Die Aufgabe konnte nicht gelöscht werden.');return}

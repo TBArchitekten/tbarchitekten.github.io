@@ -151,8 +151,9 @@ test('browser feature scripts parse and preserve explicit write approval',()=>{
   assert.doesNotThrow(()=>new vm.Script(read('terminplan-features.js')),'browser UI syntax');
   assert.doesNotThrow(()=>new vm.Script(read('terminplan-planning.js')),'network module syntax');
   const ui=read('terminplan-features.js');
-  assert.match(ui,/preview\.signature!==JSON\.stringify\(bridge\.read\(\)\)/,'stale previews rejected');
-  assert.match(ui,/root\.confirm\(preview\.updates\.length/,'cascade requires user confirmation');
+  // Eine Vorschau gilt nur für den Stand, aus dem sie kommt: vor der Frage geprüft und noch einmal danach (das Fenster hält die Seite nicht an).
+  assert.match(ui,/alt=\(\)=>v\.signature!==JSON\.stringify\(bridge\.read\(\)\)/,'stale previews rejected');
+  assert.match(ui,/if\(alt\(\)\)return veraltet\(\);\s*if\(!await F\(\)\.ja\(v\.updates\.length[\s\S]{0,400}?\)\)return;\s*if\(alt\(\)\)return veraltet\(\);/,'cascade requires user confirmation');
   assert.match(ui,/bridge\.write\(state\)/,'only explicit confirmation enters revisioned save flow');
   assert.match(ui,/!bridge\.canEdit\(\)/,'write permission checked');
 });

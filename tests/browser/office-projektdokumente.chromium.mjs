@@ -6,6 +6,7 @@
 // Bildschirmfotos nur, wenn DOKUMENTE_FOTOS auf einen Ordner zeigt.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {fensterJa} from './fixtures/fenster.mjs';
 import {chromium} from 'playwright';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -48,7 +49,7 @@ async function oeffne(){
     const page=await ctx.newPage();
     const fehler=[];
     page.on('pageerror',e=>fehler.push(e.message));
-    page.on('dialog',d=>void d.accept());
+    await fensterJa(page);
     await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));
     await page.route(/supabase\.co/,r=>r.abort());
     geteilt={ctx:{close:async()=>{}},page,fehler,schliessen:()=>ctx.close()};
