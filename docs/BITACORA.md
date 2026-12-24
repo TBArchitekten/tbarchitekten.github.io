@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Pendiente / limitaciones: Die Dienste des Bundes sind im Betrieb noch nicht beobachtet; ihre Adressen stammen aus veröffentlichten Beschreibungen. Vorhandene Studien melden «mit einer früheren Fassung gerechnet»; «Neu suchen» genügt. Noch offen aus derselben Liste: Querhäuser.
 - Riesgos o decisiones que necesitan a Gari: Die Studie ersetzt keine Prüfung des Baurechts; vor dem Bauantrag den Gesetzestext ansehen.
 - Nachtrag: PR #461 (Entscheidungen mit Kosten) wurde am 24.12.2026 um 19:59 zusammengeführt; `office-projekt-check` ist veröffentlicht, die 21 geänderten Dateien stimmen auf der Seite.
-- PR: (siehe Merge)
+- PR: #462
 
 ---
 
