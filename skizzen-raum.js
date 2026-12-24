@@ -188,6 +188,16 @@ const hatWaende=(d,blatt)=>vomBlatt(d,'wand',blatt).length>0;
 // Eine Decke ist ihr Umriss mit einem Aufbau: {a:'e',e:'decke',pl:[x,y,…] (mm),s (Dicke, mm),typ}
 const decken=(d,x,blatt)=>{const k=mmJeMeter(x);return vomBlatt(d,'decke',blatt).map(e=>{const p=[];for(let i=0;i<e.pl.length;i+=2)p.push(zuPlan(x,[e.pl[i],e.pl[i+1]]));return {i:e.i,p,d:e.s/k,typ:e.typ||''}})};
 const deckeDing=(x,p,dick)=>({pl:p.flatMap(q=>zuPapier(x,q)).map(n=>K.rund(n,3)),...(dick?{s:K.rund(dick*mmJeMeter(x),3)}:{})});
+/* Treppe: {a:'e',e:'treppe',x,y,w,v,d (Kasten wie beim Haus, Antritt unten),tf Form,lb Laufbreite in m,tn Steigungen,ta Auftritt in m,sp,ws gewendelt};
+   Dach: {a:'e',e:'dach',pl (Umriss der Außenwände, mm),df Form,dn Neigung,dr First,ue Überstand in m}; Maßkette: {a:'e',e:'kette',ax}. Gerechnet wird in
+   skizzen-treppen.js, skizzen-dach.js und skizzen-masse.js. */
+const treppeAus=e=>({form:e.tf||'g',lb:e.lb||1,n:e.tn||0,a:e.ta||0,sp:!!e.sp,ws:!!e.ws}),treppeAls=e=>({tf:e.form||'g',lb:K.rund(e.lb||1,3),tn:e.n||null,ta:e.a?K.rund(e.a,3):null,sp:e.sp?1:null,ws:e.ws?1:null});
+const treppen=(d,x,blatt)=>vomBlatt(d,'treppe',blatt).map(e=>({i:e.i,m:zuPlan(x,[e.x+e.w/2,e.y+e.v/2]),w:-(e.d||0)+(x.d||0),e:treppeAus(e)}));
+const treppeDing=(x,{m,w,t})=>{const k=mmJeMeter(x),c=zuPapier(x,m),b=t.breit*k,h=t.tief*k;return {x:K.rund(c[0]-b/2,3),y:K.rund(c[1]-h/2,3),w:K.rund(b,3),v:K.rund(h,3),d:K.rund(-w+(x.d||0),5)}};
+// Eine neue Geschosshöhe ändert die Stufen: Der Antritt bleibt, wo er ist. → Schritte
+function treppenNach(d,blatt,gh){const x=grund(d),T=root.TBA_SKIZZE_TREPPEN||(typeof require!=='undefined'?require('./skizzen-treppen.js'):null),alt=K.blattVon(d,blatt)?.gh>0?K.blattVon(d,blatt).gh:GH;if(!x)return [];return treppen(d,x,blatt).map(q=>{const t0=T.rechne(q.e,alt),t=T.rechne(q.e,gh),m=T.mitteVon(t,q.w,T.imPlan(t0,q.m,q.w)(t0.lauf[0]));return ['~',q.i,treppeDing(x,{m,w:q.w,t})]})}
+const daecher=(d,x,blatt)=>vomBlatt(d,'dach',blatt).map(e=>{const p=[];for(let i=0;i<e.pl.length;i+=2)p.push(zuPlan(x,[e.pl[i],e.pl[i+1]]));return {i:e.i,p,e:{form:e.df||'flach',n:e.dn,first:e.dr,ue:e.ue}}});
+const massketten=(d,x,blatt)=>vomBlatt(d,'kette',blatt).map(e=>({i:e.i,a:zuPlan(x,[e.ax[0],e.ax[1]]),b:zuPlan(x,[e.ax[2],e.ax[3]])}));
 
 // ---------- Geschosse ----------
 /* Jedes Blatt mit Wänden ist ein Geschoss: b.ge (0 = EG, 1 = 1. OG, -1 = UG), b.gh seine Höhe von Boden zu Boden in Metern. Mehrere Blätter für dasselbe
@@ -198,11 +208,11 @@ function geschosse(d,aktiv){
   const hoch=n=>je.get(n)?.gh>0?je.get(n).gh:GH,z=n=>{let s=0;for(let i=0;i<n;i++)s+=hoch(i);for(let i=n;i<0;i++)s-=hoch(i);return s};return [...je].sort((a,b)=>a[0]-b[0]).map(([n,b])=>({n,b,hoehe:hoch(n),z0:z(n)}));
 }
 // Alle Geschosse der Skizze, und das Blatt eines Geschosses, auch wenn es gerade ausgeblendet ist
-const mitWaenden=d=>d.blaetter.filter(b=>vomBlatt(d,'wand',b.id).length||vomBlatt(d,'decke',b.id).length),blattFuer=(d,n)=>{const l=mitWaenden(d).filter(b=>geschossVon(b)===n).reverse();return l.find(b=>b.da!==0)||l[0]||null};
+const mitWaenden=d=>d.blaetter.filter(b=>['wand','decke','treppe'].some(e=>vomBlatt(d,e,b.id).length)),blattFuer=(d,n)=>{const l=mitWaenden(d).filter(b=>geschossVon(b)===n).reverse();return l.find(b=>b.da!==0)||l[0]||null};
 /* Was gebaut ist, Geschoss für Geschoss, bis zu dem, an dem gezeichnet wird (bis): fürs Modell und für die Mengen */
 function gebaut(d,aktiv,{bis=Infinity}={}){
   const x=grund(d)||null;if(!x)return [];const l=geschosse(d,aktiv),dick=g=>{const q=l.find(y=>y.n===g.n+1);return Math.max(0,...(q?decken(d,x,q.b.id):[]).map(y=>y.d))||.3};
-  return l.filter(g=>g.n<=bis).map(g=>{const w=waende(d,x,g.b.id);return {...g,name:geschossName(g.n),waende:w,oeffnungen:oeffnungen(d,x,g.b.id,w),decken:decken(d,x,g.b.id),decke:dick(g),namen:vomBlatt(d,'raum',g.b.id).map(e=>({i:e.i,ort:zuPlan(x,[e.x,e.y]),t:e.t||'',bb:e.bb||null,wb:e.wb||null}))}});
+  return l.filter(g=>g.n<=bis).map(g=>{const w=waende(d,x,g.b.id);return {...g,name:geschossName(g.n),waende:w,oeffnungen:oeffnungen(d,x,g.b.id,w),decken:decken(d,x,g.b.id),treppen:treppen(d,x,g.b.id),daecher:daecher(d,x,g.b.id),decke:dick(g),namen:vomBlatt(d,'raum',g.b.id).map(e=>({i:e.i,ort:zuPlan(x,[e.x,e.y]),t:e.t||'',bb:e.bb||null,wb:e.wb||null}))}});
 }
 
 // ---------- Aus Strichen, die schon da sind ----------
@@ -224,6 +234,6 @@ function ausStrichen(x,dinge,netz=LEER){
   return out.map(({p,...q})=>q);
 }
 
-const api={LAGE,lageAus,grund,zuPlan,zuPapier,mmJeMeter,beschneide,duenn,geschlossen,ketten,richtung,rechtecke,lies,ausText,netzAus,LEER,gemeint,angelegt,ding,mass,grad,haus,vorschlag,bauten,haeuser,freierName,rechne,waende,wandDing,oeffnungen,oeffDing,hatWaende,decken,deckeDing,GH,geschossVon,geschossName,geschosse,mitWaenden,blattFuer,gebaut,ausStrichen,flaeche,innen,laenge,dreh};
+const api={LAGE,lageAus,grund,zuPlan,zuPapier,mmJeMeter,beschneide,duenn,geschlossen,ketten,richtung,rechtecke,lies,ausText,netzAus,LEER,gemeint,angelegt,ding,mass,grad,haus,vorschlag,bauten,haeuser,freierName,rechne,waende,wandDing,oeffnungen,oeffDing,hatWaende,decken,deckeDing,treppen,treppeAus,treppeAls,treppeDing,treppenNach,daecher,massketten,GH,geschossVon,geschossName,geschosse,mitWaenden,blattFuer,gebaut,ausStrichen,flaeche,innen,laenge,dreh};
 root.TBA_SKIZZE_RAUM=Object.freeze(api);if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

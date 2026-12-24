@@ -78,19 +78,31 @@ Erst wählen, dann zeichnen: Werkzeug **Bauen**, in der Leiste darüber das Baut
 
 Die Vorlagen sind Annahmen, mit denen eine Skizze beginnt, und die Aufbauten des Projekts sind unsere Aufbauvorgaben. Den Bauteilkatalog mit den bemessenen Aufbauten erstellt die Bauphysik. Ausführungspläne und Details entstehen in Archicad.
 
+## Treppe, Dach und Maßketten
+
+Auch hier: im Werkzeug **Bauen** erst wählen, dann zeichnen.
+
+- **Treppe:** Der Strich beginnt am Antritt und zeigt die Richtung; beim geraden Lauf bestimmt seine Länge den Auftritt. An einer Wand legt sie sich an. Gerade, L, U oder Spindel, mit Podest oder gewendelt, steht rechts in der Leiste, an der gewählten Treppe auch Laufbreite, Steigungen und Auftritt. Die Zahl der Steigungen kommt aus der Geschosshöhe und ändert sich mit ihr. Im Geschoss darüber ist die Decke an dieser Stelle offen.
+- **Dach:** ins Haus tippen oder den Umriss zeichnen, dann in der Leiste Flach-, Sattel-, Walm- oder Pultdach, Neigung und Überstand wählen. First, Grate und Kehlen entstehen von selbst, auch über einem Winkel. Das Dach liegt auf dem obersten Geschoss, zieht mit, wenn eines dazukommt, und folgt den Wänden. Über schiefwinkligen Grundrissen mit einspringenden Ecken geht nur ein Flach- oder ein Pultdach.
+- **Maße:** **Außen** legt Maßketten rings um das Haus: Öffnungen und Pfeiler, Vor- und Rücksprünge, das Gesamtmaß. **Innen** misst jeden Raum. Eine eigene Kette ist ein Strich durch das Haus oder dicht daneben. Ihre Zahlen kommen immer aus den Wänden: Wer eine Wand schiebt, liest sofort das neue Maß.
+
+Neben dem Modell zeigt **Dach**, wie das Haus damit aussieht; beim Zeichnen von Wänden ist es abgenommen. In den Mengen steht die Dachfläche geneigt gemessen, mit Überstand.
+
+Maße sind auf halbe Zentimeter gerundet, und die Teile einer Kette ergeben zusammen immer das Ganze. Gerechnet wird für den Entwurf: Kopfhöhe, Geländer und Anschlüsse entstehen in Archicad.
+
 ## Bauen mit Worten
 
 Das Mikrofon rechts in der Leiste von **Bauen** öffnet eine Zeile. Schreiben oder sagen Sie dort, was entstehen oder sich ändern soll. Es entstehen dieselben Wände, Fenster und Häuser wie mit der Hand.
 
 - **Sprechen:** auf das Mikrofon in der Zeile tippen, sprechen, noch einmal tippen. Das Gesagte wird geschrieben und gleich gezeichnet; die Aufnahme bleibt nicht liegen.
-- **Im Grundriss:** «Haus 12 mal 8, links Wohnen, rechts zwei Zimmer, dazwischen ein Flur», «eine Tür zwischen Flur und Bad», «zwei bodentiefe Fenster nach Süden», «das Bad einen halben Meter breiter», «ein Obergeschoss mit denselben Außenwänden».
+- **Im Grundriss:** «Haus 12 mal 8, links Wohnen, rechts zwei Zimmer, dazwischen ein Flur», «eine Tür zwischen Flur und Bad», «zwei bodentiefe Fenster nach Süden», «das Bad einen halben Meter breiter», «ein Obergeschoss mit denselben Außenwänden», «eine U-Treppe in den Flur», «ein Satteldach mit 40 Grad», «Maßketten außen».
 - **Auf dem Lageplan:** «ein Haus, 18 mal 12 Meter, im Baufenster 2, so hoch wie zulässig», «noch eines daneben mit 8 Metern Abstand», «alle mit Satteldach», «den Grundriss dazu».
 - **Anknüpfen:** «Dieses» ist, was gerade gewählt ist. Nach einem Auftrag genügt auch «noch eines» oder «doch etwas breiter».
 - **Fragen:** «Wie groß ist das Bad?» beantwortet die Zeile aus der Zeichnung.
 
 Über der Zeile steht, was entstanden ist, daneben **Rückgängig**. Was sich nicht zeichnen lässt oder unklar ist, steht dort als Satz. Danach geht es mit der Hand weiter wie mit jeder anderen Zeichnung.
 
-Auf dem Lageplan gelten die wirklichen Himmelsrichtungen; im Grundriss ist Süden die untere Seite. Fehlt ein Maß, nimmt das Office ein übliches: Prüfen Sie, was entstanden ist. Treppen, Möbel, schräge und runde Wände zeichnet die Hand. An die KI gehen der Satz und die Zeichnung in Zahlen, mit den Namen von Räumen und Baufenstern, nicht das Projekt und keine Personen.
+Auf dem Lageplan gelten die wirklichen Himmelsrichtungen; im Grundriss ist Süden die untere Seite. Fehlt ein Maß, nimmt das Office ein übliches: Prüfen Sie, was entstanden ist. Wo im Raum eine Treppe steht, sucht das Office: an einer Wand, frei von Türen. Möbel, schräge und runde Wände zeichnet die Hand. An die KI gehen der Satz und die Zeichnung in Zahlen, mit den Namen von Räumen und Baufenstern, nicht das Projekt und keine Personen.
 
 ## Transparentpapier
 

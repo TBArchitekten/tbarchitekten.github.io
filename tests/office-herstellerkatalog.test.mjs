@@ -78,7 +78,7 @@ test('Import: einmaliger Schlüssel (nur Hash mit Ablauf), strenge Prüfung von 
 test('Seite: eigene Seite im Werkzeugkasten, gleicher Client und dieselbe Gestalt wie die Produktbibliothek',()=>{
   assert.match(seite,/<html lang="de">/);
   assert.match(seite,/<title>TBA Office · Herstellerkatalog<\/title>/);
-  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=8">\n<link rel="stylesheet" href="\.\/shared\/fenster\.css\?v=1">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office9">\n<link rel="stylesheet" href="\.\/herstellerkatalog\.css\?v=office3">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=9">\n<link rel="stylesheet" href="\.\/shared\/fenster\.css\?v=1">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office9">\n<link rel="stylesheet" href="\.\/herstellerkatalog\.css\?v=office3">/);
   assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office7"><\/script>/);
   assert.match(seite,/<script src="\.\/herstellerkatalog\.js\?v=office5"><\/script>/);
   assert.match(seite,/<meta name="robots" content="noindex">/);

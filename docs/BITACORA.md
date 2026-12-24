@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Skizzenbuch: Treppen, Dächer und Maßketten im Grundriss, mit der Hand und mit Worten · Claude
+- Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Skizzenbuch: … Maßketten, techos y escaleras».
+  - **Treppen:** gerade, L, U oder Spindel, mit Podest oder gewendelt. Der Strich beginnt am Antritt und zeigt die Richtung; an einer Wand legt sich die Treppe an. Steigungen und Auftritt kommen aus der Geschosshöhe. Die Decke darüber ist an dieser Stelle offen, das Geschoss darüber zeigt die Treppe ganz.
+  - **Dächer:** Flach-, Sattel-, Walm- und Pultdach, mit einem Tippen ins Haus, auch über einem Winkel. First, Grate und Kehlen entstehen von selbst. Das Dach liegt auf dem obersten Geschoss, zieht mit, wenn eines dazukommt, und folgt den Wänden. Wo ein Umriss kein Sattel- oder Walmdach zulässt, sagt es das Buch, statt ein ungefähres zu zeichnen.
+  - **Maßketten:** außen rings um das Haus, innen durch jeden Raum, dazu eigene mit einem Strich. Keine trägt eine getippte Zahl: Wer eine Wand schiebt, liest sofort das neue Maß. Die Teile ergeben immer das Ganze.
+  - **Mit Worten:** «eine U-Treppe in den Flur», «ein Satteldach mit 40 Grad», «Maßketten außen». Wo im Raum die Treppe steht, sucht das Buch: an einer Wand, frei von Türen, mit Platz davor.
+  - **Dabei besser geworden:** Öffnungen sitzen so, dass der Pfeiler zur Hausecke ein rundes Maß hat. Was an der Leiste eines Bauteils aufgeht, legt sich neben das Bauteil, statt es zu verdecken. Vorschläge nennen nur, was im Grundriss noch fehlt. Der Radiergummi an der Außenwand lässt das Dach liegen.
+  - **iPhone:** Die Prüfung im Simulator hat gezeigt, dass dort ein Dateifeld die Seite seitlich verschiebbar macht, auch ein verstecktes, und dass die Regel vom Mittag dagegen nicht half. Jetzt hilft sie (`shared/minds-design-tokens.css`).
+- Archivos: `skizzen-{treppen,dach,masse,ausbau}.js` (neu), `skizzen-{bauen,waende,bauteile,grundriss,raum,raumfeld,kern,tafel,tisch,ausgabe,worte,sagen,laden}.js`, `machbarkeit-3d.js`, `skizzenbuch.{html,css}`, `supabase/functions/office-skizzen-ai/core.mjs`, `docs/SKIZZENBUCH.md`, `docs/technik/SKIZZENBUCH.md`, Tests; `shared/minds-design-tokens.css` mit neuer Fassung auf allen Seiten.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-skizzen-ai` (drei neue Anweisungen), noch nicht; nach dem Zusammenführen.
+- Cómo verificarlo: `tests/office-skizzen-ausbau.test.mjs`, `tests/office-skizzen-worte.test.mjs`, `tests/browser/office-skizzen-ausbau.chromium.mjs` (Chromium und WebKit).
+- Pendiente / limitaciones: Am iPad mit dem Pencil noch nicht probiert. Gauben, Kniestöcke, Geländer und Kopfhöhen gibt es hier nicht; das entsteht in Archicad. Was die KI aus wirklichen Sätzen macht, zeigt der erste Gebrauch.
+- Nachtrag: PR #457 (Handschrift und Stifte) wurde am 24.12.2026 um 15:32 zusammengeführt. Die Migration `office_einstellungen` ist angewendet, `office-skizzen-ai` ist veröffentlicht, die 13 geänderten Dateien stimmen auf der Seite.
+- PR: #458
+
+---
+
 ### 2026-12-24 · Skizzenbuch: die Handschrift wird gefunden, und die Stifte liegen auf jedem Gerät bereit · Claude
 - Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Skizzenbuch: … plumas en todos los aparatos, buscar en la letra a mano».
   - **Suchen:** Die Übersicht findet jetzt auch, was mit dem Stift geschrieben ist, zeigt darunter die Zeile und öffnet die Skizze genau dort. In der offenen Skizze gibt es «In der Skizze suchen».

@@ -3,7 +3,7 @@
    wenige feste Anweisungen. Gezeichnet wird im Browser (skizzen-worte.js), mit denselben Regeln wie mit der Hand; ein Schritt zurück nimmt alles
    wieder weg. Ein Test hält die Anweisungen hier und dort gleich. */
 export const MODEL = 'gpt-6.1-terra';
-export const VERSION = 'office-skizzen-ai-v2';
+export const VERSION = 'office-skizzen-ai-v3';
 export const GRENZE = Object.freeze({ worte: 2000, stand: 60000, ops: 80, bild: 4_000_000, stellen: 60, zeile: 600 });
 const s = v => v === null || v === undefined ? '' : String(v);
 
@@ -26,6 +26,9 @@ export const ANWEISUNGEN = Object.freeze([
   op('nenne', { raum: text, name: text }),
   op('aufbau', { ziel: text, name: text }),
   op('decke', {}),
+  op('treppe', { raum: leer(text), form: { type: ['string', 'null'], enum: ['gerade', 'L', 'U', 'Spindel', null] }, gewendelt: leer({ type: 'boolean' }), breite: leer(zahl(0.6, 4)), seite: SEITE_LEER }),
+  op('dach', { form: { type: ['string', 'null'], enum: ['flach', 'sattel', 'walm', 'pult', null] }, neigung: leer(zahl(3, 70)), ueberstand: leer(zahl(0, 3)), first: { type: ['string', 'null'], enum: ['Ost-West', 'Nord-Süd', null] }, hoch: SEITE_LEER }),
+  op('masse', { aussen: { type: 'boolean' }, innen: { type: 'boolean' } }),
   op('geschoss', { n: zahl(-3, 12), mit: { type: 'boolean' } }),
   op('koerper', { laenge: zahl(2, 300), breite: zahl(2, 300), geschosse: leer(zahl(1, 20)), dach: DACH, neigung: leer(zahl(3, 75)), name: leer(text), in: leer(text), neben: leer(text), seite: SEITE_LEER, abstand: leer(zahl(0, 200)), laengs: { type: ['string', 'null'], enum: ['Ost-West', 'Nord-Süd', null] } }),
   op('koerper_aendere', { koerper: text, laenge: leer(zahl(2, 300)), breite: leer(zahl(2, 300)), geschosse: leer(zahl(0, 20)), dach: DACH, neigung: leer(zahl(3, 75)), name: leer(text) }),
@@ -57,9 +60,13 @@ Anweisungen, in der Reihenfolge, in der sie ausgeführt werden:
 - tuer: zwischen raum und zu; für die Haustür ist zu «außen». Ohne Angabe breite 0.885 innen und 1.135 außen, hoehe 2.13.
 - schiebe: rückt eine vorhandene Wand quer; Nachbarn und Fenster gehen mit. Soll ein Raum größer werden, schiebe die Wand, die ihn begrenzt.
 - aendere: Lage (mitte in Metern vom Anfang der Wand) oder Maße einer Öffnung; null lässt, wie es ist.
-- loesche: Wände (W…) und Öffnungen (O…) nach Kennung. alles_loeschen nur, wenn ausdrücklich alles weg soll.
+- loesche: Wände (W…), Öffnungen (O…), Treppen (T…) und Dächer (D…) nach Kennung. alles_loeschen nur, wenn ausdrücklich alles weg soll.
 - nenne: einem Raum einen Namen geben. aufbau: ziel ist «außen», «innen», «Decke» oder die Kennung einer Wand, name ein Aufbau aus der Liste im Stand.
-- decke: legt die Decke des Geschosses. geschoss: legt das Geschoss n an (0 EG, 1 erstes OG, -1 UG) oder geht dorthin, mit den Außenwänden (mit: true); immer als letzte Anweisung.
+- decke: legt die Decke des Geschosses.
+- treppe: stellt eine Treppe in raum, mit so vielen Stufen, wie das Geschoss hoch ist. Wo genau, sucht das Programm: an einer Wand, frei von Türen, mit Platz davor. seite: an welcher Seite des Raums, sonst null. form «gerade», «L», «U» oder «Spindel», null: was passt; gewendelt true statt eines Podests, sonst null; breite ohne Angabe 1.00. raum null heißt: über der Treppe des Geschosses darunter (treppe_darunter), sonst im Flur. Türen kommen vor der Treppe. Eine Treppe (T1 …) umstellen heißt: loesche und treppe.
+- dach: legt das Dach über das Haus oder ändert das Dach im Stand; null heißt: wie es ist, sonst wie üblich (35°, Pult 10°, Überstand 0.50). form «flach», «sattel», «walm», «pult»; first die Richtung des Firsts beim Satteldach; hoch die Seite, nach der ein Pultdach ansteigt.
+- masse: schaltet die Maßketten, aussen rings um das Haus, innen durch jeden Raum. Die Zahlen rechnet das Programm. Was schon an ist und bleiben soll, wieder mit true.
+- geschoss: legt das Geschoss n an (0 EG, 1 erstes OG, -1 UG) oder geht dorthin, mit den Außenwänden (mit: true); immer als letzte Anweisung.
 
 LAGEPLAN UND BAUKÖRPER
 Himmelsrichtungen sind hier die wirklichen. felder sind Baufenster und Grundstücke, koerper (K1 …) die Häuser; laengs sagt, wie die lange Seite läuft. Maße in Metern.
@@ -70,9 +77,9 @@ Himmelsrichtungen sind hier die wirklichen. felder sind Baufenster und Grundstü
 SO ARBEITEST DU
 - Räume nennst du mit ihrer Kennung (R1 …) oder, sobald sie einen Namen haben, mit dem Namen. Nach teile gelten die neuen Namen; gib deshalb jedem Teil einen eindeutigen Namen.
 - Rechne nach: Der neue Raum hat die Fläche bei mal die lichte Tiefe des geteilten Raums. Sind Flächen verlangt, wähle bei danach; die Summe muss in das Haus passen. Jede Wand kostet ihre Dicke; licht ist ein neues Haus um zwei Außenwände schmaler als außen.
-- Tu, was verlangt ist, nicht mehr. Wer nur eine Wand will, bekommt eine Wand. Wer einen ganzen Grundriss will («drei Zimmer, Bad und Flur»), bekommt Räume in üblichen Größen, jeden erreichbar mit einer Tür über Flur oder Wohnraum, eine Haustür und Fenster in jedem Raum an der Außenwand; der Flur ist mindestens 1,20 m breit und reicht an die Räume, die er erschließt.
+- Tu, was verlangt ist, nicht mehr. Wer nur eine Wand will, bekommt eine Wand. Wer einen ganzen Grundriss will («drei Zimmer, Bad und Flur»), bekommt Räume in üblichen Größen, jeden erreichbar mit einer Tür über Flur oder Wohnraum, eine Haustür und Fenster in jedem Raum an der Außenwand; der Flur ist mindestens 1,20 m breit und reicht an die Räume, die er erschließt. Hat das Haus mehr als ein Geschoss, steht im Flur auch die Treppe, und er ist dafür breit genug.
 - Raumnamen auf Deutsch (Wohnen, Kochen, Zimmer, Bad, Flur), außer die Person nennt selbst einen. Einem neuen Haus gibst du einen name, wenn eine spätere Anweisung es braucht.
-- Fehlt ein Maß, nimm ein übliches und nenne es in antwort. Ist unklar, was gemeint ist, lass anweisungen leer und frage in antwort mit einem kurzen Satz nach. Geht etwas mit diesen Anweisungen nicht (Treppen, Möbel, schräge oder runde Wände, Dächer über einem Grundriss), sag das in antwort und zeichne nur, was geht.
+- Fehlt ein Maß, nimm ein übliches und nenne es in antwort. Ist unklar, was gemeint ist, lass anweisungen leer und frage in antwort mit einem kurzen Satz nach. Geht etwas mit diesen Anweisungen nicht (Möbel, schräge oder runde Wände, Gauben), sag das in antwort und zeichne nur, was geht.
 - Fragt die Person etwas zum Stand («wie groß ist das Bad?»), antworte aus dem Stand und lass anweisungen leer.
 - «diese Wand», «sie» meint das, was im Stand als gewaehlt steht.
 - antwort: ein kurzer Satz in der Sprache der Person, was jetzt da steht, mit den wichtigsten Maßen, ohne Kennungen und ohne Fachwörter dieses Vertrags. Behaupte nichts, was du nicht angewiesen hast. Nichts zu Baurecht, Normen, Statik oder Kosten.

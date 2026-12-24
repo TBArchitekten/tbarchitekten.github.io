@@ -495,7 +495,10 @@ test('Tabelle wie im Büro-Excel: Element mit Positionen, direkt in der Zeile, E
     await page.waitForFunction(k=>document.activeElement?.dataset?.key===k,naechste);
     // Details zur Position: Quelle mit Fundstelle; Escape schließt.
     await page.locator('.pos.zeile.im-el').first().locator('.mehr').click();
+    // Die Auswahl zeichnet das Feld neu. Der Test tippt schneller als jeder Mensch und muss das abwarten, sonst schreibt er in das alte Feld.
+    await page.evaluate(()=>{window.__vorher=document.querySelector('.panel select[data-key$=":kennwert.art"]')});
     await page.selectOption('.panel select[data-key$=":kennwert.art"]','angebot');
+    await page.waitForFunction(()=>!window.__vorher.isConnected);
     await page.fill('.panel input[data-key$=":kennwert.fundstelle"]','Angabe Sto');
     await page.press('.panel input[data-key$=":kennwert.fundstelle"]','Tab');
     await page.waitForFunction(()=>window.__fake.db.office_kosten_instances[0].state.positionen.some(p=>p.kennwert?.fundstelle==='Angabe Sto'));
