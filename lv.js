@@ -326,7 +326,7 @@ window.addEventListener('beforeunload',e=>{if(ausstehend||laeuft){e.preventDefau
 document.addEventListener('visibilitychange',()=>{if(document.hidden)void speichernJetzt()});
 // Für Work (Reiter): Revision und ausstehende Speicherung abfragen; vor dem Schließen des Rahmens speichern.
 window.TBA_OFFICE_TOOL=Object.freeze({kind:'vergabe',revision:()=>serverRevision,pending:()=>ausstehend||laeuft,flush:()=>speichernJetzt()});
-const konfliktHtml=()=>konflikt?'<div class="kb-banner warn">Diese Vergabe wurde inzwischen an anderer Stelle geändert; deine letzte Änderung ist nicht gespeichert. '+
+const konfliktHtml=()=>konflikt?'<div class="kb-banner warn">Diese Vergabe wurde inzwischen an anderer Stelle geändert; Ihre letzte Änderung ist nicht gespeichert. '+
   '<button type="button" class="btn" data-act="neuladen">Neu laden</button></div>':'';
 // Stände: festhalten mit Bezeichnung, zurückholen (vorher hält das Office den jetzigen Stand fest).
 async function ladeStaende(){
@@ -697,7 +697,7 @@ function zeichne(){
     probleme.slice(0,30).map(p=>'<li class="'+(p.schwere==='fehler'?'att':'')+'">'+esc(p.text)+'</li>').join('')+'</ul></section>');
   if(kk.length)karten.push('<section class="card lv-nur-preis"><h2>Kostenkontrolle</h2><div class="ps-scroll"><table class="lv-mini"><thead><tr><th>KG</th><th class="z">LV bepreist</th><th class="z">Vorgabe</th><th class="z">Abweichung</th></tr></thead><tbody>'+
     kk.map(k=>'<tr><td>'+esc(k.kg)+'</td><td class="z">'+esc(euro(k.lvCent))+'</td><td class="z">'+esc(euro(k.vorgabeCent))+'</td><td class="z'+(k.prozent!==null&&Math.abs(k.prozent)>=10?' lv-abw':'')+'">'+
-      esc(k.abweichungCent===null?'–':euro(k.abweichungCent)+(k.prozent!==null?' ('+String(k.prozent).replace('.',',').replace('-','−')+' %)':''))+'</td></tr>').join('')+'</tbody></table></div>'+
+      (k.abweichungCent===null?'–':esc(euro(k.abweichungCent))+(k.prozent!==null?' <span class="lv-proz">('+esc(String(k.prozent).replace('.',',').replace('-','−'))+' %)</span>':''))+'</td></tr>').join('')+'</tbody></table></div>'+
     '<p class="meta" style="margin-top:8px">Bepreistes LV ('+P.ohneText({wahl:[...L.wahlgruppen(lv).values()].filter(g=>g.varianten.length>1)})+') gegen die Vorgaben der Kostenberechnung je Kostengruppe (HOAI LPH 6 e).</p></section>');
   if(lv.vorbemerkungen&&!editor)karten.push('<section class="card"><h2>Vorbemerkungen</h2><p class="lv-vorbem">'+esc(lv.vorbemerkungen)+'</p></section>');
   root.classList.toggle('ohne-preise',ohnePreise&&!editor);

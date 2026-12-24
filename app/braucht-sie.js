@@ -9,6 +9,8 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const d=i=>/^\d{4}-\d{2}-\d{2}/.test(String(i||''))?i.slice(8,10)+'.'+i.slice(5,7)+'.'+i.slice(0,4):'';
 const plus=(i,n)=>{const x=new Date(i+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
 const ART={frage:'Frage',hinweis:'Hinweis',termin:'Termin',abweichung:'Weicht ab'};
+// Endet ein Name selbst mit einem Punkt («… e.V.»), steht am Satzende trotzdem nur einer.
+const einPunkt=t=>String(t??'').replace(/([^.])\.\.(?!\.)/g,'$1.');
 const offen=new Set();   // Projekte, die «Alle ansehen» offen haben
 
 // vergabe.js kommt nur, wenn ein Vergabeterminplan aus einem älteren Stand des Bauzeitenplans stammt.
@@ -40,7 +42,7 @@ async function laden(sb,projektId,{plaene=[],karten=[],heute}){
 }
 function karte(x){
   const kn=(x.antworten||[]).map(([w,t],i)=>'<button type="button" class="'+(i?'secondary':'')+'" data-bs-antwort="'+esc(w)+'">'+esc(t)+'</button>').join('');
-  return '<article class="cockpit-card bs-karte'+(x.art==='abweichung'?' is-conflict':'')+'" data-bs="'+esc(x.schluessel)+'"><span class="cockpit-kind bs-'+esc(x.art)+'">'+esc(ART[x.art]||'Frage')+'</span><p>'+esc(x.titel)+'</p>'+(x.text?'<small>'+esc(x.text)+'</small>':'')+(x.warum?'<small class="bs-warum">'+esc(x.warum)+'</small>':'')+
+  return '<article class="cockpit-card bs-karte'+(x.art==='abweichung'?' is-conflict':'')+'" data-bs="'+esc(x.schluessel)+'"><span class="cockpit-kind bs-'+esc(x.art)+'">'+esc(ART[x.art]||'Frage')+'</span><p>'+esc(x.titel)+'</p>'+(x.text?'<small>'+esc(einPunkt(x.text))+'</small>':'')+(x.warum?'<small class="bs-warum">'+esc(einPunkt(x.warum))+'</small>':'')+
     '<div class="cockpit-actions" data-bs-knoepfe>'+kn+(kn?'':'<button type="button" data-bs-antwort="frei">Antworten …</button>')+'</div><form data-bs-form hidden></form><div class="bs-fuss"><button type="button" data-bs-spaeter>Später</button>'+((x.art==='frage'||x.art==='hinweis')&&!x.bezug?.pages?'<button type="button" data-bs-weg>Nicht nötig</button>':'')+(kn&&x.art==='frage'&&!x.bezug?.pages?'<button type="button" data-bs-antwort="frei">Antworten …</button>':'')+'</div></article>';
 }
 function markup(m,projektId){

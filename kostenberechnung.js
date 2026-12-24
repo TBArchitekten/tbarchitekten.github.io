@@ -588,7 +588,7 @@ function chipKg(n){
   if(n.zuKlaeren)return '<span class="chip chip-att">'+n.zuKlaeren+' zu klären</span>';
   if(n.offen)return '<span class="chip chip-att">'+n.offen+' offen</span>';
   if(n.kgGesamt||n.anzahl)return '<span class="chip chip-ok">vollständig</span>';
-  return '<span class="chip chip-mute">–</span>';
+  return '<span class="chip chip-mute">ohne Ansatz</span>';
 }
 
 // ---------- Gewerke ----------
@@ -637,7 +637,7 @@ function render(){
     '<button type="button" class="btn btn-primary" data-act="tab" data-tab="bericht">Bericht für die Kostenbesprechung</button></div></header>'+
     '<p class="kb-save meta" id="kbSave"></p>';
   let banner='';
-  if(istMuster)banner='<div class="kb-banner info">Muster · nur Ansicht. Eine Kostenberechnung für ein Projekt legst du in der <a href="./kostenberechnung.html">Übersicht</a> an; das Muster bleibt dabei unverändert.</div>';
+  if(istMuster)banner='<div class="kb-banner info">Muster · nur Ansicht. Eine Kostenberechnung für ein Projekt legen Sie in der <a href="./kostenberechnung.html">Übersicht</a> an; das Muster bleibt dabei unverändert.</div>';
   else if(istArchiv)banner=archivBanner();
   else if(istStand)banner='<div class="kb-banner info"><strong>«'+esc(istStand.label)+'», nur zum Ansehen.</strong> Festgehalten am '+esc(datum(istStand.created_at))+(istStand.abgegeben_am?', abgegeben am '+esc(datum(istStand.abgegeben_am))+' an '+esc(istStand.abgegeben_an):'')+'.'+
     '<div class="kb-banner-actions"><a class="btn" href="'+esc(adresse())+'">Zur heutigen Fassung</a><a class="btn" href="'+esc(adresse({},'tab=vergleich&seit='+istStand.id))+'">Was ist seitdem anders?</a></div></div>';
@@ -706,12 +706,13 @@ function tabUebersicht(){
   const anteil=b=>g.bekanntCent>0n&&b>0n?R.prozent(Number(R.teile(b*1000n,g.bekanntCent))/10):'';
   const jeBgf=b=>mitBgf&&b>0n?R.euro(R.teile(b*1000000n,R.mikro(bgf))):'';
   const chev=(kg,hat)=>hat?'<button type="button" class="chev" data-act="aufklappen" data-kg="'+esc(kg)+'" aria-expanded="'+ui.offen.has(kg)+'" aria-label="KG '+esc(kg)+(ui.offen.has(kg)?' zuklappen':' aufklappen')+'">›</button>':'<span class="chev" aria-hidden="true"></span>';
-  const werte=(b,aus,kn,fett)=>'<span class="num"'+(fett?' style="font-weight:650"':'')+'>'+(aus?(istArchiv?'–':'entfällt'):(kn?.status==='enthalten'?'<span class="meta">in Pauschale</span>':R.euro(b)))+'</span>'+
-    '<span class="num hide-s">'+(aus||kn?.status==='enthalten'?'':R.euro(bruttoVon(b)))+'</span><span class="num hide-s meta">'+(aus?'':anteil(b))+'</span>'+(mitBgf?'<span class="num hide-s meta">'+(aus?'':jeBgf(b))+'</span>':'');
+  // leer: Nichts darunter ist nicht dasselbe wie null Euro; der Stand daneben sagt «ohne Ansatz», wie im Bericht.
+  const werte=(b,aus,kn,fett,leer)=>'<span class="num"'+(fett?' style="font-weight:650"':'')+'>'+(aus?(istArchiv?'–':'entfällt'):(kn?.status==='enthalten'?'<span class="meta">in Pauschale</span>':leer?'<span class="meta">–</span>':R.euro(b)))+'</span>'+
+    '<span class="num hide-s">'+(aus||leer||kn?.status==='enthalten'?'':R.euro(bruttoVon(b)))+'</span><span class="num hide-s meta">'+(aus?'':anteil(b))+'</span>'+(mitBgf?'<span class="num hide-s meta">'+(aus?'':jeBgf(b))+'</span>':'');
   let zeilen='';
   for(const k of erste){
     const kn=calc.knoten.get(k.kg),aus=kn?.status==='entfaellt',b=kn?.bekanntCent||0n;
-    zeilen+='<div class="row'+(aus?' aus':'')+'"><span class="name"><span class="kg">'+esc(k.kg)+'</span>'+esc(k.titel)+'</span>'+werte(b,aus,null,k.kg==='300')+
+    zeilen+='<div class="row'+(aus?' aus':'')+'"><span class="name"><span class="kg">'+esc(k.kg)+'</span>'+esc(k.titel)+'</span>'+werte(b,aus,null,k.kg==='300',!aus&&!kn?.anzahl)+
       '<span class="hide-s">'+chipKg(kn)+'</span>'+chev(k.kg,kinderVon(k.kg).length>0)+'</div>';
     if(!ui.offen.has(k.kg))continue;
     if(positionenIn(k.kg).length)zeilen+=zeileUebersicht({kg:k.kg,titel:'Pauschal für die ganze KG '+k.kg},'sub',null,werte,chev);
@@ -740,7 +741,7 @@ function zeileUebersicht(k,klasse,kn,werte,chev){
   const b=pauschal?positionenIn(k.kg).reduce((s,p)=>{const r=calc.positionen.find(x=>x.id===p.id);return s+(r?.betragCent&&!r.ausgeschlossen?r.betragCent:0n)},0n):(kn.bekanntCent||0n);
   return '<div class="row '+klasse+' klick'+(aus?' aus':'')+'" data-act="kg-gehe" data-kg="'+esc(k.kg)+'" role="button" tabindex="0">'+
     '<span class="name">'+(pauschal?'<span class="meta">'+esc(k.titel)+'</span>':'<span class="kg">'+esc(k.kg)+'</span>'+esc(k.titel))+'</span>'+
-    werte(b,aus,kn,false)+'<span class="hide-s">'+(pauschal?'':chipKg(kn))+'</span>'+(pauschal?'<span class="chev" aria-hidden="true"></span>':chev(k.kg,kinderVon(k.kg).length>0))+'</div>';
+    werte(b,aus,kn,false,!pauschal&&!aus&&!kn.anzahl)+'<span class="hide-s">'+(pauschal?'':chipKg(kn))+'</span>'+(pauschal?'<span class="chev" aria-hidden="true"></span>':chev(k.kg,kinderVon(k.kg).length>0))+'</div>';
 }
 // Was die ganze Kostenberechnung betrifft, zuerst; dann Positionen, offene Kostengruppen, zuletzt Hinweise.
 const RANG_FEHLT={klaeren:-1,doppelt:0,grundlage:1,ursache:2,position:3,leer:4,gruppe:5,paar:6,bezug:7,vergleich:8,hinweis:9};
@@ -1034,9 +1035,9 @@ function panelKg(kg){
   const els=elementeIn(kg),elIds=new Set(els.map(e=>e.id));
   const pau=n.status==='enthalten'?pauschalIn(kg):'';
   let stand;
-  const vom=n.vorbelegt&&n.blatt?' Vom Muster vorbelegt: zählt erst als geklärt, wenn du es für dieses Projekt bestätigst.':'';
+  const vom=n.vorbelegt&&n.blatt?' Vom Muster vorbelegt: zählt erst als geklärt, wenn Sie es für dieses Projekt bestätigen.':'';
   if(mit)stand='Entfällt mit KG '+mit+(st.gruppen[mit].notiz?': '+st.gruppen[mit].notiz:'')+'.'+vom;
-  else if(markiert)stand='Entfällt. Was hier steht, zählt nicht zur Summe und nicht als offen.'+(st.gruppen[kg].vorbelegt?' Vom Muster vorbelegt: zählt erst als geklärt, wenn du es für dieses Projekt bestätigst.':'');
+  else if(markiert)stand='Entfällt. Was hier steht, zählt nicht zur Summe und nicht als offen.'+(st.gruppen[kg].vorbelegt?' Vom Muster vorbelegt: zählt erst als geklärt, wenn Sie es für dieses Projekt bestätigen.':'');
   else if(n.blatt)stand={leer:'Ohne Ansatz: noch nicht entschieden. Eine Position oder ein Element anlegen oder «entfällt» setzen.',frei:'Optional. Bleibt sie leer, zählt sie nicht als offen.',
     enthalten:'In der Pauschale von KG '+pau+' enthalten.',offen:n.offen+(n.offen===1?' Position ist':' Positionen sind')+' noch nicht vollständig belegt.',
     vollstaendig:'Vollständig belegt.',entfaellt:'Alle Positionen entfallen.'}[n.status]||'';

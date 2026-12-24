@@ -236,7 +236,7 @@ test('Anlegen im Office: Baubeginn, Zuschnitt aus der Kostenberechnung, Meilenst
   // Die Module lädt der Dialog erst beim Bauzeitenplan; dieselben Versionen wie auf den Seiten.
   for(const f of ['bauablauf.html'])for(const s of ['kosten-rechnen.js?v=office7','gewerke.js?v=2','bauzeit.js?v=4','bauablauf.js?v=5'])assert.ok(read(f).includes(s),f+' '+s);
   const tp=read('terminplan.html');
-  for(const s of ['kosten-rechnen.js?v=office7','gewerke.js?v=2','bauzeit.js?v=4','terminplan-bauzeit.js?v=2'])assert.ok(tp.includes(s),s);
+  for(const s of ['kosten-rechnen.js?v=office7','gewerke.js?v=2','bauzeit.js?v=4','terminplan-bauzeit.js?v=3'])assert.ok(tp.includes(s),s);
   assert.ok(tp.indexOf('terminplan-engine.js')<tp.indexOf('terminplan-bauzeit.js'),'Motor vor der Leiste');
   assert.match(tp,/<div class="bz-leiste" id="bzLeiste" hidden><\/div>/);
   assert.match(tp,/bau:'#8a6d3b'/);

@@ -77,7 +77,7 @@ test('Leistungen: dieselben Karten je Grundleistung der HOAI, mit dem, was fehlt
   try{
     await page.click('[data-ww-ansicht="leistungen"]');await page.locator('.kl-leistung').first().waitFor();await t.foto('leistungen');
     assert.deepEqual(await page.locator('.kl-leistung').evaluateAll(l=>l.map(x=>x.dataset.kl)),['a','b','c','d','e','f','g','buero']);assert.match(await page.locator('.kl-kopf').innerText(),/3 von 51 Karten erledigt; eine weitere der Bibliothek steht nicht im Planner\. Von 365 Prüfpunkten macht das Office \d+, \d+ bereitet es vor, \d+ sind Ihre Arbeit\./);
-    const a=page.locator('.kl-leistung[data-kl=a]');assert.equal(await a.evaluate(d=>d.open),true,'die erste Leistung mit offener Arbeit ist aufgeklappt');assert.match(await a.locator('summary').innerText(),/Entwurfsplanung\s+Als Nächstes: Aufbauvorgaben für die Bauphysik festlegen, Mi 13\.01\. · noch niemand eingeteilt\s+0 von 27/);
+    const a=page.locator('.kl-leistung[data-kl=a]');assert.equal(await a.evaluate(d=>d.open),true,'die erste Leistung mit offener Arbeit ist aufgeklappt');assert.match(await a.locator('summary').innerText(),/Entwurfsplanung\s+Als Nächstes: Aufbauvorgaben für die Bauphysik festlegen, fällig war Mi 13\.01\. · noch niemand eingeteilt\s+0 von 27/);
     assert.match(await a.locator('.kl-text').innerText(),/^Erarbeiten der Entwurfsplanung[\s\S]*HOAI Anlage 10, LPH 3$/);assert.match(await a.locator('.kl-karte',{hasText:'weitere Entscheidungsfelder'}).innerText(),/nicht im Planner/);
     // Abhaken wie im Board; die Leistung bleibt aufgeklappt, die Zahl zieht nach.
     await a.locator('.kl-karte',{hasText:'Aufbauvorgaben für die Bauphysik festlegen'}).locator('.work-task-toggle').click();await page.waitForFunction(()=>/1 von 27/.test(document.querySelector('.kl-leistung[data-kl=a] summary')?.innerText||''));assert.ok((await t.db('isabella_tasks')).find(x=>x.id==='L3.BTK.1').completed_at);
@@ -109,6 +109,18 @@ test('Aus der Karte ins Werkzeug, dorthin, wo sie es braucht; wer nicht im Team 
   try{await f.karte('L3.PLI.1');assert.match(await f.page.locator('[data-kp-hinweis]').innerText(),/^Den Stand sieht das Projektteam\.$/);assert.equal(await f.werkzeug('planliste').innerText().then(x=>/noch nicht angelegt/.test(x)),false);assert.equal(await f.page.locator('.kp-beleg').count(),0);assert.deepEqual(f.fehler,[])}finally{await f.ctx.close()}
 });
 
+test('Auch aus «Heute» oder dem Kalender führt eine Karte in ihr Werkzeug: Der Weg geht zuerst nach Work',async()=>{
+  const t=await auf();const {page}=t;
+  try{
+    for(const bereich of ['calendar','assistant']){
+      await page.evaluate(b=>window.ISABELLA_APP.show(b),bereich);await page.waitForFunction(b=>document.body.dataset.section===b,bereich);
+      await t.karte('L3.KLA.1');await t.werkzeug('klaerung').click();await page.waitForFunction(()=>document.body.dataset.section==='work'&&/liste=klaerungsliste/.test(document.querySelector('[data-work-tool-pane="listen"]:not([hidden]) iframe')?.src||''));
+      assert.equal(await page.locator('[data-task-detail]').isVisible(),false);assert.equal(await page.locator('#workScreen').isVisible(),true,'nach '+bereich);
+    }
+    assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
 test('Und zurück: Listen und Werkzeuge nennen die Aufgaben, für die man sie braucht; ein Klick öffnet die Karte',async()=>{
   const t=await auf();const {page}=t,liste=page.frameLocator('[data-work-tool-pane="listen"] iframe'),idee=page.frameLocator('[data-work-tool-pane="leitidee"] iframe'),buch=page.frameLocator('[data-work-tool-pane="skizzen"] iframe');
   try{
@@ -117,6 +129,10 @@ test('Und zurück: Listen und Werkzeuge nennen die Aufgaben, für die man sie br
     const l=await kv.locator('li').allInnerTexts();assert.ok(l.length>=10);assert.match(l[0],/Planliste und Dokumentenstruktur anlegen\s+fällig war 08\.01\.\s+Planliste führen/);assert.match(l.at(-1),/erledigt/);await t.foto('zurueck-liste-auf');
     await kv.locator('li',{hasText:'Planpaket Arbeitsstand 01 prüfen'}).locator('button').click();await page.locator('[data-task-detail] .kp').waitFor();assert.match(await page.locator('#taskDetailTitle').inputValue(),/^Planpaket Arbeitsstand 01 prüfen/);
     await page.evaluate(p=>window.MINDS_WORK.oeffneWerkzeug(p,'leitidee'),P);await idee.locator('.kv').waitFor({timeout:20000});assert.match(await idee.locator('.kv').innerText(),/^Gebraucht für \d+ Aufgaben, als Nächstes: /);
+    // Im Austausch steht die Zeile über der Übersicht, nicht über einer einzelnen Ausgabe: Die wird nicht für alle Aufgaben gebraucht.
+    const aus=page.frameLocator('[data-work-tool-pane="austausch"] iframe');await page.evaluate(()=>window.ISABELLA_APP.closeModal());await page.evaluate(p=>window.MINDS_WORK.oeffneWerkzeug(p,'austausch'),P);await aus.locator('.kv').waitFor({timeout:20000});
+    await page.evaluate(([p,ausgabe])=>window.MINDS_WORK.oeffneWerkzeug(p,'austausch',{ausgabe}),[P,id(900)]);await aus.locator('[data-uebersicht]').first().waitFor({timeout:20000});await page.waitForTimeout(600);assert.equal(await aus.locator('.kv').count(),0);
+    await aus.locator('[data-uebersicht]').first().click();await aus.locator('.kv').waitFor({timeout:20000});
     // Das Skizzenbuch ist kein Werkzeug der Karten: Es nennt keine Aufgaben, und keine Karte nennt es.
     await page.evaluate(p=>window.MINDS_WORK.oeffneWerkzeug(p,'skizzen'),P);await buch.locator('[data-start=blatt]').waitFor({timeout:20000});assert.equal(await buch.locator('.kv').count(),0);assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
@@ -139,7 +155,7 @@ const spaeter=d=>{
 test('Jede Phase hat ihre Karten: Leistungen je Phase, die Vergabe je Einheit; belegt wird nur, was in dieser Phase geschah',async()=>{
   const t=await auf({ansicht:'leistungen',dazu:spaeter,warte:'.kl-phasen'});const {page}=t,phase=()=>page.locator('.kl-phasen [aria-pressed=true]').innerText();
   try{
-    assert.deepEqual(await page.locator('.kl-phasen button').allInnerTexts(),['LPH 3','LPH 5','LPH 6 und 7']);assert.equal(await phase(),'LPH 6 und 7','die späteste, in der noch etwas offen ist');assert.match(await page.locator('.kl-kopf h3').innerText(),/^LPH 6 und 7 · Vergabe$/);await t.foto('vergabe');
+    assert.deepEqual(await page.locator('.kl-phasen button').allInnerTexts(),['LPH 3','LPH 5','LPH 6 und 7']);assert.equal(await phase(),'LPH 5','woran gerade gearbeitet wird: Drei Karten der Vergabe ändern daran nichts');await page.click('.kl-phasen [data-kl-phase=LPH6]');await page.waitForFunction(()=>/^LPH 6 und 7 · Vergabe$/.test(document.querySelector('.kl-kopf h3')?.innerText||''));await t.foto('vergabe');
     const b=page.locator('.kl-leistung[data-kl="6 b"]');if(!await b.evaluate(x=>x.open))await b.locator('summary').click();const l=(await b.locator('.kl-karte').allInnerTexts()).join('\n');assert.match(l,/Mengen/);assert.equal(await b.locator('.kl-karte').count(),4,'zwei Karten der Bibliothek, je Einheit');assert.deepEqual(await b.locator('.kl-karten h4').allInnerTexts(),['VE 03 · Fenster','VE 04 · Dach']);assert.match(await b.locator('summary').innerText(),/Als Nächstes: Mengen ermitteln \(VE 03 Fenster\)/);
     await page.click('.kl-phasen [data-kl-phase=LPH5]');await page.waitForFunction(()=>/LPH 5 · Ausführungsplanung/.test(document.querySelector('.kl-kopf h3')?.innerText||''));assert.match(await page.locator('.kl-kopf').innerText(),/^LPH 3[\s\S]*0 von \d+ Karten erledigt/);await t.foto('lph5');
     await page.click('.kl-phasen [data-kl-phase=LPH3]');await page.waitForFunction(()=>/LPH 3 · Entwurfsplanung/.test(document.querySelector('.kl-kopf h3')?.innerText||''));assert.equal(await phase(),'LPH 3');
@@ -172,6 +188,8 @@ test('Eine Aufgabe aus einer Marke führt an ihre Stelle in der Skizze zurück; 
     const ziel=page.locator('#workToolHost [data-work-tool-pane="skizzen"] iframe'),u=async()=>new URL(await ziel.getAttribute('src'),'http://x/app/');
     // Eine Aufgabe aus einer Marke: der Ausschnitt steht oben und führt an die Stelle
     await page.evaluate(i=>window.MINDS_TASK_DETAIL.open({taskId:i}),id(960));const stelle=page.locator('.ks-skizze');await stelle.waitFor();assert.match(await stelle.innerText(),/Marke 3\s*Erdgeschoss/);assert.ok(await page.locator('#taskDetailTitle').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>60&&r.bottom<innerHeight}),'eine andere Karte beginnt oben');await t.foto('skizzen-marke');await stelle.click();await page.waitForFunction(()=>/marke=abcd1234/.test(document.querySelector('#workToolHost [data-work-tool-pane="skizzen"] iframe')?.getAttribute('src')||''));
-    assert.equal((await u()).searchParams.get('skizze'),id(954));assert.deepEqual(t.fehler,[]);
+    assert.equal((await u()).searchParams.get('skizze'),id(954));
+    // Ebenso aus dem Kalender
+    await page.evaluate(()=>window.ISABELLA_APP.show('calendar'));await page.waitForFunction(()=>document.body.dataset.section==='calendar');await page.evaluate(i=>window.MINDS_TASK_DETAIL.open({taskId:i}),id(960));await stelle.click();await page.waitForFunction(()=>document.body.dataset.section==='work');await ziel.waitFor();assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
 });

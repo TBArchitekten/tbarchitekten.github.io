@@ -47,7 +47,7 @@ const alleTexte=liste=>buch=buch||Promise.all(K.kapitel(liste).flatMap(g=>g.eint
 function inhalt(liste){
   document.title='Handbuch | TBA Office';
   seite.innerHTML='<div class="a-hero"><p class="kicker">TBA Office</p><h1>Das Handbuch.</h1><p class="lead">Alle Anleitungen in einem Buch: nachschlagen, der Reihe nach lesen oder drucken. Es zeigt immer die heutige Fassung und steht in jedem Projekt im Desktop, im Ordner «Anleitungen».</p>'+
-    '<div class="a-werkzeug"><label class="a-suche"><span class="a-vh">Im Handbuch suchen</span><input type="search" id="aSuche" placeholder="Suchen, zum Beispiel «Planliste» oder «Rechnung»" autocomplete="off"></label><a class="a-knopf" href="./anleitung.html?druck">Drucken oder als PDF sichern</a></div></div>'+
+    '<div class="a-werkzeug"><label class="a-suche"><span class="a-vh">Im Handbuch suchen</span><input type="search" id="aSuche" placeholder="Suchen, zum Beispiel «Planliste»" autocomplete="off"></label><a class="a-knopf" href="./anleitung.html?druck">Drucken oder als PDF sichern</a></div></div>'+
     '<div id="aListe" aria-live="polite"></div><div id="aStellen" aria-live="polite"></div>'+fuss;
   let lauf=0;const feld=$('#aSuche'),male=async()=>{
     const wort=feld.value.trim(),g=K.kapitel(liste,K.suche(liste,wort)),nr=++lauf,ziel=$('#aStellen');

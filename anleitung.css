@@ -59,7 +59,7 @@ table.a-tab{width:100%;border-collapse:collapse;font-size:14px}
 .schritt p{margin:0 0 8px}
 .chip{display:inline-flex;align-items:center;font-size:12px;line-height:1.1;padding:5px 9px;border-radius:999px;background:#f1f3f5;color:#4b5563;white-space:nowrap}
 .chip-att{background:var(--a-att-bg);color:var(--a-att)}.chip-ok{background:var(--a-ok-bg);color:var(--a-ok)}
-.chip-src{background:var(--a-src-bg);color:var(--a-src)}.chip-mute{background:#f4f5f6;color:#8a9099}
+.chip-src{background:var(--a-src-bg);color:var(--a-src)}.chip-mute{background:#f4f5f6;color:var(--m-ink-soft)}
 .a-quellen p{font-size:15px}
 .a-fuss{border-top:1px solid var(--a-line);margin-top:64px;padding-top:22px;color:var(--a-meta);font-size:13px}
 /* Teil III der Kostenberechnung: Sprungmarken, Zwischenüberschriften, Zuordnungstabelle */

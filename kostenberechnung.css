@@ -66,7 +66,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .chip-att{background:var(--kb-att-bg);color:var(--kb-att)}
 .chip-ok{background:var(--kb-ok-bg);color:var(--kb-ok)}
 .chip-src{background:var(--kb-src-bg);color:var(--kb-src)}
-.chip-mute{background:#f4f5f6;color:#8a9099}
+.chip-mute{background:#f4f5f6;color:var(--m-ink-soft)}
 button.chip{border:0;cursor:pointer;min-height:32px}
 button.chip[aria-pressed="true"]{background:var(--m-blue);color:var(--m-on-blue)}
 button.chip.chip-aus{color:#9aa0a8}

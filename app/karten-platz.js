@@ -144,7 +144,7 @@ function zielIn(k,task,d){
 }
 async function oeffne(k,{task=null,projekt,d=null}={}){
   const w=W().WERKZEUGE[k],M=window.MINDS_WORK;if(!w||!M||!projekt)return;
-  window.ISABELLA_APP?.closeModal?.();window.ISABELLA_APP?.showSection?.('work');
+  window.ISABELLA_APP?.closeModal?.();window.ISABELLA_APP?.show?.('work');
   if(w.seite){location.href='../'+w.seite+'?projekt='+encodeURIComponent(projekt);return}
   if(w.liste){M.openListe(projekt,w.liste);return}
   M.oeffneWerkzeug(projekt,w.reiter,zielIn(k,task,d)||(w.ablauf?{ablauf:w.ablauf}:null));
@@ -154,8 +154,16 @@ async function oeffne(k,{task=null,projekt,d=null}={}){
 // Welche Phasen die Karten des Projekts haben, in ihrer Reihenfolge
 const phasen=tasks=>{const l=new Set((tasks||[]).map(t=>W()?.codeVon(t)).filter(c=>c&&kennt(c)).map(c=>W().phaseVon(c)));return ['LPH2','LPH3','LPH5','LPH6'].filter(p=>l.has(p)&&W().LEISTUNGEN[p])};
 const da=(tasks,preview)=>preview||phasen(tasks).length>0,gewaehlt=new Map(),PHASE={LPH2:'LPH 1 und 2',LPH3:'LPH 3',LPH5:'LPH 5',LPH6:'LPH 6 und 7'};
-// Die Phase, die gerade zählt: gewählt, sonst die späteste, in der noch etwas offen ist
-function phase(tasks,projekt){const l=phasen(tasks),g=gewaehlt.get(projekt);if(l.includes(g))return g;return [...l].reverse().find(p=>tasks.some(t=>!t.completed_at&&W().phaseVon(W().codeVon(t))===p))||l.at(-1)||''}
+/* Die Phase, an der gerade gearbeitet wird: die gewählte, sonst die mit den meisten offenen Karten um heute herum. Eine Karte zählt voll, solange sie
+   läuft, und mit jeder Woche Abstand weniger: Karten einer Vergabe liegen oft schon in der Entwurfsplanung da, vergessene einer früheren Phase bleiben
+   stehen. Ohne Termine gilt die späteste, in der noch etwas offen ist. */
+function phase(tasks,projekt,tag=heute()){
+  const l=phasen(tasks),g=gewaehlt.get(projekt);if(l.includes(g))return g;
+  const zahl=x=>/^\d{4}-\d{2}-\d{2}/.test(s(x))?Date.parse(s(x).slice(0,10)+'T12:00:00Z')/864e5:null,jetzt=zahl(tag);
+  const zaehlt=t=>{const bis=zahl(t.due_date),von=zahl(t.start_date)??bis;return bis===null?0:Math.exp(-Math.max(0,von-jetzt,jetzt-bis)/14)};
+  const je=l.map((p,i)=>{const o=tasks.filter(t=>!t.completed_at&&W().phaseVon(W().codeVon(t))===p);return {p,i,offen:o.length,wert:o.reduce((n,t)=>n+zaehlt(t),0)}}).filter(x=>x.offen);
+  return je.sort((a,b)=>b.wert-a.wert||b.i-a.i)[0]?.p||l.at(-1)||'';
+}
 const bibs=new Map();
 async function bibliothek(phase,datei){if(!bibs.has(phase))bibs.set(phase,(async()=>{const r=await fetch(datei);if(!r.ok)throw Error('Die Aufgabenbibliothek ist gerade nicht erreichbar.');return r.json()})().catch(e=>{bibs.delete(phase);throw e}));return bibs.get(phase)}
 const TAGE=['So','Mo','Di','Mi','Do','Fr','Sa'],tag=i=>/^\d{4}-/.test(s(i))?TAGE[new Date(i.slice(0,10)+'T12:00:00Z').getUTCDay()]+' '+i.slice(8,10)+'.'+i.slice(5,7)+'.':'';
@@ -174,7 +182,7 @@ function leistungen(o){
   // Wer als Nächstes dran ist: die offene Karte mit dem frühesten Termin
   const naechste=g=>g.karten.filter(k=>k.task&&!k.erledigt).sort((a,b)=>s(a.task.due_date||'9').localeCompare(s(b.task.due_date||'9')))[0];
   const gruppe=(g,i)=>{const n=naechste(g),schluessel=o.projekt+':'+(g.buchstabe||'buero'),offen=auf.get(schluessel)??(!o.muster&&!!n&&i===erste),z=g.zahlen,p=z.punkte?Math.round(z.getan*100/z.punkte):0;
-    return '<details class="kl-leistung" data-kl="'+esc(g.buchstabe||'buero')+'"'+(offen?' open':'')+'><summary><b class="kl-buchstabe">'+(g.buchstabe?esc(g.buchstabe)+')':'')+'</b><span class="kl-name"><strong>'+esc(g.kurz)+'</strong><small>'+(o.muster?wahr(z.karten,'Karte','Karten'):!z.da?'keine Karte im Planner':z.erledigt===z.da?'alles erledigt':n?'Als Nächstes: '+esc(n.titel+(n.ve&&n.ve!=='00'?' ('+[n.abgabe,n.abgabeName].filter(Boolean).join(' ')+')':''))+(n.task.due_date?', '+tag(n.task.due_date):'')+(o.personen&&!o.personen(n.task)?' · noch niemand eingeteilt':''):'')+'</small></span>'+
+    return '<details class="kl-leistung" data-kl="'+esc(g.buchstabe||'buero')+'"'+(offen?' open':'')+'><summary><b class="kl-buchstabe">'+(g.buchstabe?esc(g.buchstabe)+')':'')+'</b><span class="kl-name"><strong>'+esc(g.kurz)+'</strong><small>'+(o.muster?wahr(z.karten,'Karte','Karten'):!z.da?'keine Karte im Planner':z.erledigt===z.da?'alles erledigt':n?'Als Nächstes: '+esc(n.titel+(n.ve&&n.ve!=='00'?' ('+[n.abgabe,n.abgabeName].filter(Boolean).join(' ')+')':''))+(n.task.due_date?', '+(n.task.due_date<h?'fällig war ':'bis ')+tag(n.task.due_date):'')+(o.personen&&!o.personen(n.task)?' · noch niemand eingeteilt':''):'')+'</small></span>'+
       (n?'<span class="kl-wer">'+(o.personen?.(n.task)||'')+'</span>':'')+'<span class="kl-stand" data-kl-zahl>'+(o.muster?gradZeile(z.grad):z.da?'<i class="kl-balken" style="--p:'+p+'%"></i>'+z.erledigt+' von '+z.da:'')+'</span></summary>'+
       '<p class="kl-text">'+esc(g.text)+(g.buchstabe?' <small>HOAI Anlage 10'+(s(o.bib.phase)==='LPH2'||s(o.bib.phase)==='LPH6'?'':', LPH '+esc(s(o.bib.phase).replace(/\D/g,'')))+'</small>':'')+'</p><div class="kl-karten">'+g.karten.map((k,j)=>((k.ve||g.karten.length>6)&&k.abgabe!==g.karten[j-1]?.abgabe?'<h4>'+esc([k.abgabe,k.abgabeName].filter(Boolean).join(' · '))+'</h4>':'')+zeile(k)).join('')+'</div></details>'};
   const erste=L.gruppen.findIndex(g=>naechste(g)),z=L.zahlen,p=z.grad;

@@ -420,7 +420,7 @@ function renderErgebnis(){
         'Für dieses Projekt ist noch nichts ausgewählt.')+'</p><p class="meta">Ausgewählt wird in der Produktbibliothek: «Zu Projekt» auf der Karte eines Produkts.</p></div>':
       '<div class="card pb-leer"><p>'+(fuer?'Für dieses Projekt ist hier noch nichts ausgewählt. «Zu Projekt» auf einer Karte wählt aus.':
         daten.produkte.length?'Nichts gefunden. Andere Kategorie oder weniger Suchbegriffe?':'Die Bibliothek ist noch leer.')+'</p>'+
-      '<p class="meta">Am schnellsten mit «Unterlagen hochladen»: Die KI liest Datenblätter, Preislisten und Angebote, du prüfst, die Bibliothek übernimmt.</p></div>')}`;
+      '<p class="meta">Am schnellsten mit «Unterlagen hochladen»: Die KI liest Datenblätter, Preislisten und Angebote, Sie prüfen, die Bibliothek übernimmt.</p></div>')}`;
   el.querySelectorAll('[data-zu-projekt]').forEach(b=>b.addEventListener('click',()=>zuProjekt(daten.produkte.find(e=>e.id===b.dataset.zuProjekt))));
   // Gari (01.12.2026): ein Klick irgendwo auf die Karte öffnet das Produktblatt, nicht nur auf den Namen. Knöpfe und
   // Links in der Karte (Zu Projekt, Telefon, E-Mail, Kontakt) behalten ihre eigene Wirkung; markierter Text bleibt markiert;
@@ -490,7 +490,7 @@ function renderProdukt(e){
             <select id="pbDokArt" class="pb-input">${Object.entries(DOKARTEN).map(([k,t])=>'<option value="'+k+'"'+(k===(datenblatt?'preisliste':'datenblatt')?' selected':'')+'>'+esc(t)+'</option>').join('')}</select>
             <label class="btn">Dokument hochladen<input type="file" id="pbDokDatei" class="pb-datei" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
           </div>
-          <p class="meta">Ein Dokument kann die KI danach lesen; neue Angaben und Preise kommen erst nach deiner Prüfung dazu.</p>
+          <p class="meta">Ein Dokument kann die KI danach lesen; neue Angaben und Preise kommen erst nach Ihrer Prüfung dazu.</p>
         </section>
       </div>
       <div class="pb-main">
@@ -708,7 +708,7 @@ function zuProjekt(e){
   if(!e)return;
   const projekte=eigeneProjekte();
   if(!projekte.length){
-    oeffneDialog('<form method="dialog" class="pb-frage"><h2>Zu Projekt</h2><p>In keinem aktiven Projekt bist du im Team oder in der Projektleitung. Die Projektleitung kann dich im Projekt aufnehmen.</p><div class="pb-actions"><button class="btn">Schließen</button></div></form>');
+    oeffneDialog('<form method="dialog" class="pb-frage"><h2>Zu Projekt</h2><p>In keinem aktiven Projekt sind Sie im Team oder in der Projektleitung. Die Projektleitung kann Sie im Projekt aufnehmen.</p><div class="pb-actions"><button class="btn">Schließen</button></div></form>');
     return;
   }
   // Im Projekt (Reiter in Work) ist es schon gewählt.
@@ -719,7 +719,7 @@ function zuProjekt(e){
       <label>Code<input name="code" class="pb-input" value="${esc(naechsterCode(erstes,e.kategorie))}" maxlength="8" pattern="[A-Za-z]{1,4}-[0-9]{1,3}" title="z. B. BO-01"></label>
       <label class="breit">Notiz<input name="notiz" class="pb-input" maxlength="1000" placeholder="z. B. Variante für Wohnen, Muster bestellt"></label>
     </div>
-    <p class="meta">Hier wird nur ausgewählt: welches Material in welchem Projekt, unter welchem Code (je Projekt einmal). Menge und Räume stehen in der Kostenberechnung; später verbindet der Code sie mit Archicad. Den Stand der Bemusterung änderst du im Produktblatt.</p>
+    <p class="meta">Hier wird nur ausgewählt: welches Material in welchem Projekt, unter welchem Code (je Projekt einmal). Menge und Räume stehen in der Kostenberechnung; später verbindet der Code sie mit Archicad. Den Stand der Bemusterung ändern Sie im Produktblatt.</p>
     <p class="pb-banner warn" data-dialog-fehler hidden></p>
     <div class="pb-actions"><button value="speichern" class="btn btn-primary">Hinzufügen</button><button value="abbrechen" class="btn" formnovalidate>Abbrechen</button></div></form>`);
   form.projekt.addEventListener('change',()=>{form.code.value=naechsterCode(form.projekt.value,e.kategorie)});
@@ -744,7 +744,7 @@ function zeigeLeser(){
   root.innerHTML=`<div class="pb-wrap">
     <a class="pb-back" href="./produktbibliothek.html">‹ Produktbibliothek</a>
     <header class="pb-head"><div class="pb-head-text"><p class="kicker">Produktbibliothek · Datenblatt</p><h1>Herstellerdatenblatt hochladen</h1>
-      <p class="pb-intro">Die KI liest das Dokument und schlägt vor, was die Bibliothek übernehmen kann. Nichts wird gespeichert, bevor du prüfst; jede Angabe nennt ihre Seite, was fehlt, steht als fehlend da.</p></div></header>
+      <p class="pb-intro">Die KI liest das Dokument und schlägt vor, was die Bibliothek übernehmen kann. Nichts wird gespeichert, bevor Sie geprüft haben; jede Angabe nennt ihre Seite, was fehlt, steht als fehlend da.</p></div></header>
     <div class="pb-banner" data-meldung hidden></div>
     <section class="card pb-box pb-wahl">
       <div class="pb-felder">
@@ -761,7 +761,7 @@ function zeigeLeser(){
     const f=datei.files?.[0]||null;leser.datei=f;
     if(f&&!MIMES.includes(f.type)){meldung('Bitte ein PDF oder Bild (JPG, PNG, WebP).','warn');lesen.disabled=ohne.disabled=true;return}
     if(f&&f.size>MAX_DATEI){meldung('Die Datei ist größer als 25 MB.','warn');lesen.disabled=ohne.disabled=true;return}
-    meldung(f&&f.size>MAX_LESEN?'Größer als 8 MB: Die KI kann es nicht lesen, du kannst es aber von Hand übernehmen.':'',f&&f.size>MAX_LESEN?'warn':'info');
+    meldung(f&&f.size>MAX_LESEN?'Größer als 8 MB: Die KI kann es nicht lesen, Sie können es aber von Hand übernehmen.':'',f&&f.size>MAX_LESEN?'warn':'info');
     lesen.disabled=!f||f.size>MAX_LESEN;ohne.disabled=!f;
   });
   lesen.addEventListener('click',()=>void lassLesen());
@@ -998,7 +998,7 @@ function renderImportWahl(){
   root.innerHTML=`<div class="pb-wrap">
     <a class="pb-back" href="${esc(mitProjekt('./produktbibliothek.html'))}">‹ Produktbibliothek</a>
     <header class="pb-head"><div class="pb-head-text"><p class="kicker">Produktbibliothek · Unterlagen</p><h1>Unterlagen hochladen</h1>
-      <p class="pb-intro">Datenblätter, Prospekte, Preislisten, Angebote und Fotos, gern mehrere auf einmal. Die KI liest jede Datei, ordnet, was zum selben Produkt gehört, erkennt Einträge, die es schon gibt, und holt die Fotos aus den PDFs. Gespeichert wird erst, wenn du die Karten geprüft hast.</p></div></header>
+      <p class="pb-intro">Datenblätter, Prospekte, Preislisten, Angebote und Fotos, gern mehrere auf einmal. Die KI liest jede Datei, ordnet, was zum selben Produkt gehört, erkennt Einträge, die es schon gibt, und holt die Fotos aus den PDFs. Gespeichert wird erst, wenn Sie die Karten geprüft haben.</p></div></header>
     <div class="pb-banner" data-meldung hidden></div>
     <section class="card pb-box">
       <label class="pb-drop" data-drop><input type="file" id="pbImportDateien" class="sr" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">

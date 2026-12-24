@@ -158,7 +158,7 @@ test('am Bildschirm: Liste, Gespräch, gelesen, Erwähnung, Faden, Realtime, An 
     await page.waitForSelector('[data-nn-id="m4"]');
     assert.equal(await page.evaluate(()=>document.body.dataset.section),'nachrichten');
     assert.equal(await page.textContent('[data-nn-titel]'),'101 Beispielhaus');
-    assert.equal(await page.textContent('[data-nn-untertitel]'),'Antonia, du, Yvonne');
+    assert.equal(await page.textContent('[data-nn-untertitel]'),'Antonia, Sie, Yvonne');
     const bild=await page.evaluate(()=>{
       const v=document.querySelector('[data-nn-verlauf]');
       const K=window.TBA_OFFICE_NACHRICHTEN_KERN;

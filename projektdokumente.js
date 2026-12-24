@@ -176,7 +176,7 @@ async function route(){
   if(!projekt||projekt.id!==pid){
     projekt=projekte.find(x=>x.id===pid)||null;ui.detail=null;
     if(!projekt){fehler('Projekt nicht gefunden.');return}
-    if(!darf(projekt)){zeigeProjektwahl('Die Dokumente eines Projekts sieht das Projektteam und die Projektleitung. Für «'+projekt.number+' '+projekt.name+'» bist du nicht eingetragen.');return}
+    if(!darf(projekt)){zeigeProjektwahl('Die Dokumente eines Projekts sieht das Projektteam und die Projektleitung. Für «'+projekt.number+' '+projekt.name+'» sind Sie nicht eingetragen.');return}
     root.innerHTML='<div class="pd-wrap"><p class="meta">Dokumente werden geladen …</p></div>';
     await ladeProjekt();
     ui.ablauf=ablaufLesen();
@@ -365,7 +365,7 @@ async function speichere(z,{vorschlagId=null}={}){
         if(!srv){zeilen[art]=zeilen[art].filter(x=>x!==z);meldung(dokInfo(art).zeile+' '+nummerVon(art,z)+' wurde inzwischen gelöscht.','warn');render();break}
         const m=K.zusammenfuehren(z.basis,z.daten,srv.daten||{});
         z.daten=m.daten;z.basis=kopie(srv.daten);z.rev=srv.server_revision;
-        if(m.kollisionen.length)meldung(nummerVon(art,z)+': '+m.kollisionen.map(k=>'«'+feldName(art,k,z.daten)+'»').join(', ')+' wurde gleichzeitig von '+(name(srv.updated_by)||'jemand anderem')+' geändert; deine Eingabe gilt.','warn');
+        if(m.kollisionen.length)meldung(nummerVon(art,z)+': '+m.kollisionen.map(k=>'«'+feldName(art,k,z.daten)+'»').join(', ')+' wurde gleichzeitig von '+(name(srv.updated_by)||'jemand anderem')+' geändert; Ihre Eingabe gilt.','warn');
       }
     }catch(e){console.error('Speichern',e);speicher.fehler=e?.message||'Verbindung';meldung('Nicht gespeichert: '+speicher.fehler,'warn')}
     finally{
@@ -2489,7 +2489,7 @@ async function pwEntscheidungen(){
 async function pwTeilen(titel,inhalt){
   const {error}=await sb.rpc('office_wissen_beitrag_teilen',{p_project:projekt.id,p_titel:titel.slice(0,200),p_inhalt:inhalt.slice(0,100000),p_art:'notiz',
     p_quelle:PW.herkunft(pw.von,pw.nach),p_seite:null});
-  if(error){meldung('Das konnte nicht ins Projektwissen gehen. Gehört dein Konto zum Projektteam?','warn');return false}
+  if(error){meldung('Das konnte nicht ins Projektwissen gehen. Gehört Ihr Konto zum Projektteam?','warn');return false}
   return true;
 }
 async function pwOffene(){
