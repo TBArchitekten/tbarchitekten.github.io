@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-24 · Machbarkeit: Querhäuser und Zwerchhäuser · Claude
+- Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Machbarkeit: … Querhäuser». Bisher kannte die Studie nur das Rechteck mit Vorbau, Gauben und Balkonen.
+  - **Ein Baukörper mit eigenem Giebel quer zum First**, vor der Fassade oder bündig mit ihr. «Vorschlagen» setzt ihn, wo er Fläche bringt und Baufenster, Abstandsflächen, GRZ, GFZ, Zonen und Traufhöhe hält. Danach in Zahlen je Seite oder im Modell: Ein Griff zieht ihn an der Wand entlang oder aus der Fassade heraus.
+  - **Rechnet überall mit:** Fläche und Vollgeschoss, Grundfläche, Rauminhalt und Hülle, Abstandsflächen nach der Bauordnung des Landes, Blick, Licht zwischen den Häusern, Schatten. Plan, Ansicht, Schnitt (geht hindurch), Modell, Bericht, DXF und IFC zeigen ihn.
+  - **Vorschriften** über Zwerchgiebel, Quergiebel und Querhäuser werden gelesen und geprüft, auch ein Anteil, der für Gauben und Zwerchgiebel zusammen gilt.
+  - **Gauben und Balkone** verteilen sich auf die Stücke daneben.
+  - **Suche:** auf Wunsch an den fertigen Vorschlägen. Ohne den Haken bleibt sie, wie sie war.
+  - **Dabei berichtigt:** Auf dem Telefon und auf dem iPad im Querformat waren die Maße von Gauben und Balkonen abgeschnitten («3,» statt «3,80»). Sie stehen dort jetzt unter der Himmelsrichtung.
+- Archivos: `machbarkeit-quer.js` (neu), `machbarkeit-{kern,bild,3d,blatt,umgebung}.js`, `machbarkeit.{js,css,html}`, `skizzen-raumfeld.js`, `docs/MACHBARKEIT.md`, `docs/technik/MACHBARKEIT.md`, `docs/ESTADO.md`, Tests.
+- Base de datos: ninguna. Ein Haus im Stand einer Studie kann ein Feld `quer` tragen; ältere Stände ändern sich nicht.
+- Deploy de funciones: ninguno.
+- Cómo verificarlo: `tests/office-machbarkeit-quer.test.mjs` (von Hand gerechnet, gegen ein Raster und Punkt für Punkt nachgemessen, geschlossene Körper), `tests/browser/office-machbarkeit.chromium.mjs` (Chromium und WebKit). Ohne Querhaus rechnet der Kern wie vorher: 9.000 Häuser und 900 Hauspaare alt gegen neu verglichen, kein Unterschied.
+- Pendiente / limitaciones: Ob ein Land ein schmales Zwerchhaus bei den Abstandsflächen milder behandelt, prüft das Office nicht; es rechnet es voll mit. Balkone vor dem Giebel eines Querhauses gibt es nicht. Die IFC-Datei ist noch nicht in Archicad geöffnet.
+- Nachtrag: PR #462 (Bauordnungen aller Länder) wurde am 24.12.2026 um 20:39 zusammengeführt; `office-amtsdaten` ist veröffentlicht, die 12 geänderten Dateien stimmen auf der Seite.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-24 · Machbarkeit: die Bauordnungen aller Länder, Hochwasser und Schutzgebiete in ganz Deutschland · Claude
 - Qué cambió y por qué: Gari (24.12.2026, 12:58) hat die Liste der offenen Arbeiten freigegeben, darunter «Machbarkeit: los otros 14 Länder, Hochwasser, Schutzgebiete». Bisher rechnete die Machbarkeit außerhalb von Bayern und Baden-Württemberg nach der Musterbauordnung und fragte dort weder Hochwasser noch Schutzgebiete ab.
   - **Abstandsflächen und Vollgeschosse** nach der Bauordnung jedes Landes: Tiefe, Mindestmaß, wie Dach, Giebel, Gauben und Balkone zählen, Erleichterungen für kleine Häuser, feste Tiefen in Mecklenburg-Vorpommern, in Niedersachsen auch um die Ecke gemessen. Unter «Baurecht» steht in zwei, drei Sätzen, wie das Land rechnet, mit Fundstelle und Fassung.

@@ -43,13 +43,26 @@ Fehlt etwas oder antwortet ein Dienst nicht, kommt trotzdem ein Ergebnis. Was da
 
 ## Im Modell ändern
 
-- **Haus ziehen** verschiebt es. An den blauen Griffen lassen sich Wände und Höhe ziehen, Gauben und Balkone an ihrer Wand entlang.
+- **Haus ziehen** verschiebt es. An den blauen Griffen lassen sich Wände und Höhe ziehen, Gauben und Balkone an ihrer Wand entlang, Querhäuser auch aus der Fassade heraus.
 - **Rechts unter «Entwurf»** stehen Maße, Höhen, Geschosse, Dach, Wohnungen als Zahl. «Bestmöglich setzen» sucht die beste Lage für diese Größe, «So hoch wie möglich» die höchste zulässige Traufe.
 - **Flurstück anklicken** nimmt es dazu oder heraus. Danach sucht das Office neu.
 - Baurecht, Kosten und Termine rechnen bei jeder Änderung mit. Was nicht mehr passt, steht sofort da, mit dem Maß, um das es nicht passt.
 - **Rückgängig** nimmt den letzten Schritt zurück.
 
 Oben umschalten: **Modell**, **Plan**, **Schnitt**. Im Modell dazu Luftbild, erlaubter Raum, Abstandsflächen und Sonne zu jeder Stunde. Im Plan lassen sich Flächen zeichnen und auf den Zentimeter eintragen; auch eine DXF lässt sich einlesen.
+
+## Querhäuser
+
+Ein Querhaus steht mit eigenem Giebel quer zum First: vor der Fassade oder, mit 0 m Vorsprung, bündig mit ihr als Zwerchhaus.
+
+- **Vorschlagen** setzt auf jede Traufseite eines, wo es Fläche bringt: so breit und so weit vor, wie Baufenster, Abstandsflächen, GRZ und GFZ es zulassen, höchstens 4 m.
+- **Rechts unter «Entwurf»**, je Seite eine Zeile: Zahl, Breite, Vorsprung und um wie viel seine Traufe höher liegt als die des Hauses. Passt beides zusammen nicht unter den First, gibt das andere Maß nach.
+- **Im Modell** zieht der blaue Griff am Giebel es an der Wand entlang oder aus der Fassade heraus.
+- **In der Suche:** Der Haken «Mit Querhäusern» unter «Vorgaben für die Suche» stellt sie an die fertigen Vorschläge, wo sie Fläche bringen.
+
+Was der Bebauungsplan über Zwerchgiebel, Quergiebel oder Querhäuser sagt, zählt: Anteil an der Fassade, Breite, Vorsprung, Abstand zum First. Sagt er nichts, nimmt der Vorschlag höchstens ein Drittel der Fassade und bleibt 30 cm unter dem First; die zulässige Traufhöhe gilt dann auch für das Querhaus.
+
+Bei den Abstandsflächen zählt es wie ein eigener Baukörper mit Giebel. Ob ein Land ein schmales Zwerchhaus milder behandelt, prüft das Office nicht; dort kann mehr möglich sein.
 
 ## Gauben und Balkone
 
@@ -59,7 +72,7 @@ Das Office setzt beides selbst und hält ein, was in den Vorschriften steht: ab 
 - **Balkone:** je Wohnung und Geschoss einer, zuerst zum Blick oder zur Sonne; im Dachgeschoss nur vor dem Giebel und unter der Dachhaut. So tief, wie Vorschrift, Baugrenze und Abstandsflächen es erlauben.
 - **Rechts unter «Entwurf»**, je Seite eine Zeile: Zahl, Form und Maße. «Vorschlagen» setzt neu, «Entfernen» nimmt alle weg. Passt etwas nicht, sagt das Office, warum.
 
-Was sie bewirken, rechnet überall mit: BGF und Vollgeschoss, Abstandsflächen, Rauminhalt und Hülle, Schatten. Balkone zählen zur GRZ, nicht zur GFZ. Treten sie über die Baugrenze, steht das Maß da; bis 1,50 m kann es als geringfügig zugelassen werden (§ 23 Abs. 3 BauNVO). DXF und IFC enthalten jede Gaube und jeden Balkon als eigenen Körper.
+Was sie bewirken, rechnet überall mit: BGF und Vollgeschoss, Abstandsflächen, Rauminhalt und Hülle, Schatten. Balkone zählen zur GRZ, nicht zur GFZ. Treten sie über die Baugrenze, steht das Maß da; bis 1,50 m kann es als geringfügig zugelassen werden (§ 23 Abs. 3 BauNVO). DXF und IFC enthalten jedes Querhaus, jede Gaube und jeden Balkon als eigenen Körper.
 
 ## Baurecht
 
@@ -83,7 +96,7 @@ Geprüft werden Länge, Breite, Lage im Baufenster, Dachneigung, Firstrichtung, 
 
 Wer an einem Vorschlag etwas ändert, arbeitet an einer eigenen Variante weiter. Der Vorschlag bleibt, wie er war.
 
-**Von Hand:** **Skizzieren** oben öffnet den Lageplan der Studie im Skizzenbuch. Dort gezeichnete Häuser kommen mit «In die Studie übernehmen» als Variante hierher. Häuser mit schrägen Seiten behalten ihren Umriss, in Modell, Schnitt, Bericht, DXF und IFC; sie haben ein Flachdach, keine Gauben und keine Balkone.
+**Von Hand:** **Skizzieren** oben öffnet den Lageplan der Studie im Skizzenbuch. Dort gezeichnete Häuser kommen mit «In die Studie übernehmen» als Variante hierher. Häuser mit schrägen Seiten behalten ihren Umriss, in Modell, Schnitt, Bericht, DXF und IFC; sie haben ein Flachdach, keine Querhäuser, keine Gauben und keine Balkone.
 
 ## Kosten und Zeit
 
