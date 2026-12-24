@@ -127,6 +127,27 @@ test('Vollständig: eine Nummer ohne Zeile liest das Office noch einmal; worauf 
     assert.deepEqual(await auf.evaluate(b=>{const f=b.querySelector('footer').getBoundingClientRect(),r=b.getBoundingClientRect();return [...b.querySelectorAll('li')].filter(e=>{const q=e.getBoundingClientRect();return q.bottom>f.top+2||q.right>r.right-8}).map(e=>e.textContent.slice(0,40))}),[]);await t.foto('mb-auflagen');await page.click('[data-b-zu]');assert.equal(await page.locator('.mb-karte',{hasText:'Fehlt noch'}).count(),0);assert.equal(st.flaechen.filter(f=>f.art==='baufenster').length,2);assert.ok(st.ergebnis.vorschlaege.length);assert.deepEqual(fehler,[]);
   }finally{await t.ctx.close()}
 });
+test('Jeder Satz, der etwas verlangt: Zwei Regeln mit derselben Zahl bleiben zwei, ein übersehener Satz wird nachgelesen; noch einmal lesen ersetzt, ohne Eigenes zu verlieren',async()=>{
+  const S=['1.1 Gaupen muessen mindestens 0,40 m unter dem First ansetzen.','1.2 Der First des Querhauses muss mindestens 0,40 m unter dem Hauptfirst liegen.','1.3 Die Traufe darf je Haus an max. zwei Stellen unterbrochen werden.','1.4 Hecken duerfen hoechstens 1,80 m hoch werden.','1.5 Zisternen sind je Haus mit mindestens 3 Kubikmetern herzustellen.'],satzung=D.pdf([{text:['Oertliche Bauvorschriften Tannberg',...S]}]);
+  const fn=`async b=>{const q=b.seiten?.[0]?.name||'',S=${JSON.stringify(S)},z=(i,wert,zahl,kurz)=>({art:'gestaltung',wert,zahl,einheit:'m',gilt:'alle',zone:false,ziffer:'1.'+(i+1),quelle:q,seite:1,zitat:S[i].slice(4,-1),bild:false,wirkung:'grenze',kurz}),antwort=l=>({data:{result:{fenster:[],festsetzungen:l,ziffern:[],verweise:[],ohne_beleg:0}},error:null});
+    if(b.action!=='festsetzungen'||!/Satzung/.test(q))return (${LESER})(b);(window.__satzung=window.__satzung||[]).push({fehlend:b.fehlend,offen:b.offen});
+    const gaupen=z(0,'mindestens 0,40 m',.4,'Gaupen mindestens 0,40 m unter dem First'),first=z(1,'mindestens 0,40 m',.4,'First des Querhauses mindestens 0,40 m unter dem Hauptfirst'),traufe=z(2,'höchstens zwei Stellen',2,'Traufe höchstens an zwei Stellen unterbrochen'),hecken=z(3,'höchstens 1,80 m',1.8,'Hecken höchstens 1,80 m hoch'),zisterne=z(4,'mindestens 3 m³',3,'Zisterne je Haus mindestens 3 m³');
+    if(b.offen)return antwort([traufe,zisterne,z(3,'x',9,'Nicht gefragt')]);
+    return antwort(window.__zweite?[gaupen,{...first,wert:'0,40 m senkrecht gemessen',kurz:'Querhaus: Firstlinie bleibt darunter'},traufe,hecken,zisterne]:[gaupen,first,hecken])}`;
+  const t=await seite({fn}),{page,fehler}=t;
+  try{
+    await t.los(ADRESSE,[...BPLAN,{name:'Satzung Tannberg.pdf',mimeType:'application/pdf',buffer:satzung}]);await t.fertig();const zeilen=async()=>(await t.stand()).festsetzungen.filter(f=>/Satzung/.test(f.quelle?.name)&&f.stand!=='verworfen'),je=l=>l.map(f=>f.quelle.ziffer+' '+f.kurz).sort();
+    let l=await zeilen();assert.deepEqual(je(l),['1.1 Gaupen mindestens 0,40 m unter dem First','1.2 First des Querhauses mindestens 0,40 m unter dem Hauptfirst','1.3 Traufe höchstens an zwei Stellen unterbrochen','1.4 Hecken höchstens 1,80 m hoch','1.5 Zisterne je Haus mindestens 3 m³']);
+    assert.deepEqual(await page.evaluate(()=>window.__satzung.map(f=>f.offen||null)),[null,[S[2],S[4]]],'nur die Sätze ohne Zeile, nur einmal');assert.equal(K.regelnAus(await t.stand()).regeln.quer.first,.4,'und die Regel zählt');
+    // Jemand berichtigt eine Zeile und streicht eine. Eine neuere Fassung bietet das Lesen noch einmal an.
+    const mit=t0=>page.locator('.mb-tafel li[data-f]',{hasText:t0}).first();await t.reiter('recht');const auf=async t0=>{await page.evaluate(()=>{for(const d of document.querySelectorAll('.mb-tafel details'))d.open=true});return mit(t0)};
+    const h=await auf('Hecken höchstens');await h.locator('[data-fwert]').fill('höchstens 2,00 m');await h.locator('[data-fwert]').press('Tab');await (await auf('Zisterne je Haus')).getByRole('button',{name:'Entfernen'}).click();assert.equal(await page.locator('[data-lies-alt]').count(),0);
+    await page.evaluate(()=>{window.__zweite=true;const M=window.TBA_MACHBARKEIT;window.TBA_MACHBARKEIT=M;M.LESUNG+=1});await t.reiter('grund');await t.reiter('recht');const karte=page.locator('.mb-karte',{hasText:'Noch einmal lesen'});assert.match(await karte.innerText(),/2 Unterlagen sind mit einer früheren Fassung gelesen/);await t.foto('mb-noch-einmal');
+    await karte.locator('[data-lies-alt]').click();await page.waitForFunction(()=>document.querySelector('[data-lauf]')&&!document.querySelector('[data-lauf]').hidden,null,{timeout:20000});await page.waitForFunction(()=>document.querySelector('[data-lauf]')?.hidden,null,{timeout:90000});
+    l=await zeilen();assert.deepEqual(l.map(f=>[f.quelle.ziffer,f.wert,f.stand]).sort(),[['1.1','mindestens 0,40 m','gelesen'],['1.2','0,40 m senkrecht gemessen','gelesen'],['1.3','höchstens zwei Stellen','gelesen'],['1.4','höchstens 2,00 m','bestaetigt']]);
+    await t.reiter('recht');assert.equal(await page.locator('[data-lies-alt]').count(),0);assert.deepEqual((await t.stand()).unterlagen.map(u=>u.lesung),[K.LESUNG+1,K.LESUNG+1]);assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
+});
 test('Danach korrigieren: im Modell ziehen, ein Geschoss mehr, was nicht passt steht sofort da; Rückgängig, Schnitt, weitere Flurstücke',async()=>{
   const t=await seite(),{page,fehler}=t;
   try{

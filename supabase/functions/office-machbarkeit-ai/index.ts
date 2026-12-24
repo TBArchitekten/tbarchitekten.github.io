@@ -2,7 +2,7 @@
 // RLS mit der Sitzung der Person lesen, dann Seiten eines Bebauungsplans lesen lassen: welche Seite was ist (seiten), was gilt
 // (festsetzungen), und die Höhen ein zweites Mal (zweitlesung). Schreibt nichts; was gilt, entscheidet das Werkzeug der Person.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {ANWEISUNG_SEITEN,ANWEISUNG_ZWEIT,MODEL,VERSION,SCHEMA,SCHEMA_SEITEN,SCHEMA_ZWEIT,GRENZE,anweisungen,pruefeAntwort,pruefeBoegen,pruefeSeiten,pruefeSeitenarten,pruefeZweit,teile,teileBoegen,validId} from "./core.mjs";
+import {ANWEISUNG_SEITEN,ANWEISUNG_ZWEIT,MODEL,VERSION,SCHEMA,SCHEMA_SEITEN,SCHEMA_ZWEIT,GRENZE,anweisungen,pruefeAntwort,pruefeBoegen,pruefeOffen,pruefeSeiten,pruefeSeitenarten,pruefeZweit,teile,teileBoegen,validId} from "./core.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
@@ -59,7 +59,7 @@ Deno.serve(async req=>{
   const ordnen=action==="seiten",zweit=action==="zweitlesung";
   try{seiten=ordnen?pruefeBoegen(input.boegen):pruefeSeiten(input.seiten);if(zweit&&seiten.some(p=>!p.bild||!p.fenster))throw Error("invalid_pages")}catch{return respond(400,{error:"invalid_pages"})}
   const fenster=(Array.isArray(input.fenster)?input.fenster:[]).map((x:unknown)=>String(x??"").trim().slice(0,60)).filter(Boolean).slice(0,GRENZE.fenster);
-  const fehlend=(Array.isArray(input.fehlend)?input.fehlend:[]).map((x:unknown)=>String(x??"").trim()).filter((x:string)=>/^\d[\w.() -]{0,19}$/.test(x)).slice(0,40);
+  const fehlend=(Array.isArray(input.fehlend)?input.fehlend:[]).map((x:unknown)=>String(x??"").trim()).filter((x:string)=>/^\d[\w.() -]{0,19}$/.test(x)).slice(0,40),offen=ordnen||zweit?[]:pruefeOffen(input.offen);
   const {data:projekt}=await sb.from("office_projects").select("number,name").eq("id",studie.project_id).maybeSingle();
   // Jede Anfrage wird vor dem bezahlten Aufruf gezählt, ohne Person; ein Tageslimit gibt es nicht.
   const {data:allowed,error:quotaError}=await sb.rpc("office_projektdokument_ai_consume_request");
@@ -72,8 +72,8 @@ Deno.serve(async req=>{
     const response=await fetch("https://api.openai.com/v1/responses",{
       method:"POST",signal:controller.signal,headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
       body:JSON.stringify({
-        model:MODEL,store:false,max_output_tokens:ordnen||zweit?6000:16000,reasoning:{effort:ordnen||input.textteil===true?"low":"medium"},instructions:ordnen?ANWEISUNG_SEITEN:zweit?ANWEISUNG_ZWEIT:anweisungen(fenster,fehlend),
-        input:[{role:"user",content:ordnen?teileBoegen(seiten):teile(seiten,[projekt?.number,projekt?.name].filter(Boolean).join(" "))}],
+        model:MODEL,store:false,max_output_tokens:ordnen||zweit?6000:16000,reasoning:{effort:ordnen||input.textteil===true?"low":"medium"},instructions:ordnen?ANWEISUNG_SEITEN:zweit?ANWEISUNG_ZWEIT:anweisungen(fenster,fehlend,offen.length>0),
+        input:[{role:"user",content:ordnen?teileBoegen(seiten):teile(seiten,[projekt?.number,projekt?.name].filter(Boolean).join(" "),offen)}],
         text:{format:{type:"json_schema",name:ordnen?"office_machbarkeit_seiten_v1":zweit?"office_machbarkeit_zweitlesung_v1":"office_machbarkeit_festsetzungen_v4",strict:true,schema:ordnen?SCHEMA_SEITEN:zweit?SCHEMA_ZWEIT:SCHEMA}}
       })
     });

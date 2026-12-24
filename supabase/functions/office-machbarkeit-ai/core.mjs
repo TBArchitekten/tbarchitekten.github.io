@@ -4,13 +4,26 @@
    das Office es selbst: Zitat auf der Seite, Höhen ein zweites Mal ohne die erste Antwort gelesen, Werte gegen das Gelände. Was dabei
    nicht zusammenpasst, zeigt das Werkzeug der Person. */
 export const MODEL = 'gpt-6.1-terra';
-export const VERSION = 'office-machbarkeit-ai-v5';
-export const GRENZE = Object.freeze({ seiten: 24, bilder: 8, boegen: 6, zeichenSeite: 9000, zeichen: 90000, bild: 3000000, zeilen: 80, fenster: 24 });
+export const VERSION = 'office-machbarkeit-ai-v6';
+export const GRENZE = Object.freeze({ seiten: 24, bilder: 8, boegen: 6, zeichenSeite: 9000, zeichen: 90000, bild: 3000000, zeilen: 80, fenster: 24, offen: 12, satz: 400 });
 // Dieselben Arten wie im Werkzeug (machbarkeit-kern.js, ARTEN); ein Test hält sie gleich.
 export const ARTEN = Object.freeze(['nutzung', 'grz', 'gfz', 'vollgeschosse', 'th', 'gh', 'bauweise', 'haustyp', 'wohnungen', 'dachform', 'neigung', 'anbau', 'abstand', 'firstrichtung', 'grundstueck', 'stellplaetze', 'tiefgarage', 'nebenanlagen', 'gruen', 'gestaltung', 'wasser', 'laerm', 'rechte', 'sonstiges']);
 export const WIRKUNGEN = Object.freeze(['erlaubt', 'pflicht', 'grenze', 'verboten', 'hinweis']);
 const s = v => v === null || v === undefined ? '' : String(v);
 const kurz = (t, n) => s(t).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/\s+/gu, ' ').trim().slice(0, n);
+/* Sagen zwei Zeilen dasselbe? Dieselbe Regel wie im Werkzeug (dieselbe in machbarkeit-kern.js; ein Test hält beide gleich): Womit gerechnet wird, gibt
+   es je Geltungsbereich einmal; sonst entscheidet der Wortlaut, nicht die Zahl. */
+export const RECHNET = Object.freeze(['nutzung', 'grz', 'gfz', 'vollgeschosse', 'th', 'gh', 'wohnungen', 'dachform', 'neigung', 'anbau']);
+const worte = t => new Set(s(t).toLowerCase().match(/\d+(?:[.,]\d+)*|\p{L}{3,}/gu) || []), nummer = t => s(t).toLowerCase().replace(/^(ziffer|nr\.?|§)\s*/, '').replace(/[.)\s]+$/, '');
+const deckt = (a, b) => { const x = worte(a), y = worte(b);if (!x.size || !y.size) return 0;let n = 0;for (const w of x) if (y.has(w)) n++;return n / Math.min(x.size, y.size); };
+export function dieselbe(x, y) {
+  if (x.art !== y.art) return false;const klein = t => s(t).toLowerCase().trim(), wort = klein(x.wert) === klein(y.wert), zahlen = [x, y].every(f => f.zahl !== null && f.zahl !== undefined);if (zahlen ? x.zahl !== y.zahl : !wort) return false;if (RECHNET.includes(x.art)) return true;
+  if (deckt(x.kurz || x.wert, y.kurz || y.wert) < (wort ? .5 : .8)) return false;
+  const p = nummer(x.ziffer), q = nummer(y.ziffer), m = [x, y].map(f => worte(f.zitat).size), z = s(x.zitat) && s(y.zitat) ? deckt(x.zitat, y.zitat) : null;
+  if (z >= .95 && Math.min(...m) >= .8 * Math.max(...m)) return true;
+  if (/^\d/.test(p) && /^\d/.test(q) && p !== q && !p.startsWith(q + '.') && !q.startsWith(p + '.')) return false;
+  return z === null || !!x.bild || !!y.bild || z >= .8;
+}
 const norm = t => s(t).toLowerCase().replace(/[„“”»«"'’‚‘]/gu, '').replace(/-\s*\n\s*/g, '').replace(/[\s­]+/gu, '').trim();
 export const validId = id => typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
@@ -19,10 +32,13 @@ export const SCHEMA = { type: 'object', additionalProperties: false, required: [
   required: ['art', 'wert', 'zahl', 'einheit', 'wirkung', 'kurz', 'gilt_fuer', 'ziffer', 'stelle', 'zitat'],
   properties: { art: { type: 'string', enum: [...ARTEN] }, wert: STR, zahl: { type: ['number', 'null'] }, einheit: STR, wirkung: { type: 'string', enum: [...WIRKUNGEN] }, kurz: STR, gilt_fuer: STR, ziffer: STR, stelle: INT, zitat: STR } } } } };
 
-/* fehlend: Nummern, zu denen die erste Lesung keine Zeile brachte; dann geht es nur noch um diese. */
-export function anweisungen(fenster, fehlend = []) {
+// Sätze, zu denen die erste Lesung keine Zeile brachte: Sie kommen aus der Unterlage und stehen darum bei den Seiten, nicht in der Anweisung.
+export const pruefeOffen = l => (Array.isArray(l) ? l : []).map(x => kurz(x, GRENZE.satz).replace(/[<>]/g, '')).filter(x => x.length >= 10).slice(0, GRENZE.offen);
+/* fehlend: Nummern, zu denen die erste Lesung keine Zeile brachte; offen: ob es auch um einzelne Sätze geht. Dann geht es nur noch um diese. */
+export function anweisungen(fenster, fehlend = [], offen = false) {
   return ['Du liest Seiten eines Bebauungsplans, seiner textlichen Festsetzungen oder einer örtlichen Bauvorschrift und stellst alle verbindlichen Festsetzungen zusammen, für den Entwurf eines Hauses.',
     ...(fehlend.length ? ['Diese Nummern fehlen noch: ' + fehlend.join(', ') + '. Nenne nur deren Festsetzungen, jede mit ihrer Nummer; steht unter einer Nummer keine eigene Regel, lass sie weg.'] : []),
+    ...(offen ? ['Unter <offen> stehen Sätze dieser Seiten, zu denen noch keine Zeile gehört. Nenne ' + (fehlend.length ? 'auch' : 'nur') + ' deren Festsetzungen, jede mit ihrer Nummer und diesem Satz als zitat. Ist ein Satz Begründung, Hinweis, Empfehlung oder Begriffserklärung, lass ihn weg.'] : []),
     'Jede Zeile ist genau eine Festsetzung für einen Geltungsbereich. Unterschiedliche Werte je Baufenster oder Teilgebiet sind eigene Zeilen. Nichts erfinden, nichts ableiten, nichts zusammenrechnen; was nur in der Begründung, in Hinweisen, als Empfehlung, in einem Konzept oder in einer Bauvoranfrage steht, gehört nicht dazu.',
     'Vollständig: Zu jeder Nummer, unter der eine eigene Regel steht, gehört mindestens eine Zeile, auch wenn sie das Volumen nicht berührt, etwa Beleuchtung, Beläge oder Artenschutz. ziffern: genau diese Nummern mit ihrer Seite (stelle), keine Überschriften ohne Regel, keine Rechtsgrundlagen, keine Hinweise; ohne Nummern eine leere Liste.',
     'verweise: Unterlagen, auf die diese Seiten als verbindlich verweisen und die nicht unter den Seiten sind, etwa örtliche Bauvorschriften, Stellplatzsatzung, Baumschutzsatzung, Vorhaben- und Erschließungsplan. Keine Gesetze, Verordnungen und Normen, keine Begründung, keine Gutachten; sonst eine leere Liste.',
@@ -48,9 +64,10 @@ export function pruefeSeiten(seiten) {
     return { name, seite: nr, text, bild: '', fenster: '' };
   });
 }
-export function teile(seiten, projekt) {
+export function teile(seiten, projekt, offen = []) {
   const out = [{ type: 'input_text', text: 'Bauvorhaben: ' + projekt + '\nSeiten:' }];
   seiten.forEach((p, i) => { const kopf = '<seite nr="' + (i + 1) + '" quelle="' + p.name.replace(/["<>]/g, '') + ', Seite ' + p.seite + (p.fenster ? '" ausschnitt_um="' + p.fenster.replace(/["<>]/g, '') : '') + '">'; if (p.bild) out.push({ type: 'input_text', text: kopf + ' (Bild folgt)</seite>' }, { type: 'input_image', image_url: p.bild, detail: 'high' }); else out.push({ type: 'input_text', text: kopf + '\n' + p.text + '\n</seite>' }); });
+  if (offen.length) out.push({ type: 'input_text', text: '<offen>\n' + offen.map((x, i) => (i + 1) + '. ' + x).join('\n') + '\n</offen>' });
   return out;
 }
 /* Steht das Zitat auf der Seite? Wörtlich, ohne auf Leerzeichen, Trennstriche und Anführungen zu achten; sonst müssen seine Wörter in derselben
@@ -65,13 +82,15 @@ export function steht(text, zitat) {
    Beleg, stehen aber die Zahlen der Zeile auf der Seite, bleibt sie und sagt es (unbelegt); sonst fällt sie heraus. Aus einem Bild lässt
    sich das nicht prüfen. */
 export function pruefeAntwort(json, seiten, fenster) {
-  const out = [], schon = new Set(), namen = new Map(fenster.map(n => [n.toLowerCase(), n]));let ohne = 0;
+  const out = [], namen = new Map(fenster.map(n => [n.toLowerCase(), n]));let ohne = 0;
   const nummern = (Array.isArray(json?.fenster) ? json.fenster : []).map(x => ({ name: namen.get(kurz(x?.name, 60).toLowerCase()) || '', nummer: kurz(x?.nummer, 6).replace(/^(nr\.?|bf)\s*/i, '') })).filter(x => x.name && x.nummer && seiten.some(p => p.fenster === x.name));
   for (const f of Array.isArray(json?.festsetzungen) ? json.festsetzungen : []) {
     const p = seiten[Number(f?.stelle) - 1], wert = kurz(f?.wert, 300), zitat = kurz(f?.zitat, 240);if (!ARTEN.includes(f?.art) || !p || !wert) continue;
     const danach = seiten.find(q => q.name === p.name && q.seite === p.seite + 1 && q.text), davor = seiten.find(q => q.name === p.name && q.seite === p.seite - 1 && q.text), belegt = p.bild ? null : steht(p.text, zitat) || !!danach && steht(p.text + '\n' + danach.text, zitat) || !!davor && steht(davor.text + '\n' + p.text, zitat);
     if (belegt === false) { ohne++;const z = wert.match(/\d+(?:[.,]\d+)*/g) || [];if (!z.length || !z.every(x => p.text.includes(x))) continue; }
-    const roh = kurz(f.gilt_fuer, 60) || p.fenster || 'alle', zone = /\s*[·,-]?\s*\bZone\b.*$/i.test(roh) && !namen.has(roh.toLowerCase()), gilt = zone ? roh.replace(/\s*[·,-]?\s*\bZone\b.*$/i, '').trim() || p.fenster || 'alle' : roh, ziel = /^alle?$|^gesamt/i.test(gilt) ? 'alle' : namen.get(gilt.toLowerCase()) || gilt, zahl = Number.isFinite(f.zahl) ? f.zahl : null, k = [f.art, ziel.toLowerCase(), zone, zahl ?? wert.toLowerCase()].join('|');if (schon.has(k)) continue;schon.add(k);
+    const roh = kurz(f.gilt_fuer, 60) || p.fenster || 'alle', zone = /\s*[·,-]?\s*\bZone\b.*$/i.test(roh) && !namen.has(roh.toLowerCase()), gilt = zone ? roh.replace(/\s*[·,-]?\s*\bZone\b.*$/i, '').trim() || p.fenster || 'alle' : roh, ziel = /^alle?$|^gesamt/i.test(gilt) ? 'alle' : namen.get(gilt.toLowerCase()) || gilt, zahl = Number.isFinite(f.zahl) ? f.zahl : null, zeile = { art: f.art, wert, zahl, kurz: kurz(f.kurz, 140), ziffer: kurz(f.ziffer, 40), zitat, bild: !!p.bild };
+    // Zweimal dasselbe zählt einmal. Zwei Vorschriften mit derselben Zahl («0,40 m» bei den Gauben und beim Querhaus) sind zwei.
+    if (out.some(y => y.zone === zone && y.gilt.toLowerCase() === ziel.toLowerCase() && dieselbe(zeile, y))) continue;
     out.push({ art: f.art, wert, zahl, einheit: kurz(f.einheit, 30), wirkung: WIRKUNGEN.includes(f.wirkung) ? f.wirkung : '', kurz: kurz(f.kurz, 140), gilt: ziel, zone, ziffer: kurz(f.ziffer, 40), quelle: p.name, seite: p.seite, zitat, bild: !!p.bild, ...(belegt === false ? { unbelegt: true } : {}) });
     if (out.length >= GRENZE.zeilen) break;
   }

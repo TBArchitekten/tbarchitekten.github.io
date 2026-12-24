@@ -60,7 +60,7 @@ Ein Querhaus steht mit eigenem Giebel quer zum First: vor der Fassade oder, mit 
 - **Im Modell** zieht der blaue Griff am Giebel es an der Wand entlang oder aus der Fassade heraus.
 - **In der Suche:** Der Haken «Mit Querhäusern» unter «Vorgaben für die Suche» stellt sie an die fertigen Vorschläge, wo sie Fläche bringen.
 
-Was Bebauungsplan und örtliche Bauvorschriften über Zwerchgiebel, Quergiebel oder Querhäuser (Wiederkehren) sagen, zählt: Anteil an der Fassade, Breite, Vorsprung, Traufe, Abstand zum First und zur Hausecke. Sagen sie nichts, nimmt der Vorschlag höchstens ein Drittel der Fassade und bleibt 50 cm unter dem First; die zulässige Traufhöhe gilt dann auch für das Querhaus.
+Was Bebauungsplan und örtliche Bauvorschriften über Zwerchgiebel, Quergiebel oder Querhäuser (Wiederkehren) sagen, zählt: Anteil an der Fassade, Breite, Vorsprung, Traufe, Abstand zum First und zur Hausecke, wie oft die Traufe unterbrochen sein darf. Sagen sie nichts, nimmt der Vorschlag höchstens ein Drittel der Fassade und bleibt 50 cm unter dem First; die zulässige Traufhöhe gilt dann auch für das Querhaus.
 
 Bei den Abstandsflächen zählt es wie ein eigener Baukörper mit Giebel. Ob ein Land ein schmales Zwerchhaus milder behandelt, prüft das Office nicht; dort kann mehr möglich sein.
 
@@ -76,7 +76,9 @@ Was sie bewirken, rechnet überall mit: BGF und Vollgeschoss, Abstandsflächen, 
 
 ## Baurecht
 
-**Was gelesen ist, zählt sofort.** Nichts muss einzeln bestätigt werden. Oben unter **Bitte ansehen** steht nur, was sich widerspricht, nicht ins Gelände passt oder sich keinem Baufenster zuordnen lässt. Höhen und Wohnungen liest das Office zweimal; ergeben beide Lesungen dasselbe, fragt es nicht. Im Textteil prüft es, ob jede Nummer eine Zeile hat, und liest nach, was fehlt.
+**Was gelesen ist, zählt sofort.** Nichts muss einzeln bestätigt werden. Oben unter **Bitte ansehen** steht nur, was sich widerspricht, nicht ins Gelände passt oder sich keinem Baufenster zuordnen lässt. Höhen und Wohnungen liest das Office zweimal; ergeben beide Lesungen dasselbe, fragt es nicht. Im Textteil prüft es, ob jede Nummer und jeder Satz, der etwas verlangt, eine Zeile hat, und liest nach, was fehlt.
+
+**Noch einmal lesen:** Steht das über den Festsetzungen, liest das Office heute genauer als damals. Ein Klick liest die Unterlagen neu und rechnet danach alles neu. Was Sie geändert oder entfernt haben, bleibt so.
 
 **Fehlt noch:** Verweist der Plan auf eine Unterlage, die nicht dabei ist, etwa örtliche Bauvorschriften, steht das da. Liegt sie schon beim Projekt, reicht ein Klick.
 

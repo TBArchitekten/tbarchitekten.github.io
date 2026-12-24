@@ -208,16 +208,23 @@ function gaubenHoehe(h,lx,ly){
     z0=Math.max(z0,g.art==='giebel'?m.zf-d*m.tg:m.zv+(u-m.u)*m.tb)}
   return z0;
 }
+const QUER_WORT=/zwerch|querh(?:a|ä|ae)us|quer(?:giebel|bau|dach)|wie?derkehr(?!end)/,NEBEN_WORT=/balkon|loggi|gau[bp]|dachaufbau|dach(?:flächen)?fenster|vorbau|erker|terrass|carport|garage/,DORT='(?:vor|an|am|auf|über|neben|bei|in|oberhalb|unterhalb)';
+// Wovon eine Zeile handelt: «Balkone vor einem Querhaus höchstens 1,50 m tief» vom Balkon, «Querhauslänge einschließlich Balkonen» vom Querhaus.
+const DORT_VOR=new RegExp('\\s'+DORT+'\\s[^(]*$'),DORT_AN=new RegExp('(?:^|\\s)'+DORT+'\\s(?:\\S+\\s){0,2}$'),MIT_VOR=/(?:einschl\S*|inkl\S*|samt|mit|und|sowie|oder),?\s(?:\S+\s){0,1}$/;
+const querIstOrt=t=>{const l=t.split(' · ').filter(x=>QUER_WORT.test(x));return l.length>0&&l.every(x=>{const i=x.search(QUER_WORT),vor=x.slice(0,i),nach=x.slice(i),a=vor.search(NEBEN_WORT),b=nach.search(NEBEN_WORT);return a>=0?DORT_VOR.test(vor.slice(a)):b>=0&&DORT_AN.test(vor)&&!MIT_VOR.test(nach.slice(0,b))})};
+// «Gauben auf Querhäusern» gilt für die übrigen Gauben nicht; «Balkone vor Giebel oder Querhaus» schon.
+const NUR_DORT=new RegExp('(^|\\S+\\s)'+DORT+'\\s(?:\\S+\\s)?$');
+const nurAmQuer=t=>querIstOrt(t)&&t.split(' · ').filter(x=>QUER_WORT.test(x)).every(x=>{const m=NUR_DORT.exec(x.slice(0,x.search(QUER_WORT)));return !!m&&!/^(?:oder|und|sowie|bzw\.?)\s$|,\s$/.test(m[1])});
 /* Was über Gauben gelesen ist. Fehlt eine Angabe, gilt ein üblicher Wert, und er steht als Annahme da. */
 // Zeilen über Gauben und Balkone stehen unter «Gestaltung»; sie zählen trotzdem in der Rechnung.
-const betrifftDran=f=>/gau[bp]|dachaufbau|balkon/i.test(s(f.wert)+' '+s(f.kurz))||QUER_WORT.test((s(f.wert)+' '+s(f.kurz)).toLowerCase());
+const betrifftDran=f=>/gau[bp]|dachaufbau|balkon/i.test(s(f.wert)+' '+s(f.kurz))||[QUER_WORT,TRAUFE_WORT].some(w=>w.test((s(f.wert)+' '+s(f.kurz)).toLowerCase()));
 const GAUBEN_WORT=/gau[bp]|dachaufbau/i,BRUCH={'ein drittel':1/3,'zwei drittel':2/3,'die hälfte':.5,'der hälfte':.5,'ein viertel':.25,'drei viertel':.75,'zwei fünftel':.4};
 function gaubenRegeln(zeilen=[]){
   const r={gelesen:0,erlaubt:null,arten:null,min:0,anteil:.5,giebel:1.25,first:.5,breite:0,luecke:1,stirn:{schlepp:1.5,giebel:1.5,flach:1.5},rueck:.5,eineArt:false,einschnitte:null,angenommen:new Set(['anteil','giebel','first','stirn'])},fest=(k,v,wie=Math.min)=>{r[k]=r.angenommen.delete(k)?v:wie(r[k],v)};let stirnGelesen=false;
   for(const f of zeilen){
     if(f.stand==='verworfen')continue;const k=s(f.kurz),t=(s(f.wert)+' · '+k).toLowerCase(),alles=t+' · '+s(f.quelle?.zitat).toLowerCase(),verb=wirkungVon(f)==='verboten';
     if(/dacheinschnitt|negativgau[bp]e/.test(t)){r.einschnitte=!verb;if(!GAUBEN_WORT.test(t.replace(/negativgau[bp]e\w*/g,'')))continue}
-    if(!GAUBEN_WORT.test(t))continue;r.gelesen++;
+    if(!GAUBEN_WORT.test(t)||nurAmQuer(ohneBezug(t)))continue;r.gelesen++;
     if(/material|farb|deckung|decken|putz|holz|ziegelfarb|kupfer|metall|solar|modul/.test(t)&&!/%|\d\s*m\b/.test(t))continue;
     if(verb){if(/^(keine?\s+)?(dach)?(gau[bp]en|aufbauten)( sind)?( unzulässig| nicht zulässig| nicht erlaubt)?\.?$/.test((k||s(f.wert)).toLowerCase().trim()))r.erlaubt=false;continue}
     if(r.erlaubt===null)r.erlaubt=true;
@@ -294,7 +301,9 @@ function balkonRegeln(zeilen=[]){
   const r={gelesen:0,erlaubt:null,tief:0,breite:0,anteil:0,dachTief:0,dach:true,ueber:0};
   for(const f of zeilen){
     if(f.stand==='verworfen')continue;const k=s(f.kurz),t=(s(f.wert)+' · '+k).toLowerCase(),alles=t+' · '+s(f.quelle?.zitat).toLowerCase(),wort=/balkon/.test(t),grenze=/baugrenz|baufenster/.test(alles)&&/(über|ueber)schreit|vortret|vorspring|hinaus/.test(alles);
-    if(!wort&&!(grenze&&/balkon|gebäudeteil|bauteil|vorbau/.test(alles)))continue;if(/geländer|brüstung|modul|querh|vor vorbauten|material|farb|sichtschutz/.test(t)&&!/auskrag|tief/.test(t))continue;
+    if(!wort&&!(grenze&&/balkon|gebäudeteil|bauteil|vorbau/.test(alles)))continue;if(/geländer|brüstung|modul|vor vorbauten|material|farb|sichtschutz/.test(t)&&!/auskrag|tief/.test(t))continue;
+    // Das Maß eines Querhauses ist keines für Balkone, auch wenn es sie mitzählt.
+    if(wort&&QUER_WORT.test(t)&&(querIstOrt(t)?nurAmQuer(t):t.search(QUER_WORT)<t.search(/balkon/)||/(?:einschl\S*|inkl\S*|samt|mit) (?:\S+ )?balkon/.test(t)))continue;
     r.gelesen++;const verb=wirkungVon(f)==='verboten',q=/(\d+(?:[.,]\d+)?)\s*(?:m|meter)(?![²2\w])/.exec(t)||/(\d+(?:[.,]\d+)?)\s*(?:m|meter)(?![²2\w])/.exec(alles),n=q?z(q[1]):null,p=/(\d{1,3})\s*(?:%|prozent)/.exec(t);
     if(verb){if(/^(keine?\s+)?balkone?( sind)?( unzulässig| nicht zulässig| nicht erlaubt)?\.?$/.test((k||s(f.wert)).toLowerCase().trim()))r.erlaubt=false;continue}
     if(r.erlaubt===null)r.erlaubt=true;const enger=(x,v)=>{r[x]=r[x]?Math.min(r[x],v):v};
@@ -332,14 +341,17 @@ function balkonVorschlag(h0,r={},feld=null,bf=null,{seiten=null,tief=null}={}){
 /* Was über Zwerchgiebel, Quergiebel und Querhäuser (auch «Wiederkehr») gelesen ist. Fehlt eine Angabe, rechnet der Vorschlag mit einem üblichen Wert;
    geprüft wird nur Gelesenes. anteil: an der Fassade · breite · tief und tiefAnteil: wie weit höchstens vor der Fassade, in Metern und als Teil der
    Giebelbreite · tiefMin: wie weit mindestens · first: so weit unter dem Hauptfirst · ecke: so weit von der Hausecke · seine Traufe: hoeher über der
-   des Hauses, dach über dem Boden des Dachgeschosses. */
-const QUER_WORT=/zwerch|querh(?:a|ä|ae)us|quer(?:giebel|bau|dach)|wie?derkehr(?!end)/;
-// «60 % der Haupt- oder Querhauslänge» ist ein Maß für etwas anderes, keine Vorschrift über das Querhaus.
-const ohneBezug=t=>t.replace(/haupt-?\s*(?:oder|und|bzw\.?|\/)\s*querh(?:a|ä|ae)us\w*/g,'');
+   des Hauses, dach über dem Boden des Dachgeschosses · stellen: wie oft die Traufe eines Hauses unterbrochen sein darf. */
+const TRAUFE_WORT=/trauf.{0,80}(?:unter|durch)br[eo]ch|(?:unter|durch)br[eo]ch.{0,80}trauf/,ZAHLWORT={ein:1,zwei:2,drei:3,vier:4};
+// «60 % der Haupt- oder Querhauslänge» ist ein Maß für etwas anderes, keine Vorschrift über das Querhaus. Getrennte Wörter («Giebel- breite») gehören zusammen.
+const ohneBezug=t=>t.replace(/([a-zäöüß])- (?!(?:oder|und|bzw|sowie|noch|bis)\b)(?=[a-zäöüß])/g,'$1').replace(/haupt-?\s*(?:oder|und|bzw\.?|\/)\s*querh(?:a|ä|ae)us\w*/g,'');
 function querRegeln(zeilen=[]){
-  const r={gelesen:0,erlaubt:null,anteil:1/3,breite:0,tief:0,tiefAnteil:0,tiefMin:0,first:.5,ecke:0,hoeher:null,dach:null,angenommen:new Set(['anteil','first'])},fest=(k,v,wie=Math.min)=>{r[k]=r.angenommen.delete(k)||r[k]===null||!r[k]?v:wie(r[k],v)};
+  const r={gelesen:0,erlaubt:null,anteil:1/3,breite:0,tief:0,tiefAnteil:0,tiefMin:0,first:.5,ecke:0,hoeher:null,dach:null,stellen:null,angenommen:new Set(['anteil','first'])},fest=(k,v,wie=Math.min)=>{r[k]=r.angenommen.delete(k)||r[k]===null||!r[k]?v:wie(r[k],v)};
   for(const f of zeilen){
-    if(f.stand==='verworfen')continue;const t=ohneBezug((s(f.wert)+' · '+s(f.kurz)).toLowerCase());if(!QUER_WORT.test(t))continue;r.gelesen++;
+    if(f.stand==='verworfen')continue;const t=ohneBezug((s(f.wert)+' · '+s(f.kurz)).toLowerCase());
+    // Wie oft die Traufe unterbrochen sein darf. «Gauben dürfen die Traufe nicht unterbrechen» sagt nichts über ein Querhaus.
+    if(TRAUFE_WORT.test(t)){const a=/(?<![a-zäöüß\d.,])(\d|ein|zwei|drei|vier)(?:er|en)?[\s-]*(?:stelle|mal)/.exec(t),nie=/(?:nicht|keiner stelle|keinesfalls) (?:unter|durch)br[eo]ch/.test(t)&&!GAUBEN_WORT.test(t),n=a?ZAHLWORT[a[1]]||z(a[1]):nie?0:null;if(n!==null)r.stellen=Math.min(r.stellen??n,n)}
+    if(!QUER_WORT.test(t)||querIstOrt(t))continue;r.gelesen++;
     if(wirkungVon(f)==='verboten'){if(!/\d/.test(t))r.erlaubt=false;continue}if(r.erlaubt===null)r.erlaubt=true;
     const w=Object.keys(BRUCH).find(x=>t.includes(x)),p=/(\d{1,3}(?:[.,]\d+)?)\s*(?:%|prozent)/.exec(t),b=/(\d)\s*\/\s*(\d)/.exec(t),teil=p?z(p[1])/100:b?z(b[1])/z(b[2]):w?BRUCH[w]:null,m0=/(\d+(?:[.,]\d+)?)\s*(?:m|meter)(?![²2\w])/.exec(t),cm=/(\d+)\s*cm\b/.exec(t),n=m0?z(m0[1]):cm?z(cm[1])/100:null;
     if(/trauf(?!läng|seit|breit)|wandhöhe/.test(t)&&n!==null){if(/fu(?:ß|ss)boden|dachgeschoss|ffb/.test(t))fest('dach',n);else if(n<=4&&/über|oberhalb|höher/.test(t)&&!/gelände|straße/.test(t))fest('hoeher',n);continue}
@@ -362,6 +374,7 @@ function querPruefen(h,r,bf){
   const R=r.quer||querRegeln([]),l=h.quer||[],out=[],nein=(t,o={})=>out.push({gut:false,text:t,...o}),gelesen=k=>R.gelesen&&!R.angenommen.includes(k),wort=l.every(q=>!(q.t>=.01))?'Zwerchhaus':'Querhaus';if(R.erlaubt===false)return [{gut:false,text:'Querhäuser und Zwerchgiebel sind nicht zulässig'}];
   if(l.some(q=>!Q.mass(h,q)))nein('Ein '+wort+' passt nicht an dieses Haus: Es ist höher als der First oder steht über die Ecke hinaus');
   for(const i of new Set(l.map(q=>q.seite))){const L=seitenLaenge(h,i),summe=x=>(x||[]).reduce((a,q)=>a+(q.seite===i?q.b:0),0),b=summe(l)+(R.mitGauben?summe(h.gauben):0);if(gelesen('anteil')&&b>R.anteil*L+.005){nein((R.mitGauben&&summe(h.gauben)?wort+' und Gauben zusammen ':wort+' ')+m(b)+' m breit, zulässig sind '+Math.round(R.anteil*100)+' % der Wand, also '+m(R.anteil*L)+' m');break}}
+  if(R.stellen===0)nein('Die Traufe darf nicht unterbrochen werden');else if(R.stellen&&l.length>R.stellen)nein('Die Traufe ist an '+l.length+' Stellen unterbrochen, zulässig '+(R.stellen===1?'ist eine':'sind '+R.stellen));
   if(R.breite&&l.some(q=>q.b>R.breite+.005))nein(wort+' breiter als '+m(R.breite)+' m');const tief=querTief(h,R),weit=Math.max(...l.map(q=>q.t)),kurz=Math.min(...l.map(q=>q.t));if(weit>tief+.005)nein('Querhaus tritt '+m(weit)+' m vor, zulässig sind '+m(tief)+' m');if(kurz<R.tiefMin-.005)nein('Querhaus tritt '+m(kurz)+' m vor, verlangt sind mindestens '+m(R.tiefMin)+' m');
   if(R.ecke){const e=Math.min(...l.map(q=>seitenLaenge(h,q.seite)/2-Math.abs(q.x)-q.b/2));if(e<R.ecke-.005)nein(wort+' '+m(Math.max(0,e))+' m neben der Hausecke, verlangt sind '+m(R.ecke)+' m')}
   if(gelesen('first')){const zf=Math.max(...l.map(q=>Q.mass(h,q)?.zf??-Infinity));if(zf>first(h)-R.first+.005)nein('First des Querhauses '+m(first(h)-zf)+' m unter dem Hauptfirst, verlangt sind '+m(R.first)+' m')}
@@ -816,6 +829,32 @@ function unterlageArt(name){
   const t=s(name).normalize('NFC').toLowerCase();if(/vorbescheid/.test(t))return 'recht';if(/(ü|ue)bersicht|ueberischt|gesamtplan|rahmenplan|leitbild|konzept/.test(t))return 'ueberblick';if(/voranfrage|bauantrag|planunterlagen|variante|machbarkeit/.test(t))return 'entwurf';
   if(/b-?plan\b|bebauungsplan|festsetzung|satzung|bauvorschrift|(^|[^a-zäöü])(ö|oe)bv/.test(t))return 'recht';return /gutachten|begr(ü|ue)ndung|umweltbericht|stellungnahme|abw(ä|ae)gung/.test(t)?'ueberblick':'';
 }
+/* Die wievielte Fassung des Lesens. Seit der zweiten (24.12.2026) bleiben zwei Vorschriften mit derselben Zahl zwei Zeilen, und Sätze ohne Zeile werden
+   nachgelesen. Eine Unterlage aus einer früheren Fassung bietet die Seite zum Nachlesen an. */
+const LESUNG=2;
+/* Sagen zwei gelesene Zeilen dasselbe? Womit gerechnet wird, das gibt es je Geltungsbereich einmal: Da genügt der Wert. Sonst entscheidet der Wortlaut:
+   «mindestens 0,40 m unter dem First» steht in einer Satzung bei den Gauben und noch einmal beim Querhaus. x, y: Zeilen der KI oder der Studie. */
+const WORTE=t=>new Set(s(t).toLowerCase().match(/\d+(?:[.,]\d+)*|\p{L}{3,}/gu)||[]);
+const deckt=(a,b)=>{const x=WORTE(a),y=WORTE(b);if(!x.size||!y.size)return 0;let n=0;for(const w of x)if(y.has(w))n++;return n/Math.min(x.size,y.size)};
+function dieselbe(x,y){
+  if(x.art!==y.art)return false;const klein=t=>s(t).toLowerCase().trim(),wort=klein(x.wert)===klein(y.wert),zahlen=[x,y].every(f=>f.zahl!==null&&f.zahl!==undefined);if(zahlen?x.zahl!==y.zahl:!wort)return false;if(RECHNET.includes(x.art))return true;
+  if(deckt(x.kurz||x.wert,y.kurz||y.wert)<(wort?.5:.8))return false;
+  const von=f=>f.quelle&&typeof f.quelle==='object'?f.quelle:f,a=von(x),b=von(y),p=ziff(a.ziffer),q=ziff(b.ziffer),m=[a,b].map(f=>WORTE(f.zitat).size),z0=s(a.zitat)&&s(b.zitat)?deckt(a.zitat,b.zitat):null;
+  // Wörtlich dasselbe ist dasselbe, auch wenn zwei Unterlagen es verschieden nummerieren.
+  if(z0>=.95&&Math.min(...m)>=.8*Math.max(...m))return true;
+  // Sonst sind zwei Nummern, die nichts miteinander zu tun haben, zwei Vorschriften; «1.2» und «1.2.2» können dieselbe meinen.
+  if(/^\d/.test(p)&&/^\d/.test(q)&&p!==q&&!p.startsWith(q+'.')&&!q.startsWith(p+'.'))return false;
+  // Aus der Zeichnung ist das Zitat oft nur ein Zeichen («E» für Einzelhäuser): Dann genügen Wert und Kurzfassung.
+  return z0===null||!!a.bild||!!b.bild||z0>=.8;
+}
+/* Sätze einer Seite, die etwas verlangen und zu denen noch keine Zeile steht, gemessen an den Wörtern der Zitate. zeilen: [{zitat}] dieser Seite. */
+const GEBOT=/(?:^|[^\p{L}])(?:muss|müssen|darf|dürfen|unzulässig|zulässig|mindestens|höchstens|maximal|(?:mind|max)\.|(?:ist|sind)\s[^.]{0,120}\s(?:zu\s\p{L}+n|\p{L}{2,}zu\p{L}{3,}n))(?!\p{L})/iu;
+// Ein Satz endet nicht hinter «max.», «Nr.» oder einem einzelnen Buchstaben («z. B.»).
+const SATZ=/(?<!(?:^|[^\p{L}])(?:\p{L}|[Mm]ax|[Mm]ind|[Cc]a|[Bb]zw|[Nn]r|[Aa]bs|[Aa]rt|[Vv]gl|[Gg]gf|[Ii]nkl|[Ee]inschl|[Gg]em|[Ss]t)\.)(?<=[.;])\s+(?=[\p{Lu}„(]|\d+(?:\.\d+)*\.?\s+\p{Lu})/u;
+function ohneZeile(text,zeilen){
+  const satz=s(text).replace(/(\p{L})-\s*\n\s*(\p{Ll})/gu,'$1$2').replace(/\s+/g,' ').split(SATZ);
+  return satz.map(x=>x.trim()).filter(x=>x.length>=30&&x.length<=400&&WORTE(x).size>4&&GEBOT.test(x)&&!(zeilen||[]).some(z=>WORTE(z.zitat).size>2&&deckt(z.zitat,x)>=.7));
+}
 /* Welche Nummern des Textteils noch keine Zeile haben: Es zählt genau diese Nummer oder eine darunter. */
 const ziff=t=>s(t).toLowerCase().replace(/^(ziffer|nr\.?|§)\s*/,'').replace(/[.)\s]+$/,'');
 function fehlendeZiffern(ziffern,zeilen){const da=(zeilen||[]).map(x=>ziff(x.ziffer));return [...new Set((ziffern||[]).map(ziff))].filter(n=>/^\d/.test(n)&&n.length<=20&&!da.some(d=>d===n||d.startsWith(n+'.')))}
@@ -999,6 +1038,6 @@ function vorgabenAus(state,feld,regeln){
   for(const b of feld.baufenster){const c=mitte(b.p),hoch=gelaendeAn(feld.gelaende,c[0],c[1]);je[b.id]={eg:z(v.eg)??Math.round((hoch+.15)*100)/100,befreiung:z(v.befreiung?.[b.id])||0}}
   return {hoehe:z(v.hoehe)||3,gg:!!v.gg,gelaende:0,schritt:z(v.schritt)||1,tief:z(v.tief)||0,first:v.first==='l'||v.first==='b'?[v.first]:null,anbau:v.anbau&&regeln.anbau?regeln.anbau:null,gauben:v.gauben??!!(regeln.gauben?.gelesen&&regeln.gauben.erlaubt),balkone:(v.balkone??true)&&regeln.balkone?.erlaubt!==false,quer:!!v.quer&&regeln.quer?.erlaubt!==false,je};
 }
-const api={RECHNUNG,spur,mitteVon,standflaeche,umfang,GAUBE,traufseiten,seitenLaenge,anSeite,gaubeMass,gaubenFlaeche,gaubeFlaechen,gaubenHoehe,gaubenRegeln,gaubenVorschlag,gaubenPruefen,mitGauben,haltGrz,gaubenText,recht,hausklasse,quer:Q,querRegeln,querGrund,querPruefen,grundrisse,querVorschlag,raeumeQuer,mitQuer,abstandsUmrisse,balkonEcken,balkonOben,balkonFlaeche,balkonFrei,balkonRegeln,balkonVorschlag,balkonePruefen,balkonText,giebelBreite,mitBalkonen,gaubenReihe,balkonReihe,balkonGeschosse,jeSeite,schiebe,nachziehen,gaubenGrund,betrifftDran,BRUESTUNG,erklaert,wertText,gegenstand,gruppen,wichtigste,stellplatzRegeln,stellplaetze,rangVon,unterlageArt,fehlendeZiffern,verweisArt,fehlendeUnterlagen,zaehlt,groesstesRechteck,teileFenster,zweifel,fremd,THEMEN,WIRKUNG,wirkungVon,rasterAn,LEER,normal,planFehlt,plaeneDazu,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,dreiecke,ueberlapp,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,warumNicht,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
+const api={RECHNUNG,spur,mitteVon,standflaeche,umfang,GAUBE,traufseiten,seitenLaenge,anSeite,gaubeMass,gaubenFlaeche,gaubeFlaechen,gaubenHoehe,gaubenRegeln,gaubenVorschlag,gaubenPruefen,mitGauben,haltGrz,gaubenText,recht,hausklasse,quer:Q,querRegeln,querGrund,querPruefen,grundrisse,querVorschlag,raeumeQuer,mitQuer,abstandsUmrisse,balkonEcken,balkonOben,balkonFlaeche,balkonFrei,balkonRegeln,balkonVorschlag,balkonePruefen,balkonText,giebelBreite,mitBalkonen,gaubenReihe,balkonReihe,balkonGeschosse,jeSeite,schiebe,nachziehen,gaubenGrund,betrifftDran,BRUESTUNG,erklaert,wertText,gegenstand,gruppen,wichtigste,stellplatzRegeln,stellplaetze,rangVon,LESUNG,dieselbe,deckt,ohneZeile,unterlageArt,fehlendeZiffern,verweisArt,fehlendeUnterlagen,zaehlt,groesstesRechteck,teileFenster,zweifel,fremd,THEMEN,WIRKUNG,wirkungVon,rasterAn,LEER,normal,planFehlt,plaeneDazu,fehlt,bereit,vorgabenAus,gelaendeAus,gelaendeAn,einruecken,flaeche,mitte,innen,liegtIn,schneide,teile,gemeinsam,dreiecke,ueberlapp,drehe,rechteck,alsRechteck,wandAus,abstand,amRand,linksherum,LAND,faktor,spanne,steigung,first,istGiebel,ecken,anbauEcken,unten,ebenen,bgf,grundflaeche,rauminhalt,huelle,wandhoehe,tiefe,abstandsflaechen,ueberdeckung,aufGrundstueck,grundVon,ausnutzung,sonne,TAGE,richtung,azimut,richtungsName,koerper,hoeheAn,frei,sonnenstunden,pruefe,wohnungen,wohnflaeche,fensterNach,verbauung,kennzahlen,KRITERIEN,hoechsteTraufe,haeuserIn,einpassen,suche,sucheSchritte,vorschlaege,werten,schritt,warumNicht,laengs,ARTEN,ART,RECHNET,regelnAus,feldAus,befreiungen,DACH,nutzungAus,dachAus,zahlVon:z,rund};
 root.TBA_MACHBARKEIT=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
