@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-skizzen-hilfen.test.mjs`, `tests/browser/office-skizzen-hilfen.chromium.mjs` (Chromium und WebKit), `tests/browser/office-kostenberechnung.chromium.mjs`.
 - Pendiente / limitaciones: Am iPad mit dem Pencil noch nicht probiert. Die gemessene Fläche ist ein Anhaltspunkt, keine Flächenberechnung.
 - Nachtrag: PR #458 (Treppen, Dächer, Maßketten) wurde am 24.12.2026 um 16:21 zusammengeführt; `office-skizzen-ai` ist veröffentlicht, die 52 geänderten Dateien stimmen auf der Seite.
-- PR: (siehe Merge)
+- PR: #459
 
 ---
 
