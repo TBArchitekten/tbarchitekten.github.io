@@ -27,6 +27,7 @@ test('Ein Thema: die Sätze der Seite mit Fundstelle, für Land und Gebäudeklas
   assert.match(t.seite,/vorschriften\.html\?projekt=aaaaaaaa.*themen=rettungsweg$/);assert.ok(r.fassungen.some(f=>f==='BayBO: Fassung ab 01.05.2026'));assert.deepEqual(rufe[0][1].p_laender,['BY','BUND']);
   const f=await frag({frage:'Laubengang'},{projekt:HANG});assert.ok(f.themen[0].regeln.some(x=>x.ab==='01.01.2027'&&/1,50 m Breite/.test(x.satz)));assert.match(f.aenderung[0],/^Ab 01\.01\.2027 gilt eine neue Fassung: BayBO \(Bayerisches Bauturbo-Gesetz, GVBl\. 2026 S\. 745\)/);
   const s=(await frag({frage:'Solarpflicht für ein neues Bürogebäude'},{projekt:HANG})).themen[0];assert.equal(s.thema,'Solaranlagen');assert.ok(s.regeln.some(x=>x.stelle==='Art. 44a Abs. 2 BayBO'&&x.bis==='31.12.2026'&&!x.ab),'was bald wegfällt, sagt bis wann');assert.ok(s.regeln.some(x=>x.stelle==='§ 106 Abs. 2 GModG'&&x.ab==='01.01.2027'&&!x.bis));
+  const v=await frag({frage:'Vollgeschoss'},{projekt:HANG}),g=v.themen[0].regeln;assert.ok(g.some(x=>x.stelle==='§ 20 Abs. 1 BauNVO'&&x.bis==='die beschlossene neue Fassung verkündet ist'));assert.ok(g.some(x=>x.stelle==='§ 20 Abs. 1 BauNVO'&&x.ab==='beschlossen, noch nicht verkündet'));assert.match(v.aenderung[0],/^Beschlossen, noch nicht verkündet: eine neue Fassung für BauNVO \(Gesetz zur Modernisierung des Städtebau- und Raumordnungsrechts, BR-Drs\. 737\/26\)\. Sie gilt ab dem Tag nach der Verkündung\./);
 });
 
 test('Eine Fundstelle: der Wortlaut mit Fassung, amtlichem Link und dem, was sich ändert; auch mitten in einem Satz',async()=>{

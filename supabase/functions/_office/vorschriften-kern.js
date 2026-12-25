@@ -11,9 +11,11 @@ const FELD={BUND:'bund',BY:'by',BW:'bw'},LAND_NAME={BUND:'Bund',BY:'Bayern',BW:'
 const THEMA=new Map(T.THEMEN.map(t=>[t.id,t]));
 
 // ---------- Zeilen ----------
-/* '36/1' → {v:'by-baybo', s:'36', a:'1', ab:'', bis:''}; ab: gilt erst ab diesem Tag, bis: gilt nur bis zum Tag davor */
+/* Beschlossen, aber noch nicht verkündet: Den Tag kennt noch niemand. '?' liegt nach jedem Datum. */
+const OFFEN='?';
+/* '36/1' → {v:'by-baybo', s:'36', a:'1', ab:'', bis:''}; ab: gilt erst ab diesem Tag, bis: gilt nur bis zum Tag davor; beide auch OFFEN */
 function stelle(ref,land){
-  const m=/^(?:([a-z]+):)?([a-z0-9-]+)\/([0-9a-z]*)(?:([@~])(\d{4}-\d{2}-\d{2}))?$/.exec(s(ref));if(!m)return null;
+  const m=/^(?:([a-z]+):)?([a-z0-9-]+)\/([0-9a-z]*)(?:([@~])(\d{4}-\d{2}-\d{2}|\?))?$/.exec(s(ref));if(!m)return null;
   const v=m[1]?land.toLowerCase()+'-'+m[1]:T.BAUORDNUNG[land];return v?{v,s:m[2],a:m[3],ab:m[4]==='@'?m[5]:'',bis:m[4]==='~'?m[5]:''}:null;
 }
 // «GK 4», «GK 2 und 3», «GK 1 bis 3» am Anfang eines Satzes → [4], [2,3], [1,2,3]
@@ -40,15 +42,15 @@ function text(k,{saetze=false}={}){
 }
 const absatz=(teil,a)=>!a?teil?.inhalt||[]:(teil?.inhalt||[]).filter(x=>x[0]==='a'&&x[1]===a);
 /* Steht der Satz noch im geltenden Text? 'gilt'; 'ab': erst später, ab z.ab; 'vorbei': galt nur bis z.bis; 'weg': der Text hat sich geändert, ohne dass das
-   Office es vorher wusste; 'neu': gilt seit z.ab, aber der Wortlaut hier ist noch der alte (hierSeit: seit(v)); 'fehlt': der Artikel
-   ist nicht da.
+   Office es vorher wusste; 'neu': gilt seit z.ab, aber der Wortlaut hier ist noch der alte (kopf: der Kopf der Vorschrift oder seit(kopf)); 'fehlt': der
+   Artikel ist nicht da. Ohne Tag (OFFEN) entscheidet, ob die neue Fassung schon angekommen ist (ankunft).
    teile: Map 'by-baybo 36' → {inhalt, …}; null, wenn die Datenbank ihn nicht (mehr) hat. */
-function pruefe(z,teile,heute,hierSeit=''){
+function pruefe(z,teile,heute,kopf=''){
   if(z.bis&&s(heute)>=z.bis)return 'vorbei';
-  const spaeter=!!z.ab&&s(heute)<z.ab,teil=teile.get(z.v+' '+z.s);
+  const offen=z.ab===OFFEN||z.bis===OFFEN,da=offen&&T.WECHSEL.some(w=>w.v===z.v&&w.ab===OFFEN&&ankunft(w,kopf)),spaeter=!!z.ab&&s(heute)<z.ab&&!da,teil=teile.get(z.v+' '+z.s),hierSeit=typeof kopf==='string'?kopf:seit(kopf);
   if(teil===undefined&&!z.ab)return 'fehlt';
   const t=teil?eins(text(absatz(teil,z.a))):'';if(t&&z.anker.length&&z.anker.every(a=>t.includes(eins(a))))return 'gilt';
-  return spaeter?'ab':z.ab&&hierSeit&&s(hierSeit)<z.ab?'neu':teil===undefined?'fehlt':'weg';
+  return spaeter?'ab':offen?z.bis&&da?'vorbei':teil?'weg':'fehlt':z.ab&&hierSeit&&s(hierSeit)<z.ab?'neu':teil===undefined?'fehlt':'weg';
 }
 const gkPasst=(z,gk)=>!gk||!z.gk||z.gk.includes(Number(gk));
 
@@ -78,24 +80,35 @@ function fassung(v,teil=null){
 const fassungLang=v=>v?.id==='bw-lbo'?'Neufassung vom 16.03.2026. Spätere Änderungen trägt das Office hier nicht von selbst nach.':fassung(v);
 /* Seit wann der Text hier steht: Bayern nennt den Tag, beim Bund ist es der Tag, an dem das Office die letzte Änderung gelesen hat. Ganz ohne Tag: von früher. */
 const seit=v=>!v?'':s(v.gilt_ab)||(v.fassungen||[]).map(f=>s(f.ab)).sort().pop()||'0001-01-01';
+/* Seit wann eine Änderung ohne Tag hier steht: der Tag, an dem das Office eine Fassung gelesen hat, die mehrere ihrer Paragrafen ändert; sonst ''. */
+function ankunft(w,v){
+  const l=(v?.fassungen||[]).filter(f=>s(f.ab)>=s(w.beschlossen)&&[...(f.geaendert||[]),...(f.neu||[]),...(f.entfallen||[])].filter(x=>w.artikel.includes(x.s)).length>=Math.min(5,w.artikel.length));
+  return w.ab===OFFEN&&l.length?l.map(f=>s(f.ab)).sort()[0]:'';
+}
 /* Beschlossene Änderungen einer Vorschrift, solange die neue Fassung noch nicht hier steht; mit einem Artikel nur, wenn sie ihn betreffen. */
-const wechsel=(v,heute,schluessel='')=>T.WECHSEL.filter(w=>w.v===v?.id&&(s(heute)<w.ab||seit(v)<w.ab)&&(!schluessel||w.artikel.includes(schluessel)));
-const wechselHtml=(v,heute,schluessel)=>wechsel(v,heute,schluessel).map(w=>'<p class="vs-wechsel"><b>'+(s(heute)<w.ab?'Ab ':'Seit ')+datum(w.ab)+'</b> gilt '+(v.einheit==='Art.'?'dieser Artikel':'dieser Paragraf')+' in neuer Fassung ('+esc(w.titel)+', <a href="'+esc(w.url)+'" target="_blank" rel="noopener">'+esc(w.fundstelle)+'</a>).'+(s(heute)<w.ab?'':' Der Wortlaut hier ist noch der bisherige.')+(w.tag?' '+esc(w.tag):'')+'</p>').join('');
-/* Was sich für ein Land ändert oder gerade geändert hat und das Entwerfen betrifft, je Tag einmal: [{ab, gesetze:[{v, name, worum}], tag}]. Angekündigtes kommt aus
-   WECHSEL; sonst zählt eine neue Fassung nur, wenn sich ein Artikel ändert, auf dem ein Satz beruht. Beim Bund ist ihr Tag der, an dem das Office sie gelesen hat.
+const wechsel=(v,heute,schluessel='')=>T.WECHSEL.filter(w=>w.v===v?.id&&(w.ab===OFFEN?!ankunft(w,v):s(heute)<w.ab||seit(v)<w.ab)&&(!schluessel||w.artikel.includes(schluessel)));
+/* Derselbe Hinweis in Worten: für die Seite, das Blatt, den Assistenten und den Connector. was: «dieser Artikel», «die BayBO» … */
+const ansage=(w,heute,was)=>w.ab===OFFEN?['Beschlossen, noch nicht verkündet:',' eine neue Fassung für '+was,'. Sie gilt ab dem Tag nach der Verkündung.']:[(s(heute)<w.ab?'Ab ':'Seit ')+datum(w.ab),' gilt '+was+' in neuer Fassung','.'+(s(heute)<w.ab?'':' Der Wortlaut hier ist noch der bisherige.')];
+const wechselHtml=(v,heute,schluessel)=>wechsel(v,heute,schluessel).map(w=>{const [vorn,mitte,ende]=ansage(w,heute,w.ab===OFFEN?'diesen '+(v.einheit==='Art.'?'Artikel':'Paragrafen'):v.einheit==='Art.'?'dieser Artikel':'dieser Paragraf');return '<p class="vs-wechsel"><b>'+vorn+'</b>'+mitte+' ('+esc(w.titel)+', <a href="'+esc(w.url)+'" target="_blank" rel="noopener">'+esc(w.fundstelle)+'</a>)'+ende+(w.tag?' '+esc(w.tag):'')+'</p>'}).join('');
+/* Was sich für ein Land ändert oder gerade geändert hat und das Entwerfen betrifft: [{id, ab, gesetze:[{v, name, kuerzel, worum}], mitTag, hinweise}]. id ist der Tag,
+   bei einer Änderung ohne Tag ihr Name (WECHSEL.id): Sie bleibt dieselbe, wenn der Tag später bekannt wird. Angekündigtes kommt aus WECHSEL; sonst zählt eine neue
+   Fassung nur, wenn sich ein Artikel ändert, auf dem ein Satz beruht. Beim Bund ist ihr Tag der, an dem das Office sie gelesen hat.
    koepfe: [{id, land, kuerzel, fassungen:[{ab, genau, geaendert:[{s}], entfallen}]}]; vorher, danach: so viele Tage um diesen Tag. */
 const ENTWURF=new Set(['grundstueck','gebaeude','raeume','genehmigung','nutzung']);
 function aenderungen(land,koepfe,heute,{vorher=28,danach=60}={}){
   const plus=(i,n)=>new Date(Date.parse(i+'T12:00:00Z')+n*864e5).toISOString().slice(0,10),l=laender(land),da=ab=>s(heute)>=plus(ab,-vorher)&&s(heute)<=plus(ab,danach),je=new Map();
-  const neu=(ab,g,tag='')=>{if(!je.has(ab))je.set(ab,{ab,gesetze:[],mitTag:[]});je.get(ab).gesetze.push(g);if(tag)je.get(ab).mitTag.push(g.kuerzel)};
+  // Die Gesetze immer in derselben Folge, gleich wie die Köpfe aus der Datenbank kommen
+  const neu=(id,ab,g,w)=>{const e=je.get(id)||{id,ab,liste:[]};je.set(id,e);if(ab<e.ab)e.ab=ab;e.liste.push({g,w,rang:w?T.WECHSEL.indexOf(w):999})},tagVon=(w,v)=>w.ab===OFFEN?ankunft(w,v):w.ab;
   for(const v of (koepfe||[]).filter(v=>l.includes(v.land))){
-    const w=T.WECHSEL.filter(w=>w.v===v.id);for(const x of w)if(da(x.ab))neu(x.ab,{v:v.id,name:x.name,kuerzel:v.kuerzel,worum:x.worum},x.tag);
+    const w=T.WECHSEL.filter(w=>w.v===v.id);for(const x of w){const ab=tagVon(x,v);if(!ab||da(ab))neu(x.id||ab,ab||OFFEN,{v:v.id,name:x.name,kuerzel:v.kuerzel,worum:x.worum},x)}
     for(const f of v.fassungen||[]){
-      if(!da(f.ab)||w.some(x=>f.ab>=x.ab&&f.ab<=plus(x.ab,21)))continue;const anders=new Set([...(f.geaendert||[]),...(f.entfallen||[])].map(x=>x.s));
-      const themen=T.THEMEN.filter(t=>ENTWURF.has(t.gruppe)&&l.some(q=>zeilen(t,q).some(z=>z.v===v.id&&anders.has(z.s))));if(themen.length)neu(f.ab,{v:v.id,name:v.kuerzel,kuerzel:v.kuerzel,worum:themen.slice(0,4).map(t=>t.name).join(', ')});
+      if(!da(f.ab)||w.some(x=>{const ab=tagVon(x,v);return ab&&f.ab>=ab&&f.ab<=plus(ab,21)}))continue;const anders=new Set([...(f.geaendert||[]),...(f.entfallen||[])].map(x=>x.s));
+      const themen=T.THEMEN.filter(t=>ENTWURF.has(t.gruppe)&&l.some(q=>zeilen(t,q).some(z=>z.v===v.id&&anders.has(z.s))));if(themen.length)neu(f.ab,f.ab,{v:v.id,name:v.kuerzel,kuerzel:v.kuerzel,worum:themen.slice(0,4).map(t=>t.name).join(', ')});
     }
   }
-  return [...je.values()].sort((a,b)=>a.ab.localeCompare(b.ab));
+  return [...je.values()].sort((a,b)=>a.ab<b.ab?-1:a.ab>b.ab?1:0).map(({id,ab,liste})=>{
+    const l=liste.sort((a,b)=>a.rang-b.rang);return {id,ab,gesetze:l.map(x=>x.g),mitTag:l.filter(x=>x.w?.antrag).map(x=>x.g.kuerzel),hinweise:l.filter(x=>x.w?.tag&&!x.w.antrag).map(x=>x.w.tag)};
+  });
 }
 const amtlich=(v,teil)=>!v?'':v.muster&&/^\d+[a-z]*$/.test(s(teil?.schluessel))?v.muster.replace('{nr}',teil.schluessel):v.url;
 
@@ -179,5 +192,5 @@ const kuerzel=id=>V.GESETZE.find(l=>l.id===id)?.kuerzel||'';
 const namen=liste=>(Array.isArray(liste)?liste:s(liste).split(',')).map(x=>THEMA.get(x)).filter(Boolean);
 /* Welche Länder ein Projekt betreffen: das eigene und der Bund. Ein Land, dessen Wortlaut das Office nicht hat, gibt nur den Bund. */
 const laender=land=>[T.BAUORDNUNG[land]?land:null,'BUND'].filter(Boolean);
-return Object.freeze({GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,LAND_NAME,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,stelle,klassen,zeilen,gebraucht,text,absatz,ausschnitt,pruefe,gkPasst,kurz,zitat,fassung,fassungLang,seit,wechsel,wechselHtml,aenderungen,amtlich,datum,themen,direkt,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
+return Object.freeze({GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,LAND_NAME,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,stelle,klassen,zeilen,gebraucht,text,absatz,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fassung,fassungLang,seit,ankunft,wechsel,wechselHtml,ansage,aenderungen,amtlich,datum,themen,direkt,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
 });

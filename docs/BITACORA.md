@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (4): was beschlossen, aber noch nicht verkündet ist · Claude
+- Qué cambió y por qué: Beim Durchsehen des Bundesgesetzblatts gefunden: Der Bundesrat hat am 18.12.2026 das Gesetz zur Modernisierung des Städtebau- und Raumordnungsrechts gebilligt (BR-Drs. 737/26). Es ändert BauGB und BauNVO und gilt ab dem Tag nach der Verkündung. Bis zur Nr. 426 vom 23.12.2026 steht es nicht im Bundesgesetzblatt; den Tag kennt also noch niemand.
+  - **Ohne Tag:** Ein Satz kann jetzt «beschlossen» sein, der bisherige daneben «gilt noch». Liest das Office in einer Nacht eine Fassung, die wenigstens fünf der geänderten Paragrafen ändert, gilt das Neue; der alte Satz verschwindet, ohne dass jemand ein Datum einträgt.
+  - **Was sich für den Entwurf ändert:** Vollgeschoss in allen Ländern gleich (nur für neue Bebauungspläne), bis zu vier Wohnungen in einem bestehenden Haus im Außenbereich, Bauturbo bis Ende 2033, Luftwärmepumpe vor der Baugrenze, Gründächer bei der GRZ, Praxen und Ärztehäuser in Wohngebieten, Läden nach Verkaufsfläche. «Neues Städtebaurecht: was sich ändert» zeigt beide Gesetze, alt und neu.
+  - **Ein Satz, der fehlte:** Für einen Bebauungsplan gilt die BauNVO seiner Zeit; wichtig bei Plänen, deren Entwurf vor dem 27.01.1990 auslag (Art und Maß der Nutzung).
+  - **Ruhiger:** Die Ankündigungen stehen auf der ersten Seite in einem Kasten, je Anlass eine Zeile. Mehr als dreißig geänderte Paragrafen sind zugeklappt; ein Gesetz, das mehrere ändert, steht einmal oben.
+  - **«Braucht Sie»:** «Das BauGB und die BauNVO ändern sich demnächst», eine Karte je Projekt, die dieselbe bleibt, wenn der Tag bekannt wird.
+- Archivos: `vorschriften-{themen,kern}.js` und ihre Kopien in `supabase/functions/_office/`, `vorschriften.{js,css,html}`, `vorschriften-blatt.js`, `projekt-check-kern.js` und Kopie, `supabase/functions/_office/vorschriften-lesen.mjs`, `scripts/vorschriften/anker.mjs`, `docs/`, Tests.
+- Base de datos: keine Änderung.
+- Deploy de funciones: `office-mcp office-werkzeug-lesen office-projekt-check`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-{themen,antwort}.test.mjs`, `tests/office-projekt-check.test.mjs`, `tests/browser/office-vorschriften{,-blatt}.chromium.mjs` (vor der Verkündung und danach). `node scripts/vorschriften/anker.mjs` am 25.12.2026 gegen die amtlichen Quellen: 565 Zeilen, 46 davon noch nicht in Kraft, kein Anker fehlt; ebenso gegen BayBO, GModG, GEIG, BauGB und BauNVO, wie sie nach den Änderungen lauten.
+- Pendiente / limitaciones: Übertragen und geprüft sind die Paragrafen, auf denen Sätze beruhen, nicht das ganze Gesetz. Steht der Text im Bundesgesetzblatt, ist zu prüfen, ob er der Drucksache entspricht.
+- Nachtrag: PR #468 (Pages, Disziplin eines Zugangs) wurde am 25.12.2026 um 09:37 zusammengeführt; `pages-tuer` ist ausgeliefert und antwortet ohne Anmeldung mit 401, die drei geänderten Dateien stimmen auf der Seite.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-25 · Pages: Welche Disziplin ein Zugang hat, sagt das Büro · Claude
 - Qué cambió y por qué: Beim Durchsehen des Planlaufs, bevor ihn das erste Projekt einschaltet. Die Disziplin eines Zugangs kam aus dem letzten Beitrag, den er selbst angekündigt hatte. Jetzt kommt sie aus dem, was das Büro von derselben Adresse übernommen oder eingetragen hat; hat es die Disziplin beim Eintragen berichtigt, gilt seine Angabe.
   - Bis zur ersten Übernahme sieht die Fachplanung, was sie selbst geschickt hat. Ihre Wahl steht beim nächsten Besuch wieder da.

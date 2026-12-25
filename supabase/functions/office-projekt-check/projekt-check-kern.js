@@ -211,16 +211,18 @@ function vergabeKarten(plaene,karten,heute,out){
 }
 
 /* Ein Gesetz ändert sich, nach dem dieses Projekt plant (25.12.2026): je Tag eine Karte, vier Wochen vorher bis zwei Monate danach, solange geplant wird und
-   nichts genehmigt ist. Wer schon ausführt, plant nicht mehr um. recht: [{ab,gesetze:[{v,name,worum}],mitTag}] (vorschriften-kern.js, aenderungen). */
+   nichts genehmigt ist. Wer schon ausführt, plant nicht mehr um. recht: [{id,ab,gesetze:[{v,name,worum}],mitTag,hinweise}] (vorschriften-kern.js, aenderungen);
+   ab '?': beschlossen, der Tag steht noch nicht fest. */
+const gross=x=>x.charAt(0).toUpperCase()+x.slice(1);
 const GENEHMIGT=/\bbaugenehmigung (liegt vor|erteilt|erhalten)|\bgenehmigung erteilt/i;
 function rechtAendertSich(recht,plaene,heute,out){
   const an=plaene.filter(p=>p.state?.project?.entwurf!==true),v=p=>p.state?.tasks||[];if(!recht?.length||!an.some(p=>['LPH2','LPH3','LPH4'].includes(p.phase)&&v(p).some(t=>iso(t.end)&&t.end>=heute)))return;
   if(an.some(p=>['LPH5','LPH6','LPH8'].includes(p.phase)&&v(p).some(t=>iso(t.start)&&t.start<=heute))||an.some(p=>v(p).some(t=>GENEHMIGT.test(s(t.name))&&fertig(t))))return;
   for(const r of recht){
-    const kommt=r.ab>heute,l=r.gesetze.map(g=>s(g.name)),und=x=>x.length<2?x.join(''):x.slice(0,-1).join(', ')+' und '+x.at(-1);
-    out.push({schluessel:'recht:'+r.ab+':'+kennung(r.gesetze.map(g=>s(g.v)).sort().join()),art:'hinweis',titel:(kommt?'Ab ':'Seit ')+d(r.ab)+(l.length>1?' gelten ':' gilt ')+und(l)+' in neuer Fassung',
-      text:r.gesetze.map(g=>(l.length>1?s(g.kuerzel)+': ':'')+s(g.worum)+'.').join(' '),warum:r.mitTag?.length?(l.length>1?'Bei '+und(r.mitTag)+' zählt':'Es zählt')+' der Tag des Bauantrags.':'',gewicht:kommt&&kt(heute,r.ab)>14?56:72,faellig:kommt?r.ab:null,
-      bezug:{recht:r.gesetze.length>1?'alle:'+r.ab:s(r.gesetze[0]?.v)+':'+r.ab},antworten:[['recht','Was sich ändert'],['gesehen','Ist berücksichtigt']]});
+    const offen=r.ab==='?',kommt=r.ab>heute,l=r.gesetze.map(g=>s(g.name)),und=x=>x.length<2?x.join(''):x.slice(0,-1).join(', ')+' und '+x.at(-1);
+    out.push({schluessel:'recht:'+(r.id||r.ab)+':'+kennung(r.gesetze.map(g=>s(g.v)).sort().join()),art:'hinweis',titel:offen?gross(und(l))+(l.length>1?' ändern sich':' ändert sich')+' demnächst':(kommt?'Ab ':'Seit ')+d(r.ab)+(l.length>1?' gelten ':' gilt ')+und(l)+' in neuer Fassung',
+      text:r.gesetze.map(g=>(l.length>1?s(g.kuerzel)+': ':'')+s(g.worum)+'.').join(' '),warum:[offen&&'Beschlossen, noch nicht verkündet; es gilt ab dem Tag nach der Verkündung.',r.mitTag?.length&&(l.length>1?'Bei '+und(r.mitTag)+' zählt':'Es zählt')+' der Tag des Bauantrags.',...(r.hinweise||[])].filter(Boolean).join(' '),gewicht:offen?52:kommt&&kt(heute,r.ab)>14?56:72,faellig:kommt&&!offen?r.ab:null,
+      bezug:{recht:(r.gesetze.length>1?'alle':s(r.gesetze[0]?.v))+':'+(r.id||r.ab)},antworten:[['recht','Was sich ändert'],['gesehen','Ist berücksichtigt']]});
   }
 }
 

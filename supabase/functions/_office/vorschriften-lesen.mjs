@@ -53,10 +53,10 @@ export async function vorschriftenLesen(sb, a, { K, heute = heuteInBerlin(), pro
   await Promise.all([...K.gebraucht(themen, laender)].map(async ([v, l]) => { const r = muss(await sb.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,inhalt,gilt_ab').eq('vorschrift_id', v).is('gilt_bis', null).in('schluessel', [...l]), 'teile') || [];
     for (const x of l) teile.set(v + ' ' + x, r.find(t => t.schluessel === x) || null); }));
   const regel = z => {
-    const v = kopf.get(z.v), t = teile.get(z.v + ' ' + z.s) || null, p = K.pruefe(z, teile, heute, K.seit(v)); if (p === 'vorbei' || !v) return null;
+    const v = kopf.get(z.v), t = teile.get(z.v + ' ' + z.s) || null, p = K.pruefe(z, teile, heute, v || ''); if (p === 'vorbei' || !v) return null;
     const stelle = K.zitat(v, t || { nr: v.einheit + ' ' + z.s }, z.a);
     if (p === 'weg' || p === 'fehlt') return { satz: stelle + ' hat sich geändert; vor einer Aussage den Wortlaut lesen.', stelle };
-    return ohneLeeres({ satz: z.satz, stelle, ab: p === 'ab' || p === 'neu' ? K.datum(z.ab) : '', bis: p === 'gilt' && z.bis ? K.datum(tagDavor(z.bis)) : '' });
+    return ohneLeeres({ satz: z.satz, stelle, ab: p === 'ab' || p === 'neu' ? z.ab === K.OFFEN ? 'beschlossen, noch nicht verkündet' : K.datum(z.ab) : '', bis: p === 'gilt' && z.bis ? z.bis === K.OFFEN ? 'die beschlossene neue Fassung verkündet ist' : K.datum(tagDavor(z.bis)) : '' });
   };
   const regeln = (t, l) => K.zeilen(t, l).filter(z => K.gkPasst(z, gk)).map(regel).filter(Boolean).slice(0, GRENZEN.regeln);
   const aus = themen.map(t => ohneLeeres({ thema: t.name, regeln: vergleich ? [] : laender.flatMap(l => regeln(t, l)), ...(vergleich ? { bund: regeln(t, 'BUND'), bayern: regeln(t, 'BY'), baden_wuerttemberg: regeln(t, 'BW') } : {}),
@@ -66,7 +66,8 @@ export async function vorschriftenLesen(sb, a, { K, heute = heuteInBerlin(), pro
   const treffer = (muss(await sb.rpc('office_vorschriften_suchen', { p_frage: K.suchfrage(frage), p_laender: laender, p_limit: 30 }), 'suche') || []).filter(t => !da.has(t.vorschrift_id + ' ' + t.schluessel)).slice(0, GRENZEN.fundstellen)
     .map(t => ({ stelle: t.nr + ' ' + (kopf.get(t.vorschrift_id)?.kuerzel || ''), titel: s(t.titel, 160), auszug: s(t.auszug, 400).replace(/[⟪⟫]/g, '') }));
   if (!aus.length && !treffer.length) return { ...antwort, status: 'nichts_gefunden', gefragt: frage, themen: K.THEMEN.filter(betrifft).map(t => t.name), hinweis: 'Mit einem dieser Themen oder einem Wort des Gesetzes noch einmal fragen, etwa «Umwehrung» statt «Reling».' };
-  const wechsel = hier.flatMap(v => K.wechsel(v, heute).filter(w => w.themen.some(x => themen.some(t => t.id === x))).map(w => (heute < w.ab ? 'Ab ' : 'Seit ') + K.datum(w.ab) + ' gilt eine neue Fassung: ' + v.kuerzel + ' (' + w.titel + ', ' + w.fundstelle + '). Was sich hier ändert, trägt das Datum unter «ab» oder «bis».' + (w.tag ? ' ' + w.tag : '')));
+  const ansage = (w, was) => { const [vorn, , ende] = K.ansage(w, heute, ''); return vorn + (w.ab === K.OFFEN ? ' eine neue Fassung für ' : ' gilt eine neue Fassung: ') + was + ' (' + w.titel + ', ' + w.fundstelle + ')' + ende; };
+  const wechsel = hier.flatMap(v => K.wechsel(v, heute).filter(w => w.themen.some(x => themen.some(t => t.id === x))).map(w => ansage(w, v.kuerzel) + ' Was sich hier ändert, steht unter «ab» und «bis».' + (w.tag ? ' ' + w.tag : '')));
   return ohneLeeres({ ...antwort, themen: aus, fundstellen: treffer, aenderung: wechsel, fassungen: [...new Set(aus.flatMap(t => [...(t.regeln || []), ...(t.bund || []), ...(t.bayern || []), ...(t.baden_wuerttemberg || [])]).map(r => r.stelle.split(' ').pop()))].map(k => { const v = alle.find(x => x.kuerzel === k); return v ? k + ': ' + K.fassungLang(v) : ''; }).filter(Boolean), hinweis: HINWEIS });
 }
 
@@ -79,7 +80,7 @@ async function stelleLesen(sb, r, { K, heute, kopf }) {
   return ohneLeeres({ stelle: K.zitat(v, t, abs), titel: t.titel, gesetz: v.titel, fassung: K.fassungLang(v), wortlaut: kurz ? voll.slice(0, GRENZEN.wortlaut) + ' …' : voll,
     gekuerzt: kurz ? 'Der Artikel ist länger. Einen Absatz einzeln lesen: «' + K.zitat(v, t, '2') + '».' : '', absaetze: abs ? '' : (t.inhalt || []).filter(x => x[0] === 'a' && x[1]).map(x => x[1]).join(', '),
     geaendert_am: vorher && vorher !== voll ? K.datum(t.gilt_ab) : '', vorher: vorher && vorher !== voll ? vorher.slice(0, GRENZEN.wortlaut) : '',
-    aenderung: K.wechsel(v, heute, r.s).map(w => (heute < w.ab ? 'Ab ' : 'Seit ') + K.datum(w.ab) + ' gilt eine neue Fassung (' + w.titel + ', ' + w.fundstelle + ').' + (heute < w.ab ? '' : ' Der Wortlaut hier ist noch der bisherige.') + (w.tag ? ' ' + w.tag : '')).join(' '),
+    aenderung: K.wechsel(v, heute, r.s).map(w => { const [vorn, , ende] = K.ansage(w, heute, ''); return vorn + (w.ab === K.OFFEN ? ' eine neue Fassung (' : ' gilt eine neue Fassung (') + w.titel + ', ' + w.fundstelle + ')' + ende + (w.tag ? ' ' + w.tag : ''); }).join(' '),
     ...(K.wechsel(v, heute, r.s).length ? { kuenftig: [...new Set(K.THEMEN.flatMap(x => K.zeilen(x, v.land)).filter(z => z.v === r.v && z.s === r.s && (!abs || z.a === abs) && z.ab).map(z => z.satz))] } : {}),
     amtlich: K.amtlich(v, t), seite: SEITE + '?stelle=' + [r.v, r.s, abs].filter(Boolean).join(':') });
 }
