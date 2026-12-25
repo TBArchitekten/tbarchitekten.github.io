@@ -338,7 +338,7 @@ export async function checkLauf(c, { projekt = null, eilig = false } = {}) {
   const projekte = muss(await sb.from('office_projects').select('id,number,name,projektleiter_id').eq('status', 'aktiv').order('number', { ascending: true }).limit(200), 'projekte') || [];
   const vorlagen = muss(await sb.from('office_terminplan_templates').select('phase,version,state').eq('is_active', true).limit(40), 'vorlagen') || [];
   // Die Köpfe der Vorschriften einmal je Lauf; fehlen sie, läuft alles andere trotzdem.
-  let rechtKoepfe = [];if (c.V) { const r = await sb.from('office_vorschriften').select('id,land,kuerzel,gilt_ab,fassungen'); if (r.error) bericht.fehler.push({ projekt: '', fehler: 'vorschriften' }); else rechtKoepfe = r.data || []; }
+  let rechtKoepfe = [];if (c.V) { const r = await sb.from('office_vorschriften').select('id,land,kuerzel,gilt_ab,angekuendigt,fassungen'); if (r.error) bericht.fehler.push({ projekt: '', fehler: 'vorschriften' }); else rechtKoepfe = r.data || []; }
   for (const p of projekte) {
     if (projekt && p.id !== projekt) continue;
     let merker = null;

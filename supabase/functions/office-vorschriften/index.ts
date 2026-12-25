@@ -2,15 +2,24 @@
 // eigenen Geheimnis (office_vorschriften, verify_jwt = false). Jeder Aufruf nimmt sich die vier Vorschriften vor, deren Abgleich am längsten
 // zurückliegt: holen, lesen (lesen.mjs), ablegen. Ob sich etwas geändert hat, entscheidet die Datenbank (office_vorschrift_speichern); dort
 // bleibt auch die alte Fassung. Scheitert eine Quelle, steht der Grund bei der Vorschrift und der bisherige Text bleibt.
+// Danach liest sie im Bundesgesetzblatt weiter (gesetzblatt.mjs), bis nichts Neues mehr kommt: höchstens drei Seiten je Aufruf, mit der Pause, die die
+// Seite verlangt. Und sie hält fest, welche Sätze (vorschriften-themen.js) im geltenden Wortlaut keinen Halt mehr haben (ohne_halt).
 //   {secret, nur?: ["by-baybo"], warten?: true}   nur: diese und auch, wenn sie heute schon geprüft sind; warten: antwortet mit dem Bericht
 //   {secret, probe: true, nur: […]}               liest und zählt, schreibt nichts
+//   {secret, probe: true, blatt: [2026, 426]}     liest eine Nummer des Bundesgesetzblatts, schreibt nichts
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {LESUNG, ausByrecht, ausMarkdown, ausZip, auswahl, volltext} from "./lesen.mjs";
 import {VORSCHRIFTEN} from "./quellen.mjs";
+import {angekuendigtVon, ausSeite, betroffen, seiteVon, weiterlesen} from "./gesetzblatt.mjs";
+import "../_office/vorschriften-themen.js";
+import "../_office/vorschriften-verweis.js";
+import "../_office/vorschriften-kern.js";
 import bwLbo from "./bw-lbo.json" with {type: "json"};
 
-const JE_LAUF = 4, RUHE = 20 * 3600e3, DATEIEN: Record<string, unknown> = {"bw-lbo.json": bwLbo};
+const JE_LAUF = 4, RUHE = 20 * 3600e3, BLATT_RUHE = 12 * 3600e3, DATEIEN: Record<string, unknown> = {"bw-lbo.json": bwLbo};
 const KOPF = {"User-Agent": "TBA-Office (Titus Bernhard Architekten; naechtlicher Abgleich)"};
+// deno-lint-ignore no-explicit-any
+const K = (globalThis as any).TBA_VORSCHRIFTEN, heuteHier = () => new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
 
 // Vergleich in gleicher Zeit, damit die Antwortzeit nichts über das Geheimnis verrät.
 function geheimnisPasst(gegeben: string, erwartet: string) {
@@ -46,6 +55,53 @@ async function lies(v: any) {
   return {giltAb: v.giltAb || "", stand: v.stand || "", angekuendigt: [], teile: teile.map(t => ({...t, volltext: volltext(t.inhalt, {saetze: false})}))};
 }
 
+// ---------- Bundesgesetzblatt ----------
+// Eine Nummer; null, wenn es sie (noch) nicht gibt.
+async function holeBlatt(url: string) {
+  const r = await fetch(url, {headers: KOPF, redirect: "follow", signal: AbortSignal.timeout(25000)});
+  if (r.status === 404) { await r.body?.cancel(); return null; }
+  if (!r.ok) { await r.body?.cancel(); throw new Error("gesetzblatt_" + r.status); }
+  return (await r.text()).slice(0, 2e6);
+}
+// Was für eines unserer Gesetze verkündet ist, aus den letzten achtzehn Monaten
+// deno-lint-ignore no-explicit-any
+async function blaetterLesen(sb: any) {
+  const {data, error} = await sb.from("office_gesetzblatt").select("jahr,nr,titel,am,ausgefertigt_am,betrifft,url").neq("betrifft", "{}").gte("am", new Date(Date.now() - 548 * 864e5).toISOString().slice(0, 10)).order("am", {ascending: false}).limit(400);
+  if (error) throw new Error("gesetzblatt_lesen: " + error.message);
+  return data || [];
+}
+// deno-lint-ignore no-explicit-any
+async function gesetzblatt(sb: any) {
+  const {data, error} = await sb.from("office_gesetzblatt").select("jahr,nr,geprueft_am").order("jahr", {ascending: false}).order("nr", {ascending: false}).limit(1);
+  if (error) throw new Error("gesetzblatt_stand: " + error.message);
+  const letzte = data?.[0];if (!letzte || letzte.geprueft_am && Date.parse(letzte.geprueft_am) > Date.now() - BLATT_RUHE) return null;
+  const heute = heuteHier(), {neu, fertig, fehler} = await weiterlesen(letzte, heute, holeBlatt), ende = neu.at(-1) || letzte;
+  if (neu.length) {
+    const r = await sb.from("office_gesetzblatt").upsert(neu.map(b => ({jahr: b.jahr, nr: b.nr, titel: b.titel, am: b.am, ausgefertigt_am: b.ausgefertigt || null, fna: b.fna, betrifft: b.betrifft, url: b.url})), {onConflict: "jahr,nr"});
+    if (r.error) throw new Error("gesetzblatt_ablegen: " + r.error.message);
+  }
+  if (fertig) await sb.from("office_gesetzblatt").update({geprueft_am: new Date().toISOString()}).eq("jahr", ende.jahr).eq("nr", ende.nr);
+  // Der Kopf der betroffenen Gesetze weiß es noch in derselben Nacht.
+  const ids = [...new Set(neu.flatMap(b => b.betrifft))];
+  if (ids.length) {
+    const blaetter = await blaetterLesen(sb), {data: koepfe} = await sb.from("office_vorschriften").select("id,stand").in("id", ids);
+    for (const k of koepfe || []) await sb.from("office_vorschriften").update({angekuendigt: angekuendigtVon(VORSCHRIFTEN.find(v => v.id === k.id), k.stand, blaetter, heute)}).eq("id", k.id);
+  }
+  if (fehler) throw new Error(fehler);
+  return {gelesen: neu.map(b => b.jahr + "/" + b.nr), betrifft: ids, fertig};
+}
+// Welche Sätze zu diesem Gesetz im geltenden Wortlaut nicht mehr stehen: dafür fehlt eine neue Zeile in vorschriften-themen.js.
+// deno-lint-ignore no-explicit-any
+function ohneHalt(kopf: any, teile: any[]) {
+  // deno-lint-ignore no-explicit-any
+  const da = new Map(teile.map(t => [kopf.id + " " + t.schluessel, t])), heute = heuteHier(), r: any[] = [];
+  for (const t of K.THEMEN) for (const land of ["BUND", "BY", "BW"]) for (const z of K.zeilen(t, land)) {
+    if (z.v !== kopf.id) continue;const k = z.v + " " + z.s;if (!da.has(k)) da.set(k, null);
+    if (["weg", "fehlt"].includes(K.pruefe(z, da, heute, kopf))) r.push({thema: t.id, stelle: z.s + (z.a ? "/" + z.a : ""), satz: String(z.satz).slice(0, 160)});
+  }
+  return r.slice(0, 60);
+}
+
 Deno.serve(async req => {
   if (req.method !== "POST") return antwort(405, {error: "method_not_allowed"});
   // deno-lint-ignore no-explicit-any
@@ -71,14 +127,20 @@ Deno.serve(async req => {
       : VORSCHRIFTEN.filter(v => (zuletzt.get(v.id) || 0) < Date.now() - RUHE).sort((a, b) => (zuletzt.get(a.id) || 0) - (zuletzt.get(b.id) || 0) || a.sortierung - b.sortierung).slice(0, JE_LAUF);
     // deno-lint-ignore no-explicit-any
     const bericht: any[] = [];
+    // deno-lint-ignore no-explicit-any
+    let blaetter: any[] = [];
+    if (!probe && dran.some(v => v.land === "BUND")) blaetter = await blaetterLesen(sb).catch(e => { console.error("gesetzblatt", String(e?.message || e).slice(0, 200)); return []; });
     for (const v of dran) {
       try {
         const g = await lies(v);
         if (g.teile.length < (v.teil ? 1 : 3)) throw new Error("zu_wenig_gelesen: " + g.teile.length);
         if (probe) { bericht.push({id: v.id, giltAb: g.giltAb, stand: g.stand, teile: g.teile.length, angekuendigt: g.angekuendigt}); continue; }
-        const {data, error} = await sb.rpc("office_vorschrift_speichern", {p: {id: v.id, gilt_ab: g.giltAb || "", stand: g.stand, angekuendigt: g.angekuendigt, lesung: LESUNG, teile: g.teile}});
+        const {data, error} = await sb.rpc("office_vorschrift_speichern", {p: {id: v.id, gilt_ab: g.giltAb || "", stand: g.stand, angekuendigt: v.land === "BUND" ? angekuendigtVon(v, g.stand, blaetter, heuteHier()) : g.angekuendigt, lesung: LESUNG, teile: g.teile}});
         if (error) throw new Error(error.message);
-        bericht.push({id: v.id, teile: data.teile, erst: data.erst, geaendert: data.geaendert.length, neu: data.neu.length, entfallen: data.entfallen.length});
+        const {data: kopf} = await sb.from("office_vorschriften").select("id,gilt_ab,angekuendigt,fassungen,ohne_halt").eq("id", v.id).maybeSingle(), halt = kopf ? ohneHalt(kopf, g.teile) : [];
+        if (kopf && JSON.stringify(halt) !== JSON.stringify(kopf.ohne_halt)) await sb.from("office_vorschriften").update({ohne_halt: halt}).eq("id", v.id);
+        if (halt.length) console.warn("vorschriften_ohne_halt", v.id, halt.length, halt.map(x => x.thema + " " + x.stelle).join(", ").slice(0, 400));
+        bericht.push({id: v.id, teile: data.teile, erst: data.erst, geaendert: data.geaendert.length, neu: data.neu.length, entfallen: data.entfallen.length, ohne_halt: halt.length});
       } catch (e) {
         const grund = String((e as Error)?.message || e).slice(0, 280);
         console.error("vorschrift", v.id, grund);
@@ -86,8 +148,15 @@ Deno.serve(async req => {
         bericht.push({id: v.id, fehler: grund});
       }
     }
-    return {ok: true, bericht};
+    // Zuletzt, damit seine Pausen kein Gesetz aufhalten; mit nur: […] nicht.
+    let blatt: unknown = null;
+    if (!probe && !nur) try { blatt = await gesetzblatt(sb); } catch (e) { const grund = String((e as Error)?.message || e).slice(0, 200);console.error("gesetzblatt", grund);blatt = {fehler: grund}; }
+    return {ok: true, bericht, blatt};
   };
+  if (probe && Array.isArray(body?.blatt)) {
+    const [jahr, nr] = body.blatt.map(Number);if (!Number.isInteger(jahr) || !Number.isInteger(nr)) return antwort(400, {error: "blatt"});
+    try { const h = await holeBlatt(seiteVon(jahr, nr)), b = h === null ? null : ausSeite(h);return antwort(200, {ok: true, blatt: b && {...b, betrifft: betroffen(b)}}); } catch (e) { return antwort(502, {error: String((e as Error)?.message || e).slice(0, 120)}); }
+  }
   if (probe || body?.warten === true) {
     try { return antwort(200, await lauf()); } catch (e) { console.error("vorschriften_fehler", String((e as Error)?.message || e).slice(0, 200)); return antwort(500, {error: "vorschriften_failed"}); }
   }

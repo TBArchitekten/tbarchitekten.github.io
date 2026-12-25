@@ -1,4 +1,4 @@
--- Abnahme: Vorschriften im Wortlaut (25.12.2026; Migration 20261225070000_office_vorschriften.sql). Nur der Dienst legt ab; gleicher Text bleibt,
+-- Abnahme: Vorschriften im Wortlaut (25.12.2026; Migrationen 20261225070000_office_vorschriften.sql und 20261225120000_office_gesetzblatt.sql). Nur der Dienst legt ab; gleicher Text bleibt,
 -- geänderter bekommt eine neue Fassung, die alte bleibt lesbar; Mitglieder lesen und suchen. Erfundenes Gesetz, eine Transaktion, zurückgerollt.
 begin;
 do $test$
@@ -51,6 +51,13 @@ begin
   -- Besser gelesen ist keine neue Fassung.
   r := public.office_vorschrift_speichern(jsonb_set(g, '{teile,1,volltext}', '"(1) Satz 2, sauber gelesen."') || '{"lesung":2}');
   select count(*) into n from public.office_vorschrift_teile where vorschrift_id = 'by-musterbo' and schluessel = '2';if n <> 1 or jsonb_array_length(r->'geaendert') <> 0 then raise exception 'Lesung als Fassung: % %', n, r; end if;
+  -- Bundesgesetzblatt: Der Dienst liest weiter und merkt sich, wen eine Nummer betrifft; Sätze ohne Halt stehen beim Gesetz.
+  select max(jahr * 10000 + nr) into n from public.office_gesetzblatt;if n < 20260426 then raise exception 'das Lesen beginnt bei %', n; end if;
+  insert into public.office_gesetzblatt (jahr, nr, titel, am, fna, betrifft, url) values (2099, 7, 'Gesetz zur Änderung des Mustergesetzes', '2099-01-14', array['999-1'], array['by-musterbo'], 'https://www.recht.bund.de/bgbl/1/2099/7/VO.html');
+  update public.office_gesetzblatt set geprueft_am = now() where jahr = 2099 and nr = 7;
+  begin insert into public.office_gesetzblatt (jahr, nr, titel, am, url) values (2099, 8, 'Woanders', '2099-01-15', 'https://example.invalid/bgbl/1/2099/8/'); raise exception 'fremde Adresse'; exception when check_violation then null; end;
+  begin insert into public.office_gesetzblatt (jahr, nr, titel, am, url) values (2099, 7, 'Doppelt', '2099-01-15', 'https://www.recht.bund.de/bgbl/1/2099/7/VO.html'); raise exception 'Nummer doppelt'; exception when unique_violation then null; end;
+  update public.office_vorschriften set ohne_halt = '[{"thema":"treppe","stelle":"3/1","satz":"Ein Satz."}]' where id = 'by-musterbo';
   perform public.office_vorschrift_speichern('{"id":"bw-muster","teile":[{"schluessel":"1","nr":"§ 1","titel":"Rettungswege","inhalt":[["a","",[["p","Zwei Wege."]]]],"volltext":"Zwei Wege."}]}');
   execute 'reset role';
 
@@ -68,6 +75,9 @@ begin
   begin insert into public.office_vorschriften (id, land, kuerzel, titel, einheit, gruppe, url) values ('by-eigen', 'BY', 'EigenBO', 'Eigene', '§', 'bauordnung', 'https://example.invalid/'); raise exception 'Mitglied legt an'; exception when insufficient_privilege then null; end;
   begin update public.office_vorschrift_teile set volltext = 'x' where vorschrift_id = 'by-musterbo'; raise exception 'Mitglied ändert'; exception when insufficient_privilege then null; end;
   begin perform public.office_vorschrift_speichern(g); raise exception 'Mitglied speichert'; exception when insufficient_privilege then null; end;
+  select count(*) into n from public.office_gesetzblatt where jahr = 2099;if n <> 1 then raise exception 'Mitglied sieht % Nummern', n; end if;
+  begin insert into public.office_gesetzblatt (jahr, nr, titel, am, url) values (2099, 9, 'Eigene', '2099-01-15', 'https://www.recht.bund.de/bgbl/1/2099/9/VO.html'); raise exception 'Mitglied schreibt das Gesetzblatt'; exception when insufficient_privilege then null; end;
+  begin update public.office_gesetzblatt set titel = 'x x' where jahr = 2099; raise exception 'Mitglied ändert das Gesetzblatt'; exception when insufficient_privilege then null; end;
   execute 'reset role';
 
   -- Wer nicht zum Büro gehört, sieht und findet nichts.
@@ -75,12 +85,14 @@ begin
   execute 'set local role authenticated';
   select count(*) into n from public.office_vorschriften;if n <> 0 then raise exception 'Fremde sehen % Vorschriften', n; end if;
   select count(*) into n from public.office_vorschriften_suchen('rettungsweg');if n <> 0 then raise exception 'Fremde finden %', n; end if;
+  select count(*) into n from public.office_gesetzblatt;if n <> 0 then raise exception 'Fremde lesen % Nummern', n; end if;
   execute 'reset role';
   perform set_config('request.jwt.claims', '{}', true);
   execute 'set local role anon';
   begin perform 1 from public.office_vorschriften; raise exception 'ohne Anmeldung lesbar'; exception when insufficient_privilege then null; end;
+  begin perform 1 from public.office_gesetzblatt; raise exception 'Gesetzblatt ohne Anmeldung lesbar'; exception when insufficient_privilege then null; end;
   begin perform public.office_vorschriften_suchen('rettungsweg'); raise exception 'ohne Anmeldung durchsuchbar'; exception when insufficient_privilege then null; end;
   execute 'reset role';
-  raise notice 'Vorschriften: Fassungen, Suche und Rechte in Ordnung';
+  raise notice 'Vorschriften: Fassungen, Suche, Gesetzblatt und Rechte in Ordnung';
 end $test$;
 rollback;

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../../',import.meta.url)),types={'.html':'text/html','.js':'text/javascript','.css':'text/css'},geholt=[];
-const HTML='<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/shared/minds-design-tokens.css"><body style="font:16px sans-serif;min-height:1800px"><h1>Studie</h1><div id="t"></div><script src="/__sb.js"></script><script>window.MINDS_SUPABASE=window.supabase.createClient()</script><script src="/vorschriften-verweis.js?v=1"></script><script src="/vorschriften-blatt.js?v=2"></script></body></html>';
+const HTML='<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/shared/minds-design-tokens.css"><body style="font:16px sans-serif;min-height:1800px"><h1>Studie</h1><div id="t"></div><script src="/__sb.js"></script><script>window.MINDS_SUPABASE=window.supabase.createClient()</script><script src="/vorschriften-verweis.js?v=1"></script><script src="/vorschriften-blatt.js?v=3"></script></body></html>';
 const server=http.createServer((req,res)=>{
   const p=decodeURIComponent(req.url.split('?')[0]);geholt.push(p);if(p==='/ordner/studie.html'){res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(HTML);return}
   const file=p==='/__sb.js'?path.join(root,'tests/browser/fixtures/fake-supabase-db.js'):path.join(root,p);if(!file.startsWith(root)){res.writeHead(403);res.end();return}

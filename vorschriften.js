@@ -108,16 +108,18 @@ function verz(x){
   const n=$('[data-verz]'),da=n.querySelector('[aria-current]');if(da&&(da.offsetTop<n.scrollTop||da.offsetTop>n.scrollTop+n.clientHeight-60))n.scrollTop=da.offsetTop-n.clientHeight/3;
 }
 /* Beschlossene Änderungen: vor dem Tag als Ankündigung, danach nur, solange hier noch der alte Wortlaut steht. themenIds: nur, wenn sie eines davon betreffen. */
-const quelleVon=w=>esc(w.titel)+', <a href="'+esc(w.url)+'" target="_blank" rel="noopener">'+esc(w.fundstelle)+'</a>';
+const quelleVon=w=>{const q=K.quelle(w,st.kopf.get(w.v));return esc(q.titel)+', <a href="'+esc(q.url)+'" target="_blank" rel="noopener">'+esc(q.fundstelle)+'</a>'};
+// Ab wann sie gilt; ohne Tag, solange ihn niemand kennt
+const abWann=w=>K.abWann(w,st.kopf.get(w.v));
 const imWechsel=()=>K.WECHSEL.filter(w=>K.laender(st.land).some(l=>w.v.startsWith(l.toLowerCase()+'-'))&&(st.kopf.size?K.wechsel(st.kopf.get(w.v),heute()).includes(w):heute()<w.ab));
 const undListe=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' und '+l[l.length-1];
 function wechsel(themenIds=null){
   const je=new Map();for(const w of imWechsel().filter(w=>!themenIds||w.themen.some(t=>themenIds.includes(t))))je.set(w.id||w.ab,[...(je.get(w.id||w.ab)||[]),w]);
   const zeile=([id,l])=>{
-    const w=l[0],[vorn,mitte,ende]=K.ansage(w,heute(),undListe(l.map(w=>esc(w.name)))),antrag=l.filter(w=>w.antrag),kurz=w=>esc(K.kuerzel(w.v));
+    const w=l[0],[vorn,mitte,ende]=K.ansage(w,heute(),undListe(l.map(w=>esc(w.name))),st.kopf.get(w.v)),antrag=l.filter(w=>w.antrag),kurz=w=>esc(K.kuerzel(w.v));
     // Auf der ersten Seite nur, was kommt; über einem Thema auch, für welche Vorhaben es gilt
     const wofuer=!themenIds?[]:[antrag.length?l.length>1?'Bei '+undListe(antrag.map(kurz))+' zählt der Tag des Bauantrags.':esc(w.tag):'',...l.filter(w=>w.tag&&!w.antrag).map(w=>esc(w.tag))].filter(Boolean);
-    return '<p><b>'+vorn+'</b>'+(l.length>1?mitte.replace(' gilt ',' gelten '):mitte)+(w.ab===K.OFFEN?'.':ende)+wofuer.map(x=>' '+x).join('')+' <button type="button" class="vs-link" data-aenderung="'+esc((l.length>1?'alle':w.v)+':'+id)+'">Alle Änderungen</button></p>'};
+    return '<p><b>'+vorn+'</b>'+(l.length>1?mitte.replace(' gilt ',' gelten '):mitte)+(abWann(w)===K.OFFEN?'.':ende)+wofuer.map(x=>' '+x).join('')+' <button type="button" class="vs-link" data-aenderung="'+esc((l.length>1?'alle':w.v)+':'+id)+'">Alle Änderungen</button></p>'};
   return je.size?'<div class="vs-wechsel">'+[...je].map(zeile).join('')+'</div>':'';
 }
 function startseite(){
@@ -157,13 +159,13 @@ function saetze(t,land,ohne){
   return '<ul class="vs-saetze">'+l.map(({z,id,lage})=>{
     const v=st.kopf.get(z.v),x=st.teile.get(z.v+' '+z.s),ort=(x?K.kurz(v,x,z.a):(z.v.startsWith('by-baybo')||v?.einheit==='Art.'?'Art. ':'§ ')+z.s+(z.a?' Abs. '+z.a:''))+' '+(v?.kuerzel||'');
     if(lage==='weg'){const k=z.v+' '+z.s+' '+z.a;if(weg.has(k))return '';weg.add(k);return '<li class="ist-neu"><button type="button" data-stelle="'+esc(k)+'"><span>'+esc(ort)+' hat sich geändert. Bitte dort nachlesen.</span><em>Wortlaut</em></button></li>'}
-    const auf=st.auf.has(id),chip=z.ab&&lage!=='gilt'?'<i class="chip chip-att">'+(z.ab===K.OFFEN?'beschlossen':(lage==='neu'?'seit ':'ab ')+K.datum(z.ab))+'</i> ':z.bis?'<i class="chip chip-mute">'+(z.bis===K.OFFEN?'gilt noch':'bis '+K.datum(new Date(Date.parse(z.bis+'T12:00:00Z')-864e5).toISOString()))+'</i> ':'';
+    const auf=st.auf.has(id),{ab,bis}=K.wann(z,v),chip=ab&&lage!=='gilt'?'<i class="chip chip-att">'+(ab===K.OFFEN?'beschlossen':(lage==='neu'?'seit ':'ab ')+K.datum(ab))+'</i> ':bis?'<i class="chip chip-mute">'+(bis===K.OFFEN?'gilt noch':'bis '+K.datum(new Date(Date.parse(bis+'T12:00:00Z')-864e5).toISOString()))+'</i> ':'';
     return '<li'+(auf?' class="ist-auf"':'')+'><button type="button" data-satz="'+esc(id)+'" aria-expanded="'+auf+'"><span>'+chip+K.betone(z.satz)+'</span><em>'+esc(ort)+'</em></button>'+(auf?wortlaut(z,lage):'')+'</li>'}).join('')+'</ul>';
 }
 function wortlaut(z,lage){
   const v=st.kopf.get(z.v),x=st.teile.get(z.v+' '+z.s);
-  if(lage==='ab'||lage==='neu'){const w=K.WECHSEL.find(w=>w.v===z.v&&w.ab===z.ab),offen=z.ab===K.OFFEN;return '<div class="vs-wortlaut"><p class="meta">'+(offen?'Beschlossen, noch nicht verkündet':'Beschlossen und verkündet')+(w?' ('+quelleVon(w)+')':'')+
-    (offen?'. Es gilt ab dem Tag nach der Verkündung; dann steht der neue Wortlaut hier.':', gilt '+(lage==='neu'?'seit '+K.datum(z.ab)+'. Der neue Wortlaut folgt, sobald ihn die amtliche Seite zeigt.':'ab '+K.datum(z.ab)+'. Dann steht der neue Wortlaut hier.'))+(w?.tag?' '+esc(w.tag):'')+'</p></div>'}
+  if(lage==='ab'||lage==='neu'){const w=K.WECHSEL.find(w=>w.v===z.v&&w.ab===z.ab),{ab}=K.wann(z,v),offen=ab===K.OFFEN;return '<div class="vs-wortlaut"><p class="meta">'+(offen?'Beschlossen, noch nicht verkündet':'Beschlossen und verkündet')+(w?' ('+quelleVon(w)+')':'')+
+    (offen?'. Es gilt ab dem Tag nach der Verkündung; dann steht der neue Wortlaut hier.':', gilt '+(lage==='neu'?'seit '+K.datum(ab)+'. Der neue Wortlaut folgt, sobald ihn die amtliche Seite zeigt.':'ab '+K.datum(ab)+'. Dann steht der neue Wortlaut hier.'))+(w?.tag?' '+esc(w.tag):'')+'</p></div>'}
   if(!x)return '<div class="vs-wortlaut"><p class="meta">Den Wortlaut hat das Office gerade nicht.'+(v?' <a href="'+esc(K.amtlich(v,{schluessel:z.s}))+'" target="_blank" rel="noopener">Amtliche Seite ↗</a>':'')+'</p></div>';
   return '<div class="vs-wortlaut"><div class="vs-text">'+K.html(K.ausschnitt(K.absatz(x,z.a),z.anker),{eigen:z.v,liste:[...st.kopf.values()],marken:z.anker})+'</div><p class="vs-fusszeile"><button type="button" class="vs-link" data-stelle="'+esc([z.v,z.s,z.a].join(' '))+'">'+(x.nr.startsWith('A')&&!x.nr.startsWith('Art')?'Ganze '+esc(x.nr.split(' ')[0]):v.einheit==='Art.'?'Ganzer Artikel':'Ganzer Paragraf')+'</button>'+kopierknopf(v,x,z.a)+'<span>'+esc(K.fassung(v,x))+'</span></p></div>';
 }
@@ -191,9 +193,17 @@ function zurStelle({wert}){const {a}=zerlege(wert),e=a&&$('.vs-artikel .vs-abs[d
 async function gesetz({wert}){
   const v=st.kopf.get(wert);if(!v)return '<h2>Diese Vorschrift hat das Office nicht.</h2>';const l=await verzeichnis(v.id);let pfad=[];
   return '<div class="vs-ober"><button type="button" class="vs-link vs-zurueck" data-start>‹ Alle Themen</button></div><article class="vs-artikel"><h2>'+esc(v.titel)+'</h2><p class="vs-fusszeile oben"><span>'+esc(K.fassungLang(v))+'</span><a href="'+esc(v.url)+'" target="_blank" rel="noopener">Amtliche Seite ↗</a></p>'+
-    ((v.angekuendigt||[]).length?'<p class="vs-wechsel">Beschlossen, aber noch nicht in Kraft: '+v.angekuendigt.map(x=>esc(x.titel)+(x.vom?' vom '+K.datum(x.vom):'')+(x.fundstelle?' ('+esc(x.fundstelle)+')':'')).join('; ')+'.</p>':'')+
+    angekuendigt(v)+
     ((v.fassungen||[]).length?'<p class="vs-dazu">Geändert: '+v.fassungen.slice(0,6).map(f=>'<button type="button" class="vs-link" data-aenderung="'+esc(v.id+':'+f.ab)+'">'+(f.genau?'ab ':'gelesen am ')+K.datum(f.ab)+'</button>').join(', ')+'</p>':'')+
     '<div class="vs-liste-art">'+l.map(t=>{const g=(t.gliederung||[]).filter(Boolean),neu=g.findIndex((x,i)=>x!==pfad[i]),kopf=neu<0?'':g.slice(neu).map((x,i)=>'<h3 class="e'+Math.min(neu+i,2)+'">'+esc(x)+'</h3>').join('');pfad=g;return kopf+'<button type="button" data-stelle="'+esc(v.id+' '+t.schluessel)+'"><small>'+esc(t.nr)+'</small><span>'+esc(t.titel||'(ohne Titel)')+'</span></button>'}).join('')+'</div></article>';
+}
+
+/* Was für ein Gesetz angekündigt ist. Bayern: im Änderungsverlauf, noch nicht in Kraft. Bund: verkündet, aber im Wortlaut der amtlichen Seite noch nicht
+   enthalten; ab wann es gilt, sagt das Gesetz selbst. */
+function angekuendigt(v){
+  const l=(v.angekuendigt||[]).filter(x=>!x.da);if(!l.length)return '';
+  const eins=x=>esc(x.titel)+(x.vom?' vom '+K.datum(x.vom):'')+(x.fundstelle?' ('+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.fundstelle)+'</a>':esc(x.fundstelle))+')':'');
+  return '<p class="vs-wechsel">'+(v.land==='BUND'?'<b>Verkündet am '+K.datum(l[0].am)+':</b> '+l.map(eins).join('; ')+'. Der Wortlaut hier enthält es noch nicht.':'Beschlossen, aber noch nicht in Kraft: '+l.map(eins).join('; ')+'.')+'</p>';
 }
 
 // ---------- Was sich geändert hat ----------
@@ -204,7 +214,7 @@ const wannAendert=ab=>ab===K.OFFEN?'ändert':'am '+K.datum(ab)+(heute()<ab?' än
 async function aenderung({wert}){
   const {v,x:tag,a:nur}=zerlege(wert);if(v==='alle')return alleVom(tag);
   const kopf=st.kopf.get(v),w=K.WECHSEL.find(y=>y.v===v&&(y.id===tag||y.ab===tag)),f=(kopf?.fassungen||[]).find(y=>y.ab===tag)||angekommen(w,kopf),ab=f?.ab;
-  if(w&&kopf&&!f)return '<div class="vs-ober"><button type="button" class="vs-link vs-zurueck" data-gesetz="'+esc(v)+'">‹ '+esc(kopf.kuerzel)+'</button></div><article class="vs-artikel"><h2>'+esc(kopf.kuerzel)+': was sich '+wannAendert(w.ab)+'</h2>'+await vorschau(w,kopf)+'</article>';
+  if(w&&kopf&&!f)return '<div class="vs-ober"><button type="button" class="vs-link vs-zurueck" data-gesetz="'+esc(v)+'">‹ '+esc(kopf.kuerzel)+'</button></div><article class="vs-artikel"><h2>'+esc(kopf.kuerzel)+': was sich '+wannAendert(abWann(w))+'</h2>'+await vorschau(w,kopf)+'</article>';
   if(!kopf||!f)return '<h2>Zu diesem Tag kennt das Office keine Änderung.</h2>';
   const l=[...(f.geaendert||[]).map(y=>({...y,was:'geändert'})),...(f.neu||[]).map(y=>({...y,was:'neu'})),...(f.entfallen||[]).map(y=>({...y,was:'entfallen'}))].filter(y=>!nur||y.s===nur);
   const einer=async y=>{const [alt,neu]=await Promise.all([y.was==='neu'?null:sb.from('office_vorschrift_teile').select('nr,titel,inhalt').eq('vorschrift_id',v).eq('schluessel',y.s).lt('gilt_bis',ab).order('gilt_bis',{ascending:false}).limit(1),y.was==='entfallen'?null:sb.from('office_vorschrift_teile').select('nr,titel,inhalt').eq('vorschrift_id',v).eq('schluessel',y.s).eq('gilt_ab',ab).limit(1)].map(async q=>q?(muss(await q)||[])[0]:null));
@@ -222,7 +232,7 @@ async function vorschau(w,kopf,{quelle=true,schluss=true}={}){
     betroffen(w.artikel.map(k=>da.has(k)?'<button type="button" class="vs-link" data-stelle="'+esc(w.v+' '+k)+'">'+esc(nr(k))+'</button>':esc(nr(k))),kopf.einheit==='Art.'?'Artikel':'Paragrafen')+
     (neu||!schluss?'':'<p class="vs-dazu">'+wannWortlaut(w)+'</p>');
 }
-const wannWortlaut=w=>w.ab===K.OFFEN?'Den neuen Wortlaut zeigt das Office, sobald er gilt, den bisherigen daneben.':heute()<w.ab?'Den neuen Wortlaut zeigt das Office ab diesem Tag, den bisherigen daneben.':'Der neue Wortlaut folgt, sobald ihn die amtliche Seite zeigt.';
+const wannWortlaut=w=>abWann(w)===K.OFFEN?'Den neuen Wortlaut zeigt das Office, sobald er gilt, den bisherigen daneben.':heute()<abWann(w)?'Den neuen Wortlaut zeigt das Office ab diesem Tag, den bisherigen daneben.':'Der neue Wortlaut folgt, sobald ihn die amtliche Seite zeigt.';
 // Welche Artikel ein Gesetz ändert: wenige gleich, viele zugeklappt
 const betroffen=(l,art)=>l.length>30?'<details class="vs-betroffen"><summary>Alle '+l.length+' geänderten '+art+'</summary><p class="vs-dazu">'+l.join(', ')+'</p></details>':'<p class="vs-dazu">Geänderte '+art+': '+l.join(', ')+'.</p>';
 // Alles, was an einem Tag oder mit einem Gesetz wechselt, eine Vorschrift nach der anderen (aus «Braucht Sie» und von der ersten Seite)
@@ -230,9 +240,9 @@ async function alleVom(tag){
   const l=K.WECHSEL.filter(w=>(w.id||w.ab)===tag&&st.kopf.has(w.v)&&K.laender(st.land).includes(st.kopf.get(w.v).land)),andere=[...st.kopf.values()].filter(v=>K.laender(st.land).includes(v.land)&&!l.some(w=>w.v===v.id)&&(v.fassungen||[]).some(f=>f.ab===tag));
   if(!l.length&&!andere.length)return '<h2>Zu diesem Tag kennt das Office keine Änderung.</h2>';
   // Ein Gesetz, das mehrere ändert, steht einmal oben; ebenso der Satz, wann der neue Wortlaut kommt
-  const w=l[0],offen=w?.ab===K.OFFEN,da=l.filter(w=>angekommen(w,st.kopf.get(w.v))),eins=l.length>1&&l.every(y=>y.url===w.url),teile=await Promise.all(l.map(w=>vorschau(w,st.kopf.get(w.v),{quelle:!eins,schluss:false}))),fehlt=l.find(w=>!da.includes(w));
-  return '<div class="vs-ober"><button type="button" class="vs-link vs-zurueck" data-start>‹ Alle Themen</button></div><article class="vs-artikel"><h2>'+(w?.anlass?esc(w.anlass)+': was sich ':'Was sich ')+(offen&&da.length?'geändert hat':wannAendert(w?w.ab:tag))+'</h2>'+(eins?'<p class="vs-fusszeile oben"><span>'+quelleVon(w)+'</span></p>':'')+
-    (offen&&!da.length?'<p class="vs-wechsel"><b>Beschlossen, noch nicht verkündet.</b> Es gilt ab dem Tag nach der Verkündung.</p>':'')+
+  const w=l[0],ab=w?abWann(w):tag,offen=ab===K.OFFEN,da=l.filter(w=>angekommen(w,st.kopf.get(w.v))),eins=l.length>1&&l.every(y=>y.url===w.url),teile=await Promise.all(l.map(w=>vorschau(w,st.kopf.get(w.v),{quelle:!eins,schluss:false}))),fehlt=l.find(w=>!da.includes(w));
+  return '<div class="vs-ober"><button type="button" class="vs-link vs-zurueck" data-start>‹ Alle Themen</button></div><article class="vs-artikel"><h2>'+(w?.anlass?esc(w.anlass)+': was sich ':'Was sich ')+(w?.anlass&&da.length?'geändert hat':wannAendert(ab))+'</h2>'+(eins?'<p class="vs-fusszeile oben"><span>'+quelleVon(w)+'</span></p>':'')+
+    (offen?'<p class="vs-wechsel"><b>Beschlossen, noch nicht verkündet.</b> Es gilt ab dem Tag nach der Verkündung.</p>':'')+
     l.map((w,i)=>'<section class="vs-tag"><h2>'+esc(st.kopf.get(w.v).kuerzel)+'</h2>'+teile[i]+'</section>').join('')+(fehlt?'<p class="vs-dazu vs-schluss">'+wannWortlaut(fehlt)+'</p>':'')+
     (andere.length?'<p class="vs-dazu">Dazu geändert: '+andere.map(v=>'<button type="button" class="vs-link" data-aenderung="'+esc(v.id+':'+tag)+'">'+esc(v.kuerzel)+'</button>').join(', ')+'.</p>':'')+'</article>';
 }

@@ -24,12 +24,13 @@ Das Feld nimmt Themen, Wörter und Fundstellen: «Treppe», «Geländer», «§ 
 
 ## Fassungen und Änderungen
 
-Jede Nacht vergleicht das Office die Texte mit der amtlichen Quelle.
+Jede Nacht vergleicht das Office die Texte mit der amtlichen Quelle und liest im Bundesgesetzblatt weiter.
 
 - Ändert sich ein Artikel, bleibt die alte Fassung lesbar. **Zuletzt geändert** auf der ersten Seite zeigt, was weggefallen und was dazugekommen ist.
 - Steht ein Satz nicht mehr im geltenden Text, erscheint er nicht mehr; die Seite verweist dann auf den Artikel.
 - Was verkündet ist, aber erst später gilt, trägt sein Datum: «ab 01.01.2027»; was dann wegfällt, «bis 31.12.2026».
-- Was beschlossen, aber noch nicht verkündet ist, trägt «beschlossen»; der bisherige Satz daneben «gilt noch». Sobald die neue Fassung da ist, zeigt die Seite nur noch sie.
+- Was beschlossen, aber noch nicht verkündet ist, trägt «beschlossen»; der bisherige Satz daneben «gilt noch». Steht das Gesetz im Bundesgesetzblatt, tritt der Tag an ihre Stelle.
+- Ist ein Gesetz verkündet, das eine Vorschrift ändert, steht es auf ihrer Seite, bis der Wortlaut es enthält.
 - Steht eine Änderung bevor, nennt sie eine Zeile oben. «Alle Änderungen» zeigt, was wechselt, Gesetz für Gesetz, alt und neu.
 - Wird ein Projekt gerade geplant und ist noch nichts genehmigt, steht die Änderung auch unter **Braucht Sie** (`docs/BRAUCHT-SIE.md`), mit festem Tag vier Wochen vorher.
 
