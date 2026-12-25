@@ -13,6 +13,7 @@ import {toContext as kostenKontext} from "../office-kosten-ai/core.mjs";
 import {toContext as vergleichKontext} from "../office-kostenvergleich-ai/core.mjs";
 import "../_office/vorschriften-themen.js";
 import "../_office/vorschriften-verweis.js";
+import "../_office/vorschriften-laender.js";
 import "../_office/vorschriften-kern.js";
 import {VERSION, begrenzen, projektFuer, werkzeugLesen} from "../_office/werkzeug-lesen.mjs";
 import {vorschriftenLesen} from "../_office/vorschriften-lesen.mjs";

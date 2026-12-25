@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (7): Nordrhein-Westfalen, Brandenburg, Sachsen, und jedes Land mit einem anderen vergleichen · Claude
+- Qué cambió y por qué: Das Werkzeug kannte nur Bund, Bayern und die LBO von Baden-Württemberg. Wer in einem anderen Land plant oder wissen will, ob es dort anders ist, stand vor einem Link.
+  - **75 statt 31 Gesetze im Wortlaut:** Nordrhein-Westfalen (11), Brandenburg (13) und Sachsen (10) kommen dazu, vom Bund Raumordnung, Immissionsschutz, Umweltprüfung, Bodenschutz, Erbbaurecht und das Vergaberecht des GWB, von Bayern Wohnen mit Pflege, Wasser und Straßen. Jede Nacht mit der Quelle verglichen.
+  - **Drei Wege hinein:** Themen, Gesetze (nach Fach) und Länder: eine Sache, etwa Garagen oder Nachbarrecht, in allen sechzehn Ländern; wo der Wortlaut fehlt, der Link zur amtlichen Seite.
+  - **Zwei Länder nebeneinander:** Jeder Artikel lässt sich mit dem eines anderen Landes vergleichen. Markiert ist, was nur auf einer Seite steht; andere Abkürzungen und Paragrafennummern zählen nicht als Unterschied.
+  - **Ein Thema in einem Land ohne eigene Sätze** führt zu dessen Paragrafen. Der KI-Assistent und die angebundenen KI-Werkzeuge bekommen sie im Wortlaut, mit dem Hinweis, nur daraus zu antworten.
+  - **Brandenburg kündigt Änderungen selbst an,** mit Tag und Paragrafen: Sie stehen beim Gesetz und beim Paragrafen.
+- Archivos: `vorschriften.{js,css,html}`, `vorschriften-{laender,kern,themen,verweis,blatt}.js` und die Kopien, `supabase/functions/_office/vorschriften-lesen.mjs`, `supabase/functions/office-vorschriften/{index.ts,lesen.mjs,quellen.mjs}`, `office-mcp`, `office-werkzeug-lesen`, `docs/`, Tests.
+- Base de datos: `20261225140000_office_vorschriften_laender.sql` (acht Nummern des Bundesgesetzblatts von 2026, der Lauf der Nacht alle fünf Minuten von 3 bis 6 Uhr UTC). Noch nicht angewendet.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-{laender,lesen,antwort,themen}.test.mjs`, `tests/browser/office-vorschriften.chromium.mjs`, `tests/local/office-vorschriften.local.mjs`.
+- Pendiente / limitaciones: Elf Länder schließen das automatische Lesen ihrer Portale aus; dort bleibt der Link. Geprüfte Sätze gibt es weiter nur für Bund, Bayern und Baden-Württemberg.
+- Nachtrag: PR #471 wurde am 25.12.2026 um 10:43 zusammengeführt, die vier Funktionen ausgeliefert (401 ohne Anmeldung) und 10 geänderte Dateien auf der Seite verglichen.
+- PR: #472
+
+---
+
 ### 2026-12-25 · Vorschriften (6): Antwort auf «Was ändert sich?» · Claude
 - Qué cambió y por qué: «Welche Gesetze ändern sich ab Januar 2027?» führte bisher zu den Abstandsflächen, weil die Suche nur nach Themen fragte. Gerade diese Frage stellt man, bevor eine Regel gilt.
   - **Die Suche versteht die Frage:** «Was ändert sich …?», mit oder ohne Gesetz und Thema, zeigt zuerst «Was sich ändert»: je Anlass das Gesetz, ab wann, und jeden Satz, bisher und neu. Wer ein Thema nennt, sieht nur dessen Änderungen.

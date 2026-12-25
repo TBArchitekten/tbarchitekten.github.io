@@ -1,0 +1,132 @@
+// Vorschriften anderer Länder (25.12.2026): Nordrhein-Westfalen, Brandenburg und Sachsen lesen, welches Gesetz in welchem Land welche Sache regelt, zwei
+// Länder Wort für Wort vergleichen, und was Assistent und Connector dort bekommen. Gelesen wird aus erfundenen Gesetzen; verglichen wird mit einem Auszug der
+// amtlichen (tests/browser/fixtures/vorschriften-laender.json). Nichts ruft Produktion auf.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+import {ausMarkdown,ausRevosax,hinweise} from '../supabase/functions/office-vorschriften/lesen.mjs';
+import {VORSCHRIFTEN} from '../supabase/functions/office-vorschriften/quellen.mjs';
+import {GRENZEN,vorschriftenLesen} from '../supabase/functions/_office/vorschriften-lesen.mjs';
+const require=createRequire(import.meta.url),lies=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8'),K=require('../vorschriften-kern.js'),L=require('../vorschriften-laender.js'),T=require('../vorschriften-themen.js');
+const GRUND=JSON.parse(lies('tests/browser/fixtures/vorschriften.json')).vorschriften,LAND=JSON.parse(lies('tests/browser/fixtures/vorschriften-laender.json')).vorschriften,LBO=JSON.parse(lies('supabase/functions/office-vorschriften/bw-lbo.json')),teil=(v,s)=>LAND.concat(GRUND).find(x=>x.id===v).teile.find(t=>t.schluessel===s);
+
+const kopf=x=>'---\nabkuerzung: MusterG\ntitel: Mustergesetz\n'+Object.entries(x).map(([k,v])=>k+": '"+v+"'\n").join('')+'---\n\n';
+test('Nordrhein-Westfalen: lose Absätze werden zur Aufzählung, die Gliederung kommt aus dem Inhaltsverzeichnis',()=>{
+  const v=ausMarkdown(kopf({stand:'zuletzt geändert durch Gesetz vom 1. Juli 2026 (GV. NRW. S. 1)',gilt_ab:'2026-08-01'})+`# Mustergesetz
+
+<!-- norm id="1" -->
+### § 1 Anwendung
+
+(1) Dieses Gesetz gilt für
+
+1. Häuser,
+
+2. Höfe
+
+a) mit Dach und
+
+b) ohne Dach.
+
+(2) Es gilt nicht für Zelte.
+
+<!-- norm id="2" -->
+### § 2 Begriffe
+
+Ein Haus steht fest.
+`,{land:'NW',heute:'2026-12-25'});
+  assert.equal(v.giltAb,'2026-08-01');assert.deepEqual(v.teile.map(t=>t.nr+' '+t.titel),['§ 1 Anwendung','§ 2 Begriffe']);
+  const [,[,liste]]=v.teile[0].inhalt[0][2];assert.deepEqual(liste.map(x=>x[0]),['1.','2.']);assert.deepEqual(liste[1][1].find(x=>x[0]==='l')[1].map(x=>x[0]),['a)','b)']);assert.equal(v.teile[0].inhalt[1][1],'2');
+  assert.match(v.teile[0].volltext,/1\. Häuser,\n2\. Höfe\n {2}a\) mit Dach und\n {2}b\) ohne Dach\./);
+  assert.equal(ausMarkdown(kopf({gilt_ab:'2027-08-01'})+'<!-- norm id="1" -->\n### § 1 Muster\n\nText.\n',{land:'NW',heute:'2026-12-25'}).giltAb,'','ein Tag, der noch kommt, ist nicht der dieser Fassung');
+});
+
+test('Brandenburg: Die Anlage nach der Unterschrift gehört dazu, die Unterschrift nicht; was die Seite für später ankündigt, trägt Tag und Paragrafen',()=>{
+  const h=hinweise('**Hinweis:** Weitere Änderungen in der Inhaltsübersicht und den §§ 2 bis 4 und 9 durch Artikel 1 des Gesetzes vom 29. Juni 2026 (GVBl. I Nr. 20) treten am 1. Januar 2027 in Kraft. Weitere Änderungen in den §§ 1 und 6 durch Artikel 2 des Gesetzes vom 29. Juni 2026 (GVBl. I Nr. 20 S. 22) treten am 14. Januar 2027 in Kraft.');
+  assert.deepEqual(h.map(x=>[x.ab,x.vom,x.fundstelle,x.was]),[['2027-01-01','2026-06-29','GVBl. I Nr. 20','Inhaltsübersicht, §§ 2 bis 4 und 9'],['2027-01-14','2026-06-29','GVBl. I Nr. 20 S. 22','§§ 1 und 6']]);assert.deepEqual(hinweise('Nichts davon.'),[]);
+  const v={id:'bb-muster',einheit:'§',angekuendigt:h};assert.deepEqual(K.kommend(v,'2026-12-25','3').map(x=>x.ab),['2027-01-01']);assert.deepEqual(K.kommend(v,'2026-12-25','6').map(x=>x.ab),['2027-01-14']);assert.equal(K.kommend(v,'2026-12-25','5').length,0);assert.equal(K.kommend(v,'2026-12-25','9a').length,0);assert.equal(K.kommend(v,'2027-01-05').length,1);assert.equal(K.kommend(v,'2027-01-14').length,0);
+  assert.match(K.wechselHtml(v,'2026-12-25','3'),/^<p class="vs-wechsel"><b>Ab 01\.01\.2027<\/b> gilt dieser Paragraf in neuer Fassung \(GVBl\. I Nr\. 20 vom 29\.06\.2026\)\.<\/p>$/);
+  const m=ausMarkdown(kopf({stand:'x'})+`<!-- norm id="1" -->
+### § 1 Muster
+
+(1) Es gilt die Anlage.
+
+Potsdam, den 1. Juli 2026
+
+Der Präsident
+
+**Anlage 1**
+
+(zu § 1)
+
+Zehn Häuser.
+`,{land:'BB',heute:'2026-12-25'});
+  assert.deepEqual(m.teile.map(t=>t.schluessel),['1','anlage-1']);assert.doesNotMatch(m.teile[0].volltext,/Potsdam|Präsident/);assert.match(m.teile[1].volltext,/Zehn Häuser\./);
+});
+
+const revosax=rumpf=>`<html><body><p>Fassung gültig ab: 23. Dezember 2026</p><div class="vollzitat">Vollzitat: Mustergesetz vom 1. Mai 2020 (SächsGVBl. S. 1)</div><div id="lesetext">${rumpf}</div></body></html>`;
+test('Sachsen: Seiten des Freistaats mit Gliederung, Sätzen, Aufzählungen und Tabellen; eine hochgestellte Zahl zählt den Satz oder ist ein Quadrat',()=>{
+  const v=ausRevosax(revosax(`<section title="Teil 1 Allgemeines" data-level="1"><h2>Teil 1<br>Allgemeines</h2><section title="§&amp;nbsp;21 Muster&shy;haus" data-level="2"><h3>§ 21</h3>
+    <p>(1) <sup class="satzzahl">1</sup>Ein Haus hat bis 400 m<sup>2</sup>. <sup>2</sup>Für Höfe gilt das nicht.</p>
+    <p>(2) Zulässig sind</p><dl><dt>1.</dt><dd class="last"><p>Tore,</p></dd><dt>2.</dt><dd class="last"><p>Türen.</p></dd></dl></section></section><p>Dresden, den 1. Mai 2020</p>`),{heute:'2026-12-25'});
+  assert.equal(v.giltAb,'2026-12-23');assert.equal(v.stand,'Mustergesetz vom 1. Mai 2020 (SächsGVBl. S. 1)');const [t]=v.teile;assert.deepEqual([t.schluessel,t.nr,t.gliederung],['21','§ 21',['Teil 1 Allgemeines']]);
+  assert.match(JSON.stringify(t.inhalt),/⟨1⟩Ein Haus hat bis 400 m². ⟨2⟩Für Höfe/);assert.deepEqual(t.inhalt[1][2].find(x=>x[0]==='l')[1].map(x=>x[0]),['1.','2.']);assert.doesNotMatch(t.volltext,/⟨|Dresden/);
+  assert.equal(ausRevosax(revosax('<section title="§ 1 A" data-level="1"><p>Text.</p></section>'),{heute:'2026-12-01'}).giltAb,'');assert.throws(()=>ausRevosax('<html>Wartung</html>'),/kein_revosax/);assert.throws(()=>ausRevosax(revosax('<p>leer</p>')),/ohne_paragrafen/);
+});
+
+test('Jedes Land hat zu jeder Sache einen Eintrag, der stimmt: im Wortlaut hier oder mit der amtlichen Seite',()=>{
+  const ids=new Set(VORSCHRIFTEN.map(v=>v.id));assert.equal(Object.keys(L.NAMEN).length,16);assert.deepEqual(Object.keys(L.LAENDER).sort(),Object.keys(L.NAMEN).sort());assert.deepEqual(Object.keys(L.PORTAL).sort(),Object.keys(L.NAMEN).sort());
+  for(const art of ['bauordnung','nachbar','denkmal','pflege'])for(const l of Object.keys(L.NAMEN))assert.ok(L.eintrag(l,art),l+' '+art);
+  let mit=0;for(const [l,a] of Object.entries(L.LAENDER))for(const [art,x] of Object.entries(a)){
+    assert.ok(L.ARTEN.some(([k])=>k===art),art);if(typeof x==='string'){mit++;const v=x.split('#')[0];assert.ok(ids.has(v),x);assert.ok(v.startsWith(l.toLowerCase()+'-')||v==='bund-bgb',x)}else{assert.ok(x[0]&&x[1],l+' '+art);if(x[2])assert.match(x[2],/^https:\/\//);assert.doesNotMatch(x[0]+x[1],/\b(DIN|VDI)\b/)}}
+  assert.ok(mit>=35,String(mit));for(const [l,[n,u]] of Object.entries(L.PORTAL)){assert.ok(n);assert.match(u,/^https:\/\//,l)}
+  // Fehlt der Wortlaut gerade, führt der Eintrag zum Portal; ein Teil einer Verordnung bleibt dieser Teil.
+  assert.deepEqual(L.eintrag('NW','garagen'),{v:'nw-sbauvo',teil:'Teil 5'});assert.equal(L.eintrag('NW','garagen',new Set()).url,L.PORTAL.NW[1]);assert.equal(L.eintrag('HB','garagen'),null);
+  assert.deepEqual(L.geschwister('by-baybo',ids).laender.map(x=>x.land),['BW','BB','NW','SN']);assert.equal(L.geschwister('by-gastellv',ids).laender.find(x=>x.land==='NW').teil,'Teil 5');assert.deepEqual(L.geschwister('bund-baugb',ids),{art:'',laender:[]});
+  // Die Bauordnung, die ein Land in vorschriften-themen.js hat, ist dieselbe wie hier.
+  for(const [l,v] of Object.entries(T.BAUORDNUNG))assert.equal(L.LAENDER[l].bauordnung,v);
+});
+
+test('Paragrafen zur selben Sache: die Tabelle, wo die Überschriften verschieden sind, sonst die Überschrift',()=>{
+  const [land,...z]=L.PAARE,bw=new Set(LBO.map(t=>t.schluessel));for(const r of z){assert.equal(r.length,land.length);if(r[1])assert.ok(bw.has(r[1]),'§ '+r[1]+' LBO')}
+  land.forEach((l,i)=>{const da=z.map(r=>r[i]).filter(Boolean);assert.equal(new Set(da).size,da.length,l+': jeder nur einmal')});
+  assert.equal(L.paar('BY','36','BW'),'16');assert.equal(L.paar('NW','38','BY'),'36');assert.equal(L.paar('BY','8','BB'),'','gibt es dort nicht');assert.equal(L.paar('BY','32','NW'),undefined,'das sagt die Überschrift');assert.equal(L.paar('BY','36','HE'),undefined);
+  const verz=[{schluessel:'34',titel:'Treppen',gliederung:['Teil 3']},{schluessel:'122',titel:'Begriffe und allgemeine Anforderungen',gliederung:['Teil 5 Garagen']},{schluessel:'2',titel:'Begriffe',gliederung:['Teil 1 Versammlungsstätten']}];
+  assert.equal(K.verwandt('Treppen',verz)?.schluessel,'34');assert.equal(K.verwandt('Begriffe',verz,'Teil 5')?.schluessel,'122');assert.equal(K.verwandt('Aufzüge',verz)||null,null);
+});
+
+test('Nebeneinander: Markiert ist, was nur auf einer Seite steht; anders abgekürzt oder anders beziffert ist nicht anders geregelt',()=>{
+  const by=teil('by-baybo','32').inhalt,nw=teil('nw-bauo','34').inhalt,u=K.gegenueber(by,nw),worte=(k,a)=>K.html(k,{anders:{i:0,l:a}}).match(/<ins>.*?<\/ins>/gs)?.map(x=>x.replace(/<[^>]+>/g,''))||[];
+  assert.ok(u.gleich>.8&&u.gleich<.95,String(u.gleich));const l=worte(by,u.anders[0]),r=worte(nw,u.anders[1]);assert.ok(r.some(x=>/^Eine Treppe darf nicht unmittelbar/.test(x)));assert.ok(l.some(x=>/^bei großer nutzbarer Breite auch/.test(x)));
+  for(const x of [...l,...r])assert.doesNotMatch(x,/^(Art\.?|Abs\.|Absatz|§|Nr\.|Nummer|Das|Dies|\d+)$/,x);
+  assert.equal(K.gegenueber(by,by).gleich,1);const k=t=>[['a','1',[['p',t]]]];assert.equal(K.gegenueber(k('Nach Art. 33 Abs. 1 Nr. 2 bis 50 m².'),k('Nach § 35 Absatz 1 Nummer 2 bis 50 m2.')).gleich,1);assert.ok(K.gegenueber(k('Bis 50 m² zulässig.'),k('Bis 75 m² zulässig.')).gleich<1,'ein anderes Maß ist ein Unterschied');
+  // Was in beiden steht, geht nicht verloren: Die Seite zeigt den ganzen Text.
+  const glatt=h=>h.replace(/<sup[^>]*>.*?<\/sup>/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,'');assert.equal(glatt(K.html(by,{anders:{i:0,l:u.anders[0]}})),glatt(K.html(by,{})));
+});
+
+test('Eine Fundstelle mit Leerzeichen im Kürzel, und «§ 34» ohne Gesetz: zuerst die Bauordnung des Landes',()=>{
+  const l=VORSCHRIFTEN.map(v=>({...v})),d=(f,land)=>K.direkt(f,l,land);
+  assert.deepEqual(d('§ 6 Abs. 2 BauO NRW','NW'),{s:'6',a:'2',v:['nw-bauo']});assert.deepEqual(d('BauO NRW 34','BY').v,['nw-bauo']);assert.deepEqual(d('§ 3 WTG DVO','NW').v,['nw-wtgdvo'].filter(x=>l.some(v=>v.id===x)).length?['nw-wtgdvo']:d('§ 3 WTG DVO','NW').v);
+  for(const [land,v] of [['BW','bw-lbo'],['NW','nw-bauo'],['BB','bb-bbgbo'],['SN','sn-saechsbo']]){assert.equal(d('§ 34',land).v[0],v,land);assert.deepEqual(d('Landesbauordnung § 34',land).v,[v])}
+  assert.deepEqual(d('Bauordnung Art. 32','BY').v,['by-baybo']);assert.equal(d('§ 34','BY').v.includes('by-baybo'),false,'Bayern zählt Artikel');
+});
+
+// ---------- Assistent und Connector ----------
+const db=()=>{const g=[...GRUND,...LAND];return {office_vorschriften:g.map(({teile,...v})=>({...v,teile_anzahl:teile.length,geprueft_am:'2026-12-28T04:10:00Z'})),office_vorschrift_teile:g.flatMap(v=>v.teile.map((t,i)=>({...t,vorschrift_id:v.id,reihenfolge:i,gilt_ab:null,gilt_bis:null}))),office_projekt_angaben:[],office_projektdokumente:[],office_machbarkeiten:[]}};
+const fake=(d,rufe=[])=>({rpc:async(n,a)=>{rufe.push([n,a]);return {data:[],error:null}},from:t=>{const f=[];let ein=false,n=null;const q={select:()=>q,eq(k,v){f.push(r=>String(r[k])===String(v));return q},is(k,v){f.push(r=>(r[k]??null)===v);return q},in(k,v){f.push(r=>v.includes(r[k]));return q},order:()=>q,limit(x){n=x;return q},maybeSingle(){ein=true;return q},
+  then(ok,schlecht){let l=(d[t]||[]).filter(r=>f.every(x=>x(r)));if(n)l=l.slice(0,n);return Promise.resolve({data:ein?l[0]??null:l,error:null}).then(ok,schlecht)}};return q}});
+const frag=(a,x={})=>vorschriftenLesen(fake(x.db||db(),x.rufe),a,{K,L,heute:x.heute||'2026-12-28'});
+test('Ein Land ohne eigene Sätze: Der Assistent bekommt die Paragrafen zum Thema im Wortlaut, mit Fundstelle und Fassung, und den Satz, nur daraus zu antworten',async()=>{
+  const rufe=[],r=await frag({frage:'Geländer Höhe',land:'NRW'},{rufe});assert.equal(r.land,'Nordrhein-Westfalen');assert.match(r.land_hinweis,/keine geprüften Kurzfassungen.*Nur daraus antworten, mit Fundstelle\.$/);const t=r.themen.find(x=>x.thema==='Umwehrungen und Geländer');
+  assert.deepEqual(t.paragrafen.map(p=>[p.stelle,p.titel,p.fassung]),[['§ 38 BauO NRW','Umwehrungen','Fassung ab 01.09.2026']]);assert.match(t.paragrafen[0].wortlaut,/^\(1\) In, an und auf baulichen Anlagen/);assert.equal(t.paragrafen[0].schluessel,undefined);assert.ok(!(t.regeln||[]).some(x=>/BayBO/.test(x.stelle)),'nie die bayerische Regel');assert.deepEqual(rufe[0][1].p_laender,['NW','BUND']);
+  const g=await frag({frage:'Garage Stellplatz Breite',land:'NW'}),p=g.themen.flatMap(x=>x.paragrafen||[]);assert.ok(p.some(x=>x.stelle==='§ 125 SBauVO'));assert.ok(p.every(x=>x.wortlaut.length<=GRENZEN.auszug+2));
+  assert.equal((await frag({frage:'§ 34 BauO NRW'})).wortlaut[0].titel,'Treppen');const a=(await frag({frage:'§ 61 BbgBO'})).wortlaut[0];assert.match(a.aenderung,/^Ab 01\.01\.2027 gilt eine neue Fassung \(GVBl\. I Nr\. 20 vom 29\.06\.2026\); ihr Wortlaut steht hier noch nicht\.$/);
+  const n=await frag({frage:'Was ändert sich 2027?',land:'Brandenburg'});assert.ok(n.weitere_verkuendet.some(x=>x.gesetz==='BbgBO'&&x.gilt_ab==='01.01.2027'&&/§§ 59, 60/.test(x.betrifft)));
+  // Hessen: weiter nur der Bund, mit dem Weg zum Portal des Landes
+  const h=await frag({frage:'Geländer',land:'Hessen'});assert.match(h.land_hinweis,/hessenrecht/);assert.ok(!JSON.stringify(h).includes('BayBO'));
+});
+
+test('Die Kopien für den Server sind gleich, und Seite, Assistent und Connector laden die Länder',()=>{
+  assert.equal(lies('supabase/functions/_office/vorschriften-laender.js'),lies('vorschriften-laender.js'));assert.match(lies('vorschriften.html'),/<script src="\.\/vorschriften-laender\.js\?v=\d+"><\/script>/);
+  for(const f of ['office-mcp','office-werkzeug-lesen'])assert.match(lies('supabase/functions/'+f+'/index.ts'),/import "\.\.\/_office\/vorschriften-laender\.js";/);assert.match(lies('supabase/functions/office-mcp/index.ts'),/Nordrhein-Westfalen, Brandenburg and Sachsen/);
+});

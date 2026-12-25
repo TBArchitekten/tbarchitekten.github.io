@@ -1,5 +1,6 @@
 // TBA Office · Vorschriften lesen (25.12.2026, Claude). Aus den amtlichen Quellen wird eine Form für alle: Zip und XML des Bürgerservice
-// BAYERN.RECHT (byrecht-norm) und die Bundesgesetze als Markdown (Abzug von gesetze-im-internet.de). Rein, ohne Netz und Datenbank.
+// BAYERN.RECHT (byrecht-norm), Bundesgesetze und das Landesrecht von Brandenburg und Nordrhein-Westfalen als Markdown (Abzug der amtlichen
+// Portale) und die Seiten von REVOSax (Sachsen). Rein, ohne Netz und Datenbank.
 //
 //   Vorschrift {giltAb, stand, angekuendigt:[{titel, vom, fundstelle}], teile:[Teil]}
 //   Teil       {schluessel:'31', nr:'Art. 31', titel, gliederung:[…], inhalt:[Knoten], volltext}
@@ -7,7 +8,7 @@
 //              ['t', Kopfzeilen, Zeilen] Tabelle, Zelle [Text, Spalten, Zeilen] · ['b', Name] Abbildung des amtlichen Textes · ['f', Text] Fußnote
 //   Text       reiner Text; ⟨2⟩ ist die amtliche Nummer eines Satzes, Hoch- und Tiefgestelltes sind Zeichen (m², CO₂).
 // Wer das Lesen verbessert, hebt LESUNG: Dann werden die Texte ersetzt, ohne dass eine neue Fassung entsteht.
-export const LESUNG=2;
+export const LESUNG=3;
 
 const s=v=>v===null||v===undefined?'':String(v);
 const HOCH=Object.fromEntries([...'0123456789+-–−()nia¹²³'].map((c,i)=>[c,[...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾ⁿⁱᵃ¹²³'][i]]));
@@ -154,26 +155,178 @@ function absaetze(k){
   }
   return r.filter(a=>a[2].length);
 }
-export function ausMarkdown(md){
+/* Nordrhein-Westfalen schreibt Aufzählungen als einzelne Absätze («1. …», «a) …», «aa) …»). Sie werden zu Listen, ineinander, solange die Zeichen weiterzählen. */
+const MONAT='Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember',ZEICHEN_AM_ANFANG=new RegExp('^(\\d+[a-z]?\\.|([a-z])\\2\\)|[a-z]\\))\\s+(?!(?:'+MONAT+')\\b)([\\s\\S]+)$');
+const stufeVon=z=>/^\d/.test(z)?1:/^([a-z])\1\)$/.test(z)?3:2,wert=z=>{const m=/^(\d+)([a-z]?)/.exec(z);return m?Number(m[1])*100+(m[2]?m[2].charCodeAt(0)-96:0):z.charCodeAt(0)};
+export function listen(k){
+  const r=[],st=[];
+  for(const x of k){
+    const m=x[0]==='p'&&ZEICHEN_AM_ANFANG.exec(x[1]);
+    if(!m){
+      const letzter=st[st.length-1],text=letzter&&letzter.punkt[1][0]?.[1];
+      // «2. Gebäudeklasse 2:» und darunter, was sie ist
+      if(x[0]==='p'&&letzter&&letzter.punkt[1].length===1&&typeof text==='string'&&/:$/.test(text)){letzter.punkt[1].push(x);continue}
+      st.length=0;r.push(x);continue;
+    }
+    const s0=stufeVon(m[1]);while(st.length&&st[st.length-1].stufe>s0)st.pop();
+    let oben=st[st.length-1];if(oben&&oben.stufe===s0&&wert(m[1])<=wert(oben.punkt[0])){st.pop();oben=st[st.length-1]}
+    const punkt=[m[1],[['p',m[3]]]];
+    if(oben&&oben.stufe===s0){oben.liste[1].push(punkt);oben.punkt=punkt}
+    else{const liste=['l',[punkt]];(oben?oben.punkt[1]:r).push(liste);st.push({stufe:s0,liste,punkt})}
+  }
+  return r;
+}
+/* Und seine Überschriften stehen am Ende des Paragrafen davor: «Dritter Teil», «Bauliche Anlagen». Wo ein Inhaltsverzeichnis da ist, sagt es, welcher
+   Paragraf wohin gehört; sonst zählen die fetten Zeilen. Buch, Teil, Kapitel, Abschnitt, Unterabschnitt. */
+const RANG={buch:0,teil:1,kapitel:2,abschnitt:3,unterabschnitt:4,titel:4},GLIEDERT=/^(?:(?:Erst|Zweit|Dritt|Viert|Fünft|Sechst|Sieb(?:en)?t|Acht|Neunt|Zehnt|Elft|Zwölft)er\s+)?(Buch|Teil|Kapitel|Abschnitt|Unterabschnitt|Titel)\b(?:\s+[\dIVX]+[a-z]?\b)?/;
+const zeileOhne=z=>glatt(entzeichnet(flach(z.replace(/^\s*\*\*|\*\*\s*$/g,'')))),kenn=z=>zeileOhne(z).toLowerCase().replace(/[^a-zäöüß0-9]/g,'');
+function rein(pfad,m,text){const rang=RANG[m[1].toLowerCase()];while(pfad.length&&pfad[pfad.length-1].rang>=rang)pfad.pop();pfad.push({rang,text})}
+function inhaltsverzeichnis(l){
+  const wohin=new Map(),zeilen=new Set(),pfad=[];let offen=false;
+  for(const z of l){
+    if(!z.trim()||/^>/.test(z))continue;const t=zeileOhne(z),p=/^§\s*(\d+\s?[a-z]?)\b/.exec(t),m=GLIEDERT.exec(t);
+    if(p){wohin.set(p[1].replace(/\s/g,'').toLowerCase(),pfad.map(x=>x.text));offen=false}
+    else if(m){rein(pfad,m,t);zeilen.add(kenn(z));offen=true}
+    else if(offen){pfad[pfad.length-1].text+=' '+t;zeilen.add(kenn(z))}
+  }
+  return {wohin,zeilen};
+}
+function ueberschriften(l,ab,bis,bekannt){
+  let e=bis;while(e>ab&&(!l[e-1].trim()||/^>/.test(l[e-1])||/^\*\*[^*]+\*\*\s*$/.test(l[e-1])||bekannt.has(kenn(l[e-1]))))e--;
+  const r=[];for(const z of l.slice(e,bis)){if(!z.trim()||/^>/.test(z))continue;const f=zeileOhne(z),m=GLIEDERT.exec(f);if(m)r.push([m,f]);else if(r.length)r[r.length-1][1]+=' '+f}
+  return {ende:r.length?e:bis,l:r};
+}
+/* In Brandenburg stehen Ort, Tag und Unterschrift am Ende des letzten Paragrafen und danach der Kopf der Anlage: «**Anlage**», «(zu § 2)». */
+function anlageAmEnde(l,ab,bis){
+  let a=-1,u=-1;for(let i=ab;i<bis;i++){if(u<0&&/^Potsdam, (?:den|am) /.test(l[i]))u=i;if(/^\*\*(Anlage|Anhang)(?:\s+[\dIVX]+[a-z]?)?\*\*\s*$/.test(l[i]))a=i}
+  if(a<0)return u<0?null:{ab:u};
+  const m=/^\*\*(Anlage|Anhang)(?:\s+([\dIVX]+[a-z]?))?\*\*/.exec(l[a]);let n=a+1;while(n<bis&&!l[n].trim())n++;const zu=(/^\(zu [^)]*\)\s*$/.exec(s(l[n]))||[''])[0].trim();
+  return {ab:u>=0&&u<a?u:a,name:m[1],nr:m[2]||'',zu,nach:zu?n+1:a+1};
+}
+/* Brandenburg nennt vor dem Gesetz, was beschlossen ist und noch nicht gilt: «Weitere Änderungen in den §§ 1 und 66 durch Artikel 2 des Gesetzes vom
+   29. Juni 2026 (GVBl. I Nr. 20 S. 22) treten am 14. Januar 2027 in Kraft.» */
+const tagAus=t=>{const m=new RegExp('(\\d{1,2})\\.\\s*('+MONAT+')\\s*(\\d{4})').exec(s(t));return m?m[3]+'-'+String(MONAT.split('|').indexOf(m[2])+1).padStart(2,'0')+'-'+m[1].padStart(2,'0'):''};
+export function hinweise(t){
+  const r=[],tag='\\d{1,2}\\. \\p{L}+ \\d{4}',form=new RegExp('^([\\s\\S]*?) vom ('+tag+') \\(([^()]*)\\) tr(?:itt|eten) am ('+tag+')(?: und (?:am )?'+tag+')? in Kraft','u');
+  for(const x of s(t).replace(/\*/g,'').split(/Hinweis:\s*(?=Weitere)|(?=Hinweis:|Weitere Änderung)/)){
+    const m=form.exec(x);if(!m)continue;const vom=tagAus(m[2]),ab=tagAus(m[4]),w=/^Weitere Änderung(?:en)?\s*(.*?)\s*durch ([\s\S]*)$/.exec(m[1]);if(!vom||!ab)continue;
+    // «in der Inhaltsübersicht und den §§ 59 und 60» → «Inhaltsübersicht, §§ 59 und 60»
+    r.push({titel:glatt((w?w[2]:m[1]).replace(/^(?:Hinweis:|Weitere Änderung(?:en)?)\s*/,'').replace(/^(?:De[rs]|Die|Das|de[rs]) /,'')).replace(/ de[rs] (?:Gesetzes|Verordnung)$/,'').replace(/^Gesetzes$/,'Gesetz'),vom,fundstelle:glatt(m[3]),ab,
+      was:glatt(w?.[1]||'').replace(/^(?:in|an) /,'').replace(/^(?:der|dem|den) /,'').replace(/ (?:und|sowie) (?:in )?(?:der|dem|den) (?=§|Anlage|Anhang)/g,', ')});
+  }
+  return r;
+}
+export function ausMarkdown(md,{land='',heute=new Date().toISOString().slice(0,10)}={}){
   const t=s(md).replace(/\r/g,''),kopf=/^---\n([\s\S]*?)\n---\n/.exec(t);if(!kopf)throw Error('kein_kopf');
   const feld=k=>(new RegExp('^'+k+':\\s*(.*)$','m').exec(kopf[1])||[])[1]?.trim().replace(/^'(.*)'$/,'$1').replace(/^"(.*)"$/,'$1')||'';
-  const bau=feld('builddate'),teile=[],pfad=[],l=t.slice(kopf[0].length).split('\n');let i=0;
+  const bau=feld('builddate'),ab=feld('gilt_ab'),teile=[],pfad=[],raenge=[],l=t.slice(kopf[0].length).split('\n');let i=0,vorspann='',anlage=null;
+  const erster=l.findIndex(z=>/^#+\s+§\s*\d/.test(z)),verz=land==='NW'?inhaltsverzeichnis(l.slice(0,Math.max(0,erster))):{wohin:new Map(),zeilen:new Set()};
   const naechste=j=>{while(j<l.length&&!/^<!-- (norm|gliederung) /.test(l[j]))j++;return j};
   i=naechste(0);
   while(i<l.length){
-    const art=/^<!-- (norm|gliederung) /.exec(l[i]),ebene=/ ebene="(\d+)"/.exec(l[i]),ende=naechste(i+1);let j=i+1;while(j<ende&&!l[j].trim())j++;
-    const u=/^(#+)\s+(.*)$/.exec(l[j]||''),titel=u?glatt(entzeichnet(flach(u[2])).replace(/\n/g,' ')):'';
+    const art=/^<!-- (norm|gliederung) /.exec(l[i]),ebene=/ ebene="(\d+)"/.exec(l[i]),grenze=naechste(i+1);let j=i+1;while(j<grenze&&!l[j].trim())j++;
+    const u=/^(#+)\s+(.*)$/.exec(l[j]||''),titel=u?glatt(entzeichnet(flach(u[2])).replace(/\n/g,' ')):'',danach=land==='NW'&&art[1]==='norm'?ueberschriften(l,j+1,grenze,verz.zeilen):{ende:grenze,l:[]},an=land==='BB'?anlageAmEnde(l,j+1,grenze):null,ende=an?an.ab:danach.ende;
     if(art[1]==='gliederung'){const e=ebene?Number(ebene[1]):1;pfad.length=Math.max(0,Math.min(pfad.length,e-1));if(titel)pfad.push(titel)}
     else if(u){
       const m=/^((?:§§?|Art\.?|Artikel)\s*\d+[a-z]*(?:\s*(?:bis|und|,)\s*§?\s*\d+[a-z]*)*)\s*([\s\S]*)$/.exec(titel),a=/^(Anlage|Anhang)\s*([\dIVX]+[a-z]?)?\b\s*([\s\S]*)$/.exec(titel);
       if(m||a){
-        const k=bloecke(l.slice(j+1,ende)),nr=m?m[1].replace(/\s+/g,' '):(a[1]+(a[2]?' '+a[2]:'')),schluessel=m?nummerAus(nr).toLowerCase():a[1].toLowerCase()+(a[2]?'-'+a[2].toLowerCase():'');
-        teile.push({schluessel,nr,titel:(m?m[2]:a[3]).trim(),gliederung:[...pfad],inhalt:m?absaetze(k):k.length?[['a','',k]]:[]});
+        const k=bloecke(l.slice(j+1,ende)),nr=m?m[1].replace(/\s+/g,' '):(a[1]+(a[2]?' '+a[2]:'')),schluessel=m?nummerAus(nr).toLowerCase():a[1].toLowerCase()+(a[2]?'-'+a[2].toLowerCase():''),inhalt=m?absaetze(k):k.length?[['a','',k]]:[];
+        teile.push({schluessel,nr,titel:(m?m[2]:a[3]).trim(),gliederung:land==='NW'?verz.wohin.get(schluessel)||raenge.map(x=>x.text):[...pfad],inhalt:land==='NW'?inhalt.map(x=>[x[0],x[1],listen(x[2])]):inhalt});
       }
+      // Brandenburg: was ohne Nummer auf den Kopf der Anlage folgt, gehört zu ihr
+      else if(anlage&&!/^Anlagen$|^Fußnoten$/.test(titel)){const k=bloecke(l.slice(j+1,ende)),a=anlage.inhalt[0]||(anlage.inhalt[0]=['a','',[]]);if(!anlage.titel)anlage.titel=titel+(anlage.zu?' '+anlage.zu:'');else a[2].push(['p',titel]);a[2].push(...k)}
+      // «Abschnitt 1» und darunter, als eigener Eintrag ohne Text, wie er heißt
+      else if(pfad.length&&/^(Buch|Teil|Kapitel|Abschnitt|Unterabschnitt|Titel)\s+[\dIVX]+[a-z]?$/.test(pfad[pfad.length-1])&&!l.slice(j+1,ende).join('').trim())pfad[pfad.length-1]+=' '+titel;
+      else if(!teile.length)vorspann+=l.slice(j+1,ende).join('\n')+'\n';
     }
-    i=ende;
+    for(const [m,f] of danach.l)rein(raenge,m,f);
+    if(an&&an.name){anlage={schluessel:an.name.toLowerCase()+(an.nr?'-'+an.nr.toLowerCase():''),nr:an.name+(an.nr?' '+an.nr:''),titel:'',zu:an.zu,gliederung:[],inhalt:[]};const k=bloecke(l.slice(an.nach,grenze));if(k.length)anlage.inhalt.push(['a','',k]);teile.push(anlage)}
+    i=grenze;
   }
-  return fertig({giltAb:'',stand:feld('stand'),bau:/^\d{8}/.test(bau)?bau.slice(0,4)+'-'+bau.slice(4,6)+'-'+bau.slice(6,8):'',angekuendigt:[],teile});
+  for(const x of teile)delete x.zu;
+  // Das Land nennt den ersten Tag dieser Fassung; ein späterer als heute ist noch nicht ihrer.
+  return fertig({giltAb:/^\d{4}-\d{2}-\d{2}$/.test(ab)&&ab<=heute?ab:'',stand:feld('stand').replace(/\[(Nr\. ?\d+)\]/g,'$1').replace(/\bS\.(?=\d)/g,'S. '),bau:/^\d{8}/.test(bau)?bau.slice(0,4)+'-'+bau.slice(4,6)+'-'+bau.slice(6,8):'',angekuendigt:land==='BB'?hinweise(vorspann).filter(x=>x.ab>heute):[],teile});
+}
+
+// ---------- Sachsen ----------
+/* Die Seiten von REVOSax: HTML, wie es der Browser liest. Leere Zeichen (br, img) haben kein Ende; ein vergessenes Ende schließt das nächste größere. */
+const LEER=new Set(['br','img','hr','input','meta','link','col','wbr','source']);
+export function htmlBaum(t){
+  const wurzel={n:'',a:{},k:[]},st=[wurzel];t=s(t).replace(/<(script|style)\b[\s\S]*?<\/\1>/gi,'').replace(/&(?:amp;)?nbsp;?/g,'&nbsp;');
+  for(const m of t.matchAll(/<!--[\s\S]*?-->|<!DOCTYPE[^>]*>|<(\/?)([a-zA-Z][\w-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>|([^<]+)|</g)){
+    const oben=st[st.length-1];
+    if(m[4]!==undefined)oben.k.push(entzeichnet(m[4]));
+    else if(!m[2]){if(m[0]==='<')oben.k.push('<')}
+    else{
+      const n=m[2].toLowerCase();
+      if(m[1]){const i=st.map(x=>x.n).lastIndexOf(n);if(i>0)st.length=i}
+      else{const a={};for(const x of m[3].matchAll(/([\w:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g))a[x[1].toLowerCase()]=entzeichnet(x[2]??x[3]??x[4]??'');const e={n,a,k:[]};oben.k.push(e);if(!LEER.has(n)&&!/\/\s*$/.test(m[3]))st.push(e)}
+    }
+  }
+  return wurzel;
+}
+const klasse=(e,k)=>s(e?.a?.class).split(/\s+/).includes(k),finde=(e,p)=>{for(const x of e?.k||[])if(x.n){if(p(x))return x;const y=finde(x,p);if(y)return y}return null};
+function rvZeile(e){
+  let t='';
+  for(const [i,x] of e.k.entries()){
+    // Eine hochgestellte Zahl direkt vor einem Großbuchstaben zählt den Satz, auch wenn die Seite sie nicht so nennt: «¹Für», nicht «m²».
+    const satz=()=>klasse(x,'satzzahl')||/^\s*\d{1,2}\s*$/.test(roh(x))&&/(^|\s)$/.test(t)&&/^[A-ZÄÖÜ„]/.test(typeof e.k[i+1]==='string'?e.k[i+1]:'');
+    if(typeof x==='string')t+=x.replace(/\s+/g,' ');
+    else if(x.n==='sup')t+=satz()?'⟨'+roh(x).trim()+'⟩':hoch(roh(x));
+    else if(x.n==='sub')t+=tief(roh(x));
+    else if(x.n==='br')t+='\n';
+    else if(x.n==='a'&&klasse(x,'fussnote_link'))continue;
+    else if(x.n!=='img')t+=rvZeile(x);
+  }
+  return t;
+}
+/* Eine Liste ist dort eine Tabelle aus dt und dd: Zeichen der ersten Stufe, Zeichen der zweiten, Text. Eine leere erste Stelle setzt den Punkt darüber fort. */
+function rvListe(dl){
+  const wurzel=[],st=[];let zeichen=[];
+  const lege=(z,inhalt)=>{
+    const tiefe=z.reduce((m,x,i)=>x?i:m,-1);
+    if(tiefe<0){const o=st[st.length-1];(o?o[1]:wurzel).push(...inhalt);return}
+    z.forEach((x,i)=>{
+      if(!x)return;st.length=Math.min(st.length,i);const ziel=i?st[i-1]?.[1]||wurzel:wurzel;let liste=ziel[ziel.length-1];if(!liste||liste[0]!=='l'){liste=['l',[]];ziel.push(liste)}
+      const punkt=[x,i===tiefe?inhalt:[]];liste[1].push(punkt);st[i]=punkt;
+    });
+  };
+  for(const x of dl.k){
+    if(x.n==='dt')zeichen=[glatt(roh(x))];
+    else if(x.n==='dd'&&/(^|\s)td_\d/.test(s(x.a.class))&&!klasse(x,'last'))zeichen.push(glatt(roh(x)));
+    else if(x.n==='dd'){lege(zeichen,rvKnoten(x));zeichen=zeichen.map(()=>'')}
+  }
+  return wurzel;
+}
+const BLOCK=new Set(['p','dl','ul','ol','table','div','section']);
+function rvKnoten(e){
+  const r=[];let lose={k:[]};const absatz=q=>{const t=glatt(rvZeile(q));if(t)r.push(['p',t])},schliess=()=>{if(lose.k.length)absatz(lose);lose={k:[]}};
+  for(const x of e.k){
+    if(typeof x==='string'||!BLOCK.has(x.n)){if(x.n==='img'){schliess();r.push(['b',s(x.a.alt).trim()||'Abbildung'])}else if(!/^h\d$/.test(s(x.n)))lose.k.push(x);continue}
+    schliess();
+    if(x.n==='p'){absatz(x);for(const b of alle(x,'img'))r.push(['b',s(b.a.alt).trim()||'Abbildung'])}
+    else if(x.n==='dl')r.push(...rvListe(x));
+    else if(x.n==='ul'||x.n==='ol'){const l=kinder(x,'li').map((li,i)=>[x.n==='ol'?i+1+'.':'–',rvKnoten(li)]);if(l.length)r.push(['l',l])}
+    else if(x.n==='table'){const z=q=>kinder(q,'tr').map(tr=>tr.k.filter(c=>c.n==='td'||c.n==='th').map(c=>[rvKnoten(c).map(y=>y[0]==='p'?y[1]:volltext([y])).join('\n'),Math.max(1,Number(c.a.colspan)||1),Math.max(1,Number(c.a.rowspan)||1)])).filter(tr=>tr.some(c=>c[0]));r.push(['t',kinder(x,'thead').flatMap(z),[...z(x),...kinder(x,'tbody').flatMap(z)]])}
+    else r.push(...rvKnoten(x));
+  }
+  schliess();return r;
+}
+export function ausRevosax(html,{heute=new Date().toISOString().slice(0,10)}={}){
+  const w=htmlBaum(html),text=finde(w,x=>x.a.id==='lesetext'),zitat=finde(w,x=>klasse(x,'vollzitat'));if(!text)throw Error('kein_revosax');
+  const ab=tagAus((/Fassung gültig ab:\s*([^<]{6,40})/.exec(entzeichnet(s(html)))||[])[1]),teile=[],pfad=[];
+  const einer=(e,titel,m,a)=>{
+    const nr=m?(m[1].startsWith('§')?'§ ':'Art. ')+m[2]:a[1]+(a[2]?' '+a[2]:''),k=[];for(const x of rvKnoten({k:e.k.filter(x=>x.n!=='section'&&x.n!=='footer')})){if(x[0]==='p'&&/^Dresden, (?:den|am) /.test(x[1]))break;k.push(x)}
+    teile.push({schluessel:m?m[2].toLowerCase():a[1].toLowerCase()+(a[2]?'-'+a[2].toLowerCase():''),nr,titel:glatt(m?m[3]:a[3]),gliederung:pfad.map(x=>x[1]),inhalt:m?absaetze(k):k.length?[['a','',k]]:[]});
+  };
+  const geh=e=>{for(const x of e.k)if(x.n==='section'){
+    const titel=glatt(s(x.a.title).replace(/\s+/g,' ')),ebene=Number(x.a['data-level'])||1,m=/^(§|Art\.?|Artikel)\s*(\d+\s?[a-z]?)\b\s*([\s\S]*)$/.exec(titel),a=/^(Anlage|Anhang)\s*([\dIVX]+[a-z]?)?\b\s*([\s\S]*)$/.exec(titel);
+    if(m)m[2]=m[2].replace(/\s/g,'');while(pfad.length&&pfad[pfad.length-1][0]>=ebene)pfad.pop();
+    if(m||a)einer(x,titel,m,a);else if(titel&&!/^(Gesetz|Verordnung|Inhaltsübersicht|Bekanntmachung)$/.test(titel))pfad.push([ebene,titel]);
+    geh(x);
+  }else if(x.n)geh(x)};
+  geh(text);if(!teile.length)throw Error('revosax_ohne_paragrafen');
+  return fertig({giltAb:ab&&ab<=heute?ab:'',stand:glatt(zitat?rvZeile(zitat):'').replace(/^Vollzitat:\s*/,''),angekuendigt:[],teile});
 }
 
 // ---------- Gemeinsam ----------

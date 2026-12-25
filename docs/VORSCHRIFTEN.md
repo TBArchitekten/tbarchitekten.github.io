@@ -16,7 +16,21 @@ Oben stehen Projekt, Land und Gebäudeklasse. Das Land kommt aus den Angaben zum
 
 Fehlt eine Angabe, wählt man sie hier. Das ändert nur die eigene Ansicht, nicht das Projekt.
 
-«Mit Baden-Württemberg vergleichen» stellt die beiden Länder nebeneinander.
+## Gesetze und Länder
+
+Oben führen drei Wege in die Texte: **Themen**, **Gesetze** und **Länder**.
+
+- **Gesetze** listet nach Fach, was im Wortlaut da ist, für das gewählte Land und den Bund.
+- **Länder** zeigt eine Sache in allen sechzehn Ländern: Bauordnungen, Bauvorlagen, Garagen, Versammlungs-, Verkaufs- und Beherbergungsstätten, Hochhäuser, Schulen, Technische Baubestimmungen, Nachbarrecht, Denkmalschutz, Wohnen mit Pflege. Ein blauer Name öffnet den Text hier, ein Pfeil führt zur amtlichen Seite.
+
+Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. Für **Nordrhein-Westfalen, Brandenburg und Sachsen** steht der ganze Wortlaut da: Ein Thema nennt dort die Paragrafen, die es regeln.
+
+## Zwei Länder vergleichen
+
+- **Bei einem Thema** stellt «Mit Baden-Württemberg vergleichen» die Sätze der beiden Länder nebeneinander.
+- **Bei einem Artikel** öffnet «Vergleichen mit …» den Paragrafen eines anderen Landes zur selben Sache daneben. Markiert ist, was nur auf einer Seite steht; darüber steht, zu wie viel Prozent der Wortlaut gleich ist. Andere Abkürzungen und Paragrafennummern zählen nicht als Unterschied.
+
+Hat das andere Land dazu keinen eigenen Paragrafen, sagt die Seite das.
 
 ## Suchen
 
@@ -30,7 +44,7 @@ Jede Nacht vergleicht das Office die Texte mit der amtlichen Quelle und liest im
 - Steht ein Satz nicht mehr im geltenden Text, erscheint er nicht mehr; die Seite verweist dann auf den Artikel.
 - Was verkündet ist, aber erst später gilt, trägt sein Datum: «ab 01.01.2027»; was dann wegfällt, «bis 31.12.2026».
 - Was beschlossen, aber noch nicht verkündet ist, trägt «beschlossen»; der bisherige Satz daneben «gilt noch». Steht das Gesetz im Bundesgesetzblatt, tritt der Tag an ihre Stelle.
-- Ist ein Gesetz verkündet, das eine Vorschrift ändert, steht es auf ihrer Seite, bis der Wortlaut es enthält.
+- Ist ein Gesetz verkündet, das eine Vorschrift ändert, steht es auf ihrer Seite, bis der Wortlaut es enthält. In Brandenburg stehen auch der Tag und die Paragrafen dabei.
 - Steht eine Änderung bevor, nennt sie eine Zeile oben. «Alle Änderungen» zeigt, was wechselt, Gesetz für Gesetz, alt und neu.
 - Wird ein Projekt gerade geplant und ist noch nichts genehmigt, steht die Änderung auch unter **Braucht Sie** (`docs/BRAUCHT-SIE.md`), mit festem Tag vier Wochen vorher.
 
@@ -46,11 +60,11 @@ Nennt das Office eine Fundstelle, etwa «Art. 6 Abs. 5 BayBO», ist sie ein Link
 
 ## Den Assistenten fragen
 
-Der Assistent schlägt eine Regel hier nach, statt sie aus dem Gedächtnis zu sagen: «Wie lang darf der Fluchtweg sein?», «Was sagt Art. 32 BayBO?», «Was ändert sich zum Jahreswechsel bei Solaranlagen?», «Was ist neu im BauGB?». Er nimmt Land und Gebäudeklasse des Projekts, antwortet mit der Regel und ihrer Fundstelle und sagt dazu, was das Office nicht hat. Zu einer Änderung nennt er den bisherigen und den neuen Satz.
+Der Assistent schlägt eine Regel hier nach, statt sie aus dem Gedächtnis zu sagen: «Wie lang darf der Fluchtweg sein?», «Was sagt Art. 32 BayBO?», «Was ändert sich zum Jahreswechsel bei Solaranlagen?», «Was ist neu im BauGB?». Er nimmt Land und Gebäudeklasse des Projekts, antwortet mit der Regel und ihrer Fundstelle und sagt dazu, was das Office nicht hat. Für Nordrhein-Westfalen, Brandenburg und Sachsen liest er den Paragrafen selbst. Zu einer Änderung nennt er den bisherigen und den neuen Satz.
 
 ## Was die Seite nicht ersetzt
 
 - Die Sätze sind Kurzfassungen für den Entwurf. Für Antrag, Abweichung und Vertrag zählt der Wortlaut; verbindlich ist die Verkündung im Gesetzblatt.
 - Bebauungsplan und Satzungen der Gemeinde stehen hier nicht. Sie gehören in die Machbarkeit und auf den Desktop des Projekts.
-- Im Wortlaut da sind Bundesrecht, bayerisches Recht und die Landesbauordnung von Baden-Württemberg. Änderungen dieser Landesbauordnung kommen nicht von selbst. Für andere Länder führt ein Link zum Landesrecht.
+- Im Wortlaut da sind Bundesrecht, das Recht von Bayern, Nordrhein-Westfalen, Brandenburg und Sachsen und die Landesbauordnung von Baden-Württemberg. Änderungen dieser Landesbauordnung kommen nicht von selbst. Für andere Länder führt ein Link zum Landesrecht.
 - DIN-Normen und VOB/C stehen nur mit Namen da; ihr Text ist nicht frei.

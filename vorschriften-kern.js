@@ -7,7 +7,9 @@
 const {verweise}=V;
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eins=t=>s(t).replace(/\s+/g,' ').trim(),datum=i=>/^\d{4}-\d{2}-\d{2}/.test(s(i))?s(i).slice(8,10)+'.'+s(i).slice(5,7)+'.'+s(i).slice(0,4):'';
-const FELD={BUND:'bund',BY:'by',BW:'bw'},LAND_NAME={BUND:'Bund',BY:'Bayern',BW:'Baden-Württemberg'};
+const FELD={BUND:'bund',BY:'by',BW:'bw'},LAND_NAME={BUND:'Bund',BY:'Bayern',BW:'Baden-Württemberg',NW:'Nordrhein-Westfalen',BB:'Brandenburg',SN:'Sachsen'};
+// Die Liste der Gesetze nach Sachen (office_vorschriften.gruppe, quellen.mjs)
+const FACH=Object.freeze([['planung','Planungsrecht'],['bauordnung','Bauordnung und Verfahren'],['sonderbau','Sonderbauten'],['technik','Technische Baubestimmungen'],['energie','Energie'],['pflege','Wohnen mit Pflege'],['nachbar','Nachbarrecht'],['denkmal','Denkmalschutz'],['umwelt','Natur, Wasser, Boden, Straßen'],['wohnen','Wohnfläche und Eigentum'],['arbeit','Arbeitsstätten und Baustelle'],['vertrag','Vertrag und Honorar'],['vergabe','Vergabe']]);
 const THEMA=new Map(T.THEMEN.map(t=>[t.id,t]));
 
 // ---------- Zeilen ----------
@@ -99,10 +101,14 @@ function abWann(w,v){const b=verkuendung(w,v);return w.ab!==OFFEN?w.ab:b?plusTag
 const quelle=(w,v)=>{const b=verkuendung(w,v);return {titel:w.titel,fundstelle:b?.fundstelle||w.fundstelle,url:b?.url||w.url}};
 /* Beschlossene Änderungen einer Vorschrift, solange die neue Fassung noch nicht hier steht; mit einem Artikel nur, wenn sie ihn betreffen. */
 const wechsel=(v,heute,schluessel='')=>T.WECHSEL.filter(w=>w.v===v?.id&&(w.ab===OFFEN?!ankunft(w,v):s(heute)<w.ab||seit(v)<w.ab)&&(!schluessel||w.artikel.includes(schluessel)));
+/* Was die amtliche Seite selbst mit Tag ankündigt (Brandenburg: {ab, was, vom, fundstelle}), solange er bevorsteht; mit einem Paragrafen nur, wenn er dabei ist.
+   was: «Inhaltsübersicht, §§ 59, 60, 61 bis 64 und 86». */
+const steckt=(was,x)=>{const n=Number.parseInt(x),b=/[a-z]*$/.exec(s(x))[0];for(const m of s(was).matchAll(/(\d+)([a-z]?)(?:\s*bis\s*(\d+)[a-z]?)?/g))if(m[3]?n>=Number(m[1])&&n<=Number(m[3]):n===Number(m[1])&&b===m[2])return true;return false};
+const kommend=(v,heute,schluessel='')=>(v?.angekuendigt||[]).filter(x=>x.ab&&!x.da&&s(heute)<x.ab&&(!schluessel||steckt(x.was,schluessel)));
 /* Derselbe Hinweis in Worten: für die Seite, das Blatt, den Assistenten und den Connector. v: der Kopf der Vorschrift, die sich ändert; was: «dieser Artikel»,
    «die BayBO» … (ohne Tag im vierten Fall: «für diesen Artikel»). → [Tag, Satz, Rest] */
 const ansage=(w,heute,was,v,wen=was)=>{const ab=abWann(w,v);return ab===OFFEN?['Beschlossen, noch nicht verkündet:',' eine neue Fassung für '+wen,'. Sie gilt ab dem Tag nach der Verkündung.']:[(s(heute)<ab?'Ab ':'Seit ')+datum(ab),' gilt '+was+' in neuer Fassung','.'+(s(heute)<ab?'':' Der Wortlaut hier ist noch der bisherige.')]};
-const wechselHtml=(v,heute,schluessel)=>wechsel(v,heute,schluessel).map(w=>{const art=v.einheit==='Art.'?'Artikel':'Paragraf',[vorn,mitte,ende]=ansage(w,heute,'dieser '+art,v,'diesen '+art+(art==='Paragraf'?'en':'')),q=quelle(w,v);return '<p class="vs-wechsel"><b>'+vorn+'</b>'+mitte+' ('+esc(q.titel)+', <a href="'+esc(q.url)+'" target="_blank" rel="noopener">'+esc(q.fundstelle)+'</a>)'+ende+(w.tag?' '+esc(w.tag):'')+'</p>'}).join('');
+const wechselHtml=(v,heute,schluessel)=>kommend(v,heute,schluessel).map(x=>'<p class="vs-wechsel"><b>Ab '+datum(x.ab)+'</b> gilt dieser '+(v.einheit==='Art.'?'Artikel':'Paragraf')+' in neuer Fassung ('+esc(x.fundstelle)+(x.vom?' vom '+datum(x.vom):'')+').</p>').join('')+wechsel(v,heute,schluessel).map(w=>{const art=v.einheit==='Art.'?'Artikel':'Paragraf',[vorn,mitte,ende]=ansage(w,heute,'dieser '+art,v,'diesen '+art+(art==='Paragraf'?'en':'')),q=quelle(w,v);return '<p class="vs-wechsel"><b>'+vorn+'</b>'+mitte+' ('+esc(q.titel)+', <a href="'+esc(q.url)+'" target="_blank" rel="noopener">'+esc(q.fundstelle)+'</a>)'+ende+(w.tag?' '+esc(w.tag):'')+'</p>'}).join('');
 /* Was sich für ein Land ändert oder gerade geändert hat und das Entwerfen betrifft: [{id, ab, gesetze:[{v, name, kuerzel, worum}], mitTag, hinweise}]. id ist der Tag,
    bei einer Änderung ohne Tag ihr Name (WECHSEL.id): Sie bleibt dieselbe, wenn der Tag später bekannt wird. Angekündigtes kommt aus WECHSEL; sonst zählt eine neue
    Fassung nur, wenn sich ein Artikel ändert, auf dem ein Satz beruht. Beim Bund ist ihr Tag der, an dem das Office sie gelesen hat.
@@ -167,16 +173,19 @@ const GLEICH={gelander:'=umwehrung',brustung:'umwehrung',absturzsicherung:'umweh
   parkplatz:'stellplatz',tiefgarage:'garage',carport:'garage|stellplatz',wc:'toilette',pv:'solaranlage|solarenergie',photovoltaik:'solaranlage|solarenergie',zaun:'einfriedung',statik:'standsicherheit',statiker:'standsicherheit',architekt:'entwurfsverfasser',grenzbebauung:'abstandsfläche',grenzabstand:'abstandsfläche',
   wdvs:'wärmedämmung|dämmstoff',brandabschnitt:'brandwand',holzbau:'brennbaren',raumhohe:'lichte',wallbox:'ladepunkt',warmepumpe:'wärmepumpe',rauchmelder:'rauchwarnmelder',rolltreppe:'fahrtreppe',baugenehmigung:'genehmigung',laubengang:'gänge',nachtrag:'anordnung',regenwasser:'niederschlagswasser',mull:'abfallstoffe',mullraum:'=abfallstoffe',mulltonnen:'=abfallstoffe',schwarzbau:'=nutzungsuntersagung',gewahrleistung:'mängelansprüche|mängel'};
 const suchfrage=q=>eins(q).split(' ').map(w=>{const g=GLEICH[falte(w).replace(/[^a-z0-9]/g,'')];return g?g[0]==='='?g.slice(1):w+'|'+g:w}).join(' ');
-const NAMEN={baugesetzbuch:'bund-baugb',baunutzungsverordnung:'bund-baunvo',planzeichenverordnung:'bund-planzv',bauordnung:'by-baybo',landesbauordnung:'bw-lbo',geg:'bund-gmodg',gebäudeenergiegesetz:'bund-gmodg',gebäudemodernisierungsgesetz:'bund-gmodg',honorarordnung:'bund-hoai',baybo:'by-baybo'};
+const NAMEN={baugesetzbuch:'bund-baugb',baunutzungsverordnung:'bund-baunvo',planzeichenverordnung:'bund-planzv',bauordnung:'by-baybo',landesbauordnung:'bw-lbo',bauo:'nw-bauo',geg:'bund-gmodg',gebäudeenergiegesetz:'bund-gmodg',gebäudemodernisierungsgesetz:'bund-gmodg',honorarordnung:'bund-hoai',baybo:'by-baybo'};
 /* «Art. 6 BayBO», «§ 34», «baunvo 19 abs 4», «BauGB 34» → {s, a, v:[Kandidaten]}; sonst null. */
 function direkt(frage,liste,land='BY'){
-  const t=eins(frage).toLowerCase().replace(/[,;]/g,' '),worte=t.split(/\s+/);let v=null;
-  const rest=worte.filter(w=>{const g=w.replace(/[.()]/g,''),x=liste.find(l=>l.kuerzel.toLowerCase()===g)||liste.find(l=>l.id===NAMEN[g]);if(x&&!v){v=x;return false}return true}).join(' ');
+  // Kürzel mit einem Leerzeichen («BauO NRW») zuerst, das längste vor dem kürzeren; «Bauordnung» ohne Land meint die des Landes
+  let v=null,t=' '+eins(frage).toLowerCase().replace(/[,;]/g,' ')+' ';const klein=l=>' '+l.kuerzel.toLowerCase()+' ',lang=liste.filter(l=>l.kuerzel.includes(' ')&&t.includes(klein(l))).sort((a,b)=>b.kuerzel.length-a.kuerzel.length)[0];
+  if(lang){v=lang;t=t.replace(klein(lang),' ')}const worte=t.trim().split(/\s+/),name=g=>/^(landes)?bauordnung$/.test(g)&&T.BAUORDNUNG[land]||NAMEN[g];
+  const rest=worte.filter(w=>{const g=w.replace(/[.()]/g,''),x=liste.find(l=>l.kuerzel.toLowerCase()===g)||liste.find(l=>l.id===name(g));if(x&&!v){v=x;return false}return true}).join(' ');
   const m=/^(art(?:ikel|\.)?|§+|paragra[fp]h?)?\s*(anlage|anhang)?\s*(\d+[a-z]?)?\s*(?:(?:abs(?:atz|\.)?)?\s*\(?(\d+[a-z]?)\)?)?$/.exec(rest);
   if(!m||(!m[3]&&!m[2])||(!v&&!m[1]))return null;
   const schluessel=m[2]?m[2]+(m[3]?'-'+m[3]:''):m[3],einheit=m[1]?(m[1].startsWith('a')?'Art.':'§'):'';
   const v0=v?[v.id]:liste.filter(l=>(l.land==='BUND'||l.land===land)&&(!einheit||l.einheit===einheit)).map(l=>l.id);
-  if(!v&&einheit==='§'&&land==='BW')v0.sort((a,b)=>(b==='bw-lbo')-(a==='bw-lbo'));
+  // «§ 34» ohne Gesetz: zuerst die Bauordnung des Landes, wenn sie Paragrafen hat
+  const lbo=T.BAUORDNUNG[land];if(!v&&einheit==='§'&&v0.includes(lbo))v0.sort((a,b)=>(b===lbo)-(a===lbo));
   return {s:schluessel,a:m[4]||'',v:v0};
 }
 // «GK 4; kein Sonderbau», «Gebäudeklasse 3» → 4, 3
@@ -186,13 +195,23 @@ const klasseAus=t=>{const m=/(?:GK|Gebäudeklasse)\s*([1-5])(?!\d)/i.exec(s(t));
 const marke=n=>'<sup class="vs-satz">'+esc(n)+'</sup>';
 /* Ein Textstück: Satznummern hochgestellt, Verweise als Knöpfe, belegte Stellen markiert. o: {eigen, liste, marken:[…]} */
 function stueck(t,o){
-  t=s(t);const stellen=[];
+  t=s(t);if(o.anders)return nurHier(t,o.anders);const stellen=[];
   if(o.marken?.length){const ort=[];let glatt='';for(let i=0;i<t.length;i++){if(t[i]==='⟨'){const e=t.indexOf('⟩',i);if(e>0){i=e;continue}}const z=/\s/.test(t[i])?' ':t[i];if(z===' '&&glatt.endsWith(' '))continue;glatt+=z;ort.push(i)}
     for(const a of o.marken){const q=eins(a);let i=glatt.indexOf(q);if(i>=0)stellen.push([ort[i],ort[i+q.length-1]+1])}}
   stellen.sort((a,b)=>a[0]-b[0]);const flach=[];for(const x of stellen){const l=flach[flach.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else flach.push([...x])}
   const roh=x=>esc(x).replace(/⟨(\d+[a-z]?)⟩/g,(g,n)=>marke(n)).replace(/\n/g,'<br>'),mitVerweis=x=>!o.liste?roh(x):verweise(x,o.eigen,o.liste).map(([q,z])=>z?'<button type="button" class="vs-verweis" data-stelle="'+esc(z.v+' '+z.s+' '+z.a)+'">'+roh(q)+'</button>':roh(q)).join('');
   if(!flach.length)return mitVerweis(t);
   let r='',ab=0;for(const [a,b] of flach){r+=mitVerweis(t.slice(ab,a))+'<mark>'+roh(t.slice(a,b))+'</mark>';ab=b}return r+mitVerweis(t.slice(ab));
+}
+// o.anders: {i, l:[…]} aus gegenueber(); zusammenhängende Wörter, die der andere Text nicht hat, stehen in einem <ins>.
+function nurHier(t,a){
+  let r='',auf=false;const zu=()=>{if(auf){r+='</ins>';auf=false}};
+  for(const w of t.split(/(\s+)/)){
+    if(!w)continue;if(/^\s+$/.test(w)){r+=w.includes('\n')?'<br>':' ';continue}
+    const rein=ohneMarken(w),da=rein?!!a.l[a.i++]:false,h=esc(w).replace(/⟨(\d+[a-z]?)⟩/g,(g,n)=>marke(n));
+    if(da&&!auf){r+='<ins>';auf=true}else if(!da)zu();r+=h;
+  }
+  zu();return r.replace(/ <\/ins>/g,'</ins> ');
 }
 function html(k,o={}){
   return (k||[]).map(x=>x[0]==='a'?'<div class="vs-abs"'+(x[1]?' data-abs="'+esc(x[1])+'"':'')+'>'+(x[1]?'<span class="vs-abs-nr">('+esc(x[1])+')</span>':'')+'<div>'+html(x[2],o)+'</div></div>'
@@ -202,11 +221,39 @@ function html(k,o={}){
     :x[0]==='b'?'<p class="vs-bild">Abbildung im amtlichen Text'+(x[1]&&x[1]!=='Abbildung'?': '+esc(x[1]):'')+'</p>'
     :x[0]==='…'?'<p class="vs-luecke" aria-label="gekürzt">…</p>':x[0]==='f'?'<p class="vs-fuss">'+stueck(x[1],{})+'</p>':'').join('');
 }
-const reihe=(r,z,o)=>'<tr>'+r.map(([t,c,w])=>'<'+z+(c>1?' colspan="'+Number(c)+'"':'')+(w>1?' rowspan="'+Number(w)+'"':'')+'>'+stueck(t,{...o,liste:null})+'</'+z+'>').join('')+'</tr>';
+const reihe=(r,z,o)=>'<tr>'+r.map(([t,c,w])=>'<'+z+(c>1?' colspan="'+Number(c)+'"':'')+(w>1?' rowspan="'+Number(w)+'"':'')+'>'+stueck(t,{...o,liste:null,anders:null})+'</'+z+'>').join('')+'</tr>';
 // Maße, Zahlen und Fristen in einem Satz fett: Sie sucht man zuerst.
 const betone=satz=>esc(satz).replace(/(^|[\s(])((?:\d[\d ]*(?:,\d+)?\s?[×:]\s?)?\d+(?: \d{3})*(?:,\d+)?\s?(?:m²|m³|cm|mm|m|%|kW|°|H)(?![\wäöüß]))/g,(g,vor,mass)=>vor+'<b>'+mass.replace(/ /g,'\u00a0')+'</b>');
 // Auszug der Suche: ⟪Treffer⟫
 const auszug=t=>esc(t).replace(/⟪/g,'<mark>').replace(/⟫/g,'</mark>').replace(/\n/g,' ');
+
+// ---------- Zwei Länder ----------
+/* Der Paragraf eines anderen Landes zur selben Sache: Die Bauordnungen folgen einem Muster, ihre Überschriften gleichen sich. verz: [{schluessel, nr, titel,
+   gliederung}]; teil: nur dieser Teil («Teil 5» der Sonderbauverordnung). → der Eintrag, dessen Überschrift am meisten Wörter teilt, oder null. */
+const UEBERSCHRIFT=new Set('und oder der die das des den dem von vom fur mit zur zum bei auf an im in ein eine sowie allgemeine besondere sonstige an anforderungen'.split(' '));
+const titelWorte=t=>new Set(falte(t).split(/[^a-z0-9]+/).filter(w=>w.length>2&&!UEBERSCHRIFT.has(w)).map(w=>w.length>5?w.replace(/(en|er|es|e|n|s)$/,''):w));
+function verwandt(titel,verz,teil=''){
+  const a=titelWorte(titel),l=(verz||[]).filter(x=>!teil||(x.gliederung||[]).some(g=>s(g).startsWith(teil+' '))),genau=l.find(x=>eins(titel)&&falte(x.titel)===falte(titel));let beste=null,punkte=0;if(genau||!a.size)return genau||null;
+  for(const x of l){
+    const b=titelWorte(x.titel);if(!b.size)continue;let n=0;for(const w of a)if(b.has(w))n++;
+    const p=2*n/(a.size+b.size);if(p>punkte){punkte=p;beste=x}
+  }
+  return punkte>=.5?beste:null;
+}
+/* Welche Wörter nur in einem der beiden Texte stehen: [[…], […]], je Wort true, wenn der andere es an dieser Stelle nicht hat. Zeichen und Großschreibung
+   zählen nicht. gleich: Anteil der gemeinsamen Wörter; null, wenn die Texte zu lang sind, um sie Wort für Wort zu vergleichen. */
+function worteVon(k){const r=[],geh=l=>{for(const x of l||[])if(x[0]==='a')geh(x[2]);else if(x[0]==='p')r.push(...(ohneMarken(x[1]).match(/\S+/g)||[]));else if(x[0]==='l')for(const [,n] of x[1])geh(n)};geh(k);return r}
+// Dieselbe Sache, anders geschrieben: «Art. 33 Abs. 1 Nr. 2» und «§ 35 Absatz 1 Nummer 2». Die Nummer eines Paragrafen ist in jedem Land eine andere.
+const SCHREIBT={abs:'absatz',absatze:'absatz',absatzen:'absatz',nr:'nummer',nrn:'nummer',nummern:'nummer',buchst:'buchstabe',art:'§',artikel:'§','§§':'§',qm:'m2',quadratmeter:'m2',meter:'m',metern:'m',dies:'das',dass:'das'};
+const grundform=l=>{const w=l.map(q=>{const z=falte(q).replace(/²/g,'2').replace(/³/g,'3').replace(/[^a-z0-9§]/g,'');return SCHREIBT[z]||z});return w.map((q,i)=>/^\d+[a-z]?$/.test(q)&&(w[i-1]==='§'||/^(und|oder|bis)$/.test(w[i-1]||'')&&/^\d+[a-z]?$/.test(w[i-2]||'')&&w[i-3]==='§')?'#':q)};
+function gegenueber(ka,kb){
+  const a=worteVon(ka),b=worteVon(kb),x=grundform(a),y=grundform(b),n=x.length,m=y.length;if(!n||!m||n*m>9e6)return {anders:[[],[]],gleich:null};
+  const L=Array.from({length:n+1},()=>new Uint16Array(m+1));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=x[i]===y[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const da=new Array(n).fill(true),db=new Array(m).fill(true);let i=0,j=0;while(i<n&&j<m){if(x[i]===y[j]){da[i++]=false;db[j++]=false}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+  // Ein Komma oder Strich allein ist kein Unterschied; ein einzelnes gleiches Füllwort zwischen lauter anderen auch keine Gemeinsamkeit.
+  for(const [d,w] of [[da,x],[db,y]]){for(let k=0;k<d.length;k++)if(!w[k])d[k]=false;for(let k=1;k<d.length-1;k++)if(!d[k]&&d[k-1]&&d[k+1]&&w[k].length<4)d[k]=true}
+  return {anders:[da,db],gleich:2*L[0][0]/(n+m)};
+}
 
 // ---------- Vergleichen ----------
 /* Zwei Fassungen Wort für Wort: [['=',Text],['-',Text],['+',Text],…]. Gleiches am Anfang und Ende zuerst weg, dann die längste gemeinsame Folge. */
@@ -227,5 +274,5 @@ const kuerzel=id=>V.GESETZE.find(l=>l.id===id)?.kuerzel||'';
 const namen=liste=>(Array.isArray(liste)?liste:s(liste).split(',')).map(x=>THEMA.get(x)).filter(Boolean);
 /* Welche Länder ein Projekt betreffen: das eigene und der Bund. Ein Land, dessen Wortlaut das Office nicht hat, gibt nur den Bund. */
 const laender=land=>[T.BAUORDNUNG[land]?land:null,'BUND'].filter(Boolean);
-return Object.freeze({GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,LAND_NAME,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,stelle,klassen,zeilen,gebraucht,text,absatz,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fassung,fassungLang,seit,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,aenderungen,wasSichAendert,amtlich,datum,themen,wandel,direkt,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
+return Object.freeze({GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,LAND_NAME,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,stelle,klassen,zeilen,gebraucht,text,absatz,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fassung,fassungLang,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,aenderungen,wasSichAendert,amtlich,datum,themen,wandel,direkt,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
 });
