@@ -13,7 +13,7 @@ const FACH=Object.freeze([['planung','Planungsrecht'],['bauordnung','Bauordnung 
 /* Richtlinien und Technische Baubestimmungen zählen «Nr. 5.2.1» statt §; in der Datenbank steht bei ihnen «§». kopf(v): der Kopf mit der richtigen Einheit. */
 const REGELWERK=new Set(V.GESETZE.filter(l=>l.einheit==='Nr.').map(l=>l.id)),kopf=v=>v&&REGELWERK.has(v.id)?{...v,einheit:'Nr.'}:v;
 // Aus dem amtlichen PDF gelesen (quellen.mjs, art 'ablage'): einmal in der Woche, nicht jede Nacht mit der Quelle verglichen
-const ABLAGE=new Set([...REGELWERK,...'bund-dsgvo bund-voba bund-vobb mv-lbauo bund-mbo bund-mbauvorlv bund-mgarvo bund-mvstaettvo bund-mvkvo bund-mfeuv bund-meltbauvo'.split(' ')]);
+const ABLAGE=new Set([...REGELWERK,...'bund-dsgvo bund-voba bund-vobb mv-lbauo he-hbo be-bauobln bund-mbo bund-mbauvorlv bund-mgarvo bund-mvstaettvo bund-mvkvo bund-mfeuv bund-meltbauvo'.split(' ')]);
 // Eine Richtlinie der Bauministerkonferenz, die jedes Land mit seinen Technischen Baubestimmungen einführt; und ob ein Thema auf eine zurückgreift
 const richtlinie=v=>REGELWERK.has(v)&&s(v).startsWith('bund-'),mitRichtlinie=t=>(t.by||[]).some(z=>richtlinie(s(z[0]).split(':')[0]));
 const stueckName=(v,mehrere=false)=>v?.einheit==='Art.'?'Artikel':v?.einheit==='Nr.'?mehrere?'Abschnitte':'Abschnitt':mehrere?'Paragrafen':'Paragraf';
@@ -117,7 +117,9 @@ function fassung(v,teil=null){
 /* «Erster Teil Allgemeine Vorschriften» steht in der Quelle in zwei Zeilen: «Erster Teil · Allgemeine Vorschriften». */
 const EBENE='(?:Teil|Hauptteil|Kapitel|Abschnitt|Unterabschnitt|Titel|Untertitel|Buch)',ABSCHNITT=new RegExp('^((?:[A-ZÄÖÜ][a-zäöüß]{2,12}t(?:er|e|es)|[IVX]+\\.|\\d+[a-z]?\\.) '+EBENE+'|'+EBENE+' (?:[IVX]+|\\d+)[a-z]?)[.:]? +(?=[^\\s·])');
 const abschnitt=g=>s(g).replace(ABSCHNITT,'$1 · ');
-const fassungLang=v=>v?.id==='bw-lbo'?'Neufassung vom 16.03.2026. Spätere Änderungen trägt das Office hier nicht von selbst nach.':fassung(v);
+// Woher der Text kommt, wenn es nicht das Portal oder das Gesetzblatt ist
+const HERKUNFT={'he-hbo':'aus der Broschüre des Ministeriums','be-bauobln':'aus der Gegenüberstellung der Senatsverwaltung, einer unverbindlichen Arbeitshilfe'};
+const fassungLang=v=>v?.id==='bw-lbo'?'Neufassung vom 16.03.2026. Spätere Änderungen trägt das Office hier nicht von selbst nach.':fassung(v)+(HERKUNFT[v?.id]?', '+HERKUNFT[v.id]:'');
 /* Seit wann der Text hier steht: Bayern nennt den Tag, beim Bund ist es der Tag, an dem das Office die letzte Änderung gelesen hat. Ganz ohne Tag: von früher. */
 const seit=v=>!v?'':s(v.gilt_ab)||(v.fassungen||[]).map(f=>s(f.ab)).sort().pop()||'0001-01-01';
 /* Seit wann eine Änderung ohne Tag hier steht: der Tag, an dem das Office eine Fassung gelesen hat, die mehrere ihrer Paragrafen ändert; sonst ''. */
@@ -306,7 +308,7 @@ function nurHier(t,a){
 function html(k,o={}){
   return (k||[]).map(x=>x[0]==='a'?'<div class="vs-abs"'+(x[1]?' data-abs="'+esc(x[1])+'"':'')+'>'+(x[1]?'<span class="vs-abs-nr'+(/\./.test(x[1])?' ist-nr">'+esc(x[1]):'">('+esc(x[1])+')')+'</span>':'')+'<div>'+html(x[2],/\./.test(x[1])?{...o,abschnitt:x[1]}:o)+'</div></div>'
     :x[0]==='p'?'<p>'+stueck(x[1],o)+'</p>'
-    :x[0]==='l'?'<ol class="vs-liste">'+x[1].map(([z,n])=>'<li><span>'+esc(z)+'</span><div>'+html(n,o)+'</div></li>').join('')+'</ol>'
+    :x[0]==='l'?'<ol class="vs-liste'+(x[1].some(([z])=>s(z).length>4)?' ist-weit':x[1].some(([z])=>s(z).length>3)?' ist-breit':'')+'">'+x[1].map(([z,n])=>'<li><span>'+esc(z)+'</span><div>'+html(n,o)+'</div></li>').join('')+'</ol>'
     :x[0]==='t'?'<div class="vs-tab'+(x[2].some(r=>PHASE.test(s(r[0]?.[0])))?' vs-lph':'')+'"><table>'+(x[1].length?'<thead>'+x[1].map(r=>reihe(r,'th',o)).join('')+'</thead>':'')+'<tbody>'+zeilenVon(x[2],o)+'</tbody></table></div>'
     :x[0]==='b'&&x.length>2?'<figure class="vs-figur"><a href="'+esc((o.bilder||'./vorschriften-bilder/')+x[1]+'.png')+'" target="_blank" rel="noopener" aria-label="'+esc((x[2]||'Bild')+', groß öffnen')+'"><img src="'+esc((o.bilder||'./vorschriften-bilder/')+x[1]+'.png')+'" alt="'+esc([x[2],x[3]].filter(Boolean).join('. ').slice(0,400)||'Zeichnung im amtlichen Text')+'" loading="lazy"></a>'+(x[2]&&!/^Tabelle/.test(x[2])?'<figcaption>'+esc(x[2])+'</figcaption>':'')+'</figure>'
     :x[0]==='b'?'<p class="vs-bild">Abbildung im amtlichen Text'+(x[1]&&x[1]!=='Abbildung'?': '+esc(x[1]):'')+'</p>'

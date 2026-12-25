@@ -36,7 +36,7 @@ export function wochenAbschnitt(bib,phase){
 export const wochenMenue='<a href="#wochen"><span class="kicker">Zuerst</span><strong>Woche für Woche</strong><small>Was in Woche 1, 2, 3 beginnt und was fertig sein muss.</small></a>';
 // Beim Drucken sind alle Wochen aufgeklappt.
 // Fundstellen im Text öffnen ihren Wortlaut als Blatt (vorschriften-blatt.js).
-export const recht='<script src="./vorschriften-verweis.js?v=5"></script>\n<script src="./vorschriften-blatt.js?v=10" data-verlinke="main"></script>\n';
+export const recht='<script src="./vorschriften-verweis.js?v=6"></script>\n<script src="./vorschriften-blatt.js?v=11" data-verlinke="main"></script>\n';
 export const druckAuf="<script>\naddEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>{d.dataset.zu=d.open?'':'1';d.open=true}));\naddEventListener('afterprint',()=>document.querySelectorAll('details[data-zu=\"1\"]').forEach(d=>{d.open=false}));\n</script>\n";
 
 // ---------- Vergabe: eine Vergabeeinheit, vorwärts gerechnet, ohne Feiertage ----------

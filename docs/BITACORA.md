@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (13): Hessen und Berlin im Wortlaut und mit Zahlen, fünf Regelwerke sauberer gelesen · Claude
+- Qué cambió y por qué: Bei zehn Ländern stand statt der Bauordnung nur ein Link, weil ihre Portale das automatische Lesen ausschließen. Für zwei davon gibt es einen anderen amtlichen Weg.
+  - **Hessen:** die ganze Bauordnung aus der Broschüre des Ministeriums (Stand Oktober 2025), 97 Teile samt der Anlage zu § 63. **Berlin:** die ganze Bauordnung aus der Gegenüberstellung der Senatsverwaltung (Stand 09.07.2026), 102 Teile. Über dem Gesetz steht, woher der Text kommt; bei Berlin auch, dass es eine unverbindliche Arbeitshilfe ist. Der Link «Amtliche Seite» führt zum Landesportal.
+  - **Zahlen und Prüfen in acht Ländern:** 115 Zellen dazu, jede mit Anker und noch einmal neben dem Gesetz gelesen. Beide Länder brachten eigene Fälle: Hessen misst bis zum Rohfußboden, rundet die Abstandsfläche ab, zählt bei Gaststätten die Gasträume, lässt Nachweise durch Nachweisberechtigte erstellen und stellt Wohngebäude bis Ende 2030 auch im Innenbereich frei. Berlin verlangt den Aufzug ab dem fünften Geschoss und mit ihm die Hälfte der Wohnungen barrierefrei, keine Stellplätze für Wohnungen und 4 m² Spielfläche je Wohnung; die Genehmigung hat zwei Fristen, und ohne Bebauungsplan führt ein planungsrechtlicher Bescheid in die Freistellung.
+  - **Vergleichen:** Die Tabelle der Paare kennt beide Länder und zehn Artikel mehr, auch wo Bayern zwei Artikel hat und das andere Land einen.
+  - **Formular:** Es fragt nur nach dem, was das Land zählt: in Baden-Württemberg nicht mehr nach dem größten Büroraum, in Hessen nach der Fläche der Gasträume.
+  - **Zahlen, die erst kommen:** Hat ein Land heute noch keine Regel und bekommt eine, steht sie mit ihrem Tag da (Brandenburg, Freistellung im Innenbereich ab 01.01.2027).
+  - **Soll ist nicht muss:** Wo das Gesetz «soll» schreibt, sagt der Satz es jetzt auch: Rauchabschnitte im Flur in sieben Ländern, Pausenhof, Hauptgänge im Industriebau, Sicherheiten und Zeitpunkt der Ausschreibung nach VOB/A.
+  - **Sauberer gelesen:** In BayTB und MVV TB standen Kopfzeilen der Seiten mitten im Text, Tabellen über mehrere Seiten waren zerschnitten, und Fußnoten hingen am letzten Abschnitt statt an dem, der sie nennt. MBauVorlV, MVStättVO und Lüftungsanlagen-Richtlinie hatten kleinere Reste davon. Der Inhalt ist derselbe; ersetzt wird er ohne neue Fassung.
+- Archivos: neu `scripts/vorschriften/aus_synopse_be.py`, `vorschriften-texte/{he-hbo,be-bauobln}.json`; `scripts/vorschriften/aus_pdf.py`, fünf Texte in `vorschriften-texte/`, `vorschriften-{kern,themen,verweis,laender,werte,pruefen}.js` und ihre Kopien, `vorschriften-{haus,blatt}.js`, `vorschriften.{css,html}`, `office-vorschriften/`, `office-mcp`, Seiten mit neuer Fassung der Skripte, `docs/`, Tests.
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-pruefen.test.mjs` (jeder Anker im amtlichen Wortlaut, dasselbe Haus in acht Ländern, die eigenen Fälle von Hessen und Berlin, Abstandsflächen gleich denen der Machbarkeit), `tests/office-vorschriften-laender.test.mjs` (jeder Paragraf der Paare gibt es), `tests/local/office-vorschriften.local.mjs` (mit dem echten Schema), `tests/browser/office-vorschriften-pruefen.chromium.mjs`, in Chromium und WebKit. Alle 26 PDF-Texte neu gelesen und mit den abgelegten verglichen.
+- Aprendizaje: «Kein Buchstabe fehlt» sagt nicht, dass jeder am richtigen Platz steht. Kopfzeilen im Text und verrutschte Satznummern fallen erst auf, wenn man nach Wiederholtem sucht und nachzählt, ob auf Satz 1 der Satz 2 folgt.
+- Pendiente / limitaciones: Garagenverordnung, Nachbarrecht und Denkmalschutz von Hessen und Berlin stehen weiter nur mit Link da. Neue Ausgaben meldet das Office, der Text kommt von Hand. Acht Länder bleiben ohne Wortlaut.
+- Nachtrag: PR #477 wurde am 25.12.2026 um 18:14 zusammengeführt, die neun Funktionen danach ausgeliefert; 24 Seiten sind gleich dem Repo, und eine Frage mit Maßen ist über den Connector mit der Anmeldung eines Mitglieds geprüft.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-25 · Vorschriften (12): ein Haus in Worten, und Fragen, wie man sie stellt · Claude
 - Qué cambió y por qué: Wer nach einem Haus fragt, nennt seine Maße im Satz: «Braucht ein Haus mit fünf Geschossen und zwölf Wohnungen einen Aufzug?». Bisher verstand das Office sie nur in Feldern.
   - **In Worten:** «Prüfen» hat ein Feld für einen ganzen Satz, getippt oder diktiert. Darunter steht, was erkannt ist; die Eingabetaste füllt die Felder. Was zwei Dinge heißen kann («Höhe 9,80 m», «3 Vollgeschosse»), wird genannt und nicht angenommen.

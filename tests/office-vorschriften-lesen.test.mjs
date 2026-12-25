@@ -152,8 +152,9 @@ test('die LBO aus dem Gesetzblatt ist vollständig: 97 Paragrafen, zwei Anhänge
 test('die Liste der Vorschriften: eindeutig, amtliche Links, keine Normen',()=>{
   assert.equal(new Set(VORSCHRIFTEN.map(v=>v.id)).size,VORSCHRIFTEN.length);
   for(const v of VORSCHRIFTEN){
-    assert.match(v.id,/^(bund|by|bw|nw|bb|sn|mv)-[a-z0-9]{2,24}$/);assert.equal(v.id.split('-')[0].toUpperCase(),v.land);assert.ok(FACH.has(v.gruppe),v.id+' '+v.gruppe);assert.ok(v.kuerzel.length>=2&&v.kuerzel.length<=24&&v.titel.length<=240,v.id);assert.ok(['§','Art.'].includes(v.einheit));
-    assert.match(v.url,/^https:\/\/(www\.gesetze-bayern\.de|www\.gesetze-im-internet\.de|www\.landtag-bw\.de|recht\.nrw\.de|bravors\.brandenburg\.de|www\.revosax\.sachsen\.de|www\.is-argebau\.de|land-mv\.de|eur-lex\.europa\.eu|www\.bundesanzeiger\.de|www\.fib-bund\.de)\//);assert.ok(v.muster===''||v.muster.includes('{nr}'),v.id);
+    assert.match(v.id,/^(bund|by|bw|nw|he|be|bb|sn|mv)-[a-z0-9]{2,24}$/);assert.equal(v.id.split('-')[0].toUpperCase(),v.land);assert.ok(FACH.has(v.gruppe),v.id+' '+v.gruppe);assert.ok(v.kuerzel.length>=2&&v.kuerzel.length<=24&&v.titel.length<=240,v.id);assert.ok(['§','Art.'].includes(v.einheit));
+    assert.match(v.url,/^https:\/\/(www\.gesetze-bayern\.de|www\.gesetze-im-internet\.de|www\.landtag-bw\.de|recht\.nrw\.de|bravors\.brandenburg\.de|www\.revosax\.sachsen\.de|www\.is-argebau\.de|land-mv\.de|eur-lex\.europa\.eu|www\.bundesanzeiger\.de|www\.rv\.hessenrecht\.hessen\.de|gesetze\.berlin\.de|www\.fib-bund\.de)\//);assert.ok(v.muster===''||v.muster.includes('{nr}'),v.id);
+    if(v.seite)assert.match(v.seite,/^https:\/\/(wirtschaft\.hessen\.de|www\.berlin\.de)\//);if(v.seite)assert.ok(v.wache,v.id);
     assert.doesNotMatch(v.kuerzel+' '+v.titel,/\b(DIN|VOB\/C|VDI)\b/);assert.ok(['byrecht','bund','datei','land','revosax','ablage'].includes(v.art));
   }
   // Jedes Land, das hier steht, hat seine Bauordnung; Kürzel und Land zusammen gibt es einmal.

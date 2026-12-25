@@ -55,7 +55,7 @@ test('Eine Fundstelle: der Wortlaut mit Fassung, amtlichem Link und dem, was sic
 test('Nie geraten: unbekannte Stelle, unbekanntes Land, ein Land ohne Wortlaut, ein geänderter Absatz, keine Verbindung',async()=>{
   const a=await frag({frage:'Art. 99 BayBO'});assert.equal(a.status,'stelle_nicht_gefunden');assert.match(a.hinweis,/Nicht aus dem Gedächtnis/);
   assert.equal((await frag({frage:'Treppe',land:'Atlantis'})).status,'land_unbekannt');
-  const h=await frag({frage:'Maß der Nutzung',land:'Hessen'});assert.equal(h.land,'Hessen');assert.match(h.land_hinweis,/^Für Hessen hat das Office nur das Bundesrecht und die Richtlinien der Bauministerkonferenz im Wortlaut\. .*https:/);assert.ok(h.themen[0].regeln.every(x=>/BauNVO|BauGB/.test(x.stelle)));
+  const h=await frag({frage:'Maß der Nutzung',land:'Niedersachsen'});assert.equal(h.land,'Niedersachsen');assert.match(h.land_hinweis,/^Für Niedersachsen hat das Office nur das Bundesrecht und die Richtlinien der Bauministerkonferenz im Wortlaut\. .*https:/);assert.ok(h.themen[0].regeln.every(x=>/BauNVO|BauGB/.test(x.stelle)));
   const d=db();d.office_vorschrift_teile.find(t=>t.vorschrift_id==='by-baybo'&&t.schluessel==='36').inhalt=[['a','1',[['p','Umwehrungen sind ab 1 m erforderlich.']]]];const g=await frag({frage:'Geländer'},{db:d});
   assert.match(g.themen[0].regeln[0].satz,/hat sich geändert; vor einer Aussage den Wortlaut lesen/);assert.ok(!JSON.stringify(g).includes('0,50 m'));
   assert.equal((await frag({frage:'Treppe'},{db:{}})).status,'nicht_verfuegbar');
@@ -73,7 +73,7 @@ test('Fundstellen in Texten des Office werden zu Links, und nur die, die es im W
   assert.deepEqual(hat('Nach Art. 6 Abs. 5a BayBO gilt <b>1 H</b>, sonst § 34 BauGB.'),['by-baybo:6:5a = Art. 6 Abs. 5a BayBO','bund-baugb:34 = § 34 BauGB']);
   assert.deepEqual(hat('(§§ 19, 20 BauNVO), § 33 und § 35 HOAI'),['bund-baunvo:19 = § 19','bund-baunvo:20 = § 20 BauNVO','bund-hoai:33 = § 33','bund-hoai:35 = § 35 HOAI']);
   assert.deepEqual(hat('<a href="x">Art. 6 BayBO</a> <button>§ 34 BauGB</button> <code>§ 1 BauGB</code>'),[],'in Links, Knöpfen und Code bleibt es, wie es ist');
-  assert.deepEqual(hat('§ 6 BauO Bln, § 3 der Satzung, Ziffer 4.2, Art. 6 BayBOX'),[]);assert.deepEqual(hat('§ 7 LBO, geändert',{land:'SL'}),[],'die LBO eines anderen Landes');assert.deepEqual(hat('§ 6 LBO Schleswig-Holstein'),[]);assert.deepEqual(hat('§ 5 LBO Baden-Württemberg',{land:'BW'}),['bw-lbo:5 = § 5 LBO']);
+  assert.deepEqual(hat('§ 6 NBauO, § 6 HBauO, § 3 der Satzung, Ziffer 4.2, Art. 6 BayBOX'),[]);assert.deepEqual(hat('§ 6 BauO Bln, §§ 64, 64a HBO; § 54 der Hessischen Bauordnung'),['be-bauobln:6 = § 6 BauO Bln','he-hbo:64 = § 64','he-hbo:64a = § 64a HBO','he-hbo:54 = § 54']);assert.deepEqual(hat('§ 7 LBO, geändert',{land:'SL'}),[],'die LBO eines anderen Landes');assert.deepEqual(hat('§ 6 LBO Schleswig-Holstein'),[]);assert.deepEqual(hat('§ 5 LBO Baden-Württemberg',{land:'BW'}),['bw-lbo:5 = § 5 LBO']);
   assert.match(V.verlinke('§ 34 BauGB',{wo:'./vorschriften.html?projekt=x'}),/href="\.\/vorschriften\.html\?projekt=x&amp;stelle=bund-baugb:34"/);
   // Dieselbe Liste wie beim Lesen der Quellen; die Kopien für den Server sind gleich.
   assert.deepEqual(V.GESETZE.map(l=>[l.id,l.land,l.kuerzel,l.einheit==='Nr.'?'§':l.einheit].join()).sort(),VORSCHRIFTEN.map(v=>[v.id,v.land,v.kuerzel,v.einheit].join()).sort());

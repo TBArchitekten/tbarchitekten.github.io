@@ -19,7 +19,7 @@ const FOTOS=process.env.FOTOS,ICH='11111111-1111-4111-8111-111111111111',P='aaaa
 const TEXTE=JSON.parse(fs.readFileSync(new URL('./fixtures/vorschriften-zahlen.json',import.meta.url),'utf8'));
 const MASSE={name:'Machbarkeit Hof am See',land:'NW',plan:'ja',gebiet:'WA',gross:false,haeuser:[{name:'Haus A',klasse:3,hoehe:6.15,geschosse:3,wohnungen:4,groesste:192,summe:766,geschoss:300,bauhoehe:11.1,frei:true},{name:'Haus B',klasse:4,hoehe:8.93,geschosse:4,wohnungen:6,groesste:155,summe:920,geschoss:266,bauhoehe:13.38,frei:true}]};
 const grund={office_members:[{user_id:ICH,display_name:'Anna Beispiel',role:'member',is_active:true}],office_projects:[{id:P,number:'2701',name:'Haus am Hang',status:'aktiv'},{id:P2,number:'2702',name:'Hof am See',status:'aktiv'},{id:P3,number:'2703',name:'Werkhalle',status:'aktiv'}],
-  office_projekt_angaben:[{project_id:P,schluessel:'ort',wert:{land:'BY'}},{project_id:P2,schluessel:'ort',wert:{land:'NW'}},{project_id:P3,schluessel:'ort',wert:{land:'HE'}}],office_projektdokumente:[],office_projektdokument_zeilen:[],
+  office_projekt_angaben:[{project_id:P,schluessel:'ort',wert:{land:'BY'}},{project_id:P2,schluessel:'ort',wert:{land:'NW'}},{project_id:P3,schluessel:'ort',wert:{land:'NI'}}],office_projektdokumente:[],office_projektdokument_zeilen:[],
   office_machbarkeiten:[{id:'m2',project_id:P2,archiviert:false,updated_at:'2026-12-20T10:00:00Z',titel:'Machbarkeit Hof am See',state:{ort:{land:'NW'},belege:[],masse:MASSE}}],
   office_vorschriften:TEXTE.map(({teile,...v})=>({...v,angekuendigt:[],fassungen:[],teile_anzahl:teile.length,geprueft_am:'2026-12-28T04:10:00Z',fehler:null})),
   office_vorschrift_teile:TEXTE.flatMap(v=>v.teile.map((t,i)=>({vorschrift_id:v.id,...t,reihenfolge:i+1,gilt_ab:null,gilt_bis:null})))};
@@ -107,14 +107,27 @@ test('Aus der Machbarkeit: Das Haus mit der höchsten Klasse steht da, ein ander
 test('Zahlen: jedes Land immer in derselben Spalte; ein Kürzel öffnet die Stelle, das eigene Land steht zuerst; ein Land ohne Wortlaut rechnet nicht',async()=>{
   const s=await seite('?projekt='+P2+'&laender=zahlen'),{page}=s;
   try{
-    await page.locator('.vs-zahl').first().waitFor();assert.equal(await page.locator('.vs-arten [aria-current]').innerText(),'Zahlen');const b=page.locator('[data-zahl=buero]>ul>li');assert.deepEqual(await b.locator('.satz').allInnerTexts().then(l=>l.map(t=>t.replace(/\s/g,' '))),['Geschossfläche über 3 000 m²','ein Raum über 400 m²','zusammen über 400 m²']);assert.match(await b.first().getAttribute('class'),/ist-hier/);
+    await page.locator('.vs-zahl').first().waitFor();assert.equal(await page.locator('.vs-arten [aria-current]').innerText(),'Zahlen');const b=page.locator('[data-zahl=buero]>ul>li');assert.deepEqual(await b.locator('.satz').allInnerTexts().then(l=>l.map(t=>t.replace(/\s/g,' '))),['Geschossfläche über 3 000 m²','ein Raum über 400 m²','zusammen über 400 m²','ein Raum über 400 m² oder für mehr als 100 Personen, außerhalb des Erdgeschosses']);assert.match(await b.first().getAttribute('class'),/ist-hier/);
     // BW steht in jeder Zeile an derselben Stelle.
-    const x=await page.locator('.vs-zahl .laender [data-beleg]',{hasText:/^BW$/}).evaluateAll(l=>[...new Set(l.map(e=>Math.round(e.getBoundingClientRect().left)))]);assert.equal(x.length,1);await b.nth(2).locator('[data-beleg]').click();assert.equal(await b.nth(2).locator('.vs-beleg>b').innerText(),'Baden-Württemberg, § 38 Abs. 2 LBO');assert.match(await b.nth(2).locator('mark').innerText(),/Grundfläche von insgesamt mehr als 400\sm²/);
+    const x=await page.locator('.vs-zahl .laender [data-beleg]',{hasText:/^BW$/}).evaluateAll(l=>[...new Set(l.map(e=>Math.round(e.getBoundingClientRect().left)))]);assert.equal(x.length,1);assert.ok(await page.locator('[data-zahl=hochhaus]').evaluate(e=>Math.max(...[...e.querySelectorAll('[data-beleg]')].map(k=>k.getBoundingClientRect().right))<=e.getBoundingClientRect().right+.5),'alle acht Kürzel in der Zeile');await b.nth(2).locator('[data-beleg]').click();assert.equal(await b.nth(2).locator('.vs-beleg>b').innerText(),'Baden-Württemberg, § 38 Abs. 2 LBO');assert.match(await b.nth(2).locator('mark').innerText(),/Grundfläche von insgesamt mehr als 400\sm²/);
     assert.match(await page.locator('[data-zahl=statik] .ohne').innerText(),/nicht im Office: LBOVVO\s+BW/);assert.equal(await page.locator('.vs-zahl .satz',{hasText:'hat sich geändert'}).count(),0);
     // Was ab einem bekannten Tag gilt, steht darunter, mit dem Land, das es betrifft.
     const n=page.locator('[data-zahl=beginn] .ist-bald');assert.equal((await n.locator('.satz').innerText()).replace(/\s/g,' '),'Ab 01.01.2027: sechs Wochen, wenn die Gemeinde kein Verfahren verlangt');assert.deepEqual(await n.locator('[data-beleg]').allInnerTexts(),['BB']);await n.locator('[data-beleg]').click();assert.match(await n.locator('.vs-beleg').innerText(),/Brandenburg, § 62 Abs\. 3 BbgBO\s+Beschlossen und verkündet, gilt ab 01\.01\.2027/);
-    await page.locator('[data-sprung=garage]').click();await s.foto('zahlen');
-    await page.goto(page.url().replace(/\?.*/,'?projekt='+P3+'&pruefen=1'));await page.locator('.vs-pruef h2').waitFor();assert.match(await page.locator('.vs-pruef').innerText(),/Für Hessen hat das Office die Bauordnung nicht im Wortlaut/);assert.equal(await page.locator('.vs-angaben').count(),0);assert.deepEqual(s.fehler,[]);
+    assert.deepEqual(await page.locator('[data-zahl=innen] .ist-bald [data-beleg]').allInnerTexts(),['BB']);await page.locator('[data-sprung=garage]').click();await s.foto('zahlen');
+    await page.goto(page.url().replace(/\?.*/,'?projekt='+P3+'&pruefen=1'));await page.locator('.vs-pruef h2').waitFor();assert.match(await page.locator('.vs-pruef').innerText(),/Für Niedersachsen hat das Office die Bauordnung nicht im Wortlaut/);assert.equal(await page.locator('.vs-angaben').count(),0);assert.deepEqual(s.fehler,[]);
+  }finally{await s.ctx.close()}
+});
+
+test('Hessen und Berlin: dieselben Maße nach ihrem Recht, mit dem Wortlaut; eine Gaststätte fragt dort nach dem, was das Land zählt',async()=>{
+  const s=await seite('?land=HE&pruefen=hoehe:9.8,geschosse:4,wohnungen:16,groesste:140,plan:nein'),{page,erg,wert}=s;
+  try{
+    await s.ueber(/^Gebäudeklasse 4$/);assert.equal(await wert('barriere'),'mindestens 4 von 16');assert.equal(await wert('brandschutz'),'durch Nachweisberechtigte erstellt');assert.equal(await wert('verfahren'),'Genehmigungsfreistellung oder vereinfachtes Verfahren');
+    const b=erg('verfahren').locator('[data-beleg]').first();assert.match(await b.innerText(),/^§\s64a HBO$/);await b.click();assert.match(await erg('verfahren').locator('.vs-beleg').innerText(),/Wohngebäuden im unbeplanten Innenbereich nach §\s34/);assert.ok(await erg('verfahren').locator('mark').count()>=1);await s.foto('pruefen-hessen');
+    await page.locator('[data-haus=nutzung]').selectOption('gast');await page.locator('[data-haus=gastraum]').waitFor();assert.equal(await page.locator('[data-feld=gastraum] label').innerText(),'Gasträume zusammen');assert.equal(await page.locator('[data-haus=menge]').count(),0);await page.locator('[data-haus=gastraum]').fill('130');await page.waitForFunction(()=>/^Sonderbau/.test(document.querySelector('.vs-fazit').innerText));assert.match(await erg('sonderbau').innerText(),/Gasträume über 120\sm²/);
+    // Berlin zählt Plätze. Mit dem fünften Geschoss kommen Aufzug und die Hälfte der Wohnungen.
+    await page.locator('[data-land]').selectOption('BE');await page.locator('[data-haus=menge]').waitFor();assert.equal(await page.locator('[data-feld=menge] label').innerText(),'Gastplätze');
+    await page.goto(page.url().replace(/\?.*/,'?land=BE&pruefen=hoehe:13.4,geschosse:5,wohnungen:16,groesste:120,plan:ja'));await s.ueber(/^Gebäudeklasse 5$/);assert.deepEqual([await wert('aufzug'),await wert('barriere'),await wert('stellplatz'),(await wert('spiel')).replace(/\s/g,' ')],['nötig','mindestens 8 von 16','keine verlangt','soll 64 m² haben']);await s.foto('pruefen-berlin');
+    assert.equal(await s.breit(),0);assert.deepEqual(s.fehler,[]);
   }finally{await s.ctx.close()}
 });
 

@@ -8,7 +8,7 @@
 //              («4 Geschosse, 8 Wohnungen, oberster Fußboden 9,60 m»), sonst die des Projekts
 // Kennt das Office das Haus (Angaben des Projekts oder seine Machbarkeit), steht unter «am_haus», was daraus zum gefragten Thema folgt; auf «Haus prüfen» alles.
 // Nennt die Frage einen Tag («Fristen Bauantrag 11.01.2027»), stehen unter «termine» die Fristen ab diesem Tag, ausgerechnet.
-// Für Nordrhein-Westfalen, Brandenburg, Sachsen und Mecklenburg-Vorpommern kommen die Zahlen des Landes als Sätze (vorschriften-werte.js) und die Paragrafen
+// Für Nordrhein-Westfalen, Hessen, Berlin, Brandenburg, Sachsen und Mecklenburg-Vorpommern kommen die Zahlen des Landes als Sätze (vorschriften-werte.js) und die Paragrafen
 // zum Thema im Wortlaut (vorschriften-laender.js).
 // Richtlinien und Technische Baubestimmungen (M-LAR, M-LüAR, BayTB …) stehen genauso da; «gilt» sagt dazu, was sie im Land gelten (vorschriften-laender.js, rolle).
 // Muster der Bauministerkonferenz gelten nirgends: Sie kommen nur, wenn jemand sie nennt oder das Office die Vorschrift des Landes nicht im Wortlaut hat.

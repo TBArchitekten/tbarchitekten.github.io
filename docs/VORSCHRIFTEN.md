@@ -27,7 +27,7 @@ Fehlt eine Angabe, wählt man sie hier. Das ändert nur die eigene Ansicht, nich
 - Entscheidet das Gesetz ab einem bekannten Tag anders über dieses Haus, steht es unter der Überschrift: «Ab 01.01.2027 anders». **Damit rechnen** zeigt alles nach der neuen Fassung. Dasselbe tut der Tag des Bauantrags unter «Weitere Angaben».
 - **Drucken** gibt das Ergebnis mit den Fundstellen aus.
 
-Gerechnet wird für Bayern, Baden-Württemberg, Nordrhein-Westfalen, Brandenburg, Sachsen und Mecklenburg-Vorpommern.
+Gerechnet wird für Bayern, Baden-Württemberg, Nordrhein-Westfalen, Hessen, Berlin, Brandenburg, Sachsen und Mecklenburg-Vorpommern.
 
 ## Nachmessen und Fristen
 
@@ -49,7 +49,7 @@ Oben führen fünf Wege hinein: **Themen**, **Prüfen**, **Gesetze**, **Länder*
 - **Länder** beginnt mit den **Zahlen**: eine Zeile je Regel, etwa «Aufzug nötig» oder «Fenster als Rettungsweg», und jedes Land an seiner Stelle. Ein Kürzel öffnet den Wortlaut. Das Land des Projekts steht zuerst. Was ab einem bekannten Tag gilt, steht mit diesem Tag darunter.
 - Daneben zeigt «Länder» eine Sache in allen sechzehn: Bauordnungen, Bauvorlagen, Garagen, Versammlungs-, Verkaufs- und Beherbergungsstätten, Hochhäuser, Schulen, Technische Baubestimmungen, Nachbarrecht, Denkmalschutz, Wohnen mit Pflege. Ein blauer Name öffnet den Text hier, ein Pfeil führt zur amtlichen Seite.
 
-Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. Für **Nordrhein-Westfalen, Brandenburg, Sachsen und Mecklenburg-Vorpommern** nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. In den übrigen Ländern nennt es die Richtlinien, mit dem Weg zum Landesrecht.
+Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. Für **Nordrhein-Westfalen, Hessen, Berlin, Brandenburg, Sachsen und Mecklenburg-Vorpommern** nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. In den übrigen Ländern nennt es die Richtlinien, mit dem Weg zum Landesrecht.
 
 ## Richtlinien und Technische Baubestimmungen
 
@@ -135,7 +135,8 @@ Die Assistenten im Terminplan, in der Kostenberechnung und in den Listen des Pro
 - Die Sätze sind Kurzfassungen für den Entwurf. Für Antrag, Abweichung und Vertrag zählt der Wortlaut; verbindlich ist die Verkündung im Gesetzblatt.
 - Bebauungsplan und Satzungen der Gemeinde stehen hier nicht. Sie gehören in die Machbarkeit und auf den Desktop des Projekts.
 - «Prüfen» rechnet mit der Bauordnung des Landes. Was ein Sonderbau zusätzlich verlangt, was eine Satzung regelt und ob eine Abweichung möglich ist, entscheidet es nicht. Bei Giebeln, Gauben und Vorbauten misst die Machbarkeit die Abstandsflächen genauer.
-- Im Wortlaut da sind Bundesrecht, das Recht von Bayern, Nordrhein-Westfalen, Brandenburg und Sachsen und die Bauordnungen von Baden-Württemberg und Mecklenburg-Vorpommern. Für andere Länder führt ein Link zum Landesrecht.
-- Neue Ausgaben von Richtlinien, VOB und der Bauordnungen von Baden-Württemberg und Mecklenburg-Vorpommern kommen nicht von selbst in den Text; der Tag der Fassung steht über jedem.
+- Im Wortlaut da sind Bundesrecht, das Recht von Bayern, Nordrhein-Westfalen, Brandenburg und Sachsen und die Bauordnungen von Baden-Württemberg, Hessen, Berlin und Mecklenburg-Vorpommern. Für andere Länder führt ein Link zum Landesrecht.
+- Hessen und Berlin stehen so da, wie Ministerium und Senatsverwaltung ihre Bauordnung zum Lesen herausgeben. Über dem Gesetz steht, woher der Text kommt.
+- Neue Ausgaben von Richtlinien, VOB und der Bauordnungen von Baden-Württemberg, Hessen, Berlin und Mecklenburg-Vorpommern kommen nicht von selbst in den Text; der Tag der Fassung steht über jedem.
 - Eine Richtlinie gilt in der Fassung, die das Land eingeführt hat. Außerhalb Bayerns nennt die Liste der Technischen Baubestimmungen des Landes, welche das ist.
 - DIN-Normen und VOB/C stehen nur mit Namen da; ihr Text ist nicht frei.
