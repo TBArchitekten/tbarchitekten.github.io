@@ -17,6 +17,20 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Pages: Welche Disziplin ein Zugang hat, sagt das Büro · Claude
+- Qué cambió y por qué: Beim Durchsehen des Planlaufs, bevor ihn das erste Projekt einschaltet. Die Disziplin eines Zugangs kam aus dem letzten Beitrag, den er selbst angekündigt hatte. Jetzt kommt sie aus dem, was das Büro von derselben Adresse übernommen oder eingetragen hat; hat es die Disziplin beim Eintragen berichtigt, gilt seine Angabe.
+  - Bis zur ersten Übernahme sieht die Fachplanung, was sie selbst geschickt hat. Ihre Wahl steht beim nächsten Besuch wieder da.
+  - Wer sich zu einem Planstand schon geäußert hat, wird nicht noch einmal gefragt, auch bevor das Büro es übernommen hat.
+- Archivos: `supabase/functions/pages-tuer/{logik.mjs,index.ts}` (`disziplinAus`), `pages/pages.js`, `docs/technik/PAGES.md`, Tests.
+- Base de datos: keine Änderung.
+- Deploy de funciones: `pages-tuer`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs` (Planlauf am Telefon und im Büro).
+- Pendiente / limitaciones: Plant jemand zwei Disziplinen, zeigt Pages die Liste der zuletzt übernommenen; schicken kann er beide.
+- Nachtrag: PR #467 (Vorschriften 3) wurde am 25.12.2026 um 09:17 zusammengeführt; die fünf Funktionen sind ausgeliefert und antworten ohne Anmeldung mit 401, die 48 geänderten Dateien stimmen auf der Seite.
+- PR: #468
+
+---
+
 ### 2026-12-25 · Vorschriften (3): überall, wo eine Fundstelle steht · Claude
 - Qué cambió y por qué: Gari (25.12.2026, 01:15) wollte das Baurecht auch in der Machbarkeit, beim Assistenten, im Claude-Connector und als Hinweis, wenn sich ein Artikel ändert, nach dem geplant wird. Leitgedanke wie bei den Karten: wenig zeigen, einen Klick bis zum Wortlaut.
   - **Fundstellen sind Links.** «Art. 6 Abs. 5 BayBO» öffnet in der Machbarkeit (auch im Zitat aus dem Bebauungsplan), in den Antworten des Assistenten und im Projektwissen den Absatz als Blatt über der Seite. Wer schließt, ist, wo er war.

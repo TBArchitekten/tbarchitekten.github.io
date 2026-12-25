@@ -5,7 +5,7 @@
 // Zugangsnachweis; Abrufe aus dem Büro nicht (keine Kontrolle unter Kolleginnen und Kollegen).
 // verify_jwt = false: Konten von Pages sind keine Konten dieses Projekts; die Funktion prüft jede Anfrage selbst.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {DISZIPLIN,ENTSCHEIDUNG_SICHTEN,FRAGEN_SICHTEN,PAGES_KEY,PAGES_URL,PLANLAUF_ART,PLANLAUF_SICHTEN,SICHT_AUS_AUDIENZ,angekommen,beitragTitel,bereichAn,dateienPruefen,dateiFreigegeben,disziplinCode,planlaufAus,tagAus,downloadName,entscheidungenAus,filtern,frageFehler,fragenAus,startbilderAus,
+import {DISZIPLIN,ENTSCHEIDUNG_SICHTEN,FRAGEN_SICHTEN,PAGES_KEY,PAGES_URL,PLANLAUF_ART,PLANLAUF_SICHTEN,SICHT_AUS_AUDIENZ,angekommen,beitragTitel,bereichAn,dateienPruefen,dateiFreigegeben,disziplinAus,planlaufAus,tagAus,downloadName,entscheidungenAus,filtern,frageFehler,fragenAus,startbilderAus,
   kleinPfad,terminplanAus,termineAus,wahlEintrag,wahlPruefen} from "./logik.mjs";
 
 const URSPRUENGE=new Set(["https://tbarchitekten.github.io"]);
@@ -234,12 +234,11 @@ async function bauherr(k:Konto,pid:string,f:{kennung?:string,frage?:string,id?:s
   return {status:200,body:{ok:true}};
 }
 
-// Welche Disziplin ein Zugang hat, sagt das Office: was er zuletzt über Pages geschickt hat, sonst der letzte Eingang mit derselben Adresse.
+// Welche Disziplin ein Zugang hat, sagt das Büro (disziplinAus in logik.mjs): was es von dieser Adresse übernommen oder eingetragen hat.
 async function disziplinVon(pid:string,mail:string){
-  const {data:b}=await db.from("office_pages_beitraege").select("disziplin").eq("project_id",pid).eq("mail",mail).order("am",{ascending:false}).limit(1).maybeSingle();
-  if(b?.disziplin)return String(b.disziplin);
-  const {data:e}=await db.from("office_eingaenge").select("disziplin").eq("project_id",pid).eq("status","eingegangen").ilike("von->>email",mail.replace(/[\\%_]/g,"\\$&")).order("datum",{ascending:false}).limit(1).maybeSingle();
-  return disziplinCode(e?.disziplin);
+  const [b,e]=await Promise.all([db.from("office_pages_beitraege").select("disziplin,status,eingang_id,am").eq("project_id",pid).eq("mail",mail).eq("status","uebernommen").order("am",{ascending:false}).limit(20),
+    db.from("office_eingaenge").select("id,disziplin,status,datum").eq("project_id",pid).ilike("von->>email",mail.replace(/[\\%_]/g,"\\$&")).order("datum",{ascending:false}).limit(60)]);
+  return disziplinAus(b.data||[],e.data||[]);
 }
 const ordnerVon=(pid:string,id:string)=>`pages-eingang/${pid}/${id}`;
 // Alles, was für einen Beitrag oben liegt, auch was ein abgebrochener Versuch übrig ließ.
