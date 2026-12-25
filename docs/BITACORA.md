@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: «Kein Buchstabe fehlt» sagt nicht, dass jeder am richtigen Platz steht. Kopfzeilen im Text und verrutschte Satznummern fallen erst auf, wenn man nach Wiederholtem sucht und nachzählt, ob auf Satz 1 der Satz 2 folgt.
 - Pendiente / limitaciones: Garagenverordnung, Nachbarrecht und Denkmalschutz von Hessen und Berlin stehen weiter nur mit Link da. Neue Ausgaben meldet das Office, der Text kommt von Hand. Acht Länder bleiben ohne Wortlaut.
 - Nachtrag: PR #477 wurde am 25.12.2026 um 18:14 zusammengeführt, die neun Funktionen danach ausgeliefert; 24 Seiten sind gleich dem Repo, und eine Frage mit Maßen ist über den Connector mit der Anmeldung eines Mitglieds geprüft.
-- PR: (siehe Merge)
+- PR: #478
 
 ---
 
