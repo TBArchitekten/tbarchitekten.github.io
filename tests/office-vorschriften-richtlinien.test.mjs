@@ -1,0 +1,100 @@
+// Richtlinien, Technische Baubestimmungen, Muster, VOB und DSGVO (25.12.2026): die Texte aus den amtlichen PDFs (vorschriften-texte/, vorschriften-bilder/) sind
+// vollständig und passen in die Datenbank, ihre Verweise führen an eine Stelle, die es gibt, und es steht dabei, was sie in welchem Land gelten.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+import {VORSCHRIFTEN,ARGEBAU} from '../supabase/functions/office-vorschriften/quellen.mjs';
+import {ausAblage,seitentext,volltext} from '../supabase/functions/office-vorschriften/lesen.mjs';
+import {vorschriftenLesen} from '../supabase/functions/_office/vorschriften-lesen.mjs';
+const require=createRequire(import.meta.url),K=require('../vorschriften-kern.js'),V=require('../vorschriften-verweis.js'),L=require('../vorschriften-laender.js'),wo=n=>new URL('../'+n,import.meta.url),lies=n=>JSON.parse(fs.readFileSync(wo(n),'utf8'));
+const ABLAGE=VORSCHRIFTEN.filter(v=>v.art==='ablage'),TEXTE=new Map(ABLAGE.map(v=>[v.id,ausAblage(lies('vorschriften-texte/'+v.quelle))])),KOPF=new Map(VORSCHRIFTEN.map(v=>[v.id,K.kopf({...v,stand:TEXTE.get(v.id)?.stand||'',gilt_ab:TEXTE.get(v.id)?.giltAb||null})]));
+const texte=function*(k){for(const x of k){if(x[0]==='a')yield*texte(x[2]);else if(x[0]==='l')for(const [z,n] of x[1]){yield z;yield*texte(n)}else if(x[0]==='p'||x[0]==='f')yield x[1];else if(x[0]==='t')for(const r of [...x[1],...x[2]])for(const c of r)yield c[0];else if(x[0]==='b'){yield x[2]||'';yield x[3]||''}}};
+const bilder=function*(k){for(const x of k){if(x[0]==='a')yield*bilder(x[2]);else if(x[0]==='l')for(const [,n] of x[1])yield*bilder(n);else if(x[0]==='b')yield x}};
+
+test('Jeder Text der Ablage gehört zu einer Quelle, passt in die Datenbank und nennt seine Ausgabe',()=>{
+  assert.deepEqual(fs.readdirSync(wo('vorschriften-texte')).sort(),ABLAGE.map(v=>v.quelle).sort());assert.ok(ABLAGE.length>=26);
+  assert.deepEqual([...K.ABLAGE].sort(),ABLAGE.map(v=>v.id).sort());
+  for(const [id,g] of TEXTE){
+    assert.ok(g.stand.length>10&&g.stand.length<=600,id);assert.match(g.giltAb,/^(\d{4}-\d{2}-\d{2})?$/);assert.ok(g.teile.length>=5,id);assert.equal(new Set(g.teile.map(t=>t.schluessel)).size,g.teile.length,id);
+    for(const t of g.teile){assert.match(t.schluessel,/^[a-z0-9][a-z0-9-]{0,40}$/,id);assert.ok(t.nr.length>=1&&t.nr.length<=80,id+' '+t.nr);assert.ok(t.titel.length<=1200,id+' '+t.nr);assert.ok(Array.isArray(t.gliederung)&&Array.isArray(t.inhalt));assert.ok(JSON.stringify(t.inhalt).length<900000);
+      const l=[...texte(t.inhalt)].join('\n');assert.doesNotMatch(l+t.titel,/[\ue000-\uf8ff]|\(cid:/,id+' '+t.nr);assert.doesNotMatch(l,/\n\s*Seite \d+ von \d+\s*\n/,id+' '+t.nr);
+      assert.ok(t.inhalt.length||!/^(§|Art)/.test(t.nr)||/aufgehoben|weggefallen/.test(t.titel)||t.titel,id+' '+t.nr)}
+  }
+  // Was ein Regelwerk hergibt: Stichproben aus dem amtlichen Text
+  const satz=(id,k)=>volltext(TEXTE.get(id).teile.find(t=>t.schluessel===k).inhalt,{saetze:false});
+  assert.match(satz('bund-mlar','4-1'),/ist ein Abstand von mindestens 50 mm erforderlich/);assert.match(satz('bund-mrflfw','3'),/10,5 bis 12 \| 5,0/);assert.match(satz('by-hhr','4-2'),/nicht mehr als 60 m Höhe genügt/);assert.match(satz('bund-vobb','13'),/4 Jahre/);assert.match(satz('bund-voba','3a'),/50[  .]?000/);
+  assert.match(satz('bund-dsgvo','28'),/^\(1\) Erfolgt eine Verarbeitung im Auftrag/);assert.match(satz('mv-lbauo','6'),/0,4/);assert.match(satz('bund-mlar','4-1'),/^4\.1\.1 /m,'eine Nummer mit Punkt steht ohne Klammer');
+});
+
+test('Jede Zeichnung ist da, und keine liegt herum',()=>{
+  const da=new Set(fs.readdirSync(wo('vorschriften-bilder'))),gebraucht=new Set();let n=0;
+  for(const [id,g] of TEXTE)for(const t of g.teile)for(const [,name,titel] of bilder(t.inhalt)){n++;assert.ok(da.has(name+'.png'),id+' '+t.nr+' '+name);gebraucht.add(name+'.png');assert.ok(name.startsWith(id+'-'));assert.equal(typeof titel,'string')}
+  assert.deepEqual([...da].filter(x=>!gebraucht.has(x)),[]);assert.ok(n>=47);for(const x of da)assert.ok(fs.statSync(wo('vorschriften-bilder/'+x)).size<900000,x);
+});
+
+test('Verweise in den Texten führen an eine Stelle, die es gibt',()=>{
+  const schluessel=new Map([...TEXTE].map(([id,g])=>[id,g.teile.map(t=>t.schluessel)]));let alle=0,gut=0;const offen=[];
+  for(const [id,g] of TEXTE)for(const t of g.teile)for(const x of texte(t.inhalt))for(const [w,z] of V.verweise(x,id,V.GESETZE,t.schluessel)){if(!z||!schluessel.has(z.v))continue;alle++;if(V.finde(schluessel.get(z.v),z.s,z.a))gut++;else offen.push(id+' '+t.nr+': '+w)}
+  assert.ok(alle>2500,String(alle));assert.ok(offen.length<=12,offen.join(' ¦ '));assert.ok(gut/alle>.995);
+});
+
+test('Eine Richtlinie zählt anders als ein Gesetz: Nummern, Anlagen, Anhänge, und der Name des Regelwerks',()=>{
+  const v=(t,e='',h='')=>V.verweise(t,e,V.GESETZE,h).filter(x=>x[1]).map(x=>x[0]+' → '+[x[1].v,x[1].s,x[1].a].join(':'));
+  assert.deepEqual(v('gilt nicht für Abschnitt 5.1.1 und 6.4.4; § 40 Abs. 2 MBO','bund-mluear'),['Abschnitt 5.1.1 → bund-mluear:5-1:5.1.1','6.4.4 → bund-mluear:6-4:6.4.4','§ 40 Abs. 2 → bund-mbo:40:2']);
+  assert.deepEqual(v('nach DIN 4102-4:2016-05, Abschnitt 11.2.6.3, Satz 1 Nr. 2 und Nr. 6.1 TA Lärm','bund-mluear'),[],'Normen und Aufzählungen bleiben Text');
+  assert.deepEqual(v('Anlage A 2.2.1.1/1Bay (s. Anhang 4), Anhang 14, Abschnitt 6, lfd. Nr. A 2.2.1.4','by-baytb','a-2-2-1'),['Anlage A 2.2.1.1/1Bay → by-baytb:anlage-a-2-2-1-1-1bay:','Anhang 4 → by-baytb:anhang-4:','Anhang 14, Abschnitt 6 → by-baytb:anhang-14-6:','lfd. Nr. A 2.2.1.4 → by-baytb:a-2-2-1-4:']);
+  assert.deepEqual(v('Nr. 3.2.1 Satz 2 wird wie folgt gefasst','by-baytb','anlage-a-2-2-1-8-1bay'),['Nr. 3.2.1 → bund-mlar:3-2:3.2.1'],'Eine Anlage spricht von der Regel, die sie einführt');
+  assert.deepEqual(v('§ 3a EU Absatz 2 VOB/A, § 13 Abs. 4 VOB/B, Art. 28 DSGVO, §§ 293 ff. BGB, §§ 232b bis 233a StGB'),['§ 3a EU Absatz 2 → bund-voba:3a-eu:2','§ 13 Abs. 4 → bund-vobb:13:4','Art. 28 → bund-dsgvo:28:','§§ 293 → bund-bgb:293:']);
+  assert.deepEqual(v('Nr. 5.2.1.2 M-LüAR, Abschnitt 4.3 der M-LAR, Anlage A 4.2/3Bay BayTB, Anhang 6 Nr. 4 BayTB'),['Nr. 5.2.1.2 M-LüAR → bund-mluear:5-2:5.2.1.2','Abschnitt 4.3 der M-LAR → bund-mlar:4-3:','Anlage A 4.2/3Bay BayTB → by-baytb:anlage-a-4-2-3bay:','Anhang 6 Nr. 4 BayTB → by-baytb:anhang-6-4:']);
+  assert.match(V.verlinke('Zufahrt 3 m (Nr. 2 Feuerwehrflächen-RL)'),/data-vorschrift="bund-mrflfw:2">Nr\. 2 Feuerwehrflächen-RL<\/a>/);
+  // Wo die Nummer steht, die keinen eigenen Abschnitt hat
+  assert.deepEqual(V.finde(['1','5-1','5-2','8'],'8-1'),{s:'8',a:'8.1'});assert.deepEqual(V.finde(['5-1','5-2'],'5'),{s:'5-1',a:''});assert.deepEqual(V.finde(['a-2-2-1'],'a-2-2-1-4'),{s:'a-2-2-1',a:''});assert.deepEqual(V.finde(['anhang-6-4'],'anhang-6-4-6'),{s:'anhang-6-4',a:'4.6'});assert.equal(V.finde(['1'],'9'),null);
+});
+
+test('Gefunden wird sie, wie man sie nennt; zitiert mit ihrer Ausgabe',()=>{
+  const liste=[...KOPF.values()],d=q=>{const x=K.direkt(q,liste,'BY');return x&&[x.v.join(),x.s,x.a].join(':')};
+  assert.equal(d('LüAR 5.2.1'),'bund-mluear:5-2:5.2.1');assert.equal(d('M-LAR 4.1.2'),'bund-mlar:4-1:4.1.2');assert.equal(d('Leitungsanlagen-Richtlinie Nr. 3.5'),'bund-mlar:3-5:');assert.equal(d('BayTB A 2.2.1'),'by-baytb:a-2-2-1:');assert.equal(d('baytb Anlage A 4.2/3Bay'),'by-baytb:anlage-a-4-2-3bay:');
+  assert.equal(d('BayTB Anhang 6 Nr. 4'),'by-baytb:anhang-6-4:');assert.equal(d('VOB/A § 3a EU Abs. 2'),'bund-voba:3a-eu:2');assert.equal(d('VOB/B 13'),'bund-vobb:13:');assert.equal(d('Art. 28 DSGVO'),'bund-dsgvo:28:');
+  assert.ok(!K.direkt('§ 5',liste,'BY').v.some(v=>/^bund-m|^bund-bauturbo/.test(v)&&v!=='bund-bgb'),'«§ 5» ohne Gesetz meint kein Muster und keine Richtlinie');assert.deepEqual(K.gesetzeZu('Holzbaurichtlinie',liste).map(v=>v.id),['bund-mholzbaurl']);
+  const lar=KOPF.get('bund-mlar'),t={nr:'Nr. 4.1',schluessel:'4-1'};assert.equal(lar.einheit,'Nr.');assert.equal(K.zitat(lar,t,'4.1.2'),'Nr. 4.1.2 M-LAR');assert.equal(K.fundstelle(lar,t,'4.1.2'),'Nr. 4.1.2 M-LAR (Fassung vom 10. Februar 2015, zuletzt geändert am 24. April 2026)');
+  assert.equal(K.zitat(KOPF.get('by-baytb'),{nr:'Anhang 6 Nr. 4'},'4.6'),'Anhang 6 Nr. 4.6 BayTB');assert.equal(K.fundstelle(KOPF.get('by-baybo'),{nr:'Art. 6'},'5'),'Art. 6 Abs. 5 BayBO');assert.equal(K.stueckName(lar),'Abschnitt');assert.equal(K.stueckName(KOPF.get('by-baybo'),true),'Artikel');
+  assert.deepEqual(K.stelle('bund-mlar:4-1/4.1.2','BY'),{v:'bund-mlar',s:'4-1',a:'4.1.2',ab:'',bis:''});assert.equal(K.stelle('baytb:a-2-2-1/','BY').v,'by-baytb');
+});
+
+test('Was sie im Land gilt, steht dabei: eingeführt in Bayern, die eigene Fassung eines Landes, das Muster nirgends',()=>{
+  const sagt=(v,l)=>L.rolleText(L.rolle(v,l,KOPF),KOPF);
+  assert.equal(sagt('bund-mluear','BY'),'In Bayern eingeführt mit Nr. A 2.2.1.11 BayTB, angepasst durch Anlage A 2.2.1.11/1Bay.');assert.match(sagt('bund-mlar','BY'),/Eingeführt ist die Fassung vom 03\.09\.2020\./);assert.equal(sagt('bund-mlar','BW'),'In Baden-Württemberg gilt die Fassung, die das Land mit seinen Technischen Baubestimmungen einführt: VwV TB (GABl. 2025 Nr. 12 S. 1182).');
+  assert.match(sagt('bund-mlar','SL'),/^Im Saarland gilt/);assert.equal(sagt('bund-mgarvo','BY'),'Ein Muster gilt in keinem Land unmittelbar. In Bayern gilt: GaStellV.');assert.match(sagt('bund-mgarvo','HB'),/^Bremen wendet dieses Muster an/);assert.equal(sagt('by-baybo','BY'),'');assert.equal(L.rolle('by-hhr','NW',KOPF),null);
+  // Was Bayern einführt, gibt es: die Nummer, die Anlage und der Text
+  const baytb=new Set(TEXTE.get('by-baytb').teile.map(t=>t.schluessel));for(const v of Object.keys(L.BAYTB)){const r=L.rolle(v,'BY',KOPF);assert.ok(KOPF.has(v),v);assert.ok(baytb.has(r.stelle.split(':')[1]),v);if(r.anlage)assert.ok(baytb.has(r.anlageStelle.split(':')[1]),v)}
+  for(const v of VORSCHRIFTEN)if(v.gruppe==='muster')assert.ok(L.MUSTER[v.id]!==undefined,v.id);else assert.equal(L.MUSTER[v.id],undefined,v.id);assert.deepEqual(Object.keys(L.TB).sort(),Object.keys(L.NAMEN).sort());
+  // Muster stehen dort in der Suche, wo die Vorschrift des Landes nicht im Wortlaut da ist
+  assert.deepEqual([...L.musterFuer('BY',KOPF)],[]);assert.ok(L.musterFuer('BW',KOPF).has('bund-mgarvo')&&!L.musterFuer('BW',KOPF).has('bund-mbo'));assert.ok(L.musterFuer('HE',KOPF).has('bund-mbo'));assert.ok(!L.musterFuer('NW',KOPF).has('bund-mhhr'));
+  const m=L.musterFuer('BY',KOPF);assert.equal(K.hierher(KOPF.get('bund-mbo'),'BY',m),false);assert.equal(K.hierher(KOPF.get('bund-mlar'),'BY',m),true);assert.equal(K.hierher(KOPF.get('nw-bauo'),'BY',m),false);
+  assert.match(L.rolleHtml(L.rolle('bund-mluear','BY',KOPF),KOPF),/<button type="button" class="vs-link" data-stelle="by-baytb a-2-2-1">Nr\. A 2\.2\.1\.11 BayTB<\/button>/);assert.match(L.rolleHtml(L.rolle('bund-mgarvo','BW',KOPF),KOPF),/<a href="https:\/\/www\.landesrecht-bw\.de\/perma\?j=GaV_BW" target="_blank"/);
+});
+
+test('Im Wortlaut: eigene Zeichnungen, Nummern ohne Klammer, und eine Tabelle der BayTB öffnet die Richtlinie, die sie einführt',()=>{
+  const liste=[...KOPF.values()],h=(id,k)=>K.html(TEXTE.get(id).teile.find(t=>t.schluessel===k).inhalt,{eigen:id,hier:k,liste}),fw=h('bund-mrflfw','3');
+  assert.match(fw,/<figure class="vs-figur"><a href="\.\/vorschriften-bilder\/bund-mrflfw-1\.png" target="_blank"[^>]*><img src="[^"]+" alt="Bild 1[^"]*" loading="lazy"><\/a><figcaption>Bild 1<\/figcaption><\/figure>/);
+  assert.match(h('bund-mlar','4-1'),/data-abs="4\.1\.2"><span class="vs-abs-nr ist-nr">4\.1\.2<\/span>/);const t=h('by-baytb','a-2-2-1');for(const v of ['bund-mrflfw','bund-mholzbaurl','bund-mlar','bund-msysboer','bund-mluear','bund-mindbaurl'])assert.ok(t.includes('data-gesetz="'+v+'"'),v);
+  const s=h('by-baytb','a-2-2-2');for(const v of ['by-gastellv','by-bstaettv','by-vkv','by-vstaettv','by-hhr','by-eltbauv','by-feuv'])assert.ok(s.includes('data-gesetz="'+v+'"'),v);assert.ok(!/data-gesetz="bund-m(garvo|feuv)/.test(s+t));
+  assert.match(K.text(TEXTE.get('bund-mrflfw').teile.find(t=>t.schluessel==='3').inhalt),/\[Bild: Bild 1/);
+});
+
+test('Eine neue Ausgabe fällt auf: Auf der amtlichen Seite steht nicht mehr, was da stehen muss',()=>{
+  for(const v of ABLAGE){assert.match(v.url,/^https:/);if(v.url===ARGEBAU)assert.ok(v.wache?.length>=10,v.id)}
+  const s=seitentext('<ul><li><a href="IndexSearch.aspx?File=1">Muster-Leitungsanlagen&shy;-Richtlinie\n MLAR) Fassung 10.02.2015 zuletzt ge&auml;ndert durch Beschluss der Fachkommission Bauaufsicht vom 24. April 2026 .pdf</a></li></ul><script>var x="Ausgabe"</script>');
+  assert.ok(s.includes(VORSCHRIFTEN.find(v=>v.id==='bund-mlar').wache));assert.ok(!s.includes('var x'));assert.ok(seitentext('<a href="/sites/2026-10/LBauO_2026.pdf">PDF</a>').includes(VORSCHRIFTEN.find(v=>v.id==='mv-lbauo').wache));assert.throws(()=>ausAblage({}),/ablage_ohne_teile/);
+});
+
+test('Assistent und Connector bekommen die Richtlinie im Wortlaut, mit dem Satz, was sie gilt; Muster nur, wo sie helfen',async()=>{
+  const d={office_vorschriften:VORSCHRIFTEN.map(v=>({...v,...(TEXTE.has(v.id)?{stand:TEXTE.get(v.id).stand,gilt_ab:TEXTE.get(v.id).giltAb||null}:{stand:'',gilt_ab:null}),fassungen:[],angekuendigt:[],teile_anzahl:TEXTE.get(v.id)?.teile.length||1,fehler:v.id==='bund-msysboer'?'neue_ausgabe: …':null})),office_vorschrift_teile:[...TEXTE].flatMap(([id,g])=>g.teile.map((t,i)=>({...t,vorschrift_id:id,reihenfolge:i,gilt_ab:null,gilt_bis:null}))),office_projekt_angaben:[],office_projektdokumente:[],office_machbarkeiten:[]},rufe=[];
+  const from=t=>{const f=[];let ein=false,n=0;const q={select:()=>q,eq(k,v){f.push(r=>String(r[k])===String(v));return q},is(k,v){f.push(r=>(r[k]??null)===v);return q},in(k,v){f.push(r=>v.includes(r[k]));return q},order:()=>q,limit(x){n=x;return q},maybeSingle(){ein=true;return q},then(ok,schlecht){let l=(d[t]||[]).filter(r=>f.every(x=>x(r)));if(n)l=l.slice(0,n);return Promise.resolve({data:ein?l[0]??null:l,error:null}).then(ok,schlecht)}};return q};
+  const sb={from,rpc:async(n,a)=>{rufe.push(a);return {data:[],error:null}}},frag=a=>vorschriftenLesen(sb,a,{K,L,heute:'2026-12-28'});
+  const r=(await frag({frage:'Nr. 4.1.2 M-LAR',land:'BY'})).wortlaut[0];assert.equal(r.stelle,'Nr. 4.1.2 M-LAR');assert.match(r.wortlaut,/^4\.1\.2 Die Leitungen müssen/);assert.match(r.gilt,/^In Bayern eingeführt mit Nr\. A 2\.2\.1\.8 BayTB/);assert.match(r.seite,/stelle=bund-mlar:4-1:4\.1\.2$/);
+  // Eine Nummer ohne eigenen Abschnitt, eine Zeichnung, eine neue Ausgabe
+  assert.equal((await frag({frage:'BayTB A 2.2.1.8'})).wortlaut[0].stelle,'Nr. A 2.2.1 BayTB');assert.match((await frag({frage:'Feuerwehrflächen 9'})).wortlaut[0].wortlaut,/\[Bild: Bild 2/);assert.match((await frag({frage:'SysBöR 3'})).wortlaut[0].gilt,/neue Ausgabe; der Text hier ist noch die bisherige/);
+  await frag({frage:'Rampe',land:'BY'});assert.ok(!rufe.at(-1).p_vorschriften.includes('bund-mbo')&&rufe.at(-1).p_vorschriften.includes('bund-mlar'));await frag({frage:'Rampe',land:'Hessen'});assert.ok(rufe.at(-1).p_vorschriften.includes('bund-mgarvo'));await frag({frage:'Rampe im Muster',land:'BY'});assert.ok(rufe.at(-1).p_vorschriften.includes('bund-mbo'));
+});

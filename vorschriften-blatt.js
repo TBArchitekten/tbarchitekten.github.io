@@ -7,7 +7,7 @@
 'use strict';
 const WURZEL=new URL('./',document.currentScript?.src||location.href),adresse=n=>new URL(n,WURZEL).href;
 // Reihenfolge und Fassungen wie in vorschriften.html (Test)
-const SKRIPTE=['vorschriften-themen.js?v=6','vorschriften-verweis.js?v=2','vorschriften-kern.js?v=7'],STIL='vorschriften.css?v=6';
+const SKRIPTE=['vorschriften-themen.js?v=7','vorschriften-verweis.js?v=3','vorschriften-kern.js?v=8','vorschriften-laender.js?v=3'],STIL='vorschriften.css?v=7';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
 let bereit=null,koepfe=null,blatt=null,lauf=0;const weg=[];
 const skript=n=>document.querySelector('script[src*="'+n.split('?')[0]+'"]')?null:new Promise((ok,nein)=>{const e=document.createElement('script');e.src=adresse(n);e.async=false;e.onload=()=>ok();e.onerror=()=>{e.remove();nein(Error(n))};document.head.append(e)});
@@ -16,8 +16,8 @@ function laden(){
   if(!bereit)bereit=(async()=>{
     if(!document.querySelector('link[href*="vorschriften.css"]')){const l=document.createElement('link');l.rel='stylesheet';l.href=adresse(STIL);document.head.append(l)}
     const sb=window.MINDS_SUPABASE;if(!sb)throw Error('Office-Verbindung');
-    const [r]=await Promise.all([sb.from('office_vorschriften').select('id,land,kuerzel,titel,einheit,url,muster,gilt_ab,stand,angekuendigt,fassungen,teile_anzahl,geprueft_am,sortierung').order('sortierung'),...SKRIPTE.map(skript)]);
-    koepfe=new Map((muss(r)||[]).filter(v=>v.teile_anzahl).map(v=>[v.id,v]));
+    const [r]=await Promise.all([sb.from('office_vorschriften').select('id,land,kuerzel,titel,einheit,url,muster,gilt_ab,stand,angekuendigt,fassungen,teile_anzahl,geprueft_am,sortierung,gruppe,fehler').order('sortierung'),...SKRIPTE.map(skript)]);
+    koepfe=new Map((muss(r)||[]).filter(v=>v.teile_anzahl).map(v=>[v.id,window.TBA_VORSCHRIFTEN.kopf(v)]));
   })().catch(e=>{bereit=null;throw e});
   return bereit;
 }
@@ -29,8 +29,12 @@ function fenster(){
   d.addEventListener('pointerdown',e=>{daneben=aussen(e)});
   d.addEventListener('click',e=>{
     if(daneben&&aussen(e)||e.target.closest('[data-blatt-zu]'))return d.close();
+    // Verweise im Text sind Links; mit Strg oder der mittleren Taste öffnen sie «Vorschriften» in einem neuen Fenster.
+    if(e.target.closest('a.vs-verweis')){if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault()}
     if(e.target.closest('[data-blatt-zurueck]')){weg.pop();return void zeige()}
     if(e.target.closest('[data-blatt-ganz]')){weg[weg.length-1].ganz=true;return void zeige()}
+    // Der Name einer Richtlinie in einer Tabelle: ihr erster Abschnitt, von dort blättert man weiter.
+    const g=e.target.closest('[data-gesetz]');if(g){weg.push({stelle:g.dataset.gesetz.split(':')[0]+':',href:''});return void zeige()}
     const v=e.target.closest('[data-stelle]');if(v){weg.push({stelle:v.dataset.stelle.trim().split(' ').join(':'),href:''});return void zeige()}
     const k=e.target.closest('[data-kopiere]');if(k)void navigator.clipboard?.writeText(k.dataset.kopiere).then(()=>{k.textContent='Kopiert'},()=>{});
     if(e.target.closest('[data-blatt-nochmal]'))void zeige();
@@ -41,28 +45,36 @@ function fenster(){
   d.addEventListener('close',()=>{lauf++;weg.length=0;blatt=null;setTimeout(()=>d.remove(),0)});
   document.body.append(d);blatt=d;d.showModal();return d;
 }
+// Was eine Richtlinie oder ein Muster gilt: für das Land, das man in «Vorschriften» gewählt hat, sonst Bayern
+function gilt(v){
+  const L=window.TBA_VORSCHRIFTEN_LAENDER;let land='BY';try{const m=JSON.parse(localStorage.getItem('tba-office-vorschriften-v1')||'{}');if(L.NAMEN[m?.land])land=m.land}catch{}
+  const r=L.rolleHtml(L.rolle(v.id,land,koepfe),koepfe);return (r?'<p class="vs-gilt">'+r+'</p>':'')+(s(v.fehler).startsWith('neue_ausgabe')?'<p class="vs-wechsel"><b>Auf der amtlichen Seite steht eine neue Ausgabe.</b> Der Text hier ist noch die bisherige.</p>':'');
+}
 async function zeige(){
-  const d=fenster(),innen=d.querySelector('[data-blatt-innen]'),meins=++lauf,hier=weg[weg.length-1],[v,x,a='']=s(hier?.stelle).split(':');
+  const d=fenster(),innen=d.querySelector('[data-blatt-innen]'),meins=++lauf,hier=weg[weg.length-1];let [v,x,a='']=s(hier?.stelle).split(':');
   d.querySelector('[data-blatt-zurueck]').hidden=weg.length<2;
   const warte=setTimeout(()=>{if(meins===lauf)innen.innerHTML='<h2 id="vsBlattTitel" class="sr">Vorschrift</h2><p class="meta">Wird geladen …</p>'},innen.firstChild?400:0);
   try{
     await laden();const K=window.TBA_VORSCHRIFTEN,kopf=koepfe.get(v);
-    const t=kopf&&muss(await window.MINDS_SUPABASE.from('office_vorschrift_teile').select('schluessel,nr,titel,inhalt,gilt_ab,gilt_bis').eq('vorschrift_id',v).eq('schluessel',x).is('gilt_bis',null).maybeSingle());
+    const lies=k=>window.MINDS_SUPABASE.from('office_vorschrift_teile').select('schluessel,nr,titel,inhalt,gilt_ab,gilt_bis').eq('vorschrift_id',v).eq('schluessel',k).is('gilt_bis',null).maybeSingle().then(muss);
+    let t=kopf&&x?await lies(x):null;
+    // Eine Nummer ohne eigenen Abschnitt («Nr. 8.1») führt zu dem, in dem sie steht; ohne Nummer beginnt es vorn.
+    if(kopf&&!t){const l=(muss(await window.MINDS_SUPABASE.from('office_vorschrift_teile').select('schluessel').eq('vorschrift_id',v).is('gilt_bis',null).order('reihenfolge').limit(1000))||[]).map(y=>y.schluessel),y=x?K.finde(l,x,a):l.length?{s:l[0],a:''}:null;if(y){({s:x,a}=y);hier.stelle=[v,x,a].filter(Boolean).join(':');t=await lies(x)}}
     if(meins!==lauf)return;clearTimeout(warte);
     const seite=new URL(weg.find(y=>y.href)?.href||adresse('vorschriften.html'),location.href);for(const k of ['themen','frage','gesetz'])seite.searchParams.delete(k);seite.searchParams.set('stelle',[v,x,a].filter(Boolean).join(':'));
     const nur=t&&a&&!hier.ganz?K.absatz(t,a):[],teil=nur.length&&nur.length<t.inhalt.length?nur:t?.inhalt||[];
     const auf='<a class="vs-link" data-blatt-seite href="'+esc(seite.href.replace(/%3A/g,':'))+'">In «Vorschriften» öffnen</a>';
     innen.innerHTML=!t?'<h2 id="vsBlattTitel">'+esc(kopf?kopf.einheit+' '+x+' '+kopf.kuerzel:'Vorschrift')+'</h2><p class="meta">Diese Stelle hat das Office nicht im Wortlaut.'+(kopf?' <a href="'+esc(K.amtlich(kopf,{schluessel:x}))+'" target="_blank" rel="noopener">Amtliche Seite ↗</a>':'')+'</p>'
       :'<p class="vs-pfad">'+esc(kopf.titel.replace(/ \(.*\)$/,''))+(kopf.land==='BW'?' für Baden-Württemberg':'')+'</p><h2 id="vsBlattTitel"><span>'+esc(t.nr)+'</span> '+esc(t.titel)+'</h2><p class="vs-fusszeile oben"><span>'+esc(K.fassungLang(kopf))+'</span></p>'+
-        K.wechselHtml(kopf,heute(),x)+
-        '<div class="vs-text">'+(K.html(teil,{eigen:v,liste:[...koepfe.values()]})||'<p class="meta">Ohne Text.</p>')+'</div>'+(teil!==t.inhalt?'<p class="vs-mehr"><button type="button" class="vs-link" data-blatt-ganz>'+(kopf.einheit==='Art.'?'Ganzer Artikel':'Ganzer Paragraf')+'</button></p>':'')+
-        '<p class="vs-fusszeile">'+auf+'<a href="'+esc(K.amtlich(kopf,t))+'" target="_blank" rel="noopener">Amtliche Seite ↗</a><button type="button" class="vs-link" data-kopiere="'+esc(K.zitat(kopf,t,a)+(kopf.gilt_ab?' ('+K.fassung(kopf,t)+')':''))+'">Fundstelle kopieren</button></p>';
+        K.wechselHtml(kopf,heute(),x)+gilt(kopf)+
+        '<div class="vs-text">'+(K.html(teil,{eigen:v,hier:x,bilder:adresse('vorschriften-bilder/'),wo:adresse('vorschriften.html'),liste:[...koepfe.values()]})||'<p class="meta">Ohne Text.</p>')+'</div>'+(teil!==t.inhalt?'<p class="vs-mehr"><button type="button" class="vs-link" data-blatt-ganz>'+(/^Anlage/.test(t.nr)?'Ganze Anlage':/^Anhang/.test(t.nr)?'Ganzer Anhang':'Ganzer '+K.stueckName(kopf))+'</button></p>':'')+
+        '<p class="vs-fusszeile">'+auf+'<a href="'+esc(K.amtlich(kopf,t))+'" target="_blank" rel="noopener">Amtliche Seite ↗</a><button type="button" class="vs-link" data-kopiere="'+esc(K.fundstelle(kopf,t,a))+'">Fundstelle kopieren</button></p>';
     const m=a&&teil===t?.inhalt&&innen.querySelector('.vs-text>.vs-abs[data-abs="'+CSS.escape(a)+'"]');innen.scrollTop=0;if(m){m.classList.add('ist-gemeint');if(m.offsetTop>innen.clientHeight*.55)innen.scrollTop=m.offsetTop-90}
     const h=innen.querySelector('h2');h.tabIndex=-1;h.focus({preventScroll:true});
   }catch(e){if(meins!==lauf)return;clearTimeout(warte);console.error('Vorschriften',e);innen.innerHTML='<h2 id="vsBlattTitel">Der Wortlaut ist gerade nicht erreichbar.</h2><p><button type="button" class="vs-link" data-blatt-nochmal>Noch einmal</button></p>'}
 }
 /* stelle: 'by-baybo:6' oder 'by-baybo:6:5a'; href: der Link, aus dem es kam (Projekt und Karte bleiben, wenn man von hier in das Werkzeug geht) */
-function oeffne(stelle,href=''){if(!/^[a-z]+-[a-z]+:[0-9a-z-]+(:[0-9a-z]+)?$/.test(s(stelle)))return false;weg.length=0;weg.push({stelle:s(stelle),href});void zeige();return true}
+function oeffne(stelle,href=''){if(!/^[a-z]+-[a-z]+:[0-9a-z-]+(:[0-9a-z.]+)?$/.test(s(stelle)))return false;weg.length=0;weg.push({stelle:s(stelle),href});void zeige();return true}
 // Vor den übrigen Klicks der Seite: Sonst öffnete die App das Werkzeug statt des Blatts. Mit Strg, Umschalt oder der mittleren Taste bleibt es ein Link.
 document.addEventListener('click',e=>{const l=e.target.closest?.('a[data-vorschrift]');if(!l||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;if(!oeffne(l.dataset.vorschrift,l.href))return;e.preventDefault();e.stopImmediatePropagation()},true);
 window.TBA_VORSCHRIFTEN_BLATT=Object.freeze({oeffne,SKRIPTE,STIL});

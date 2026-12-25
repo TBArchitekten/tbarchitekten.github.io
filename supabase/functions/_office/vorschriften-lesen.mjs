@@ -5,6 +5,8 @@
 //   land       BY, BW, «Hessen» …; ohne Angabe das des Projekts, sonst Bayern (und das steht in der Antwort)
 //   vergleich  Bayern und Baden-Württemberg nebeneinander
 // Für Nordrhein-Westfalen, Brandenburg und Sachsen gibt es keine Kurzfassungen: Dort kommen die Paragrafen zum Thema im Wortlaut (vorschriften-laender.js).
+// Richtlinien und Technische Baubestimmungen (M-LAR, M-LüAR, BayTB …) stehen genauso da; «gilt» sagt dazu, was sie im Land gelten (vorschriften-laender.js, rolle).
+// Muster der Bauministerkonferenz gelten nirgends: Sie kommen nur, wenn jemand sie nennt oder das Office die Vorschrift des Landes nicht im Wortlaut hat.
 // Fragt jemand, was sich ändert («Was ändert sich 2027?», «Novelle BauGB»), bekommt er die beschlossenen Änderungen, alt und neu, statt eines Themas.
 export const VERSION = 'vorschriften-lesen-1';
 export const GRENZEN = Object.freeze({ aenderungen: 60, themen: 3, regeln: 24, stellen: 3, fundstellen: 8, wortlaut: 7000, paragrafen: 3, auszug: 2600 });
@@ -39,17 +41,17 @@ export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIF
   const frage = s(a?.frage, 200), lage = projekt ? await lageVon(sb, projekt.id, K) : { land: '', gk: 0 }, gewollt = landVon(a?.land), vergleich = a?.vergleich === true;
   if (s(a?.land) && !gewollt) return { status: 'land_unbekannt', hinweis: 'Das Land bitte als Name oder Kürzel nennen, zum Beispiel «Bayern» oder «BW».' };
   const land = gewollt || lage.land || 'BY', gk = Number(/[1-5]/.exec(s(a?.gebaeudeklasse))?.[0]) || lage.gk || 0, laender = vergleich ? ['BUND', 'BY', 'BW'] : K.laender(land);
-  const koepfe = muss(await sb.from('office_vorschriften').select('id,land,kuerzel,titel,einheit,url,muster,gilt_ab,stand,angekuendigt,fassungen,teile_anzahl,geprueft_am,sortierung').order('sortierung'), 'vorschriften') || [], kopf = new Map(koepfe.filter(v => v.teile_anzahl).map(v => [v.id, v])), hier = [...kopf.values()].filter(v => laender.includes(v.land));
+  const koepfe = muss(await sb.from('office_vorschriften').select('id,land,kuerzel,titel,einheit,url,muster,gilt_ab,stand,angekuendigt,fassungen,teile_anzahl,geprueft_am,sortierung,gruppe,fehler').order('sortierung'), 'vorschriften') || [], kopf = new Map(koepfe.filter(v => v.teile_anzahl).map(v => [v.id, K.kopf(v)])), hier = [...kopf.values()].filter(v => laender.includes(v.land));
   const antwort = ohneLeeres({ status: 'ok', projekt: projekt?.name, land: vergleich ? 'Bayern und Baden-Württemberg' : LAND[land], land_annahme: gewollt || lage.land || vergleich ? '' : 'Kein Land genannt: Bayern angenommen.', gebaeudeklasse: gk || null,
-    land_hinweis: vergleich || SAETZE.has(land) ? '' : K.BAUORDNUNG[land] ? 'Für ' + LAND[land] + ' gibt es keine geprüften Kurzfassungen: Unter «paragrafen» und «fundstellen» steht der Wortlaut des Landes. Nur daraus antworten, mit Fundstelle.' : 'Für ' + LAND[land] + ' hat das Office nur das Bundesrecht im Wortlaut. Das Landesrecht: ' + (L?.PORTAL[land] || K.PORTAL.sonst)[1] });
+    land_hinweis: vergleich || SAETZE.has(land) ? '' : K.BAUORDNUNG[land] ? 'Für ' + LAND[land] + ' gibt es keine geprüften Kurzfassungen: Unter «paragrafen» und «fundstellen» steht der Wortlaut des Landes. Nur daraus antworten, mit Fundstelle.' : 'Für ' + LAND[land] + ' hat das Office nur das Bundesrecht und die Richtlinien der Bauministerkonferenz im Wortlaut. Das Landesrecht: ' + (L?.PORTAL[land] || K.PORTAL.sonst)[1] });
   if (!kopf.size) return { ...antwort, status: 'nicht_verfuegbar', hinweis: 'Der Wortlaut ist gerade nicht erreichbar. Nichts aus dem Gedächtnis ergänzen.' };
-  const dort = !vergleich && !!L && !!K.BAUORDNUNG[land] && !SAETZE.has(land), betrifft = t => laender.some(l => K.zeilen(t, l).length) || !!t.verweis?.[land] || dort && K.zeilen(t, 'BY').length > 0;
+  const dort = !vergleich && !!L && !SAETZE.has(land), betrifft = t => laender.some(l => K.zeilen(t, l).length) || !!t.verweis?.[land] || dort && (K.BAUORDNUNG[land] ? K.zeilen(t, 'BY').length > 0 : K.mitRichtlinie(t));
   if (!frage) return { ...antwort, themen: K.GRUPPEN.map(([g, name]) => ({ gruppe: name, themen: K.THEMEN.filter(t => t.gruppe === g && betrifft(t)).map(t => t.name) })).filter(g => g.themen.length), hinweis: HINWEIS };
 
   // Fundstellen in der Frage: der Wortlaut. «§ 6» ohne Gesetz gilt nur, wenn die Frage aus nichts anderem besteht.
   const alle = [...kopf.values()], d = K.direkt(frage, alle.filter(v => laender.includes(v.land) || frage.toLowerCase().includes(v.kuerzel.toLowerCase())), land);
   const refs = (d ? d.v.slice(0, 6).map(v => ({ v, s: d.s, a: d.a })) : K.verweise(frage, '', alle).map(x => x[1]).filter(Boolean)).slice(0, 8), wortlaut = [];
-  for (const r of refs) { if (wortlaut.length >= GRENZEN.stellen) break; const w = await stelleLesen(sb, r, { K, heute, kopf }); if (w) wortlaut.push(w); }
+  for (const r of refs) { if (wortlaut.length >= GRENZEN.stellen) break; const w = await stelleLesen(sb, r, { K, L, heute, kopf, land }); if (w) wortlaut.push(w); }
   if (refs.length && !wortlaut.length) return { ...antwort, status: 'stelle_nicht_gefunden', gefragt: frage, hinweis: 'Diese Stelle hat das Office nicht im Wortlaut. Nicht aus dem Gedächtnis ergänzen.' };
   if (wortlaut.length) return { ...antwort, ...(d && d.v.length > 1 ? {} : { land_annahme: undefined }), wortlaut, hinweis: HINWEIS };
 
@@ -73,8 +75,9 @@ export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIF
     nicht_im_wortlaut: s(t.verweis?.[land]?.[0] || ''), normen: t.normen || [], seite: SEITE + '?' + (projekt ? 'projekt=' + projekt.id + '&' : '') + 'themen=' + t.id }));
   // Was sonst im Wortlaut steht, ohne die Artikel, die schon genannt sind
   const da = new Set([...[...K.gebraucht(themen, laender)].flatMap(([v, l]) => [...l].map(x => v + ' ' + x)), ...stellen.flat().map(x => x.schluessel)]);for (const x of stellen.flat()) delete x.schluessel;
-  const treffer = (muss(await sb.rpc('office_vorschriften_suchen', { p_frage: K.suchfrage(frage), p_laender: laender, p_limit: 30 }), 'suche') || []).filter(t => !da.has(t.vorschrift_id + ' ' + t.schluessel)).slice(0, GRENZEN.fundstellen)
-    .map(t => ({ stelle: t.nr + ' ' + (kopf.get(t.vorschrift_id)?.kuerzel || ''), titel: s(t.titel, 160), auszug: s(t.auszug, 400).replace(/[⟪⟫]/g, '') }));
+  const muster = L?.musterFuer(land, kopf) || new Set(), suchbar = [...kopf.values()].filter(v => vergleich ? laender.includes(v.land) && v.gruppe !== 'muster' : /\bmuster/i.test(frage) ? laender.includes(v.land) : K.hierher(v, land, muster)).map(v => v.id);
+  const treffer = (muss(await sb.rpc('office_vorschriften_suchen', { p_frage: K.suchfrage(frage), p_laender: laender, p_vorschriften: suchbar, p_limit: 30 }), 'suche') || []).filter(t => !da.has(t.vorschrift_id + ' ' + t.schluessel)).slice(0, GRENZEN.fundstellen)
+    .map(t => ohneLeeres({ stelle: t.nr + ' ' + (kopf.get(t.vorschrift_id)?.kuerzel || ''), titel: s(t.titel, 160), auszug: s(t.auszug, 400).replace(/[⟪⟫]/g, ''), gilt: giltVon(L, kopf.get(t.vorschrift_id), land, kopf) }));
   if (!aus.length && !treffer.length) return { ...antwort, status: 'nichts_gefunden', gefragt: frage, themen: K.THEMEN.filter(betrifft).map(t => t.name), hinweis: 'Mit einem dieser Themen oder einem Wort des Gesetzes noch einmal fragen, etwa «Umwehrung» statt «Reling».' };
   const ansage = (w, v) => { const [vorn, , ende] = K.ansage(w, heute, '', v), q = K.quelle(w, v); return vorn + (K.abWann(w, v) === K.OFFEN ? ' eine neue Fassung für ' : ' gilt eine neue Fassung: ') + v.kuerzel + ' (' + q.titel + ', ' + q.fundstelle + ')' + ende; };
   const wechsel = hier.flatMap(v => K.wechsel(v, heute).filter(w => w.themen.some(x => themen.some(t => t.id === x))).map(w => ansage(w, v) + ' Was sich hier ändert, steht unter «ab» und «bis».' + (w.tag ? ' ' + w.tag : '')));
@@ -85,20 +88,21 @@ export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIF
 const verzeichnisse = new WeakMap();
 async function verzeichnis(sb, v) {
   if (!verzeichnisse.has(sb)) verzeichnisse.set(sb, new Map());const m = verzeichnisse.get(sb);
-  if (!m.has(v)) m.set(v, (async () => muss(await sb.from('office_vorschrift_teile').select('schluessel,nr,titel,gliederung,reihenfolge').eq('vorschrift_id', v).is('gilt_bis', null).order('reihenfolge').limit(600), 'verzeichnis') || [])());
+  if (!m.has(v)) m.set(v, (async () => muss(await sb.from('office_vorschrift_teile').select('schluessel,nr,titel,gliederung,reihenfolge').eq('vorschrift_id', v).is('gilt_bis', null).order('reihenfolge').limit(1000), 'verzeichnis') || [])());
   return m.get(v);
 }
 async function paragrafenZu(sb, t, land, { K, L, kopf }) {
   const ziel = [], da = new Set();
   for (const z of K.zeilen(t, 'BY')) {
     const q = z.v + ' ' + z.s;if (da.has(q)) continue;da.add(q);
+    if (K.richtlinie(z.v)) { if (kopf.has(z.v)) ziel.push({ v: z.v, s: z.s });if (ziel.length >= GRENZEN.paragrafen) break;continue; }
     const g = L.geschwister(z.v, kopf), nach = g.laender.find(x => x.land === land);if (!nach) continue;
     const paar = g.art === 'bauordnung' ? L.paar('BY', z.s, land) : undefined, dort = await verzeichnis(sb, nach.v), x = paar !== undefined ? dort.find(y => y.schluessel === paar) : K.verwandt((await verzeichnis(sb, z.v)).find(y => y.schluessel === z.s)?.titel, dort, nach.teil);
     if (x && !ziel.some(y => y.v === nach.v && y.s === x.schluessel)) ziel.push({ v: nach.v, s: x.schluessel });
     if (ziel.length >= GRENZEN.paragrafen) break;
   }
   return (await Promise.all(ziel.map(async ({ v, s: k }) => { const [x] = muss(await sb.from('office_vorschrift_teile').select('nr,titel,inhalt').eq('vorschrift_id', v).eq('schluessel', k).is('gilt_bis', null).limit(1), 'paragraf') || [], w = x ? K.text(x.inhalt || []) : '';
-    return x ? ohneLeeres({ schluessel: v + ' ' + k, stelle: K.zitat(kopf.get(v), x), titel: x.titel, fassung: K.fassungLang(kopf.get(v)), wortlaut: w.length > GRENZEN.auszug ? w.slice(0, GRENZEN.auszug) + ' …' : w, seite: SEITE + '?stelle=' + v + ':' + k }) : null; }))).filter(Boolean);
+    return x ? ohneLeeres({ schluessel: v + ' ' + k, stelle: K.zitat(kopf.get(v), x), titel: x.titel, fassung: K.fassungLang(kopf.get(v)), gilt: giltVon(L, kopf.get(v), land, kopf), wortlaut: w.length > GRENZEN.auszug ? w.slice(0, GRENZEN.auszug) + ' …' : w, seite: SEITE + '?stelle=' + v + ':' + k }) : null; }))).filter(Boolean);
 }
 
 /** Was beschlossen, verkündet oder gerade geändert ist, je Anlass und Gesetz, mit dem bisherigen und dem neuen Satz; dazu, was zuletzt schon gewechselt hat. */
@@ -113,14 +117,20 @@ function aenderungenVon({ K, heute, koepfe, themen, projekt }) {
     ...(liste.length || weitere.length ? {} : { keine_aenderung: 'Dazu ist keine Änderung beschlossen, von der das Office weiß. Es vergleicht die Texte jede Nacht mit der amtlichen Quelle.' + (ids.has('bw-lbo') ? ' Nur Änderungen der LBO kommen von Hand.' : '') }) };
 }
 
+/** Was eine Richtlinie oder ein Muster im Land gilt, als Satz; '' bei einem Gesetz. Dazu, wenn auf der amtlichen Seite schon eine neue Ausgabe steht. */
+const giltVon = (L, v, land, kopf) => [v && L ? L.rolleText(L.rolle(v.id, land, kopf), kopf) : '', String(v?.fehler || '').startsWith('neue_ausgabe') ? 'Auf der amtlichen Seite steht eine neue Ausgabe; der Text hier ist noch die bisherige.' : ''].filter(Boolean).join(' ');
+
 /** Eine Stelle im Wortlaut, mit Fassung, Link und, wenn es eine frühere gibt, deren Text. null: hat das Office nicht. */
-async function stelleLesen(sb, r, { K, heute, kopf }) {
-  const v = kopf.get(r.v); if (!v) return null;
-  const l = muss(await sb.from('office_vorschrift_teile').select('schluessel,nr,titel,inhalt,gilt_ab,gilt_bis').eq('vorschrift_id', r.v).eq('schluessel', r.s).order('gilt_bis', { ascending: false, nullsFirst: true }).limit(2), 'teil') || [], t = l.find(x => !x.gilt_bis);
+async function stelleLesen(sb, r0, { K, L, heute, kopf, land }) {
+  const v = kopf.get(r0.v); if (!v) return null;let r = r0;
+  const holen = async k => muss(await sb.from('office_vorschrift_teile').select('schluessel,nr,titel,inhalt,gilt_ab,gilt_bis').eq('vorschrift_id', v.id).eq('schluessel', k).order('gilt_bis', { ascending: false, nullsFirst: true }).limit(2), 'teil') || [];
+  let l = await holen(r.s), t = l.find(x => !x.gilt_bis);
+  // «Nr. 8.1» in Abschnitt 8, «Nr. 5» beginnt mit 5.1
+  if (!t) { const y = K.finde((await verzeichnis(sb, v.id)).map(x => x.schluessel), r.s, r.a); if (!y) return null; r = { v: v.id, ...y };l = await holen(y.s);t = l.find(x => !x.gilt_bis); }
   if (!t) return null;
   const abs = r.a && K.absatz(t, r.a).length ? r.a : '', text = (x, a) => K.text(a ? K.absatz(x, a) : x.inhalt || []), voll = text(t, abs), kurz = voll.length > GRENZEN.wortlaut, alt = l.find(x => x.gilt_bis), vorher = alt ? text(alt, abs) : '';
-  return ohneLeeres({ stelle: K.zitat(v, t, abs), titel: t.titel, gesetz: v.titel, fassung: K.fassungLang(v), wortlaut: kurz ? voll.slice(0, GRENZEN.wortlaut) + ' …' : voll,
-    gekuerzt: kurz ? 'Der Artikel ist länger. Einen Absatz einzeln lesen: «' + K.zitat(v, t, '2') + '».' : '', absaetze: abs ? '' : (t.inhalt || []).filter(x => x[0] === 'a' && x[1]).map(x => x[1]).join(', '),
+  return ohneLeeres({ stelle: K.zitat(v, t, abs), titel: t.titel, gesetz: v.titel, fassung: K.fassungLang(v), gilt: giltVon(L, v, land, kopf), wortlaut: kurz ? voll.slice(0, GRENZEN.wortlaut) + ' …' : voll,
+    gekuerzt: kurz ? 'Der ' + K.stueckName(v) + ' ist länger. Einen Absatz einzeln lesen: «' + K.zitat(v, t, (t.inhalt || []).filter(x => x[0] === 'a' && x[1])[1]?.[1] || '2') + '».' : '', absaetze: abs ? '' : (t.inhalt || []).filter(x => x[0] === 'a' && x[1]).map(x => x[1]).join(', '),
     geaendert_am: vorher && vorher !== voll ? K.datum(t.gilt_ab) : '', vorher: vorher && vorher !== voll ? vorher.slice(0, GRENZEN.wortlaut) : '',
     aenderung: [...K.kommend(v, heute, r.s).map(x => 'Ab ' + K.datum(x.ab) + ' gilt eine neue Fassung (' + x.fundstelle + ' vom ' + K.datum(x.vom) + '); ihr Wortlaut steht hier noch nicht.'), ...K.wechsel(v, heute, r.s).map(w => { const [vorn, , ende] = K.ansage(w, heute, '', v), q = K.quelle(w, v); return vorn + (K.abWann(w, v) === K.OFFEN ? ' eine neue Fassung (' : ' gilt eine neue Fassung (') + q.titel + ', ' + q.fundstelle + ')' + ende + (w.tag ? ' ' + w.tag : ''); }),
       // Verkündet, aber noch ohne eigene Sätze: Ob dieser Paragraf betroffen ist, steht nur dort.

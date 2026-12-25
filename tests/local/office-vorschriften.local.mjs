@@ -9,7 +9,7 @@ import { projektFuer } from '../../supabase/functions/_office/werkzeug-lesen.mjs
 import { vorschriftenLesen } from '../../supabase/functions/_office/vorschriften-lesen.mjs';
 import { checkLauf } from '../../supabase/functions/_office/projekt-check.mjs';
 import { VORSCHRIFTEN } from '../../supabase/functions/office-vorschriften/quellen.mjs';
-import { LESUNG, volltext } from '../../supabase/functions/office-vorschriften/lesen.mjs';
+import { LESUNG, ausAblage, volltext } from '../../supabase/functions/office-vorschriften/lesen.mjs';
 import { angekuendigtVon, seiteVon } from '../../supabase/functions/office-vorschriften/gesetzblatt.mjs';
 const require = createRequire(import.meta.url), env = umgebung(), dienst = sitzung(env, 'dienst'), A = 'a1000000-0000-4000-8000-0000000000a1', FREMD = 'f9000000-0000-4000-8000-0000000000f9';
 const K = require('../../supabase/functions/_office/vorschriften-kern.js'), L = require('../../supabase/functions/_office/vorschriften-laender.js'), C = require('../../projekt-check-kern.js'), An = require('../../projektangaben-kern.js'), planung = require('../../terminplan-planning.js');
@@ -40,6 +40,18 @@ await pruefe('Nordrhein-Westfalen und Brandenburg: Paragrafen zum Thema, Suche n
   const t = await frag(A, { frage: 'Geländer', land: 'NRW' });assert.deepEqual(t.themen[0].paragrafen.map(x => x.stelle), ['§ 38 BauO NRW']);assert.ok(!JSON.stringify(t).includes('BayBO'));
   const s = await frag(A, { frage: 'Fahrgassen', land: 'NW' });assert.ok(JSON.stringify(s).includes('§ 125 SBauVO'), JSON.stringify(s).slice(0, 400));
   assert.match((await frag(A, { frage: '§ 61 BbgBO' })).wortlaut[0].aenderung, /^Ab 01\.01\.2027 gilt eine neue Fassung \(GVBl\. I Nr\. 20 vom 29\.06\.2026\)/);
+});
+await pruefe('Richtlinien, BayTB, Muster, VOB und DSGVO: Alle Texte der Ablage passen in die Datenbank, auch die mit sechshundert Teilen; gelesen in Bayern mit dem Satz, was sie gelten', async () => {
+  for (const v of VORSCHRIFTEN.filter(v => v.art === 'ablage')) {
+    const g = ausAblage(JSON.parse(fs.readFileSync(new URL('../../vorschriften-texte/' + v.quelle, import.meta.url), 'utf8'))), p = { id: v.id, gilt_ab: g.giltAb, stand: g.stand, angekuendigt: [], lesung: LESUNG, teile: g.teile }, ab = Date.now();
+    assert.equal(muss(await dienst.rpc('office_vorschrift_speichern', { p })).teile, g.teile.length, v.id);const ms = Date.now() - ab;assert.ok(ms < 6000, v.id + ': ' + ms + ' ms');
+    if (v.id === 'by-baytb') { const r = muss(await dienst.rpc('office_vorschrift_speichern', { p }));assert.equal(r.gleich, g.teile.length);assert.deepEqual([r.geaendert, r.neu, r.entfallen], [[], [], []]);console.log('  BayTB: ' + ms + ' ms') }
+  }
+  const w = (await frag(A, { frage: 'Nr. 4.1.3 M-LAR', project: '9911', land: 'BY' })).wortlaut[0];assert.match(w.wortlaut, /mindestens 50 mm erforderlich/);assert.match(w.gilt, /^In Bayern eingeführt mit Nr\. A 2\.2\.1\.8 BayTB/);
+  // Die Suche: «Hubrettungsfahrzeugen» steht in der Richtlinie; das Muster der Garagenverordnung nur, wo die des Landes fehlt.
+  const s = await frag(A, { frage: 'Hubrettungsfahrzeuge', land: 'BY' });assert.ok(JSON.stringify(s).includes('Feuerwehrflächen-RL'), JSON.stringify(s).slice(0, 500));const stellen = async land => (await frag(A, { frage: 'Gemeinschaftsgaragen', land })).fundstellen || [];
+  for (const [land, soll] of [['BY', false], ['HE', true]]) { const l = await stellen(land);assert.equal(l.some(x => / MGarVO$/.test(x.stelle)), soll && l.length > 0, land + ' ' + JSON.stringify(l).slice(0, 300)); }
+  const z = await frag(A, { frage: 'Feuerwehrzufahrt', land: 'HE' });assert.ok(z.themen[0].paragrafen.some(x => x.stelle === 'Nr. 2 Feuerwehrflächen-RL' && /In Hessen gilt die Fassung/.test(x.gilt)), JSON.stringify(z).slice(0, 500));
 });
 await pruefe('Wer kein Mitglied ist, bekommt keinen Wortlaut und erst recht keine erfundene Regel', async () => {
   const r = await frag(FREMD, { frage: 'Treppe', land: 'BY' });assert.equal(r.status, 'nicht_verfuegbar');assert.equal(r.themen, undefined);

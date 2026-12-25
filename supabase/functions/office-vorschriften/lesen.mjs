@@ -8,7 +8,7 @@
 //              ['t', Kopfzeilen, Zeilen] Tabelle, Zelle [Text, Spalten, Zeilen] · ['b', Name] Abbildung des amtlichen Textes · ['f', Text] Fußnote
 //   Text       reiner Text; ⟨2⟩ ist die amtliche Nummer eines Satzes, Hoch- und Tiefgestelltes sind Zeichen (m², CO₂).
 // Wer das Lesen verbessert, hebt LESUNG: Dann werden die Texte ersetzt, ohne dass eine neue Fassung entsteht.
-export const LESUNG=3;
+export const LESUNG=4;
 
 const s=v=>v===null||v===undefined?'':String(v);
 const HOCH=Object.fromEntries([...'0123456789+-–−()nia¹²³'].map((c,i)=>[c,[...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾ⁿⁱᵃ¹²³'][i]]));
@@ -334,11 +334,11 @@ export function ausRevosax(html,{heute=new Date().toISOString().slice(0,10)}={})
 export function volltext(inhalt,{saetze=true}={}){
   const satz=t=>saetze?t.replace(/⟨(\d+[a-z]?)⟩/g,(g,n)=>hoch(n)):t.replace(/⟨\d+[a-z]?⟩/g,''),r=[];
   const geh=(k,ein)=>{for(const x of k){
-    if(x[0]==='a'){const vor=r.length;geh(x[2],ein);if(x[1]){if(r.length>vor)r[vor]='('+x[1]+') '+r[vor];else r.push('('+x[1]+')')}}
+    if(x[0]==='a'){const vor=r.length,nr=/\./.test(x[1])?x[1]:'('+x[1]+')';geh(x[2],ein);if(x[1]){if(r.length>vor)r[vor]=nr+' '+r[vor];else r.push(nr)}}
     else if(x[0]==='p')r.push(ein+satz(x[1]));
     else if(x[0]==='l')for(const [z,n] of x[1]){const vor=r.length;geh(n,ein+'  ');if(r.length>vor)r[vor]=ein+z+' '+r[vor].trimStart();else r.push(ein+z)}
     else if(x[0]==='t')for(const z of [...x[1],...x[2]])r.push(ein+z.map(c=>satz(c[0]).replace(/\n/g,' ')).join(' | '));
-    else if(x[0]==='b')r.push(ein+'[Abbildung: '+x[1]+']');
+    else if(x[0]==='b')r.push(ein+(x.length>2?[x[2],x[3]].filter(Boolean).join('\n'):'[Abbildung: '+x[1]+']'));
     else if(x[0]==='f')r.push(satz(x[1]));
   }};
   geh(inhalt,'');return r.join('\n');
@@ -347,8 +347,20 @@ function fertig(v){
   const gesehen=new Set();
   v.teile=v.teile.filter(t=>{let k=t.schluessel,i=2;while(gesehen.has(k))k=t.schluessel+'-'+i++;gesehen.add(k);t.schluessel=k;return true});
   // Für die Suche ohne die Nummern der Sätze: «¹Rettungswege» wäre ein anderes Wort als «Rettungswege».
-  for(const t of v.teile)t.volltext=volltext(t.inhalt,{saetze:false});
+  // «(zu § 34 Absatz 4)Grundleistungen»: In der Quelle steht dort ein Umbruch.
+  for(const t of v.teile){t.titel=s(t.titel).replace(/\)(?=[A-ZÄÖÜ][a-zäöüß])/g,') ');t.volltext=volltext(t.inhalt,{saetze:false})}
   return v;
+}
+/* Ein Text aus der eigenen Ablage (vorschriften-texte/<id>.json, aus dem amtlichen PDF gelesen): {giltAb, stand, teile:[…]}. */
+export function ausAblage(d){
+  if(!Array.isArray(d?.teile))throw new Error('ablage_ohne_teile');
+  return fertig({giltAb:s(d.giltAb),stand:s(d.stand),angekuendigt:[],teile:d.teile.map(t=>({schluessel:t.schluessel,nr:t.nr,titel:t.titel,gliederung:t.gliederung||[],inhalt:t.inhalt}))});
+}
+/* Was auf einer Seite steht, ohne Auszeichnung: um nachzusehen, ob dort noch dieselbe Ausgabe liegt (quellen.mjs, wache). Links bleiben stehen. */
+export function seitentext(html){
+  const links=[...s(html).matchAll(/href="([^"]*)"/g)].map(m=>m[1]).join(' ');
+  return (s(html).replace(/<(script|style)\b[\s\S]*?<\/\1>/g,' ').replace(/<[^>]+>/g,' ')+' '+links).replace(/&#(\d+);/g,(g,n)=>String.fromCodePoint(Number(n)||32)).replace(/&#x([0-9a-f]+);/gi,(g,n)=>String.fromCodePoint(parseInt(n,16)||32))
+    .replace(/&([a-z]+);/gi,(g,n)=>({auml:'ä',ouml:'ö',uuml:'ü',Auml:'Ä',Ouml:'Ö',Uuml:'Ü',szlig:'ß',nbsp:' ',amp:'&',quot:'"',ndash:'–',shy:''})[n]??g).replace(/\s+/g,' ');
 }
 /* Nur ein Teil eines Gesetzes: '631-650v' (Paragrafen in der Reihenfolge des Gesetzes). */
 export function auswahl(v,bereich){

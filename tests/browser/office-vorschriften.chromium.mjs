@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {VORSCHRIFTEN} from '../../supabase/functions/office-vorschriften/quellen.mjs';
-const root=fileURLToPath(new URL('../../',import.meta.url)),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
+const root=fileURLToPath(new URL('../../',import.meta.url)),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png'};
 const server=http.createServer((req,res)=>{
   const file=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!file.startsWith(root)){res.writeHead(403);res.end();return}
   fs.readFile(file,(e,b)=>{if(e){res.writeHead(404);res.end();return}res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});res.end(b)});
@@ -36,13 +36,21 @@ function mitLaendern(){
   const db=structuredClone(grund),l=JSON.parse(fs.readFileSync(new URL('./fixtures/vorschriften-laender.json',import.meta.url),'utf8')).vorschriften;
   db.office_vorschriften.push(...l.map(v=>({...kopf(v),angekuendigt:v.angekuendigt||[]})));db.office_vorschrift_teile.push(...l.flatMap(v=>v.teile.map((t,i)=>zeile(v,t,i))));return db;
 }
+// Mit den Richtlinien, wie sie in vorschriften-texte/ liegen, und der Bauordnung aus Mecklenburg-Vorpommern
+const ABLAGE=['bund-mlar','bund-mrflfw','bund-mluear','bund-mlueftung','by-baytb','by-hhr','bund-mbo','bund-mgarvo','bund-voba','mv-lbauo'];
+function mitRichtlinien(neueAusgabe=''){
+  const db=structuredClone(grund);
+  for(const id of ABLAGE){const q=VORSCHRIFTEN.find(v=>v.id===id),d=JSON.parse(fs.readFileSync(path.join(root,'vorschriften-texte',q.quelle),'utf8')),v={...q,gilt_ab:d.giltAb||null,stand:d.stand,teile:d.teile};
+    db.office_vorschriften.push({...kopf(v),fehler:id===neueAusgabe?'neue_ausgabe: Auf der amtlichen Seite steht nicht mehr «…»':null});db.office_vorschrift_teile.push(...v.teile.map((t,i)=>zeile(v,t,i)))}
+  db.office_vorschriften.sort((a,b)=>a.sortierung-b.sortierung);return db;
+}
 async function seite(adresse,{db=grund,viewport={width:1280,height:900},fehlt=[],zeit='2026-12-28T09:00:00+01:00'}={}){
   const ctx=await browser.newContext({viewport,hasTouch:viewport.width<500,timezoneId:'Europe/Berlin'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));await page.clock.setFixedTime(new Date(zeit));
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
   await page.addInitScript(([d,f])=>{
     window.__db0=d;window.__fehlt0=f;
     const text=k=>JSON.stringify(k).replace(/⟨\d+⟩/g,'');window.__fakeRpc={office_vorschriften_suchen:async a=>{const w=a.p_frage.toLowerCase().split(/\s+/).map(q=>q.split('|')),l=[];
-      for(const t of window.__db.office_vorschrift_teile){const v=window.__db.office_vorschriften.find(q=>q.id===t.vorschrift_id);if(t.gilt_bis||a.p_laender&&!a.p_laender.includes(v.land))continue;const tx=(t.titel+' '+text(t.inhalt)).toLowerCase();if(!w.every(o=>o.some(q=>tx.includes(q))))continue;
+      for(const t of window.__db.office_vorschrift_teile){const v=window.__db.office_vorschriften.find(q=>q.id===t.vorschrift_id);if(t.gilt_bis||a.p_laender&&!a.p_laender.includes(v.land)||a.p_vorschriften&&!a.p_vorschriften.includes(v.id))continue;const tx=(t.titel+' '+text(t.inhalt)).toLowerCase();if(!w.every(o=>o.some(q=>tx.includes(q))))continue;
         l.push({vorschrift_id:v.id,kuerzel:v.kuerzel,land:v.land,schluessel:t.schluessel,nr:t.nr,titel:t.titel,auszug:'… ⟪'+w[0].find(q=>tx.includes(q))+'⟫ …',im_titel:w.some(o=>o.some(q=>t.titel.toLowerCase().includes(q))),rang:.1})}return {data:l.slice(0,a.p_limit),error:null}}};
   },[db,fehlt]);
   await page.goto(`http://localhost:${server.address().port}/vorschriften.html${adresse}`);await page.locator('.vs-inhalt h2,.pb-banner').first().waitFor({state:'attached'});
@@ -107,7 +115,7 @@ test('Urteile: zu einem Artikel erst auf Wunsch, mit Aktenzeichen und Link; eige
 test('Lesen wie in einem Buch: links der Inhalt des Gesetzes, blättern mit den Pfeilen, Schriftgröße, nur der Text',async()=>{
   const {ctx,page,fehler,titel,foto}=await seite('?stelle=bw-lbo:16');
   try{
-    const nav=page.locator('.vs-verz');await nav.locator('[aria-current]').waitFor();assert.match(await nav.locator('[aria-current]').innerText(),/^§ 16\s/);assert.equal(await nav.locator('[data-stelle]').count(),99);assert.equal(await nav.locator('select').inputValue(),'bw-lbo');
+    const nav=page.locator('.vs-verz');await nav.locator('[aria-current]').waitFor();assert.match(await nav.locator('[aria-current]').innerText(),/^§\s16\s/);assert.equal(await nav.locator('[data-stelle]').count(),99);assert.equal(await nav.locator('select').inputValue(),'bw-lbo');
     await nav.locator('[data-filter]').fill('aufzug');assert.deepEqual(await nav.locator('[data-stelle]:visible small').allInnerTexts(),['§ 29']);assert.equal(await nav.locator('h3:visible').count(),1,'nur die Überschrift, unter der etwas steht');await nav.locator('[data-filter]').fill('quastenflosser');assert.ok(await nav.locator('.vs-leer').isVisible());await nav.locator('[data-filter]').fill('');assert.ok(!await nav.locator('.vs-leer').isVisible());
     await nav.locator('[data-filter]').blur();const naechster=(await page.locator('.vs-weiter .nach small').innerText()).replace(' ›','');await page.keyboard.press('ArrowRight');await page.waitForFunction(n=>document.querySelector('.vs-inhalt h2 span')?.textContent===n&&document.querySelector('.vs-verz [aria-current] small')?.textContent===n,naechster);await page.keyboard.press('ArrowLeft');await page.waitForFunction(()=>document.querySelector('.vs-inhalt h2 span')?.textContent==='§ 16');
     const groesse=()=>page.locator('.vs-text').first().evaluate(e=>parseFloat(getComputedStyle(e).fontSize)),vor=await groesse();await page.locator('[data-schrift="1"]').click();assert.ok(await groesse()>vor);await page.reload();await page.locator('.vs-text').first().waitFor();assert.ok(await groesse()>vor,'bleibt auf diesem Gerät');await page.locator('[data-schrift="-1"]').click();
@@ -170,7 +178,7 @@ test('Baden-Württemberg: die LBO, neben Bayern gestellt, und was das Office dor
     await page.locator('[data-vergleich]').click();await page.locator('.vs-spalten').waitFor();assert.deepEqual(await page.locator('.vs-spalten h3').allInnerTexts(),['Bayern','Baden-Württemberg']);const t=await page.locator('.vs-spalten').innerText();assert.match(t,/2,40\s?m/);assert.match(t,/§ 34 Abs\. 1 LBO/);assert.match(t,/Art\. 45 Abs\. 1 BayBO/);await foto('vorschriften-vergleich');
     await page.locator('.vs-verz [data-thema=garage]').click();await page.locator('.vs-dazu',{hasText:'Garagenverordnung'}).waitFor();assert.match(await page.locator('.vs-dazu a').getAttribute('href'),/landesrecht-bw\.de/);
     // Ein Land, dessen Recht das Office nicht hat: nur der Bund, und das steht da.
-    await page.locator('[data-projekt]').selectOption(P3);await page.waitForFunction(()=>document.querySelector('[data-land]').value==='HE');await page.locator('.vs-verz [data-start]').click();await page.locator('.vs-gruppen').waitFor();assert.equal(await page.locator('.vs-gruppen [data-thema=treppe]').count(),0);assert.equal(await page.locator('.vs-gruppen [data-thema=mass]').count(),1);assert.match(await page.locator('.vs-nur-bund').innerText(),/^Für Hessen hat das Office nur das Bundesrecht: Hessenrecht/);
+    await page.locator('[data-projekt]').selectOption(P3);await page.waitForFunction(()=>document.querySelector('[data-land]').value==='HE');await page.locator('.vs-verz [data-start]').click();await page.locator('.vs-gruppen').waitFor();assert.equal(await page.locator('.vs-gruppen [data-thema=treppe]').count(),0);assert.equal(await page.locator('.vs-gruppen [data-thema=mass]').count(),1);assert.match(await page.locator('.vs-nur-bund').innerText(),/^Für Hessen hat das Office nur das Bundesrecht und die Richtlinien: Hessenrecht/);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
@@ -251,4 +259,48 @@ test('Am Telefon: eine Spalte, nichts ragt hinaus, der Weg zurück zu den Themen
   }finally{await a.ctx.close()}
   const b=await seite('',{viewport:v});
   try{assert.equal(await b.page.locator('.pb-back').getAttribute('href'),'./app/#section=tools');assert.equal(await b.page.locator('[data-land]').inputValue(),'BY');await b.page.locator('[data-gk]').selectOption('3');await b.page.locator('[data-projekt]').selectOption(P2);await b.page.waitForFunction(()=>document.querySelector('[data-land]').value==='BW');await b.page.reload();await b.page.locator('.vs-gruppen').waitFor();assert.equal(await b.page.locator('[data-projekt]').inputValue(),P2);assert.deepEqual(b.fehler,[])}finally{await b.ctx.close()}
+});
+
+test('Eine Richtlinie: ihre Nummern, die Zeichnung, was sie in Bayern gilt; und die BayTB führt aus der Tabelle dorthin',async()=>{
+  const {ctx,page,fehler,titel,foto}=await seite('?projekt='+P+'&stelle=bund-mrflfw:3',{db:mitRichtlinien('bund-mrflfw')});
+  try{
+    assert.match(await titel(),/^Nr\. 3\s+Kurven in Zu- oder Durchfahrten$/);assert.match(await page.locator('.vs-fusszeile.oben').innerText(),/^Fassung Februar 2007, zuletzt geändert Oktober 2009/);
+    const g=await page.locator('.vs-gilt').innerText();assert.equal(g.replace(/\s+/g,' '),'In Bayern eingeführt mit Nr. A 2.2.1.1 BayTB, angepasst durch Anlage A 2.2.1.1/1Bay.');assert.match(await page.locator('.vs-wechsel').innerText(),/^Auf der amtlichen Seite steht eine neue Ausgabe\./);
+    const b=page.locator('.vs-figur img');await b.waitFor();assert.ok(await b.evaluate(async i=>{await i.decode();return i.naturalWidth>400}),'die Zeichnung ist da');assert.equal(await page.locator('.vs-figur a').getAttribute('href'),'./vorschriften-bilder/bund-mrflfw-1.png');assert.equal(await page.locator('.vs-figur figcaption').innerText(),'Bild 1');await foto('richtlinie');
+    // Nr. A 2.2.1 der BayTB: ihre Tabelle nennt die Richtlinien, ein Klick öffnet sie; eine Anlage steht für sich
+    await page.locator('.vs-gilt [data-stelle]').first().click();await page.waitForFunction(()=>/A 2\.2\.1/.test(document.querySelector('.vs-artikel h2')?.innerText));assert.deepEqual(await page.locator('.vs-tab .vs-verweis[data-gesetz]').evaluateAll(l=>l.map(e=>e.dataset.gesetz)),['bund-mrflfw','bund-mlar','bund-mluear'],'nur, was im Wortlaut da ist');await foto('baytb');
+    await page.locator('.vs-tab a.vs-verweis[data-stelle="by-baytb anlage-a-2-2-1-8-1bay"]').click();await page.waitForFunction(()=>/Anlage A 2\.2\.1\.8/.test(document.querySelector('.vs-artikel h2')?.innerText));assert.match(await page.locator('.vs-text').innerText(),/Nr\.\s3\.2\.1 Satz 2 wird wie folgt gefasst/);
+    // Ein Verweis im Text ist ein Link mit eigener Adresse; ein Klick bleibt auf der Seite
+    const v=page.locator('.vs-text a.vs-verweis[data-stelle^="bund-mlar 3-2"]').first();assert.match(await v.getAttribute('href'),/^\.\/vorschriften\.html\?stelle=bund-mlar:3-2:3\.2\.1$/);await v.click();await page.locator('.vs-abs.ist-gemeint[data-abs="3.2.1"]').waitFor();assert.match(page.url(),/projekt=.*stelle=bund-mlar:3-2:3\.2\.1/);
+    assert.match(await page.locator('.vs-gilt').innerText(),/Der Text hier ist vom 24\.04\.2026/);assert.equal(await page.locator('.vs-abs-nr.ist-nr').first().innerText(),'3.2.1');assert.equal(await page.locator('.vs-urteile-zu').count(),0,'zu einer Richtlinie keine Urteile');assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Gesucht, wie man sie nennt; eine Nummer ohne eigenen Abschnitt führt dorthin, wo sie steht; die Sätze der Themen zeigen ihren Wortlaut',async()=>{
+  const {ctx,page,fehler,titel,zeilen,foto}=await seite('?projekt='+P,{db:mitRichtlinien()});
+  try{
+    const f=page.locator('#vsFrage'),erst=async(q,re)=>{await f.fill(q);await page.clock.runFor(400);await page.locator('.vs-treffer.erste b',{hasText:re}).waitFor()};
+    await erst('LüAR 5.2.1.2',/^Nr\. 5\.2 M-LüAR$/);await f.press('Enter');await page.locator('.vs-abs.ist-gemeint[data-abs="5.2.1.2"]').waitFor();await erst('BayTB Anlage A 4.2/1',/Anlage A 4\.2\/1 BayTB/);await erst('LüAR 8.1',/^Nr\. 8/);
+    await page.goto(page.url().replace(/\?.*/,'?projekt='+P+'&stelle=by-baytb:a-2-2-1-8'));await page.locator('.vs-artikel').waitFor();assert.match(await titel(),/A 2\.2\.1\s/);assert.match(page.url(),/stelle=by-baytb:a-2-2-1(&|$)/);
+    // Muster gelten in Bayern nicht: Die Suche nennt sie nur, wenn man sie nennt.
+    await f.fill('Rampen');await page.clock.runFor(400);await page.locator('.vs-fund h3').first().waitFor();assert.ok(!(await page.locator('.vs-fund h3').allInnerTexts()).some(x=>/^(MBO|MGarVO)$/.test(x)));await f.fill('Muster Rampen');await page.clock.runFor(400);
+    await page.goto(page.url().replace(/\?.*/,'?projekt='+P+'&themen=zufahrt'));await page.locator('.vs-saetze').last().waitFor();const z=page.locator('.vs-saetze>li',{hasText:'Bewegungsfläche'});assert.match(await z.locator('em').innerText(),/^Nr\. 13 Feuerwehrflächen-RL$/);await z.locator('button').first().click();await z.locator('.vs-wortlaut mark').first().waitFor();assert.match(await z.locator('.vs-wortlaut').innerText(),/Ganzer Abschnitt/);await foto('zufahrt');
+    assert.ok((await zeilen()).some(x=>/Belastungsklasse Bk0,3/.test(x)));assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Gesetze: die Richtlinien für sich, die Muster darunter und zu; fehlt einem Land der eigene Wortlaut, stehen sie offen da und die Themen führen zur Richtlinie',async()=>{
+  const {ctx,page,fehler,foto,breit}=await seite('?projekt='+P+'&gesetze=alle',{db:mitRichtlinien()});
+  try{
+    const h=await page.locator('.vs-fach h3').allInnerTexts();assert.ok(h.includes('Technische Baubestimmungen und Richtlinien'));assert.ok(!h.includes('Muster der Bauministerkonferenz'));assert.equal(await page.locator('.vs-muster').evaluate(e=>e.open),false);await page.locator('.vs-muster summary').click();assert.match(await page.locator('.vs-muster').innerText(),/Ein Muster gilt erst, wenn ein Land es übernimmt\./);
+    await page.locator('.vs-muster [data-gesetz="bund-mbo"]').click();await page.locator('.vs-gilt').waitFor();assert.equal((await page.locator('.vs-gilt').innerText()).replace(/\s+/g,' '),'Ein Muster gilt in keinem Land unmittelbar. In Bayern gilt: BayBO.');
+    await page.locator('[data-projekt]').selectOption(P3);await page.waitForFunction(()=>document.querySelector('[data-land]').value==='HE');await page.locator('[data-gesetze]').first().click();await page.locator('.vs-muster').waitFor();assert.equal(await page.locator('.vs-muster').evaluate(e=>e.open),true);assert.deepEqual(await page.locator('.vs-muster li b').allInnerTexts(),['MBO','MGarVO']);
+    await page.locator('.vs-wege [data-start]').click();await page.locator('.vs-gruppen [data-thema=zufahrt]').click();await page.locator('.vs-dort').waitFor();assert.ok((await page.locator('.vs-dort em').allInnerTexts()).includes('Nr. 2 Feuerwehrflächen-RL'));await page.locator('.vs-dort button').first().click();await page.locator('.vs-gilt').waitFor();assert.match(await page.locator('.vs-gilt').innerText(),/^In Hessen gilt die Fassung, .*H-VV TB ↗/);
+    // Ein weiteres Land mit Bauordnung im Wortlaut: Themen führen zu seinen Paragrafen, nebeneinander geht es auch.
+    await page.locator('[data-land]').selectOption('MV');await page.locator('.vs-wege [data-start]').click();await page.locator('.vs-gruppen [data-thema=umwehrung]').click();await page.locator('.vs-dort').waitFor();assert.deepEqual(await page.locator('.vs-dort em').allInnerTexts(),['§ 38 LBauO M-V']);
+    await page.goto(page.url().replace(/\?.*/,'?stelle=by-baybo:36&gegen=MV'));await page.locator('.vs-neben').waitFor();assert.match(await page.locator('.vs-neben').innerText(),/§ 38 LBauO M-V/);await foto('mv');
+    await page.goto(page.url().replace(/\?.*/,'?laender=garagen'));await page.locator('.vs-laender').waitFor();assert.match(await page.locator('.vs-laender li',{hasText:'Bremen'}).innerText(),/MGarVO\s+Das Land wendet das Muster an/);assert.match(await page.locator('.vs-laender li',{hasText:'Saarland'}).innerText(),/GarVO/);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+  const t=await seite('?projekt='+P+'&stelle=by-baytb:a-2-2-1',{db:mitRichtlinien(),viewport:{width:390,height:844}});
+  try{assert.equal(await t.breit(),0);await t.foto('baytb-telefon');await t.page.goto(t.page.url().replace(/stelle=.*/,'stelle=bund-mlar:3-5'));await t.page.locator('.vs-artikel').waitFor();assert.equal(await t.breit(),0);await t.foto('lar-telefon');assert.deepEqual(t.fehler,[])}finally{await t.ctx.close()}
 });

@@ -18,7 +18,7 @@ test('Eine Seite: Titel, Tag der Verkündung und die Gesetze, die sie ändert; a
 test('Betroffen ist, wessen Nummer genau dasteht: die BauNVO nicht schon mit dem BauGB; ohne bekannte Nummer zählt der Name',()=>{
   const b=(fna,titel='Gesetz über Muster')=>G.betroffen({titel,fna});assert.deepEqual(b(['213-1']),['bund-baugb']);assert.deepEqual(b(['213-1-2','213-1-6']),['bund-baunvo','bund-planzv']);assert.deepEqual(b(['213-1-20','1213-1','754-3']),[]);
   assert.deepEqual(b([],'Erste Verordnung zur Änderung der Wohnflächenverordnung'),['bund-woflv']);assert.deepEqual(b([],'Gesetz zur Änderung des Baugesetzbuchs'),[],'wo die Nummer bekannt ist, zählt nur sie');
-  const l=VORSCHRIFTEN.filter(x=>x.land==='BUND');assert.deepEqual(l.filter(x=>!x.fna).map(x=>x.id),['bund-woflv']);assert.equal(new Set(l.map(x=>x.fna)).size,l.length);for(const x of l)if(x.fna)assert.match(x.fna,/^\d{3,4}(-\d+)+$/,x.id);
+  const l=VORSCHRIFTEN.filter(x=>x.art==='bund');assert.deepEqual(l.filter(x=>!x.fna).map(x=>x.id),['bund-woflv']);assert.equal(new Set(l.map(x=>x.fna)).size,l.length);for(const x of l)if(x.fna)assert.match(x.fna,/^\d{3,4}(-\d+)+$/,x.id);
 });
 
 test('Was der Wortlaut schon enthält, sagt sein Änderungsvermerk',()=>{

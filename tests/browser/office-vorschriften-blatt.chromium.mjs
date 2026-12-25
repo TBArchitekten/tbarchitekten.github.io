@@ -7,8 +7,9 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-const root=fileURLToPath(new URL('../../',import.meta.url)),types={'.html':'text/html','.js':'text/javascript','.css':'text/css'},geholt=[];
-const HTML='<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/shared/minds-design-tokens.css"><body style="font:16px sans-serif;min-height:1800px"><h1>Studie</h1><div id="t"></div><script src="/__sb.js"></script><script>window.MINDS_SUPABASE=window.supabase.createClient()</script><script src="/vorschriften-verweis.js?v=2"></script><script src="/vorschriften-blatt.js?v=6"></script></body></html>';
+import {VORSCHRIFTEN} from '../../supabase/functions/office-vorschriften/quellen.mjs';
+const root=fileURLToPath(new URL('../../',import.meta.url)),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png'},geholt=[];
+const HTML='<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/shared/minds-design-tokens.css"><body style="font:16px sans-serif;min-height:1800px"><h1>Studie</h1><div id="t"></div><script src="/__sb.js"></script><script>window.MINDS_SUPABASE=window.supabase.createClient()</script><script src="/vorschriften-verweis.js?v=3"></script><script src="/vorschriften-blatt.js?v=7"></script></body></html>';
 const server=http.createServer((req,res)=>{
   const p=decodeURIComponent(req.url.split('?')[0]);geholt.push(p);if(p==='/ordner/studie.html'){res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(HTML);return}
   const file=p==='/__sb.js'?path.join(root,'tests/browser/fixtures/fake-supabase-db.js'):path.join(root,p);if(!file.startsWith(root)){res.writeHead(403);res.end();return}
@@ -17,6 +18,8 @@ const server=http.createServer((req,res)=>{
 const browser=await chromium.launch({headless:true});
 test.after(async()=>{await browser.close();server.close()});
 const FOTOS=process.env.FOTOS,AUSZUG=JSON.parse(fs.readFileSync(new URL('./fixtures/vorschriften.json',import.meta.url),'utf8'));
+// Dazu zwei Richtlinien und die BayTB, wie sie in vorschriften-texte/ liegen
+for(const id of ['bund-mrflfw','bund-mlar','by-baytb']){const q=VORSCHRIFTEN.find(v=>v.id===id),d=JSON.parse(fs.readFileSync(path.join(root,'vorschriften-texte',q.quelle),'utf8'));AUSZUG.vorschriften.push({...q,gilt_ab:d.giltAb||null,stand:d.stand,teile:d.teile})}
 const DB={office_vorschriften:AUSZUG.vorschriften.map(({teile,...v})=>({...v,fassungen:[],teile_anzahl:teile.length,geprueft_am:'2026-12-28T04:10:00Z'})),office_vorschrift_teile:AUSZUG.vorschriften.flatMap(v=>v.teile.map((t,i)=>({...t,vorschrift_id:v.id,reihenfolge:i,gilt_ab:null,gilt_bis:null})))};
 async function seite(text,{viewport={width:1100,height:760},fehlt=[],land=''}={}){
   const ctx=await browser.newContext({viewport,timezoneId:'Europe/Berlin'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));await page.clock.setFixedTime(new Date('2026-12-28T09:00:00+01:00'));
@@ -53,5 +56,16 @@ test('Am Telefon liegt das Blatt unten, füllt die Breite und rollt für sich',a
     await page.locator('#t a').first().click();await blatt.locator('h2',{hasText:'Art. 34'}).waitFor();await page.waitForTimeout(250);const b=await blatt.boundingBox();assert.ok(Math.abs(b.width-390)<1&&Math.abs(b.y+b.height-844)<1&&b.y>=39,JSON.stringify(b));
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await foto('blatt-telefon');await blatt.locator('[data-blatt-ganz]').click();await blatt.locator('.vs-abs[data-abs="1"]').waitFor();const i=blatt.locator('[data-blatt-innen]');assert.ok(await i.evaluate(e=>e.scrollHeight>e.clientHeight));assert.ok(await i.evaluate(e=>e.scrollTop)>0,'der gemeinte Absatz ist zu sehen');assert.ok(await blatt.locator('.vs-abs.ist-gemeint').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>0&&r.top<innerHeight-80}));
     assert.ok((await blatt.locator('[data-blatt-zu]').boundingBox()).height>=44);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Eine Richtlinie im Blatt: ihre Nummer, was sie gilt, die Zeichnung; aus der Tabelle der BayTB geht es zu ihrem Anfang',async()=>{
+  const {ctx,page,fehler,blatt,foto}=await seite('<p>Aufstellfläche nach Nr. 9 Feuerwehrflächen-RL, Abschottung nach Nr. 4.1.3 M-LAR; eingeführt mit Nr. A 2.2.1.8 BayTB.</p>');
+  try{
+    assert.deepEqual(await page.locator('#t a').allInnerTexts(),['Nr. 9 Feuerwehrflächen-RL','Nr. 4.1.3 M-LAR','Nr. A 2.2.1.8 BayTB']);await page.locator('#t a').first().click();await blatt.locator('h2',{hasText:'Aufstellflächen entlang'}).waitFor();assert.match(await blatt.locator('.vs-gilt').innerText(),/^In Bayern eingeführt mit Nr\. A 2\.2\.1\.1 BayTB/);
+    assert.ok(await blatt.locator('.vs-figur img').evaluate(async i=>{await i.decode();return i.naturalWidth>300}),'die Zeichnung liegt neben den Seiten des Office, nicht im Ordner der Studie');await foto('blatt-richtlinie');await blatt.locator('[data-blatt-zu]').click();await blatt.waitFor({state:'detached'});
+    await page.locator('#t a').nth(1).click();await blatt.locator('h2',{hasText:'Grundlegende Anforderungen'}).waitFor();assert.deepEqual(await blatt.locator('.vs-abs').evaluateAll(l=>l.map(e=>e.dataset.abs)),['4.1.3']);assert.equal(await blatt.locator('[data-blatt-ganz]').innerText(),'Ganzer Abschnitt');await blatt.locator('[data-blatt-zu]').click();await blatt.waitFor({state:'detached'});
+    // Die laufende Nummer steht in der Tabelle ihres Abschnitts; der Name der Richtlinie öffnet sie von vorn.
+    await page.locator('#t a').nth(2).click();await blatt.locator('h2',{hasText:'A 2.2.1'}).waitFor();assert.match(await blatt.locator('[data-blatt-seite]').getAttribute('href'),/stelle=by-baytb:a-2-2-1$/);await blatt.locator('.vs-verweis[data-gesetz="bund-mlar"]').click();await blatt.locator('h2',{hasText:'Geltungsbereich'}).waitFor();await blatt.locator('[data-blatt-zurueck]').click();await blatt.locator('h2',{hasText:'A 2.2.1'}).waitFor();assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });

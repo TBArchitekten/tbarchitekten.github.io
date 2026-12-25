@@ -17,7 +17,7 @@ export function ausSeite(html){
   return {titel:titel.slice(0,1200),am,ausgefertigt:tag(feld('Ausfertigungsdatum')),fna:[...new Set(feld('FNA').match(/\b\d{3,4}(?:-\d+)+\b/g)||[])]};
 }
 /* Welche unserer Bundesgesetze sie ändert: an der Nummer im Fundstellennachweis oder, wo die nicht bekannt ist, am vollen Namen im Titel. */
-export const betroffen=b=>VORSCHRIFTEN.filter(v=>v.land==='BUND'&&(v.fna?b.fna.includes(v.fna):b.titel.includes(v.titel))).map(v=>v.id);
+export const betroffen=b=>VORSCHRIFTEN.filter(v=>v.art==='bund'&&(v.fna?b.fna.includes(v.fna):b.titel.includes(v.titel))).map(v=>v.id);
 
 /* Die letzte Nummer, die der amtliche Wortlaut schon enthält, aus seinem Änderungsvermerk: «… G v. 23.7.2026 I Nr. 226» → [2026, 226]; «… v. 19.12.2022; 2023 I Nr. 1»
    → [2023, 1]; ohne solche Angabe [0, 0]. */
@@ -28,7 +28,7 @@ export function enthalten(stand){
 /* Was für ein Gesetz verkündet ist: [{titel, vom, am, fundstelle, url, da}]. da: Der Wortlaut hier enthält es schon; das bleibt noch 120 Tage stehen, weil die
    Quelle nie sagt, seit wann eine Fassung gilt. Von einem Gesetz, das nur in Teilen hier steht (BGB), sagt eine Nummer nichts Brauchbares. */
 export function angekuendigtVon(v,stand,blaetter,heute){
-  if(v.land!=='BUND'||v.teil)return [];const [j,n]=enthalten(stand),alt=new Date(Date.parse(heute+'T12:00:00Z')-120*864e5).toISOString().slice(0,10);
+  if(v.art!=='bund'||v.teil)return [];const [j,n]=enthalten(stand),alt=new Date(Date.parse(heute+'T12:00:00Z')-120*864e5).toISOString().slice(0,10);
   return blaetter.filter(b=>(b.betrifft||[]).includes(v.id)).map(b=>({titel:b.titel,vom:b.ausgefertigt_am||'',am:b.am,fundstelle:'BGBl. '+b.jahr+' I Nr. '+b.nr,url:b.url,da:b.jahr<j||b.jahr===j&&b.nr<=n}))
     .filter(x=>!x.da||x.am>=alt).sort((a,b)=>a.am<b.am?1:a.am>b.am?-1:0).slice(0,8);
 }
