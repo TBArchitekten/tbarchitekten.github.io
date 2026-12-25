@@ -82,6 +82,9 @@ function fassung(v,teil=null){
   const m=/ge(?:ändert|aendert) (?:durch )?(.*)$/i.exec(s(v.stand));return m?'geändert durch '+m[1].trim():eins(v.stand)||(v.geprueft_am?'gelesen am '+datum(v.geprueft_am):'');
 }
 // Dieselbe Angabe über einem Artikel oder Gesetz; die LBO folgt dem Gesetzblatt nicht von selbst.
+/* «Erster Teil Allgemeine Vorschriften» steht in der Quelle in zwei Zeilen: «Erster Teil · Allgemeine Vorschriften». */
+const EBENE='(?:Teil|Hauptteil|Kapitel|Abschnitt|Unterabschnitt|Titel|Untertitel|Buch)',ABSCHNITT=new RegExp('^((?:[A-ZÄÖÜ][a-zäöüß]{2,12}t(?:er|e|es)|[IVX]+\\.|\\d+[a-z]?\\.) '+EBENE+'|'+EBENE+' (?:[IVX]+|\\d+)[a-z]?)[.:]? +(?=\\S)');
+const abschnitt=g=>s(g).replace(ABSCHNITT,'$1 · ');
 const fassungLang=v=>v?.id==='bw-lbo'?'Neufassung vom 16.03.2026. Spätere Änderungen trägt das Office hier nicht von selbst nach.':fassung(v);
 /* Seit wann der Text hier steht: Bayern nennt den Tag, beim Bund ist es der Tag, an dem das Office die letzte Änderung gelesen hat. Ganz ohne Tag: von früher. */
 const seit=v=>!v?'':s(v.gilt_ab)||(v.fassungen||[]).map(f=>s(f.ab)).sort().pop()||'0001-01-01';
@@ -188,6 +191,22 @@ function direkt(frage,liste,land='BY'){
   const lbo=T.BAUORDNUNG[land];if(!v&&einheit==='§'&&v0.includes(lbo))v0.sort((a,b)=>(b===lbo)-(a===lbo));
   return {s:schluessel,a:m[4]||'',v:v0};
 }
+/* Ein Gesetz beim Namen, ohne Paragraf: «BayBO», «Denkmalschutzgesetz», «Garagen»; zuerst, was genau so heißt. */
+function gesetzeZu(frage,liste){
+  const q=falte(eins(frage)).trim();if(q.length<3||/^\d+$/.test(q))return [];const id=NAMEN[q];
+  return liste.map(v=>{const k=falte(v.kuerzel),t=falte(v.titel);return {v,p:k===q||v.id===id?3:t===q||t.replace(/ \(.*\)$/,'')===q?3:k.startsWith(q)?2:q.length>3&&(t.includes(q)||q.length>9&&t.includes(q.replace(/(en|n|s)$/,'')))?1:0}}).filter(x=>x.p).sort((a,b)=>b.p-a.p||a.v.sortierung-b.v.sortierung).map(x=>x.v);
+}
+/* Fragt jemand nach Urteilen und nicht nach einer Regel («Was sagt der VGH zu Abstandsflächen?»)? → {norm:'by-baybo:6'|'', worte, neu} oder null */
+const URTEIL=/\b(urteile?n?s?|rechtsprechung|gerichts?entscheidung(?:en)?|gerichte?n?|(?:bundes)?verwaltungsger\w+|bundesgerichtshof\w*|vgh|ovg|bverwg|bgh|beschl[uü]sse?n?|entschieden)\b/gi,
+  URTEIL_BEI=/\b(was|sagt|sagen|hat|haben|gibt|es|zu|zum|zur|über|bayerische[rnms]?|neue(?:ste)?[rnms]?|aktuelle[rnms]?|der|die|das|den|dem|des|ein|eine|von|vom|in|im|dazu|welche[rs]?|letzte[rnms]?)\b/gi,URTEIL_NORM=/^[a-z]{2,4}-[a-z0-9]{2,24}:\d{1,4}[a-z]{0,2}$/;
+function urteilsfrage(frage,liste,land='BY'){
+  const f=eins(frage).slice(0,200);URTEIL.lastIndex=0;if(!URTEIL.test(f))return null;const ohne=eins(f.replace(URTEIL,' ').replace(URTEIL_BEI,' ').replace(/[?!.,;]+/g,' '));
+  const d=direkt(ohne,liste,land),ref=d?{v:d.v[0],s:d.s}:verweise(f,'',liste).map(x=>x[1]).find(Boolean);if(ref&&URTEIL_NORM.test(ref.v+':'+ref.s))return {norm:ref.v+':'+ref.s,worte:'',neu:false};
+  if(ohne.length<3||/^(öffentliche\w* )?(baurecht|bauen|bauordnung|bauplanungsrecht|bausachen)$/i.test(ohne))return {norm:'',worte:'',neu:true};
+  // Ein einziges Wort, nach dem ein Thema heißt («Abstandsflächen»): der Artikel dazu; alles andere sucht man als Worte.
+  const stamm=falte(ohne).replace(/(en|er|e|n|s)$/,''),t=ohne.includes(' ')?null:themen(ohne).find(x=>falte(x.name).includes(stamm)),z=t&&[...zeilen(t,'BY'),...zeilen(t,'BUND')].find(x=>URTEIL_NORM.test(x.v+':'+x.s)&&!x.v.includes('agbgb'));
+  return z?{norm:z.v+':'+z.s,worte:'',neu:false}:{norm:'',worte:ohne,neu:false};
+}
 // «GK 4; kein Sonderbau», «Gebäudeklasse 3» → 4, 3
 const klasseAus=t=>{const m=/(?:GK|Gebäudeklasse)\s*([1-5])(?!\d)/i.exec(s(t));return m?Number(m[1]):null};
 
@@ -274,5 +293,5 @@ const kuerzel=id=>V.GESETZE.find(l=>l.id===id)?.kuerzel||'';
 const namen=liste=>(Array.isArray(liste)?liste:s(liste).split(',')).map(x=>THEMA.get(x)).filter(Boolean);
 /* Welche Länder ein Projekt betreffen: das eigene und der Bund. Ein Land, dessen Wortlaut das Office nicht hat, gibt nur den Bund. */
 const laender=land=>[T.BAUORDNUNG[land]?land:null,'BUND'].filter(Boolean);
-return Object.freeze({GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,LAND_NAME,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,stelle,klassen,zeilen,gebraucht,text,absatz,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fassung,fassungLang,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,aenderungen,wasSichAendert,amtlich,datum,themen,wandel,direkt,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
+return Object.freeze({falte,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,LAND_NAME,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,stelle,klassen,zeilen,gebraucht,text,absatz,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fassung,fassungLang,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,aenderungen,wasSichAendert,amtlich,datum,themen,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
 });

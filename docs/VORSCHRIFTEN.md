@@ -18,23 +18,41 @@ Fehlt eine Angabe, wählt man sie hier. Das ändert nur die eigene Ansicht, nich
 
 ## Gesetze und Länder
 
-Oben führen drei Wege in die Texte: **Themen**, **Gesetze** und **Länder**.
+Oben führen vier Wege hinein: **Themen**, **Gesetze**, **Länder** und **Urteile**.
 
 - **Gesetze** listet nach Fach, was im Wortlaut da ist, für das gewählte Land und den Bund.
 - **Länder** zeigt eine Sache in allen sechzehn Ländern: Bauordnungen, Bauvorlagen, Garagen, Versammlungs-, Verkaufs- und Beherbergungsstätten, Hochhäuser, Schulen, Technische Baubestimmungen, Nachbarrecht, Denkmalschutz, Wohnen mit Pflege. Ein blauer Name öffnet den Text hier, ein Pfeil führt zur amtlichen Seite.
 
 Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. Für **Nordrhein-Westfalen, Brandenburg und Sachsen** steht der ganze Wortlaut da: Ein Thema nennt dort die Paragrafen, die es regeln.
 
+## Ein Gesetz lesen
+
+Neben einem Artikel steht links der Inhalt des ganzen Gesetzes. Oben darin lässt sich das Gesetz wechseln; das Feld darunter findet eine Nummer oder ein Wort in den Überschriften.
+
+- **A** und **A** stellen die Schrift kleiner oder größer; das Gerät merkt es sich.
+- **Nur Text** blendet alles andere aus, «Alles zeigen» oder Escape bringt es zurück.
+- Mit den Pfeiltasten blättert man zum vorigen und nächsten Artikel.
+
 ## Zwei Länder vergleichen
 
 - **Bei einem Thema** stellt «Mit Baden-Württemberg vergleichen» die Sätze der beiden Länder nebeneinander.
-- **Bei einem Artikel** öffnet «Vergleichen mit …» den Paragrafen eines anderen Landes zur selben Sache daneben. Markiert ist, was nur auf einer Seite steht; darüber steht, zu wie viel Prozent der Wortlaut gleich ist. Andere Abkürzungen und Paragrafennummern zählen nicht als Unterschied.
+- **Bei einem Artikel** öffnet «Vergleichen» den Paragrafen eines anderen Landes zur selben Sache daneben. Markiert ist, was nur auf einer Seite steht; darüber steht, zu wie viel Prozent der Wortlaut gleich ist. Andere Abkürzungen und Paragrafennummern zählen nicht als Unterschied.
 
 Hat das andere Land dazu keinen eigenen Paragrafen, sagt die Seite das.
 
+## Urteile
+
+**Urteile zu Art. 6 BayBO** steht unter jedem Artikel des Bundes und Bayerns. Ein Klick sucht in den amtlichen Datenbanken: beim Bayerischen Verwaltungsgerichtshof, beim Bundesverwaltungsgericht und, wo es um Verträge und Nachbarn geht, beim Bundesgerichtshof. Zuerst steht, was den Artikel oder seine Sache schon in der Überschrift nennt, darin das Neueste.
+
+- Jede Zeile führt zur Entscheidung auf der amtlichen Seite. **Leitsatz** zeigt, wo es ihn gibt, den amtlichen Leitsatz gleich hier.
+- «Auch die Verwaltungsgerichte» nimmt die unteren Gerichte dazu.
+- Oben unter **Urteile** stehen die neuesten zum Baurecht und die oft gefragten Artikel. Worte findet die Suche: «Urteile Dachterrasse Rücksichtnahme».
+
+Eine Entscheidung gilt für ihren Fall, und manche ist noch nicht rechtskräftig. Gerichte anderer Länder stehen hier nicht. An die Datenbanken geht nur, was gesucht wird: also keine Namen von Bauherren oder Nachbarn eingeben.
+
 ## Suchen
 
-Das Feld nimmt Themen, Wörter und Fundstellen: «Treppe», «Geländer», «§ 34 BauGB», «Art. 6 BayBO». Alltagswörter führen zum Wort des Gesetzes: Zu «Geländer» findet die Seite die Umwehrung, zu «Fluchtweg» den Rettungsweg. «Was ändert sich 2027?» oder «Novelle BauGB» führt zu den beschlossenen Änderungen.
+Das Feld nimmt Themen, Wörter und Fundstellen: «Treppe», «Geländer», «§ 34 BauGB», «Art. 6 BayBO». Alltagswörter führen zum Wort des Gesetzes: Zu «Geländer» findet die Seite die Umwehrung, zu «Fluchtweg» den Rettungsweg. Auch ein Gesetz («Denkmalschutzgesetz») oder ein Land («Hessen») genügt. «Was ändert sich 2027?» oder «Novelle BauGB» führt zu den beschlossenen Änderungen.
 
 ## Fassungen und Änderungen
 
@@ -60,7 +78,7 @@ Nennt das Office eine Fundstelle, etwa «Art. 6 Abs. 5 BayBO», ist sie ein Link
 
 ## Den Assistenten fragen
 
-Der Assistent schlägt eine Regel hier nach, statt sie aus dem Gedächtnis zu sagen: «Wie lang darf der Fluchtweg sein?», «Was sagt Art. 32 BayBO?», «Was ändert sich zum Jahreswechsel bei Solaranlagen?», «Was ist neu im BauGB?». Er nimmt Land und Gebäudeklasse des Projekts, antwortet mit der Regel und ihrer Fundstelle und sagt dazu, was das Office nicht hat. Für Nordrhein-Westfalen, Brandenburg und Sachsen liest er den Paragrafen selbst. Zu einer Änderung nennt er den bisherigen und den neuen Satz.
+Der Assistent schlägt eine Regel hier nach, statt sie aus dem Gedächtnis zu sagen: «Wie lang darf der Fluchtweg sein?», «Was sagt Art. 32 BayBO?», «Was ändert sich zum Jahreswechsel bei Solaranlagen?», «Was ist neu im BauGB?», «Was sagt der VGH zu Abstandsflächen?». Er nimmt Land und Gebäudeklasse des Projekts, antwortet mit der Regel und ihrer Fundstelle und sagt dazu, was das Office nicht hat. Für Nordrhein-Westfalen, Brandenburg und Sachsen liest er den Paragrafen selbst. Zu einer Änderung nennt er den bisherigen und den neuen Satz.
 
 ## Was die Seite nicht ersetzt
 

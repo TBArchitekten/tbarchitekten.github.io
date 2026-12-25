@@ -35,6 +35,21 @@ Gesetze und Verordnungen sind gemeinfrei (§ 5 Abs. 1 UrhG). Normen (DIN) und VO
 - `supabase/functions/office-vorschriften/gesetzblatt.mjs`: das Bundesgesetzblatt mitlesen (unten). Ohne Netz, deshalb im Test prüfbar.
 - Datenbank: `office_vorschriften` (Kopf, Stand, Fassungen, was angekündigt ist, Sätze ohne Halt), `office_vorschrift_teile` (Paragrafen; `gilt_bis` leer ist die geltende Fassung), `office_gesetzblatt` (gelesene Nummern). Ablegen kann nur der Dienst über `office_vorschrift_speichern`, suchen jedes Mitglied über `office_vorschriften_suchen`.
 
+## Urteile
+
+`supabase/functions/office-rechtsprechung` sucht für angemeldete Mitglieder in zwei Datenbanken, die ihre Nutzung durch Programme erlauben; gelesen und geordnet wird in `supabase/functions/_office/urteile.mjs` (ohne Netz, deshalb im Test prüfbar).
+
+| Quelle | Weg | Was das Office zeigt |
+| --- | --- | --- |
+| BAYERN.RECHT | die Suche der Seite, Feld «Norm» («BayBO Art. 6»), dann die Filter bis zum Verwaltungsgerichtshof; die Sitzung hängt an einem Cookie | Gericht, Art, Tag, Aktenzeichen, Überschrift, Link. Die Nutzungsbedingungen erlauben die Weiterverwendung; Leitsätze der Redaktion bleiben auf der Seite |
+| Rechtsinformationen des Bundes | `testphase.rechtsinformationen.bund.de/v1/rechtsprechung`, ohne Schlüssel, höchstens 600 Anfragen je Minute | dazu der amtliche Leitsatz mit Randnummer |
+
+- Gesucht wird mit «§ 34» und «BauGB» getrennt, damit auch «§ 34 Abs. 1 Satz 1 BauGB» dabei ist. Was die Norm in Überschrift oder Leitsatz nennt, geht vor (`kern`), ebenso, was die Sache des Artikels im Titel nennt (`sache`, aus seiner Überschrift: Abstandsfläche, Stellplatz); danach das Neueste, beim Bundesverwaltungsgericht zuerst der 4. Senat. In Bayern liest die Funktion dafür bis zu drei Seiten der Liste, zuerst der letzten drei Jahre, bei weniger als acht Treffern seit 2008.
+- `ZIVIL`: zu BGB, HOAI, WEG und Vergabe spricht der Bundesgerichtshof, sonst das Bundesverwaltungsgericht. Zu Worten beide.
+- Eine Antwort bleibt in `office_rechtsprechung` liegen, drei Tage, zu Worten einen. Ohne Person und Projekt; nach neunzig Tagen räumt die Funktion sie weg. Lesen kann die Tabelle nur der Dienst.
+- Die Schnittstelle des Bundes ist ein Probebetrieb und wechselt gerade von englischen zu deutschen Feldnamen; gelesen werden beide.
+- Fragt jemand den Assistenten nach Urteilen (`K.urteilsfrage`), antwortet `office-werkzeug-lesen` mit derselben Funktion, der Connector über `search_rechtsprechung`.
+
 ## Sätze und Anker
 
 Eine Zeile in `vorschriften-themen.js` ist `[Fundstelle, Satz, Anker …]`. Die Seite zeigt den Satz nur, wenn alle Anker im geltenden Absatz stehen (`pruefe`):
@@ -93,7 +108,7 @@ Probe ohne Schreiben: `{secret, probe: true, blatt: [2026, 426]}`.
 - Nordrhein-Westfalen (11), Brandenburg (13) und Sachsen (10): jedes Wort der Quelle gegen die gelesene Form. Es fehlen nur Unterschriften, Hinweise auf EU-Richtlinien und Links auf PDF-Anlagen.
 - Die Tabelle der Paare: alle 159 Paragrafen gibt es im geltenden Text.
 - Baden-Württemberg: 175.764 Zeichen, gleich mit dem Text des PDF; 97 Paragrafen und zwei Anhänge, Absätze und Aufzählungen ohne Lücke.
-- Laufend: `tests/office-vorschriften-themen.test.mjs` (Sätze, Suche, Änderungen), `tests/office-vorschriften-gesetzblatt.test.mjs` (Bundesgesetzblatt), `tests/office-vorschriften-antwort.test.mjs` (was Assistent und Connector bekommen), `tests/office-vorschriften-lesen.test.mjs` (erfundene Gesetze, Liste, LBO), `tests/office-vorschriften-laender.test.mjs` (Nordrhein-Westfalen, Brandenburg, Sachsen, Länderliste, Vergleich) und `tests/sql/office-vorschriften-acceptance.sql` (Fassungen, Suche, Rechte).
+- Laufend: `tests/office-vorschriften-themen.test.mjs` (Sätze, Suche, Änderungen), `tests/office-vorschriften-gesetzblatt.test.mjs` (Bundesgesetzblatt), `tests/office-vorschriften-antwort.test.mjs` (was Assistent und Connector bekommen), `tests/office-vorschriften-lesen.test.mjs` (erfundene Gesetze, Liste, LBO), `tests/office-vorschriften-laender.test.mjs` (Nordrhein-Westfalen, Brandenburg, Sachsen, Länderliste, Vergleich), `tests/office-urteile.test.mjs` (Urteile, mit erfundenen Antworten beider Quellen) und `tests/sql/office-vorschriften-acceptance.sql` (Fassungen, Suche, Rechte).
 
 ## Grenzen
 

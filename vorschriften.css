@@ -22,8 +22,8 @@
 
 /* Verzeichnis links und Inhalt */
 .vs-platz{display:grid;grid-template-columns:222px minmax(0,1fr);gap:0 52px;align-items:start}
-.vs:is([data-sicht=start],[data-sicht=gesetze],[data-sicht=laender]) .vs-platz{grid-template-columns:minmax(0,1fr)}
-.vs:is([data-sicht=start],[data-sicht=gesetze],[data-sicht=laender]) .vs-verz{display:none}
+.vs:is([data-sicht=start],[data-sicht=gesetze],[data-sicht=gesetz],[data-sicht=laender],[data-sicht=urteile]) .vs-platz{grid-template-columns:minmax(0,1fr)}
+.vs:is([data-sicht=start],[data-sicht=gesetze],[data-sicht=gesetz],[data-sicht=laender],[data-sicht=urteile]) .vs-verz{display:none}
 .vs-verz{position:sticky;top:0;max-height:100vh;overflow:auto;padding:8px 6px 32px 10px;margin-left:-10px;font-size:14px;line-height:1.35;scrollbar-width:thin}
 .vs-verz h3{margin:20px 0 4px;font-size:12.5px;font-weight:600;color:var(--m-ink-faint)}
 .vs-verz ul{list-style:none;margin:0;padding:0}
@@ -42,6 +42,43 @@
 .vs-wechsel b{color:var(--m-attention);font-weight:650}
 .vs-wechsel a{white-space:nowrap}
 
+/* Lesen: links das Inhaltsverzeichnis des Gesetzes, oben Schriftgröße und «Nur Text» */
+.vs-buch{position:sticky;top:-8px;z-index:1;display:grid;gap:6px;margin:0 0 4px;padding:8px 0;background:var(--m-canvas)}
+.vs-buch select{width:100%;min-height:38px;padding:0;border:0;background:none;font:inherit;font-size:16px;font-weight:650;color:var(--m-link);cursor:pointer}
+.vs-buch input{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:100%;min-height:36px;padding:0 10px;border:1px solid var(--m-border);border-radius:9px;background:var(--m-paper);color:inherit;font:inherit;font-size:14px}
+.vs-buch input:focus{outline:2px solid var(--m-focus,var(--m-link));outline-offset:1px}
+.vs-verz [data-gefiltert] h3{margin:16px 0 3px}
+.vs-verz [data-gefiltert] button{display:grid;grid-template-columns:46px minmax(0,1fr);gap:0 4px;hyphens:auto}
+.vs-verz [data-gefiltert] button[hidden]{display:none}
+.vs-verz [data-gefiltert] small{font-size:13px;line-height:inherit;color:var(--m-ink-faint)}
+.vs-verz [aria-current] small{color:inherit}
+.vs-leer{margin:12px 0}
+.vs-filter{-webkit-appearance:none;appearance:none;width:min(360px,100%);min-height:42px;margin:4px 0 6px;padding:0 12px;border-radius:10px;font-size:16px}
+.vs-lesen{display:inline-flex;align-items:center;gap:4px;margin-left:auto}
+.vs-lesen [data-schrift]{width:34px;height:34px;padding:0;border:0;border-radius:8px;background:none;color:var(--m-link)!important;font-size:13px;font-weight:600;cursor:pointer}
+.vs-lesen [data-schrift="1"]{font-size:19px}
+.vs-lesen [data-schrift]:hover{background:var(--m-fill)}
+.vs-lesen [data-schrift]:disabled{color:var(--m-ink-faint)!important;background:none;cursor:default}
+.vs-lesen .vs-link{margin-left:10px;min-height:34px}
+.vs-ober .vs-gegen{margin-left:auto}.vs-ober .vs-gegen+.vs-lesen{margin-left:0}
+.vs.ist-fokus :is(.pb-back,.vs-kopf,.vs-leiste,.vs-verz,.vs-dazu,.vs-urteile-zu){display:none}
+.vs.ist-fokus .vs-platz{grid-template-columns:minmax(0,1fr)}
+.vs.ist-fokus .vs-artikel:not(.vs-zwei){margin:0 auto}
+
+/* Urteile */
+.vs-urteile-zu{margin-top:22px;padding-top:14px;border-top:1px solid var(--m-border);font-size:15px}
+.vs-urteile-zu>h3{margin:0;font-size:18px;font-weight:650;letter-spacing:-.012em}
+.vs-urteile section{margin-top:18px}
+.vs-urteile h3{margin:0;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
+.vs-urteile .meta{margin:2px 0 0}
+.vs-urteile li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 20px;align-items:start;padding:11px 0}
+.vs-urteile li a{display:grid;gap:2px;color:inherit;text-decoration:none;font-size:15.5px;line-height:1.45}
+.vs-urteile li a:hover b{color:var(--m-link)}
+.vs-urteile li a span{font-size:14px}
+.vs-urteile li>.vs-link{min-height:24px;font-size:14px}
+.vs-leitsatz[hidden]{display:none}
+.vs-leitsatz{grid-column:1/-1;margin:8px 0 4px;padding:10px 14px;border-left:2px solid var(--m-border-strong);font-size:15px;line-height:1.6;white-space:pre-line}
+
 /* Anfang: alle Themen wie das Verzeichnis eines Buchs */
 .vs-gruppen{columns:3 270px;column-gap:44px;padding-top:6px}
 .vs-gruppen section{break-inside:avoid;margin:0 0 30px}
@@ -56,6 +93,14 @@
 .vs-gesetze li span{color:var(--m-ink-soft)}
 .vs-gesetze li button:hover b{color:var(--m-link)}
 .vs-gesetze .meta{margin-top:16px}
+.vs-nur-dort{padding-top:18px;border-top:1px solid var(--m-border)}
+.vs-nur-dort h3{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
+.vs-nur-dort ul{list-style:none;margin:0;padding:0;columns:3 270px;column-gap:44px}
+.vs-nur-dort li{break-inside:avoid}
+.vs-nur-dort b{font-weight:600}
+.vs-nur-dort span{color:var(--m-ink-soft)}
+.vs-nur-dort a{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;padding:5px 0;color:inherit;text-decoration:none;font-size:14px;line-height:1.4}
+.vs-nur-dort a:hover b{color:var(--m-link)}
 .vs-fach{columns:3 270px;column-gap:44px}
 .vs-fach>div{break-inside:avoid;margin-bottom:22px}
 .vs-fach h3{margin:0 0 3px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
@@ -114,7 +159,10 @@
 .vs-pfad{margin:0 0 8px;font-size:13.5px;line-height:1.5;color:var(--m-ink-soft)}
 .vs-artikel .vs-wechsel{margin:0 0 18px}
 .vs-artikel h2+.vs-wechsel{margin-top:14px}
-.vs-artikel>.vs-text{font-size:16.5px;line-height:1.66}
+.vs-artikel>.vs-text{font-size:calc(16.5px*var(--vs-schrift,1));line-height:1.66}
+.vs-neben .vs-text{font-size:calc(15.5px*var(--vs-schrift,1))}
+.vs-artikel .vs-abs[data-abs]{grid-template-columns:calc(40px*var(--vs-schrift,1)) minmax(0,1fr)}
+.vs-artikel .vs-liste>li{grid-template-columns:calc(30px*var(--vs-schrift,1)) minmax(0,1fr)}
 .vs-artikel .vs-abs.ist-gemeint{margin:0 -12px 10px;padding:8px 12px 1px;border-radius:12px;background:var(--m-attention-soft)}
 .vs-weiter{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px;padding-top:14px;border-top:1px solid var(--m-border)}
 .vs-weiter button{display:grid;align-content:start;gap:2px;padding:8px 0;border:0;background:none;text-align:left;cursor:pointer;font-size:14.5px;line-height:1.4}
@@ -190,10 +238,10 @@
 /* Suche */
 .vs-treffer{list-style:none;margin:0;padding:0}
 .vs-treffer li{border-bottom:1px solid var(--m-border)}
-.vs-treffer li button{display:grid;gap:2px;width:100%;padding:11px 0;border:0;background:none;text-align:left;font-size:15.5px;line-height:1.45;cursor:pointer}
+.vs-treffer li button,.vs-fund .vs-treffer li a{display:grid;gap:2px;width:100%;padding:11px 0;border:0;background:none;text-align:left;font-size:15.5px;line-height:1.45;cursor:pointer;color:inherit;text-decoration:none}
 .vs-treffer b{font-weight:650}
 .vs-treffer .chip{font-style:normal;margin-left:3px;vertical-align:1px}
-.vs-treffer li button:hover b{color:var(--m-link)}
+.vs-treffer li button:hover b,.vs-fund .vs-treffer li a:hover b{color:var(--m-link)}
 .vs-treffer span{color:var(--m-ink-soft)}
 .vs-treffer small{font-size:14px;line-height:1.5;color:var(--m-ink-soft)}
 .vs-fund h3{margin:0 0 2px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
@@ -223,10 +271,14 @@
   .vs-laender .land{font-size:14px;color:var(--m-ink-soft)}.vs-laender small{grid-row:1;grid-column:2}
   .vs-laender b{grid-column:1/-1}.vs-laender li span:not(.land){grid-column:1/-1;font-size:14.5px}
   .vs-neben{grid-template-columns:minmax(0,1fr);gap:26px 0}.vs-neben>section+section{padding-top:22px;border-top:1px solid var(--m-border)}.vs-neben>section+section::before{display:none}
-  .vs-gegen select{font-size:16px;min-height:44px}
+  .vs-gegen select{font-size:16px;min-height:44px}.vs-gegen>span{display:none}
+  .vs-ober{align-items:center;gap:0 6px}.vs-ober .vs-gegen select{padding-left:0;padding-right:2px}.vs-lesen{gap:0}.vs-lesen [data-schrift]{width:38px;height:44px}.vs-lesen .vs-link{margin-left:6px;white-space:nowrap}
+  .vs-urteile li{grid-template-columns:minmax(0,1fr)}.vs-urteile li>.vs-link{min-height:36px}
+  .vs-nur-dort a{padding:9px 0;font-size:15px}
   .vs-wortlaut{padding:14px 14px 10px;margin:0 -4px 16px}
   .vs-abs[data-abs]{grid-template-columns:35px minmax(0,1fr)}
   .vs-liste>li{grid-template-columns:27px minmax(0,1fr)}
+  .vs-artikel .vs-abs[data-abs]{grid-template-columns:calc(35px*var(--vs-schrift,1)) minmax(0,1fr)}.vs-artikel .vs-liste>li{grid-template-columns:calc(27px*var(--vs-schrift,1)) minmax(0,1fr)}
   .vs-fusszeile :is(.vs-link,a){min-height:32px;display:inline-flex;align-items:center}
   .vs-liste-art button{grid-template-columns:78px minmax(0,1fr);padding:11px 0}
   .vs-blatt{width:100vw;max-width:none;max-height:min(88dvh,calc(100dvh - 40px));margin:auto 0 0;border-radius:18px 18px 0 0}
@@ -236,7 +288,7 @@
 }
 @media(prefers-reduced-motion:no-preference){.vs-blatt[open]{animation:vs-blatt-auf 150ms ease-out}@keyframes vs-blatt-auf{from{opacity:0;transform:translateY(8px)}}}
 @media print{
-  .vs .pb-back,.vs-suche,.vs-leiste,.vs-verz,.vs-ober,.vs-weiter,.vs-mehr,.vs-melde,.vs-fusszeile button{display:none!important}
+  .vs .pb-back,.vs-suche,.vs-leiste,.vs-verz,.vs-ober,.vs-weiter,.vs-mehr,.vs-melde,.vs-urteile-zu,.vs-filter,.vs-fusszeile button{display:none!important}
   .vs-platz{display:block}
   .vs-saetze>li,.vs-anders{break-inside:avoid}
 }

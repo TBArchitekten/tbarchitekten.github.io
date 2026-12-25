@@ -1,4 +1,4 @@
--- Abnahme: Vorschriften im Wortlaut (25.12.2026; Migrationen 20261225070000_office_vorschriften.sql und 20261225120000_office_gesetzblatt.sql). Nur der Dienst legt ab; gleicher Text bleibt,
+-- Abnahme: Vorschriften im Wortlaut (25.12.2026; Migrationen 20261225070000_office_vorschriften.sql, 20261225120000_office_gesetzblatt.sql und 20261225160000_office_rechtsprechung.sql). Nur der Dienst legt ab; gleicher Text bleibt,
 -- geänderter bekommt eine neue Fassung, die alte bleibt lesbar; Mitglieder lesen und suchen. Erfundenes Gesetz, eine Transaktion, zurückgerollt.
 begin;
 do $test$
@@ -55,6 +55,11 @@ begin
   select max(jahr * 10000 + nr) into n from public.office_gesetzblatt;if n < 20260426 then raise exception 'das Lesen beginnt bei %', n; end if;
   insert into public.office_gesetzblatt (jahr, nr, titel, am, fna, betrifft, url) values (2099, 7, 'Gesetz zur Änderung des Mustergesetzes', '2099-01-14', array['999-1'], array['by-musterbo'], 'https://www.recht.bund.de/bgbl/1/2099/7/VO.html');
   update public.office_gesetzblatt set geprueft_am = now() where jahr = 2099 and nr = 7;
+  -- Antworten der Gerichtsdatenbanken: legt nur der Dienst ab, und er räumt sie wieder weg.
+  insert into public.office_rechtsprechung (schluessel, antwort) values ('test|by-baybo:6||', '{"quellen":[]}');
+  update public.office_rechtsprechung set am = now() - interval '91 days' where schluessel = 'test|by-baybo:6||';
+  delete from public.office_rechtsprechung where am < now() - interval '90 days';select count(*) into n from public.office_rechtsprechung;if n <> 0 then raise exception 'nicht weggeräumt: %', n; end if;
+  begin insert into public.office_rechtsprechung (schluessel, antwort) values ('test|liste', '[]'); raise exception 'Antwort ohne Form'; exception when check_violation then null; end;
   begin insert into public.office_gesetzblatt (jahr, nr, titel, am, url) values (2099, 8, 'Woanders', '2099-01-15', 'https://example.invalid/bgbl/1/2099/8/'); raise exception 'fremde Adresse'; exception when check_violation then null; end;
   begin insert into public.office_gesetzblatt (jahr, nr, titel, am, url) values (2099, 7, 'Doppelt', '2099-01-15', 'https://www.recht.bund.de/bgbl/1/2099/7/VO.html'); raise exception 'Nummer doppelt'; exception when unique_violation then null; end;
   update public.office_vorschriften set ohne_halt = '[{"thema":"treppe","stelle":"3/1","satz":"Ein Satz."}]' where id = 'by-musterbo';
@@ -78,6 +83,7 @@ begin
   select count(*) into n from public.office_gesetzblatt where jahr = 2099;if n <> 1 then raise exception 'Mitglied sieht % Nummern', n; end if;
   begin insert into public.office_gesetzblatt (jahr, nr, titel, am, url) values (2099, 9, 'Eigene', '2099-01-15', 'https://www.recht.bund.de/bgbl/1/2099/9/VO.html'); raise exception 'Mitglied schreibt das Gesetzblatt'; exception when insufficient_privilege then null; end;
   begin update public.office_gesetzblatt set titel = 'x x' where jahr = 2099; raise exception 'Mitglied ändert das Gesetzblatt'; exception when insufficient_privilege then null; end;
+  begin perform 1 from public.office_rechtsprechung; raise exception 'Mitglied liest, wonach andere gesucht haben'; exception when insufficient_privilege then null; end;
   execute 'reset role';
 
   -- Wer nicht zum Büro gehört, sieht und findet nichts.

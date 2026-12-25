@@ -19,6 +19,7 @@ import "../_office/vorschriften-verweis.js";
 import "../_office/vorschriften-laender.js";
 import "../_office/vorschriften-kern.js";
 import {vorschriftenLesen} from "../_office/vorschriften-lesen.mjs";
+import {nachfragen} from "../_office/urteile.mjs";
 
 const SUPABASE_URL=(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,"");
 // The public URL pasted into Claude; the protected-resource metadata must repeat it exactly.
@@ -79,7 +80,7 @@ Visibility: project tasks, Terminpläne and project documents are shared among a
 How to work:
 - Start: overview (today, overdue, Fristen) or project_context for one project. For Projektakte open_project or open_topic requires explicit project-team membership.
 - Before stating anything about documents: search_files, then read_file. Cite file names. Never invent files, dates or decisions.
-- Building law: never from memory. search_vorschriften gives the rules of a topic for the project's Land and Gebäudeklasse, read_vorschrift the official wording; cite article, paragraph and version (Art. 33 Abs. 2 BayBO, Fassung ab 01.05.2026). Bebauungsplan and Satzungen are project files (search_files); of DIN standards only the name.
+- Building law: never from memory. search_vorschriften gives the rules of a topic for the project's Land and Gebäudeklasse, read_vorschrift the official wording; cite article, paragraph and version (Art. 33 Abs. 2 BayBO, Fassung ab 01.05.2026). Bebauungsplan and Satzungen are project files (search_files); of DIN standards only the name. Court decisions: search_rechtsprechung (Bavarian administrative courts, BVerwG, BGH, live from the official databases); cite court, date and file number with the link, never one from memory.
 - create_task / update_task change real tasks: do it when asked; otherwise propose. A task with a project is visible to the project team.
 Projektwissen (the shared knowledge pool of each project; the whole project team reads it in Work → Wissen; you write and maintain it, nobody in the team has to organise anything):
 - When the person says "pásalo al Office", "Ins Office übernehmen", "guárdalo en el proyecto" or similar (any time, also several times in one chat): (1) open_project to see the pages, open contributions and decisions; (2) share_knowledge with the knowledge of the chat in German: findings, figures with units, products, prices, sources, decisions, open questions; complete enough for a colleague who was not in the chat, not a summary of the conversation; if this chat was already shared, share only what is new or changed since then (title it as a continuation, same quelle), never the whole chat again; (3) integrate it: read_page for each affected page, then write_page with the whole page rewritten as the current state (keep what still holds, replace what is outdated, name unresolved contradictions, cite origins, link related pages with [[Titel]]), passing quellen:[beitrag_id] and basis:stand; a new page only if nothing fits; merge pages that belong together (zusammenfuehren); (4) decisions bind the project (what is planned or built, scope, costs, dates, the client's specifications), never the team's working rules (how we deal with manufacturers, how e-mails or documents are worded: those belong on the page). What the client (Bauherrschaft) decides is decided in one place, the Entscheidungsliste: propose it there with propose_decision (thema, frage, optionen, fundstelle such as «Projektwissen · Seite „Bäder“»), never with record_decision, even when a source says the client already decided (then say so in warum; the project lead enters the decision in the list); record_decision only for what the project lead decides about the office's own planning, beschlossen only if the lead decided it explicitly; (5) tell the person in 3–5 lines which pages were created or changed, which decisions were proposed (and where) and any contradictions.
@@ -94,7 +95,7 @@ const text=(value:unknown)=>({content:[{type:"text" as const,text:typeof value==
 const READ={readOnlyHint:true,destructiveHint:false,openWorldHint:false};
 const WRITE={readOnlyHint:false,destructiveHint:false,openWorldHint:false};
 
-function buildServer(tools:ReturnType<typeof createOfficeTools>,akte:ReturnType<typeof createOfficeAkteTools>,wissen:ReturnType<typeof createOfficeWissenTools>,recht:(a:any)=>Promise<unknown>){
+function buildServer(tools:ReturnType<typeof createOfficeTools>,akte:ReturnType<typeof createOfficeAkteTools>,wissen:ReturnType<typeof createOfficeWissenTools>,recht:(a:any)=>Promise<unknown>,urteile:(a:any)=>Promise<unknown>){
   const server=new McpServer({name:"TBA Office",version:"1.0.0"},{instructions:INSTRUCTIONS});
   const run=(fn:(args:any)=>Promise<unknown>)=>async(args:any)=>{
     try{return text(await fn(args||{}))}
@@ -155,6 +156,8 @@ function buildServer(tools:ReturnType<typeof createOfficeTools>,akte:ReturnType<
     inputSchema:z.object({frage:z.string().max(200).optional(),project:z.string().optional().describe("Project name or number"),land:z.string().optional().describe("e.g. 'Bayern', 'BW'"),gebaeudeklasse:z.number().int().min(1).max(5).optional(),vergleich:z.boolean().optional()}),annotations:READ},run(a=>recht(a)));
   server.registerTool("read_vorschrift",{title:"Vorschrift im Wortlaut",description:"The official wording of one article or paragraph with its version and official link; if it has changed, also the wording before. stelle e.g. 'Art. 6 Abs. 5 BayBO', '§ 34 BauGB', '§ 5 LBO', '§ 34 BauO NRW', '§ 6 BbgBO', '§ 6 SächsBO', 'Anlage GaStellV'.",
     inputSchema:z.object({stelle:z.string().min(2).max(120),land:z.string().optional()}),annotations:READ},run(({stelle,land})=>recht({frage:stelle,land})));
+  server.registerTool("search_rechtsprechung",{title:"Urteile zu einem Artikel",description:"Court decisions on German building law, live from the official databases: Bavarian administrative courts (BAYERN.RECHT, up to a few weeks old), Bundesverwaltungsgericht and Bundesgerichtshof. stelle: an article ('Art. 6 BayBO', '§ 34 BauGB', '§ 912 BGB'), newest first, those that name it in the title first. Or frage: German words ('Dachterrasse Rücksichtnahme'). Without either: the newest decisions on building permits. Each comes with court, date, file number, subject and link, from the federal courts also the official Leitsatz. Decisions of other Länder's courts are not included.",
+    inputSchema:z.object({stelle:z.string().max(120).optional(),frage:z.string().max(120).optional()}),annotations:READ},run(a=>urteile(a)));
   server.registerTool("turn_diagnostics",{title:"Eigene Turn-Diagnose",description:"Read-only execution statuses and latencies for this signed-in member only. No message text or colleagues' diagnostics.",
     inputSchema:z.object({limit:z.number().int().min(1).max(50).optional()}),annotations:READ},run(a=>akte.turnDiagnostics(a)));
   return server;
@@ -183,7 +186,12 @@ Deno.serve(async(req:Request)=>{
     const p=a.project?await tools.resolveProject(a.project):null;
     return vorschriftenLesen(sb,a,{K:(globalThis as any).TBA_VORSCHRIFTEN,projekt:p?{id:p.id,name:[p.number,p.name].filter(Boolean).join(" · ")}:null});
   };
-  const handler=createMcpHandler(()=>buildServer(tools,akte,wissen,recht));
+  const urteile=async(a:any)=>{
+    const g=globalThis as any,alle=g.TBA_VORSCHRIFTEN_VERWEIS.GESETZE,q=a.stelle?g.TBA_VORSCHRIFTEN.urteilsfrage("Urteile zu "+a.stelle,alle):a.frage?{norm:"",worte:String(a.frage).slice(0,120)}:{norm:"",worte:"",neu:true};
+    if(a.stelle&&!q?.norm)return {status:"stelle_unbekannt",hinweis:"Diese Vorschrift hat das Office nicht. Nur Bundesrecht und bayerisches Recht."};
+    return await nachfragen(q,{url:SUPABASE_URL,key,authorization:"Bearer "+token})||{status:"nicht_verfuegbar",hinweis:"Die Datenbanken der Gerichte sind gerade nicht erreichbar. Nichts aus dem Gedächtnis ergänzen."};
+  };
+  const handler=createMcpHandler(()=>buildServer(tools,akte,wissen,recht,urteile));
   const res=await handler.fetch(req);
   const headers=new Headers(res.headers);for(const [k,v] of Object.entries(CORS))headers.set(k,v);
   return new Response(res.body,{status:res.status,statusText:res.statusText,headers});

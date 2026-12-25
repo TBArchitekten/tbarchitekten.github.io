@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (8): lesen wie in einem Buch, und was die Gerichte dazu gesagt haben · Claude
+- Qué cambió y por qué: Der Wortlaut stand da, aber einzeln: Wer im Gesetz weiterlesen wollte, ging zurück zur Liste. Und wie ein Artikel in der Praxis ausgelegt wird, sagt nicht der Artikel, sondern das Gericht.
+  - **Lesen:** Neben jedem Artikel steht der Inhalt des Gesetzes, mit einem Feld für Nummer oder Wort und dem Wechsel zu einem anderen Gesetz. Schriftgröße, «Nur Text», blättern mit den Pfeiltasten. Am Telefon steht alles in einer Zeile.
+  - **Urteile:** Unter jedem Artikel des Bundes und Bayerns führt ein Klick zu den Entscheidungen, live aus BAYERN.RECHT und den Rechtsinformationen des Bundes: Verwaltungsgerichtshof, Bundesverwaltungsgericht, zu Verträgen und Nachbarn der Bundesgerichtshof. Mit Aktenzeichen, Datum, Link und, wo es ihn gibt, dem amtlichen Leitsatz. Vorn steht, was die Sache des Artikels im Titel nennt.
+  - **Neuer Weg «Urteile»:** die neuesten zum Baurecht, die oft gefragten Artikel, und Worte aus der Suche. Der KI-Assistent und die angebundenen KI-Werkzeuge antworten auf «Was sagt der VGH zu Abstandsflächen?» mit denselben Treffern und ergänzen nichts aus dem Gedächtnis.
+  - **Suche:** Ein Gesetz oder ein Land beim Namen genügt («Denkmalschutzgesetz», «Hessen»), mit derselben Sache in den übrigen Ländern.
+- Archivos: neu `supabase/functions/_office/urteile.mjs`, `supabase/functions/office-rechtsprechung/`, `tests/office-urteile.test.mjs`; `vorschriften.{js,css,html}`, `vorschriften-{kern,laender,blatt}.js` und die Kopien, `office-mcp`, `office-werkzeug-lesen`, `docs/`, Tests.
+- Base de datos: `20261225160000_office_rechtsprechung.sql` (eine Tabelle als Zwischenablage der Antworten, ohne Person und Projekt; lesen und schreiben kann nur der Dienst). Noch nicht angewendet.
+- Deploy de funciones: `office-rechtsprechung office-mcp office-werkzeug-lesen office-vorschriften office-projekt-check`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-urteile.test.mjs` (erfundene Antworten beider Quellen: Trefferliste, Rangfolge, Zeitraum, Randnummern der Leitsätze, eine Quelle fällt aus), `tests/sql/office-vorschriften-acceptance.sql`, `tests/browser/office-vorschriften.chromium.mjs`. Von Hand gegen die echten Datenbanken: dreizehn Artikel, von den Abstandsflächen bis zum Architektenvertrag.
+- Aprendizaje: Eine Datenbank findet zu «Art. 6 BayBO» auch den Streit um eine Vermessungsgebühr, weil die Norm dort zitiert ist. Erst die Überschrift des Artikels sagt, welche Treffer von der Sache handeln.
+- Pendiente / limitaciones: Gerichte anderer Länder haben keine offene Datenbank. Die Schnittstelle des Bundes ist ein Probebetrieb. Die Leitsätze in BAYERN.RECHT stammen zum Teil von der Redaktion und bleiben dort; das Office zeigt Überschrift und Link.
+- Nachtrag: PR #472 wurde am 25.12.2026 um 11:34 zusammengeführt, die Migration `20261225140000_office_vorschriften_laender` danach angewendet, die vier Funktionen ausgeliefert. Bis 11:38 lagen alle 75 Gesetze im Wortlaut (3.760 Teile), keines mit Fehler, kein Satz ohne Halt.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-25 · Vorschriften (7): Nordrhein-Westfalen, Brandenburg, Sachsen, und jedes Land mit einem anderen vergleichen · Claude
 - Qué cambió y por qué: Das Werkzeug kannte nur Bund, Bayern und die LBO von Baden-Württemberg. Wer in einem anderen Land plant oder wissen will, ob es dort anders ist, stand vor einem Link.
   - **75 statt 31 Gesetze im Wortlaut:** Nordrhein-Westfalen (11), Brandenburg (13) und Sachsen (10) kommen dazu, vom Bund Raumordnung, Immissionsschutz, Umweltprüfung, Bodenschutz, Erbbaurecht und das Vergaberecht des GWB, von Bayern Wohnen mit Pflege, Wasser und Straßen. Jede Nacht mit der Quelle verglichen.

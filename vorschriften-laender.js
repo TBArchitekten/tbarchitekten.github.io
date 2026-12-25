@@ -56,5 +56,8 @@ function geschwister(v,da){
   const land=s(v).split('-')[0].toUpperCase(),art=ARTEN.map(([a])=>a).find(a=>typeof LAENDER[land]?.[a]==='string'&&LAENDER[land][a].split('#')[0]===v);
   return art?{art,laender:Object.keys(NAMEN).filter(l=>l!==land).map(l=>({land:l,...eintrag(l,art,da)})).filter(x=>x.v&&x.v!==v)}:{art:'',laender:[]};
 }
-return Object.freeze({NAMEN,PORTAL,ARTEN,LAENDER,PAARE,paar,eintrag,geschwister});
+/* Ein Land beim Namen: «Hessen», «NRW», «Nordrhein», «BaWü» → 'HE' …, sonst ''. */
+const RUFNAME={nrw:'NW',nordrhein:'NW',westfalen:'NW',bawu:'BW',bawue:'BW',wurttemberg:'BW',meckpomm:'MV',vorpommern:'MV',pfalz:'RP',holstein:'SH'},klein=t=>s(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'');
+const landZu=t=>{const q=klein(t);return q.length<2?'':RUFNAME[q]||Object.keys(NAMEN).find(l=>klein(NAMEN[l])===q||l.toLowerCase()===q&&s(t).trim()===l)||''};
+return Object.freeze({NAMEN,PORTAL,ARTEN,LAENDER,PAARE,paar,eintrag,geschwister,landZu});
 });
