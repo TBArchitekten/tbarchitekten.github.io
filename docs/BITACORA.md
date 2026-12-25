@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Was ein Leser nicht versteht, muss er sagen. Vorher sah eine halb gelesene Beschreibung aus wie eine ganze. Und: Beispiele prüfen, woran man gedacht hat; gemischte Bausteine zeigten in einer Minute, dass fast die Hälfte der Beschreibungen ohne Kommas falsch oder unvollständig gelesen wurde.
 - Pendiente / limitaciones: Zwei Häuser in einem Satz bleiben eines; das zweite wird als nicht zugeordnet genannt. «Tiefgarage mit 7 Geschossen» kann beides heißen und wird gefragt.
 - Nachtrag: PR #479 wurde am 25.12.2026 um 19:48 zusammengeführt, die neun Funktionen danach ausgeliefert (jede antwortet ohne Anmeldung mit 401); 21 Dateien sind gleich dem Repo. Sechs Gesetze sind neu gelesen, kein Satz und keine Zahl hat den Halt verloren, und die Regel für eingeschossige Häuser in Nordrhein-Westfalen ist über den Connector geprüft.
-- PR: (siehe Merge)
+- PR: #480
 
 ---
 
