@@ -13,7 +13,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {filtern,termineAus,terminplanAus,startbilderAus,entscheidungenAus,fragenAus,wahlPruefen,wahlEintrag,fassungVon,planlaufAus,dateienPruefen,angekommen} from '../../supabase/functions/pages-tuer/logik.mjs';
+import {filtern,termineAus,terminplanAus,startbilderAus,entscheidungenAus,fragenAus,wahlPruefen,wahlEintrag,fassungVon,planlaufAus,disziplinAus,dateienPruefen,angekommen} from '../../supabase/functions/pages-tuer/logik.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const fake=fs.readFileSync(new URL('./fixtures/fake-supabase-pages.js',import.meta.url),'utf8');
@@ -121,7 +121,7 @@ function antwort(token,body){
     ...(sicht==='buero'?{stand_id:m.stand_id,veroeffentlicht:m.veroeffentlicht,fuer_bauherr:m.fuer_bauherr,fuer_fachplanung:m.fuer_fachplanung}:{})}));
   const seite={...ROH.seite,startbilder:sb,bereiche:{...ROH.seite.bereiche,...(mitEntscheidungen?{entscheidungen:true}:{}),...(token.includes('-raum')?{spielraum:true}:{}),...(token.includes('-fragen')?{fragen:true}:{}),...(token.includes('-lauf')?{planlauf:true}:{})}};
   const entscheidungen=entscheidungenAus({sicht,seite,dokumente:EDOKS,zeilen:EZEILEN,wahlen:EWAHLEN,plaene:EPLAENE,heute:'2026-12-23'}),fr=fragenAus({sicht,seite,fragen:FRAGEN,zeilen:FZEILEN});
-  const planlauf=planlaufAus({sicht,seite,meine:LAUF.find(b=>b.mail==='tina@example.org'&&b.status!=='laedt')?.disziplin||'',mail:'tina@example.org',zeilen:LZEILEN,beitraege:[...LAUF,LALT],eingaenge:LEINGANG,staende:ROH.staende.map(x=>x.id===S2?{...x,veroeffentlicht:true}:x)});
+  const planlauf=planlaufAus({sicht,seite,meine:disziplinAus(LAUF.filter(b=>b.mail==='tina@example.org')),mail:'tina@example.org',zeilen:LZEILEN,beitraege:[...LAUF,LALT],eingaenge:LEINGANG,staende:ROH.staende.map(x=>x.id===S2?{...x,veroeffentlicht:true}:x)});
   return {sicht,bearbeiten:sicht==='buero',projekt:{id:PID,nummer:'0000',name:'Testhaus'},seite,termine:termineAus(PLAN,sicht),terminplan:terminplanAus(PLAN,sicht),entscheidungen,...(planlauf?{planlauf}:{}),fragen:fr.fragen,...(sicht==='buero'?{fragen_offen:fr.offen}:{}),...f};
 }
 async function zu(page,v){await page.click(`#tabs a[href="#${v}"]`);await page.waitForSelector(`#v-${v}:not(.hidden)`)}
@@ -743,8 +743,11 @@ test('Pages: Planlauf der Fachplanung; ihre Dateien und ihr Text bleiben, bis al
   PUTFEHLER=1;await page.click('[data-pl="senden"]');await page.waitForFunction(()=>/stehen noch hier/.test(document.querySelector('[data-pl-melde="senden"]')?.textContent||''));assert.equal(await page.inputValue('[data-pl-text="text"]'),'Bitte die Stütze in Achse 3 ansehen.');assert.equal(await page.locator('.pl-dateien li').count(),2);assert.equal(LAUF[0].status,'laedt');
   await page.click('[data-pl="senden"]');await page.waitForFunction(()=>/beim Büro/.test(document.querySelector('#meldung')?.textContent||''));const b=aufrufe.filter(a=>a.body.aktion==='beitrag').map(a=>a.body);assert.equal(b.length,2);assert.equal(b[0].id,b[1].id);
   assert.deepEqual([b[1].disziplin,b[1].art,b[1].nachricht,b[1].dateien],['TWP','arbeitsstand','Bitte die Stütze in Achse 3 ansehen.',[{name:'Decke über EG.pdf',groesse:3000},{name:'Modell.ifc',groesse:5000}]]);assert.equal(LAUF.length,1);
-  // Danach kennt Pages ihre Disziplin: was wir brauchen und bis wann, und was sie geschickt hat.
-  for(const r of [/Das brauchen wir/,/geschickt, wird geprüft/,/Deckenstärken, Stützenraster/,/bis 30\.04\.2027/,/Geschickt[\s\S]*beim Büro[\s\S]*Decke über EG\.pdf, Modell\.ifc/])assert.match(await text(),r);assert.doesNotMatch(await text(),/Schächte|Hans|Ihre Disziplin/);assert.equal(await page.locator('.pl-dateien li').count(),0);
+  // Bis das Büro es übernimmt, steht nur da, was sie selbst geschickt hat; ihre Wahl bleibt.
+  assert.match(await text(),/Geschickt[\s\S]*Tragwerk[\s\S]*beim Büro[\s\S]*Decke über EG\.pdf, Modell\.ifc/);assert.doesNotMatch(await text(),/Schächte|Hans|Das brauchen wir/);assert.equal(await page.inputValue('#plDisziplin'),'TWP');await page.reload();await page.waitForSelector('#plDisziplin');assert.equal(await page.inputValue('#plDisziplin'),'TWP','auch beim nächsten Besuch');
+  // Übernommen: Jetzt kennt Pages ihre Disziplin, zeigt, was wir brauchen und bis wann, und was sie geschickt hat.
+  Object.assign(LAUF[0],{status:'uebernommen',eingang_id:'e-neu'});LEINGANG.push({id:'e-neu',status:'entwurf',inhalt:{}});await page.reload();await page.waitForFunction(()=>/Das brauchen wir/.test(document.querySelector('#planlauf')?.textContent||''));
+  for(const r of [/Das brauchen wir/,/geschickt, wird geprüft/,/Deckenstärken, Stützenraster/,/bis 30\.04\.2027/,/Geschickt[\s\S]*wird geprüft[\s\S]*Decke über EG\.pdf, Modell\.ifc/])assert.match(await text(),r);assert.doesNotMatch(await text(),/Schächte|Hans|Ihre Disziplin/);assert.equal(await page.locator('.pl-dateien li').count(),0);
   // Vorbehalt zum Planstand: ohne Text geht er nicht hinaus.
   await page.click('[data-pl="auf"]');await page.click('[data-pl="vorbehalt"]');assert.match(await melde('pruefen'),/Was stimmt nicht/);await page.fill('[data-pl-text="vorbehalt"]','Unterzug fehlt.');await page.click('[data-pl="vorbehalt"]');await page.waitForFunction(()=>/Vorbehalt zu Entwurf · Vorabzug 01/.test(document.querySelector('#planlauf').textContent));
   const r=aufrufe.filter(a=>a.body.aktion==='beitrag').pop().body;assert.deepEqual([r.art,r.ergebnis,r.stand,r.nachricht,r.dateien],['rueckmeldung','vorbehalt',S2,'Unterzug fehlt.',[]]);assert.notEqual(r.id,b[0].id);assert.doesNotMatch(await text(),/Bitte prüfen/,'dazu hat sie sich geäußert');

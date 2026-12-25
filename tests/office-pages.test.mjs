@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import {sichtbar,bereichAn,filtern,termineAus,dateiFreigegeben,kleinPfad,downloadName,startbilderAus,entscheidungenAus,wahlPruefen,wahlEintrag,belegText,
-  BEREICHE,NUR_EINGESCHALTET,fassungVon,wahlAktuell,fragenAus,frageFehler,planlaufAus,tagAus,disziplinCode,DISZIPLIN,dateienPruefen,angekommen,beitragTitel,MAX_DATEI} from '../supabase/functions/pages-tuer/logik.mjs';
+  BEREICHE,NUR_EINGESCHALTET,fassungVon,wahlAktuell,fragenAus,frageFehler,planlaufAus,disziplinAus,tagAus,disziplinCode,DISZIPLIN,dateienPruefen,angekommen,beitragTitel,MAX_DATEI} from '../supabase/functions/pages-tuer/logik.mjs';
 import * as FASSUNG from '../supabase/functions/_office/entscheidung-fassung.mjs';
 import {pfadErlaubt,pruefePfade,schluesselForm,sha256Hex} from '../supabase/functions/pages-import/core.mjs';
 
@@ -495,10 +495,19 @@ test('Planlauf: aus, bis man ihn einschaltet; jede Disziplin sieht nur ihren, di
   const h=fuer('fachplanung',{meine:'HLS',mail:'h@example.org'});assert.equal(h.pruefen,null,'dazu hat sie sich schon geäußert');assert.deepEqual([h.offen[0].da,h.beitraege[0].eingetragen,h.beitraege[0].fehlt],['2027-01-20','2027-01-20',['Schemata']]);
   // Wer noch nie etwas geschickt hat, dessen Disziplin kennt das Office nicht: Er wählt sie; bis dahin steht dort nichts von anderen.
   const neu=fuer('fachplanung',{meine:'',mail:'neu@example.org'});assert.deepEqual([neu.meine,neu.offen,neu.beitraege,neu.disziplinen.length],['',[],[],Object.keys(DISZIPLIN).length]);
+  // Hat sie sich schon geäußert, fragt Pages nicht noch einmal, auch bevor das Büro es übernommen hat.
+  const eben=fuer('fachplanung',{meine:'',mail:'n@example.org',beitraege:[{id:'b9',disziplin:'BPH',art:'rueckmeldung',ergebnis:'stimmt',stand_id:S,nachricht:'',von:'Nora',mail:'n@example.org',dateien:[],status:'da',am:'2027-01-21T09:00:00Z'},...beitraege]});assert.deepEqual([eben.pruefen,eben.offen,eben.beitraege.map(x=>x.id)],[null,[],['b9']]);
   const b=fuer('buero');assert.deepEqual([b.offen.length,b.beitraege.map(x=>x.id),b.pruefen],[3,['b1','b2','b3'],null]);
   // Übernommen, aber noch nicht eingetragen: weiter «wird geprüft». Wieder herausgenommen: nicht übernommen.
   const halb=fuer('fachplanung',{meine:'HLS',zeilen:[{id:'z2',daten:{disziplin:'HLS',umfang01:'Schächte',erwartet01:'M03'}}],eingaenge:[{id:'e2',status:'entwurf',inhalt:{fehlt:['Intern']}}]});assert.deepEqual([halb.offen[0].geschickt,halb.beitraege[0].status,halb.beitraege[0].fehlt],[true,'uebernommen',[]]);
   const weg=fuer('fachplanung',{meine:'HLS',eingaenge:[]});assert.deepEqual([weg.beitraege[0].status,weg.beitraege[1].status],['verworfen','uebernommen']);
+});
+test('Planlauf: Die Disziplin eines Zugangs sagt das Büro, mit dem, was es übernommen oder eingetragen hat',()=>{
+  const b=(disziplin,status,am,eingang_id=null)=>({disziplin,status,am,eingang_id});
+  assert.equal(disziplinAus(),'');assert.equal(disziplinAus([b('TWP','laedt','2027-01-21T09:00:00Z'),b('TWP','da','2027-01-20T09:00:00Z'),b('TWP','verworfen','2027-01-19T09:00:00Z')],[{id:'e1',disziplin:'TWP',status:'entwurf',datum:'2027-01-20'}]),'','was noch wartet, zählt nicht');
+  assert.equal(disziplinAus([b('ELT','da','2027-01-22T09:00:00Z'),b('HLS','uebernommen','2027-01-20T09:00:00Z')]),'HLS');assert.equal(disziplinAus([],[{id:'e1',disziplin:'Tragwerk',status:'eingegangen',datum:'2027-01-20'}]),'TWP');
+  assert.equal(disziplinAus([b('TWP','uebernommen','2027-01-20T09:00:00Z','e2')],[{id:'e2',disziplin:'BPH',status:'eingegangen',datum:'2027-01-20'}]),'BPH','beim Eintragen berichtigt');
+  assert.equal(disziplinAus([b('HLS','uebernommen','2027-01-20T09:00:00Z')],[{id:'e3',disziplin:'ELT',status:'eingegangen',datum:'2027-02-03'}]),'ELT','das Neueste gilt');
 });
 test('Planlauf: Dateien mit Regeln, Pfade ohne Sonderzeichen, und erst «da», wenn alles oben ist; die Disziplinen wie im Austausch',()=>{
   const d=dateienPruefen([{name:'Pläne/Decke über EG.pdf',groesse:10},{name:'decke über eg.PDF',groesse:11}],'o');assert.deepEqual(d.dateien.map(x=>x.name),['Decke über EG.pdf','decke über eg (2).PDF'],'gleichnamige ersetzen sich nicht');

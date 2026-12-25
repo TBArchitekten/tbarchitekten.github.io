@@ -99,7 +99,7 @@ Edgar Martínez, 17.12.2026: «Planlauf … en Pages: sí, pero solo a partir de
 - **Bitte prüfen:** der neueste Vorabzug oder die neueste Freigabe, die für die Fachplanung veröffentlicht ist. «Stimmt überein» oder «Vorbehalt …» mit Text und Dateien, je Stand einmal.
 - **Dateien schicken:** PDF, DWG, IFC und übliche Anhänge oder ein ZIP; je Datei höchstens 49 MB, zusammen 300 MB, vierzig Dateien. Reißt die Verbindung ab, bleiben Dateien und Text stehen, und «Senden» macht mit demselben Beitrag weiter.
 - **Geschickt:** beim Büro, wird geprüft, eingetragen am …, und was laut Eingang noch fehlt.
-- **Welche Disziplin** jemand ist, weiß das Office aus dem, was mit derselben Adresse zuletzt kam. Beim ersten Mal wählt sie sie selbst.
+- **Welche Disziplin** ein Zugang hat, sagt das Büro: was es von derselben Adresse zuletzt übernommen oder eingetragen hat (`disziplinAus`). Bis dahin wählt die Fachplanung sie selbst und sieht nur, was sie selbst geschickt hat.
 - **Im Büro** wartet alles im Austausch und in «Braucht Sie» mit Mitteilung an die Projektleitung (`docs/AUSTAUSCH.md`). Bis jemand es übernimmt, liegen die Dateien nicht im Desktop, und keine KI liest sie.
 
 Technik: Tabelle `office_pages_beitraege` (Migration `20261223130000_office_pages_planlauf.sql`). Lesen Projektteam und Projektleitung; für die Fachplanung schreibt allein `pages-tuer` (Aktionen `beitrag`, `beitrag_da`), übernehmen und verwerfen das Projektteam. Die Dateien liegen bis dahin unter `pages-eingang/<Projekt>/<Beitrag>/` im Eimer des Desktops, erreichbar nur über signierte Adressen der Tür (`beitrag_dateien`); danach räumt sie auf (`beitrag_weg`), Angefangenes nach einer Woche. Prüfung `tests/sql/office-pages-planlauf-acceptance.sql`.

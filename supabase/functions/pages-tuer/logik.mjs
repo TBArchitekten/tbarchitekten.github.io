@@ -237,7 +237,7 @@ export function frageFehler(e){
 
 // ---------- Planlauf der Fachplanung (23.12.2026; Edgar Martínez, 17.12.2026: ab der LPH 3) ----------
 /* Was die Fachplanung liefern soll (Liste «Eingang»), welche Planstände sie noch nicht beurteilt hat und was sie schon geschickt hat. Sie sieht
-   nur ihre eigene Disziplin; solange das Office nicht weiß, welche das ist, wählt sie sie selbst. Nie, was das Büro in die Liste schreibt
+   nur ihre eigene Disziplin, und welche das ist, sagt das Büro (disziplinAus). Bis dahin wählt sie sie selbst und sieht nur, was sie selbst geschickt hat. Nie, was das Büro in die Liste schreibt
    («fehlt · angemahnt am», Vorbehalte anderer), nur den vereinbarten Umfang, die Tage und was laut Eingang noch fehlt. */
 export const PLANLAUF_SICHTEN=new Set(["buero","fachplanung"]);
 /** Ein Tag oder der Code eines Meilensteins («M03»), wie er in der Liste steht. @param {any} x @param {any[]} plaene */
@@ -246,6 +246,13 @@ export const tagAus=(x,plaene=[])=>globalThis.TBA_ENTSCHEIDUNG_TERMIN.bis({bis:t
 export const DISZIPLIN={TWP:"Tragwerk",HLS:"Haustechnik",ELT:"Elektro",BPH:"Bauphysik",BRS:"Brandschutz",GEO:"Baugrund",VER:"Vermessung",FRA:"Freianlagen",AUF:"Aufzug"};
 const ANDERS={BGR:"GEO",TGA:"HLS",HLSK:"HLS"};
 export const disziplinCode=x=>{const c=kurz(x,40).toUpperCase(),k=ANDERS[c]||c;return k in DISZIPLIN?k:Object.keys(DISZIPLIN).find(d=>DISZIPLIN[d].toUpperCase()===k)||""};
+/** Die Disziplin eines Zugangs: was das Büro zuletzt von dieser Adresse übernommen oder eingetragen hat. Was noch wartet, zählt nicht; hat das Büro die
+ * Disziplin beim Eintragen berichtigt, gilt seine. @param {any[]} beitraege @param {any[]} eingaenge beide von dieser Adresse */
+export function disziplinAus(beitraege=[],eingaenge=[]){
+  const je=new Map(eingaenge.filter(Boolean).map(e=>[e.id,e]));
+  return [...beitraege.filter(b=>b?.status==="uebernommen").map(b=>({c:disziplinCode(je.get(b.eingang_id)?.disziplin)||disziplinCode(b.disziplin),am:zeit(b.am)})),
+    ...eingaenge.filter(e=>e?.status==="eingegangen").map(e=>({c:disziplinCode(e.disziplin),am:zeit(e.datum)}))].filter(x=>x.c).sort((a,b)=>b.am-a.am)[0]?.c||"";
+}
 export const PLANLAUF_ART=new Set(["arbeitsstand","endstand","zwischenstand","rueckmeldung"]);
 const ENDUNGEN=new Set("pdf dwg dxf dgn ifc ifczip ifcxml bcf bcfzip zip rvt pln pla skp 3dm stp step xlsx xls csv docx doc txt rtf jpg jpeg png tif tiff heic".split(" "));
 export const MAX_DATEI=49e6,MAX_DATEIEN=40,MAX_SUMME=300e6;
@@ -288,8 +295,10 @@ export function planlaufAus({sicht,seite,meine="",mail="",zeilen=[],beitraege=[]
   }
   offen.sort((a,b)=>(a.da?1:0)-(b.da?1:0)||(a.bis||"9999").localeCompare(b.bis||"9999"));
   const beurteilt=new Set(l.filter(b=>b.art==="rueckmeldung"&&b.status!=="verworfen").map(b=>b.disziplin+"/"+b.stand_id)),neueste=[...staende].filter(x=>x&&x.art!=="praesentation"&&sichtbar("fachplanung",x)).sort((a,b)=>String(b.datum||"").localeCompare(String(a.datum||"")))[0];
+  // Wer sich zu diesem Stand schon geäußert hat, wird nicht noch einmal gefragt, auch bevor das Büro es übernommen hat.
+  const schon=!!neueste&&(!!meine&&beurteilt.has(meine+"/"+neueste.id)||!!mail&&l.some(b=>b.mail===mail&&b.art==="rueckmeldung"&&b.status!=="verworfen"&&b.stand_id===neueste.id));
   return {meine,disziplinen:Object.entries(DISZIPLIN).map(([code,name])=>({code,name})),offen,
-    pruefen:!buero&&neueste&&!(meine&&beurteilt.has(meine+"/"+neueste.id))?{stand_id:neueste.id,titel:kurz(neueste.titel,200),datum:isoTag(neueste.datum)}:null,
+    pruefen:!buero&&neueste&&!schon?{stand_id:neueste.id,titel:kurz(neueste.titel,200),datum:isoTag(neueste.datum)}:null,
     beitraege:l.slice(0,60).map(b=>{const e=ein.get(b.eingang_id),fertig=e?.status==="eingegangen";return {id:b.id,disziplin:b.disziplin,art:b.art,ergebnis:b.ergebnis,stand:kurz(st.get(b.stand_id)?.titel,200),nachricht:kurz(b.nachricht,4000),am:b.am||null,von:kurz(b.von,200),
       dateien:(b.dateien||[]).map(d=>kurz(d?.name,180)).filter(Boolean),
       // Hat das Büro den Eingang wieder herausgenommen, ist der Beitrag nicht übernommen.
