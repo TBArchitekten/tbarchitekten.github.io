@@ -30,11 +30,28 @@ function verweise(t,eigen,liste,hier=''){
   for(const m of t.matchAll(re)){
     const rest=t.slice(m.index+m[0].length,m.index+m[0].length+240),z=ZWISCHEN.exec(rest)?.[0]||'',danach=rest.slice(z.length);let v=null;
     const k=liste.filter(l=>danach.startsWith(l.kuerzel)&&!/^[\wÄÖÜäöüß]/.test(danach.slice(l.kuerzel.length))).sort((a,b)=>b.kuerzel.length-a.kuerzel.length||(b.land===e?.land)-(a.land===e?.land))[0],voll=VOLL.find(([r])=>r.test(danach));
-    if(k)v=k.id;else if(voll)v=liste.some(l=>l.id===voll[1])?voll[1]:null;else if(!FREMD.test(danach)&&e&&e.einheit!=='Nr.'&&(e.einheit==='Art.')===(m[1]!=='§'&&m[1]!=='§§'))v=eigen;
+    if(k)v=(k.einheit==='Art.')===(m[1][0]==='A')&&k.einheit!=='Nr.'?k.id:null;else if(voll)v=liste.some(l=>l.id===voll[1])?voll[1]:null;else if(!FREMD.test(danach)&&e&&e.einheit!=='Nr.'&&(e.einheit==='Art.')===(m[1]!=='§'&&m[1]!=='§§'))v=eigen;
     // «§ 3a EU» gibt es nur in den Abschnitten 2 und 3 der VOB/A
     if(m[3])v=(k?.id==='bund-voba'||eigen==='bund-voba')&&liste.some(l=>l.id==='bund-voba')?'bund-voba':null;if(!v)continue;out.push([t.slice(ab,m.index)],[m[0],{v,s:m[2]+(m[3]?'-'+m[3].toLowerCase():''),a:m[4]||''}]);ab=m.index+m[0].length;
   }
-  out.push([t.slice(ab)]);const r=out.filter(x=>x[0]);return r.flatMap(x=>x[1]?[x]:e?.einheit==='Nr.'?innen(x[0],eigen,hier,liste):aussen(x[0],liste));
+  out.push([t.slice(ab)]);const r=out.filter(x=>x[0]);return r.flatMap(x=>x[1]?[x]:e?.einheit==='Nr.'?innen(x[0],eigen,hier,liste):aussen(x[0],liste).flatMap(y=>y[1]?[y]:eigeneAnlage(y[0],eigen,hier)));
+}
+/* Ein Gesetz und seine eigenen Anlagen: «nach Anlage 2», «Anlage 1 Nummer 1.2», «in der Anlage zu dieser Verordnung». Folgt ein anderes Gesetz («Anlage 1 zum
+   Gesetz über die Umweltverträglichkeitsprüfung»), bleibt es Text. ANLAGEN: wie viele es gibt; 0: eine ohne Nummer. «Anlage» allein heißt oft das Bauwerk; es
+   zählt nur in den Vorschriften mit einer einzigen Anlage und nur nach «nach», «gemäß», «in der». */
+const ANLAGEN=Object.freeze({anlage:{'bund-baugb':3,'bund-rog':3,'by-bauvorlv':2,'by-pruefvbau':3,'by-schulbauv':9,'by-avpflewoqg':4,'by-wg':3,'nw-sbauvo':2,'sn-dvosaechsbo':2,'bund-gmodg':11,'bund-bnatschg':2,'bund-whg':3,'bund-bimschg':2,'bund-uvpg':6,'bund-hoai':15,'bund-vgv':1,'bund-mbo':1,'bund-mbauvorlv':2,
+  'bund-planzv':0,'by-gastellv':0,'nw-stellplatzvo':0,'nw-wtgdvo':0,'bb-bbgbo':0,'bb-sgpruefv':0,'mv-lbauo':0},anhang:{'bw-lbo':2,'bund-baustellv':2,'nw-pruefvo':0}});
+const ANLAGE_NR=/(?<![\wÄÖÜäöüß-])(Anlagen?|Anhangs?)\s(\d{1,2}|[IVX]+)(?!,\d|[\w.]*\d|[a-z])/g,ANLAGE_OHNE=/(?<=\b(?:nach|gemäß|in|aus|siehe)\s(?:der\s|dem\s)?)(Anlage|Anhang)(?!\s(?:\d|[IVX]+\b|de[rs]\b))(?![\wäöüß])/g,
+  ANDERSWO=/^(?:(?:,?\s(?:und|oder|bis)\s|,\s)(?:\d{1,2}|[IVX]+)\b|\s(?:Nummern?|Nr\.|Spalten?|Buchstaben?|Abschnitt|Teil|Satz|Absatz|Zeile|Tabelle)\s[\w.]+(?:\s(?:bis|und|oder|Buchstabe)\s[\w.]+)*)*\s(?:zu[rm]?|de[rs])\s(?!dies)(?:[\wäöüß.-]+\s){0,6}?[\wäöüßÄÖÜ.-]*(?:[Gg]esetz(?:es|buche?s?)?|[Vv]erordnung|[Oo]rdnung|[Rr]ichtlinie|[Vv]erzeichnis(?:ses)?|Anleitung)\b/;
+function eigeneAnlage(t,eigen,hier){
+  const art=ANLAGEN.anlage[eigen]!==undefined?'anlage':ANLAGEN.anhang[eigen]!==undefined?'anhang':'';if(!art)return [[t]];const zahl=ANLAGEN[art][eigen],l=[];
+  for(const m of t.matchAll(ANLAGE_NR)){
+    if(!m[1].toLowerCase().startsWith(art)||ANDERSWO.test(t.slice(m.index+m[0].length,m.index+m[0].length+200)))continue;const roemisch=/^[IVX]/.test(m[2]);if(roemisch!==(eigen==='bund-baustellv')||zahl&&!roemisch&&Number(m[2])>zahl)continue;
+    const nr=eigen==='bund-hoai'&&m[2]==='1'?/^\s(?:Nummer|Nr\.)\s(\d+(?:\.\d+)+)/.exec(t.slice(m.index+m[0].length)):null;l.push([m.index,m[0]+(nr?nr[0]:''),{v:eigen,s:art+(zahl?'-'+m[2].toLowerCase():''),a:nr?.[1]||''}]);
+  }
+  if(!zahl)for(const m of t.matchAll(ANLAGE_OHNE))if(m[1].toLowerCase()===art)l.push([m.index,m[0],{v:eigen,s:art,a:''}]);
+  const out=[];let ab=0;for(const [i,x,z] of l.sort((a,b)=>a[0]-b[0])){if(z.s===hier&&!z.a)continue;out.push([t.slice(ab,i)],[x,z]);ab=i+x.length}
+  out.push([t.slice(ab)]);return out.filter(x=>x[0]);
 }
 /* Verweise einer Richtlinie auf sich selbst: «Abschnitt 5.2.1», «Nr. 4.2.5», «Abschnitte 3.1.2 bis 3.5.6». Eine Anlage der Technischen Baubestimmungen spricht mit
    «Zu Abschnitt 4.2» von der Regel, die sie einführt (ANLAGE_ZU); hat das Office deren Text nicht, bleibt es Text. In einem Anhang ist es dessen eigene Nummer. */
@@ -63,7 +80,7 @@ function innen(t,eigen,hier,liste){
     // «Satz 1 Nr. 2» zählt eine Aufzählung; eine Nummer der Richtlinie hat einen Punkt.
     if(m[4]&&/^N/.test(m[4])&&!m[5].includes('.')&&!/^[A-D]/.test(m[5]))continue;
     if(m[4]&&GEHOERT.test(t.slice(INNEN.lastIndex)))continue;
-    const z=m[1]?tb?{v:eigen,s:'anlage-'+alsSchluessel(m[1]),a:''}:null:m[2]?tb?{v:eigen,s:'anhang-'+m[2]+(m[3]?'-'+alsSchluessel(m[3]):''),a:''}:eigen==='bund-mholzbaurl'?{v:eigen,s:'a-'+m[2],a:''}:null:nummer(m[5]);
+    const z=m[1]?tb?{v:eigen,s:'anlage-'+alsSchluessel(m[1]),a:''}:null:m[2]?tb?{v:eigen,s:'anhang-'+m[2]+(m[3]?'-'+alsSchluessel(m[3]):''),a:''}:eigen==='bund-mholzbaurl'?{v:eigen,s:'a-'+m[2],a:''}:eigen==='bund-mindbaurl'?{v:eigen,s:'anhang-'+m[2],a:''}:null:nummer(m[5]);
     if(!z)continue;out.push([t.slice(ab,m.index)],[m[0],z]);ab=INNEN.lastIndex;
     if(m[4]){MEHR.lastIndex=ab;for(let w;(w=MEHR.exec(t));){const y=nummer(w[2]);if(!y)break;out.push([w[1]],[w[2],y]);ab=MEHR.lastIndex}INNEN.lastIndex=ab}
   }
@@ -76,16 +93,69 @@ function finde(schluessel,x,a=''){
   for(let k=x;k.includes('-');){k=k.slice(0,k.lastIndexOf('-'));if(da.has(k))return {s:k,a:a||(/^(?:anhang-\d+-)?(\d+(?:-\d+)+)$/.exec(x)?.[1]||'').replace(/-/g,'.')}}
   const erste=schluessel.find(k=>k.startsWith(x+'-'));return erste?{s:erste,a:''}:null;
 }
+/* Mit dem Gesetz vorn, wie in Anleitungen und Notizen: «BayBO Art. 62a, 62b», «VOB/A § 7 Abs. 2», «HOAI Anlage 10 LPH 3 a) und b); Anlage 14 LPH 3 c)».
+   Das Gesetz gilt für jede Stelle der Reihe, auch hinter einer Klammer («BauGB § 30 (Bebauungsplan), § 34 (Innenbereich)»). Steht hinter einer Stelle ein
+   anderes Gesetz, endet die Reihe davor. Eine Leistungsphase der HOAI ist ein Ziel für sich: a = 'lph3' oder 'lph3.ab'. */
+const VORN=[['Baugesetzbuch','bund-baugb'],['Baunutzungsverordnung','bund-baunvo'],['Bayerische Bauordnung','by-baybo'],['Bauvorlagenverordnung','by-bauvorlv'],['Musterbauordnung','bund-mbo']],IDS=new Map([...GESETZE.map(l=>[l.kuerzel,l]),...VORN.map(([n,id])=>[n,GESETZE.find(l=>l.id===id)])]);
+const GESETZ=NACH_LAENGE.map(l=>l.kuerzel).concat(VORN.map(x=>x[0])).join('|'),GRENZ='(?![\\wÄÖÜäöüß])',
+  KOPF=new RegExp('(?<![\\wÄÖÜäöüß/-])('+GESETZ+')(?=[,:]?\\s(?:§|Art\\.|Artikel|Anlagen?\\s\\d))','g'),
+  // Gehört das Gesetz zu einer Stelle davor («§ 34 BauGB, § 35 …»), führt es keine Reihe an.
+  DAVOR=/(?:§§?|Art\.|Artikel|Anlagen?|Abschnitt|Nr\.)\s?\d+[a-z]?(?:[\s,.]|\d+[a-z]?|Abs\.|Absatz|Satz|S\.|Nr\.|Nummer|Buchst\.|und\b|oder\b|bis\b|de[rs]\b|zu[rm]\b|LPH|[a-k]\)|[a-k]\b)*$/,
+  PARAGRAF=/(§§?|Art\.|Artikel)\s?(\d+[a-z]?)(?![\d/]|\.\d)(?:\s(EU|VS)\b)?(?:\s(?:Abs\.|Absatz)\s?(\d+[a-z]?))?(?:\s(?:Satz|S\.|Halbsatz|Nr\.|Nummer|Buchst\.|Buchstabe)\s?[0-9a-z]{1,3}(?![\w]))*/y,
+  ANLAGE=/(Anlagen?)\s(\d{1,2})(?:\.\d+)?(?![\d.]*\d)(?:,?\s(?:Nr\.|Nummer)\s(\d+(?:\.\d+)+))?/y,PHASE=/,?\s?(?:LPH|Leistungsphase)\s([1-9])(?!\d)/y,
+  WEITER=/(?:\s\([^()§]{1,160}\))?(?:,\s|;\s|\s?\/\s?|\s(?:und|oder|bis|sowie)\s)/y,BLANK=/(\d+[a-z]?)(?:\s(?:Abs\.|Absatz)\s?(\d+[a-z]?))?(?=\s\(|\s(?:und|oder|bis|sowie)\s|[.,;:)\]/]|$)(?![,.]\d)/y;
+const nimm=(re,t,i)=>{re.lastIndex=i;const m=re.exec(t);return m&&m.index===i?m:null};
+// «a)», «a) und b)», «a, b», «a) bis d)» → die Buchstaben und wo es weitergeht
+function buchstaben(t,i){
+  const erst=nimm(/\s([a-k])\)?(?![\wäöüß])/y,t,i);if(!erst)return ['',i];let l=erst[1],j=i+erst[0].length;
+  for(let m;(m=nimm(/(,\s?|\s(?:und|oder|bis)\s|\s?–\s?)([a-k])\)?(?![\wäöüß])/y,t,j));){const von=l[l.length-1].charCodeAt(0);if(/bis|–/.test(m[1]))for(let c=von+1;c<m[2].charCodeAt(0);c++)l+=String.fromCharCode(c);l+=m[2];j+=m[0].length}
+  return [l,j];
+}
+// Eine Stelle ab i: {ende, art, s, a} oder null; vorher: die Stelle davor, für «62b» und «LPH 2 d)»
+function eineStelle(t,i,g,vorher){
+  let m=nimm(PARAGRAF,t,i);
+  if(m){if((g.einheit==='Art.')!==(m[1][0]==='A')||g.einheit==='Nr.'||m[3]&&g.id!=='bund-voba')return null;return {ende:i+m[0].length,art:m[1]==='§§'||m[1][0]==='A'?'reihe':'einzeln',s:m[2]+(m[3]?'-'+m[3].toLowerCase():''),a:m[4]||''}}
+  const phase=(s0,nr,j)=>{const p=g.id==='bund-hoai'&&nimm(PHASE,t,j);if(!p)return {ende:j,art:'anlage',s:s0,nr,a:nr};const [l,e]=buchstaben(t,j+p[0].length);return {ende:e,art:'anlage',s:s0,nr,a:nr+'lph'+p[1]+(l?'.'+l:'')}};
+  m=nimm(ANLAGE,t,i);if(m)return phase('anlage-'+m[2],m[3]||'',i+m[0].length);
+  if(!vorher)return null;
+  if(vorher.art==='anlage'){const p=nimm(PHASE,t,i);if(p)return phase(vorher.s,vorher.nr,i);m=nimm(/(\d{1,2})(?=\s\(|[.,;:)]|$)(?!\.\d)/y,t,i);return m?phase('anlage-'+m[1],'',i+m[0].length):null}
+  m=nimm(BLANK,t,i);return m&&(vorher.art==='reihe'||/[a-z]$/.test(m[1]))?{ende:i+m[0].length,art:'reihe',s:m[1],a:m[2]||''}:null;
+}
+const FOLGT=new RegExp('^\\s(?:de[rs]\\s|zu[rm]\\s)?(?:'+GESETZ+')'+GRENZ);
+function gesetzVorn(t,liste){
+  const out=[];let ab=0;KOPF.lastIndex=0;
+  for(let k;(k=KOPF.exec(t));){
+    const g=IDS.get(k[1]);if(!liste.some(l=>l.id===g.id)||DAVOR.test(t.slice(Math.max(0,k.index-80),k.index).replace(/\s$/,' ')))continue;
+    let i=k.index+k[0].length;i+=/^[,:]?\s/.exec(t.slice(i))[0].length;let x=eineStelle(t,i,g,null),anfang=k.index,da=false;
+    while(x){
+      if(FOLGT.test(t.slice(x.ende,x.ende+40)))break;
+      if(anfang>ab)out.push([t.slice(ab,anfang)]);out.push([t.slice(anfang,x.ende),{v:g.id,s:x.s,a:x.a}]);ab=x.ende;da=true;
+      const w=nimm(WEITER,t,x.ende);if(!w)break;anfang=x.ende+w[0].length;x=eineStelle(t,anfang,g,x);
+    }
+    if(da)KOPF.lastIndex=ab;
+  }
+  out.push([t.slice(ab)]);return out.filter(x=>x[0]);
+}
+// «Anlage 10 LPH 3 a) HOAI», «Anlage 1 der BauVorlV», «Anlage GaStellV»
+const ANLAGE_VON=new RegExp('(Anlage|Anhang)(?:\\s(\\d{1,2})(?:\\.\\d+)?(?:,?\\sNr\\.\\s(\\d+(?:\\.\\d+)+))?(?:,?\\s(?:LPH|Leistungsphase)\\s([1-9])((?:\\s|,\\s|\\s(?:und|bis)\\s)[a-k]\\))*)?)?\\s(?:de[rs]\\s|zu[rm]\\s)?('+GESETZE.filter(l=>l.einheit!=='Nr.').sort((a,b)=>b.kuerzel.length-a.kuerzel.length).map(l=>l.kuerzel).join('|')+')'+GRENZ,'g');
+function anlageVon(t,liste){
+  const out=[];let ab=0;
+  for(const m of t.matchAll(ANLAGE_VON)){
+    const g=IDS.get(m[6]);if(!liste.some(l=>l.id===g.id)||m[4]&&g.id!=='bund-hoai')continue;const p=m[4]?m.index+m[0].indexOf(m[4],m[0].search(/LPH|Leistungsphase/))+1:0,l=p?buchstaben(t,p)[0]:'';
+    out.push([t.slice(ab,m.index)],[m[0],{v:g.id,s:m[1].toLowerCase()+(m[2]?'-'+m[2]:''),a:s(m[3])+(m[4]?'lph'+m[4]+(l?'.'+l:''):'')}]);ab=m.index+m[0].length;
+  }
+  out.push([t.slice(ab)]);return out.filter(x=>x[0]);
+}
 /* Fundstellen in fertigem HTML zu Links: nur in Text, nie in einem Tag, einem Link, einem Knopf oder Code. land: für «LBO», das es in mehreren Ländern gibt
    (ohne Angabe: Baden-Württemberg, außer dahinter steht ein anderes Land); wo: der Weg zur Seite. Der Link nimmt den Namen des Gesetzes mit. */
 const FEST=/(<(a|button|code|pre|textarea|select)\b[\s\S]*?<\/\2>|<[^>]*>)/i,ANDERES=/^\s*\(?(?:Schleswig|Saarland|Rheinland|Bremen|Berlin|Brandenburg|Sachsen|Thüringen|Hessen|Hamburg|Niedersachsen|Nordrhein|Mecklenburg|S[HL]\b|RP\b|NRW\b)/;
 const NAME=new RegExp('^(?:\\s(?:Satz|Halbsatz|Nr\\.|Buchst\\.)\\s?[0-9a-z]+)*\\s(?:'+ALLE_KUERZEL+')(?![\\wÄÖÜäöüß])');
 const REIHE=new RegExp('(§§|Art\\.)\\s?(\\d+[a-z]?)((?:\\s?(?:,|und|oder|bis)\\s\\d+[a-z]?)+)(?=\\s(?:'+GESETZE.map(l=>l.kuerzel).join('|')+')(?![\\wÄÖÜäöüß]))','g');
 function verlinke(html,{land='',wo='./vorschriften.html'}={}){
-  html=s(html);if(!/§|Art\.|Artikel|Nr\.|Abschnitt|Anlage|Anhang/.test(html))return html;const liste=land&&land!=='BW'?GESETZE.filter(l=>l.id!=='bw-lbo'):GESETZE,teile=html.split(FEST);let r='';
+  html=s(html);if(!/§|Art\.|Artikel|Nr\.|Abschnitt|Anlage|Anhang/.test(html))return html;html=html.replace(/&nbsp;|&#160;/g,'\u00a0');const liste=land&&land!=='BW'?GESETZE.filter(l=>l.id!=='bw-lbo'):GESETZE,teile=html.split(FEST);let r='';
   for(let i=0;i<teile.length;i+=3){
     // «§§ 19, 20 BauNVO», «§§ 33 und 35 HOAI»: jede Zahl für sich
-    const l=verweise(teile[i].replace(REIHE,(g,z,a,b)=>{const e=z==='§§'?'§ ':'Art. ';return e+a+b.replace(/\d+[a-z]?/g,q=>e+q)}),'',liste);
+    const l=gesetzVorn(teile[i],liste).flatMap(x=>x[1]?[x]:anlageVon(x[0],liste)).flatMap(x=>x[1]?[x]:verweise(x[0].replace(REIHE,(g,z,a,b)=>{const e=z==='§§'?'§ ':'Art. ';return e+a+b.replace(/\d+[a-z]?/g,q=>e+q)}),'',liste));
     for(let n=0;n<l.length;n++){
       let [t,z]=l[n];const nach=s(l[n+1]?.[1]?'':l[n+1]?.[0]),name=z?NAME.exec(nach)?.[0]||'':'';
       if(!z||z.v==='bw-lbo'&&ANDERES.test(nach.slice(nach.indexOf('LBO')+3))){r+=t;continue}
@@ -96,5 +166,11 @@ function verlinke(html,{land='',wo='./vorschriften.html'}={}){
   }
   return r;
 }
-return Object.freeze({GESETZE,verweise,finde,verlinke});
+/* Eine amtliche Adresse, die das Office selbst im Wortlaut hat: gesetze-im-internet.de/hoai_2013/anlage_10.html → 'bund-hoai:anlage-10'; sonst ''. */
+const ANDERS={bbaug:'baugb',geg:'gmodg',woeigg:'weg',erbbauv:'erbbaurg',arbst_ttv:'arbstaettv',bo:'baybo',spruefv:'sprfv',gav:'gastellv'};
+function ausAdresse(url){
+  const b=/gesetze-im-internet\.de\/([a-z0-9_]+)\/(?:__(\d+[a-z]*)|anlage(?:_(\d+[a-z]*))?)\.html/.exec(s(url)),y=b?null:/gesetze-bayern\.de\/Content\/Document\/Bay([A-Za-z]+)(?:2008)?-(\d+[a-z]*)(?![\w-])/.exec(s(url));if(!b&&!y)return '';
+  const n=b?b[1].replace(/_\d+$/,''):y[1].toLowerCase(),id=(b?'bund-':'by-')+(ANDERS[n]||n);return GESETZE.some(l=>l.id===id)?id+':'+(b?b[2]||'anlage'+(b[3]?'-'+b[3]:''):y[2]):'';
+}
+return Object.freeze({GESETZE,verweise,finde,verlinke,ausAdresse});
 });

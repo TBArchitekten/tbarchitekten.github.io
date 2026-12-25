@@ -304,3 +304,16 @@ test('Gesetze: die Richtlinien für sich, die Muster darunter und zu; fehlt eine
   const t=await seite('?projekt='+P+'&stelle=by-baytb:a-2-2-1',{db:mitRichtlinien(),viewport:{width:390,height:844}});
   try{assert.equal(await t.breit(),0);await t.foto('baytb-telefon');await t.page.goto(t.page.url().replace(/stelle=.*/,'stelle=bund-mlar:3-5'));await t.page.locator('.vs-artikel').waitFor();assert.equal(await t.breit(),0);await t.foto('lar-telefon');assert.deepEqual(t.fehler,[])}finally{await t.ctx.close()}
 });
+
+test('Die HOAI je Leistungsphase: Knöpfe von Phase zu Phase, das Gemeinte markiert; gesucht führt sie auch zu Tragwerk, Technik, Freianlagen und Bauphysik',async()=>{
+  const db=structuredClone(grund),[hoai]=JSON.parse(fs.readFileSync(new URL('./fixtures/vorschriften-hoai.json',import.meta.url),'utf8')).vorschriften;db.office_vorschriften.push(kopf(hoai));db.office_vorschrift_teile.push(...hoai.teile.map((x,i)=>zeile(hoai,x,i)));
+  const {ctx,page,fehler,titel,foto}=await seite('?projekt='+P+'&stelle=bund-hoai:anlage-10:lph3.ab',{db});
+  try{
+    assert.match(await titel(),/^Anlage 10\s+Grundleistungen im Leistungsbild Gebäude und Innenräume/);assert.match(await page.locator('.vs-zusatz').innerText(),/^zu §\s34 Absatz 4, §\s35 Absatz 7$/);assert.equal(await page.locator('.vs-zusatz a.vs-verweis').count(),2);
+    const n=page.locator('.vs-arten button');assert.deepEqual(await n.allInnerTexts(),[1,2,3,4,5,6,7,8,9].map(x=>'LPH '+x));assert.equal(await page.locator('.vs-arten [aria-current]').innerText(),'LPH 3');assert.deepEqual((await page.locator('.vs-text mark').allInnerTexts()).map(x=>x.slice(0,2)),['a)','b)']);
+    await page.waitForFunction(()=>{const r=document.querySelector('tr[data-abs=lph3].ist-gemeint')?.getBoundingClientRect();return r&&r.top>=0&&r.top<innerHeight});await foto('hoai');await n.nth(4).click();await page.waitForFunction(()=>document.querySelector('.vs-arten [aria-current]')?.textContent==='LPH 5');assert.match(page.url(),/stelle=bund-hoai:anlage-10:lph5(&|$)/);assert.equal(await page.locator('.vs-text mark').count(),0);
+    await page.locator('#vsFrage').fill('Grundleistungen LPH 5');await page.clock.runFor(400);await page.locator('.vs-treffer.erste b',{hasText:'Anlage 10 LPH 5 HOAI'}).waitFor();const f=page.locator('.vs-fund',{hasText:'LPH 5 der Fachplanung'});assert.deepEqual(await f.locator('b').allInnerTexts(),['Tragwerksplanung','Technische Ausrüstung','Freianlagen','Bauphysik']);
+    await f.locator('button',{hasText:'Bauphysik'}).click();await page.waitForFunction(()=>/^Anlage 1\s/.test(document.querySelector('.vs-artikel h2')?.innerText));assert.match(page.url(),/stelle=bund-hoai:anlage-1:1\.2\.2lph5/);assert.equal(await page.locator('tr.ist-gemeint').count(),1);assert.deepEqual(await page.locator('.vs-abs-nr.ist-nr').allInnerTexts(),['1.2','1.2.1','1.2.2']);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+  const h=await seite('?projekt='+P+'&stelle=bund-hoai:anlage-14:lph3',{db,viewport:{width:390,height:844}});try{assert.equal(await h.breit(),0);await h.foto('hoai-telefon');assert.deepEqual(h.fehler,[])}finally{await h.ctx.close()}
+});

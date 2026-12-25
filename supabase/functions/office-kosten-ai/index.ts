@@ -9,6 +9,11 @@ import {MODEL,VERSION,SCHEMA,anweisungen,validId,validMessage,validRevision,prue
 import {normalizePlanAttachments} from "../office-terminplan-ai/attachments.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
 import {assistentIdentitaet} from "../_office/assistent-identitaet.mjs";
+import "../_office/vorschriften-themen.js";
+import "../_office/vorschriften-verweis.js";
+import "../_office/vorschriften-laender.js";
+import "../_office/vorschriften-kern.js";
+import {RECHT_REGEL,mitRecht,nachschlagenFuer} from "../_office/recht-nachschlagen.mjs";
 
 // deno-lint-ignore no-explicit-any
 const R=(globalThis as any).TBA_KOSTEN_RECHNEN;
@@ -44,6 +49,7 @@ function zitate(payload:any){
   return result;
 }
 
+class AnbieterFehler extends Error{}
 Deno.serve(async req=>{
   const origin=req.headers.get("origin");
   if(origin&&origin!==ORIGIN)return respond(403,{error:"origin_forbidden"});
@@ -120,27 +126,34 @@ Deno.serve(async req=>{
   if(tabelle)content.push({type:"input_text",text:"anhang_tabelle «"+tabelle.name+"» (Zeilennummer, dann die Zellen, getrennt durch Tabulatoren):\n"+tabelle.text});
   const controller=new AbortController();
   // Mit Anhängen liest das Modell die Dateien (ohne Websuche, wie beim Terminplan); sonst darf es im Netz suchen.
-  const timeout=setTimeout(()=>controller.abort(),gross?135000:120000);
+  const beginn=Date.now(),frist=gross?135000:120000,timeout=setTimeout(()=>controller.abort(),frist);
   // deno-lint-ignore no-explicit-any
   let provider:any;
   try{
-    const response=await fetch("https://api.openai.com/v1/responses",{
-      method:"POST",signal:controller.signal,
-      headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
-      body:JSON.stringify({
+    // Geht es um HOAI, Bauordnung oder Bauvertrag, schlägt das Modell zwischendurch in «Vorschriften» nach (_office/recht-nachschlagen.mjs).
+    provider=await mitRecht({
+      nachschlagen:nachschlagenFuer(sb,{projekt:inst.project_id?{id:inst.project_id,name:[inst.project_number,inst.project_name].filter(Boolean).join(" · ")}:null}),
+      rest:()=>frist-(Date.now()-beginn),
+      body:{
         model:MODEL,store:false,max_output_tokens:gross?12000:8000,reasoning:{effort:gross?"low":"high"},
-        instructions:anweisungen()+identitaet.block,
+        instructions:anweisungen()+identitaet.block+"\n\n"+RECHT_REGEL,
         input:[{role:"user",content:[...content,...anhaenge.parts]}],
         tools:gross?[]:[{type:"web_search",search_context_size:"medium"}],
         text:{format:{type:"json_schema",name:"office_kosten_assistent_v1",strict:true,schema:SCHEMA}}
-      })
+      },
+      sende:async(body:unknown,runde:number)=>{
+        const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",signal:controller.signal,
+          headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify(body)});
+        if(!response.ok){console.error("Office cost AI provider failed",response.status);throw new AnbieterFehler("provider")}
+        const antwort=await response.json();
+        // Verbrauch je Funktion und Projekt, ohne Person (Übersicht für Administratoren).
+        await verbrauchSchreiben(dienstFuer(createClient),{funktion:"kosten",modell:MODEL,payload:antwort,projectId:inst.project_id,
+          details:{anhaenge:anhaenge.sources.length+(tabelle?1:0),...(runde>1?{runde}:{})}});
+        return antwort;
+      }
     });
-    if(!response.ok){console.error("Office cost AI provider failed",response.status);return respond(502,{error:"ai_provider_unavailable"})}
-    provider=await response.json();
-    // Verbrauch je Funktion und Projekt, ohne Person (Übersicht für Administratoren).
-    await verbrauchSchreiben(dienstFuer(createClient),{funktion:"kosten",modell:MODEL,payload:provider,projectId:inst.project_id,
-      details:{anhaenge:anhaenge.sources.length+(tabelle?1:0)}});
   }catch(error){
+    if(error instanceof AnbieterFehler)return respond(502,{error:"ai_provider_unavailable"});
     console.error("Office cost AI request did not complete",String((error as Error)?.name||"request_failed"));
     return respond(504,{error:"ai_timeout_or_network"});
   }finally{clearTimeout(timeout)}

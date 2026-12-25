@@ -113,6 +113,8 @@
 .kp-recht b{flex:none;font-weight:600;color:var(--m-blue)}
 .kp-recht span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kp-recht:hover b{text-decoration:underline;text-underline-offset:3px}
+.kp-grundlage{display:flex;gap:8px;align-items:baseline;min-width:0;margin:2px 0 0;padding:5px 2px 7px;font-size:13px;line-height:1.55;color:var(--m-ink-soft)}
+.kp-grundlage b{flex:none;font-weight:600}
 .kp-recht:focus-visible{outline:2px solid var(--m-blue);outline-offset:1px;border-radius:6px}
 .kp-grad{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;border:1.5px solid var(--m-ink-soft);box-sizing:border-box}
 .kp-o{background:var(--m-ink-soft)}

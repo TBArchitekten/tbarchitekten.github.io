@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
-import {wochenAbschnitt,wochenMenue,druckAuf} from '../wochen-anleitung.mjs';
+import {wochenAbschnitt,wochenMenue,druckAuf,recht} from '../wochen-anleitung.mjs';
 import {womit,traegt} from '../womit-anleitung.mjs';
 import {bibliothek,vorgaenge,KARTEN,BAUSTEINE,PARAMETER,VERSION,STAND,TERMINPLAN} from './bibliothek.mjs';
 
@@ -107,7 +107,7 @@ ${bib.buckets.map(bucket).join('\n')}
 </section>
 <footer class="a-fuss">TBA Office · Internes Arbeitsmittel · Siehe auch die <a href="./terminplan-hilfe.html">Anleitung zum Terminplan</a> und die <a href="./planner-lph3-hilfe.html">Anleitung zum Planner LPH 3</a>.</footer>
 </main>
-${druckAuf}</body>
+${druckAuf}${recht}</body>
 </html>
 `;
 }

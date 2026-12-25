@@ -10,6 +10,11 @@ import {MODEL,VERSION,AUFGABEN,TEXTFELDER,GRENZE,KUERZEN,LISTEN,schemaVorschlaeg
 import {assistentIdentitaet} from "../_office/assistent-identitaet.mjs";
 import {normalizePlanAttachments} from "../office-terminplan-ai/attachments.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
+import "../_office/vorschriften-themen.js";
+import "../_office/vorschriften-verweis.js";
+import "../_office/vorschriften-laender.js";
+import "../_office/vorschriften-kern.js";
+import {RECHT_REGEL,mitRecht,nachschlagenFuer} from "../_office/recht-nachschlagen.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
 const headers={
@@ -34,6 +39,7 @@ function outputText(payload:any){
 }
 const heute=()=>new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Berlin"});
 
+class AnbieterFehler extends Error{}
 Deno.serve(async req=>{
   const origin=req.headers.get("origin");
   if(origin&&origin!==ORIGIN)return respond(403,{error:"origin_forbidden"});
@@ -207,27 +213,33 @@ Deno.serve(async req=>{
   if(quotaError)return respond(503,{error:"office_ai_quota_unavailable"});
   if(allowed!==true)return respond(403,{error:"ai_request_not_allowed"});
   const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),150000);
+  const beginn=Date.now(),timeout=setTimeout(()=>controller.abort(),145000);
+  // Im Gespräch, bei einer Frage und in einem Abschnitt einer Vorlage darf das Modell in «Vorschriften» nachschlagen; wo es nur ausliest oder kürzt, nicht.
+  const recht=["gespraech","frage","text"].includes(aufgabe);
   // deno-lint-ignore no-explicit-any
   let provider:any;
   try{
-    const response=await fetch("https://api.openai.com/v1/responses",{
-      method:"POST",signal:controller.signal,
-      headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
-      body:JSON.stringify({
+    const body={
         model:MODEL,store:false,max_output_tokens:action==="vorschlaege"||gross?12000:action==="gespraech"?7000:5000,
         reasoning:{effort:action==="vorschlaege"||action==="gespraech"?"high":"low"},
-        instructions:anweisungen(aufgabe,art,lph)+zusatz,
+        instructions:anweisungen(aufgabe,art,lph)+zusatz+(recht?"\n\n"+RECHT_REGEL:""),
         input:[{role:"user",content:teile}],
         text:{format:{type:"json_schema",name:"office_dokumente_"+aufgabe+"_v1",strict:true,schema}}
-      })
-    });
-    if(!response.ok){console.error("Office document AI provider failed",response.status);return respond(502,{error:"ai_provider_unavailable"})}
-    provider=await response.json();
-    // Verbrauch je Funktion und Projekt, ohne Person (Übersicht für Administratoren).
-    await verbrauchSchreiben(dienstFuer(createClient),{funktion:"dokumente",modell:MODEL,payload:provider,projectId:dok.project_id,
-      details:{aufgabe:String(aufgabe||action||"")}});
+      };
+    const sende=async(anfrage:unknown,runde=1)=>{
+      const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",signal:controller.signal,
+        headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},body:JSON.stringify(anfrage)});
+      if(!response.ok){console.error("Office document AI provider failed",response.status);throw new AnbieterFehler("provider")}
+      const antwort=await response.json();
+      // Verbrauch je Funktion und Projekt, ohne Person (Übersicht für Administratoren).
+      await verbrauchSchreiben(dienstFuer(createClient),{funktion:"dokumente",modell:MODEL,payload:antwort,projectId:dok.project_id,
+        details:{aufgabe:String(aufgabe||action||""),...(runde>1?{runde}:{})}});
+      return antwort;
+    };
+    provider=recht?await mitRecht({body,sende,rest:()=>145000-(Date.now()-beginn),
+      nachschlagen:nachschlagenFuer(sb,{projekt:{id:dok.project_id,name:[projekt?.number,projekt?.name].filter(Boolean).join(" · ")}})}):await sende(body);
   }catch(error){
+    if(error instanceof AnbieterFehler)return respond(502,{error:"ai_provider_unavailable"});
     console.error("Office document AI request did not complete",String((error as Error)?.name||"request_failed"));
     return respond(504,{error:"ai_timeout_or_network"});
   }finally{clearTimeout(timeout)}

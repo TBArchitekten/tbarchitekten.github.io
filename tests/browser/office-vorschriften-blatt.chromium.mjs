@@ -9,7 +9,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {VORSCHRIFTEN} from '../../supabase/functions/office-vorschriften/quellen.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url)),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png'},geholt=[];
-const HTML='<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/shared/minds-design-tokens.css"><body style="font:16px sans-serif;min-height:1800px"><h1>Studie</h1><div id="t"></div><script src="/__sb.js"></script><script>window.MINDS_SUPABASE=window.supabase.createClient()</script><script src="/vorschriften-verweis.js?v=3"></script><script src="/vorschriften-blatt.js?v=7"></script></body></html>';
+const HTML='<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/shared/minds-design-tokens.css"><body style="font:16px sans-serif;min-height:1800px"><h1>Studie</h1><div id="t"></div><script src="/__sb.js"></script><script>window.MINDS_SUPABASE=window.supabase.createClient()</script><script src="/vorschriften-verweis.js?v=4"></script><script src="/vorschriften-blatt.js?v=8"></script></body></html>';
 const server=http.createServer((req,res)=>{
   const p=decodeURIComponent(req.url.split('?')[0]);geholt.push(p);if(p==='/ordner/studie.html'){res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(HTML);return}
   const file=p==='/__sb.js'?path.join(root,'tests/browser/fixtures/fake-supabase-db.js'):path.join(root,p);if(!file.startsWith(root)){res.writeHead(403);res.end();return}
@@ -67,5 +67,17 @@ test('Eine Richtlinie im Blatt: ihre Nummer, was sie gilt, die Zeichnung; aus de
     await page.locator('#t a').nth(1).click();await blatt.locator('h2',{hasText:'Grundlegende Anforderungen'}).waitFor();assert.deepEqual(await blatt.locator('.vs-abs').evaluateAll(l=>l.map(e=>e.dataset.abs)),['4.1.3']);assert.equal(await blatt.locator('[data-blatt-ganz]').innerText(),'Ganzer Abschnitt');await blatt.locator('[data-blatt-zu]').click();await blatt.waitFor({state:'detached'});
     // Die laufende Nummer steht in der Tabelle ihres Abschnitts; der Name der Richtlinie öffnet sie von vorn.
     await page.locator('#t a').nth(2).click();await blatt.locator('h2',{hasText:'A 2.2.1'}).waitFor();assert.match(await blatt.locator('[data-blatt-seite]').getAttribute('href'),/stelle=by-baytb:a-2-2-1$/);await blatt.locator('.vs-verweis[data-gesetz="bund-mlar"]').click();await blatt.locator('h2',{hasText:'Geltungsbereich'}).waitFor();await blatt.locator('[data-blatt-zurueck]').click();await blatt.locator('h2',{hasText:'A 2.2.1'}).waitFor();assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Was eine Seite später zeichnet, etwa die Antwort eines Assistenten, bekommt seine Links von selbst; Knöpfe, Felder und die Frage bleiben, wie sie sind',async()=>{
+  const {ctx,page,fehler,blatt}=await seite('');
+  try{
+    await page.evaluate(()=>{const e=document.createElement('script');e.src='/vorschriften-blatt.js?zwei';e.dataset.verlinkeImmer='.antwort';document.body.append(e);return new Promise(ok=>{e.onload=()=>setTimeout(ok,0)})});
+    await page.evaluate(()=>{const s=document.createElement('div');s.id='strom';s.innerHTML='<div class="frage"><p>Was sagt Art. 34 Abs. 5 BayBO?</p></div><div class="antwort"><p>Nach Art. 34 Abs. 5 BayBO und BayBO Art. 31, 34.</p><button>Art. 34 BayBO</button><textarea>Art. 34 BayBO</textarea></div>';document.body.append(s)});
+    await page.locator('.antwort p a').first().waitFor();assert.deepEqual(await page.locator('#strom a').evaluateAll(l=>l.map(a=>a.textContent+' '+a.dataset.vorschrift)),['Art. 34 Abs. 5 BayBO by-baybo:34:5','BayBO Art. 31 by-baybo:31','34 by-baybo:34']);
+    // Neu gezeichnet wird auch neu verlinkt, und nichts doppelt.
+    await page.evaluate(()=>{document.querySelector('.antwort p').textContent='§ 34 BauGB'});await page.locator('.antwort p a',{hasText:'§ 34 BauGB'}).waitFor();assert.equal(await page.locator('.antwort p a').count(),1);
+    await page.locator('.antwort p a').click();await blatt.locator('h2',{hasText:'§ 34'}).waitFor();assert.equal(await blatt.count(),1);assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
