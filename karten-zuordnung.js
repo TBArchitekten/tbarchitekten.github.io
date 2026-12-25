@@ -2,7 +2,8 @@
    bedeuten und was ein Beleg ist, steht in karten-werkzeuge.js, das diese Datei braucht (Browser: window.TBA_KARTEN_ZUORDNUNG, Node: module.exports).
    w: [[Werkzeug, was man dort tut]]; p: Nummer → «Grad Werkzeug Beleg:Angabe», Grad o (macht das Office), v (bereitet es vor), s (Arbeit der Person);
    endet die Angabe auf «teil», belegt sie nur einen Teil des Satzes, und der Haken bleibt offen. g und a: woran Gespräch und Ausgabe der Karte zu
-   erkennen sind, wenn sie nicht über den Vorgang des Terminplans verbunden sind; paket: Themenpaket der Mustermappe. */
+   erkennen sind, wenn sie nicht über den Vorgang des Terminplans verbunden sind; paket: Themenpaket der Mustermappe. v: Themen der Vorschriften, nur wo
+   bei dieser Aufgabe ein Gesetz entscheidet, höchstens vier (vorschriften-themen.js); wie sie in der Karte heißen, steht in VORSCHRIFTEN. */
 (function(root,factory){const api=factory();if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.TBA_KARTEN_ZUORDNUNG=api})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 // ---------- LPH 1 und 2 ----------
@@ -11,13 +12,13 @@ const LPH2={
     p:{'01':'v angaben angabe:leitidee teil','02':'s angaben angabe:aufgabe teil','03':'v angaben angabe:kostenvorgabe','04':'v angaben angabe:termine teil','05':'v angaben angabe:entscheidung teil','06':'s','07':'s controlling'}},
   'L1.ORT.1':{w:[['machbarkeit','Nachbarn und Gelände nachsehen'],['desktop','Fotos ablegen']],
     p:{'01':'s','02':'s','03':'v machbarkeit studie','04':'s','05':'s desktop'}},
-  'L1.GDL.1':{w:[['machbarkeit','Kataster und Gelände holen'],['dokumente','Unterlagen führen'],['desktop','Unterlagen ablegen'],['terminplan','Liefertermine eintragen']],
+  'L1.GDL.1':{v:'denkmal natur hochwasser',w:[['machbarkeit','Kataster und Gelände holen'],['dokumente','Unterlagen führen'],['desktop','Unterlagen ablegen'],['terminplan','Liefertermine eintragen']],
     p:{'01':'v machbarkeit studie','02':'s terminplan','03':'s','04':'s','05':'v machbarkeit studie','06':'s desktop','07':'v dokumente dokumente'}},
-  'L1.BAU.1':{w:[['machbarkeit','Baurecht einlesen und prüfen'],['klaerung','Fragen an die Gemeinde'],['desktop','Satzungen ablegen']],
+  'L1.BAU.1':{v:'zulaessig mass abstand stellplatz',w:[['machbarkeit','Baurecht einlesen und prüfen'],['klaerung','Fragen an die Gemeinde'],['desktop','Satzungen ablegen']],
     p:{'01':'v machbarkeit studie','02':'v machbarkeit studie','03':'v machbarkeit studie','04':'v machbarkeit studie','05':'o machbarkeit studie','06':'v machbarkeit studie','07':'v machbarkeit studie','08':'v klaerung klaerung:BEH'}},
   'L1.BED.1':{w:[['bedarf','Bedarf beurteilen'],['machbarkeit','Gebäudeklasse nachsehen'],['ausgabe','Empfehlung ausgeben']],a:/fachplanerbedarf|beauftragung/i,
     p:{'01':'v bedarf bedarf:beurteilt','02':'v bedarf bedarf:bis','03':'s','04':'s ausgabe','05':'v bedarf bedarf:beurteilt'}},
-  'L1.A1.AUS':{w:[['ausgabe','Zusammenfassung ausgeben'],['machbarkeit','Grundstück und Baurecht'],['eingang','Bestätigung eintragen'],['terminplan','Termine der Präsentationen'],['controlling','Abschlag melden']],a:/grundlagen|M01\b/i,
+  'L1.A1.AUS':{v:'architektenvertrag',w:[['ausgabe','Zusammenfassung ausgeben'],['machbarkeit','Grundstück und Baurecht'],['eingang','Bestätigung eintragen'],['terminplan','Termine der Präsentationen'],['controlling','Abschlag melden']],a:/grundlagen|M01\b/i,
     p:{'01':'s','02':'s machbarkeit','03':'o ausgabe ausgabe:versand','04':'v eingang eingang:AG','05':'v terminplan termin:präsentation','06':'v terminplan fortgeschrieben','07':'s controlling'}},
   'L2.LEI.1':{w:[['leitidee','Leitsatz und Sätze schreiben'],['gespraech','Mit der Büroleitung besprechen']],g:/leitidee|entwurfsansatz|büroleitung/i,
     p:{'01':'s leitidee leitidee:satz','02':'s leitidee leitidee:saetze','03':'s','04':'s leitidee leitidee:notizen','05':'s gespraech gespraech'}},
@@ -27,7 +28,7 @@ const LPH2={
     p:{'01':'v machbarkeit studie','02':'s','03':'s','04':'s','05':'o machbarkeit studie'}},
   'L2.VAR.2':{w:[['machbarkeit','Varianten vergleichen'],['angaben','Ziele und Kostenvorgabe'],['leitidee','An der Leitidee messen']],
     p:{'01':'o machbarkeit studie','02':'o machbarkeit studie','03':'v machbarkeit studie','04':'s leitidee','05':'v machbarkeit'}},
-  'L2.GEN.1':{w:[['gespraech','Termin bei der Gemeinde'],['klaerung','Fragen vorlegen'],['machbarkeit','Nötige Befreiungen']],g:/bauaufsicht|landratsamt|gemeinde|behörde|bauamt/i,
+  'L2.GEN.1':{v:'verfahren befreiung abweichung',w:[['gespraech','Termin bei der Gemeinde'],['klaerung','Fragen vorlegen'],['machbarkeit','Nötige Befreiungen']],g:/bauaufsicht|landratsamt|gemeinde|behörde|bauamt/i,
     p:{'01':'v klaerung klaerung:BEH','02':'v gespraech gespraech','03':'s machbarkeit','04':'s','05':'s'}},
   'L2.A2.PRF':{w:[['machbarkeit','Baurecht und Flächen'],['leitidee','Ist sie noch da?'],['gespraech','Prüfung festhalten']],g:/konzept|interne prüfung|M02\b/i,
     p:{'01':'v machbarkeit baurecht','02':'s leitidee leitidee:pruefung','03':'s','04':'s gespraech'}},
@@ -37,17 +38,17 @@ const LPH2={
     p:{'01':'o gespraech gespraech:geplant','02':'v gespraech gespraech','03':'v entscheidungen entscheidung:bis','04':'o ausgabe ausgabe:versand','05':'v terminplan fortgeschrieben','06':'s controlling'}},
   'L2.A2.ABS':{w:[['entscheidungen','Die Wahl festhalten'],['klaerung','Wünsche und offene Punkte'],['machbarkeit','Folgen nachrechnen'],['wissen','Verworfenes nachlesen']],
     p:{'01':'v entscheidungen entscheidung:entschieden','02':'s klaerung','03':'s','04':'v klaerung klaerung:zugewiesen'}},
-  'L2.GRU.1':{w:[['planliste','Grundrisse der Phase'],['leitidee','Leitidee vor Augen']],
+  'L2.GRU.1':{v:'rettungsweg treppe aufenthalt barrierefrei',w:[['planliste','Grundrisse der Phase'],['leitidee','Leitidee vor Augen']],
     p:{'01':'s','02':'s','03':'s','04':'s','05':'s','06':'s','07':'o planliste planliste:index GR'}},
-  'L2.SCH.1':{w:[['planliste','Schnitte der Phase'],['machbarkeit','Höhen gegen die Festsetzung']],
+  'L2.SCH.1':{v:'gebaeudeklasse vollgeschoss aufenthalt',w:[['planliste','Schnitte der Phase'],['machbarkeit','Höhen gegen die Festsetzung']],
     p:{'01':'s','02':'s','03':'s','04':'v machbarkeit baurecht','05':'o planliste planliste:index SC'}},
   'L2.ANS.1':{w:[['planliste','Ansichten der Phase'],['leitidee','Leitidee vor Augen']],
     p:{'01':'s','02':'s','03':'s leitidee','04':'s','05':'o planliste planliste:index AN'}},
-  'L2.LAG.1':{w:[['machbarkeit','Grenzen und Abstandsflächen'],['planliste','Lagepläne der Phase']],
+  'L2.LAG.1':{v:'abstand zufahrt stellplatz gruen',w:[['machbarkeit','Grenzen und Abstandsflächen'],['planliste','Lagepläne der Phase']],
     p:{'01':'v machbarkeit grundstueck','02':'v machbarkeit abstand','03':'v machbarkeit stellplaetze','04':'s','05':'s','06':'o planliste planliste:index LP'}},
   'L2.TEC.1':{w:[['bedarf','Wer plant mit'],['fragen','Fachplanung fragen'],['entscheidungen','Entscheidungen festhalten']],
     p:{'01':'s','02':'s','03':'s','04':'s','05':'v entscheidungen entscheidung:entschieden'}},
-  'L2.FLA.1':{w:[['machbarkeit','GRZ und GFZ nachrechnen'],['kosten','BGF und BRI eintragen'],['angaben','Mit der Aufgabe vergleichen']],
+  'L2.FLA.1':{v:'mass vollgeschoss wohnflaeche',w:[['machbarkeit','GRZ und GFZ nachrechnen'],['kosten','BGF und BRI eintragen'],['angaben','Mit der Aufgabe vergleichen']],
     p:{'01':'v kosten bezug:BGF BRI','02':'v kosten bezug:NUF','03':'v machbarkeit baurecht','04':'s','05':'s'}},
   'L2.A3.AUS':{w:[['planliste','Stand schließen'],['ausgabe','Stand verteilen'],['klaerung','Auskünfte der Gemeinde'],['terminplan','Fortschreiben']],a:/planstand|M05\b/i,
     p:{'01':'v planliste planliste:index teil','02':'s klaerung klaerung:BEH','03':'s','04':'o ausgabe ausgabe:versand','05':'v terminplan fortgeschrieben'}},
@@ -79,11 +80,11 @@ const LPH3={
     p:{'01':'v vermerk vermerk:1.1','02':'v vermerk vermerk:leistungen','03':'v vermerk vermerk:1.2','04':'v vermerk vermerk:1.3','05':'v vermerk vermerk:grundlagen','06':'v vermerk vermerk:fachplaner','07':'v vermerk vermerk:parameter','08':'v vermerk vermerk:rollen','09':'o gespraech gespraech'}},
   'L3.PLI.1':{w:[['planliste','Planliste führen'],['verteiler','Verteiler festlegen'],['formate','Formate vorschlagen'],['dokumente','Register anlegen'],['desktop','Ordner des Projekts']],
     p:{'01':'o planliste planliste:arten','02':'o planliste planliste:nummern','03':'s','04':'o desktop ordner','05':'v verteiler verteiler','06':'v formate formate:vorschlag'}},
-  'L3.FPB.1':{w:[['bedarf','Bedarf beurteilen'],['machbarkeit','Gebäudeklasse nachsehen'],['ausgabe','Empfehlung ausgeben']],a:/fachplanerbedarf|beauftragung/i,
+  'L3.FPB.1':{v:'nachweise sonderbau baustelle',w:[['bedarf','Bedarf beurteilen'],['machbarkeit','Gebäudeklasse nachsehen'],['ausgabe','Empfehlung ausgeben']],a:/fachplanerbedarf|beauftragung/i,
     p:{'01':'v bedarf bedarf:beurteilt','02':'v bedarf bedarf:angebot_am','03':'v machbarkeit gebaeudeklasse','04':'v bedarf bedarf:abgrenzung','05':'v bedarf bedarf:bewertung','06':'v bedarf bedarf:empfohlen'}},
   'L3.SSM.1':{w:[['schnittstellen','Matrix aufstellen'],['kickoff','Für das Kick-off vormerken']],
     p:{'01':'o schnittstellen schnittstellen:da','02':'o schnittstellen schnittstellen:da','03':'v schnittstellen schnittstellen:eindeutig','04':'v schnittstellen schnittstellen:liefert','05':'v schnittstellen schnittstellen:termine','06':'v schnittstellen schnittstellen:offen'}},
-  'L3.BTK.1':{w:[['fragen','Fragen an die Bauphysik'],['produkte','Materialien nachsehen']],
+  'L3.BTK.1':{v:'tragwerk schall energie',w:[['fragen','Fragen an die Bauphysik'],['produkte','Materialien nachsehen']],
     p:{'01':'s','02':'s produkte','03':'v fragen fragen:BPH','04':'s','05':'s','07':'v fragen fragen:BPH'}},
   'L3.PGF.1':{w:[['planliste','Teilstand eintragen'],['fragen','Fragen je Disziplin'],['formate','Austauschstandard nachsehen'],['ausgabe','Paket vorbereiten']],a:/planungsgrundlagen|M01\b/i,
     p:{'01':'v planliste planliste:Teilstand (vorläufig)','02':'s','03':'s','04':'s formate','05':'v ausgabe ausgabe:paket','06':'v fragen fragen:alle'}},
@@ -91,17 +92,17 @@ const LPH3={
     p:{'01':'v ausgabe ausgabe:paket','02':'o ausgabe ausgabe:kopf','03':'v terminplan ausgabe:frist','04':'o ausgabe ausgabe:versand'}},
   'L3.A1.ABS':{w:[['gespraech','Kick-off führen'],['kickoff','Einladung und Protokoll'],['schnittstellen','Matrix abstimmen'],['fragen','Rückfragen beantworten'],['beitraege','Lieferumfang eintragen']],g:/kick-?off|M02\b/i,
     p:{'01':'v gespraech gespraech:geplant','02':'s','03':'v kickoff kickoff:lieferumfang','04':'v kickoff kickoff:kostenbeitrag','05':'v schnittstellen schnittstellen:eindeutig','06':'v fragen fragen:beantwortet','07':'v kickoff kickoff:rhythmus','08':'o gespraech gespraech'}},
-  'L3.GRU.1':{w:[['planliste','Grundrisse der Phase'],['leitidee','Leitidee vor Augen']],
+  'L3.GRU.1':{v:'rettungsweg treppe aufenthalt barrierefrei',w:[['planliste','Grundrisse der Phase'],['leitidee','Leitidee vor Augen']],
     p:{'01':'s','02':'s','03':'s','04':'s','05':'s','06':'s','07':'s','08':'o planliste planliste:index GR'}},
-  'L3.SCH.1':{w:[['planliste','Schnitte der Phase'],['leitidee','Leitidee vor Augen']],
+  'L3.SCH.1':{v:'gebaeudeklasse aufenthalt umwehrung',w:[['planliste','Schnitte der Phase'],['leitidee','Leitidee vor Augen']],
     p:{'01':'s','02':'s','03':'s','04':'s','05':'s','06':'s','07':'o planliste planliste:index SC'}},
-  'L3.ANS.1':{w:[['planliste','Ansichten der Phase'],['leitidee','Leitidee vor Augen']],
+  'L3.ANS.1':{v:'ortsrecht dach abstand',w:[['planliste','Ansichten der Phase'],['leitidee','Leitidee vor Augen']],
     p:{'01':'v planliste planliste:zahl AN','02':'s','03':'s','04':'s','05':'s','06':'o planliste planliste:index AN'}},
-  'L3.LAG.1':{w:[['machbarkeit','Grundstück und Abstandsflächen'],['planliste','Lageplan der Phase']],
+  'L3.LAG.1':{v:'abstand zufahrt stellplatz gruen',w:[['machbarkeit','Grundstück und Abstandsflächen'],['planliste','Lageplan der Phase']],
     p:{'01':'v machbarkeit grundstueck','02':'s','03':'v machbarkeit abstand','04':'s','05':'s','06':'s','07':'o planliste planliste:index LP'}},
-  'L3.FLA.1':{w:[['kosten','BGF und BRI eintragen'],['machbarkeit','Flächen der Variante']],
+  'L3.FLA.1':{v:'mass wohnflaeche',w:[['kosten','BGF und BRI eintragen'],['machbarkeit','Flächen der Variante']],
     p:{'01':'s','02':'v kosten bezug:BGF BRI','03':'s','04':'s','05':'s','06':'s','07':'s'}},
-  'L3.GEN.1':{w:[['machbarkeit','Baurecht nachrechnen'],['gespraech','Termin mit der Behörde'],['klaerung','Offene Punkte führen'],['entscheidungen','Abweichungen vorlegen']],g:/bauaufsicht|landratsamt|gemeinde|behörde|bauamt/i,
+  'L3.GEN.1':{v:'verfahren abweichung bauvorlagen nachweise',w:[['machbarkeit','Baurecht nachrechnen'],['gespraech','Termin mit der Behörde'],['klaerung','Offene Punkte führen'],['entscheidungen','Abweichungen vorlegen']],g:/bauaufsicht|landratsamt|gemeinde|behörde|bauamt/i,
     p:{'01':'v machbarkeit baurecht','02':'v machbarkeit gebaeudeklasse','03':'v machbarkeit abstand','04':'v machbarkeit stellplaetze','05':'s','06':'s','07':'v machbarkeit gebaeudeklasse','08':'v machbarkeit umgebung','09':'v gespraech gespraech','10':'s entscheidungen'}},
   'L3.OBJ.1':{w:[['leitidee','Entwurfsgedanken übernehmen'],['wissen','Entscheidungen nachlesen']],
     p:{'01':'s','02':'s leitidee','03':'s','04':'s','05':'s','06':'s'}},
@@ -127,7 +128,7 @@ const LPH3={
     p:{'01':'v klaerung klaerung:BPH','02':'s klaerung','03':'s','04':'s','05':'v entscheidungen entscheidung:entschieden','06':'v mappe mappe:offen','07':'s'}},
   'L3.KLA.2':{w:[['ausgabe','Stand 02 verteilen'],['beitraege','Rückmeldung je Disziplin'],['klaerung','Konflikte lösen'],['gespraech','Koordinationsrunde führen']],a:/stand 0?2\b|integriert|koordination/i,g:/koordination.*\b0?2\b|koordinationsrunde/i,
     p:{'01':'o ausgabe ausgabe:fachplaner','02':'v beitraege beitraege:rueckmeldung','03':'v klaerung klaerung:vorbehalt','04':'s klaerung','05':'v planliste planliste:Stand 02','06':'o gespraech gespraech'}},
-  'L3.GEN.2':{w:[['gespraech','Mit der Behörde klären'],['machbarkeit','Änderungen nachrechnen'],['klaerung','Offene Punkte führen'],['ausgabe','Risiken mitteilen']],g:/bauaufsicht|landratsamt|gemeinde|behörde|bauamt/i,
+  'L3.GEN.2':{v:'abweichung fristen',w:[['gespraech','Mit der Behörde klären'],['machbarkeit','Änderungen nachrechnen'],['klaerung','Offene Punkte führen'],['ausgabe','Risiken mitteilen']],g:/bauaufsicht|landratsamt|gemeinde|behörde|bauamt/i,
     p:{'01':'v gespraech gespraech','02':'v machbarkeit baurecht','03':'s','04':'s','05':'s entscheidungen','06':'s ausgabe','07':'s'}},
   'L3.OBJ.2':{w:[['eingang','Textbeiträge ansehen'],['entscheidungen','Was entschieden ist'],['wissen','Stand nachlesen']],
     p:{'01':'v beitraege beitraege:01','02':'s eingang','03':'s','04':'v entscheidungen entscheidung:entschieden','05':'s'}},
@@ -140,8 +141,8 @@ const LPH3={
   'L3.MAP.1':{w:[['mappe','Codes und Zonen'],['planliste','Übersichtspläne eintragen']],
     p:{'01':'v mappe mappe:zonen','02':'s','03':'s','04':'v mappe mappe:offen','05':'s planliste'}},
   'L3.BAD.1':PAKET('bäder','HLS'),
-  'L3.TRE.1':PAKET('treppen','TWP'),
-  'L3.FAS.1':PAKET('fassade','BPH TWP'),
+  'L3.TRE.1':{v:'treppe umwehrung',...PAKET('treppen','TWP')},
+  'L3.FAS.1':{v:'aussenwand energie',...PAKET('fassade','BPH TWP')},
   'L3.LIC.1':PAKET('licht','ELT'),
   'L3.BOD.1':PAKET('boden','HLS TWP'),
   'L3.WEI.1':{w:PAKET('','').w,paket:'',
@@ -170,7 +171,7 @@ const LPH3={
     p:{'01':'v dokumente dokumente','02':'s','03':'v beitraege beitraege:end','04':'v entscheidungen entscheidung:kostenentscheidung','05':'v klaerung klaerung:offen','06':'s','07':'s'}},
   'L3.A7.AUS':{w:[['ausgabe','Ergebnisse übergeben'],['gespraech','Abschlussbesprechung führen'],['dokumente','Abgabeverzeichnis']],a:/abschluss|entwurfsdokumentation|schlussübergabe|endstand|M10\b/i,g:/abschlussbesprechung|M10\b/i,
     p:{'01':'s','02':'o ausgabe ausgabe:versand','03':'o gespraech gespraech','04':'o gespraech gespraech','05':'v ausgabe ausgabe:frist'}},
-  'L3.A7.ABS':{w:[['eingang','Freigabe eintragen'],['entscheidungen','Liste abschließen'],['wechsel','In die LPH 4 wechseln']],
+  'L3.A7.ABS':{v:'bauvorlagen nachbarn fristen',w:[['eingang','Freigabe eintragen'],['entscheidungen','Liste abschließen'],['wechsel','In die LPH 4 wechseln']],
     p:{'01':'s eingang','02':'v eingang eingang:AG','03':'s','04':'s','05':'v entscheidungen entscheidung:offen'}},
   'L3.PAB.1':{w:[['wechsel','Phase abschließen'],['controlling','Stunden und Honorar'],['kosten','Freigegebene Kosten']],
     p:{'01':'v controlling','02':'s','03':'s','04':'s','05':'v controlling kosten:abgegeben','06':'s'}}
@@ -179,7 +180,7 @@ const LPH3={
 // ---------- LPH 5 ----------
 const ZEICHNEN=name=>[['planliste',name+' der Phase']];
 const LPH5={
-  'L5.GRL.1':{w:[['planliste','Maßgeblicher Planstand'],['gespraech','Projektstart führen'],['klaerung','Auflagen führen'],['entscheidungen','Qualitäten der LPH 3'],['kosten','Kostenstand als Bezug'],['controlling','Vertrag nachsehen']],g:/projektstart|projektauftakt|auftakt|M00\b/i,
+  'L5.GRL.1':{v:'nachweise baubeginn',w:[['planliste','Maßgeblicher Planstand'],['gespraech','Projektstart führen'],['klaerung','Auflagen führen'],['entscheidungen','Qualitäten der LPH 3'],['kosten','Kostenstand als Bezug'],['controlling','Vertrag nachsehen']],g:/projektstart|projektauftakt|auftakt|M00\b/i,
     p:{'01':'v planliste planliste:Endstand LPH 3 teil','02':'s klaerung','03':'s','04':'s','05':'s','06':'v entscheidungen entscheidung:offen','07':'s controlling','08':'v kosten kosten:abgegeben teil','09':'o gespraech gespraech'}},
   'L5.FPL.1':{w:[['bedarf','Beauftragung prüfen'],['schnittstellen','Matrix erweitern'],['formate','Austausch bestätigen'],['terminplan','Liefertermine eintragen'],['gespraech','Mit den Fachplanern abstimmen']],g:/fachplan|kick-?off|koordination/i,
     p:{'01':'v bedarf bedarf:empfohlen teil','02':'s bedarf','03':'s terminplan','04':'v formate formate:vereinbart','05':'s gespraech','06':'v schnittstellen schnittstellen:eindeutig teil','07':'s bedarf'}},
@@ -203,7 +204,7 @@ const LPH5={
     p:{'01':'v ausgabe ausgabe:paket','02':'v ausgabe ausgabe:frist','03':'v ausgabe ausgabe:freigabe','04':'o ausgabe ausgabe:versand','05':'o terminplan ausgabe:terminplan'}},
   'L5.A2.ABS':{w:[['fragen','Rückfragen führen'],['entscheidungen','Was der Auftraggeber entscheidet'],['eingang','Post der Fachplaner'],['planliste','Index nachführen']],
     p:{'01':'v fragen fragen:alle','02':'v fragen fragen:beantwortet teil','03':'s entscheidungen','04':'s fragen'}},
-  'L5.SDP.1':{w:[['eingang','Schlitz- und Durchbruchspläne'],['klaerung','Widersprüche führen'],['fragen','Tragwerk fragen']],
+  'L5.SDP.1':{v:'leitungen',w:[['eingang','Schlitz- und Durchbruchspläne'],['klaerung','Widersprüche führen'],['fragen','Tragwerk fragen']],
     p:{'01':'v eingang eingang:HLS','02':'s','03':'v eingang eingang:TWP','04':'s','05':'s','06':'v klaerung klaerung:vollstaendig'}},
   'L5.KOL.1':{w:[['eingang','Beiträge übereinanderlegen'],['klaerung','Kollisionen erfassen'],['gespraech','Koordination führen'],['entscheidungen','Entscheidungsbedarf']],g:/koordination|planlauf 0?1\b|M03\b/i,
     p:{'01':'v eingang eingang:ALLE','02':'v eingang eingang:stand01','03':'v klaerung klaerung:vollstaendig','04':'o gespraech gespraech','05':'v klaerung klaerung:ag','06':'s'}},
@@ -219,13 +220,13 @@ const LPH5={
     p:{'01':'s eingang eingang:TWP','02':'s klaerung','03':'s eingang eingang:HLS','04':'s','05':'v planliste planliste:index SC teil'}},
   'L5.ANS.2':{w:[...ZEICHNEN('Ansichten'),['eingang','Durchdringungen der Technik'],['leitidee','Leitidee vor Augen']],
     p:{'01':'s','02':'s eingang eingang:HLS','03':'s','04':'v planliste planliste:index AN teil'}},
-  'L5.FEN.1':{w:[['vergabe','Muster-LV Fenster ansehen'],['produkte','Fenster nachsehen'],['hersteller','Hersteller fragen'],['fragen','Anforderungen klären'],['entscheidungen','Offene Bemusterung']],
+  'L5.FEN.1':{v:'rettungsweg umwehrung energie',w:[['vergabe','Muster-LV Fenster ansehen'],['produkte','Fenster nachsehen'],['hersteller','Hersteller fragen'],['fragen','Anforderungen klären'],['entscheidungen','Offene Bemusterung']],
     p:{'01':'s','02':'s fragen','03':'s fragen','04':'s','05':'s','06':'v entscheidungen entscheidung:bis'}},
-  'L5.HUE.1':{w:[['planliste','Details eintragen'],['fragen','Bauphysik fragen'],['produkte','Materialien nachsehen']],
+  'L5.HUE.1':{v:'aussenwand dach trennwand',w:[['planliste','Details eintragen'],['fragen','Bauphysik fragen'],['produkte','Materialien nachsehen']],
     p:{'01':'s','02':'s','03':'s','04':'s','05':'s','06':'v fragen fragen:BPH','07':'s','08':'o planliste planliste:index DT'}},
-  'L5.INA.1':{w:[['mappe','Bemusterte Qualitäten'],['produkte','Materialien nachsehen'],['planliste','Ausbaupläne eintragen']],
+  'L5.INA.1':{v:'treppe umwehrung leitungen',w:[['mappe','Bemusterte Qualitäten'],['produkte','Materialien nachsehen'],['planliste','Ausbaupläne eintragen']],
     p:{'01':'s mappe','02':'s mappe','03':'s mappe','04':'s','05':'s','06':'s mappe','07':'s','08':'o planliste planliste:index TH'}},
-  'L5.TUE.1':{w:[['vergabe','Muster-LV Innentüren ansehen'],['produkte','Türen nachsehen'],['fragen','Anforderungen klären'],['mappe','Bemusterte Qualitäten']],
+  'L5.TUE.1':{v:'treppenraum flur barrierefrei',w:[['vergabe','Muster-LV Innentüren ansehen'],['produkte','Türen nachsehen'],['fragen','Anforderungen klären'],['mappe','Bemusterte Qualitäten']],
     p:{'01':'s','02':'s fragen','03':'s mappe','04':'s','05':'s fragen'}},
   'L5.LDT.2':{w:[['eingang','Rückmeldung der Fachplaner'],['klaerung','Widersprüche lösen'],['fragen','Offene Fragen stellen']],
     p:{'01':'s eingang eingang:TWP','02':'s eingang eingang:HLS','03':'s eingang eingang:BPH','04':'s','05':'v klaerung klaerung:geloest'}},
@@ -278,9 +279,9 @@ const VERGABE={grund:['L6.VTP.1','L6.STR.1','L6.VTB.1'],schritte:{S2:['L6.MEN.1'
 const LPH6={
   'L6.VTP.1':{w:[['terminplan','Vergabeterminplan aufstellen'],['ausgabe','Mit der Bauherrschaft abstimmen'],['kosten','Vergabeeinheiten nachsehen']],a:/vergabeterminplan/i,
     p:{'01':'o terminplan plan:LPH8','02':'o terminplan vergabeplan:einheiten','03':'o terminplan vergabeplan:entscheidungen','04':'o terminplan vergabeplan:fristen teil','05':'o terminplan vergabeplan:auftrag','06':'o terminplan vergabeplan:auftrag','07':'s terminplan','08':'v terminplan vergabeplan:lv','09':'v ausgabe ausgabe:versand teil'}},
-  'L6.STR.1':{w:[['terminplan','Einheiten und Termine'],['vergabe','Vergaben anlegen'],['ausgabe','Zur Freigabe vorlegen'],['entscheidungen','Freigabe festhalten']],a:/vergabestrategie|vergabekonzept/i,
+  'L6.STR.1':{v:'vergabe',w:[['terminplan','Einheiten und Termine'],['vergabe','Vergaben anlegen'],['ausgabe','Zur Freigabe vorlegen'],['entscheidungen','Freigabe festhalten']],a:/vergabestrategie|vergabekonzept/i,
     p:{'01':'v terminplan vergabeplan:einheiten','02':'s','03':'s vergabe','04':'s','05':'s','06':'v vergabe','07':'o terminplan vergabeplan:einheiten','08':'s entscheidungen'}},
-  'L6.VTB.1':{w:[['vergabe','Texte in der Vergabe'],['terminplan','Fristen aus dem Bauzeitenplan'],['desktop','Bedingungen ablegen'],['ausgabe','Mit der Bauherrschaft abstimmen']],a:/vertragsbedingungen|vorbemerkungen/i,
+  'L6.VTB.1':{v:'bauvertrag abnahme',w:[['vergabe','Texte in der Vergabe'],['terminplan','Fristen aus dem Bauzeitenplan'],['desktop','Bedingungen ablegen'],['ausgabe','Mit der Bauherrschaft abstimmen']],a:/vertragsbedingungen|vorbemerkungen/i,
     p:{'01':'s','02':'s terminplan','03':'s','04':'s','05':'s','06':'s','07':'s','08':'s vergabe'}},
   'L6.MEN.1':{w:[['vergabe','Mengen eintragen'],['kosten','Mengen aus der Kostenberechnung'],['planliste','Planstand festhalten'],['eingang','Beiträge der Fachplanung']],
     p:{'01':'s planliste','02':'v vergabe vergabe:mengen','03':'s','04':'s eingang','05':'v vergabe vergabe:kontrolle','06':'s vergabe'}},
@@ -380,5 +381,14 @@ const LEISTUNGEN={
     ['','Büro','Freigabe durch die Bauherrschaft: Voraussetzung für den Versand']]}
 };
 
-return Object.freeze({KARTEN:Object.freeze({...LPH2,...LPH3,...LPH5,...LPH6}),VERGABE,LEISTUNGEN});
+// Die Themen der Vorschriften, kurz genug für eine Zeile der Karte
+const VORSCHRIFTEN=Object.freeze({
+  zulaessig:'was gebaut werden darf',mass:'GRZ und GFZ',abstand:'Abstandsflächen',stellplatz:'Stellplätze',denkmal:'Denkmalschutz',natur:'Bäume und Artenschutz',hochwasser:'Hochwasser',architektenvertrag:'Architektenvertrag',
+  verfahren:'Verfahren',befreiung:'Befreiung',abweichung:'Abweichungen',rettungsweg:'Rettungswege',treppe:'Treppen',aufenthalt:'Raumhöhen und Fenster',barrierefrei:'Barrierefreiheit',gebaeudeklasse:'Gebäudeklasse',
+  vollgeschoss:'Vollgeschoss',zufahrt:'Zufahrt',gruen:'Freiflächen',wohnflaeche:'Wohnfläche',nachweise:'Statik und Brandschutz',sonderbau:'Sonderbau',baustelle:'SiGeKo',tragwerk:'Tragwerk',schall:'Schallschutz',energie:'Energie',
+  umwehrung:'Geländer',ortsrecht:'Satzungen',dach:'Dach',bauvorlagen:'Bauvorlagen',fristen:'Fristen',aussenwand:'Fassade',nachbarn:'Nachbarn',baubeginn:'Baubeginn',treppenraum:'Treppenräume',flur:'Flure',trennwand:'Brandwände',
+  leitungen:'Leitungen',vergabe:'öffentliche Vergabe',bauvertrag:'Bauvertrag',abnahme:'Abnahme'
+});
+
+return Object.freeze({KARTEN:Object.freeze({...LPH2,...LPH3,...LPH5,...LPH6}),VERGABE,LEISTUNGEN,VORSCHRIFTEN});
 });

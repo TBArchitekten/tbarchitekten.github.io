@@ -148,6 +148,15 @@
       "worte": "Grundstück GRZ GFZ Bebauungsplan Gemeinde § 34 Abstandsflächen Studie"
     },
     {
+      "id": "vorschriften",
+      "gruppe": "entwurf",
+      "name": "Vorschriften",
+      "titel": "Vorschriften: was gilt, nach Themen und im amtlichen Wortlaut",
+      "pfad": "docs/VORSCHRIFTEN.md",
+      "kurz": "Was für Treppe, Rettungsweg oder Abstandsfläche gilt: ein Satz, die Fundstelle, der Wortlaut.",
+      "worte": "Baurecht Gesetz Paragraf BayBO LBO BauGB BauNVO Brandschutz Abstandsflächen Rettungsweg Bauordnung HOAI Fassung"
+    },
+    {
       "id": "leitidee",
       "gruppe": "entwurf",
       "name": "Leitidee und Notizbuch",

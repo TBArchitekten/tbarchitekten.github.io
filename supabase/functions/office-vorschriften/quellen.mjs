@@ -5,7 +5,8 @@
 //                  das Portal selbst antwortet weder Supabase noch den Prüfläufen
 //   art 'datei'    einmal aus dem Gesetzblatt gelesen (scripts/vorschriften), liegt neben dieser Datei
 // Gesetze und Verordnungen sind gemeinfrei (§ 5 Abs. 1 UrhG). Normen (DIN) und VOB/C sind es nicht: Sie stehen nie hier.
-// muster: die amtliche Seite eines Artikels, {nr} ist seine Nummer. Ein neues Gesetz braucht nur eine Zeile.
+// muster: die amtliche Seite eines Artikels, {nr} ist seine Nummer. teil: nur diese Artikel, wenn das Büro vom Gesetz sonst nichts braucht.
+// Ein neues Gesetz braucht nur eine Zeile.
 const by=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'by-'+id,land:'BY',kuerzel,titel,einheit:x.einheit||'§',gruppe,art:'byrecht',quelle,url:'https://www.gesetze-bayern.de/Content/Document/'+quelle,muster:'https://www.gesetze-bayern.de/Content/Document/'+quelle+'-{nr}',...x});
 const bund=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'bund-'+id,land:'BUND',kuerzel,titel,einheit:'§',gruppe,art:'bund',quelle,url:'https://www.gesetze-im-internet.de/'+quelle+'/',muster:'https://www.gesetze-im-internet.de/'+quelle+'/__{nr}.html',...x});
 
@@ -15,6 +16,7 @@ export const VORSCHRIFTEN=Object.freeze([
   bund('planzv','planzv_90','PlanZV','Planzeichenverordnung','planung'),
   by('baybo','BayBO','BayBO','Bayerische Bauordnung','bauordnung',{einheit:'Art.'}),
   by('bauvorlv','BayBauVorlV2008','BauVorlV','Bauvorlagenverordnung','bauordnung'),
+  by('vwvfg','BayVwVfG','BayVwVfG','Bayerisches Verwaltungsverfahrensgesetz (Genehmigungsfiktion: Art. 42a)','bauordnung',{einheit:'Art.',teil:'42a'}),
   by('pruefvbau','BayPruefVBau','PrüfVBau','Verordnung über die Prüfingenieure, Prüfämter und Prüfsachverständigen im Bauwesen','bauordnung'),
   by('sprfv','BaySPruefV','SPrüfV','Sicherheitsanlagen-Prüfverordnung','bauordnung'),
   by('gastellv','BayGaV','GaStellV','Garagen- und Stellplatzverordnung','bauordnung'),
@@ -41,4 +43,4 @@ export const VORSCHRIFTEN=Object.freeze([
   bund('bgb','bgb','BGB','Bürgerliches Gesetzbuch (Werk-, Bau-, Architekten- und Bauträgervertrag: §§ 631 bis 650v)','vertrag',{teil:'631-650v'}),
   bund('hoai','hoai_2013','HOAI','Honorarordnung für Architekten und Ingenieure','vertrag'),
   bund('vgv','vgv_2016','VgV','Vergabeverordnung','vertrag')
-].map((v,i)=>Object.freeze({...v,sortierung:(i+1)*10})));
+].map((v,i)=>Object.freeze({teil:'',...v,sortierung:(i+1)*10})));

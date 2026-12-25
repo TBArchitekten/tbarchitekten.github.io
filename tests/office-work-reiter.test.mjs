@@ -52,7 +52,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office124','shell.js?v=office97','office-projects.js?v=office91','work-polish.css?v=11','work-buckets.css?v=6'])
+  for(const v of ['work.js?v=office124','shell.js?v=office98','office-projects.js?v=office92','work-polish.css?v=11','work-buckets.css?v=6'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 

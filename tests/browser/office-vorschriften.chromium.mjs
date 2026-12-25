@@ -1,0 +1,123 @@
+// Chromium: Vorschriften (25.12.2026). Erfundene Projekte; der Wortlaut ist ein Auszug des amtlichen (tests/browser/fixtures/vorschriften.json, gemeinfrei) und
+// die LBO aus dem Repo. Supabase im Speicher nachgebaut, kein Netz, keine Produktion. FOTOS=<Ordner> für Bilder.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {VORSCHRIFTEN} from '../../supabase/functions/office-vorschriften/quellen.mjs';
+const root=fileURLToPath(new URL('../../',import.meta.url)),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
+const server=http.createServer((req,res)=>{
+  const file=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!file.startsWith(root)){res.writeHead(403);res.end();return}
+  fs.readFile(file,(e,b)=>{if(e){res.writeHead(404);res.end();return}res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});res.end(b)});
+}).listen(0);
+const browser=await chromium.launch({headless:true});
+test.after(async()=>{await browser.close();server.close()});
+const FOTOS=process.env.FOTOS,ICH='11111111-1111-4111-8111-111111111111',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',P2='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',P3='cccccccc-cccc-4ccc-8ccc-cccccccccccc',KARTE='dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const AUSZUG=JSON.parse(fs.readFileSync(new URL('./fixtures/vorschriften.json',import.meta.url),'utf8')),lbo=VORSCHRIFTEN.find(v=>v.id==='bw-lbo');
+const GESETZE=[...AUSZUG.vorschriften,{...lbo,gilt_ab:lbo.giltAb,teile:JSON.parse(fs.readFileSync(path.join(root,'supabase/functions/office-vorschriften/bw-lbo.json'),'utf8'))}];
+const kopf=v=>({id:v.id,land:v.land,kuerzel:v.kuerzel,titel:v.titel,einheit:v.einheit,gruppe:v.gruppe,url:v.url,muster:v.muster,gilt_ab:v.gilt_ab,stand:v.stand,angekuendigt:[],fassungen:[],teile_anzahl:v.teile.length,geprueft_am:'2026-12-28T04:10:00Z',sortierung:v.sortierung});
+const zeile=(v,t,i,x={})=>({vorschrift_id:v.id,schluessel:t.schluessel,nr:t.nr,titel:t.titel,gliederung:t.gliederung,inhalt:t.inhalt,reihenfolge:i+1,gilt_ab:null,gilt_bis:null,...x});
+const grund={office_members:[{user_id:ICH,display_name:'Anna Beispiel',role:'member',is_active:true}],office_projects:[{id:P,number:'2701',name:'Haus am Hang',status:'aktiv'},{id:P2,number:'2702',name:'Hof am See',status:'aktiv'},{id:P3,number:'2703',name:'Werkhalle',status:'aktiv'}],
+  office_projekt_angaben:[{project_id:P,schluessel:'ort',wert:{land:'BY'}},{project_id:P2,schluessel:'ort',wert:{land:'BW'}},{project_id:P3,schluessel:'ort',wert:{land:'HE'}}],
+  office_projektdokumente:[{id:'d1',project_id:P,art:'projektstartvermerk'}],office_projektdokument_zeilen:[{id:'z1',dokument_id:'d1',daten:{code:'P-GKL',festlegung:'GK 4; kein Sonderbau'}},{id:'z2',dokument_id:'d1',daten:{code:'P-DIS',festlegung:'TWP'}}],
+  office_machbarkeiten:[{id:'m1',project_id:P2,archiviert:false,updated_at:'2026-12-01T10:00:00Z',state:{ort:{land:'BW'},belege:[{code:'L1.BED.1-01',satz:'Gebäudeklasse 2, freistehend.'}]}}],
+  office_vorschriften:GESETZE.map(kopf),office_vorschrift_teile:GESETZE.flatMap(v=>v.teile.map((t,i)=>zeile(v,t,i)))};
+// Die BayBO nach dem 1. Januar, wie die Datenbank sie ablegt: neue Zeilen, die alten enden am Tag davor.
+function januar(){
+  const db=structuredClone(grund),v=GESETZE.find(x=>x.id==='by-baybo'),neu=AUSZUG.januar,k=db.office_vorschriften.find(x=>x.id==='by-baybo'),e=t=>({s:t.schluessel,nr:t.nr,titel:t.titel}),da=new Set(v.teile.map(t=>t.schluessel));
+  for(const z of db.office_vorschrift_teile)if(z.vorschrift_id==='by-baybo'&&neu.teile.some(t=>t.schluessel===z.schluessel))z.gilt_bis='2026-12-31';
+  neu.teile.forEach((t,i)=>db.office_vorschrift_teile.push(zeile(v,t,40+i,{gilt_ab:'2027-01-01'})));Object.assign(k,{gilt_ab:'2027-01-01',stand:neu.stand,fassungen:[{ab:'2027-01-01',genau:true,am:'2027-01-01',stand:neu.stand,geaendert:neu.teile.filter(t=>da.has(t.schluessel)).map(e),neu:neu.teile.filter(t=>!da.has(t.schluessel)).map(e),entfallen:[]}]});return db;
+}
+async function seite(adresse,{db=grund,viewport={width:1280,height:900},fehlt=[],zeit='2026-12-28T09:00:00+01:00'}={}){
+  const ctx=await browser.newContext({viewport,hasTouch:viewport.width<500,timezoneId:'Europe/Berlin'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));await page.clock.setFixedTime(new Date(zeit));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  await page.addInitScript(([d,f])=>{
+    window.__db0=d;window.__fehlt0=f;
+    const text=k=>JSON.stringify(k).replace(/⟨\d+⟩/g,'');window.__fakeRpc={office_vorschriften_suchen:async a=>{const w=a.p_frage.toLowerCase().split(/\s+/).map(q=>q.split('|')),l=[];
+      for(const t of window.__db.office_vorschrift_teile){const v=window.__db.office_vorschriften.find(q=>q.id===t.vorschrift_id);if(t.gilt_bis||a.p_laender&&!a.p_laender.includes(v.land))continue;const tx=(t.titel+' '+text(t.inhalt)).toLowerCase();if(!w.every(o=>o.some(q=>tx.includes(q))))continue;
+        l.push({vorschrift_id:v.id,kuerzel:v.kuerzel,land:v.land,schluessel:t.schluessel,nr:t.nr,titel:t.titel,auszug:'… ⟪'+w[0].find(q=>tx.includes(q))+'⟫ …',im_titel:w.some(o=>o.some(q=>t.titel.toLowerCase().includes(q))),rang:.1})}return {data:l.slice(0,a.p_limit),error:null}}};
+  },[db,fehlt]);
+  await page.goto(`http://localhost:${server.address().port}/vorschriften.html${adresse}`);await page.locator('.vs-inhalt h2,.pb-banner').first().waitFor({state:'attached'});
+  return {ctx,page,fehler,foto:n=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),fullPage:true}):null,titel:()=>page.locator('.vs-inhalt h2').first().innerText(),zeilen:()=>page.locator('.vs-saetze>li>button>span').allInnerTexts(),breit:()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)};
+}
+
+test('Die erste Seite: Themen in der Reihenfolge der Arbeit, Land und Gebäudeklasse aus dem Projekt, Ankündigung mit Tag',async()=>{
+  const {ctx,page,fehler,foto}=await seite('?projekt='+P);
+  try{
+    assert.deepEqual(await page.locator('.vs-gruppen h2').allInnerTexts(),['Grundstück und Planungsrecht','Gebäude und Brandschutz','Räume und Wohnungen','Genehmigung','Bauausführung','Vertrag und Vergabe','Besondere Nutzungen']);assert.ok(await page.locator('.vs-gruppen [data-thema]').count()>50);
+    assert.equal(await page.locator('[data-land]').inputValue(),'BY');assert.equal(await page.locator('[data-gk]').inputValue(),'4');assert.match(await page.locator('.kicker').innerText(),/2701 Haus am Hang/i);assert.equal(await page.locator('.pb-back').getAttribute('href'),'./app/#section=work&project='+P);
+    const w=await page.locator('.vs-wechsel').innerText();assert.match(w,/Ab 01\.01\.2027 gilt die BayBO in neuer Fassung/);assert.match(w,/Abstandsflächen/);assert.ok(await page.locator('.vs-gesetze [data-gesetz]').count()>=4);assert.match(await page.locator('.vs-gesetze .meta').innerText(),/28\.12\.2026/);assert.equal(await page.locator('.vs-gesetze [data-gesetz="bw-lbo"]').count(),0,'ein anderes Land steht nicht da');
+    await foto('vorschriften-anfang');await page.locator('.vs-gruppen [data-thema=umwehrung]').click();await page.locator('.vs-thema').waitFor();assert.match(page.url(),/themen=umwehrung/);assert.equal(await page.locator('.vs-verz [aria-current]').innerText(),'Umwehrungen und Geländer');
+    await page.goBack();await page.locator('.vs-gruppen').waitFor();assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Ein Thema: der Satz, ein Klick zum Wortlaut mit der markierten Stelle, ein zweiter zum ganzen Artikel; andere Gebäudeklassen nur auf Wunsch',async()=>{
+  const {ctx,page,fehler,foto,zeilen,titel}=await seite('?projekt='+P+'&karte='+KARTE+'&themen=rettungsweg,treppe');
+  try{
+    assert.deepEqual(await page.locator('.vs-thema h2').allInnerTexts(),['Rettungswege','Treppen']);assert.equal(await page.locator('.pb-back').getAttribute('href'),'./app/#section=work&project='+P+'&task='+KARTE);assert.match(await page.locator('.pb-back').innerText(),/Zur Karte/);
+    const l=await zeilen();assert.ok(l.some(z=>z.startsWith('GK 4:')));assert.ok(!l.some(z=>/^GK [35]:/.test(z)));await page.locator('[data-alle-gk]').click();await page.locator('.vs-saetze span',{hasText:'GK 5:'}).waitFor();
+    const z=page.locator('.vs-saetze>li',{hasText:'Fenster als Rettungsweg'});assert.match(await z.locator('em').innerText(),/^Art\. 35 Abs\. 4 BayBO$/);await z.locator('>button').click();assert.equal(await z.locator('>button').getAttribute('aria-expanded'),'true');
+    assert.ok((await z.locator('mark').allInnerTexts()).includes('mindestens 0,60 m'));assert.match(await z.locator('.vs-fusszeile span').innerText(),/^Fassung ab 01\.05\.2026$/);await foto('vorschriften-thema');
+    assert.match(await page.locator('.vs-saetze>li',{hasText:'braucht diesen Brandschutz nicht mehr'}).innerText(),/ab 01\.01\.2027/);
+    await z.locator('.vs-verweis',{hasText:'Art. 31 Abs. 2'}).click();await page.locator('.vs-artikel').waitFor();assert.match(await titel(),/^Art\. 31 /);assert.ok(await page.locator('.vs-abs.ist-gemeint[data-abs="2"]').isVisible());
+    assert.match(await page.locator('.vs-dazu').innerText(),/Rettungswege/);await page.locator('.vs-weiter .nach').click();await page.locator('.vs-artikel h2',{hasText:'Art. 32'}).waitFor();
+    await page.goBack();await page.goBack();await page.locator('.vs-thema').first().waitFor();assert.equal(await page.locator('.vs-wortlaut').count(),1,'was offen war, bleibt offen');assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Suchen: Alltagswort zum Thema, Fundstelle mit Enter zum Paragrafen, sonst Stellen im Wortlaut',async()=>{
+  const {ctx,page,fehler,titel,foto}=await seite('?projekt='+P);
+  try{
+    const f=page.locator('#vsFrage');await f.fill('Geländer');await page.clock.runFor(400);await page.locator('.vs-treffer').first().waitFor();assert.match(await page.locator('.vs-fund').first().innerText(),/^Themen\s+Umwehrungen und Geländer/);
+    const q=await page.evaluate(()=>window.__rpc.filter(r=>r[0]==='office_vorschriften_suchen').at(-1)[1]);assert.equal(q.p_frage,'Geländer|umwehrung');assert.deepEqual(q.p_laender,['BY','BUND']);assert.ok(await page.locator('[data-stelle^="by-baybo 36"]').count());await foto('vorschriften-suche');
+    await f.fill('§ 34 BauGB');await page.clock.runFor(400);await page.locator('.vs-treffer.erste').waitFor();await f.press('Enter');await page.locator('.vs-artikel').waitFor();assert.match(await titel(),/^§ 34 Zulässigkeit/);assert.match(await page.locator('.vs-artikel a',{hasText:'Amtliche Seite'}).getAttribute('href'),/gesetze-im-internet\.de\/bbaug\/__34\.html$/);
+    await f.fill('Reling');await page.clock.runFor(400);await page.locator('.vs-inhalt .meta',{hasText:'steht hier nichts'}).waitFor();await f.fill('');await page.clock.runFor(400);await page.locator('.vs-gruppen').waitFor();assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Baden-Württemberg: die LBO, neben Bayern gestellt, und was das Office dort nicht hat',async()=>{
+  const {ctx,page,fehler,zeilen,foto}=await seite('?projekt='+P2+'&themen=aufenthalt');
+  try{
+    assert.equal(await page.locator('[data-land]').inputValue(),'BW');assert.equal(await page.locator('[data-gk]').inputValue(),'2');assert.match((await zeilen())[0],/Lichte Höhe 2,30\s?m/);assert.equal(await page.locator('.vs-wechsel').count(),0);
+    await page.locator('[data-vergleich]').click();await page.locator('.vs-spalten').waitFor();assert.deepEqual(await page.locator('.vs-spalten h3').allInnerTexts(),['Bayern','Baden-Württemberg']);const t=await page.locator('.vs-spalten').innerText();assert.match(t,/2,40\s?m/);assert.match(t,/§ 34 Abs\. 1 LBO/);assert.match(t,/Art\. 45 Abs\. 1 BayBO/);await foto('vorschriften-vergleich');
+    await page.locator('.vs-verz [data-thema=garage]').click();await page.locator('.vs-dazu',{hasText:'Garagenverordnung'}).waitFor();assert.match(await page.locator('.vs-dazu a').getAttribute('href'),/landesrecht-bw\.de/);
+    // Ein Land, dessen Recht das Office nicht hat: nur der Bund, und das steht da.
+    await page.locator('[data-projekt]').selectOption(P3);await page.waitForFunction(()=>document.querySelector('[data-land]').value==='HE');await page.locator('.vs-verz [data-start]').click();await page.locator('.vs-gruppen').waitFor();assert.equal(await page.locator('.vs-gruppen [data-thema=treppe]').count(),0);assert.equal(await page.locator('.vs-gruppen [data-thema=mass]').count(),1);assert.match(await page.locator('.vs-gesetze .meta').innerText(),/Für Hessen hat das Office nur das Bundesrecht/);
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Nach dem 1. Januar: Der neue Satz gilt, der alte ist weg, und die Seite zeigt, was sich geändert hat',async()=>{
+  const {ctx,page,fehler,zeilen,foto}=await seite('?projekt='+P+'&themen=flur',{db:januar(),zeit:'2027-01-03T09:00:00+01:00'});
+  try{
+    const l=await zeilen();assert.ok(l.some(z=>/Laubengang ab 1,50\s?m Breite/.test(z)));assert.ok(!l.some(z=>/drei Stufen/.test(z)));assert.equal(await page.locator('.vs-saetze .chip').count(),0);assert.equal(await page.locator('.vs-wechsel').count(),0);
+    await page.locator('[data-start]').first().click();await page.locator('.vs-neu').waitFor();assert.match(await page.locator('.vs-neu').innerText(),/BayBO\s+ab 01\.01\.2027 · 3 Artikel/);await page.locator('.vs-neu button').click();await page.locator('.vs-anders').first().waitFor();
+    assert.match(await page.locator('.vs-artikel h2').innerText(),/was sich am 01\.01\.2027 geändert hat/);assert.match(await page.locator('.vs-anders',{hasText:'Art. 6'}).locator('ins').innerText(),/Ersatz von rechtmäßig bestehenden Gebäuden/);assert.match((await page.locator('.vs-anders',{hasText:'Art. 34'}).locator('del').allInnerTexts()).join(' '),/weniger als drei Stufen/);assert.match(await page.locator('.vs-anders',{hasText:'Art. 48a'}).innerText(),/^Art\. 48a Umbau, Feuerwiderstand von Bauteilen neu\s+Werden /,'der Titel steht nur einmal da');await foto('vorschriften-aenderung');
+    await page.goto(page.url().replace(/aenderung=[^&]+/,'stelle=by-baybo:34'));await page.locator('.vs-artikel').waitFor();await page.locator('[data-aenderung]').click();await page.locator('.vs-anders').waitFor();assert.equal(await page.locator('.vs-anders').count(),1);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+  // Zeigt die Quelle am 3. Januar noch den alten Text, sagt die Seite es.
+  const b=await seite('?projekt='+P+'&themen=flur',{zeit:'2027-01-03T09:00:00+01:00'});
+  try{assert.match(await b.page.locator('.vs-wechsel').innerText(),/Seit 01\.01\.2027 .* noch der bisherige/);assert.match(await b.page.locator('.vs-saetze>li',{hasText:'Laubengang ab'}).innerText(),/seit 01\.01\.2027/);assert.deepEqual(b.fehler,[])}finally{await b.ctx.close()}
+});
+
+test('Ändert sich ein Absatz unerwartet, sagt das Office den Satz nicht mehr; fehlt der Wortlaut ganz, sagt es auch das',async()=>{
+  const db=structuredClone(grund),t=db.office_vorschrift_teile.find(x=>x.vorschrift_id==='by-baybo'&&x.schluessel==='36');t.inhalt=[['a','1',[['p','Umwehrungen sind ab 1 m erforderlich.']]],t.inhalt[1]];
+  const a=await seite('?projekt='+P+'&themen=umwehrung',{db});
+  try{const l=await a.zeilen();assert.equal(l[0],'Art. 36 Abs. 1 BayBO hat sich geändert. Bitte dort nachlesen.');assert.ok(!l.some(z=>/0,50/.test(z)));assert.ok(l.length>=3);assert.deepEqual(a.fehler,[])}finally{await a.ctx.close()}
+  const b=await seite('?projekt='+P+'&themen=umwehrung',{fehlt:['office_vorschrift_teile']});
+  try{assert.match(await b.page.locator('.pb-banner').innerText(),/nicht erreichbar.*nicht mit dem geltenden Text verglichen/s);assert.ok((await b.zeilen()).length>=3);assert.deepEqual(b.fehler,[])}finally{await b.ctx.close()}
+});
+
+test('Am Telefon: eine Spalte, nichts ragt hinaus, der Weg zurück zu den Themen; ohne Projekt geht es auch',async()=>{
+  const v={width:390,height:844},a=await seite('?projekt='+P+'&themen=abstand,verfahrensfrei',{viewport:v});
+  try{
+    assert.ok(await a.page.locator('.vs-verz').isHidden());assert.ok(await a.page.locator('.vs-ober [data-start]').isVisible());assert.ok(await a.breit()<=0);await a.page.locator('.vs-saetze>li>button').nth(6).click();assert.ok(await a.breit()<=0);await a.foto('vorschriften-telefon');
+    await a.page.locator('.vs-ober [data-start]').click();await a.page.locator('.vs-gruppen').waitFor();assert.ok(await a.breit()<=0);await a.page.goto(a.page.url().replace(/\?.*/,'?projekt='+P+'&stelle=by-gastellv:4:2'));await a.page.locator('.vs-tab').waitFor();assert.ok(await a.breit()<=0,'die Tabelle rollt für sich');assert.deepEqual(a.fehler,[]);
+  }finally{await a.ctx.close()}
+  const b=await seite('',{viewport:v});
+  try{assert.equal(await b.page.locator('.pb-back').getAttribute('href'),'./app/#section=tools');assert.equal(await b.page.locator('[data-land]').inputValue(),'BY');await b.page.locator('[data-gk]').selectOption('3');await b.page.locator('[data-projekt]').selectOption(P2);await b.page.waitForFunction(()=>document.querySelector('[data-land]').value==='BW');await b.page.reload();await b.page.locator('.vs-gruppen').waitFor();assert.equal(await b.page.locator('[data-projekt]').inputValue(),P2);assert.deepEqual(b.fehler,[])}finally{await b.ctx.close()}
+});

@@ -38,11 +38,11 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, das eigene Skizzenbuch, di
 **Unter «Werkzeuge»** steht, was für alle Projekte gilt:
 - die Muster: Terminpläne, Muster-Planner, Muster-Kostenberechnung, Bürovorlagen des Projektstarts;
 - Produktbibliothek und Herstellerkatalog;
-- Leistungsverzeichnis, Machbarkeit, das eigene Skizzenbuch;
+- Leistungsverzeichnis, Machbarkeit, Vorschriften, das eigene Skizzenbuch;
 - «Das Büro nach Wochen» und die Übersicht des Controllings;
 - das Handbuch: alle Anleitungen in einem Buch.
 
-## Projektbeginn, Leitidee und Machbarkeit
+## Projektbeginn, Leitidee und Skizzenbuch
 
 **Neues Projekt** (Werkzeuge → Projekte): eine Seite mit allen Fragen. «Projekt einrichten» legt Team, Angaben, Ordner, Terminplan, Karten im Planner, Planliste und die offenen Fragen an. Die Angaben zum Projekt (Auftraggeber, Aufgabe, Kostenvorgabe, Baurecht, Termine) stehen danach im Panorama; andere Werkzeuge rechnen mit ihnen.
 
@@ -50,7 +50,11 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, das eigene Skizzenbuch, di
 
 **Skizzenbuch**: die Skizzen eines Projekts, auf leerem Papier, auf Fotos oder auf dem letzten Index eines Plans, mit Transparentpapier für Varianten. Die Skizze misst in Metern. Eine Marke wird zur Aufgabe, zum Punkt der Klärungsliste oder zur Frage an die Fachplanung und führt von dort zurück; ein neuer Index zeigt, was sich geändert hat. Auf dem Lageplan der Machbarkeit entstehen Häuser in 3D, mit Baurecht, Flächen und Kostenrahmen. Wände, Decken, Fenster und Türen, mit der Hand gezeichnet, stehen sofort im Modell, je Geschoss, mit Räumen und Mengen je Aufbau. Dasselbe entsteht aus einem Satz, geschrieben oder gesprochen.
 
+## Machbarkeit und Vorschriften
+
 **Machbarkeit**: Adresse und, wenn vorhanden, Bebauungsplan genügen. Das Office holt Kataster, Nachbarhäuser und Gelände, liest die Festsetzungen und rechnet Varianten mit Kosten, Honorar, Flächen und Terminen. Korrigiert wird danach, im Modell oder in Zahlen. Von dort gehen Fragen an die Gemeinde in die Klärungsliste, Fachplaner in den Fachplanerbedarf und die Karten der LPH 1 und 2 in den Planner. Abstandsflächen sind für Baden-Württemberg und Bayern hinterlegt; sonst gilt die Musterbauordnung, zur Prüfung.
+
+**Vorschriften**: was an einer Stelle des Hauses gilt, nach Themen in der Reihenfolge der Arbeit, für das Land und die Gebäudeklasse des Projekts. Jeder Satz führt zu seiner Stelle im amtlichen Wortlaut, den das Office jede Nacht mit der Quelle vergleicht; ändert sich ein Artikel, zeigt es alt und neu. In den Karten des Planners steht dafür eine Zeile, wo ein Gesetz entscheidet. Im Wortlaut da sind Bund, Bayern und die Landesbauordnung von Baden-Württemberg; DIN und VOB/C nur mit Namen.
 
 ## Austausch: ausgeben, annehmen, besprechen
 

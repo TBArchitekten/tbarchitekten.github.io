@@ -92,8 +92,20 @@ test('Das Muster zeigt dieselbe Tabelle ohne Projekt; seine Karten nennen Werkze
     if(!await page.locator('.kl-leistung').count()){const b=page.locator('[data-ww-ansicht="leistungen"]');if(await b.count())await b.click()}await page.locator('.kl-leistung').first().waitFor();await t.foto('muster');
     assert.match(await page.locator('.kl-kopf').innerText(),/52 Karten je Grundleistung der HOAI/);assert.equal(await page.locator('.kl .work-task-toggle').count(),0);
     await page.locator('.kl-leistung[data-kl=e] summary').click();await page.locator('.kl-karte',{hasText:'Kostenberechnung aufstellen'}).first().click();await page.locator('[data-task-detail] .kp').waitFor();
-    assert.ok(await page.locator('.kp-werkzeug').first().isDisabled());assert.equal(await page.locator('.kp-marke').count(),9);assert.deepEqual(t.fehler,[]);
+    assert.ok(await page.locator('.kp-werkzeug').first().isDisabled());assert.equal(await page.locator('.kp-marke').count(),9);assert.equal(await page.locator('.kp-recht').count(),0,'bei den Kosten entscheidet kein Gesetz');assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
+});
+
+test('Wo ein Gesetz entscheidet, steht in der Karte eine Zeile und sonst nichts; sie öffnet nur diese Themen für das Projekt',async()=>{
+  const t=await auf();const {page}=t;
+  try{
+    await t.karte('L3.PLI.1');assert.equal(await page.locator('.kp-recht').count(),0);
+    await t.karte('L3.GRU.1');const z=page.locator('.kp-recht');assert.equal(await z.count(),1);assert.match(await z.innerText(),/^Vorschriften\s+Rettungswege, Treppen, Raumhöhen und Fenster, Barrierefreiheit$/);assert.ok((await z.boundingBox()).height<40,'eine Zeile');await t.foto('vorschriften');
+    await z.click();const r=page.frameLocator('#officeWerkzeugRahmen');await r.locator('.vs,.pb-banner').first().waitFor();const src=await page.evaluate(()=>document.getElementById('officeWerkzeugRahmen').contentWindow.location.href);
+    assert.ok(src.includes('/vorschriften.html?projekt='+P+'&themen=rettungsweg,treppe,aufenthalt,barrierefrei'),src);assert.equal(await page.locator('[data-task-detail]').isVisible(),false);assert.match(page.url(),/#section=werkzeug&seite=vorschriften\.html/);assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+  const h=await auf({viewport:{width:390,height:844}});
+  try{await h.karte('L3.GEN.1');const b=await h.page.locator('.kp-recht').boundingBox();assert.ok(b.height>=44&&b.height<56&&b.x+b.width<=390,'am Telefon eine Zeile, gut zu treffen');await h.foto('vorschriften-telefon');assert.deepEqual(h.fehler,[])}finally{await h.ctx.close()}
 });
 
 test('Aus der Karte ins Werkzeug, dorthin, wo sie es braucht; wer nicht im Team ist, liest nichts Falsches',async()=>{

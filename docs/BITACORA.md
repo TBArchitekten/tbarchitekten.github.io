@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (2): das Werkzeug und die Zeile in den Karten · Claude
+- Qué cambió y por qué: Gari (25.12.2026, 01:15): das Baurecht als eigenes Werkzeug und in den Karten des Planners, dort aber nicht so viel, und nicht mit allen Ländern. Deshalb steht in der Karte nur, welche Themen zählen; der Rest ist einen Klick weiter und schon auf das Projekt eingestellt.
+  - **Werkzeuge → Vorschriften:** 60 Themen in der Reihenfolge der Arbeit, nicht nach Gesetzen. Ein Satz je Regel mit Fundstelle; ein Klick öffnet die Stelle im amtlichen Wortlaut und markiert, worauf der Satz beruht; ein zweiter den ganzen Artikel. Land und Gebäudeklasse kommen aus dem Projekt.
+  - **In 28 von 152 Karten** eine Zeile, zum Beispiel «Vorschriften · Rettungswege, Treppen». In den übrigen entscheidet kein Gesetz.
+  - **Kein Satz ohne Gesetz:** Jeder Satz hängt an Worten des amtlichen Textes. Stehen sie dort nicht mehr, verschwindet er, und die Seite verweist auf den Artikel.
+  - **1. Januar 2027:** Das Bayerische Bauturbo-Gesetz ändert die BayBO. Bis dahin steht das Neue mit Datum dabei, danach zeigt die Seite alt und neu Wort für Wort.
+  - **Suche** mit Alltagswörtern («Geländer» findet die Umwehrung) und mit Fundstellen; Bayern und Baden-Württemberg lassen sich nebeneinander stellen. Für andere Länder ein Link.
+  - Dazu im Wortlaut: Art. 42a BayVwVfG (Genehmigungsfiktion). Drei Paragrafen der LBO waren an einem Seitenwechsel zerteilt, gleiche Fußnoten standen in drei bayerischen Anlagen doppelt; beides behoben.
+- Archivos: neu `vorschriften.html`, `.css`, `.js`, `vorschriften-kern.js`, `vorschriften-themen.js`, `docs/VORSCHRIFTEN.md`, `scripts/vorschriften/anker.mjs`; `supabase/functions/office-vorschriften/LIESMICH.md` heißt jetzt `docs/technik/VORSCHRIFTEN.md`; geändert `karten-zuordnung.js`, `karten-werkzeuge.js`, `app/{karten-platz,shell,office-projects,office-werkzeug}.js`, `app/task-detail.css`, `anleitungen.json`, `supabase/functions/office-vorschriften/`, `docs/{ESTADO,OFFICE-SYSTEM,PLANNER-KARTEN}.md`, Tests, `.github/workflows/verify-romy-browser.yml`.
+- Base de datos: keine Migration. Nach der Auslieferung wird der Wortlaut einmal neu gelesen (31 statt 30 Vorschriften); noch nicht geschehen.
+- Deploy de funciones: `office-vorschriften`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-themen.test.mjs`, `tests/browser/office-vorschriften.chromium.mjs` (auch mit WebKit), `tests/browser/office-karten-platz.chromium.mjs`. `node scripts/vorschriften/anker.mjs` vergleicht jeden Satz mit den amtlichen Quellen: am 25.12.2026 alle 500 Zeilen in Ordnung, davon 11 erst ab 01.01.2027; ebenso gegen die BayBO, wie sie dann gilt. Danach jeder Satz noch einmal neben seinem Wortlaut gelesen und rund vierzig genauer gefasst.
+- Pendiente / limitaciones: Machbarkeit, Assistent und Hinweise in «Braucht Sie» folgen. Die LBO folgt dem Gesetzblatt nicht von selbst. Die Sätze sind Kurzfassungen für den Entwurf, keine Rechtsberatung.
+- Nachtrag: PR #465 wurde am 25.12.2026 um 07:47 zusammengeführt, die Migration um 07:48 angewendet, `office-vorschriften` ausgeliefert (ohne Geheimnis 401). Um 07:50 lagen 30 Vorschriften mit 1.639 Teilen in der Datenbank; ihre Prüfsummen stimmen mit der örtlich geprüften Lesung überein. Der Test zu «Seite anlegen» in Pages fragte mitten im Neuladen; jetzt wartet er.
+- PR: #466
+
+---
+
 ### 2026-12-25 · Vorschriften (1): der Wortlaut in der Datenbank · Claude
 - Qué cambió y por qué: Gari (25.12.2026, 01:15) möchte ein eigenes Werkzeug für das Baurecht, denn den Connector, den er früher ausprobiert hat, gibt es nicht mehr. Dieser Teil legt nur die Grundlage: den amtlichen Wortlaut von 30 Gesetzen und Verordnungen (Bund, Bayern, LBO von Baden-Württemberg), 1.639 Paragrafen, Artikel und Anlagen. Zu sehen ist noch nichts; Seite, Karten und Assistent folgen.
   - **Jede Nacht verglichen:** Eine Funktion holt die Texte, liest sie und vergleicht jeden Paragrafen. Ändert sich einer, entsteht eine neue Fassung; die alte bleibt mit ihrem letzten Tag stehen. So lässt sich später zeigen, was die BayBO zum 01.01.2027 ändert.

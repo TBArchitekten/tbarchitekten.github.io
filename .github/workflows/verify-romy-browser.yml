@@ -61,6 +61,10 @@ jobs:
         env:
           CI: 'true'
         run: node --test tests/browser/office-braucht-sie.chromium.mjs tests/browser/office-terminplan-festlegen.chromium.mjs tests/browser/office-leitidee.chromium.mjs tests/browser/office-wochen.chromium.mjs tests/browser/office-machbarkeit.chromium.mjs tests/browser/office-austausch.chromium.mjs tests/browser/office-austausch-eingang.chromium.mjs tests/browser/office-austausch-besprechung.chromium.mjs tests/browser/office-datei-lesen.chromium.mjs
+      - name: Exercise the Vorschriften (topics in work order, wording with marked passage, article, search, two Länder, change of 1 January, missing wording, iPhone) with a synthetic database
+        env:
+          CI: 'true'
+        run: node --test tests/browser/office-vorschriften.chromium.mjs
       - name: Exercise the Leistungsverzeichnis (Muster-LVs, without prices, GAEB X83 download and re-read, bid X84 with arithmetic check) with a synthetic Supabase
         env:
           CI: 'true'
@@ -254,4 +258,4 @@ jobs:
         env:
           CI: 'true'
           SAFARI: '1'
-        run: NODE_OPTIONS="--import $PWD/tests/browser/fixtures/safari.mjs" node --test tests/browser/office-austausch.chromium.mjs tests/browser/office-austausch-eingang.chromium.mjs tests/browser/office-kostenberechnung.chromium.mjs tests/browser/office-lv-projekt.chromium.mjs tests/browser/office-produktbibliothek.chromium.mjs tests/browser/office-mustermappe.chromium.mjs tests/browser/office-planner-karten.chromium.mjs tests/browser/office-karten-platz.chromium.mjs tests/browser/office-nachrichten.chromium.mjs tests/browser/office-handbuch.chromium.mjs tests/browser/office-wochen.chromium.mjs tests/browser/office-work-seitenleiste.chromium.mjs tests/browser/office-braucht-sie.chromium.mjs tests/browser/office-terminplan-festlegen.chromium.mjs tests/browser/office-datei-lesen.chromium.mjs
+        run: NODE_OPTIONS="--import $PWD/tests/browser/fixtures/safari.mjs" node --test tests/browser/office-vorschriften.chromium.mjs tests/browser/office-austausch.chromium.mjs tests/browser/office-austausch-eingang.chromium.mjs tests/browser/office-kostenberechnung.chromium.mjs tests/browser/office-lv-projekt.chromium.mjs tests/browser/office-produktbibliothek.chromium.mjs tests/browser/office-mustermappe.chromium.mjs tests/browser/office-planner-karten.chromium.mjs tests/browser/office-karten-platz.chromium.mjs tests/browser/office-nachrichten.chromium.mjs tests/browser/office-handbuch.chromium.mjs tests/browser/office-wochen.chromium.mjs tests/browser/office-work-seitenleiste.chromium.mjs tests/browser/office-braucht-sie.chromium.mjs tests/browser/office-terminplan-festlegen.chromium.mjs tests/browser/office-datei-lesen.chromium.mjs

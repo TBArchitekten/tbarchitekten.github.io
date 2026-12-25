@@ -40,6 +40,7 @@ Im Muster-Planner (LPH 1 und 2, LPH 3, LPH 5) gibt es dieselbe Ansicht als Woche
 Jede Karte aus der Bibliothek bringt mit, womit man ihre Aufgabe erledigt, von der LPH 1 bis zur LPH 7. Unter Termin, Verantwortlichen und Status steht:
 
 - **Womit:** die Listen und Werkzeuge dieser Aufgabe, mit dem, was dort zu tun ist, und dem Stand im Projekt: «Lieferumfang prüfen · Planliste · 34 Pläne · 3 ohne Index». Ein Klick öffnet sie an der richtigen Stelle; was es noch nicht gibt, lässt sich dort anlegen. Gespräch und Ausgabe öffnen beim Termin dieser Karte.
+- **Vorschriften:** Wo bei dieser Aufgabe ein Gesetz entscheidet, steht eine Zeile mit seinen Themen, etwa «Rettungswege, Treppen». Ein Klick zeigt, was dafür im Land des Projekts gilt.
 - **Prüfpunkte:** An jedem Punkt steht, wer ihn trägt.
 
 | Zeichen | Bedeutung |
