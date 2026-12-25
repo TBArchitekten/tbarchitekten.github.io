@@ -50,6 +50,20 @@ test('Prüfen: aus wenigen Angaben folgt, was gilt; die Tabulatortaste führt du
   }finally{await s.ctx.close()}
 });
 
+test('In Worten: getippt oder diktiert füllt es die Felder; darunter steht, was erkannt ist und was nicht eindeutig war; die Suche führt mit denselben Worten hierher',async()=>{
+  const s=await seite('?projekt='+P+'&pruefen=1'),{page}=s,w=k=>page.locator('[data-haus='+k+']').inputValue(),worte=page.locator('#vsH-worte'),dazu=page.locator('#vsH-worte-h');
+  try{
+    await s.ueber('Am Haus prüfen');assert.match(await dazu.innerText(),/^Geschrieben oder diktiert, zum Beispiel: 4 Geschosse/);await worte.pressSequentially('4 Geschosse, 8 Wohnungen, Höhe 9,8 m');assert.match(await dazu.innerText(),/^4 Geschosse, 8 Wohnungen\. «Höhe 9,8 m»: Gebraucht wird die Höhe des obersten Fußbodens/);await s.foto('pruefen-in-worten');
+    await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('[data-haus=geschosse]').value==='4');assert.deepEqual([await w('hoehe'),await w('wohnungen'),await worte.inputValue()],['','8','']);assert.match(await dazu.innerText(),/^«Höhe 9,8 m»/);assert.equal(await page.evaluate(()=>document.activeElement.dataset.haus),'hoehe','weiter geht es dort, wo etwas fehlt');
+    await worte.fill('oberster Fußboden 9,8 m, größte Wohnung 140 m², ohne Befreiung');await page.keyboard.press('Enter');await s.ueber(/^Gebäudeklasse 4$/);assert.equal(s.adresse(),'hoehe:9.8,geschosse:4,wohnungen:8,groesste:140,plan:ja');assert.equal(await s.wert('verfahren'),'Genehmigungsfreistellung möglich');
+    // Eine andere Nutzung bringt ihre eigenen Angaben mit; Unsinn ändert nichts.
+    await worte.fill('Kita, 75 Kinder');await page.keyboard.press('Enter');await page.waitForFunction(()=>/^Sonderbau/.test(document.querySelector('.vs-fazit').innerText));assert.deepEqual([await w('nutzung'),await w('menge')],['kita','75']);assert.equal(await page.locator('[data-haus=wohnungen]').count(),0);const davor=s.adresse();await worte.fill('Treppe');assert.equal(await dazu.innerText(),'Noch kein Maß erkannt.');await page.keyboard.press('Enter');assert.equal(s.adresse(),davor);
+    // Dieselben Worte in der Suche: zuerst dieses Haus, darunter das Thema
+    await page.locator('#vsFrage').fill('Aufzug bei 5 Geschossen, 12 Wohnungen, oberster Fußboden 13,4 m');const hier=page.locator('.vs-fund',{hasText:'Dieses Haus prüfen'});await hier.waitFor();assert.match(await hier.innerText(),/Oberster Fußboden 13,40 m über dem Gelände, 5 Geschosse, 12 Wohnungen/);assert.equal(await page.locator('.vs-fund [data-thema]').first().getAttribute('data-thema'),'aufzug');assert.equal(await page.locator('[data-urteile-zu=Aufzug]').count(),1);await s.foto('suche-haus');
+    await hier.getByRole('button').click();await s.ueber(/^Gebäudeklasse/);assert.equal(await s.wert('aufzug'),'nötig');assert.equal(s.adresse(),'hoehe:13.4,geschosse:5,wohnungen:12');assert.deepEqual(s.fehler,[]);
+  }finally{await s.ctx.close()}
+});
+
 test('Was sich ändert: Das Haus sagt, was ab dem nächsten bekannten Tag anders ist, und rechnet auf einen Klick damit',async()=>{
   const s=await seite('?projekt='+P+'&pruefen=hoehe:9.8,geschosse:4,wohnungen:8,groesste:140,plan:ja,garage:320'),{page}=s;
   try{

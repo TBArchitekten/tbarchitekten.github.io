@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (12): ein Haus in Worten, und Fragen, wie man sie stellt · Claude
+- Qué cambió y por qué: Wer nach einem Haus fragt, nennt seine Maße im Satz: «Braucht ein Haus mit fünf Geschossen und zwölf Wohnungen einen Aufzug?». Bisher verstand das Office sie nur in Feldern.
+  - **In Worten:** «Prüfen» hat ein Feld für einen ganzen Satz, getippt oder diktiert. Darunter steht, was erkannt ist; die Eingabetaste füllt die Felder. Was zwei Dinge heißen kann («Höhe 9,80 m», «3 Vollgeschosse»), wird genannt und nicht angenommen.
+  - **Suche:** Dieselben Worte im Suchfeld führen zuerst zu «Dieses Haus prüfen», darunter stehen die Themen der übrigen Frage.
+  - **Assistenten und Connector:** Maße in der Frage zählen für die Antwort. Kennt das Office das Haus des Projekts, geht es vor, solange die Frage keine Höhe nennt. Dazu kommt aus dem Motor die Beschreibung, mit der der persönliche Assistent für das Haus des Projekts nachschlägt und Maße mitgibt.
+  - **Fragen in ganzen Sätzen:** «Welche Regeln gelten hier für die Treppe?» führte zuerst zu «Was hier gebaut werden darf», «Aufzug, wenn …» mit Komma gar nicht zum Aufzug. Jetzt zählen solche Wörter nicht mehr, und wer nach zwei Dingen fragt, bekommt beide.
+  - **Fassung:** Fünf bayerische Verordnungen, bei denen das Portal keinen Tag nennt, zeigten «geändert durch worden ist». Jetzt steht die letzte Änderung da.
+- Archivos: `vorschriften-{pruefen,kern}.js` und ihre Kopien, `vorschriften{,-haus,-blatt}.js`, `vorschriften.{css,html}`, `_office/vorschriften-lesen.mjs`, `_shared/office-tools.mjs` (aus Window), `office-mcp`, Seiten mit neuer Fassung der Skripte, `docs/`, Tests.
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai isabella-chat`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-pruefen.test.mjs` (Sätze mit Maßen, Fragen ohne; Assistent mit Maßen in der Frage), `tests/office-vorschriften-themen.test.mjs` (ganze Fragen), `tests/browser/office-vorschriften-pruefen.chromium.mjs`, in Chromium und WebKit. Mit dem echten Modell der Assistenten noch nicht.
+- Aprendizaje: Eine Suche, die mit Stichworten geprüft ist, kennt keine Fragen. Siebzig ganze Sätze, durchprobiert, zeigten zwei Fehler, die kein Stichwort zeigt.
+- Pendiente / limitaciones: Gelesen werden die Angaben, die «Prüfen» auch als Feld hat; eine Praxis im Wohnhaus oder der Abstand zur Straße gehören ins Formular.
+- Nachtrag: PR #476 wurde am 25.12.2026 um 17:36 zusammengeführt, die acht Funktionen danach ausgeliefert. Neun Gesetze sind neu gelesen, jeder Satz und jede Zahl hat Halt; über den Connector sind «Haus prüfen» und die Fristen ab einem Tag mit der Anmeldung eines Mitglieds geprüft.
+- PR: #477
+
+---
+
 ### 2026-12-25 · Vorschriften (11): prüfen am eigenen Haus, Fristen, und die Zahlen von sechs Ländern nebeneinander · Claude
 - Qué cambió y por qué: Bisher sagte das Office, was die Bauordnung verlangt. Was daraus für ein bestimmtes Haus folgt, rechnete jede Person selbst: Gebäudeklasse, Verfahren, ob ein Aufzug nötig ist. Jetzt sagt es das, mit der Fundstelle an jeder Zeile.
   - **Prüfen:** Aus Höhe, Geschossen, Wohnungen, Größen und Bebauungsplan folgen Gebäudeklasse, Sonderbau, Verfahren, Nachweise, Rettungswege, Bauteile, Aufzug, barrierefreie Wohnungen, Spielplatz und Stellplätze. Was fehlt, wird nicht angenommen: Dann steht «offen» da und wovon es abhängt.

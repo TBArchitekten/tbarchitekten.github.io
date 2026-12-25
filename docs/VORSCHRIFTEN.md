@@ -20,6 +20,7 @@ Fehlt eine Angabe, wählt man sie hier. Das ändert nur die eigene Ansicht, nich
 
 **Prüfen** sagt, was aus den Maßen eines Hauses folgt. Links stehen die Angaben: der oberste Fußboden über dem Gelände, Geschosse, Wohnungen, die größte Einheit, der Bebauungsplan. Rechts steht das Ergebnis: Gebäudeklasse, Sonderbau, Verfahren, Nachweise, zweiter Rettungsweg, Bauteile, Aufzug, barrierefreie Wohnungen, Spielplatz, Stellplätze. Jede Zeile nennt ihren Grund und die Fundstelle, ein Klick öffnet den Wortlaut.
 
+- **In Worten** nimmt dieselben Angaben als Satz, getippt oder diktiert: «4 Geschosse, 8 Wohnungen, oberster Fußboden 9,60 m, WA». Darunter steht, was erkannt ist; die Eingabetaste füllt die Felder. Was zwei Dinge heißen kann, etwa «Höhe 9,80 m», nennt die Zeile, statt es anzunehmen.
 - Hat das Projekt eine Machbarkeit, kommen die Maße von dort. Bei mehreren Häusern steht zuerst das mit der höchsten Gebäudeklasse da.
 - **Offen** heißt: Das Ergebnis hängt von einer Angabe ab oder von einer Entscheidung des Bauamts. Die Zeile sagt, wovon. In Nordrhein-Westfalen gilt das für Häuser mit besonderer Nutzung: Eine Liste der kleineren Sonderbauten nennt das Gesetz dort nicht.
 - **Im Projekt speichern** gibt die Maße dem ganzen Team und den Assistenten. Danach steht über jedem Thema, was davon **an diesem Haus** gilt.
@@ -87,7 +88,7 @@ Eine Entscheidung gilt für ihren Fall, und manche ist noch nicht rechtskräftig
 
 ## Suchen
 
-Das Feld nimmt Themen, Wörter und Fundstellen: «Treppe», «Geländer», «§ 34 BauGB», «Art. 6 BayBO», «M-LAR 4.1». Alltagswörter führen zum Wort des Gesetzes: Zu «Geländer» findet die Seite die Umwehrung, zu «Fluchtweg» den Rettungsweg. Auch ein Gesetz («Denkmalschutzgesetz») oder ein Land («Hessen») genügt. «Was ändert sich 2027?» oder «Novelle BauGB» führt zu den beschlossenen Änderungen.
+Das Feld nimmt Themen, Wörter und Fundstellen: «Treppe», «Geländer», «§ 34 BauGB», «Art. 6 BayBO», «M-LAR 4.1». Alltagswörter führen zum Wort des Gesetzes: Zu «Geländer» findet die Seite die Umwehrung, zu «Fluchtweg» den Rettungsweg. Auch ein Gesetz («Denkmalschutzgesetz») oder ein Land («Hessen») genügt. «Was ändert sich 2027?» oder «Novelle BauGB» führt zu den beschlossenen Änderungen. Wer ein Haus beschreibt («5 Geschosse, 12 Wohnungen, oberster Fußboden 13,40 m»), kommt mit einem Klick zu **Prüfen**.
 
 ## Fassungen und Änderungen
 
@@ -125,7 +126,7 @@ Nennt das Office eine Fundstelle, etwa «Art. 6 Abs. 5 BayBO» oder «Nr. 4.1.3 
 
 Der Assistent schlägt eine Regel hier nach, statt sie aus dem Gedächtnis zu sagen: «Wie lang darf der Fluchtweg sein?», «Was sagt Art. 32 BayBO?», «Welcher Abstand gilt zwischen Leitungen nach der M-LAR?», «Was ändert sich zum Jahreswechsel bei Solaranlagen?», «Was ist neu im BauGB?», «Was sagt der VGH zu Abstandsflächen?». Er nimmt Land und Gebäudeklasse des Projekts, antwortet mit der Regel und ihrer Fundstelle und sagt dazu, was das Office nicht hat. In Ländern ohne geprüfte Sätze liest er den Paragrafen selbst. Zu einer Änderung nennt er den bisherigen und den neuen Satz.
 
-Kennt das Office die Maße des Hauses, antwortet er für dieses Haus: «Braucht unser Haus einen Aufzug?», «Prüfe das Haus». Mit einem Tag in der Frage rechnet er Fristen aus: «Bis wann muss das Amt entscheiden, wenn wir am 11.01.2027 einreichen?».
+Kennt das Office die Maße des Hauses, antwortet er für dieses Haus: «Braucht unser Haus einen Aufzug?», «Prüfe das Haus». Für ein anderes nennt die Frage die Maße selbst: «Braucht ein Haus mit fünf Geschossen und zwölf Wohnungen einen Aufzug?». Mit einem Tag in der Frage rechnet er Fristen aus: «Bis wann muss das Amt entscheiden, wenn wir am 11.01.2027 einreichen?».
 
 Die Assistenten im Terminplan, in der Kostenberechnung und in den Listen des Projekts schlagen genauso nach: «Wie lange darf die Genehmigung dauern?», «Welche Grundleistungen hat die LPH 5?».
 
