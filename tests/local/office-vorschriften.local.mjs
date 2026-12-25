@@ -12,7 +12,7 @@ import { VORSCHRIFTEN } from '../../supabase/functions/office-vorschriften/quell
 import { LESUNG, ausAblage, volltext } from '../../supabase/functions/office-vorschriften/lesen.mjs';
 import { angekuendigtVon, seiteVon } from '../../supabase/functions/office-vorschriften/gesetzblatt.mjs';
 const require = createRequire(import.meta.url), env = umgebung(), dienst = sitzung(env, 'dienst'), A = 'a1000000-0000-4000-8000-0000000000a1', FREMD = 'f9000000-0000-4000-8000-0000000000f9';
-const K = require('../../supabase/functions/_office/vorschriften-kern.js'), L = require('../../supabase/functions/_office/vorschriften-laender.js'), C = require('../../projekt-check-kern.js'), An = require('../../projektangaben-kern.js'), planung = require('../../terminplan-planning.js');
+const K = require('../../supabase/functions/_office/vorschriften-kern.js'), L = require('../../supabase/functions/_office/vorschriften-laender.js'), P = require('../../supabase/functions/_office/vorschriften-pruefen.js'), C = require('../../projekt-check-kern.js'), An = require('../../projektangaben-kern.js'), planung = require('../../terminplan-planning.js');
 const muss = r => { assert.equal(r.error, null, JSON.stringify(r.error)); return r.data; };
 let zahl = 0; const pruefe = async (name, f) => { try { await f(); zahl++; console.log('ok · ' + name); } catch (e) { console.error('FEHLER · ' + name + '\n' + String(e?.stack || e).slice(0, 1800)); process.exitCode = 1; } };
 const AUSZUG = JSON.parse(fs.readFileSync(new URL('../browser/fixtures/vorschriften.json', import.meta.url), 'utf8')), lbo = VORSCHRIFTEN.find(v => v.id === 'bw-lbo');
@@ -20,7 +20,7 @@ const AUSZUG = JSON.parse(fs.readFileSync(new URL('../browser/fixtures/vorschrif
 const probe = (s, text) => ({ schluessel: s, nr: '§ ' + s, titel: 'Probe', gliederung: [], inhalt: [['a', '', [['p', text]]]] }), WEITERE = ['1', '3', '11', '13', '14', '17'];
 const GESETZE = [...AUSZUG.vorschriften.map(v => v.id === 'bund-baunvo' ? { ...v, teile: [...v.teile, ...WEITERE.map(s => probe(s, 'Bisheriger Wortlaut zu § ' + s + '.'))] } : v), { ...lbo, gilt_ab: lbo.giltAb, teile: JSON.parse(fs.readFileSync(new URL('../../supabase/functions/office-vorschriften/bw-lbo.json', import.meta.url), 'utf8')) }];
 const ablegen = (id, giltAb, stand, teile, angekuendigt = []) => dienst.rpc('office_vorschrift_speichern', { p: { id, gilt_ab: giltAb || '', stand: stand || '', angekuendigt, lesung: LESUNG, teile: teile.map(t => ({ ...t, volltext: volltext(t.inhalt, { saetze: false }) })) } });
-const frag = async (sub, a, heute = '2026-12-28') => { const sb = sitzung(env, sub), p = a.project ? await projektFuer(sb, a.project) : null; assert.ok(!p?.fehler, JSON.stringify(p)); return vorschriftenLesen(sb, a, { K, L, heute, projekt: p }); };
+const frag = async (sub, a, heute = '2026-12-28') => { const sb = sitzung(env, sub), p = a.project ? await projektFuer(sb, a.project) : null; assert.ok(!p?.fehler, JSON.stringify(p)); return vorschriftenLesen(sb, a, { K, L, P, heute, projekt: p }); };
 
 await pruefe('Ablegen wie in der Nacht; ein zweites Mal ändert nichts', async () => {
   muss(await dienst.from('office_vorschriften').upsert(VORSCHRIFTEN.map(v => ({ id: v.id, land: v.land, kuerzel: v.kuerzel, titel: v.titel, einheit: v.einheit, gruppe: v.gruppe, url: v.url, muster: v.muster, sortierung: v.sortierung })), { onConflict: 'id' }));
@@ -35,9 +35,21 @@ await pruefe('Ein Mitglied fragt: Thema, Fundstelle, Suche im Wortlaut, zwei Lä
   const g = await frag(A, { frage: 'Blitzschutzanlagen', land: 'BW' });assert.ok([...(g.themen || []).flatMap(x => x.regeln || []), ...(g.fundstellen || [])].some(x => /^§ 15 /.test(x.stelle)), JSON.stringify(g).slice(0, 400));
   const v = await frag(A, { frage: 'Raumhöhe', vergleich: true });assert.ok(v.themen[0].bayern.length && v.themen[0].baden_wuerttemberg.length);
 });
+await pruefe('Am Haus: Aus der Machbarkeit oder aus den Angaben des Projekts folgt, was gilt; die Maße speichert das Projektteam, und ein Tag in der Frage gibt Termine', async () => {
+  const sb = sitzung(env, A), p = muss(await dienst.from('office_projects').select('id').eq('number', '9911'))[0].id, haus = (name, klasse, hoehe, geschosse) => ({ name, klasse, hoehe, geschosse, wohnungen: 8, groesste: 140, summe: 1100, frei: true });
+  assert.match((await frag(A, { frage: 'Aufzug', project: '9911', land: 'BW' })).am_haus_fehlt, /Maße des Hauses kennt das Office nicht/);
+  muss(await sb.from('office_machbarkeiten').insert({ project_id: p, titel: 'Machbarkeit Probe', state: { ort: { land: 'BW' }, masse: { name: 'Machbarkeit Probe', land: 'BW', plan: 'ja', gebiet: 'WA', gross: false, haeuser: [haus('Haus 1', 3, 6, 3), haus('Haus 2', 4, 9.8, 4)] } } }).select('id'));
+  const s = await frag(A, { frage: 'Haus prüfen', project: '9911', land: 'BW' });assert.match(s.am_haus.masse_aus, /^Machbarkeit Probe, Haus 2/);assert.ok(s.am_haus.ergebnisse.some(e => e.was === 'Verfahren' && e.ergebnis === 'Kenntnisgabeverfahren möglich' && /§ 51 Abs\. 1 LBO/.test(e.stelle)), JSON.stringify(s.am_haus).slice(0, 600));
+  // So speichert die Seite; ein zweites Mal ersetzt den Wert, und der alte steht im Verlauf.
+  const zeile = wert => [{ project_id: p, schluessel: 'haus', wert, stand: 'angegeben', quelle: 'person', fundstelle: null }], auf = { onConflict: 'project_id,schluessel' }, wert = { nutzung: 'wohnen', hoehe: 9.8, geschosse: 4, wohnungen: 8, groesste: 140, plan: 'ja' };
+  assert.equal(muss(await sb.from('office_projekt_angaben').upsert(zeile(wert), auf).select('wert,fundstelle'))[0].wert.hoehe, 9.8);const z = muss(await sb.from('office_projekt_angaben').upsert(zeile({ ...wert, hoehe: 14, geschosse: 5 }), auf).select('wert,verlauf'))[0];assert.equal(z.verlauf.length, 1);assert.equal(z.verlauf[0].wert.hoehe, 9.8);
+  const r = await frag(A, { frage: 'Aufzug', project: '9911', land: 'BW' }), x = r.am_haus.ergebnisse.find(e => e.was === 'Aufzug');assert.equal(r.am_haus.masse_aus, 'Angaben des Projekts');assert.equal(x.ergebnis, 'nötig');assert.match(x.stelle, /^§ 29 Abs\. 2 LBO/);
+  const f = await sitzung(env, FREMD).from('office_projekt_angaben').upsert(zeile(wert), auf).select('wert');assert.ok(f.error || !f.data.length, 'wer nicht im Team ist, ändert nichts');assert.equal(muss(await dienst.from('office_projekt_angaben').select('wert').eq('project_id', p).eq('schluessel', 'haus'))[0].wert.hoehe, 14);
+  const t = await frag(A, { frage: 'Fristen Bauantrag 11.01.2027', project: '9911', land: 'BW' });assert.deepEqual(t.termine.fristen[0].dann.map(y => y.am), ['11.02.2027', '11.03.2027', '11.05.2027']);
+});
 await pruefe('Nordrhein-Westfalen und Brandenburg: Paragrafen zum Thema, Suche nur im eigenen Land, und was die Seite des Landes ankündigt', async () => {
   const l = JSON.parse(fs.readFileSync(new URL('../browser/fixtures/vorschriften-laender.json', import.meta.url), 'utf8')).vorschriften.filter(v => v.land !== 'BUND');for (const v of l) assert.equal(muss(await ablegen(v.id, v.gilt_ab, v.stand, v.teile, v.angekuendigt || [])).teile, v.teile.length, v.id);
-  const t = await frag(A, { frage: 'Geländer', land: 'NRW' });assert.deepEqual(t.themen[0].paragrafen.map(x => x.stelle), ['§ 38 BauO NRW']);assert.ok(!JSON.stringify(t).includes('BayBO'));
+  const t = await frag(A, { frage: 'Geländer', land: 'NRW' });assert.deepEqual(t.themen[0].paragrafen.map(x => x.stelle), ['§ 38 BauO NRW']);assert.ok(t.themen[0].regeln.some(x => /^Umwehrung nötig: ab mehr als 1 m Absturzhöhe$/.test(x.satz) && x.stelle === '§ 38 Abs. 1 BauO NRW'), JSON.stringify(t.themen[0].regeln));assert.ok(!JSON.stringify(t).includes('BayBO'));
   const s = await frag(A, { frage: 'Fahrgassen', land: 'NW' });assert.ok(JSON.stringify(s).includes('§ 125 SBauVO'), JSON.stringify(s).slice(0, 400));
   assert.match((await frag(A, { frage: '§ 61 BbgBO' })).wortlaut[0].aenderung, /^Ab 01\.01\.2027 gilt eine neue Fassung \(GVBl\. I Nr\. 20 vom 29\.06\.2026\)/);
 });

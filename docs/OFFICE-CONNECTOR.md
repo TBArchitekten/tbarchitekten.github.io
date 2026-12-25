@@ -17,7 +17,7 @@ Das eigene Passwort muss gesetzt sein; mit dem Startpasswort geht es nicht. Beim
 - **Ein Projekt:** Team, offene Aufgaben, Fristen, Ordner und Dateien.
 - **Unterlagen:** Dateien suchen und lesen (PDF, Word, Excel, E-Mails). Claude nennt die Datei, aus der etwas stammt.
 - **Projektwissen und Projektakte:** Seiten, Beschlüsse und Beiträge lesen und darin suchen, wenn man im Projektteam ist.
-- **Baurecht:** «Welche Rettungswege braucht das Projekt?», «Was sagt Art. 6 Abs. 5 BayBO?». Claude antwortet mit den Sätzen und dem Wortlaut des Werkzeugs «Vorschriften», für Land und Gebäudeklasse des Projekts, mit Fundstelle und Fassung.
+- **Baurecht:** «Welche Rettungswege braucht das Projekt?», «Prüfe das Haus», «Fristen, wenn wir am 11.01.2027 einreichen», «Was sagt Art. 6 Abs. 5 BayBO?». Claude antwortet mit den Sätzen und dem Wortlaut des Werkzeugs «Vorschriften», für Land und Gebäudeklasse des Projekts, mit Fundstelle und Fassung.
 - **Urteile:** «Was sagt der VGH zu Abstandsflächen?», «Neue Urteile zu § 34 BauGB». Claude sucht in den amtlichen Datenbanken von Bayern und Bund und nennt Gericht, Datum, Aktenzeichen und Link.
 - **Eigene Termine** und eigene Aufgaben.
 

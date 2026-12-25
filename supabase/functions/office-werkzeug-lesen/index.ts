@@ -15,6 +15,8 @@ import "../_office/vorschriften-themen.js";
 import "../_office/vorschriften-verweis.js";
 import "../_office/vorschriften-laender.js";
 import "../_office/vorschriften-kern.js";
+import "../_office/vorschriften-werte.js";
+import "../_office/vorschriften-pruefen.js";
 import {VERSION, begrenzen, projektFuer, werkzeugLesen} from "../_office/werkzeug-lesen.mjs";
 import {vorschriftenLesen} from "../_office/vorschriften-lesen.mjs";
 import {nachfragen} from "../_office/urteile.mjs";

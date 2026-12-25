@@ -8,7 +8,7 @@
 //              ['t', Kopfzeilen, Zeilen] Tabelle, Zelle [Text, Spalten, Zeilen] · ['b', Name] Abbildung des amtlichen Textes · ['f', Text] Fußnote
 //   Text       reiner Text; ⟨2⟩ ist die amtliche Nummer eines Satzes, Hoch- und Tiefgestelltes sind Zeichen (m², CO₂).
 // Wer das Lesen verbessert, hebt LESUNG: Dann werden die Texte ersetzt, ohne dass eine neue Fassung entsteht.
-export const LESUNG=5;
+export const LESUNG=6;
 
 const s=v=>v===null||v===undefined?'':String(v);
 const HOCH=Object.fromEntries([...'0123456789+-–−()nia¹²³'].map((c,i)=>[c,[...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾ⁿⁱᵃ¹²³'][i]]));
@@ -228,7 +228,7 @@ function abschnitte(k){
 export function ausMarkdown(md,{land='',heute=new Date().toISOString().slice(0,10)}={}){
   const t=s(md).replace(/\r/g,''),kopf=/^---\n([\s\S]*?)\n---\n/.exec(t);if(!kopf)throw Error('kein_kopf');
   const feld=k=>(new RegExp('^'+k+':\\s*(.*)$','m').exec(kopf[1])||[])[1]?.trim().replace(/^'(.*)'$/,'$1').replace(/^"(.*)"$/,'$1')||'';
-  const bau=feld('builddate'),ab=feld('gilt_ab'),teile=[],pfad=[],raenge=[],l=t.slice(kopf[0].length).split('\n');let i=0,vorspann='',anlage=null;
+  const bau=feld('builddate'),ab=feld('gilt_ab'),teile=[],pfad=[],raenge=[],l=t.slice(kopf[0].length).split('\n').filter(z=>land!=='BB'||z.trim()!=='Einzelnorm');let i=0,vorspann='',anlage=null;
   const erster=l.findIndex(z=>/^#+\s+§\s*\d/.test(z)),verz=land==='NW'?inhaltsverzeichnis(l.slice(0,Math.max(0,erster))):{wohin:new Map(),zeilen:new Set()};
   const naechste=j=>{while(j<l.length&&!/^<!-- (norm|gliederung) /.test(l[j]))j++;return j};
   i=naechste(0);

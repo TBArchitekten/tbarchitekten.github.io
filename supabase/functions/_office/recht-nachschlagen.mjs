@@ -1,7 +1,8 @@
 // TBA Office · Baurecht für die Spezialisten (25.12.2026, Claude): Terminplan, Kosten und Listen haben je einen eigenen Assistenten. Geht es um eine
 // Vorschrift, schlägt auch er nach, statt aus dem Gedächtnis zu antworten: Das Modell ruft «vorschriften» auf und bekommt dieselben geprüften Sätze und
 // denselben amtlichen Wortlaut wie die Seite und der Assistent im Chat (vorschriften-lesen.mjs), für Land und Gebäudeklasse des Projekts. Gelesen wird mit
-// der Sitzung der Person; an die Suche geht nur die Frage selbst. Wer das hier einbindet, lädt vorher vorschriften-{themen,verweis,laender,kern}.js.
+// der Sitzung der Person; an die Suche geht nur die Frage selbst. Wer das hier einbindet, lädt vorher
+// vorschriften-{themen,verweis,laender,kern,werte,pruefen}.js.
 import { vorschriftenLesen } from './vorschriften-lesen.mjs';
 
 export const VERSION = 'recht-nachschlagen-1';
@@ -10,13 +11,13 @@ export const RECHT_WERKZEUG = Object.freeze({
   type: 'function', name: 'vorschriften', strict: true,
   description: 'Schlägt im Office nach, was gilt: geprüfte Kurzregeln mit Fundstelle und der amtliche Wortlaut, für Land und Gebäudeklasse des Projekts. Bauordnung und Verfahren (Fristen der Genehmigung), BauGB, BauNVO, Sonderbauten, Brandschutz, ' +
     'Technische Baubestimmungen und Richtlinien (Leitungen, Lüftung, Holzbau, Feuerwehrflächen), Energie, Denkmal, Nachbarrecht, Arbeitsstätten und Baustelle, HOAI mit den Grundleistungen und Besonderen Leistungen jeder Leistungsphase, Bauvertrag nach BGB, VOB/A, VOB/B. ' +
-    'Vor jeder Aussage über eine Vorschrift, eine gesetzliche Frist oder ein vorgeschriebenes Maß aufrufen. frage: ein Thema («Baugenehmigung Fristen», «Rettungswege»), eine Fundstelle («Art. 68 BayBO», «HOAI Anlage 10 LPH 3», «§ 13 VOB/B») oder ein, zwei Wörter; ohne Namen von Personen oder Projekten.',
+    'Vor jeder Aussage über eine Vorschrift, eine gesetzliche Frist oder ein vorgeschriebenes Maß aufrufen. Kennt das Office die Maße des Hauses, steht unter «am_haus», was daraus folgt; auf «Haus prüfen» kommt alles; «aendert_sich» sagt, was dort ab einem bekannten Tag anders ist. Nennt die Frage einen Tag («Fristen Bauantrag 11.01.2027»), rechnet es die Termine aus. frage: ein Thema («Baugenehmigung Fristen», «Rettungswege»), eine Fundstelle («Art. 68 BayBO», «HOAI Anlage 10 LPH 3», «§ 13 VOB/B») oder ein, zwei Wörter; ohne Namen von Personen oder Projekten.',
   parameters: Object.freeze({ type: 'object', additionalProperties: false, required: ['frage'], properties: { frage: { type: 'string' } } }),
 });
 export const RECHT_REGEL = 'Baurecht, HOAI, VOB, Bauvertrag: Vor jeder Aussage darüber, auch wenn sie nur nebenbei fällt, rufst du das Werkzeug vorschriften auf. Du antwortest nur aus seinem Ergebnis und nennst die Fundstelle, wie sie dort steht («Art. 68 Abs. 2 BayBO»); ' +
-  'gilt etwas erst ab einem Tag oder nur für eine Gebäudeklasse, sagst du es dazu. Steht es dort nicht, sagst du das und ergänzt nichts aus dem Gedächtnis. Bebauungsplan, Satzungen und der Vertrag des Projekts stehen nicht darin. Geht es nicht um eine Vorschrift, brauchst du es nicht.';
+  'gilt etwas erst ab einem Tag oder nur für eine Gebäudeklasse, sagst du es dazu. Steht es dort nicht, sagst du das und ergänzt nichts aus dem Gedächtnis. Termine aus gesetzlichen Fristen nimmst du aus «termine» (die Frage mit dem Tag stellen) und rechnest sie nicht selbst. Bebauungsplan, Satzungen und der Vertrag des Projekts stehen nicht darin. Geht es nicht um eine Vorschrift, brauchst du es nicht.';
 export const RECHT_REGEL_EN = 'Building law, permit deadlines, HOAI, VOB and construction contracts: before any statement about them call `vorschriften` (never web_search, never memory), answer only from its result and cite the stelle as given there (e.g. "Art. 68 Abs. 2 BayBO"); say so when something applies only from a certain day or ' +
-  'Gebäudeklasse. If it is not there, say so. It does not hold the Bebauungsplan, municipal statutes or the contract of this project. Do not call it when no rule is involved.';
+  'Gebäudeklasse. Dates that follow from legal periods come from `termine` (put the day into the question: "Fristen Bauantrag 11.01.2027"), never from your own arithmetic. If it is not there, say so. It does not hold the Bebauungsplan, municipal statutes or the contract of this project. Do not call it when no rule is involved.';
 
 /** Die Frage des Modells → das Ergebnis als Text. Dieselbe Frage wird in einem Lauf nur einmal gelesen; fällt die Datenbank aus, steht das da.
  * @param {any} sb @param {{projekt?:{id:string,name:string}|null,K?:any,L?:any,heute?:string}} [o] */

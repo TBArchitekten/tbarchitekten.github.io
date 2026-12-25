@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (11): prüfen am eigenen Haus, Fristen, und die Zahlen von sechs Ländern nebeneinander · Claude
+- Qué cambió y por qué: Bisher sagte das Office, was die Bauordnung verlangt. Was daraus für ein bestimmtes Haus folgt, rechnete jede Person selbst: Gebäudeklasse, Verfahren, ob ein Aufzug nötig ist. Jetzt sagt es das, mit der Fundstelle an jeder Zeile.
+  - **Prüfen:** Aus Höhe, Geschossen, Wohnungen, Größen und Bebauungsplan folgen Gebäudeklasse, Sonderbau, Verfahren, Nachweise, Rettungswege, Bauteile, Aufzug, barrierefreie Wohnungen, Spielplatz und Stellplätze. Was fehlt, wird nicht angenommen: Dann steht «offen» da und wovon es abhängt.
+  - **Nachmessen und Fristen:** Raum, Rettungsfenster, Geländer, Abstandsfläche (auch am Giebel), Feuerwehrzufahrt, Stellplatz, Garage an der Grenze; dazu Termine ab einem Tag, mit Wochenenden und Feiertagen des Landes.
+  - **Zahlen:** 69 Regeln, 357 Zellen für Bayern, Baden-Württemberg, Nordrhein-Westfalen, Brandenburg, Sachsen und Mecklenburg-Vorpommern. Jede hängt an einem Anker im Wortlaut. Ändert er sich, rechnet das Office damit nicht weiter und sagt es.
+  - **1. Januar 2027:** Bayern (Mittelgaragen, erdgeschossige Läden) und Brandenburg (Genehmigungsfreistellung statt Bauanzeige) sind schon eingetragen. Ein Haus, über das dann anders entschieden wird, sagt es vorher; ein Klick rechnet damit.
+  - **Machbarkeit:** Die Studie gibt ihre Maße mit. Im Reiter «Baurecht» steht «Bauordnung am Entwurf», «Alles prüfen» öffnet dasselbe Haus im Werkzeug. Im Projekt gespeichert, sagt jedes Thema, was an diesem Haus gilt.
+  - **Assistenten und Connector:** Sie antworten für das Haus des Projekts («Haus prüfen», «Braucht das Haus einen Aufzug?») und rechnen Fristen aus, statt sie zu schätzen.
+- Archivos: neu `vorschriften-{werte,pruefen,haus}.js` und die Kopien der ersten beiden, `tests/office-vorschriften-pruefen.test.mjs`, `tests/browser/office-vorschriften-pruefen.chromium.mjs`, zwei Auszüge des Wortlauts in `tests/browser/fixtures/`; `vorschriften.{js,css,html}`, `vorschriften-{blatt,kern,themen,verweis}.js`, `machbarkeit{,-projekt}.js`, `machbarkeit.css`, `_office/{vorschriften-lesen,recht-nachschlagen,werkzeug-lesen}.mjs`, `office-vorschriften/`, `office-mcp`, `docs/`, Tests.
+- Base de datos: keine Migration. Die Maße stehen als Angabe `haus` beim Projekt, in einer Tabelle, die es schon gibt.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-pruefen.test.mjs` (jeder Anker im amtlichen Wortlaut, jede Zahl eines Satzes im selben Absatz, dasselbe Haus in sechs Ländern, der 1. Januar mit dem künftigen Text, gleiche Ergebnisse wie die Machbarkeit), `tests/local/office-vorschriften.local.mjs` (mit dem echten Schema), `tests/browser/office-vorschriften-pruefen.chromium.mjs`, in Chromium und WebKit. Mit dem echten Modell der Assistenten noch nicht.
+- Aprendizaje: Ein Anker beweist, dass ein Satz im Gesetz steht, nicht dass er alles sagt. Erst die zweite Lesung, Absatz für Absatz, fand die Ausnahmen daneben: kleinere Sonderbauten in Nordrhein-Westfalen, Gaststätten in Baden-Württemberg, die Mittelgarage in Mecklenburg-Vorpommern, den Raum für mehr als 100 Personen, den Giebel. Und ein Satz in Brandenburg hätte nach dem 1. Januar noch Halt gefunden, obwohl er dann falsch gewesen wäre.
+- Pendiente / limitaciones: Zehn Länder rechnet das Office nicht, weil es ihre Bauordnung nicht im Wortlaut hat; in Baden-Württemberg fehlen Garagen und Nachweise. Satzungen, Abweichungen und die übrigen Sonderbauverordnungen prüft es nicht. Eine Studie gibt ihre Maße erst weiter, wenn sie einmal gespeichert ist.
+- Nachtrag: PR #475 wurde am 25.12.2026 um 15:39 zusammengeführt, die acht Funktionen danach ausgeliefert, die HOAI um 15:41 neu gelesen (74 Teile, keine geändert, kein Satz ohne Halt). Regeln, Wortlaut und Urteile sind danach über den Connector mit der Anmeldung eines Mitglieds geprüft.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-25 · Vorschriften (10): in Karten, Anleitungen und bei jedem Assistenten; die HOAI je Leistungsphase · Claude
 - Qué cambió y por qué: Die Regeln waren da, aber nur, wer das Werkzeug öffnete, fand sie. Die Karten nennen seit langem ihre Grundlage («HOAI Anlage 10 LPH 3 a) und b)»), als Text ohne Ziel; und die Assistenten im Terminplan, in den Kosten und in den Listen antworteten zum Recht aus dem Gedächtnis.
   - **Karten:** Eine zweite Zeile «Grundlage» nennt, worauf die Aufgabe beruht. Ein Klick legt den Wortlaut über die Karte. Auch unter «Leistungen» führt jede Grundleistung zu ihrem Text.

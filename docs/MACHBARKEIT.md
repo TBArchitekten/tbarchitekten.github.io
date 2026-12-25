@@ -80,6 +80,8 @@ Was sie bewirken, rechnet überall mit: BGF und Vollgeschoss, Abstandsflächen, 
 
 **Fundstellen** aus Gesetzen, etwa «Art. 6 BayBO» oder «§ 31 Abs. 2 BauGB», sind Links, auch in den Zitaten aus dem Plan: Ein Klick zeigt den amtlichen Wortlaut als Blatt (`docs/VORSCHRIFTEN.md`).
 
+**Bauordnung am Entwurf** sagt, was die Bauordnung des Landes für das Haus mit der höchsten Gebäudeklasse verlangt: Verfahren, zweiter Rettungsweg, Aufzug, barrierefreie Wohnungen, Spielplatz, tragende Wände, Brandschutznachweis. Es rechnet bei jeder Änderung des Entwurfs mit. **Alles prüfen** öffnet dieselben Maße in den Vorschriften, dort auch für die übrigen Häuser. Die Karte gibt es für die sechs Länder, deren Bauordnung im Wortlaut da ist.
+
 **Noch einmal lesen:** Steht das über den Festsetzungen, liest das Office heute genauer als damals. Ein Klick liest die Unterlagen neu und rechnet danach alles neu. Was Sie geändert oder entfernt haben, bleibt so.
 
 **Fehlt noch:** Verweist der Plan auf eine Unterlage, die nicht dabei ist, etwa örtliche Bauvorschriften, steht das da. Liegt sie schon beim Projekt, reicht ein Klick.

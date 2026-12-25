@@ -15,9 +15,20 @@ const boden1=p=>{const w=new Map(p.werte||[]),e=s(w.get('Geologische Einheit')).
 function gebaeudeklasse(haeuser,r,feld){
   const je=(haeuser||[]).map(h=>{
     const ecken=K.ecken(h),boden=ecken.reduce((a,c)=>a+K.gelaendeAn(feld.gelaende,c[0],c[1]),0)/ecken.length,frei=!haeuser.some(q=>q!==h&&K.gemeinsam(K.ecken(q).map(c=>[h.x+(c[0]-h.x)*.995,h.y+(c[1]-h.y)*.995]),ecken)>.01),k=K.hausklasse(h,r,{bf:(feld.baufenster||[]).find(b=>b.id===h.bf),boden,frei});
-    return k&&{name:s(h.name),klasse:k.klasse,hoehe:k.hoehe,we:k.we,flaeche:k.flaeche,frei};
+    return k&&{name:s(h.name),klasse:k.klasse,hoehe:k.hoehe,we:k.we,flaeche:k.flaeche,frei,geschosse:k.geschosse,geschoss:Math.max(...K.ebenen(h,r).map(x=>x.flaeche)),oben:K.first(h)-boden};
   }).filter(Boolean);
   if(!je.length)return null;const m=je.reduce((a,x)=>x.klasse>a.klasse?x:a);return {...m,je,satz:'Oberster Fußboden '+de(m.hoehe,1)+' m über dem Gelände, '+wahr(m.we,'eine Wohnung','Wohnungen')+'.'};
+}
+
+/* Was das Werkzeug «Vorschriften» zum Prüfen braucht (vorschriften-pruefen.js, Angaben), je Haus. Es steht mit im Stand der Studie (state.masse): Von dort
+   lesen es die Seite «Vorschriften» und die Assistenten. Die größte Wohnung kennt die Studie nicht, nur die mittlere; plan bleibt leer, wenn kein
+   Bebauungsplan mit Baufenster, Art und Maß gelesen ist oder einer fehlt. */
+const rund=(n,k=2)=>Math.round(n*10**k)/10**k;
+function masse(d){
+  const g=d.gk,st=d.st,r=d.regeln||{};if(!g)return null;
+  const plan=(st.festsetzungen||[]).filter(f=>f.stand!=='verworfen'&&!['umgebung','person'].includes(f.von)),hat=(...a)=>plan.some(f=>a.includes(f.art)),voll=hat('nutzung')&&hat('grz','gfz','th','gh','vollgeschosse')&&(st.flaechen||[]).some(f=>f.art==='baufenster'&&f.von!=='gerechnet');
+  return {name:s(d.titel),land:s(st.ort?.land||r.land),plan:voll?K.befreiungen(d.p||[]).length||(d.p||[]).some(x=>x.hinweis&&/zugelassen werden/.test(s(x.text)))?'befreiung':'ja':K.planFehlt(st)?'':(st.festsetzungen||[]).some(f=>f.von==='umgebung'&&f.stand!=='verworfen')&&!plan.length?'nein':'',gebiet:s(r.nutzung),gross:r.gross===true,
+    haeuser:g.je.map(h=>({name:h.name,klasse:h.klasse,hoehe:rund(Math.max(0,h.hoehe)),geschosse:h.geschosse,wohnungen:h.we,groesste:Math.round(h.flaeche/Math.max(1,h.we)),summe:Math.round(h.flaeche),geschoss:Math.round(h.geschoss),bauhoehe:rund(h.oben),frei:h.frei}))};
 }
 
 /* Fachplaner, die dieses Haus braucht, mit dem Grund aus der Studie. Kürzel wie in der Liste «Fachplanerbedarf» des Projekts. */
@@ -128,8 +139,8 @@ const bedarfZeile=(z,fp)=>{const f=fp.find(x=>x.kuerzel===s(z?.kuerzel).trim());
 
 /* Alles auf einmal. d: {st, feld, regeln, haeuser, k, p, we, kosten, zeit, angaben, text(key,wert), groesste, nachbarn, zweifel, fehlt} */
 function auswerten(d){
-  const x={...d};x.gk=d.haeuser?.length?gebaeudeklasse(d.haeuser,d.regeln,d.feld):null;x.fachplaner=d.st.ort||d.k?fachplaner(x):[];x.fragen=fragen(x);return {gk:x.gk,fachplaner:x.fachplaner,fragen:x.fragen,ziele:ziele(x),belege:belege(x),leistungen:leistungen(x)};
+  const x={...d};x.gk=d.haeuser?.length?gebaeudeklasse(d.haeuser,d.regeln,d.feld):null;x.fachplaner=d.st.ort||d.k?fachplaner(x):[];x.fragen=fragen(x);return {gk:x.gk,masse:masse(x),fachplaner:x.fachplaner,fragen:x.fragen,ziele:ziele(x),belege:belege(x),leistungen:leistungen(x)};
 }
-const api={auswerten,gebaeudeklasse,fachplaner,ziele,fragen,belege,leistungen,LEISTUNGEN,klaerungsZeilen,bedarfZeile};
+const api={auswerten,gebaeudeklasse,masse,fachplaner,ziele,fragen,belege,leistungen,LEISTUNGEN,klaerungsZeilen,bedarfZeile};
 root.TBA_MB_PROJEKT=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

@@ -126,3 +126,6 @@
 /* Was hier gilt */
 .mb-plaene{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:14.5px;line-height:1.4}.mb-plaene li{display:grid;gap:3px;justify-items:start}.mb-plaene .meta{margin:0}.mb-plaene+.mb-plaene,.mb-plaene li+li{border-top:1px solid var(--m-border-soft);padding-top:12px}.mb-plaene .mb-fremd{color:var(--m-attention)}
 .mb-plaene .mb-reihe,.mb-knapp{align-items:center;gap:0 18px}.mb-plaene .btn,.mb-knapp .btn{min-height:36px;padding:0}.mb-karte>.mb-quellen{padding:0}
+/* Bauordnung am Entwurf: was, das Ergebnis mit Grund, die Fundstelle */
+.mb-amhaus{list-style:none;margin:0;padding:0;display:grid;font-size:14px;line-height:1.45}.mb-amhaus>li{display:grid;grid-template-columns:142px minmax(0,1fr);gap:2px 14px;padding:9px 0;border-top:1px solid var(--m-border-soft)}.mb-amhaus>li>span{color:var(--m-ink-soft);overflow-wrap:break-word}.mb-amhaus b{font-weight:650}.mb-amhaus .nein b{font-weight:500;color:var(--m-ink-soft)}.mb-amhaus p{margin:1px 0 0;font-size:13.5px;color:var(--m-ink-soft)}.mb-amhaus small{display:block;margin-top:2px;font-size:12.5px;color:var(--m-ink-faint)}.mb-amhaus i{margin-left:8px;padding:1px 7px;border-radius:7px;background:var(--m-attention-soft);color:var(--m-attention);font-style:normal;font-size:12px;font-weight:600}
+@media(max-width:520px){.mb-amhaus>li{grid-template-columns:minmax(0,1fr);gap:0}}

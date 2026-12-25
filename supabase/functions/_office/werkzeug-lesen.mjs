@@ -53,7 +53,8 @@ export async function projektStand(sb, projekt, { suche = '' } = {}) {
     lies(sb.from('office_besprechungen').select(GESPRAECH).eq('project_id', projekt).order('datum', { ascending: false }).limit(20))
   ]);
   return kompakt({
-    angaben: Object.fromEntries(an.filter(a => a.stand !== 'offen').map(a => [a.schluessel, kompakt({ ...a.wert, stand: a.stand === 'angenommen' ? 'angenommen' : '', fundstelle: s(a.fundstelle, 160) })])),
+    // Die Maße des Hauses («haus») als Satz, wenn die Funktion das Prüfen geladen hat (vorschriften-pruefen.js)
+    angaben: Object.fromEntries(an.filter(a => a.stand !== 'offen').map(a => [a.schluessel, kompakt({ ...(a.schluessel === 'haus' && globalThis.TBA_VORSCHRIFTEN_PRUEFEN ? { masse: globalThis.TBA_VORSCHRIFTEN_PRUEFEN.inWorten(a.wert) } : a.wert), stand: a.stand === 'angenommen' ? 'angenommen' : '', fundstelle: s(a.fundstelle, 160) })])),
     braucht_sie: fr.map(f => kompakt({ frage: s(f.titel, 240), dazu: s([f.text, f.warum].filter(Boolean).join(' '), 400), bis: tag(f.faellig) })),
     leitidee: li[0] ? kompakt({ satz: s(li[0].satz, 600), saetze: (li[0].saetze || []).map(x => s([x?.text, x?.wo && '(zu sehen: ' + x.wo + ')'].filter(Boolean).join(' '), 480)).filter(Boolean),
       zuletzt_geprueft: pr[0] ? kompakt({ am: tag(pr[0].created_at), anlass: s(pr[0].anlass, 160), antworten: (pr[0].antworten || []).map(a => s([a?.text, { ja: 'ist da', schwaecher: 'ist schwächer geworden', nein: 'ist nicht mehr da' }[a?.ist], a?.notiz].filter(Boolean).join(' · '), 500)) }) : null,

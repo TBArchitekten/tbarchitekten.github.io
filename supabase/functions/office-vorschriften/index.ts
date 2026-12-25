@@ -5,7 +5,8 @@
 // Was aus einem PDF stammt (art 'ablage'), ändert sich selten: Es ist einmal in der Woche dran. Steht auf der amtlichen Seite eine andere Ausgabe, hält
 // fehler das fest («neue_ausgabe …»); der bisherige Text bleibt, und die Seite sagt es dazu.
 // Danach liest sie im Bundesgesetzblatt weiter (gesetzblatt.mjs), bis nichts Neues mehr kommt: höchstens drei Seiten je Aufruf, mit der Pause, die die
-// Seite verlangt. Und sie hält fest, welche Sätze (vorschriften-themen.js) im geltenden Wortlaut keinen Halt mehr haben (ohne_halt).
+// Seite verlangt. Und sie hält fest, welche Sätze (vorschriften-themen.js) und Zahlen (vorschriften-werte.js) im geltenden Wortlaut keinen Halt mehr
+// haben (ohne_halt).
 //   {secret, nur?: ["by-baybo"], warten?: true}   nur: diese und auch, wenn sie heute schon geprüft sind; warten: antwortet mit dem Bericht
 //   {secret, probe: true, nur: […]}               liest und zählt, schreibt nichts
 //   {secret, probe: true, blatt: [2026, 426]}     liest eine Nummer des Bundesgesetzblatts, schreibt nichts
@@ -16,6 +17,8 @@ import {angekuendigtVon, ausSeite, betroffen, seiteVon, weiterlesen} from "./ges
 import "../_office/vorschriften-themen.js";
 import "../_office/vorschriften-verweis.js";
 import "../_office/vorschriften-kern.js";
+import "../_office/vorschriften-werte.js";
+import "../_office/vorschriften-pruefen.js";
 import bwLbo from "./bw-lbo.json" with {type: "json"};
 
 const ABLAGE = "https://raw.githubusercontent.com/TBArchitekten/tbarchitekten.github.io/main/vorschriften-texte/";
@@ -108,7 +111,8 @@ async function gesetzblatt(sb: any) {
   if (fehler) throw new Error(fehler);
   return {gelesen: neu.map(b => b.jahr + "/" + b.nr), betrifft: ids, fertig};
 }
-// Welche Sätze zu diesem Gesetz im geltenden Wortlaut nicht mehr stehen: dafür fehlt eine neue Zeile in vorschriften-themen.js.
+// Welche Sätze (vorschriften-themen.js) und welche Zahlen (vorschriften-werte.js) zu diesem Gesetz im geltenden Wortlaut nicht mehr stehen: Dafür fehlt dort eine
+// neue Zeile. Eine Zahl ohne Halt rechnet auf der Seite schon nicht mehr mit.
 // deno-lint-ignore no-explicit-any
 function ohneHalt(kopf: any, teile: any[]) {
   // deno-lint-ignore no-explicit-any
@@ -116,6 +120,10 @@ function ohneHalt(kopf: any, teile: any[]) {
   for (const t of K.THEMEN) for (const land of ["BUND", "BY", "BW"]) for (const z of K.zeilen(t, land)) {
     if (z.v !== kopf.id) continue;const k = z.v + " " + z.s;if (!da.has(k)) da.set(k, null);
     if (["weg", "fehlt"].includes(K.pruefe(z, da, heute, kopf))) r.push({thema: t.id, stelle: z.s + (z.a ? "/" + z.a : ""), satz: String(z.satz).slice(0, 160)});
+  }
+  for (const z of (globalThis as any).TBA_VORSCHRIFTEN_PRUEFEN.alleZellen()) {
+    if (z.v !== kopf.id) continue;const k = z.v + " " + z.s;if (!da.has(k)) da.set(k, null);
+    if (["weg", "fehlt"].includes(K.pruefe(z, da, heute, kopf))) r.push({thema: "zahl:" + z.zeile, stelle: z.s + (z.a ? "/" + z.a : ""), satz: String(z.satz || z.anker?.[0] || "").slice(0, 160)});
   }
   return r.slice(0, 60);
 }

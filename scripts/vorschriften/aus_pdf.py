@@ -720,6 +720,22 @@ def flaechen(teil):
     return um
 
 
+def umwehrung_mv(inhalt):
+    """§ 38 Abs. 4 LBauO M-V: Die Höhen stehen in einer eigenen Spalte rechts, neben der ersten Zeile der Nummer; gelesen werden sie nach ihr."""
+    def um(k):
+        if k[0] == 'p' and 'begehbaren De- 0,90 m, cken' in k[1]:
+            um.da = True
+            k[1] = k[1].replace('De- 0,90 m, cken', 'Decken') + ' 0,90 m,'
+        elif k[0] == 'l':
+            for _, n in k[1]:
+                for x in n: um(x)
+    um.da = False
+    for a in inhalt:
+        for k in a[2]: um(k)
+    if not um.da: sys.exit('LBauO M-V § 38 Abs. 4: Die Spalte mit den Höhen steht nicht mehr so da')
+    return inhalt
+
+
 def lueftung_2_1(inhalt):
     """Tabelle 1 der Richtlinie zur Lüftung fensterloser Räume steht ohne Linien da; hier als Tabelle, Zahl für Zahl wie gelesen."""
     a = inhalt[0]; alt = ' '.join(text_von(k) for k in a[2]); zeilen_ = [('Küche: Grundlüftung', '40', '60'), ('Küche: Stoßlüftung', '200', '200'), ('Kochnische', '40', '60'), ('Bad (auch mit WC)', '40', '60'), ('Toilettenraum', '20', '30')]
@@ -826,7 +842,7 @@ ARGE = 'Bauministerkonferenz (is-argebau.de, Mustervorschriften, Bauaufsicht)'
 DOKUMENTE = {
     'by-baytb': {'art': 'tb', 'ohne_seiten': (1, 2, 3), 'kopf_bis': 52, 'giltAb': '2025-11-20', 'stand': 'Ausgabe November 2025 (BayMBl. 2025 Nr. 480)', 'quelle': 'BAYERN.RECHT, BayVV_2132_3_B_15282'},
     'by-hhr': {'art': 'nummer', 'vorspann_ab': r'^Vorbemerkung$', 'giltAb': '2015-10-01', 'stand': 'Fassung März 2015 (AllMBl. 2015 S. 274)', 'quelle': 'BAYERN.RECHT, BayVwV306092'},
-    'mv-lbauo': {'art': 'paragraf', 'giltAb': '2026-06-12', 'stand': 'in der Fassung der Bekanntmachung vom 15. Oktober 2015 (GVOBl. M-V S. 344), zuletzt geändert durch Gesetz vom 26. Mai 2026 (GVOBl. M-V S. 522); Fassung vom 12. Juni 2026 bis 13. Januar 2027', 'quelle': 'Land Mecklenburg-Vorpommern (land-mv.de), Ausgabe des Ministeriums'},
+    'mv-lbauo': {'art': 'paragraf', 'aendern': {'38': umwehrung_mv}, 'giltAb': '2026-06-12', 'stand': 'in der Fassung der Bekanntmachung vom 15. Oktober 2015 (GVOBl. M-V S. 344), zuletzt geändert durch Gesetz vom 26. Mai 2026 (GVOBl. M-V S. 522); Fassung vom 12. Juni 2026 bis 13. Januar 2027', 'quelle': 'Land Mecklenburg-Vorpommern (land-mv.de), Ausgabe des Ministeriums'},
     'bund-mvvtb': {'art': 'tb', 'stand': 'Ausgabe 2025/1 vom 20. Mai 2025, mit Druckfehlerberichtigung vom 29. Juli 2025', 'quelle': ARGE},
     'bund-mrflfw': {'art': 'nummer', 'ohne_seiten': (4, 5, 6, 7, 8), 'aendern': {'3': flaechen('3'), '9': flaechen('9'), '10': flaechen('10'), '13': flaechen('13')},
         'schnitte': {'1': (6, (64, 325, 545, 655)), '2': (7, (147, 50, 556, 378)), '3': (7, (147, 408, 490, 655)), '4': (8, (120, 155, 540, 372))}, 'stand': 'Fassung Februar 2007, zuletzt geändert Oktober 2009', 'quelle': ARGE},

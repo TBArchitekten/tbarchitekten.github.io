@@ -4,12 +4,16 @@
 //   frage      ein Thema oder Worte («Rettungswege», «Höhe Geländer») oder Fundstellen («Art. 6 Abs. 5 BayBO»); leer: die Liste der Themen
 //   land       BY, BW, «Hessen» …; ohne Angabe das des Projekts, sonst Bayern (und das steht in der Antwort)
 //   vergleich  Bayern und Baden-Württemberg nebeneinander
-// Für Nordrhein-Westfalen, Brandenburg und Sachsen gibt es keine Kurzfassungen: Dort kommen die Paragrafen zum Thema im Wortlaut (vorschriften-laender.js).
+//   haus       die Maße des Hauses, etwa «hoehe:9.8,geschosse:4,wohnungen:8,plan:ja» (vorschriften-pruefen.js, FELDER); ohne Angabe die des Projekts
+// Kennt das Office das Haus (Angaben des Projekts oder seine Machbarkeit), steht unter «am_haus», was daraus zum gefragten Thema folgt; auf «Haus prüfen» alles.
+// Nennt die Frage einen Tag («Fristen Bauantrag 11.01.2027»), stehen unter «termine» die Fristen ab diesem Tag, ausgerechnet.
+// Für Nordrhein-Westfalen, Brandenburg, Sachsen und Mecklenburg-Vorpommern kommen die Zahlen des Landes als Sätze (vorschriften-werte.js) und die Paragrafen
+// zum Thema im Wortlaut (vorschriften-laender.js).
 // Richtlinien und Technische Baubestimmungen (M-LAR, M-LüAR, BayTB …) stehen genauso da; «gilt» sagt dazu, was sie im Land gelten (vorschriften-laender.js, rolle).
 // Muster der Bauministerkonferenz gelten nirgends: Sie kommen nur, wenn jemand sie nennt oder das Office die Vorschrift des Landes nicht im Wortlaut hat.
 // Fragt jemand, was sich ändert («Was ändert sich 2027?», «Novelle BauGB»), bekommt er die beschlossenen Änderungen, alt und neu, statt eines Themas.
 export const VERSION = 'vorschriften-lesen-1';
-export const GRENZEN = Object.freeze({ aenderungen: 60, themen: 3, regeln: 24, stellen: 3, fundstellen: 8, wortlaut: 7000, paragrafen: 3, auszug: 2600 });
+export const GRENZEN = Object.freeze({ haus: 24, aenderungen: 60, themen: 3, regeln: 24, stellen: 3, fundstellen: 8, wortlaut: 7000, paragrafen: 3, auszug: 2600 });
 export const SEITE = 'https://tbarchitekten.github.io/vorschriften.html';
 const LAND = Object.freeze({ BY: 'Bayern', BW: 'Baden-Württemberg', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg', HE: 'Hessen', MV: 'Mecklenburg-Vorpommern', NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen', RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Thüringen' });
 const HINWEIS = 'Kurzfassungen für den Entwurf. Verbindlich ist der Wortlaut; Bebauungsplan und Satzungen der Gemeinde stehen hier nicht.';
@@ -25,28 +29,62 @@ const tagDavor = t => new Date(Date.parse(t + 'T12:00:00Z') - 864e5).toISOString
 const heuteInBerlin = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 const ohneLeeres = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== null && v !== undefined && !(Array.isArray(v) && !v.length)));
 
-/** Land und Gebäudeklasse eines Projekts, wie auf der Seite: Angaben, Projektstartvermerk, Machbarkeit. */
-export async function lageVon(sb, pid, K) {
+/** Land, Gebäudeklasse und Maße eines Projekts, wie auf der Seite: Angaben, Projektstartvermerk, Machbarkeit. haus: {werte, aus} oder null. */
+export async function lageVon(sb, pid, K, P = globalThis.TBA_VORSCHRIFTEN_PRUEFEN) {
   const leise = async q => { try { const r = await q; return r.error ? null : r.data; } catch { return null; } };
-  const [ort, dok, mb] = await Promise.all([
-    leise(sb.from('office_projekt_angaben').select('wert').eq('project_id', pid).eq('schluessel', 'ort').maybeSingle()),
+  const [an, dok, mb] = await Promise.all([
+    leise(sb.from('office_projekt_angaben').select('schluessel,wert,fundstelle').eq('project_id', pid).in('schluessel', ['ort', 'haus'])),
     leise(sb.from('office_projektdokumente').select('id').eq('project_id', pid).eq('art', 'projektstartvermerk').limit(5)),
-    leise(sb.from('office_machbarkeiten').select('ort:state->ort,belege:state->belege').eq('project_id', pid).eq('archiviert', false).order('updated_at', { ascending: false }).limit(1))]);
+    leise(sb.from('office_machbarkeiten').select('ort:state->ort,belege:state->belege,masse:state->masse').eq('project_id', pid).eq('archiviert', false).order('updated_at', { ascending: false }).limit(1))]);
   const z = dok?.length ? await leise(sb.from('office_projektdokument_zeilen').select('daten').in('dokument_id', dok.map(d => d.id)).eq('daten->>code', 'P-GKL').limit(3)) : null, erste = (l, f) => (l || []).map(f).find(Boolean) || 0;
-  return { land: landVon(ort?.wert?.land || mb?.[0]?.ort?.land), gk: erste(z, x => K.klasseAus(x.daten?.festlegung)) || erste(Array.isArray(mb?.[0]?.belege) ? mb[0].belege : [], b => K.klasseAus(b?.satz)) };
+  const angabe = k => (an || []).find(x => x.schluessel === k), ort = angabe('ort'), haus = angabe('haus'), m = mb?.[0]?.masse, i = P && m?.haeuser?.length ? P.strengstes(m) : -1;
+  const studie = i < 0 ? null : { werte: P.ausStudie(m, i), aus: (/^machbarkeit/i.test(s(m.name)) ? s(m.name, 120) : 'Machbarkeit' + (s(m.name) ? ' «' + s(m.name, 120) + '»' : '')) + (m.haeuser.length > 1 ? ', ' + (s(m.haeuser[i].name, 60) || 'Haus ' + (i + 1)) + ' (das Haus mit der höchsten Gebäudeklasse)' : '') };
+  return { haus: haus?.wert && Object.keys(haus.wert).length ? { werte: haus.wert, aus: 'Angaben des Projekts' + (s(haus.fundstelle) ? ', aus: ' + s(haus.fundstelle, 160) : '') } : studie, land: landVon(ort?.wert?.land || mb?.[0]?.ort?.land), gk: erste(z, x => K.klasseAus(x.daten?.festlegung)) || erste(Array.isArray(mb?.[0]?.belege) ? mb[0].belege : [], b => K.klasseAus(b?.satz)) };
 }
 
-/** @param {any} sb @param {{frage?:string,land?:string,gebaeudeklasse?:number|string,vergleich?:boolean}} a @param {{K:any,heute?:string,projekt?:{id:string,name:string}|null}} o */
-export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIFTEN_LAENDER, heute = heuteInBerlin(), projekt = null }) {
-  const frage = s(a?.frage, 200), lage = projekt ? await lageVon(sb, projekt.id, K) : { land: '', gk: 0 }, gewollt = landVon(a?.land), vergleich = a?.vergleich === true;
+/** Der Tag in einer Frage: «11.01.2027» oder «2027-01-11» → [Tag, Frage ohne ihn]. */
+export function tagAus(frage) {
+  const m = /\b(20\d{2})-(\d{2})-(\d{2})\b/.exec(frage), d = m ? null : /\b(\d{1,2})\.\s?(\d{1,2})\.\s?(20\d{2})\b/.exec(frage), t = m ? m[0] : d ? d[3] + '-' + d[2].padStart(2, '0') + '-' + d[1].padStart(2, '0') : '';
+  const gibt = t && !Number.isNaN(Date.parse(t + 'T12:00:00Z')) && new Date(t + 'T12:00:00Z').toISOString().slice(0, 10) === t;return gibt ? [t, s(frage.replace((m || d)[0], ' ').replace(/\b(?:am|ab|vom|zum|seit|bis)\s*(?=$|[?.!])/giu, ' ').replace(/[?.!]+\s*$/, ''))] : ['', frage];
+}
+// «Haus prüfen», «Prüfe den Entwurf»: gemeint ist alles, was am Haus gilt. «Was prüft das Bauamt am Gebäude?» ist etwas anderes.
+const HAUS = /^(?:(?:das|dieses|unser|am|den|unseren)\s+)?(?:haus|gebäude|entwurf|projekt)$|(?:haus|gebäude|entwurf|bauordnung|projekt)[^.?!]{0,40}(?<!\p{L})prüf(?:e|en|ung)?(?!\p{L})|(?<!\p{L})prüf(?:e|en|ung)?(?!\p{L})[^.?!]{0,30}(?:haus|gebäude|entwurf|projekt)/iu;
+
+/** @param {any} sb @param {{frage?:string,land?:string,gebaeudeklasse?:number|string,vergleich?:boolean,haus?:string|object}} a @param {{K:any,L?:any,P?:any,heute?:string,projekt?:{id:string,name:string}|null}} o */
+export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIFTEN_LAENDER, P = globalThis.TBA_VORSCHRIFTEN_PRUEFEN, heute = heuteInBerlin(), projekt = null }) {
+  const [tag, frage] = tagAus(s(a?.frage, 200)), lage = projekt ? await lageVon(sb, projekt.id, K, P) : { land: '', gk: 0, haus: null }, gewollt = landVon(a?.land), vergleich = a?.vergleich === true;
   if (s(a?.land) && !gewollt) return { status: 'land_unbekannt', hinweis: 'Das Land bitte als Name oder Kürzel nennen, zum Beispiel «Bayern» oder «BW».' };
-  const land = gewollt || lage.land || 'BY', gk = Number(/[1-5]/.exec(s(a?.gebaeudeklasse))?.[0]) || lage.gk || 0, laender = vergleich ? ['BUND', 'BY', 'BW'] : K.laender(land);
+  const land = gewollt || lage.land || 'BY', rechnet = !!P && P.LAENDER.includes(land), genannt = P && a?.haus ? P.angabenRoh(typeof a.haus === 'string' ? P.ausText(a.haus) : a.haus) : {};
+  // Genannte Maße gelten für diese Frage allein, nicht zusätzlich zu denen des Projekts: Es könnte ein anderes Haus sein.
+  const haus = Object.keys(genannt).length ? { werte: genannt, aus: 'die Frage' } : lage.haus, ausHaus = rechnet && haus ? P.klasse(P.angaben(haus.werte), P.buch({ land, tag: heute })) : null;
+  const gk = Number(/[1-5]/.exec(s(a?.gebaeudeklasse))?.[0]) || lage.gk || (ausHaus && ausHaus.von === ausHaus.bis && P.angaben(haus.werte).hoehe !== null ? ausHaus.von : 0), laender = vergleich ? ['BUND', 'BY', 'BW'] : K.laender(land);
   const koepfe = muss(await sb.from('office_vorschriften').select('id,land,kuerzel,titel,einheit,url,muster,gilt_ab,stand,angekuendigt,fassungen,teile_anzahl,geprueft_am,sortierung,gruppe,fehler').order('sortierung'), 'vorschriften') || [], kopf = new Map(koepfe.filter(v => v.teile_anzahl).map(v => [v.id, K.kopf(v)])), hier = [...kopf.values()].filter(v => laender.includes(v.land));
   const antwort = ohneLeeres({ status: 'ok', projekt: projekt?.name, land: vergleich ? 'Bayern und Baden-Württemberg' : LAND[land], land_annahme: gewollt || lage.land || vergleich ? '' : 'Kein Land genannt: Bayern angenommen.', gebaeudeklasse: gk || null,
-    land_hinweis: vergleich || SAETZE.has(land) ? '' : K.BAUORDNUNG[land] ? 'Für ' + LAND[land] + ' gibt es keine geprüften Kurzfassungen: Unter «paragrafen» und «fundstellen» steht der Wortlaut des Landes. Nur daraus antworten, mit Fundstelle.' : 'Für ' + LAND[land] + ' hat das Office nur das Bundesrecht und die Richtlinien der Bauministerkonferenz im Wortlaut. Das Landesrecht: ' + (L?.PORTAL[land] || K.PORTAL.sonst)[1] });
+    land_hinweis: vergleich || SAETZE.has(land) ? '' : K.BAUORDNUNG[land] ? 'Für ' + LAND[land] + (rechnet ? ' stehen unter «regeln» die geprüften Zahlen des Landes, unter «paragrafen» und «fundstellen» sein Wortlaut.' : ' gibt es keine geprüften Kurzfassungen: Unter «paragrafen» und «fundstellen» steht der Wortlaut des Landes.') + ' Nur daraus antworten, mit Fundstelle.' : 'Für ' + LAND[land] + ' hat das Office nur das Bundesrecht und die Richtlinien der Bauministerkonferenz im Wortlaut. Das Landesrecht: ' + (L?.PORTAL[land] || K.PORTAL.sonst)[1] });
   if (!kopf.size) return { ...antwort, status: 'nicht_verfuegbar', hinweis: 'Der Wortlaut ist gerade nicht erreichbar. Nichts aus dem Gedächtnis ergänzen.' };
-  const dort = !vergleich && !!L && !SAETZE.has(land), betrifft = t => laender.some(l => K.zeilen(t, l).length) || !!t.verweis?.[land] || dort && (K.BAUORDNUNG[land] ? K.zeilen(t, 'BY').length > 0 : K.mitRichtlinie(t));
-  if (!frage) return { ...antwort, themen: K.GRUPPEN.map(([g, name]) => ({ gruppe: name, themen: K.THEMEN.filter(t => t.gruppe === g && betrifft(t)).map(t => t.name) })).filter(g => g.themen.length), hinweis: HINWEIS };
+  const dort = !vergleich && !!L && !SAETZE.has(land), betrifft = t => laender.some(l => K.zeilen(t, l).length) || !!t.verweis?.[land] || dort && (K.BAUORDNUNG[land] ? K.zeilen(t, 'BY').length > 0 || rechnet && P.saetze(t.id, land).length > 0 : K.mitRichtlinie(t));
+  if (!frage && !tag) return { ...antwort, themen: K.GRUPPEN.map(([g, name]) => ({ gruppe: name, themen: K.THEMEN.filter(t => t.gruppe === g && betrifft(t)).map(t => t.name) })).filter(g => g.themen.length), hinweis: HINWEIS };
+
+  const teile = new Map(), holen = gebraucht => Promise.all([...gebraucht].map(async ([v, l]) => {
+    const offen = [...l].filter(x => !teile.has(v + ' ' + x));if (!offen.length || !kopf.has(v)) return;
+    const r = muss(await sb.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,inhalt,gilt_ab').eq('vorschrift_id', v).is('gilt_bis', null).in('schluessel', offen), 'teile') || [];
+    for (const x of offen) teile.set(v + ' ' + x, r.find(t => t.schluessel === x) || null); }));
+  const ort = z => { const v = kopf.get(z.v);return v ? K.zitat(v, teile.get(z.v + ' ' + z.s) || { nr: v.einheit + ' ' + z.s }, z.a) : ''; }, orte = l => [...new Set(l.map(ort).filter(Boolean))].join('; ');
+  const seite = x => SEITE + '?' + (projekt ? 'projekt=' + projekt.id + '&' : '') + x;
+  /* Was am Haus gilt; nur: diese Themen, null: alles */
+  const amHaus = async nur => {
+    if (!rechnet || !haus) return null;await holen(P.gebraucht([land]));const am = /^20\d{2}-\d{2}-\d{2}$/.test(s(haus.werte.tag)) && s(haus.werte.tag) > heute ? s(haus.werte.tag) : heute, o = { land, tag: am, heute, teile, koepfe: kopf }, r = P.pruefen(haus.werte, o), passt = e => !nur || nur.has(e.thema), l = r.ergebnisse.filter(passt).slice(0, GRENZEN.haus), b = P.bald(haus.werte, o, r), anders = (b?.anders || []).filter(passt);if (!l.length) return null;
+    const zeile = e => ohneLeeres({ was: e.name, ergebnis: e.wert, offen: e.stand === 'offen' || null, grund: e.satz, stelle: orte(e.z) });
+    return ohneLeeres({ masse: P.inWorten(haus.werte), masse_aus: haus.aus, bauantrag_am: am === heute ? '' : K.datum(am), gebaeudeklasse: P.klassenText(r.klasse), ergebnisse: l.map(zeile), aendert_sich: anders.length ? { ab: K.datum(b.ab), dann: anders.map(zeile) } : null, seite: seite('pruefen=' + (haus.aus === 'die Frage' ? P.alsText(haus.werte) : '1')) });
+  };
+  const termine = async () => {
+    if (!rechnet || !tag) return null;await holen(P.gebraucht([land]));const o = { land, tag: heute, heute, teile, koepfe: kopf, angaben: haus?.werte || {} };
+    return { hinweis: 'Ausgerechnet: Fällt das Ende auf ein Wochenende oder einen Feiertag des Landes, steht schon der nächste Werktag da.', fristen: P.FRISTEN.map(f => ({ wenn: f.name + ': ' + f.felder[0][1].replace(/^./, x => x.toLowerCase()) + ' ' + K.datum(tag), dann: P.fristen(f.id, { tag }, o).map(r => ohneLeeres({ am: K.datum(r.tag), was: r.wert, grund: r.satz, stelle: orte(r.z) })) })).filter(f => f.dann.length) };
+  };
+  if (rechnet && HAUS.test(frage)) {
+    const h = await amHaus(null);if (h) return { ...antwort, am_haus: h, hinweis: HINWEIS };
+    return { ...antwort, status: 'masse_fehlen', hinweis: 'Das Office kennt die Maße dieses Hauses nicht. Es braucht mindestens die Höhe des obersten Fußbodens über dem Gelände, dazu Geschosse, Wohnungen, die größte Einheit und ob der Bebauungsplan eingehalten ist: ' + seite('pruefen=1') };
+  }
 
   // Fundstellen in der Frage: der Wortlaut. «§ 6» ohne Gesetz gilt nur, wenn die Frage aus nichts anderem besteht.
   const alle = [...kopf.values()], d = K.direkt(frage, alle.filter(v => laender.includes(v.land) || frage.toLowerCase().includes(v.kuerzel.toLowerCase())), land);
@@ -59,29 +97,31 @@ export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIF
   const wandel = K.wandel(frage), gemeint = wandel?.rest ? K.themen(wandel.rest).filter(betrifft).slice(0, GRENZEN.themen) : [], aenderungen = wandel && (!wandel.rest || gemeint.length) ? aenderungenVon({ K, heute, koepfe: wandel.v.length ? alle.filter(v => wandel.v.includes(v.id)) : hier, themen: gemeint, projekt }) : null;
   if (aenderungen && !wandel.rest) return ohneLeeres({ ...antwort, ...aenderungen, hinweis: HINWEIS });
 
-  const themen = (gemeint.length ? gemeint : K.themen(frage).filter(betrifft)).slice(0, GRENZEN.themen), teile = new Map();
-  await Promise.all([...K.gebraucht(themen, laender)].map(async ([v, l]) => { const r = muss(await sb.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,inhalt,gilt_ab').eq('vorschrift_id', v).is('gilt_bis', null).in('schluessel', [...l]), 'teile') || [];
-    for (const x of l) teile.set(v + ' ' + x, r.find(t => t.schluessel === x) || null); }));
+  const themen = (gemeint.length ? gemeint : frage ? K.themen(frage).filter(betrifft) : [K.THEMA.get('fristen')]).slice(0, GRENZEN.themen), ids = new Set(themen.map(t => t.id)), zahlen = t => rechnet && dort ? P.saetze(t.id, land) : [];
+  await holen(K.gebraucht(themen, laender));{ const g = new Map();for (const z of themen.flatMap(zahlen)) (g.get(z.v) || g.set(z.v, new Set()).get(z.v)).add(z.s);await holen(g); }
+  // Bayern und Baden-Württemberg nebeneinander: dazu dieselben Zahlen in allen Ländern, deren Bauordnung im Wortlaut da ist
+  const reihen = vergleich && P ? (await holen(P.gebraucht()), P.vergleich({ tag: heute, heute, teile, koepfe: kopf }).flatMap(g => g.zeilen)) : [], benutzt = new Set();
   const regel = z => {
     const v = kopf.get(z.v), t = teile.get(z.v + ' ' + z.s) || null, p = K.pruefe(z, teile, heute, v || ''); if (p === 'vorbei' || !v) return null;
     const stelle = K.zitat(v, t || { nr: v.einheit + ' ' + z.s }, z.a);
     if (p === 'weg' || p === 'fehlt') return { satz: stelle + ' hat sich geändert; vor einer Aussage den Wortlaut lesen.', stelle };
-    const { ab, bis } = K.wann(z, v);
+    benutzt.add(z.v);const { ab, bis } = K.wann(z, v);
     return ohneLeeres({ satz: z.satz, stelle, ab: p === 'ab' || p === 'neu' ? ab === K.OFFEN ? 'beschlossen, noch nicht verkündet' : K.datum(ab) : '', bis: p === 'gilt' && bis ? bis === K.OFFEN ? 'die beschlossene neue Fassung verkündet ist' : K.datum(tagDavor(bis)) : '' });
   };
-  const regeln = (t, l) => K.zeilen(t, l).filter(z => K.gkPasst(z, gk)).map(regel).filter(Boolean).slice(0, GRENZEN.regeln);
+  const regeln = (t, l) => [...K.zeilen(t, l).filter(z => K.gkPasst(z, gk)), ...(l === land ? zahlen(t) : [])].map(regel).filter(Boolean).slice(0, GRENZEN.regeln);
   const stellen = dort ? await Promise.all(themen.map(t => paragrafenZu(sb, t, land, { K, L, kopf }))) : [];
-  const aus = themen.map((t, i) => ohneLeeres({ thema: t.name, paragrafen: stellen[i] || [], regeln: vergleich ? [] : laender.flatMap(l => regeln(t, l)), ...(vergleich ? { bund: regeln(t, 'BUND'), bayern: regeln(t, 'BY'), baden_wuerttemberg: regeln(t, 'BW') } : {}),
-    nicht_im_wortlaut: s(t.verweis?.[land]?.[0] || ''), normen: t.normen || [], seite: SEITE + '?' + (projekt ? 'projekt=' + projekt.id + '&' : '') + 'themen=' + t.id }));
+  const aus = themen.map((t, i) => ohneLeeres({ thema: t.name, paragrafen: stellen[i] || [], regeln: vergleich ? [] : laender.flatMap(l => regeln(t, l)), ...(vergleich ? { bund: regeln(t, 'BUND'), bayern: regeln(t, 'BY'), baden_wuerttemberg: regeln(t, 'BW'), zahlen_der_laender: reihen.filter(z => z.thema === t.id).map(z => ({ was: z.name, ...Object.fromEntries(Object.entries(z.je).filter(([, c]) => c.stand !== 'weg' && c.stand !== 'fehlt').map(([l, c]) => [LAND[l], c.satz + ' (' + ort(c.z) + ')' + (c.dann ? '; ab ' + K.datum(c.dann.ab) + ': ' + c.dann.satz : '')])) })) } : {}),
+    nicht_im_wortlaut: s(t.verweis?.[land]?.[0] || ''), normen: t.normen || [], seite: seite('themen=' + t.id) }));
   // Was sonst im Wortlaut steht, ohne die Artikel, die schon genannt sind
   const da = new Set([...[...K.gebraucht(themen, laender)].flatMap(([v, l]) => [...l].map(x => v + ' ' + x)), ...stellen.flat().map(x => x.schluessel)]);for (const x of stellen.flat()) delete x.schluessel;
   const muster = L?.musterFuer(land, kopf) || new Set(), suchbar = [...kopf.values()].filter(v => vergleich ? laender.includes(v.land) && v.gruppe !== 'muster' : /\bmuster/i.test(frage) ? laender.includes(v.land) : K.hierher(v, land, muster)).map(v => v.id);
-  const treffer = (muss(await sb.rpc('office_vorschriften_suchen', { p_frage: K.suchfrage(frage), p_laender: laender, p_vorschriften: suchbar, p_limit: 30 }), 'suche') || []).filter(t => !da.has(t.vorschrift_id + ' ' + t.schluessel)).slice(0, GRENZEN.fundstellen)
+  const treffer = (muss(await sb.rpc('office_vorschriften_suchen', { p_frage: K.suchfrage(frage || 'Fristen'), p_laender: laender, p_vorschriften: suchbar, p_limit: 30 }), 'suche') || []).filter(t => !da.has(t.vorschrift_id + ' ' + t.schluessel)).slice(0, GRENZEN.fundstellen)
     .map(t => ohneLeeres({ stelle: t.nr + ' ' + (kopf.get(t.vorschrift_id)?.kuerzel || ''), titel: s(t.titel, 160), auszug: s(t.auszug, 400).replace(/[⟪⟫]/g, ''), gilt: giltVon(L, kopf.get(t.vorschrift_id), land, kopf) }));
   if (!aus.length && !treffer.length) return { ...antwort, status: 'nichts_gefunden', gefragt: frage, themen: K.THEMEN.filter(betrifft).map(t => t.name), hinweis: 'Mit einem dieser Themen oder einem Wort des Gesetzes noch einmal fragen, etwa «Umwehrung» statt «Reling».' };
   const ansage = (w, v) => { const [vorn, , ende] = K.ansage(w, heute, '', v), q = K.quelle(w, v); return vorn + (K.abWann(w, v) === K.OFFEN ? ' eine neue Fassung für ' : ' gilt eine neue Fassung: ') + v.kuerzel + ' (' + q.titel + ', ' + q.fundstelle + ')' + ende; };
   const wechsel = hier.flatMap(v => K.wechsel(v, heute).filter(w => w.themen.some(x => themen.some(t => t.id === x))).map(w => ansage(w, v) + ' Was sich hier ändert, steht unter «ab» und «bis».' + (w.tag ? ' ' + w.tag : '')));
-  return ohneLeeres({ ...antwort, ...(aenderungen || {}), themen: aus, fundstellen: treffer, aenderung: wechsel, fassungen: [...new Set(aus.flatMap(t => [...(t.regeln || []), ...(t.bund || []), ...(t.bayern || []), ...(t.baden_wuerttemberg || [])]).map(r => r.stelle.split(' ').pop()))].map(k => { const v = alle.find(x => x.kuerzel === k); return v ? k + ': ' + K.fassungLang(v) : ''; }).filter(Boolean), hinweis: HINWEIS });
+  const h = vergleich ? null : await amHaus(ids), pruefbar = rechnet && projekt && !haus && !vergleich && themen.some(t => P.hatThema(t.id));
+  return ohneLeeres({ ...antwort, ...(aenderungen || {}), termine: await termine(), am_haus: h, am_haus_fehlt: pruefbar ? 'Die Maße des Hauses kennt das Office nicht. Unter «Vorschriften», «Prüfen» eingetragen, steht hier auch, was für dieses Haus gilt: ' + seite('pruefen=1') : '', themen: aus, fundstellen: treffer, aenderung: wechsel, fassungen: [...benutzt].map(v => kopf.get(v)).filter(Boolean).map(v => v.kuerzel + ': ' + K.fassungLang(v)), hinweis: HINWEIS });
 }
 
 /** Die Paragrafen eines Landes ohne Sätze zur selben Sache, im Wortlaut: gefunden über die Artikel, auf denen die bayerischen Sätze beruhen. */
