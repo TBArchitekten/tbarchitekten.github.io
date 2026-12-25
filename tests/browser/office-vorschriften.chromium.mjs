@@ -118,10 +118,13 @@ test('Nach dem 1. Januar: Der neue Satz gilt, der alte ist weg, und die Seite ze
   try{assert.match(await b.page.locator('.vs-wechsel').innerText(),/^Seit 01\.01\.2027 gilt die BayBO in neuer Fassung\. Der Wortlaut hier ist noch der bisherige\./);assert.match(await b.page.locator('.vs-saetze>li',{hasText:'Laubengang ab'}).innerText(),/seit 01\.01\.2027/);assert.deepEqual(b.fehler,[])}finally{await b.ctx.close()}
 });
 
-// Ohne Tag: Die Bundesgesetze nennen ihn erst mit der Verkündung. Bis dahin steht beides da, danach von selbst nur noch das Neue.
-function verkuendet(){
-  const db=structuredClone(grund),v=GESETZE.find(x=>x.id==='bund-baunvo'),neu=AUSZUG.staedtebau,e=(s,titel='')=>({s,nr:'§ '+s,titel}),ab='2027-01-06';
-  for(const z of db.office_vorschrift_teile)if(z.vorschrift_id==='bund-baunvo'&&z.schluessel==='20')z.gilt_bis='2027-01-05';
+// Ohne Tag: Die Bundesgesetze nennen ihn erst mit der Verkündung. Bis dahin steht beides da, danach von selbst nur noch das Neue. Dazwischen liegen ein paar
+// Tage, in denen das Gesetz schon gilt und die amtliche Seite noch den alten Wortlaut zeigt (wortlaut: false).
+function verkuendet({wortlaut=true}={}){
+  const db=structuredClone(grund),v=GESETZE.find(x=>x.id==='bund-baunvo'),neu=AUSZUG.staedtebau,e=(s,titel='')=>({s,nr:'§ '+s,titel}),ab='2027-01-08';
+  for(const id of ['bund-baugb','bund-baunvo'])db.office_vorschriften.find(x=>x.id===id).angekuendigt=[{titel:'Gesetz zur Modernisierung des Städtebau- und Raumordnungsrechts',vom:'2027-01-02',am:'2027-01-05',fundstelle:'BGBl. 2027 I Nr. 4',url:'https://www.recht.bund.de/bgbl/1/2027/4/VO.html',da:wortlaut}];
+  if(!wortlaut)return db;
+  for(const z of db.office_vorschrift_teile)if(z.vorschrift_id==='bund-baunvo'&&z.schluessel==='20')z.gilt_bis='2027-01-07';
   neu.teile.forEach((t,i)=>db.office_vorschrift_teile.push(zeile(v,t,40+i,{gilt_ab:ab})));
   for(const [id,geaendert,dazu] of [['bund-baunvo',['1','3','11','13','14','20'],['19a','25h']],['bund-baugb',['1','2','3','5','9','35','246e'],['4d']]])db.office_vorschriften.find(x=>x.id===id).fassungen=[{ab,genau:false,am:ab,stand:'zuletzt geändert durch ein Gesetz vom Januar 2027',geaendert:geaendert.map(s=>e(s)),neu:dazu.map(s=>e(s)),entfallen:[]}];
   return db;
@@ -135,13 +138,31 @@ test('Beschlossen, noch nicht verkündet: Beides steht da und ist zu unterscheid
     await page.goto(page.url().replace(/aenderung=[^&]+/,'aenderung=alle:staedtebau-2026'));await page.locator('.vs-tag').first().waitFor();assert.equal(await titel(),'Neues Städtebaurecht: was sich ändert');assert.deepEqual(await page.locator('.vs-tag>h2').allInnerTexts(),['BauGB','BauNVO']);assert.equal(await page.locator('.vs-fusszeile a').count(),1,'das Gesetz steht einmal da');assert.match(await page.locator('.vs-wechsel').first().innerText(),/^Beschlossen, noch nicht verkündet\. Es gilt ab dem Tag nach der Verkündung\.$/);
     assert.ok(await page.locator('.vs-betroffen a, .vs-betroffen button').first().isHidden());await page.locator('.vs-betroffen summary').click();assert.match(await page.locator('.vs-betroffen').innerText(),/^Alle 108 geänderten Paragrafen\s+1, 1a, 2,/);assert.match(await page.locator('.vs-schluss').innerText(),/^Den neuen Wortlaut zeigt das Office, sobald er gilt/);await foto('vorschriften-staedtebaurecht');assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
+  // Verkündet am 5. Januar: Am selben Tag gilt noch das Alte, am nächsten schon das Neue, auch wenn der Wortlaut hier noch der alte ist.
+  for(const [zeit,ansage,erster,chips] of [['2027-01-05',/^Ab 06\.01\.2027 gilt die BauNVO in neuer Fassung\. Für Bebauungspläne/,/^bis 05\.01\.2027\s+Was ein Vollgeschoss ist/,'ab 06.01.2027'],['2027-01-07',/^Seit 06\.01\.2027 gilt die BauNVO in neuer Fassung\. Der Wortlaut hier ist noch der bisherige\. Für Bebauungspläne/,/^seit 06\.01\.2027\s+Für neue Bebauungspläne gilt/,'seit 06.01.2027']]){
+    const m=await seite('?projekt='+P+'&themen=vollgeschoss',{db:verkuendet({wortlaut:false}),zeit:zeit+'T09:00:00+01:00'});
+    try{
+      assert.match(await m.page.locator('.vs-wechsel').innerText(),ansage);assert.match((await m.zeilen())[0],erster);assert.equal(await m.page.locator('.vs-saetze .chip',{hasText:chips}).count(),3);await m.page.locator('.vs-saetze>li',{hasText:'Für neue Bebauungspläne'}).locator('button').first().click();
+      assert.match(await m.page.locator('.vs-wortlaut').innerText(),/^Beschlossen und verkündet \(Gesetz zur Modernisierung .*, BGBl\. 2027 I Nr\. 4\), gilt (ab|seit) 06\.01\.2027\./);assert.match(await m.page.locator('.vs-wortlaut a').getAttribute('href'),/recht\.bund\.de\/bgbl\/1\/2027\/4/);
+      await m.page.goto(m.page.url().replace(/themen=[^&]+/,'aenderung=alle:staedtebau-2026'));await m.page.locator('.vs-tag').first().waitFor();assert.equal(await m.titel(),'Neues Städtebaurecht: was sich am 06.01.2027 '+(zeit<'2027-01-06'?'ändert':'geändert hat'));assert.equal(await m.page.locator('.vs-artikel>.vs-wechsel').count(),0);assert.deepEqual(m.fehler,[]);
+    }finally{await m.ctx.close()}
+  }
   const b=await seite('?projekt='+P+'&themen=vollgeschoss',{db:verkuendet(),zeit:'2027-01-08T09:00:00+01:00'});
   try{
     const l=await b.zeilen();assert.equal(await b.page.locator('.vs-wechsel').count(),0);assert.equal(await b.page.locator('.vs-saetze .chip').count(),0);assert.match(l[0],/^Für neue Bebauungspläne gilt in allen Ländern dasselbe/);assert.ok(!l.some(z=>/sagt das Land|BauNVO hat sich geändert/.test(z)),l.join('|'));
     // Der Weg aus «Braucht Sie» bleibt derselbe und zeigt jetzt den Wortlaut, alt und neu.
     await b.page.goto(b.page.url().replace(/themen=[^&]+/,'aenderung=alle:staedtebau-2026'));await b.page.locator('.vs-tag').first().waitFor();assert.equal(await b.titel(),'Neues Städtebaurecht: was sich geändert hat');assert.equal(await b.page.locator('.vs-artikel>.vs-wechsel,.vs-schluss').count(),0);
-    await b.page.locator('.vs-tag',{hasText:'BauNVO'}).last().locator('[data-aenderung]').click();await b.page.locator('.vs-anders',{hasText:'§ 20'}).waitFor();assert.equal(await b.titel(),'BauNVO: Änderungen, gelesen am 06.01.2027');assert.match((await b.page.locator('.vs-anders',{hasText:'§ 20'}).locator('del').allInnerTexts()).join(' '),/nach landesrechtlichen Vorschriften/);assert.deepEqual(b.fehler,[]);
+    await b.page.locator('.vs-tag',{hasText:'BauNVO'}).last().locator('[data-aenderung]').click();await b.page.locator('.vs-anders',{hasText:'§ 20'}).waitFor();assert.equal(await b.titel(),'BauNVO: Änderungen, gelesen am 08.01.2027');assert.match((await b.page.locator('.vs-anders',{hasText:'§ 20'}).locator('del').allInnerTexts()).join(' '),/nach landesrechtlichen Vorschriften/);assert.deepEqual(b.fehler,[]);
   }finally{await b.ctx.close()}
+});
+
+test('Ein Gesetz ist verkündet, das eine Vorschrift ändert: Auf ihrer Seite steht, welches, bis ihr Wortlaut es enthält',async()=>{
+  const db=structuredClone(grund),b={titel:'Zweites Gesetz über Muster',vom:'2026-12-20',am:'2026-12-23',fundstelle:'BGBl. 2026 I Nr. 420',url:'https://www.recht.bund.de/bgbl/1/2026/420/VO.html',da:false};db.office_vorschriften.find(x=>x.id==='bund-baugb').angekuendigt=[b];db.office_vorschriften.find(x=>x.id==='bund-gmodg').angekuendigt=[{...b,da:true}];
+  const {ctx,page,fehler}=await seite('?projekt='+P+'&gesetz=bund-baugb',{db});
+  try{
+    const w=page.locator('.vs-wechsel',{hasText:'Verkündet am'});assert.equal(await w.innerText(),'Verkündet am 23.12.2026: Zweites Gesetz über Muster vom 20.12.2026 (BGBl. 2026 I Nr. 420). Der Wortlaut hier enthält es noch nicht.');assert.match(await w.locator('a').getAttribute('href'),/\/2026\/420\//);
+    await page.goto(page.url().replace('bund-baugb','bund-gmodg'));await page.locator('.vs-inhalt h2').first().waitFor();assert.equal(await page.locator('.vs-wechsel',{hasText:'Verkündet am'}).count(),0);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
 });
 
 test('Ändert sich ein Absatz unerwartet, sagt das Office den Satz nicht mehr; fehlt der Wortlaut ganz, sagt es auch das',async()=>{

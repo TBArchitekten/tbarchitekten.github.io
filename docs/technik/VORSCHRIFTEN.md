@@ -25,7 +25,8 @@ Gesetze und Verordnungen sind gemeinfrei (§ 5 Abs. 1 UrhG). Normen (DIN) und VO
 - `supabase/functions/office-vorschriften/quellen.mjs`: die Liste. Ein neues Gesetz ist eine Zeile.
 - `supabase/functions/office-vorschriften/lesen.mjs`: liest XML, Markdown und Zip und macht daraus eine Form (Knoten für Absätze, Aufzählungen, Tabellen; ⟨2⟩ ist die amtliche Nummer eines Satzes). Ohne Netz und Datenbank, deshalb im Test prüfbar.
 - `supabase/functions/office-vorschriften/index.ts`: der Lauf der Nacht. `pg_cron` ruft zwischen 4 und 6 Uhr UTC alle zehn Minuten (`office_vorschriften_nacht_v1`), jeder Aufruf nimmt vier Vorschriften. Scheitert eine Quelle, steht der Grund bei der Vorschrift (`fehler`), der bisherige Text bleibt.
-- Datenbank: `office_vorschriften` (Kopf, Stand, Fassungen, was angekündigt ist), `office_vorschrift_teile` (Paragrafen; `gilt_bis` leer ist die geltende Fassung). Ablegen kann nur der Dienst über `office_vorschrift_speichern`, suchen jedes Mitglied über `office_vorschriften_suchen`.
+- `supabase/functions/office-vorschriften/gesetzblatt.mjs`: das Bundesgesetzblatt mitlesen (unten). Ohne Netz, deshalb im Test prüfbar.
+- Datenbank: `office_vorschriften` (Kopf, Stand, Fassungen, was angekündigt ist, Sätze ohne Halt), `office_vorschrift_teile` (Paragrafen; `gilt_bis` leer ist die geltende Fassung), `office_gesetzblatt` (gelesene Nummern). Ablegen kann nur der Dienst über `office_vorschrift_speichern`, suchen jedes Mitglied über `office_vorschriften_suchen`.
 
 ## Sätze und Anker
 
@@ -39,18 +40,34 @@ Eine Zeile in `vorschriften-themen.js` ist `[Fundstelle, Satz, Anker …]`. Die 
 | `neu` | gilt seit dem Tag hinter `@`, die Quelle zeigt aber noch den alten Text | der Satz mit «seit …» |
 | `vorbei` | galt nur bis zum Tag hinter `~` | nichts |
 
-Steht der Tag noch nicht fest, weil ein Gesetz beschlossen, aber nicht verkündet ist, heißt er `?` (`@?`, `~?`). Der alte Satz trägt dann «gilt noch», der neue «beschlossen». Angekommen ist die Änderung, wenn eine Fassung nach dem Beschluss wenigstens fünf ihrer Paragrafen ändert (`ankunft`); ein einzelner geänderter Paragraf kommt von einem anderen Gesetz. Von da an gilt der neue Satz, sein Anker entscheidet wie immer, und der alte ist `vorbei`. Von Hand ist dafür nichts zu tun.
+Steht der Tag noch nicht fest, weil ein Gesetz beschlossen, aber nicht verkündet ist, heißt er `?` (`@?`, `~?`). Dann geht es in drei Schritten, ohne dass jemand etwas einträgt:
+
+1. **Beschlossen:** Der alte Satz trägt «gilt noch», der neue «beschlossen».
+2. **Verkündet:** Der Lauf der Nacht findet das Gesetz im Bundesgesetzblatt, an seinem Titel. Es gilt `nach` Tage später (`abWann`); beide Sätze tragen den Tag, und der alte endet mit ihm, auch wenn die amtliche Seite noch den alten Wortlaut zeigt.
+3. **Angekommen:** Eine Fassung nach dem Beschluss ändert wenigstens fünf der Paragrafen (`ankunft`); ein einzelner kommt von einem anderen Gesetz. Von da an entscheidet wieder der Text.
 
 Ob die neue Fassung schon da ist, sagt `seit`: in Bayern der Tag, den die Quelle nennt, beim Bund der, an dem das Office die Änderung gelesen hat.
 
 Ändert sich ein Gesetz:
 
 1. Im Gesetzblatt nachlesen, was sich ändert. Das Portal zeigt beim Bund nur den heutigen Text, keine künftigen Fassungen.
-2. `WECHSEL` in `vorschriften-themen.js` ergänzen: Tag, Titel, Fundstelle mit Link, betroffene Themen und Artikel, `worum` in einem Satz, `tag`, wonach sich richtet, welche Fassung gilt, `antrag`, wenn das der Tag des Bauantrags ist. Ohne Tag (`?`) dazu `beschlossen`, `anlass` und eine `id`, die alle Gesetze derselben Änderung zusammenhält. Sie ist auch der Schlüssel in «Braucht Sie» und bleibt, wenn der Tag bekannt wird.
+2. `WECHSEL` in `vorschriften-themen.js` ergänzen: Tag, Titel, Fundstelle mit Link, betroffene Themen und Artikel, `worum` in einem Satz, `tag`, wonach sich richtet, welche Fassung gilt, `antrag`, wenn das der Tag des Bauantrags ist. Ohne Tag (`?`) dazu `beschlossen`, `nach` (Tage nach der Verkündung), `anlass`, der amtliche Titel und eine `id`, die alle Gesetze derselben Änderung zusammenhält. Sie ist auch der Schlüssel in «Braucht Sie» und bleibt, wenn der Tag bekannt wird.
 3. Alte Sätze mit `~Tag` beenden, neue mit `@Tag` dazu. Der Anker eines neuen Satzes darf nur im neuen Text stehen, sonst gilt er als schon in Kraft.
 4. `node scripts/vorschriften/anker.mjs` vergleicht jeden Satz mit den amtlichen Quellen.
 
-Meldet die Seite `weg`, fehlt genau das.
+Meldet die Seite `weg`, fehlt genau das. Welche Sätze es sind, hält der Lauf der Nacht je Gesetz fest: `office_vorschriften.ohne_halt`, leer ist gut.
+
+## Bundesgesetzblatt
+
+Ein Bundesgesetz kündigt seine Änderung nur dort an. `gesetzblatt.mjs` liest deshalb Teil I mit, Nummer für Nummer, von der letzten bekannten an (`office_gesetzblatt`):
+
+- Jede Nummer nennt die Gesetze, die sie ändert, mit ihrer Nummer im Fundstellennachweis (FNA). In `quellen.mjs` steht sie bei jedem Bundesgesetz (`fna`); ohne sie zählt der Name im Titel.
+- Was verkündet ist, steht im Kopf der Vorschrift (`angekuendigt`, beim Bund mit `am`, `fundstelle`, `url`). Ob der Wortlaut es schon enthält (`da`), sagt sein Änderungsvermerk: «… I Nr. 226».
+- `www.recht.bund.de` gibt `/bgbl/` für Maschinen frei und bittet um 30 Sekunden zwischen zwei Seiten. Der Lauf hält sie ein: höchstens drei Seiten je Aufruf, nach den Gesetzen; kommt nichts mehr, ruht er bis zur nächsten Nacht.
+- Eine ausgelassene Nummer überspringt er, nach dem Jahreswechsel beginnt er bei Nr. 1.
+- Vom BGB steht nur ein Teil im Office. Dort sagt eine Nummer nichts Brauchbares; sie wird festgehalten, aber nicht gezeigt.
+
+Probe ohne Schreiben: `{secret, probe: true, blatt: [2026, 426]}`.
 
 ## Fassungen
 
@@ -67,7 +84,7 @@ Meldet die Seite `weg`, fehlt genau das.
 - Bayern: sechzehn Gesetze und Verordnungen, jedes Wort des XML gegen die gelesene Form. Es fehlen nur Unterschriften am Schluss.
 - Bund: dreizehn der vierzehn Gesetze, jedes Wort gegen das amtliche XML vom 13.12.2026. Unterschiede nur in Fundstellen der Anlagen und in Tabellen (Aufzählungen in einer Zelle).
 - Baden-Württemberg: 175.764 Zeichen, gleich mit dem Text des PDF; 97 Paragrafen und zwei Anhänge, Absätze und Aufzählungen ohne Lücke.
-- Laufend: `tests/office-vorschriften-themen.test.mjs` (Sätze, Suche, Änderungen), `tests/office-vorschriften-antwort.test.mjs` (was Assistent und Connector bekommen), `tests/office-vorschriften-lesen.test.mjs` (erfundene Gesetze, Liste, LBO) und `tests/sql/office-vorschriften-acceptance.sql` (Fassungen, Suche, Rechte).
+- Laufend: `tests/office-vorschriften-themen.test.mjs` (Sätze, Suche, Änderungen), `tests/office-vorschriften-gesetzblatt.test.mjs` (Bundesgesetzblatt), `tests/office-vorschriften-antwort.test.mjs` (was Assistent und Connector bekommen), `tests/office-vorschriften-lesen.test.mjs` (erfundene Gesetze, Liste, LBO) und `tests/sql/office-vorschriften-acceptance.sql` (Fassungen, Suche, Rechte).
 
 ## Grenzen
 
@@ -75,4 +92,5 @@ Meldet die Seite `weg`, fehlt genau das.
 - Tabellen der Anlagen zum Bundesrecht können in der Umwandlung Zeichen verlieren (Formeln, Fußnoten in Zellen).
 - Abbildungen (Planzeichen) stehen nur als Hinweis da, mit dem Link zum Original.
 - Andere Länder: kein Wortlaut, nur der Link zum Landesportal.
-- Eine künftige Änderung des Bundesrechts oder der LBO kündigt keine der Quellen an. Sie steht erst in `WECHSEL`, wenn jemand sie einträgt.
+- Dass ein Bundesgesetz geändert wird, merkt das Office selbst; welche Sätze sich dadurch ändern, trägt jemand in `WECHSEL` und die Themen ein. Bis dahin steht nur das Gesetz auf der Seite, und ein Satz ohne Halt verschwindet.
+- Eine Änderung der LBO von Baden-Württemberg kündigt keine Quelle an; Text und Sätze kommen von Hand.

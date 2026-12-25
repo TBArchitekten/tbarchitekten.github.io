@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (5): das Office liest im Bundesgesetzblatt mit · Claude
+- Qué cambió y por qué: Nach PR #469 blieb eine Lücke. Zwischen der Verkündung eines Gesetzes und dem neuen Wortlaut auf der amtlichen Seite vergehen einige Tage; so lange hätte beim alten Satz noch «gilt noch» gestanden, obwohl schon das Neue gilt. Und dass sich ein Bundesgesetz ändert, wusste das Office nur, wenn es jemand eintrug.
+  - **Mitlesen:** Der Lauf der Nacht liest das Bundesgesetzblatt Teil I Nummer für Nummer weiter. Jede nennt die Gesetze, die sie ändert (FNA); betrifft sie eines unserer vierzehn Bundesgesetze, steht das in derselben Nacht auf dessen Seite, mit Link, bis der Wortlaut es enthält.
+  - **Der Tag kommt von selbst:** Erscheint dort das neue Städtebaurecht, rechnet das Office den Tag aus (einen nach der Verkündung). Aus «beschlossen» wird «ab …», der alte Satz endet mit diesem Tag, auch wenn der Wortlaut hier noch der alte ist, und die Karte in «Braucht Sie» bleibt dieselbe.
+  - **Sätze ohne Halt:** Jede Nacht steht je Gesetz fest, welche Sätze ihren Anker im geltenden Text verloren haben (`ohne_halt`). Die Seite zeigt sie schon heute nicht mehr; jetzt ist zu sehen, welche zu erneuern sind.
+- Archivos: neu `supabase/functions/office-vorschriften/gesetzblatt.mjs`, `supabase/migrations/20261225120000_office_gesetzblatt.sql`, `tests/office-vorschriften-gesetzblatt.test.mjs`; geändert `supabase/functions/office-vorschriften/{index.ts,quellen.mjs}`, `vorschriften-{kern,themen,blatt}.js`, `vorschriften.{js,html}`, `supabase/functions/_office/{vorschriften-*,projekt-check.mjs}`, `docs/`, Tests.
+- Base de datos: neue Tabelle `office_gesetzblatt` (lesen: Mitglieder, schreiben: nur der Dienst), Spalte `ohne_halt` an `office_vorschriften`. Nur Neues; noch nicht angewendet.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check`, nach der Migration; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-{gesetzblatt,themen}.test.mjs`, `tests/sql/office-vorschriften-acceptance.sql`, `tests/local/office-vorschriften.local.mjs` (beschlossen, verkündet, angekommen, mit dem echten Schema), `tests/browser/office-vorschriften.chromium.mjs` (die Tage dazwischen). Der Leser ist an 67 echten Nummern der Jahre 2023 bis 2026 geprüft; die FNA jedes Gesetzes an seiner letzten Änderung.
+- Pendiente / limitaciones: Welche Sätze sich ändern, trägt weiter jemand ein. Die LBO von Baden-Württemberg kommt von Hand. Vom BGB steht nur ein Teil im Office; eine Nummer, die es ändert, wird festgehalten, aber nicht gezeigt.
+- Nachtrag: PR #469 wurde am 25.12.2026 um 10:04 zusammengeführt; die drei Funktionen sind ausgeliefert und antworten ohne Anmeldung mit 401, die 17 geänderten Dateien stimmen auf der Seite.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-25 · Vorschriften (4): was beschlossen, aber noch nicht verkündet ist · Claude
 - Qué cambió y por qué: Beim Durchsehen des Bundesgesetzblatts gefunden: Der Bundesrat hat am 18.12.2026 das Gesetz zur Modernisierung des Städtebau- und Raumordnungsrechts gebilligt (BR-Drs. 737/26). Es ändert BauGB und BauNVO und gilt ab dem Tag nach der Verkündung. Bis zur Nr. 426 vom 23.12.2026 steht es nicht im Bundesgesetzblatt; den Tag kennt also noch niemand.
   - **Ohne Tag:** Ein Satz kann jetzt «beschlossen» sein, der bisherige daneben «gilt noch». Liest das Office in einer Nacht eine Fassung, die wenigstens fünf der geänderten Paragrafen ändert, gilt das Neue; der alte Satz verschwindet, ohne dass jemand ein Datum einträgt.

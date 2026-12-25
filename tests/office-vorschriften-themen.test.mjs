@@ -51,7 +51,7 @@ test('Beschlossen, aber noch nicht verkündet: Das Bisherige gilt, bis der neue 
     dann=text('Vollgeschosse sind Geschosse, deren Deckenoberkante im Mittel mehr als 1,4 Meter über die Geländeoberfläche hinausragt und die über mindestens zwei Drittel ihrer Grundfläche eine lichte Höhe von mindestens 2,3 Metern haben.');
   const f=(ab,...s)=>({ab,geaendert:s.map(s=>({s})),neu:[],entfallen:[]}),vor={id:'bund-baunvo',land:'BUND',kuerzel:'BauNVO',fassungen:[f('2026-08-03','1','3','11','13','14','17')]},da={...vor,fassungen:[f('2027-01-06','1','3','11','13','14','17','20'),...vor.fassungen]},anderes={...vor,fassungen:[f('2027-01-04','11')]};
   for(const kopf of ['',vor,anderes]){assert.equal(K.pruefe(alt,heute,'2027-01-10',kopf),'gilt');assert.equal(K.pruefe(neu,heute,'2027-01-10',kopf),'ab');assert.equal(K.pruefe(nurNeu,heute,'2027-01-10',kopf),'ab')}
-  assert.equal(K.pruefe(alt,dann,'2027-01-10',da),'vorbei');assert.equal(K.pruefe(neu,dann,'2027-01-10',da),'gilt');assert.equal(K.pruefe(nurNeu,dann,'2027-01-10',da),'fehlt','angekommen, aber ohne diesen Paragrafen: nachlesen');
+  assert.equal(K.pruefe(alt,dann,'2027-01-10',da),'vorbei');assert.equal(K.pruefe(neu,dann,'2027-01-10',da),'gilt');assert.equal(K.pruefe(nurNeu,dann,'2027-01-10',da),'weg','angekommen, aber ohne diesen Paragrafen: nachlesen');
   // Ändert vorher ein anderes Gesetz denselben Absatz, sagt das Office den alten Satz nicht mehr und den neuen noch nicht als geltend.
   assert.equal(K.pruefe(alt,text('Etwas anderes.'),'2027-01-10',anderes),'weg');assert.equal(K.pruefe(neu,text('Etwas anderes.'),'2027-01-10',anderes),'ab');
   // Der Hinweis: ohne Tag, mit einem Namen, der bleibt; weg, sobald die neue Fassung da ist.
@@ -59,6 +59,19 @@ test('Beschlossen, aber noch nicht verkündet: Das Bisherige gilt, bis der neue 
   assert.equal(K.wechsel(vor,'2027-03-01').length,1);assert.equal(K.wechsel(vor,'2027-03-01','22').length,0);assert.equal(K.wechsel(da,'2027-01-10').length,0);assert.match(K.wechselHtml({...vor,einheit:'§'},'2026-12-28','20'),/^<p class="vs-wechsel"><b>Beschlossen, noch nicht verkündet:<\/b> eine neue Fassung für diesen Paragrafen \(Gesetz zur Modernisierung .*BR-Drs\. 737\/26<\/a>\)\. Sie gilt ab dem Tag nach der Verkündung\./);
   const [a]=K.aenderungen('BY',[vor],'2026-12-28'),[b]=K.aenderungen('BY',[da],'2027-01-10');assert.deepEqual([a.id,a.ab,b.id,b.ab],['staedtebau-2026','?','staedtebau-2026','2027-01-06']);assert.equal(K.aenderungen('BY',[da],'2027-04-01').length,0);
   assert.deepEqual(K.aenderungen('BY',[vor,{id:'bund-baugb',land:'BUND',kuerzel:'BauGB',fassungen:[]}],'2026-12-28')[0].gesetze.map(g=>g.kuerzel),['BauGB','BauNVO'],'die Folge hängt nicht an der Datenbank');
+});
+
+test('Steht das Gesetz im Bundesgesetzblatt, kennt das Office den Tag: Der alte Satz endet mit ihm, auch wenn die amtliche Seite noch den alten Text zeigt',()=>{
+  const [alt]=K.zeilen('vollgeschoss','BUND').filter(z=>z.bis),neu=K.zeilen('vollgeschoss','BUND').find(z=>z.ab&&z.s==='20'),w=T.WECHSEL.find(w=>w.v==='bund-baunvo');
+  const text=t=>new Map([['bund-baunvo 20',{inhalt:[['a','1',[['p',t]]]]}]]),heute=text('Als Vollgeschosse gelten Geschosse, die nach landesrechtlichen Vorschriften Vollgeschosse sind oder auf ihre Zahl angerechnet werden.'),dann=text('Vollgeschosse sind Geschosse, deren Deckenoberkante im Mittel mehr als 1,4 Meter über die Geländeoberfläche hinausragt und die über mindestens zwei Drittel ihrer Grundfläche eine lichte Höhe von mindestens 2,3 Metern haben.');
+  const blatt=(x={})=>({titel:'Gesetz zur Modernisierung des Städtebau- und Raumordnungsrechts',am:'2027-01-05',fundstelle:'BGBl. 2027 I Nr. 4',url:'https://www.recht.bund.de/bgbl/1/2027/4/VO.html',da:false,...x}),v={id:'bund-baunvo',land:'BUND',kuerzel:'BauNVO',einheit:'§',fassungen:[],angekuendigt:[blatt()]};
+  assert.equal(K.abWann(w,v),'2027-01-06');assert.equal(K.abWann(w,{...v,angekuendigt:[blatt({titel:'Zweites Gesetz über etwas anderes'})]}),K.OFFEN);assert.deepEqual(K.wann(alt,v),{ab:'',bis:'2027-01-06'});
+  assert.equal(K.pruefe(alt,heute,'2027-01-05',v),'gilt');assert.equal(K.pruefe(neu,heute,'2027-01-05',v),'ab');assert.equal(K.pruefe(alt,heute,'2027-01-06',v),'vorbei');assert.equal(K.pruefe(neu,heute,'2027-01-06',v),'neu','gilt schon, der Wortlaut hier ist noch der alte');
+  assert.deepEqual(K.ansage(w,'2027-01-05','die BauNVO',v),['Ab 06.01.2027',' gilt die BauNVO in neuer Fassung','.']);assert.deepEqual(K.ansage(w,'2027-01-07','die BauNVO',v),['Seit 06.01.2027',' gilt die BauNVO in neuer Fassung','. Der Wortlaut hier ist noch der bisherige.']);
+  assert.match(K.wechselHtml(v,'2027-01-05','20'),/^<p class="vs-wechsel"><b>Ab 06\.01\.2027<\/b> gilt dieser Paragraf in neuer Fassung \(Gesetz .*, <a href="https:\/\/www\.recht\.bund\.de\/bgbl\/1\/2027\/4\/VO\.html"[^>]*>BGBl\. 2027 I Nr\. 4<\/a>\)\./);
+  // Kommt der Wortlaut einige Tage später, bleibt der Tag der aus dem Gesetzblatt, und der Text entscheidet wieder.
+  const da={...v,angekuendigt:[blatt({da:true})],fassungen:[{ab:'2027-01-09',geaendert:['1','3','11','13','14','17','20'].map(s=>({s})),neu:[],entfallen:[]}]};assert.equal(K.abWann(w,da),'2027-01-06');assert.equal(K.wechsel(da,'2027-01-10').length,0);assert.equal(K.pruefe(neu,dann,'2027-01-10',da),'gilt');assert.equal(K.pruefe(alt,dann,'2027-01-10',da),'vorbei');
+  const a=x=>K.aenderungen('BY',[x],'2027-01-12').map(e=>[e.id,e.ab]);assert.deepEqual(a(v),[['staedtebau-2026','2027-01-06']]);assert.deepEqual(a(da),[['staedtebau-2026','2027-01-06']],'eine Karte, kein zweiter Hinweis auf dieselbe Fassung');
 });
 
 test('Gebäudeklasse: Ein Satz «GK 4: …» gilt nur für sie; das Thema Gebäudeklasse selbst zeigt alle',()=>{
