@@ -27,7 +27,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs` (Planlauf am Telefon und im Büro).
 - Pendiente / limitaciones: Plant jemand zwei Disziplinen, zeigt Pages die Liste der zuletzt übernommenen; schicken kann er beide.
 - Nachtrag: PR #467 (Vorschriften 3) wurde am 25.12.2026 um 09:17 zusammengeführt; die fünf Funktionen sind ausgeliefert und antworten ohne Anmeldung mit 401, die 48 geänderten Dateien stimmen auf der Seite.
-- PR: (siehe Merge)
+- PR: #468
 
 ---
 
