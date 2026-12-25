@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Zahl kann richtig sein und der Satz trotzdem falsch: «ab», «über», «mindestens» und «soll» gehören zur Zahl.
 - Pendiente / limitaciones: Der Test liest die Grenzwörter nur in den Zellen der Zahlen; die Sätze der Themen sind einmal damit durchgesehen.
 - Nachtrag: PR #478 wurde am 25.12.2026 um 19:26 zusammengeführt, die acht Funktionen danach ausgeliefert (jede antwortet ohne Anmeldung mit 401); 33 Dateien sind gleich dem Repo. Hessen und Berlin sind geladen, die fünf neu gelesenen Texte ohne neue Fassung ersetzt; in allen 105 Regelwerken hat jeder Satz und jede Zahl Halt. Eine Frage mit Maßen für Berlin und ein Paragraf aus Hessen sind über den Connector mit der Anmeldung eines Mitglieds geprüft.
-- PR: (siehe Merge)
+- PR: #479
 
 ---
 
