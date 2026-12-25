@@ -181,6 +181,25 @@ test('Direkte Anlage: die eigenen Worte des Assistenten statt «Eingetragen.»',
   }finally{await page.close()}
 });
 
+// Baurecht im Chat (25.12.2026): Die Antwort nennt Artikel und Absatz; ein Klick zeigt den amtlichen Wortlaut als Blatt, der Chat bleibt stehen.
+for(const breit of [true,false])test('Chat: Eine Fundstelle in der Antwort öffnet den amtlichen Wortlaut als Blatt, '+(breit?'am Schreibtisch':'am Telefon'),async()=>{
+  const A=JSON.parse(fs.readFileSync(new URL('./fixtures/vorschriften.json',import.meta.url),'utf8')),page=await browser.newPage({viewport:breit?{width:1600,height:1000}:{width:390,height:844}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fake}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  await page.addInitScript(l=>{window.__fakeGenau=['office_vorschrift_teile'];window.__fakeRows={office_vorschriften:l.map(({teile,...v})=>({...v,fassungen:[],teile_anzahl:teile.length})),office_vorschrift_teile:l.flatMap(v=>v.teile.map(t=>({...t,vorschrift_id:v.id,gilt_ab:null,gilt_bis:null})))}},A.vorschriften);
+  await page.goto(`http://localhost:${server.address().port}/app/`);
+  try{
+    await page.waitForFunction(()=>window.ISABELLA_APP?.setOfficeMessages&&/Synchronisiert/.test(document.getElementById('syncStatus')?.textContent||''),null,{timeout:10000});
+    await page.evaluate(()=>{window.ISABELLA_APP.setOfficeMessages([{id:'v1',role:'assistant',content:'Offene Gänge brauchen Brüstungen mit Feuerwiderstand (**Art. 34 Abs. 5 BayBO**), siehe auch § 34 BauGB und § 6 der Satzung.',created_at:new Date().toISOString(),metadata:{}}]);window.ISABELLA_APP.show('assistant')});
+    const text=page.locator('.message[data-message-id="v1"] .message-text');assert.deepEqual(await text.locator('a').allInnerTexts(),['Art. 34 Abs. 5 BayBO','§ 34 BauGB'],'die Satzung hat das Office nicht');
+    assert.ok(await text.locator('a').evaluateAll(l=>l.every(a=>a.getClientRects().length===1&&getComputedStyle(a).color===getComputedStyle(a.ownerDocument.body.appendChild(Object.assign(document.createElement('i'),{style:'color:var(--m-link)'}))).color)),'blau wie alles, was man anklicken kann, und nie zerteilt');
+    if(process.env.FOTOS)await page.screenshot({path:path.join(process.env.FOTOS,'chat-vorschrift-'+(breit?'breit':'telefon')+'-1.png')});
+    const wo=page.url();await text.locator('a').first().click();const blatt=page.locator('dialog.vs-blatt');await blatt.locator('h2',{hasText:'Art. 34'}).waitFor();assert.equal(page.url(),wo);assert.match(await blatt.innerText(),/Für Wände und Brüstungen notwendiger Flure/);
+    assert.ok(await blatt.locator('[data-blatt-seite]').evaluate(a=>new URL(a.href).pathname==='/vorschriften.html'));
+    if(process.env.FOTOS){await page.waitForTimeout(250);await page.screenshot({path:path.join(process.env.FOTOS,'chat-vorschrift-'+(breit?'breit':'telefon')+'-2.png')})}
+    await blatt.locator('[data-blatt-zu]').click();await blatt.waitFor({state:'detached'});assert.ok(await text.isVisible());assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
 // Projekte (Gari, 25.11.2026): Nummer und Name eines Projekts ändern, als Admin oder Projektleitung.
 test('Projekte: Nummer und Name bearbeiten',async()=>{
   const {page,errors}=await boot('');

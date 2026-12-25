@@ -245,7 +245,8 @@ function formatMessageText(text){
     out.push(line.trim()?'<span class="message-markdown-line">'+inline(line)+'</span>':'<span class="message-markdown-space"></span>');
   }
   if(inList)out.push('</ul>');
-  return out.join('');
+  // «Art. 6 Abs. 5 BayBO» führt zum Wortlaut (vorschriften-verweis.js, vorschriften-blatt.js)
+  const html=out.join('');return window.TBA_VORSCHRIFTEN_VERWEIS?.verlinke(html,{wo:'../vorschriften.html'})??html;
 }
 function cleanGeneratedDeliverableText(text,artifacts=[]){
   let out=String(text||'');

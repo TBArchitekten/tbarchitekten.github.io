@@ -21,7 +21,7 @@ const seite=(id,title,body,updated_at,extra={})=>({id,project_id:'p1',memory_typ
   created_at:updated_at,user_id:'pa',metadata:{kind:'wissensseite',...extra}});
 const flure=['Für die Flure gilt **Feinsteinzeug** in einem hellen Grau.','','## Entscheidung','','- Format 60 × 60 cm','- Fuge 2 mm',
   '  - Farbe der Fuge: zementgrau','','| Bereich | Belag | Stand |','|---|---|---|','| Flur EG | Feinsteinzeug | beschlossen |',
-  '| Flur OG | <b>offen</b> | in Prüfung |','','Siehe auch [[Bäder]] und [Hersteller](https://example.com/fliese).','',
+  '| Flur OG | <b>offen</b> | in Prüfung |','','Siehe auch [[Bäder]] und [Hersteller](https://example.com/fliese). Rutschhemmung nach Art. 34 Abs. 2 BayBO.','',
   '<script>window.__boese=1</script>','','[Nicht erlaubt](javascript:alert(1))'].join('\n');
 const voll=()=>({
   isabella_projects:[{id:'p1',client_key:'p1',name:'Testprojekt',number:'0001',archived:false}],
@@ -118,7 +118,7 @@ window.ISABELLA_APP={getState:()=>({}),openModal:(title,html)=>{const e=document
   closeModal:()=>{const e=document.getElementById('modalRoot');e.hidden=true;e.innerHTML=''}};
 </script>
 <script src="./task-team.js"></script><script src="./task-detail.js"></script><script src="./planner-terminplan-sync.js"></script>
-<script src="./office-wissen.js"></script><script src="./work.js"></script></body></html>`;
+<script src="../vorschriften-verweis.js"></script><script src="../vorschriften-blatt.js"></script><script src="./office-wissen.js"></script><script src="./work.js"></script></body></html>`;
 
 // Entschieden in der Entscheidungsliste (29.11.2026): beschlossen ohne zweite Bestätigung, mit der Zeile; eine zweite
 // ist dort wieder vertagt.
@@ -175,7 +175,7 @@ test('Seite: Reiter nach Panorama, Leitidee und Skizzenbuch, Liste ohne alte Sei
       skripte:t.querySelectorAll('script').length,b:t.querySelectorAll('b').length,boese:window.__boese===undefined,
       link:[...t.querySelectorAll('a')].map(a=>[a.getAttribute('href'),a.target,a.rel]),js:/javascript:/.test(t.innerHTML.replace(/\[Nicht erlaubt\]\(javascript:alert\(1\)\)/,''))}});
     assert.deepEqual(md,{h4:'Entscheidung',unter:'Farbe der Fuge: zementgrau',reihen:2,zelle:'<b>offen</b>',fett:'Feinsteinzeug',
-      skripte:0,b:0,boese:true,link:[['https://example.com/fliese','_blank','noopener noreferrer']],js:false});
+      skripte:0,b:0,boese:true,link:[['https://example.com/fliese','_blank','noopener noreferrer'],['../vorschriften.html?stelle=by-baybo:34:2','','']],js:false},'eine Fundstelle führt zum Wortlaut');
     // Neben dem Text (B2, 27.11.2026): Entscheidungen der Seite, offene Hinweise, Herkunft, Verweise, frühere Fassungen.
     const teile=await page.locator('.wissen-kontext .wissen-teil h4').allInnerTexts();
     assert.deepEqual(teile.map(t=>t.replace(/\s+/g,' ')),['ENTSCHEIDUNGEN','OFFENE HINWEISE 1','HERKUNFT','VERWEISE HIERHER']);

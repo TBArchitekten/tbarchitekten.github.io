@@ -104,6 +104,8 @@ function binden(root,ctx){
     const w=b.dataset.bsAntwort;if(!w)return;
     const frei=(label,platz)=>formular(k,{label,platz},v=>fertig(x,{status:'beantwortet',antwort:v,wissen:true},'Gespeichert, auch im Projektwissen.'));
     if(w==='frei')return frei('Antwort','Was ist der Stand?');
+    // Neue Fassungen von Gesetzen: was sich ändert, in «Vorschriften», für das Land dieses Projekts
+    if(w==='recht'){const z='../vorschriften.html?projekt='+encodeURIComponent(pid)+'&aenderung='+encodeURIComponent(x.bezug?.recht||'').replace(/%3A/gi,':');if(window.TBA_OFFICE_WERKZEUG?.oeffnen)void window.TBA_OFFICE_WERKZEUG.oeffnen(z);else location.href=z;return}
     if(w==='kosten'){ctx.oeffneKosten?.(x.bezug?.kosten||null,x.bezug?.seit||'');return}
     if(w==='karten'){void window.TBA_PLANNER_BIBLIOTHEK?.oeffnen({projekt:ctx.projekt,phase:x.bezug?.karten,status:t=>t&&ctx.meldung(t),fertig:async()=>ctx.nachher()});return}
     if(w==='oeffnen'){if(x.bezug?.terminplan)ctx.oeffnePlan(x.bezug.terminplan);else if(x.bezug?.liste)ctx.oeffneListe(x.bezug.liste,x.bezug.zeile);return}

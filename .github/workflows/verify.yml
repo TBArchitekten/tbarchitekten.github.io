@@ -40,6 +40,7 @@ on:
       - 'tests/local/office-projektbeginn.local.mjs'
       - 'tests/local/office-projekt-check.local.mjs'
       - 'tests/local/office-austausch.local.mjs'
+      - 'tests/local/office-vorschriften.local.mjs'
       - 'tests/local/office-abfragen.local.mjs'
       # Jede Seite und jede Funktion stellt Abfragen (office-abfragen.local.mjs)
       - '*.js'
@@ -428,5 +429,7 @@ jobs:
         run: node tests/local/office-austausch.local.mjs
       - name: The project check answers questions, keeps findings for the Muster and hints for other projects (real schema, service role, model as a function)
         run: node tests/local/office-projekt-check.local.mjs
+      - name: Exercise the Vorschriften against the real schema (stored like at night, read by the assistant and the connector, search, no member, notice in «Braucht Sie», new version)
+        run: node tests/local/office-vorschriften.local.mjs
       - name: Every query in pages and functions names tables, columns and relations that exist (real PostgREST, no rows read)
         run: node tests/local/office-abfragen.local.mjs

@@ -54,7 +54,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, das eigene Skizzenbuch, di
 
 **Machbarkeit**: Adresse und, wenn vorhanden, Bebauungsplan genügen. Das Office holt Kataster, Nachbarhäuser und Gelände, liest die Festsetzungen und rechnet Varianten mit Kosten, Honorar, Flächen und Terminen. Korrigiert wird danach, im Modell oder in Zahlen. Von dort gehen Fragen an die Gemeinde in die Klärungsliste, Fachplaner in den Fachplanerbedarf und die Karten der LPH 1 und 2 in den Planner. Abstandsflächen sind für Baden-Württemberg und Bayern hinterlegt; sonst gilt die Musterbauordnung, zur Prüfung.
 
-**Vorschriften**: was an einer Stelle des Hauses gilt, nach Themen in der Reihenfolge der Arbeit, für das Land und die Gebäudeklasse des Projekts. Jeder Satz führt zu seiner Stelle im amtlichen Wortlaut, den das Office jede Nacht mit der Quelle vergleicht; ändert sich ein Artikel, zeigt es alt und neu. In den Karten des Planners steht dafür eine Zeile, wo ein Gesetz entscheidet. Im Wortlaut da sind Bund, Bayern und die Landesbauordnung von Baden-Württemberg; DIN und VOB/C nur mit Namen.
+**Vorschriften**: was an einer Stelle des Hauses gilt, nach Themen in der Reihenfolge der Arbeit, für das Land und die Gebäudeklasse des Projekts. Jeder Satz führt zu seiner Stelle im amtlichen Wortlaut, den das Office jede Nacht mit der Quelle vergleicht; ändert sich ein Artikel, zeigt es alt und neu. In den Karten des Planners steht dafür eine Zeile, wo ein Gesetz entscheidet. Machbarkeit, Assistent und Projektwissen verlinken jede Fundstelle, und eine neue Fassung meldet «Braucht Sie», solange geplant wird. Im Wortlaut da sind Bund, Bayern und die Landesbauordnung von Baden-Württemberg; DIN und VOB/C nur mit Namen.
 
 ## Austausch: ausgeben, annehmen, besprechen
 

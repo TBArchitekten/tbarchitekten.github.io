@@ -342,6 +342,16 @@ test('Jemand anderes hat gespeichert: nichts wird überschrieben, der neue Stand
   const {ctx,page,fehler,reiter}=await seite({db:studie()});
   try{await page.evaluate(()=>{window.__db.office_machbarkeiten[0].server_revision=9;window.__db.office_machbarkeiten[0].state.grundlage.nord=12});await reiter('grund');await page.fill('[data-k="g.nord"]','5');await page.press('[data-k="g.nord"]','Tab');await page.locator('[data-neu-laden]').waitFor();await page.click('[data-neu-laden]');await reiter('grund');await page.waitForFunction(()=>document.querySelector('[data-k="g.nord"]')?.value==='12,0');assert.deepEqual(fehler,[])}finally{await ctx.close()}
 });
+test('Baurecht: Jede Fundstelle, auch im Zitat aus dem Bebauungsplan, öffnet den amtlichen Wortlaut als Blatt; die Studie bleibt stehen',async()=>{
+  const A=JSON.parse(fs.readFileSync(new URL('./fixtures/vorschriften.json',import.meta.url),'utf8')),recht={office_vorschriften:A.vorschriften.map(({teile,...v})=>({...v,fassungen:[],teile_anzahl:teile.length})),office_vorschrift_teile:A.vorschriften.flatMap(v=>v.teile.map(x=>({...x,vorschrift_id:v.id,gilt_ab:null,gilt_bis:null})))};
+  const t=await seite({db:{...recht,...studie({festsetzungen:[...REGELN,R('r99','sonstiges','Untergeordnete Bauteile dürfen vortreten',null,'alle',{quelle:{name:'Bebauungsplan Bergstraße.pdf',seite:2,ziffer:'1.4',zitat:'Ein Vortreten im Sinn des § 20 Abs. 1 BauNVO ist zulässig.'}})]})}}),{page,fehler}=t;
+  try{
+    await t.reiter('recht');const karte=page.locator('.mb-karte',{has:page.locator('h2',{hasText:'Abstandsflächen'})});assert.match(await karte.innerText(),/Art\. 6 BayBO, Abs\. 1 bis 7 in der Fassung ab 01\.05\.2026/);
+    const z=page.locator('.mb-tafel a[data-vorschrift="bund-baunvo:20:1"]');assert.equal(await z.count(),1,'auch im Zitat');assert.match(await z.getAttribute('href'),/vorschriften\.html\?projekt=aaaaaaaa.*&stelle=bund-baunvo:20:1$/);
+    const wo=page.url();await karte.locator('a[data-vorschrift="by-baybo:6"]').click();const blatt=page.locator('dialog.vs-blatt');await blatt.locator('h2',{hasText:'Abstandsflächen'}).waitFor();assert.equal(page.url(),wo);await t.foto('mb-vorschrift');await page.keyboard.press('Escape');await blatt.waitFor({state:'detached'});
+    assert.equal(await page.locator('.mb-reiter [aria-current="true"]').innerText().then(x=>/Baurecht/.test(x)),true);assert.deepEqual(fehler,[]);
+  }finally{await t.ctx.close()}
+});
 test('iPhone: der Lauf steht oben, alles in einer Spalte, nichts läuft über; ohne Projekt eine Auswahl',async()=>{
   const t=await seite({viewport:{width:390,height:844}}),{page,fehler}=t;
   try{

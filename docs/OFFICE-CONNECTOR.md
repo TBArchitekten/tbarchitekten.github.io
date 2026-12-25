@@ -17,6 +17,7 @@ Das eigene Passwort muss gesetzt sein; mit dem Startpasswort geht es nicht. Beim
 - **Ein Projekt:** Team, offene Aufgaben, Fristen, Ordner und Dateien.
 - **Unterlagen:** Dateien suchen und lesen (PDF, Word, Excel, E-Mails). Claude nennt die Datei, aus der etwas stammt.
 - **Projektwissen und Projektakte:** Seiten, Beschlüsse und Beiträge lesen und darin suchen, wenn man im Projektteam ist.
+- **Baurecht:** «Welche Rettungswege braucht das Projekt?», «Was sagt Art. 6 Abs. 5 BayBO?». Claude antwortet mit den Sätzen und dem Wortlaut des Werkzeugs «Vorschriften», für Land und Gebäudeklasse des Projekts, mit Fundstelle und Fassung.
 - **Eigene Termine** und eigene Aufgaben.
 
 ## Was Claude im Office schreiben darf
@@ -44,7 +45,7 @@ Für einen Assistenten außerhalb des Büros, der nur die Muster sehen soll, gib
 
 - Server: `supabase/functions/office-mcp` (Streamable HTTP, ohne Sitzung), Werkzeuge in `office-tools.mjs`, `office-wissen.mjs`, `office-akte.mjs`. Claude liest, was die Person sieht, auch Dokumente.
 - Anmeldung: OAuth 2.1 über Supabase Auth. Ohne Token antwortet die Funktion mit 401 und `WWW-Authenticate: Bearer resource_metadata="…/office-mcp/.well-known/oauth-protected-resource"`. Das Token ist das JWT der Person, alles läuft unter ihren Regeln (RLS). Nur aktive Mitglieder mit eigenem Passwort. Zustimmungsseite: `oauth-consent.html`.
-- Lesen: `overview`, `list_projects`, `project_context`, `list_deadlines`, `search_files`, `read_file` (seitenweise: PDF, Word, Excel, E-Mails, Text; gespeichert wird nichts), `list_tasks` (`today`, `week`, `open`, `done_recent`; `mine`), `list_events` (höchstens 120 Tage), `open_project`, `open_topic`, `read_page`, `search_knowledge`, `read_contribution`, `search_akte`, `turn_diagnostics`.
+- Lesen: `overview`, `list_projects`, `project_context`, `list_deadlines`, `search_files`, `read_file` (seitenweise: PDF, Word, Excel, E-Mails, Text; gespeichert wird nichts), `list_tasks` (`today`, `week`, `open`, `done_recent`; `mine`), `list_events` (höchstens 120 Tage), `open_project`, `open_topic`, `read_page`, `search_knowledge`, `read_contribution`, `search_akte`, `search_vorschriften`, `read_vorschrift` (Baurecht aus den Tabellen von «Vorschriften», `docs/technik/VORSCHRIFTEN.md`), `turn_diagnostics`.
 - Schreiben: `create_task`, `update_task`, `share_knowledge`, `write_page` (mit `basis`: überschreibt nicht, was inzwischen jemand anderes geschrieben hat), `propose_decision` (eine Zeile in der Entscheidungsliste, dieselbe Frage nie zweimal; `wissen_entscheidung` holt einen falsch abgelegten Vorschlag dorthin), `record_decision` («beschlossen» nur, wenn die Projektleitung entschieden hat und die eintragende Person das Projekt führt).
 - Der Desktop ist die Ablage der Personen; der Connector legt dort nichts ab.
 - Ausliefern: GitHub → Actions → Deploy Supabase Edge Functions mit `office-mcp`; `verify_jwt = false`, weil die Funktion den 401 selbst gibt (der Lauf prüft ihn).

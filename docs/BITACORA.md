@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (3): überall, wo eine Fundstelle steht · Claude
+- Qué cambió y por qué: Gari (25.12.2026, 01:15) wollte das Baurecht auch in der Machbarkeit, beim Assistenten, im Claude-Connector und als Hinweis, wenn sich ein Artikel ändert, nach dem geplant wird. Leitgedanke wie bei den Karten: wenig zeigen, einen Klick bis zum Wortlaut.
+  - **Fundstellen sind Links.** «Art. 6 Abs. 5 BayBO» öffnet in der Machbarkeit (auch im Zitat aus dem Bebauungsplan), in den Antworten des Assistenten und im Projektwissen den Absatz als Blatt über der Seite. Wer schließt, ist, wo er war.
+  - **Assistent und Connector schlagen nach**, statt aus dem Gedächtnis zu antworten: dieselben geprüften Sätze wie die Seite, für Land und Gebäudeklasse des Projekts, oder der Wortlaut mit Fassung. Fehlt etwas, sagen sie es.
+  - **Hinweis in «Braucht Sie»:** eine Karte je Stichtag, vier Wochen vorher, nur für Projekte, die gerade geplant werden und noch keine Baugenehmigung haben.
+  - **1. Januar 2027, auch der Bund:** Beim Durchsehen der Gesetzblätter gefunden, dass an diesem Tag nicht nur die BayBO wechselt. BGBl. 2026 I Nr. 226 ändert das GModG (Solarpflicht für Nichtwohngebäude über 250 m², neues Referenzgebäude) und das GEIG (Ladepunkt schon ab vier Stellplätzen); es zählt der Tag des Bauantrags. Die BayBO streicht dafür ihren Art. 44a. «Alle Änderungen» zeigt den Tag Gesetz für Gesetz.
+  - **Mehr Themen und bessere Suche:** Solaranlagen und Müllraum neu, dazu Regenwasser, Blitzschutz und Spitzboden. Ein Wort, das genau ein Thema meint, zählt jetzt auch in einem langen Satz («Umbau Scheune zu Wohnung»). Was am 31.12.2026 endet, sagt es auch dem Assistenten.
+  - **Eigene Texte nachgezogen:** Alle Stellen, an denen das Office die BayBO nennt, gegen die neue Fassung gelesen. Falsch geworden wäre eine: Mittelgaragen brauchen ab 2027 keinen geprüften Brandschutznachweis mehr (Fachplanerbedarf, Projektstart, Anleitung zur LPH 3).
+- Archivos: neu `vorschriften-verweis.js`, `vorschriften-blatt.js`, `supabase/functions/_office/vorschriften-{lesen.mjs,themen.js,verweis.js,kern.js}`, `tests/office-vorschriften-antwort.test.mjs`, `tests/browser/office-vorschriften-blatt.chromium.mjs`; geändert `vorschriften*.{html,js,css}`, `machbarkeit*.{html,js}`, `app/{index.html,app,office-wissen,braucht-sie}`, `projekt-check-kern.js`, `karten-zuordnung.js`, `shared/fenster.css`, `supabase/functions/{office-werkzeug-lesen,office-mcp,office-projekt-check,_office}`, `docs/`. Aus dem gemeinsamen Motor: `_shared/office-tools.mjs`, `isabella-chat`, `app/ai.js` (dort PR #396).
+- Base de datos: keine Änderung.
+- Deploy de funciones: `office-mcp office-muster-mcp office-werkzeug-lesen office-projekt-check` und `isabella-chat`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-{themen,antwort}.test.mjs`, `tests/office-projekt-check.test.mjs`, `tests/browser/office-vorschriften{,-blatt}.chromium.mjs`, dazu je ein Test in Machbarkeit, Wissen und Chat; auch mit WebKit. `node scripts/vorschriften/anker.mjs` am 25.12.2026 gegen die amtlichen Quellen: 550 Zeilen in Ordnung, 36 davon erst ab 01.01.2027; ebenso gegen BayBO, GModG und GEIG in der Fassung ab 01.01.2027. `tests/local/office-vorschriften.local.mjs` (neu im CI): ablegen wie in der Nacht, lesen als Mitglied, als Fremder und als Dienst, mit dem echten Schema.
+- Pendiente / limitaciones: Mit dem wirklichen Modell hat der Assistent noch nicht nachgeschlagen; geprüft ist, was er fragt und was er bekommt. Beim Bund und bei der LBO kündigt keine Quelle künftige Änderungen an, sie kommen von Hand in `WECHSEL`. Nach dem 1. Januar ist zu prüfen, ob die neuen Fassungen angekommen sind und kein Satz seinen Halt verloren hat.
+- Nachtrag: PR #466 wurde am 25.12.2026 um 08:25 zusammengeführt und `office-vorschriften` ausgeliefert. Um 08:27 waren die 31 Vorschriften mit 1.640 Teilen neu gelesen, ohne Fehler; ihre Prüfsummen stimmen mit der örtlich geprüften Lesung überein.
+- PR: #467
+
+---
+
 ### 2026-12-25 · Vorschriften (2): das Werkzeug und die Zeile in den Karten · Claude
 - Qué cambió y por qué: Gari (25.12.2026, 01:15): das Baurecht als eigenes Werkzeug und in den Karten des Planners, dort aber nicht so viel, und nicht mit allen Ländern. Deshalb steht in der Karte nur, welche Themen zählen; der Rest ist einen Klick weiter und schon auf das Projekt eingestellt.
   - **Werkzeuge → Vorschriften:** 60 Themen in der Reihenfolge der Arbeit, nicht nach Gesetzen. Ein Satz je Regel mit Fundstelle; ein Klick öffnet die Stelle im amtlichen Wortlaut und markiert, worauf der Satz beruht; ein zweiter den ganzen Artikel. Land und Gebäudeklasse kommen aus dem Projekt.

@@ -11,7 +11,11 @@ import "./preisspiegel-kern.js";
 import "./anforderungen-kern.js";
 import {toContext as kostenKontext} from "../office-kosten-ai/core.mjs";
 import {toContext as vergleichKontext} from "../office-kostenvergleich-ai/core.mjs";
-import {VERSION, begrenzen, werkzeugLesen} from "../_office/werkzeug-lesen.mjs";
+import "../_office/vorschriften-themen.js";
+import "../_office/vorschriften-verweis.js";
+import "../_office/vorschriften-kern.js";
+import {VERSION, begrenzen, projektFuer, werkzeugLesen} from "../_office/werkzeug-lesen.mjs";
+import {vorschriftenLesen} from "../_office/vorschriften-lesen.mjs";
 
 const headers = {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"};
 const antwort = (status: number, body: unknown) => new Response(JSON.stringify(body), {status, headers});
@@ -37,6 +41,12 @@ Deno.serve(async req => {
   // deno-lint-ignore no-explicit-any
   const g = globalThis as any;
   try {
+    // Vorschriften gehören keinem Projekt; mit einem Projekt gelten sein Land und seine Gebäudeklasse.
+    if (body?.werkzeug === "vorschriften") {
+      const pr = body.project ? await projektFuer(sb, body.project) : null;
+      if (pr?.fehler) return antwort(200, {version: VERSION, status: pr.fehler, kandidaten: pr.kandidaten, guidance: "Ask which project is meant, or ask again without a project and with the Land."});
+      return antwort(200, {version: VERSION, werkzeug: "vorschriften", ...begrenzen(await vorschriftenLesen(sb, body, {K: g.TBA_VORSCHRIFTEN, projekt: pr}))});
+    }
     const ergebnis = await werkzeugLesen(sb, body || {}, {R: g.TBA_KOSTEN_RECHNEN, K: g.TBA_KOSTENVERGLEICH, L: g.TBA_LV, P: g.TBA_PREISSPIEGEL, AF: g.TBA_ANFORDERUNGEN, kostenKontext, vergleichKontext});
     return antwort(200, {version: VERSION, ...begrenzen(ergebnis)});
   } catch (e) {

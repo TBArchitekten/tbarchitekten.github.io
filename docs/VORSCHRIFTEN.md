@@ -28,11 +28,23 @@ Jede Nacht vergleicht das Office die Texte mit der amtlichen Quelle.
 
 - Ändert sich ein Artikel, bleibt die alte Fassung lesbar. **Zuletzt geändert** auf der ersten Seite zeigt, was weggefallen und was dazugekommen ist.
 - Steht ein Satz nicht mehr im geltenden Text, erscheint er nicht mehr; die Seite verweist dann auf den Artikel.
-- Was verkündet ist, aber erst später gilt, trägt sein Datum: «ab 01.01.2027».
+- Was verkündet ist, aber erst später gilt, trägt sein Datum: «ab 01.01.2027»; was dann wegfällt, «bis 31.12.2026».
+- Steht ein Stichtag bevor, nennt ihn eine Zeile oben. «Alle Änderungen» zeigt, was an diesem Tag wechselt, Gesetz für Gesetz, alt und neu.
+- Wird ein Projekt gerade geplant und ist noch nichts genehmigt, steht die Änderung vier Wochen vorher auch unter **Braucht Sie** (`docs/BRAUCHT-SIE.md`).
 
 ## In den Karten des Planners
 
 Wo bei einer Aufgabe ein Gesetz entscheidet, steht unter den Werkzeugen der Karte eine Zeile: «Vorschriften · Rettungswege, Treppen». Ein Klick öffnet diese Themen für das Land des Projekts, «Zur Karte» führt zurück.
+
+## Fundstellen in anderen Texten
+
+Nennt das Office eine Fundstelle, etwa «Art. 6 Abs. 5 BayBO», ist sie ein Link: in der Machbarkeit, in den Antworten des Assistenten und im Projektwissen. Ein Klick legt den Absatz als Blatt über die Seite, mit Fassung und amtlichem Link. Schließen, und alles steht, wie es war.
+
+«Ganzer Artikel» zeigt den Rest, «In «Vorschriften» öffnen» führt in das Werkzeug.
+
+## Den Assistenten fragen
+
+Der Assistent schlägt eine Regel hier nach, statt sie aus dem Gedächtnis zu sagen: «Wie lang darf der Fluchtweg sein?», «Was sagt Art. 32 BayBO?», «Was ändert sich zum Jahreswechsel bei Solaranlagen?». Er nimmt Land und Gebäudeklasse des Projekts, antwortet mit der Regel und ihrer Fundstelle und sagt dazu, was das Office nicht hat.
 
 ## Was die Seite nicht ersetzt
 

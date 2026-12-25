@@ -172,7 +172,7 @@ export async function projektCheck(p, c) {
   const da = new Map(fr.map(f => [f.schluessel, f])), merker = da.get(MERKER), gelesen = merker?.bezug?.version === VERSION ? merker.geprueft_am : null;
 
   // 1 · Regeln
-  const leitidee = { ...(li[0] || { satz: '', saetze: [] }), pruefungen: lp }, kosten = await kostenVon(p, angaben, c), abgabe = await abgabeVon(p, c), eingerechnet = await eingerechnetVon(p, listen, c), live = C.pruefe({ heute, plaene, karten, listen, angaben, leitidee, kosten, abgabe, eingerechnet, gespraeche, leitung: 'projektleiter_id' in p ? p.projektleiter_id || '' : undefined }, { planung: c.planung, vergabe: c.vergabe }).slice(0, 12), lebt = new Set(live.map(x => x.schluessel));
+  const leitidee = { ...(li[0] || { satz: '', saetze: [] }), pruefungen: lp }, kosten = await kostenVon(p, angaben, c), abgabe = await abgabeVon(p, c), eingerechnet = await eingerechnetVon(p, listen, c), recht = await rechtVon(p, angaben, c), live = C.pruefe({ heute, plaene, karten, listen, angaben, leitidee, kosten, abgabe, eingerechnet, recht, gespraeche, leitung: 'projektleiter_id' in p ? p.projektleiter_id || '' : undefined }, { planung: c.planung, vergabe: c.vergabe }).slice(0, 12), lebt = new Set(live.map(x => x.schluessel));
   for (const x of live) {
     const f = da.get(x.schluessel), zeile = { art: x.art, titel: kurz(x.titel, 240), text: s(x.text).slice(0, 1600), warum: s(x.warum).slice(0, 800), gewicht: x.gewicht, bezug: { ...(x.bezug || {}), antworten: x.antworten }, faellig: x.faellig || null };
     if (!f) { z.neu++; if (!probe) muss(await sb.from('office_projekt_fragen').upsert({ project_id: p.id, schluessel: x.schluessel, quelle: 'system', created_by: null, ...zeile }, { onConflict: 'project_id,schluessel', ignoreDuplicates: true }), 'frage_neu'); }
@@ -277,6 +277,12 @@ export async function eingerechnetVon(p, listen, c) {
   try { return i ? { kosten: i.id, offen: c.E.offene(c.E.faelle({ zeilen, stand: i.state, id: i.id, R: c.R })).map(f => ({ id: f.id, nr: f.nr, thema: kurz(f.thema, 80), euro: f.cent === null ? 0 : Math.round(Number(f.cent) / 100) })) } : null; } catch { return null; }
 }
 // Ein Fund wird eine Erkenntnis für das Muster und ein Hinweis in jedem Projekt, das den Vorgang noch vor sich hat.
+/** Welche neuen Fassungen von Gesetzen dieses Projekt betreffen: nach seinem Land (Angaben, sonst Machbarkeit); ohne Land nur der Bund. */
+export async function rechtVon(p, angaben, c) {
+  if (!c.V?.aenderungen || !c.rechtKoepfe?.length) return [];
+  const land = s(angaben.ort?.wert?.land) || s(muss(await c.sb.from('office_machbarkeiten').select('ort:state->ort').eq('project_id', p.id).eq('archiviert', false).order('updated_at', { ascending: false }).limit(1), 'land')?.[0]?.ort?.land);
+  return c.V.aenderungen(land, c.rechtKoepfe, c.heute);
+}
 async function fund(f, p, c) {
   const { sb, C, heute } = c, woher = p.number + ' ' + p.name, neun = f.dauer || f.at + ' Arbeitstage';
   muss(await sb.from('office_muster_erkenntnisse').upsert({ schluessel: 'dauer:' + f.m.key + ':' + p.id, muster: 'terminplan', phase: f.m.phase, bezug: f.m.id, titel: kurz('«' + C.ohneCode(f.m.name) + '»: ' + neun + ' statt ' + f.m.at + ' Arbeitstage', 240),
@@ -331,6 +337,8 @@ export async function checkLauf(c, { projekt = null, eilig = false } = {}) {
   const { sb } = c, heute = c.heute || tagBerlin(), jetzt = c.jetzt || new Date().toISOString(), bericht = { version: VERSION, heute, probe: !!c.probe, projekte: [], fehler: [] };
   const projekte = muss(await sb.from('office_projects').select('id,number,name,projektleiter_id').eq('status', 'aktiv').order('number', { ascending: true }).limit(200), 'projekte') || [];
   const vorlagen = muss(await sb.from('office_terminplan_templates').select('phase,version,state').eq('is_active', true).limit(40), 'vorlagen') || [];
+  // Die Köpfe der Vorschriften einmal je Lauf; fehlen sie, läuft alles andere trotzdem.
+  let rechtKoepfe = [];if (c.V) { const r = await sb.from('office_vorschriften').select('id,land,kuerzel,gilt_ab,fassungen'); if (r.error) bericht.fehler.push({ projekt: '', fehler: 'vorschriften' }); else rechtKoepfe = r.data || []; }
   for (const p of projekte) {
     if (projekt && p.id !== projekt) continue;
     let merker = null;
@@ -341,7 +349,7 @@ export async function checkLauf(c, { projekt = null, eilig = false } = {}) {
         const neu = zeitVon(muss(await sb.from('minds_work_source_text_receipts').select('created_at').eq('project_id', p.id).order('created_at', { ascending: false }).limit(1), 'neu')?.[0]?.created_at), gescheitert = zeitVon(b.gescheitert);
         if (gescheitert ? (fest ? neu <= gescheitert : zeitVon(jetzt) - gescheitert < PAUSE_MINUTEN * 60000) : !neu || zeitVon(merker?.geprueft_am) >= neu) continue;
       }
-      bericht.projekte.push(await projektCheck(p, { ...c, jetzt, heute, projekte, vorlagen }));
+      bericht.projekte.push(await projektCheck(p, { ...c, jetzt, heute, projekte, vorlagen, rechtKoepfe }));
     } catch (e) {
       const grund = s(e?.message || e).slice(0, 200);bericht.fehler.push({ projekt: p.number, fehler: grund });
       if (!c.probe) await merken(sb, p.id, { bezug: { ...(merker?.bezug || {}), gescheitert: jetzt, grund, versuche: Number(merker?.bezug?.versuche || 0) + 1 } }).catch(() => {});

@@ -71,7 +71,8 @@ function renderMarkdown(src){
     while(i<zeilen.length&&zeilen[i].trim()&&!/^(#{1,6}\s|\s*```|\s*>)/.test(zeilen[i])&&!LISTE.test(zeilen[i])&&!tabelle(i))buf.push(zeilen[i++].trim());
     out.push('<p>'+inline(esc(buf.join(' ')))+'</p>');
   }
-  return out.join('');
+  // Eine Fundstelle führt zum Wortlaut der Vorschrift (vorschriften-verweis.js, vorschriften-blatt.js)
+  const html=out.join('');return globalThis.TBA_VORSCHRIFTEN_VERWEIS?.verlinke(html,{wo:'../vorschriften.html'})??html;
 }
 const verweise=text=>[...new Set([...String(text||'').matchAll(/\[\[([^\]\n]{1,200})\]\]/g)].map(m=>m[1].trim()).filter(Boolean))];
 

@@ -210,8 +210,22 @@ function vergabeKarten(plaene,karten,heute,out){
   }
 }
 
+/* Ein Gesetz ändert sich, nach dem dieses Projekt plant (25.12.2026): je Tag eine Karte, vier Wochen vorher bis zwei Monate danach, solange geplant wird und
+   nichts genehmigt ist. Wer schon ausführt, plant nicht mehr um. recht: [{ab,gesetze:[{v,name,worum}],mitTag}] (vorschriften-kern.js, aenderungen). */
+const GENEHMIGT=/\bbaugenehmigung (liegt vor|erteilt|erhalten)|\bgenehmigung erteilt/i;
+function rechtAendertSich(recht,plaene,heute,out){
+  const an=plaene.filter(p=>p.state?.project?.entwurf!==true),v=p=>p.state?.tasks||[];if(!recht?.length||!an.some(p=>['LPH2','LPH3','LPH4'].includes(p.phase)&&v(p).some(t=>iso(t.end)&&t.end>=heute)))return;
+  if(an.some(p=>['LPH5','LPH6','LPH8'].includes(p.phase)&&v(p).some(t=>iso(t.start)&&t.start<=heute))||an.some(p=>v(p).some(t=>GENEHMIGT.test(s(t.name))&&fertig(t))))return;
+  for(const r of recht){
+    const kommt=r.ab>heute,l=r.gesetze.map(g=>s(g.name)),und=x=>x.length<2?x.join(''):x.slice(0,-1).join(', ')+' und '+x.at(-1);
+    out.push({schluessel:'recht:'+r.ab+':'+kennung(r.gesetze.map(g=>s(g.v)).sort().join()),art:'hinweis',titel:(kommt?'Ab ':'Seit ')+d(r.ab)+(l.length>1?' gelten ':' gilt ')+und(l)+' in neuer Fassung',
+      text:r.gesetze.map(g=>(l.length>1?s(g.kuerzel)+': ':'')+s(g.worum)+'.').join(' '),warum:r.mitTag?.length?(l.length>1?'Bei '+und(r.mitTag)+' zählt':'Es zählt')+' der Tag des Bauantrags.':'',gewicht:kommt&&kt(heute,r.ab)>14?56:72,faellig:kommt?r.ab:null,
+      bezug:{recht:r.gesetze.length>1?'alle:'+r.ab:s(r.gesetze[0]?.v)+':'+r.ab},antworten:[['recht','Was sich ändert'],['gesehen','Ist berücksichtigt']]});
+  }
+}
+
 /* daten: {heute,plaene:[{id,phase,state,created_at,updated_at}],karten:[isabella_tasks],listen:{entscheidungsliste:[{id,nr,daten}],eingang:[…]},
-   angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,abgabe:{id,kosten,am,an,summe,heute}|null (letzter abgegebener Kostenstand, netto),eingerechnet:{kosten,offen:[{id,nr,thema,euro}]}|null (entschieden, noch nicht in der Kostenberechnung),leitidee:{satz,saetze,pruefungen:[{bezug}]}|null,gespraeche:[{id,titel,datum,vorgang,status}] (noch nicht festgehalten)}; m: {planung (terminplan-planning.js, für den Puffer), vergabe (vergabe.js)}. → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
+   angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,abgabe:{id,kosten,am,an,summe,heute}|null (letzter abgegebener Kostenstand, netto),eingerechnet:{kosten,offen:[{id,nr,thema,euro}]}|null (entschieden, noch nicht in der Kostenberechnung),leitidee:{satz,saetze,pruefungen:[{bezug}]}|null,gespraeche:[{id,titel,datum,vorgang,status}] (noch nicht festgehalten),recht:[…]|undefined (rechtAendertSich)}; m: {planung (terminplan-planning.js, für den Puffer), vergabe (vergabe.js)}. → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
 function pruefe(daten,m={}){
   const heute=iso(daten?.heute),out=[],angaben=daten?.angaben||{};if(!heute)return out;
   // «M03» in einer Liste meint den Meilenstein im Terminplan (LPH 3 zuerst), sonst steht dort ein Datum.
@@ -219,7 +233,7 @@ function pruefe(daten,m={}){
   const terminVon=v=>iso(v)||codes.get(s(v).trim().toUpperCase())||'';
   const karten=(daten.karten||[]).filter(k=>!k.archived_at);
   for(const p of daten.plaene||[])planCheck({p,heute,karten,angaben,leitidee:daten.leitidee,gespraeche:daten.gespraeche||[],eingang:daten.listen?.eingang||[]},m,out);
-  bauzeitVergleich(daten.plaene||[],out);vergabeFolgt(daten.plaene||[],heute,m.vergabe,out);vergabeKarten(daten.plaene||[],daten.karten||[],heute,out);
+  bauzeitVergleich(daten.plaene||[],out);vergabeFolgt(daten.plaene||[],heute,m.vergabe,out);vergabeKarten(daten.plaene||[],daten.karten||[],heute,out);rechtAendertSich(daten.recht,daten.plaene||[],heute,out);
   // Ein Projekt ohne Projektleitung (ein Mitglied hat es begonnen): Vorgelegtes liegt so lange bei der Büroleitung.
   if(daten.leitung==='')out.push({schluessel:'beginn:leitung',art:'frage',titel:'Wer leitet das Projekt?',text:'Eintragen kann es die Büroleitung. Bis dahin gibt sie aus, legt den Terminplan fest und hält Entscheidungen fest.',warum:'',gewicht:94,bezug:{},antworten:[['leitung','Projektleitung eintragen …']]});
   // Ein laufendes Projekt, dessen Fachplaner das Office nicht kennt (begonnen, bevor es danach fragte): Dann ist in Ausgabe, Eingang und Gespräch
@@ -287,8 +301,8 @@ function voraus({plaene=[],angaben={},heute}){
 
 /* Zusammenführen: live gerechnete Hinweise mit den gespeicherten Zeilen (office_projekt_fragen). Was jemand beantwortet,
    aufgeschoben oder als nicht nötig abgelegt hat, erscheint nicht wieder; gespeicherte Fragen ohne Regel (Angaben, KI) bleiben. */
-// Was im Browser live gerechnet wird; der Vergleich der Kosten (kosten:) entsteht nur auf dem Server und wird gespeichert.
-const REGEL=/^(stand|geschehen|abgabe|leitidee|entscheidet|beginn|mitteilen|zusage|wartet|entscheidung|eingang|gespraech|bauzeit|vergabe|karten):/,REGEL_SERVER=/^kosten:/;
+// Was im Browser live gerechnet wird; der Vergleich der Kosten (kosten:) und neue Fassungen eines Gesetzes (recht:) entstehen nur auf dem Server und werden gespeichert.
+const REGEL=/^(stand|geschehen|abgabe|leitidee|entscheidet|beginn|mitteilen|zusage|wartet|entscheidung|eingang|gespraech|bauzeit|vergabe|karten):/,REGEL_SERVER=/^(kosten|recht):/;
 function zusammen(live,gespeichert,heute){
   const da=new Map(gespeichert.map(f=>[f.schluessel,f])),out=[];
   for(const x of live){

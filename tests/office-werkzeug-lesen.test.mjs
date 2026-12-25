@@ -67,7 +67,7 @@ test('Terminplan: alle Vorgänge mit PSP, Verantwortlichen und Vorgängern; Such
     { id: 't020', group: 'g02', type: 'task', name: 'TWP Schalplanung', owner: 'TWP', durationAT: 15, start: '2027-02-19', end: '2027-03-11', status: 'Nicht begonnen', progress: 0,
       dependencies: [{ pred: 't010', rel: 'EA', lagDays: 0 }] }];
   const db = { office_projects: PROJEKTE, office_terminplan_instances: [{ id: 'i1', project_id: P, phase: 'LPH5', is_archived: false, updated_at: '2026-12-16T18:30:00Z',
-    state: { project: { name: 'Nagy LPH 5', start: '2027-01-04', end: '2027-06-14', standDate: '2026-12-16', standLabel: 'Vorabzug 01' },
+    state: { project: { name: 'Testhaus LPH 5', start: '2027-01-04', end: '2027-06-14', standDate: '2026-12-16', standLabel: 'Vorabzug 01' },
       groups: [{ id: 'g00', wbs: '00', name: 'Organisation' }, { id: 'g01', wbs: '01', name: 'Architektur' }, { id: 'g02', wbs: '02', name: 'Fachplanung' }], tasks } }] };
   const sb = fakeSb(db);
   const r = await W.werkzeugLesen(sb, { werkzeug: 'terminplan', project: 'T-01' }, deps);
