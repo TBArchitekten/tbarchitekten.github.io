@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-vorschriften-themen.test.mjs`, `tests/browser/office-vorschriften.chromium.mjs` (auch mit WebKit), `tests/browser/office-karten-platz.chromium.mjs`. `node scripts/vorschriften/anker.mjs` vergleicht jeden Satz mit den amtlichen Quellen: am 25.12.2026 alle 500 Zeilen in Ordnung, davon 11 erst ab 01.01.2027; ebenso gegen die BayBO, wie sie dann gilt. Danach jeder Satz noch einmal neben seinem Wortlaut gelesen und rund vierzig genauer gefasst.
 - Pendiente / limitaciones: Machbarkeit, Assistent und Hinweise in «Braucht Sie» folgen. Die LBO folgt dem Gesetzblatt nicht von selbst. Die Sätze sind Kurzfassungen für den Entwurf, keine Rechtsberatung.
 - Nachtrag: PR #465 wurde am 25.12.2026 um 07:47 zusammengeführt, die Migration um 07:48 angewendet, `office-vorschriften` ausgeliefert (ohne Geheimnis 401). Um 07:50 lagen 30 Vorschriften mit 1.639 Teilen in der Datenbank; ihre Prüfsummen stimmen mit der örtlich geprüften Lesung überein. Der Test zu «Seite anlegen» in Pages fragte mitten im Neuladen; jetzt wartet er.
-- PR: (siehe Merge)
+- PR: #466
 
 ---
 
