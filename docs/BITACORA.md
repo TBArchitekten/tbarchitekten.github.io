@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein Anker beweist, dass ein Satz im Gesetz steht, nicht dass er alles sagt. Erst die zweite Lesung, Absatz für Absatz, fand die Ausnahmen daneben: kleinere Sonderbauten in Nordrhein-Westfalen, Gaststätten in Baden-Württemberg, die Mittelgarage in Mecklenburg-Vorpommern, den Raum für mehr als 100 Personen, den Giebel. Und ein Satz in Brandenburg hätte nach dem 1. Januar noch Halt gefunden, obwohl er dann falsch gewesen wäre.
 - Pendiente / limitaciones: Zehn Länder rechnet das Office nicht, weil es ihre Bauordnung nicht im Wortlaut hat; in Baden-Württemberg fehlen Garagen und Nachweise. Satzungen, Abweichungen und die übrigen Sonderbauverordnungen prüft es nicht. Eine Studie gibt ihre Maße erst weiter, wenn sie einmal gespeichert ist.
 - Nachtrag: PR #475 wurde am 25.12.2026 um 15:39 zusammengeführt, die acht Funktionen danach ausgeliefert, die HOAI um 15:41 neu gelesen (74 Teile, keine geändert, kein Satz ohne Halt). Regeln, Wortlaut und Urteile sind danach über den Connector mit der Anmeldung eines Mitglieds geprüft.
-- PR: (siehe Merge)
+- PR: #476
 
 ---
 
