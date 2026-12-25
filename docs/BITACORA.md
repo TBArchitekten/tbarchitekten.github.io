@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-vorschriften-lesen.test.mjs`, `tests/sql/office-vorschriften-acceptance.sql`. Alle 30 Vorschriften örtlich gelesen, abgelegt und durchsucht; Wort für Wort gegen die amtlichen Dateien verglichen (`supabase/functions/office-vorschriften/LIESMICH.md`).
 - Pendiente / limitaciones: Tabellen in Anlagen des Bundesrechts können Zeichen verlieren; der amtliche Link steht bei jedem Paragrafen.
 - Nachtrag: PR #464 (Machbarkeit) wurde am 24.12.2026 um 22:10 zusammengeführt und `office-machbarkeit-ai` danach ausgeliefert; ohne Anmeldung antwortet sie mit 401, die zehn geänderten Dateien stimmen auf der Seite.
-- PR: (siehe Merge)
+- PR: #465
 
 ---
 
