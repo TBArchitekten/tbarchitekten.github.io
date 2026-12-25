@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein PDF trägt seinen Aufbau in Schrift, Größe und Lage der Zeichen. Wer danach liest, bekommt Tabellen und Nummern heil heraus; wer nur den Text herausholt, bekommt Zeilen.
 - Pendiente / limitaciones: Eine neue Ausgabe meldet das Office, ihren Text holt es nicht selbst. Zehn Länder haben weiter keinen eigenen Wortlaut, weil ihre Portale das automatische Lesen ausschließen; dort stehen die Richtlinien und Muster, mit dem Weg zum Landesrecht. DIN-Normen und VOB/C stehen nur mit Namen da.
 - Nachtrag: PR #473 wurde am 25.12.2026 um 12:26 zusammengeführt, die Migration `20261225160000_office_rechtsprechung` danach angewendet, die fünf Funktionen um 12:27 ausgeliefert. Die Suche nach Urteilen ist gegen beide Datenbanken von Hand geprüft, mit der Anmeldung eines Mitglieds noch nicht.
-- PR: (siehe Merge)
+- PR: #474
 
 ---
 
