@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Datenbank findet zu «Art. 6 BayBO» auch den Streit um eine Vermessungsgebühr, weil die Norm dort zitiert ist. Erst die Überschrift des Artikels sagt, welche Treffer von der Sache handeln.
 - Pendiente / limitaciones: Gerichte anderer Länder haben keine offene Datenbank. Die Schnittstelle des Bundes ist ein Probebetrieb. Die Leitsätze in BAYERN.RECHT stammen zum Teil von der Redaktion und bleiben dort; das Office zeigt Überschrift und Link.
 - Nachtrag: PR #472 wurde am 25.12.2026 um 11:34 zusammengeführt, die Migration `20261225140000_office_vorschriften_laender` danach angewendet, die vier Funktionen ausgeliefert. Bis 11:38 lagen alle 75 Gesetze im Wortlaut (3.760 Teile), keines mit Fehler, kein Satz ohne Halt.
-- PR: (siehe Merge)
+- PR: #473
 
 ---
 
