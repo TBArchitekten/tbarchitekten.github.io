@@ -18,6 +18,9 @@ const browser=await chromium.launch({headless:true}),basis=()=>`http://localhost
 test.after(async()=>{await browser.close();server.close()});
 const FOTOS=process.env.FOTOS,ICH='11111111-1111-4111-8111-111111111111',BEN='22222222-2222-4222-8222-222222222222',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',T='dddddddd-dddd-4ddd-8ddd-dddddddddddd',id=n=>'cccccccc-cccc-4ccc-8ccc-'+String(n).padStart(12,'0');
 const bib=JSON.parse(fs.readFileSync(path.join(root,'app/data/muster-planner-lph3-v0.3.json'),'utf8')),muster=JSON.parse(fs.readFileSync(path.join(root,'supabase/seed/terminplan-templates.json'),'utf8')).find(t=>t.phase==='LPH3');
+// Der amtliche Wortlaut in Auszügen (gemeinfrei): BayBO, BauGB und die Leistungsbilder der HOAI
+const GESETZE=['vorschriften','vorschriften-hoai'].flatMap(n=>JSON.parse(fs.readFileSync(new URL('./fixtures/'+n+'.json',import.meta.url),'utf8')).vorschriften);
+const RECHT={office_vorschriften:GESETZE.map(({teile,...v})=>({...v,fassungen:[],teile_anzahl:teile.length,geprueft_am:'2027-01-28T04:10:00Z'})),office_vorschrift_teile:GESETZE.flatMap(v=>v.teile.map((t,i)=>({...t,vorschrift_id:v.id,reihenfolge:i,gilt_ab:null,gilt_bis:null})))};
 const TAG='2027-01-28',HEUTE=TAG+'T09:00:00+01:00';
 const vorgang=code=>bib.buckets.flatMap(b=>b.tasks).find(t=>t.id===code).schedule.executes[0];
 function db0({team=true}={}){
@@ -25,7 +28,7 @@ function db0({team=true}={}){
   const buckets=bib.buckets.map((b,i)=>({id:'b-'+b.id,project_id:P,name:b.id+' · '+b.title,description:'',terminplan_ref:b.gate,sort_order:i*10,archived:false}));
   const tasks=bib.buckets.flatMap(b=>b.tasks.map((t,i)=>{const s=t.schedule;return {id:t.id,client_key:t.id,title:t.title,project_id:P,work_bucket_id:'b-'+b.id,start_date:s.templateStart,due_date:s.templateEnd,completed_at:null,work_status:'not_started',priority:'normal',labels:[],
     checklist:t.checks.map((text,j)=>({id:t.checkCodes[j],text,done:false})),attachments:[],links:[],sort_order:i*10,work_sort_order:i*10,user_id:BEN,archived_at:null,notes:'',updated_at:'2027-01-04T08:00:00Z',
-    metadata:{office_planner:{task_code:t.id,work_result:t.result,terminplan:{instance_id:T,executes:s.executes,waits_for:s.waitsFor,anchor:s.anchor?{id:s.anchor.taskId,field:'end'}:null},library:{step:t.step}}}}})).filter(t=>t.id!=='L3.WEI.1');
+    metadata:{office_planner:{task_code:t.id,work_result:t.result,professional_context:t.basis,terminplan:{instance_id:T,executes:s.executes,waits_for:s.waitsFor,anchor:s.anchor?{id:s.anchor.taskId,field:'end'}:null},library:{step:t.step}}}}})).filter(t=>t.id!=='L3.WEI.1');
   const je=c=>tasks.find(t=>t.id===c);for(const c of ['L3.PSV.1','L3.SSM.1','L3.PGF.1']){je(c).completed_at='2027-01-12T10:00:00Z';je(c).checklist.forEach(x=>{x.done=true})}
   je('L3.BTK.1').checklist.forEach(x=>{x.done=true}); // alles geprüft, nur noch nicht abgehakt
   const dok=(n,art)=>({id:id(n),project_id:P,art,meta:{},owner_id:ICH}),zeilen=(n,l)=>l.map((daten,i)=>({id:id(n*100+i),dokument_id:id(n),nr:i+1,daten}));
@@ -43,7 +46,7 @@ function db0({team=true}={}){
       inhalt:{plaene:['Lageplan','Grundriss Erdgeschoss','Grundriss Obergeschoss'].map(titel=>({titel,index:'a',kopf:{woher:{index:'plankopf'}}})),unterlagen:[{titel:'Terminplan LPH 3'},{titel:'Entscheidungsliste'}],fehlt:[]}}],
     office_eingaenge:[{id:id(910),project_id:P,titel:'Tragwerk Arbeitsstand 01',datum:'2027-01-27',status:'eingegangen',disziplin:'TWP',stand:'arbeitsstand',inhalt:{plaene:[{titel:'Decke über EG',grund:{stand:'ueberholt'}},{titel:'Gründung'}]}}],
     office_besprechungen:[{id:id(920),project_id:P,titel:'Koordinationsrunde 01',datum:'2027-02-02',status:'geplant',vorgang:null,punkte:[{id:'p1'}],optionen:{}}],
-    office_leitideen:[{project_id:P,satz:'Ein Dach, darunter ein Garten',saetze:[]}],office_skizzen:[],office_machbarkeiten:[],office_kosten_instances:[],office_kosten_versions:[],office_produkt_verwendungen:[],minds_work_folders:[],minds_work_files:[]};
+    office_leitideen:[{project_id:P,satz:'Ein Dach, darunter ein Garten',saetze:[]}],office_skizzen:[],office_machbarkeiten:[],office_kosten_instances:[],office_kosten_versions:[],office_produkt_verwendungen:[],...RECHT,minds_work_folders:[],minds_work_files:[]};
 }
 async function auf({viewport={width:1360,height:1000},ansicht='board',team=true,dazu={},adresse='#section=work&project='+P,warte='.work-bucket, .kl-leistung'}={}){
   const ctx=await browser.newContext({viewport,deviceScaleFactor:viewport.width<600?2:1,locale:'de-DE',timezoneId:'Europe/Berlin'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));await page.clock.setFixedTime(new Date(HEUTE));
@@ -78,7 +81,7 @@ test('Leistungen: dieselben Karten je Grundleistung der HOAI, mit dem, was fehlt
     await page.click('[data-ww-ansicht="leistungen"]');await page.locator('.kl-leistung').first().waitFor();await t.foto('leistungen');
     assert.deepEqual(await page.locator('.kl-leistung').evaluateAll(l=>l.map(x=>x.dataset.kl)),['a','b','c','d','e','f','g','buero']);assert.match(await page.locator('.kl-kopf').innerText(),/3 von 51 Karten erledigt; eine weitere der Bibliothek steht nicht im Planner\. Von 365 Prüfpunkten macht das Office \d+, \d+ bereitet es vor, \d+ sind Ihre Arbeit\./);
     const a=page.locator('.kl-leistung[data-kl=a]');assert.equal(await a.evaluate(d=>d.open),true,'die erste Leistung mit offener Arbeit ist aufgeklappt');assert.match(await a.locator('summary').innerText(),/Entwurfsplanung\s+Als Nächstes: Aufbauvorgaben für die Bauphysik festlegen, fällig war Mi 13\.01\. · noch niemand eingeteilt\s+0 von 27/);
-    assert.match(await a.locator('.kl-text').innerText(),/^Erarbeiten der Entwurfsplanung[\s\S]*HOAI Anlage 10, LPH 3$/);assert.match(await a.locator('.kl-karte',{hasText:'weitere Entscheidungsfelder'}).innerText(),/nicht im Planner/);
+    assert.match(await a.locator('.kl-text').innerText(),/^Erarbeiten der Entwurfsplanung[\s\S]*HOAI Anlage 10, LPH 3 a\)$/);assert.equal(await a.locator('.kl-text a').getAttribute('data-vorschrift'),'bund-hoai:anlage-10:lph3.a');assert.match(await a.locator('.kl-karte',{hasText:'weitere Entscheidungsfelder'}).innerText(),/nicht im Planner/);
     // Abhaken wie im Board; die Leistung bleibt aufgeklappt, die Zahl zieht nach.
     await a.locator('.kl-karte',{hasText:'Aufbauvorgaben für die Bauphysik festlegen'}).locator('.work-task-toggle').click();await page.waitForFunction(()=>/1 von 27/.test(document.querySelector('.kl-leistung[data-kl=a] summary')?.innerText||''));assert.ok((await t.db('isabella_tasks')).find(x=>x.id==='L3.BTK.1').completed_at);
     await page.locator('.kl-leistung[data-kl=b] summary').click();await page.click('[data-work-filter-person="mine"]');await page.waitForFunction(()=>[...document.querySelectorAll('.kl-karte:not([hidden])')].length>0&&[...document.querySelectorAll('.kl-karte:not([hidden])')].every(k=>/Planpaket Arbeitsstand 01 prüfen/.test(k.textContent)));
@@ -94,6 +97,17 @@ test('Das Muster zeigt dieselbe Tabelle ohne Projekt; seine Karten nennen Werkze
     await page.locator('.kl-leistung[data-kl=e] summary').click();await page.locator('.kl-karte',{hasText:'Kostenberechnung aufstellen'}).first().click();await page.locator('[data-task-detail] .kp').waitFor();
     assert.ok(await page.locator('.kp-werkzeug').first().isDisabled());assert.equal(await page.locator('.kp-marke').count(),9);assert.equal(await page.locator('.kp-recht').count(),0,'bei den Kosten entscheidet kein Gesetz');assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
+});
+
+test('Worauf die Karte beruht, steht mit seinen Fundstellen da; ein Klick legt den Wortlaut über die Karte, bei der HOAI nur ihre Leistungsphase',async()=>{
+  const t=await auf(),{page}=t,blatt=page.locator('dialog.vs-blatt');
+  try{
+    await t.karte('L3.BTK.1');const z=page.locator('.kp-grundlage');assert.match((await z.innerText()).replace(/\s+/g,' '),/^Grundlage HOAI Anlage 10 LPH 3 a\) und b\), Anlage 1 Nr\. 1\.2\.2$/);await t.foto('grundlage');
+    await z.locator('a').first().click();await blatt.locator('.vs-phase').waitFor();assert.deepEqual((await blatt.locator('mark').allInnerTexts()).map(x=>x.slice(0,2)),['a)','b)']);assert.equal(await page.locator('[data-task-detail]').isVisible(),true,'die Karte bleibt offen');await t.foto('grundlage-blatt');
+    await page.keyboard.press('Escape');await blatt.waitFor({state:'detached'});assert.equal(await page.locator('[data-task-detail]').isVisible(),true,'Escape schließt nur das Blatt');assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+  const h=await auf({viewport:{width:390,height:844}});
+  try{await h.karte('L3.GEN.1');const b=await h.page.locator('.kp-grundlage').boundingBox();assert.ok(b.x>=0&&b.x+b.width<=390);assert.ok(await h.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await h.foto('grundlage-telefon');assert.deepEqual(h.fehler,[])}finally{await h.ctx.close()}
 });
 
 test('Wo ein Gesetz entscheidet, steht in der Karte eine Zeile und sonst nichts; sie öffnet nur diese Themen für das Projekt',async()=>{

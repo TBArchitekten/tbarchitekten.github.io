@@ -116,6 +116,16 @@ test('Fragen ohne Werkzeug sind Antworten; nur Ansicht macht aus einem Vorschlag
   assert.equal(pruefeAntwort({art:'vorschlag',text:''},st).ok,false);
 });
 
+test('Eine Frist aus dem Gesetz schlägt der Planer nach, bevor er rechnet; ohne Zugang zu den Vorschriften hat er das Werkzeug nicht',async()=>{
+  const st=testhaus(),gefragt=[],{fetchImpl,anfragen}=modell([
+    [call('vorschriften',{frage:'Baugenehmigung Fristen'},1)],
+    [call('antworten',{art:'antwort',text:'Die Behörde hat drei Monate Zeit (Art. 68 Abs. 2 BayBO).',schritte:[],annahmen:[]},2)]]);
+  const r=await planerLauf({...basis(st,{nachricht:'Wie lange dauert die Genehmigung höchstens?'}),fetchImpl,nachschlagen:async f=>{gefragt.push(f);return '{"status":"ok"}'}});
+  assert.equal(r.result.art,'antwort');assert.deepEqual(gefragt,['Baugenehmigung Fristen']);assert.deepEqual(anfragen[0].tools.map(t=>t.name||t.type),['rechnen','antworten','vorschriften','web_search']);
+  assert.deepEqual(anfragen[1].input.find(i=>i.type==='function_call_output'),{type:'function_call_output',call_id:anfragen[1].input.find(i=>i.type==='function_call').call_id,output:'{"status":"ok"}'});
+  assert.match(planerAnweisungen(),/call `vorschriften` \(never web_search, never memory\)/);
+});
+
 test('Wird die Zeit knapp, muss das Modell abschließen (ohne Websuche)',async()=>{
   const st=testhaus();
   let uhr=0;

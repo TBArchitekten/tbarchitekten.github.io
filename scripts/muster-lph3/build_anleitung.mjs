@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
-import {wochenAbschnitt,wochenMenue,druckAuf} from '../wochen-anleitung.mjs';
+import {wochenAbschnitt,wochenMenue,druckAuf,recht} from '../wochen-anleitung.mjs';
 import {womit,traegt} from '../womit-anleitung.mjs';
 
 const REPO=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..');
@@ -140,7 +140,7 @@ export function baue(texte,{bib,tpl,vorgang}=daten(),anhang=''){
     ersetzen(texte.einleitung)+'\n'+wochenAbschnitt(bib,'LPH 3')+'\n'+ersetzen(texte.teil1)+'\n'+
     '<section class="kap" id="karten"><p class="kicker">'+L.teil2kicker+'</p><h2>'+L.teil2titel+'</h2>'+ersetzen(texte.teil2)+sprung+'</section>\n'+
     bib.buckets.map(bucketHtml).join('\n')+'\n'+ersetzen(texte.teil3)+'\n'+(anhang||'')+'\n'+
-    '<footer class="a-fuss">'+ersetzen(texte.fuss)+'</footer>\n</main>\n'+druckAuf+'</body>\n</html>\n';
+    '<footer class="a-fuss">'+ersetzen(texte.fuss)+'</footer>\n</main>\n'+druckAuf+recht+'</body>\n</html>\n';
   if(fehlend.length)throw new Error('Erklärung fehlt für: '+fehlend.join(', '));
   return html;
 }

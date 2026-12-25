@@ -97,7 +97,7 @@ function render(ctx){
   const officeInfo=HIDE_CATEGORY?(t.metadata?.office_planner||{}):{};
   const checks=checklist.map(c=>checkRow(c)).join('');
   // Die Karte als Arbeitsplatz ihrer Aufgabe (23.12.2026, karten-platz.js): womit man arbeitet und wie weit es ist, dann die Prüfpunkte, dann das Fachliche.
-  const platz=window.TBA_KARTEN_PLATZ?.kennt?.(officeInfo.task_code)?window.TBA_KARTEN_PLATZ.markup(officeInfo.task_code,{nurLesen:!!ctx.readOnly||!ctx.task,task:ctx.task}):'';
+  const platz=window.TBA_KARTEN_PLATZ?.kennt?.(officeInfo.task_code)?window.TBA_KARTEN_PLATZ.markup(officeInfo.task_code,{nurLesen:!!ctx.readOnly||!ctx.task,task:ctx.task,grundlage:officeInfo.professional_context||''}):'';
   const attachmentsHtml=attachments.map(a=>'<div class="minds-task-attachment"><button type="button" data-task-attachment="'+E(a.path||'')+'">'+E(a.name||'Anhang')+'</button></div>').join('');
   const linksHtml=links.map((l,i)=>'<div class="minds-task-link"><a target="_blank" rel="noopener noreferrer" href="'+
     (String(l.url||'').match(/^https?:\/\//i)?E(l.url):'#')+'">'+E(l.title||l.url||'Link')+'</a>'+

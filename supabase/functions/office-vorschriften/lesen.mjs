@@ -8,7 +8,7 @@
 //              ['t', Kopfzeilen, Zeilen] Tabelle, Zelle [Text, Spalten, Zeilen] · ['b', Name] Abbildung des amtlichen Textes · ['f', Text] Fußnote
 //   Text       reiner Text; ⟨2⟩ ist die amtliche Nummer eines Satzes, Hoch- und Tiefgestelltes sind Zeichen (m², CO₂).
 // Wer das Lesen verbessert, hebt LESUNG: Dann werden die Texte ersetzt, ohne dass eine neue Fassung entsteht.
-export const LESUNG=4;
+export const LESUNG=5;
 
 const s=v=>v===null||v===undefined?'':String(v);
 const HOCH=Object.fromEntries([...'0123456789+-–−()nia¹²³'].map((c,i)=>[c,[...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾ⁿⁱᵃ¹²³'][i]]));
@@ -216,6 +216,15 @@ export function hinweise(t){
   }
   return r;
 }
+/* Eine Anlage, deren Abschnitte als Striche einer Liste dastehen (HOAI, Anlage 1: «– 1.2.2 Leistungsbild Bauphysik», darunter «– (1) Die Grundleistungen …»):
+   Jede Nummer wird ein Abschnitt für sich, «(1)» das Zeichen ihres Absatzes. Alles andere bleibt, wie es ist. */
+const ABSCHNITT=/^(\d{1,2}(?:\.\d{1,2})+)\s+(?=[A-ZÄÖÜ])/,ZAEHLT=/^(\(\d+[a-z]?\))\s+/;
+function abschnitte(k){
+  const erste=n=>n?.[0]?.[0]==='p'?n[0][1]:'',l=k.length===1&&k[0][0]==='l'?k[0][1]:[];
+  if(l.filter(([z,n])=>z==='–'&&ABSCHNITT.test(erste(n))).length<Math.max(3,l.length*.8))return [['a','',k]];
+  const ohneStrich=x=>x[0]!=='l'?x:['l',x[1].map(([z,n])=>{const m=z==='–'&&ZAEHLT.exec(erste(n)),r=n.map(ohneStrich);return m?[m[1],[['p',erste(n).slice(m[0].length)],...r.slice(1)]]:[z,r]})];
+  return l.map(([z,n])=>{const m=ABSCHNITT.exec(erste(n)),r=n.map(ohneStrich);return m?['a',m[1],[['p',erste(n).slice(m[0].length)],...r.slice(1)]]:['a','',[['l',[[z,r]]]]]});
+}
 export function ausMarkdown(md,{land='',heute=new Date().toISOString().slice(0,10)}={}){
   const t=s(md).replace(/\r/g,''),kopf=/^---\n([\s\S]*?)\n---\n/.exec(t);if(!kopf)throw Error('kein_kopf');
   const feld=k=>(new RegExp('^'+k+':\\s*(.*)$','m').exec(kopf[1])||[])[1]?.trim().replace(/^'(.*)'$/,'$1').replace(/^"(.*)"$/,'$1')||'';
@@ -230,7 +239,7 @@ export function ausMarkdown(md,{land='',heute=new Date().toISOString().slice(0,1
     else if(u){
       const m=/^((?:§§?|Art\.?|Artikel)\s*\d+[a-z]*(?:\s*(?:bis|und|,)\s*§?\s*\d+[a-z]*)*)\s*([\s\S]*)$/.exec(titel),a=/^(Anlage|Anhang)\s*([\dIVX]+[a-z]?)?\b\s*([\s\S]*)$/.exec(titel);
       if(m||a){
-        const k=bloecke(l.slice(j+1,ende)),nr=m?m[1].replace(/\s+/g,' '):(a[1]+(a[2]?' '+a[2]:'')),schluessel=m?nummerAus(nr).toLowerCase():a[1].toLowerCase()+(a[2]?'-'+a[2].toLowerCase():''),inhalt=m?absaetze(k):k.length?[['a','',k]]:[];
+        const k=bloecke(l.slice(j+1,ende)),nr=m?m[1].replace(/\s+/g,' '):(a[1]+(a[2]?' '+a[2]:'')),schluessel=m?nummerAus(nr).toLowerCase():a[1].toLowerCase()+(a[2]?'-'+a[2].toLowerCase():''),inhalt=m?absaetze(k):k.length?abschnitte(k):[];
         teile.push({schluessel,nr,titel:(m?m[2]:a[3]).trim(),gliederung:land==='NW'?verz.wohin.get(schluessel)||raenge.map(x=>x.text):[...pfad],inhalt:land==='NW'?inhalt.map(x=>[x[0],x[1],listen(x[2])]):inhalt});
       }
       // Brandenburg: was ohne Nummer auf den Kopf der Anlage folgt, gehört zu ihr

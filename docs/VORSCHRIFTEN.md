@@ -77,19 +77,30 @@ Jede Nacht vergleicht das Office die Texte mit der amtlichen Quelle und liest im
 - Steht eine Änderung bevor, nennt sie eine Zeile oben. «Alle Änderungen» zeigt, was wechselt, Gesetz für Gesetz, alt und neu.
 - Wird ein Projekt gerade geplant und ist noch nichts genehmigt, steht die Änderung auch unter **Braucht Sie** (`docs/BRAUCHT-SIE.md`), mit festem Tag vier Wochen vorher.
 
+## Leistungen nach HOAI
+
+Die Leistungsbilder der HOAI lassen sich je Leistungsphase lesen: links die Grundleistungen, rechts die Besonderen Leistungen. «LPH 5» oder «Grundleistungen LPH 5» in der Suche führt zur Ausführungsplanung des Gebäudes, darunter stehen dieselbe Phase für Tragwerk, Technische Ausrüstung, Freianlagen und Bauphysik. «LPH 3 Tragwerksplanung» geht direkt dorthin.
+
+Über einer Anlage führt eine Reihe Knöpfe von Phase zu Phase.
+
 ## In den Karten des Planners
 
-Wo bei einer Aufgabe ein Gesetz entscheidet, steht unter den Werkzeugen der Karte eine Zeile: «Vorschriften · Rettungswege, Treppen». Ein Klick öffnet diese Themen für das Land des Projekts, «Zur Karte» führt zurück.
+Unter den Werkzeugen einer Karte stehen bis zu zwei Zeilen:
+
+- **Vorschriften** nennt die Themen, bei denen ein Gesetz über die Aufgabe entscheidet: «Rettungswege, Treppen». Ein Klick öffnet sie für das Land des Projekts, «Zur Karte» führt zurück.
+- **Grundlage** nennt, worauf die Aufgabe beruht: «HOAI Anlage 10 LPH 3 a) und b), BayBO Art. 62a». Ein Klick zeigt den Wortlaut über der Karte, bei der HOAI nur diese Leistungsphase, mit den gemeinten Grundleistungen markiert.
 
 ## Fundstellen in anderen Texten
 
-Nennt das Office eine Fundstelle, etwa «Art. 6 Abs. 5 BayBO» oder «Nr. 4.1.3 M-LAR», ist sie ein Link: in der Machbarkeit, in den Antworten des Assistenten und im Projektwissen. Ein Klick legt den Absatz als Blatt über die Seite, mit Fassung und amtlichem Link. Schließen, und alles steht, wie es war.
+Nennt das Office eine Fundstelle, etwa «Art. 6 Abs. 5 BayBO» oder «Nr. 4.1.3 M-LAR», ist sie ein Link: in der Machbarkeit, im Projektwissen, in den Anleitungen und in den Antworten der Assistenten. Ein Klick legt den Absatz als Blatt über die Seite, mit Fassung und amtlichem Link. Schließen, und alles steht, wie es war.
 
 «Ganzer Artikel» zeigt den Rest, «In «Vorschriften» öffnen» führt in das Werkzeug.
 
 ## Den Assistenten fragen
 
 Der Assistent schlägt eine Regel hier nach, statt sie aus dem Gedächtnis zu sagen: «Wie lang darf der Fluchtweg sein?», «Was sagt Art. 32 BayBO?», «Welcher Abstand gilt zwischen Leitungen nach der M-LAR?», «Was ändert sich zum Jahreswechsel bei Solaranlagen?», «Was ist neu im BauGB?», «Was sagt der VGH zu Abstandsflächen?». Er nimmt Land und Gebäudeklasse des Projekts, antwortet mit der Regel und ihrer Fundstelle und sagt dazu, was das Office nicht hat. In Ländern ohne geprüfte Sätze liest er den Paragrafen selbst. Zu einer Änderung nennt er den bisherigen und den neuen Satz.
+
+Die Assistenten im Terminplan, in der Kostenberechnung und in den Listen des Projekts schlagen genauso nach: «Wie lange darf die Genehmigung dauern?», «Welche Grundleistungen hat die LPH 5?».
 
 ## Was die Seite nicht ersetzt
 

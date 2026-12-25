@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (10): in Karten, Anleitungen und bei jedem Assistenten; die HOAI je Leistungsphase · Claude
+- Qué cambió y por qué: Die Regeln waren da, aber nur, wer das Werkzeug öffnete, fand sie. Die Karten nennen seit langem ihre Grundlage («HOAI Anlage 10 LPH 3 a) und b)»), als Text ohne Ziel; und die Assistenten im Terminplan, in den Kosten und in den Listen antworteten zum Recht aus dem Gedächtnis.
+  - **Karten:** Eine zweite Zeile «Grundlage» nennt, worauf die Aufgabe beruht. Ein Klick legt den Wortlaut über die Karte. Auch unter «Leistungen» führt jede Grundleistung zu ihrem Text.
+  - **HOAI je Leistungsphase:** Eine Fundstelle wie «Anlage 10 LPH 3 a)» zeigt nur diese Phase, Grundleistungen links, Besondere Leistungen rechts, das Gemeinte markiert; am Telefon untereinander. Die Suche versteht «Grundleistungen LPH 5» und «LPH 3 Tragwerksplanung». Die Anlage 1 (Bauphysik, Geotechnik, Vermessung) hat jetzt Abschnitte statt einer langen Liste.
+  - **Anleitungen:** Rund 250 Fundstellen im Handbuch öffnen ihren Wortlaut, auch die Links auf amtliche Seiten; diese behalten ihre Adresse. Im gedruckten Buch bleibt es Text.
+  - **Assistenten:** Terminplan, Kostenberechnung und Listen schlagen nach, bevor sie etwas zum Recht sagen, mit demselben Text wie der Assistent im Chat, für Land und Gebäudeklasse des Projekts. Fundstellen in ihren Antworten sind Links.
+  - **Im Wortlaut** führt ein Gesetz jetzt auch zu seinen eigenen Anlagen (257 Verweise, keiner ins Leere).
+- Archivos: neu `supabase/functions/_office/recht-nachschlagen.mjs`, `tests/office-recht-nachschlagen.test.mjs`, `tests/office-vorschriften-zitate.test.mjs`, `tests/browser/fixtures/vorschriften-hoai.json`; `vorschriften.{js,css}`, `vorschriften-{verweis,kern,blatt}.js` und die Kopien, `_office/vorschriften-lesen.mjs`, `office-vorschriften/lesen.mjs` (`LESUNG` 5), `office-{terminplan,kosten,dokumente}-ai`, `office-mcp`, `app/karten-platz.js`, `app/task-detail.{js,css}`, die Anleitungen, `docs/`, Tests.
+- Base de datos: keine Migration. Die nächste Nacht liest alle Texte neu, ohne daraus Fassungen zu machen.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-zitate.test.mjs`, `tests/office-recht-nachschlagen.test.mjs` (nachgestelltes Modell: fragen, nachschlagen, antworten; Ausfall der Datenbank; knappe Zeit), `tests/browser/office-handbuch.chromium.mjs`, `tests/browser/office-karten-platz.chromium.mjs`. Mit dem echten Modell noch nicht.
+- Aprendizaje: Im Büro steht das Gesetz vorn («BayBO Art. 62a, 62b»), im Gesetz hinten. Wer Fundstellen erkennen will, muss beides lesen; in der eigenen Schreibweise lagen über zweihundert, die niemand sah.
+- Pendiente / limitaciones: Der Assistent der Machbarkeit liest nur Pläne aus und fragt nichts nach. Das Ergebnis der Machbarkeit gegen die Vorschriften zu prüfen ist der nächste Schritt.
+- Nachtrag: PR #474 wurde am 25.12.2026 um 14:14 zusammengeführt, die fünf Funktionen um 14:15 ausgeliefert. Um 14:16 lagen alle 101 Regelwerke im Wortlaut (5.851 Teile), keines mit Fehler, kein Satz ohne Halt.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-25 · Vorschriften (9): die technischen Regeln im Wortlaut, mit Tabellen und Zeichnungen · Claude
 - Qué cambió y por qué: Die Bauordnung sagt «feuerbeständig» und «ausreichend»; das Maß steht in der Richtlinie. Wie breit die Feuerwehrzufahrt in der Kurve ist, was zwischen zwei Leitungen frei bleibt, wann Holz sichtbar sein darf: Bisher führte dafür nur ein Link hinaus.
   - **26 Regelwerke mehr im Wortlaut:** die Bayerischen Technischen Baubestimmungen und das Muster aller Länder dazu (MVV TB), Feuerwehrflächen, Leitungen, Lüftung, Holzbau, Systemböden, Industriebau, Hochhäuser, elf Muster der Bauministerkonferenz (Musterbauordnung, Garagen, Versammlungs- und Verkaufsstätten, Schulen und weitere), VOB/A, VOB/B, DSGVO, der Erlass zum Bau-Turbo und die Bauordnung von Mecklenburg-Vorpommern. Mit ihren Tabellen und 47 Zeichnungen. Zusammen sind es jetzt 101.

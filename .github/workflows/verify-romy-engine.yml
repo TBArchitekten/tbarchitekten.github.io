@@ -56,3 +56,5 @@ jobs:
         run: deno check supabase/functions/office-wissen-pflege/index.ts
       - name: Type-check the Office function that reads a project's tools for the assistant
         run: deno check supabase/functions/office-werkzeug-lesen/index.ts
+      - name: Type-check the specialists that look up the law (Terminplan, Kosten, Listen)
+        run: deno check supabase/functions/office-terminplan-ai/index.ts supabase/functions/office-kosten-ai/index.ts supabase/functions/office-dokumente-ai/index.ts

@@ -50,7 +50,22 @@ function text(k,{saetze=false}={}){
     else if(x[0]==='b')r.push('['+(x.length>2?'Bild: '+[x[2],x[3]].filter(Boolean).join('. '):'Abbildung: '+x[1])+']');else if(x[0]==='f')r.push(satz(x[1]))}};
   geh(k);return r.join('\n');
 }
-const absatz=(teil,a)=>!a?teil?.inhalt||[]:(teil?.inhalt||[]).filter(x=>x[0]==='a'&&x[1]===a);
+/* Eine Leistungsphase der HOAI ist ein Ziel für sich, obwohl sie in einer Tabelle steht: a = 'lph3', mit den Buchstaben der Grundleistungen 'lph3.ab', in der
+   Anlage 1 mit ihrem Abschnitt '1.2.2lph3'. → {nr, n, l} oder null */
+const phaseVon=a=>{const m=/^(\d+(?:\.\d+)*)?lph([1-9])(?:\.([a-k]+))?$/.exec(s(a));return m?{nr:m[1]||'',n:m[2],l:m[3]||''}:null},PHASE=/^LPH ([1-9])\b/;
+const tabellen=k=>(k||[]).flatMap(x=>x[0]==='a'?tabellen(x[2]):x[0]==='l'?x[1].flatMap(([,n])=>tabellen(n)):x[0]==='t'?[x]:[]);
+/* Die Leistungsphasen einer Anlage: [{a:'lph3', name:'Entwurfsplanung'}]; leer, wenn sie keine hat. In der Anlage 1 je Abschnitt. */
+function phasen(teil){
+  const von=(k,nr)=>tabellen(k).flatMap(t=>t[2].map(r=>/^LPH ([1-9]) (.+)$/.exec(eins(r[0]?.[0]))).filter(Boolean).map(m=>({a:nr+'lph'+m[1],n:m[1],name:m[2].replace(/ \(.*$/,'')})));
+  return (teil?.inhalt||[]).flatMap(x=>x[0]==='a'?von(x[2],/\./.test(x[1])?x[1]:''):von([x],''));
+}
+function absatz(teil,a){
+  const k=teil?.inhalt||[],p=phaseVon(a);if(!a)return k;if(!p)return k.filter(x=>x[0]==='a'&&x[1]===a);
+  for(const t of tabellen(p.nr?k.filter(x=>x[0]==='a'&&x[1]===p.nr):k)){const ab=t[2].findIndex(r=>PHASE.exec(s(r[0]?.[0]))?.[1]===p.n);if(ab<0)continue;let bis=ab+1;while(bis<t[2].length&&!PHASE.test(s(t[2][bis][0]?.[0])))bis++;return [['t',t[1],t[2].slice(ab,bis)]]}
+  return [];
+}
+/* Was in einer Leistungsphase gemeint ist, zum Markieren: die Zeilen «a) …» der genannten Buchstaben */
+const gemeint=(teil,a)=>{const p=phaseVon(a);return !p?.l?[]:tabellen(absatz(teil,a)).flatMap(t=>t[2].flatMap(r=>s(r[0]?.[0]).split(/\n(?=[a-k]\))/).filter(z=>p.l.includes(z[0])&&z[1]===')').flatMap(z=>z.split('\n'))))};
 /* Steht der Satz noch im geltenden Text? 'gilt'; 'ab': erst später, ab z.ab; 'vorbei': galt nur bis z.bis; 'weg': der Text hat sich geändert, ohne dass das
    Office es vorher wusste; 'neu': gilt seit z.ab, aber der Wortlaut hier ist noch der alte (kopf: der Kopf der Vorschrift oder seit(kopf)); 'fehlt': der
    Artikel ist nicht geladen. Ohne Tag (OFFEN) zählt der nach der Verkündung, sobald sie gelesen ist (abWann); ist die neue Fassung da (ankunft), der Text.
@@ -82,7 +97,10 @@ function ausschnitt(k,anker,grenze=700){
 
 // ---------- Fundstellen in Worten ----------
 // «Art. 36 Abs. 2», «Nr. 5.2.1», «Anhang 6 Nr. 4.6»: In einer Richtlinie ist ein Absatz mit Punkt eine eigene Nummer.
-const kurz=(v,teil,a='')=>/\./.test(s(a))?(/^Anhang \d+/.exec(s(teil?.nr))?.[0]||'').concat(' Nr. '+a).trim():eins([teil?.nr||'',a?'Abs. '+a:''].join(' '));
+/* «(zu § 34 Absatz 4) Grundleistungen im Leistungsbild …»: Im amtlichen Titel einer Anlage steht der Bezug vorn, gelesen wird zuerst, worum es geht. → [Titel, Bezug] */
+const titelVon=t=>{const m=/^\((zu [^()]*(?:\([^()]*\)[^()]*)*)\)\s*(\S.*)$/.exec(eins(t?.titel));return m?[m[2],m[1]]:[s(t?.titel),'']};
+const phaseKurz=p=>(p.nr?' Nr. '+p.nr:'')+' LPH '+p.n+(p.l?' '+[...p.l].map(x=>x+')').join(', '):'');
+const kurz=(v,teil,a='')=>phaseVon(a)?eins(s(teil?.nr)+phaseKurz(phaseVon(a))):/\./.test(s(a))?(/^(?:Anhang|Anlage) \d+/.exec(s(teil?.nr))?.[0]||'').concat(' Nr. '+a).trim():eins([teil?.nr||'',a?'Abs. '+a:''].join(' '));
 /* «Art. 36 Abs. 2 BayBO» */
 const zitat=(v,teil,a='')=>eins(kurz(v,teil,a)+' '+s(v?.kuerzel));
 const AUSGABE=/^(?:Fassung|Ausgabe|Stand|Beschluss|Abschnitt) /;
@@ -198,8 +216,20 @@ const NAMEN={baugesetzbuch:'bund-baugb',baunutzungsverordnung:'bund-baunvo',plan
   holzbaurl:'bund-mholzbaurl',mholzbaurl:'bund-mholzbaurl',holzbaurichtlinie:'bund-mholzbaurl',indbaurl:'bund-mindbaurl',mindbaurl:'bund-mindbaurl',industriebaurichtlinie:'bund-mindbaurl','industriebau-richtlinie':'bund-mindbaurl',sysbör:'bund-msysboer',msysbör:'bund-msysboer',systembödenrichtlinie:'bund-msysboer','systemböden-richtlinie':'bund-msysboer',feuerwehrflächen:'bund-mrflfw',
   hochhausrichtlinie:'by-hhr','hochhaus-richtlinie':'by-hhr',mvvtb:'bund-mvvtb',mgarvo:'bund-mgarvo','m-garvo':'bund-mgarvo'};
 const nameVon=g=>NAMEN[g]||NAMEN_GLATT[falte(g)],NAMEN_GLATT=Object.fromEntries(Object.entries(NAMEN).map(([k,v])=>[falte(k),v]));
+/* «HOAI LPH 3», «Grundleistungen Leistungsphase 5», «LPH 3 Tragwerksplanung»: die Phase in der Anlage ihres Leistungsbilds. Steht noch etwas anderes da
+   («Brandschutz in LPH 3»), ist es eine Frage. */
+const LEISTUNGSBILD=[[/^(tragwerk\w*|statik|twp)$/,'14'],[/^(tga|haustechnik|technische|ausrustung|hls|hlse|elektro|elt|heizung|sanitar|luftung)$/,'15'],[/^(freianlagen?|freiraum\w*|landschaft\w*|garten)$/,'11'],[/^ingenieurbau\w*$/,'12'],[/^verkehrs\w*$/,'13'],[/^(bauphysik\w*|bph)$/,'1'],[/^(gebaude\w*|innenraume?|objektplan\w*|architekt\w*|architektur)$/,'10']];
+// Dieselbe Phase in den Leistungsbildern, mit denen ein Büro arbeitet: [Anlage, Abschnitt, Name]
+const LEISTUNGSBILDER=Object.freeze([['10','','Gebäude und Innenräume'],['14','','Tragwerksplanung'],['15','','Technische Ausrüstung'],['11','','Freianlagen'],['1','1.2.2','Bauphysik']]);
+function phaseGesucht(frage){
+  const t=' '+falte(frage).replace(/[^a-z0-9).]+/g,' ')+' ',m=/ (?:lph|leistungsphasen?) ?([1-9])(?!\d)(?: ([a-k])\)?(?= ))?/.exec(t);if(!m)return null;
+  const nr=/ anlage ?(\d{1,2})(?:\.\d)? /.exec(t),rest=t.replace(m[0],' ').replace(nr?.[0]||'',' ').split(/[ ).]+/).filter(w=>w&&!/^(hoai|grundleistung(en)?|besondere[nr]?|leistungen|leistungsbild|leistungsbilder|der|die|das|des|den|in|im|zu|zur|fur|was|gehort|gehoren|welche|umfasst|und|planung|nr|\d)$/.test(w));
+  const bild=rest.map(w=>LEISTUNGSBILD.find(([re])=>re.test(w))?.[1]);if(bild.some(x=>!x)||new Set(bild).size>1)return null;const n=nr?.[1]||bild[0]||'10';
+  return {s:'anlage-'+n,a:(n==='1'?'1.2.2':'')+'lph'+m[1]+(m[2]?'.'+m[2]:''),v:['bund-hoai']};
+}
 /* «Art. 6 BayBO», «§ 34», «baunvo 19 abs 4», «BauGB 34» → {s, a, v:[Kandidaten]}; sonst null. */
 function direkt(frage,liste,land='BY'){
+  const lph=phaseGesucht(frage);if(lph&&liste.some(l=>l.id==='bund-hoai'))return lph;
   // Kürzel mit einem Leerzeichen («BauO NRW») zuerst, das längste vor dem kürzeren; «Bauordnung» ohne Land meint die des Landes
   let v=null,t=' '+eins(frage).toLowerCase().replace(/[,;]/g,' ')+' ';const klein=l=>' '+l.kuerzel.toLowerCase()+' ',lang=liste.filter(l=>l.kuerzel.includes(' ')&&t.includes(klein(l))).sort((a,b)=>b.kuerzel.length-a.kuerzel.length)[0];
   if(lang){v=lang;t=t.replace(klein(lang),' ')}const worte=t.trim().split(/\s+/),name=g=>/^(landes)?bauordnung$/.test(g)&&T.BAUORDNUNG[land]||nameVon(g);
@@ -267,10 +297,10 @@ function nurHier(t,a){
   zu();return r.replace(/ <\/ins>/g,'</ins> ');
 }
 function html(k,o={}){
-  return (k||[]).map(x=>x[0]==='a'?'<div class="vs-abs"'+(x[1]?' data-abs="'+esc(x[1])+'"':'')+'>'+(x[1]?'<span class="vs-abs-nr'+(/\./.test(x[1])?' ist-nr">'+esc(x[1]):'">('+esc(x[1])+')')+'</span>':'')+'<div>'+html(x[2],o)+'</div></div>'
+  return (k||[]).map(x=>x[0]==='a'?'<div class="vs-abs"'+(x[1]?' data-abs="'+esc(x[1])+'"':'')+'>'+(x[1]?'<span class="vs-abs-nr'+(/\./.test(x[1])?' ist-nr">'+esc(x[1]):'">('+esc(x[1])+')')+'</span>':'')+'<div>'+html(x[2],/\./.test(x[1])?{...o,abschnitt:x[1]}:o)+'</div></div>'
     :x[0]==='p'?'<p>'+stueck(x[1],o)+'</p>'
     :x[0]==='l'?'<ol class="vs-liste">'+x[1].map(([z,n])=>'<li><span>'+esc(z)+'</span><div>'+html(n,o)+'</div></li>').join('')+'</ol>'
-    :x[0]==='t'?'<div class="vs-tab"><table>'+(x[1].length?'<thead>'+x[1].map(r=>reihe(r,'th',o)).join('')+'</thead>':'')+'<tbody>'+x[2].map(r=>reihe(r,'td',o)).join('')+'</tbody></table></div>'
+    :x[0]==='t'?'<div class="vs-tab'+(x[2].some(r=>PHASE.test(s(r[0]?.[0])))?' vs-lph':'')+'"><table>'+(x[1].length?'<thead>'+x[1].map(r=>reihe(r,'th',o)).join('')+'</thead>':'')+'<tbody>'+zeilenVon(x[2],o)+'</tbody></table></div>'
     :x[0]==='b'&&x.length>2?'<figure class="vs-figur"><a href="'+esc((o.bilder||'./vorschriften-bilder/')+x[1]+'.png')+'" target="_blank" rel="noopener" aria-label="'+esc((x[2]||'Bild')+', groß öffnen')+'"><img src="'+esc((o.bilder||'./vorschriften-bilder/')+x[1]+'.png')+'" alt="'+esc([x[2],x[3]].filter(Boolean).join('. ').slice(0,400)||'Zeichnung im amtlichen Text')+'" loading="lazy"></a>'+(x[2]&&!/^Tabelle/.test(x[2])?'<figcaption>'+esc(x[2])+'</figcaption>':'')+'</figure>'
     :x[0]==='b'?'<p class="vs-bild">Abbildung im amtlichen Text'+(x[1]&&x[1]!=='Abbildung'?': '+esc(x[1]):'')+'</p>'
     :x[0]==='…'?'<p class="vs-luecke" aria-label="gekürzt">…</p>':x[0]==='f'?'<p class="vs-fuss">'+stueck(x[1],{})+'</p>':'').join('');
@@ -283,7 +313,14 @@ function beimNamen(t,o){
   const treffer=[];for(const [re,v] of EINGEFUEHRT){if(v===o.eigen||v.startsWith('bund-m')&&o.eigen==='by-baytb'&&!REGELWERK.has(v)||!o.liste.some(l=>l.id===v))continue;const m=re.exec(t);if(m&&!treffer.some(x=>m.index<x[1]&&m.index+m[0].length>x[0]))treffer.push([m.index,m.index+m[0].length,v])}
   return treffer.sort((a,b)=>a[0]-b[0]);
 }
-const reihe=(r,z,o)=>'<tr>'+r.map(([t,c,w])=>'<'+z+(c>1?' colspan="'+Number(c)+'"':'')+(w>1?' rowspan="'+Number(w)+'"':'')+'>'+stueck(t,{...o,liste:REGELWERK.has(o.eigen)?o.liste:null,anders:null})+'</'+z+'>').join('')+'</tr>';
+// Jede Zeile einer Leistungsphase kennt ihre Phase: So findet sie die Seite und hebt sie hervor.
+function zeilenVon(l,o){let p='';return l.map(r=>{const m=PHASE.exec(s(r[0]?.[0]));if(m)p=(o.abschnitt||'')+'lph'+m[1];return reihe(r,'td',o,p,!!m)}).join('')}
+const reihe=(r,z,o,phase='',kopf=false)=>{
+  const mit={...o,liste:REGELWERK.has(o.eigen)?o.liste:null,anders:null},zelle=t=>phase&&!kopf&&s(t).includes('\n')?s(t).split('\n').map(q=>'<p class="vs-punkt">'+stueck(q,mit)+'</p>').join(''):stueck(t,mit);
+  // Die Überschrift einer Phase steht über beiden Spalten.
+  if(kopf&&r.slice(1).every(c=>!s(c[0]).trim()))r=[[r[0][0],r.reduce((n,c)=>n+Number(c[1]||1),0),1]];
+  return '<tr'+(phase?' data-abs="'+esc(phase)+'"'+(kopf?' class="vs-phase"':''):'')+'>'+r.map(([t,c,w])=>'<'+z+(c>1?' colspan="'+Number(c)+'"':'')+(w>1?' rowspan="'+Number(w)+'"':'')+'>'+zelle(t)+'</'+z+'>').join('')+'</tr>';
+};
 // Maße, Zahlen und Fristen in einem Satz fett: Sie sucht man zuerst.
 const betone=satz=>esc(satz).replace(/(^|[\s(])((?:\d[\d ]*(?:,\d+)?\s?[×:]\s?)?\d+(?: \d{3})*(?:,\d+)?\s?(?:m²|m³|cm|mm|m|%|kW|°|H)(?![\wäöüß]))/g,(g,vor,mass)=>vor+'<b>'+mass.replace(/ /g,'\u00a0')+'</b>');
 // Auszug der Suche: ⟪Treffer⟫
@@ -336,5 +373,5 @@ const kuerzel=id=>V.GESETZE.find(l=>l.id===id)?.kuerzel||'';
 const namen=liste=>(Array.isArray(liste)?liste:s(liste).split(',')).map(x=>THEMA.get(x)).filter(Boolean);
 /* Welche Länder ein Projekt betreffen: das eigene und der Bund. Ein Land, dessen Wortlaut das Office nicht hat, gibt nur den Bund. */
 const laender=land=>[T.BAUORDNUNG[land]?land:null,'BUND'].filter(Boolean);
-return Object.freeze({falte,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,LAND_NAME,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,stelle,klassen,zeilen,gebraucht,text,absatz,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fundstelle,fassung,fassungLang,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,aenderungen,wasSichAendert,amtlich,datum,themen,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
+return Object.freeze({falte,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,LAND_NAME,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fundstelle,fassung,fassungLang,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,aenderungen,wasSichAendert,amtlich,datum,themen,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
 });

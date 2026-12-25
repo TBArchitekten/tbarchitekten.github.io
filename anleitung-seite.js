@@ -69,7 +69,9 @@ async function lesen(liste){
   if(gross(x)){const k=el.querySelector('.a-hero .kicker');if(k)k.textContent=kapitel}
   seite.append(...el.childNodes);
   const w=(y,wort,rel)=>y?'<a rel="'+rel+'" href="'+esc(K.adresse(y))+'"><small>'+wort+'</small><strong>'+y.nr+' '+esc(K.name(y))+'</strong></a>':'<span></span>';
-  seite.insertAdjacentHTML('beforeend','<nav class="a-weiter" aria-label="Blättern">'+w(n.davor,'‹ Zurück','prev')+w(n.danach,'Weiter ›','next')+'</nav>'+fuss);springe();
+  seite.insertAdjacentHTML('beforeend','<nav class="a-weiter" aria-label="Blättern">'+w(n.davor,'‹ Zurück','prev')+w(n.danach,'Weiter ›','next')+'</nav>'+fuss);
+  // Eine Fundstelle öffnet ihren Wortlaut (vorschriften-blatt.js); im gedruckten Buch bleibt sie Text.
+  window.TBA_VORSCHRIFTEN_BLATT?.verlinke(seite);springe();
 }
 
 // ---------- Drucken ----------

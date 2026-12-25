@@ -301,7 +301,7 @@
     <div class="schritt"><span class="nr">C</span><div><h4>Projektkalender</h4><p>Hier stehen alle arbeitsfreien Tage außer den Wochenenden, als Liste, zum Beispiel «24.12.2026, 28.12.2026». Ergänzungen speichert «Kalender übernehmen»; die Termine bleiben dabei stehen (<a href="#anlegen">Abschnitt 1</a>).</p></div></div>
   </div>
   <p>Eine über den Assistenten übernommene Änderung merkt sich das Office als «KI», zusammen mit der Bitte, aus der sie entstand. So erfahren auch die Assistenten des Projektteams, was sich im Terminplan geändert hat und warum.</p>
-  <div class="hinweis blau"><strong>Was der Assistent verwendet:</strong> nur diesen Terminplan. Angehängte PDFs und Fotos gehen zur Auswertung an den externen KI-Anbieter des Office. Der Gesprächsverlauf wird für jede Person getrennt gespeichert. Im Muster und ohne Bearbeitungsrecht lassen sich Vorschläge nur ansehen.</div>
+  <div class="hinweis blau"><strong>Was der Assistent verwendet:</strong> diesen Terminplan und, wenn es um eine gesetzliche Frist geht, die «Vorschriften» des Office: «Wie lange darf die Behörde für die Genehmigung brauchen?» beantwortet er mit der Fundstelle, ein Klick darauf zeigt den Wortlaut. Angehängte PDFs und Fotos gehen zur Auswertung an den externen KI-Anbieter des Office. Der Gesprächsverlauf wird für jede Person getrennt gespeichert. Im Muster und ohne Bearbeitungsrecht lassen sich Vorschläge nur ansehen.</div>
 
   <h3 id="speichern">10. Speichern, Zusammenarbeit, Export und Druck</h3>
   <p>Vor grundlegenden Änderungen empfiehlt sich ein neuer Basisplan; danach die Netzprüfung aufrufen und kontrollieren, ob Fristen, Nachfolger oder der Endtermin betroffen sind. Gespeichert wird mit Revisionsprüfung: Hat inzwischen jemand anderes gespeichert, überschreibt der Terminplan nichts. Es erscheint der Hinweis <strong>«Speicherkonflikt»</strong> mit zwei Knöpfen: zuerst «Lokale Änderungen als JSON sichern», dann «Serverstand neu laden» und die eigenen Änderungen erneut eintragen. Bis dahin speichert der Plan nichts mehr.</p>
@@ -931,5 +931,7 @@
 addEventListener('beforeprint',()=>document.querySelectorAll('details').forEach(d=>{d.dataset.zu=d.open?'':'1';d.open=true}));
 addEventListener('afterprint',()=>document.querySelectorAll('details[data-zu="1"]').forEach(d=>{d.open=false}));
 </script>
+<script src="./vorschriften-verweis.js?v=4"></script>
+<script src="./vorschriften-blatt.js?v=8" data-verlinke="main"></script>
 </body>
 </html>

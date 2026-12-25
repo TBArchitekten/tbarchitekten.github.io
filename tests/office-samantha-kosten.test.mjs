@@ -37,7 +37,7 @@ test('office-kosten-ai hängt die Identität an seine Anweisungen; sonst schreib
   const src=read('supabase/functions/office-kosten-ai/index.ts');
   assert.match(src,/import \{assistentIdentitaet\} from "\.\.\/_office\/assistent-identitaet\.mjs";/);
   assert.match(src,/const identitaet=await assistentIdentitaet\(sb,auth\.user\.id,"this Kostenberechnung"\);/);
-  assert.match(src,/instructions:anweisungen\(\)\+identitaet\.block,/);
+  assert.match(src,/instructions:anweisungen\(\)\+identitaet\.block\+"\\n\\n"\+RECHT_REGEL,/); // dazu die Regel, das Recht nachzuschlagen (25.12.2026)
   assert.match(src,/authority:"none"/);
   assert.doesNotMatch(src,/SERVICE_ROLE_KEY|\.from\("office_kosten_instances"\)\.update/);
 });

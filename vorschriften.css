@@ -154,6 +154,11 @@
 .vs-tab table{border-collapse:collapse;min-width:100%;font-size:14px;line-height:1.45}
 .vs-tab th,.vs-tab td{padding:6px 14px 6px 0;border-bottom:1px solid var(--m-border-soft);text-align:left;vertical-align:top;hyphens:none}
 .vs-tab th{font-weight:600;color:var(--m-ink-soft);border-bottom-color:var(--m-border-strong)}
+/* Leistungsbilder der HOAI: je Leistungsphase eine Zeile mit Grundleistungen und Besonderen Leistungen */
+.vs-lph td{width:50%}
+.vs-lph .vs-phase td{padding-top:20px;border-bottom:0;font-size:15px;font-weight:650}
+.vs-punkt{margin:0 0 5px;padding-left:1.35em;text-indent:-1.35em}
+.vs-lph tr.ist-gemeint td{background:var(--m-attention-soft)}
 .vs-bild,.vs-fuss{font-size:13.5px;color:var(--m-ink-soft)}
 /* Zeichnungen und Tabellen aus dem amtlichen PDF; ein Tipp öffnet sie groß */
 .vs-figur{margin:14px 0 20px}
@@ -278,6 +283,8 @@
   .vs-lage .lang{display:none}.vs-lage .kurz{display:inline}
   .vs-spalten{grid-template-columns:minmax(0,1fr)}
   .vs-saetze>li>button{grid-template-columns:minmax(0,1fr);font-size:16.5px}
+  .vs-lph{overflow:visible}.vs-lph thead{display:none}.vs-lph table,.vs-lph tbody,.vs-lph tr,.vs-lph td{display:block;width:auto}.vs-lph table{font-size:15.5px;line-height:1.55}.vs-lph td{padding-right:0}.vs-lph td:empty{display:none}
+  .vs-lph tr:not(.vs-phase) td:first-child:not(:last-child){border-bottom:0}.vs-lph tr:not(.vs-phase) td+td:not(:empty)::before{content:'Besondere Leistungen';display:block;margin-bottom:5px;font-weight:600;color:var(--m-ink-soft)}
   .vs-thema h2,.vs-artikel h2{font-size:25px}
   .vs-gruppen li button{padding:10px 0;border-bottom:1px solid var(--m-border-soft);font-size:16.5px}
   :is(.vs-gesetze,.vs-muster) li button{padding:9px 0;font-size:15px}

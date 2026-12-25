@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createRequire} from 'node:module';
-import {wochenAbschnitt,wochenMenue,druckAuf} from '../wochen-anleitung.mjs';
+import {wochenAbschnitt,wochenMenue,druckAuf,recht} from '../wochen-anleitung.mjs';
 import {womit,traegt} from '../womit-anleitung.mjs';
 
 const REPO=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..','..');
@@ -141,7 +141,7 @@ export function baue(texte,{bib,tpl,vorgang}=daten()){
     ersetzen(texte.einleitung)+'\n'+wochenAbschnitt(bib,'LPH 5')+'\n'+ersetzen(texte.teil1)+'\n'+
     '<section class="kap" id="karten"><p class="kicker">'+L.teil2kicker+'</p><h2>'+L.teil2titel+'</h2>'+ersetzen(texte.teil2)+sprung+'</section>\n'+
     bib.buckets.map(bucketHtml).join('\n')+'\n'+ersetzen(texte.teil3)+'\n'+
-    '<footer class="a-fuss">'+ersetzen(texte.fuss)+'</footer>\n</main>\n'+druckAuf+'</body>\n</html>\n';
+    '<footer class="a-fuss">'+ersetzen(texte.fuss)+'</footer>\n</main>\n'+druckAuf+recht+'</body>\n</html>\n';
   // Codes in Erklärungen, Teil I und den Parametern: nur dort, wo noch kein Link steht. L5 auf diese Seite (Karte, Prüfpunkt
   // oder Abgabe), L3 in die Anleitung LPH 3. Nicht in den Wortlauten der Bibliothek (Karten, Prüfpunkte, Tabellen).
   const ziel=m=>{

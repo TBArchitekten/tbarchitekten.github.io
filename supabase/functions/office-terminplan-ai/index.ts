@@ -6,6 +6,11 @@ import {REBUILD_SCHEMA,REBUILD_INSTRUCTIONS,TRANSFORM_INSTRUCTIONS,validateRebui
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
 import {PLANER_VERSION,planerAnweisungen,planerLauf,S as Schritte} from "./planer-core.mjs";
 import {cleanRules} from "../_shared/arbeitsweise.mjs";
+import "../_office/vorschriften-themen.js";
+import "../_office/vorschriften-verweis.js";
+import "../_office/vorschriften-laender.js";
+import "../_office/vorschriften-kern.js";
+import {nachschlagenFuer} from "../_office/recht-nachschlagen.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
 const headers={
@@ -16,8 +21,9 @@ const headers={
   "Cache-Control":"no-store",
   "Content-Type":"application/json; charset=utf-8"
 };
-const respond=(status,payload)=>new Response(JSON.stringify(payload),{status,headers});
-function outputText(payload){
+const respond=(status:number,payload:unknown)=>new Response(JSON.stringify(payload),{status,headers});
+// deno-lint-ignore no-explicit-any
+function outputText(payload:any){
   if(payload?.status!=="completed")return null;
   const result=[];
   for(const item of payload.output||[]){
@@ -97,7 +103,7 @@ Deno.serve(async req=>{
   const reviewedIds=action==="review"?
     (Array.isArray(input.changed_task_ids)?input.changed_task_ids:[]):[];
   if(action==="review"&&(!reviewedIds.length||reviewedIds.length>20||
-    reviewedIds.some(x=>typeof x!=="string"||x.length>90)))return respond(400,{error:"invalid_review_targets"});
+    reviewedIds.some((x:unknown)=>typeof x!=="string"||x.length>90)))return respond(400,{error:"invalid_review_targets"});
   if(action==="review"&&(!input.message||input.message.length<2))
     input.message="Prüfe Änderungen und relevante Folgeabgaben.";
   if(!validMessage(input.message)||!validRevision(input.expected_revision))
@@ -114,8 +120,10 @@ Deno.serve(async req=>{
   catch{return respond(400,{error:"invalid_attachments"})}
   if(attachments.parts.length&&!["discuss","rebuild","auto"].includes(action))
     return respond(400,{error:"attachments_only_in_discussion"});
-  let reusedSources=[];
-  let sourceParts=[];
+  // deno-lint-ignore no-explicit-any
+  let reusedSources:any[]=[];
+  // deno-lint-ignore no-explicit-any
+  let sourceParts:any[]=[];
   if(action==="discuss"||action==="rebuild"||action==="auto"){
     const refs=input.source_ids;
     if(refs!==undefined&&(!Array.isArray(refs)||refs.length>3||
@@ -125,8 +133,8 @@ Deno.serve(async req=>{
       .eq("plan_id",planId).eq("user_id",auth.user.id)
       .order("created_at",{ascending:false}).limit(12);
     if(sourceError)return respond(503,{error:"source_index_unavailable"});
-    const chosen=refs===undefined?(stored||[]).slice(0,3):refs.map(id=>(stored||[]).find(x=>x.id===id));
-    if(chosen.some(x=>!x))return respond(404,{error:"source_not_accessible"});
+    const chosen=refs===undefined?(stored||[]).slice(0,3):refs.map((id:string)=>(stored||[]).find(x=>x.id===id));
+    if(chosen.some((x:unknown)=>!x))return respond(404,{error:"source_not_accessible"});
     const selected=[];let total=0;
     for(const source of chosen){
       if(selected.length>=3||total+Number(source.bytes)>12*1024*1024)continue;
@@ -148,7 +156,7 @@ Deno.serve(async req=>{
       sourceParts=trusted.parts;
       reusedSources=selected.map(x=>({id:x.id,name:x.file_name,mime:x.mime,bytes:x.bytes}));
     }catch(error){
-      console.error("Office source retrieval failed",String(error?.message||"source_error"));
+      console.error("Office source retrieval failed",String((error as Error)?.message||"source_error"));
       return respond(422,{error:"saved_source_unavailable"});
     }
   }
@@ -161,7 +169,7 @@ Deno.serve(async req=>{
   if(allowed!==true)return respond(429,{error:"daily_ai_limit_reached"});
   // History is explicitly scoped to this authorized user and plan under RLS.
   // Prior messages are non-authoritative conversation data, never tool outputs.
-  let history=[];
+  let history:{speaker:string,message:string}[]=[];
   if(action==="discuss"||action==="review"||action==="auto"){
     const {data:previous,error:historyError}=await sb.from("office_terminplan_dialogue_messages")
       .select("role,body,event_kind,created_at").eq("user_id",auth.user.id).eq("plan_id",planId)
@@ -220,7 +228,7 @@ Deno.serve(async req=>{
       if(["planen","rebuild"].includes(classified.mode))effectiveAction=classified.mode;
       else throw Error("invalid_route");
     }catch(error){
-      console.error("Office routing failed",String(error?.name||"route_error"));
+      console.error("Office routing failed",String((error as Error)?.name||"route_error"));
       effectiveAction="planen"; // Failure never authorizes a plan edit: the planner only proposes.
     }
     if(["rebuild","transform"].includes(effectiveAction)&&!canEdit)
@@ -236,6 +244,7 @@ Deno.serve(async req=>{
         kontext:Schritte.kontext(plan.state,{heute,ausgewaehlt:context.selected_task_id||null}),
         instructions:planerAnweisungen({identityBlock,domain:domainLens(plan.phase),darfAendern:canEdit}),
         nachricht:input.message.trim(),verlauf:history as any[],parts:allParts as any[],webSuche:!(allParts as any[]).length,
+        nachschlagen:nachschlagenFuer(sb,{projekt:plan.project_id?{id:plan.project_id,name:""}:null}),
         // Die ganze Anfrage bleibt unter 150 s: Einordnen und Dokumente laden zählen mit.
         zeitMs:Math.max(30000,140000-(Date.now()-beginn)),
         protokoll:(payload:any,runde:number)=>verbrauchSchreiben(dienstFuer(createClient),{funktion:"terminplan",modell:MODEL,payload,
@@ -256,7 +265,7 @@ Deno.serve(async req=>{
     selected_task_id:context.selected_task_id,
     conversation_history:history,
     user_message:input.message.trim(),
-    review_changed_task_ids:reviewedIds.filter(id=>context.tasks.some(t=>t.id===id)),
+    review_changed_task_ids:reviewedIds.filter((id:string)=>context.tasks.some((t:{id:string})=>t.id===id)),
     attached_source_files:[...attachments.sources,...reusedSources],
     requested_full_reconstruction:effectiveAction==="rebuild",
     requested_full_transformation:effectiveAction==="transform",
@@ -295,7 +304,7 @@ Deno.serve(async req=>{
     await verbrauchSchreiben(dienstFuer(createClient),{funktion:"terminplan",modell:MODEL,payload:provider,
       projectId:plan.project_id,details:{schritt:String(effectiveAction||"")}});
   }catch(error){
-    console.error("Office AI provider request did not complete",String(error?.name||"request_failed"));
+    console.error("Office AI provider request did not complete",String((error as Error)?.name||"request_failed"));
     return respond(504,{error:"ai_timeout_or_network"});
   }finally{clearTimeout(timeout)}
   const text=outputText(provider);
@@ -312,7 +321,7 @@ Deno.serve(async req=>{
   
   catch{return respond(502,{error:"ai_invalid_response"})}
   // Provider URL annotations, not model-invented source links, become clickable citations.
-  const sources=[];
+  const sources:{url:string,title:string}[]=[];
   for(const item of provider.output||[]){
     if(item.type!=="message")continue;
     for(const part of item.content||[])for(const a of part.annotations||[]){

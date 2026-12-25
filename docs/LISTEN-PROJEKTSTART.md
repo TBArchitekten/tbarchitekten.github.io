@@ -93,7 +93,7 @@ Klärungsliste, Entscheidungsliste und die anderen Listen legt man im Reiter «L
 
 ## Die KI der Liste
 
-Der Assistent der Liste (Gespräch je Person und Liste, privat) schlägt aus Protokollen, Mails und Plänen Zeilen vor, jede mit Fundstelle, blau markiert. Erst «Übernehmen» ändert eine Zeile; im Verlauf steht «Vorschlag von der KI, übernommen von …». Dazu: Fragen an die Fachplaner, Fristen gegen den Terminplan, die Bestätigung einer Entscheidung als Mail und Abschnitte einer Vorlage neu formuliert (grün eingefügt, rot gestrichen). Eine Entscheidung trägt die KI nie ein.
+Der Assistent der Liste (Gespräch je Person und Liste, privat) schlägt aus Protokollen, Mails und Plänen Zeilen vor, jede mit Fundstelle, blau markiert. Erst «Übernehmen» ändert eine Zeile; im Verlauf steht «Vorschlag von der KI, übernommen von …». Dazu: Fragen an die Fachplaner, Fristen gegen den Terminplan, die Bestätigung einer Entscheidung als Mail und Abschnitte einer Vorlage neu formuliert (grün eingefügt, rot gestrichen). Fragt jemand nach einer Vorschrift, schlägt er in den «Vorschriften» des Office nach und nennt die Fundstelle; ein Klick darauf zeigt den Wortlaut. Eine Entscheidung trägt die KI nie ein.
 
 ## Zahlen der Varianten
 

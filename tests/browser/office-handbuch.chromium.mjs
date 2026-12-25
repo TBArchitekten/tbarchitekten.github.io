@@ -15,8 +15,9 @@ const server=http.createServer((req,res)=>{
 const browser=await chromium.launch({headless:true}),FOTOS=process.env.FOTOS;
 test.after(async()=>{await browser.close();server.close()});
 const LISTE=JSON.parse(fs.readFileSync(path.join(root,'anleitungen.json'),'utf8')).anleitungen;
-async function auf(adresse,viewport={width:1280,height:900}){
-  const ctx=await browser.newContext({viewport,locale:'de-DE',timezoneId:'Europe/Berlin'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));page.on('response',r=>{if(r.status()>=400)fehler.push(r.status()+' '+r.url())});
+async function auf(adresse,viewport={width:1280,height:900},{db=null}={}){
+  const ctx=await browser.newContext({viewport,locale:'de-DE',timezoneId:'Europe/Berlin'}),page=await ctx.newPage(),fehler=[];
+  if(db){await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));await page.addInitScript(d=>{window.__db0=d},db)}page.on('pageerror',e=>fehler.push(e.message));page.on('response',r=>{if(r.status()>=400)fehler.push(r.status()+' '+r.url())});
   await page.goto('http://localhost:'+server.address().port+'/'+adresse);
   return {ctx,page,fehler,foto:(n,o={})=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),...o}):null,breit:()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)};
 }
@@ -67,4 +68,35 @@ test('Am iPhone: Inhalt, Lesen und Drucken ohne Querscrollen',async()=>{
     const {ctx,page,fehler,foto,breit}=await auf(a,{width:390,height:844});
     try{await page.locator(bis).first().waitFor({timeout:30000});assert.ok(await breit()<=1,a+' '+await breit());await foto('handbuch-iphone-'+a.replace(/\W+/g,'-'));assert.deepEqual(fehler,[])}finally{await ctx.close()}
   }
+});
+
+// Der amtliche Wortlaut in Auszügen (gemeinfrei): BayBO, BauGB und die Leistungsbilder der HOAI
+const RECHT=['vorschriften','vorschriften-hoai'].flatMap(n=>JSON.parse(fs.readFileSync(new URL('./fixtures/'+n+'.json',import.meta.url),'utf8')).vorschriften);
+const RECHT_DB={office_vorschriften:RECHT.map(({teile,...v})=>({...v,fassungen:[],teile_anzahl:teile.length,geprueft_am:'2026-12-28T04:10:00Z'})),office_vorschrift_teile:RECHT.flatMap(v=>v.teile.map((t,i)=>({...t,vorschrift_id:v.id,reihenfolge:i,gilt_ab:null,gilt_bis:null})))};
+
+test('Eine Fundstelle öffnet ihren Wortlaut als Blatt, bei der HOAI nur die Leistungsphase mit den gemeinten Grundleistungen; die Verbindung kommt erst mit dem Klick',async()=>{
+  const {ctx,page,fehler,foto}=await auf('planner-lph3-hilfe.html',undefined,{db:RECHT_DB}),blatt=page.locator('dialog.vs-blatt');
+  try{
+    const l=page.locator('main a[data-vorschrift]');assert.ok(await l.count()>100,'die Karten nennen ihre Grundlage');assert.equal(await page.evaluate(()=>typeof window.MINDS_SUPABASE),'undefined');
+    const k=page.locator('#L3\\.BTK\\.1 a[data-vorschrift]',{hasText:'HOAI Anlage 10 LPH 3 a) und b)'});await k.click();await blatt.locator('.vs-phase').waitFor();assert.deepEqual(await blatt.locator('.vs-phase').allInnerTexts(),['LPH 3 Entwurfsplanung (System- und Integrationsplanung)']);
+    assert.deepEqual((await blatt.locator('mark').allInnerTexts()).map(x=>x.slice(0,2)),['a)','b)']);assert.match(await blatt.locator('h2').innerText(),/^Anlage 10 /);assert.match(await blatt.locator('[data-blatt-seite]').getAttribute('href'),/stelle=bund-hoai:anlage-10:lph3\.ab$/);await foto('handbuch-hoai');
+    await blatt.locator('[data-blatt-ganz]').click();await page.waitForFunction(()=>document.querySelectorAll('dialog.vs-blatt .vs-phase').length===9);assert.ok(await blatt.locator('tr[data-abs=lph3].ist-gemeint').evaluate(e=>{const r=e.getBoundingClientRect();return r.top>0&&r.top<innerHeight-60}),'die Phase ist zu sehen');await page.keyboard.press('Escape');await blatt.waitFor({state:'detached'});
+    // Die Bauphysik steht in einem Abschnitt der Anlage 1; ein Link auf die amtliche Seite behält seine Adresse und zeigt dasselbe Blatt.
+    await page.locator('#L3\\.BTK\\.1 a[data-vorschrift]',{hasText:'Anlage 1 Nr. 1.2.2'}).first().click();await blatt.locator('h2',{hasText:'Anlage 1 '}).waitFor();assert.match(await blatt.innerText(),/Leistungsbild Bauphysik/);await blatt.locator('[data-blatt-zu]').click();await blatt.waitFor({state:'detached'});
+    const amtlich=page.locator('main a[href="https://www.gesetze-im-internet.de/hoai_2013/anlage_14.html"]').first();assert.equal(await amtlich.getAttribute('data-vorschrift'),'bund-hoai:anlage-14');await amtlich.click();await blatt.locator('h2',{hasText:'Anlage 14'}).waitFor();assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+  // Im Buch dasselbe; am Telefon stehen Grundleistungen und Besondere Leistungen untereinander. Im Druck bleibt die Fundstelle Text.
+  const b=await auf('anleitung.html?id=planner-lph3',{width:390,height:844},{db:RECHT_DB}),d=b.page.locator('dialog.vs-blatt');
+  try{
+    await b.page.locator('#aSeite a[data-vorschrift]').first().waitFor();assert.equal(await b.breit(),0);await b.page.locator('#aSeite a[data-vorschrift]',{hasText:/^HOAI Anlage 10 LPH 3 a\)$/}).first().click();await d.locator('.vs-phase').waitFor();
+    const [x,y]=await d.locator('tr:not(.vs-phase) td').evaluateAll(l=>l.slice(0,2).map(e=>e.getBoundingClientRect().toJSON()));assert.ok(y.top>=x.bottom-1&&Math.abs(x.left-y.left)<1,'untereinander');assert.ok(await d.evaluate(e=>e.scrollWidth<=e.clientWidth));await b.foto('handbuch-hoai-telefon');
+    await b.page.goto(b.page.url().replace(/\?.*/,'?druck'));await b.page.locator('#aDrucken:not([disabled])').waitFor({timeout:30000});assert.equal(await b.page.locator('#aBuch a[data-vorschrift]').count(),0);assert.deepEqual(b.fehler,[]);
+  }finally{await b.ctx.close()}
+});
+
+test('Ohne Anmeldung zeigt das Blatt keinen Wortlaut, sondern den Weg ins Office und zur amtlichen Seite',async()=>{
+  const {ctx,page,fehler}=await auf('planner-lph3-hilfe.html',undefined,{db:{office_vorschriften:[],office_vorschrift_teile:[]}}),blatt=page.locator('dialog.vs-blatt');
+  try{
+    await page.locator('main a[href="https://www.gesetze-bayern.de/Content/Document/BayBO-62a"]').first().click();await blatt.locator('h2',{hasText:'nach der Anmeldung'}).waitFor();assert.deepEqual(await blatt.locator('.vs-blatt-innen a').evaluateAll(l=>l.map(a=>a.getAttribute('href').replace(/^http:\/\/localhost:\d+/,''))),['/app/','https://www.gesetze-bayern.de/Content/Document/BayBO-62a']);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
 });
