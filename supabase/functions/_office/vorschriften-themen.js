@@ -256,7 +256,7 @@ const THEMEN=[
     ['28a/8','In jedem Geschoss ein Fenster mit 0,50 m²; ohne Fenster oder über 13 m Höhe oben eine Rauchableitung mit 1 m².','mindestens 0,5 m²','mindestens 1 m²','mehr als 13 m']]},
 {id:'flur',gruppe:'gebaeude',name:'Flure und Laubengänge',worte:'flur notwendiger flur flurbreite laubengang offener gang rauchabschnitt rauchschutztür stichflur 30 m büro 400 m²',
   by:[['34/1','Nicht nötig in Wohngebäuden der Klassen 1 und 2, in Wohnungen, in Einheiten bis 200 m² und in Büros bis 400 m².','nicht mehr als 200 m² und innerhalb von Wohnungen','nicht mehr als 400 m²'],
-    ['34/3','Rauchabschnitte von höchstens 30 m, mit rauchdichten, selbstschließenden Türen.','nicht länger als 30 m','rauchdichte und selbstschließende Abschlüsse'],
+    ['34/3','Rauchabschnitte, in der Regel höchstens 30 m lang, mit rauchdichten, selbstschließenden Türen.','nicht länger als 30 m','rauchdichte und selbstschließende Abschlüsse'],
     ['34/4','Wände feuerhemmend und bis zur Rohdecke, Türen dicht schließend.','feuerhemmend','bis an die Rohdecke','müssen dicht schließen'],
     ['34/2','Eine Breite nennt die BayBO nicht: Sie muss für den größten zu erwartenden Verkehr ausreichen.','größten zu erwartenden Verkehr'],
     ['34/2'+BIS,'Im Flur keine Folge von weniger als drei Stufen.','weniger als drei Stufen'],
@@ -264,7 +264,7 @@ const THEMEN=[
     ['34/5'+AB,'Laubengang ab 1,50 m Breite: Eine offene Brüstung aus nichtbrennbaren Baustoffen genügt.','mindestens 1,50 m breit','offene Brüstungen aus nichtbrennbaren']],
   bw:[['28b/2','Nicht nötig in Wohngebäuden der Klassen 1 und 2, in Wohnungen, in Einheiten bis 200 m² und in Büros bis 400 m².','innerhalb von Wohnungen oder innerhalb von Nutzungseinheiten mit nicht mehr als 200 m²','nicht mehr als 400 m²'],
     ['28b/3','Mindestens 1,25 m breit; keine Folge von weniger als drei Stufen, Rampen bis 6 %.','mindestens jedoch 1,25 m','weniger als drei Stufen','6 Prozent'],
-    ['28b/4','Rauchabschnitte von höchstens 30 m, mit rauchdichten, selbstschließenden Türen.','nicht länger als 30 m','rauchdichte und selbstschließende Abschlüsse'],
+    ['28b/4','Rauchabschnitte, in der Regel höchstens 30 m lang, mit rauchdichten, selbstschließenden Türen.','nicht länger als 30 m','rauchdichte und selbstschließende Abschlüsse'],
     ['28b/5','Wände feuerhemmend und bis zur Rohdecke, Türen dicht schließend.','feuerhemmend','bis an die Rohdecke','müssen dicht schließen'],
     ['28b/6','Laubengang mit einer Fluchtrichtung: Fenster ab 1,20 m Brüstung.','Brüstungshöhe von 1,2 m']]},
 {id:'tragwerk',gruppe:'gebaeude',name:'Tragende Wände, Stützen, Decken',worte:'f90 f60 f30 feuerbeständig hochfeuerhemmend feuerhemmend tragwerk decke stütze wand holzbau feuerwiderstand luftraum deckenöffnung galerie',
@@ -709,13 +709,13 @@ const THEMEN=[
     ['voba:3a/3','Freihändige Vergabe bis 100 000 €, darüber nur mit einem der genannten Gründe.','100 000 Euro'],
     ['voba:3a/2','Beschränkte Ausschreibung ohne Teilnahmewettbewerb bis 150 000 €.','150 000 Euro'],
     ['voba:3a/1','Darüber: öffentlich oder beschränkt mit Teilnahmewettbewerb, nach Wahl des Auftraggebers.','nach seiner Wahl die Öffentliche Ausschreibung'],
-    ['voba:2/6','Ausgeschrieben wird erst, wenn alle Unterlagen fertig sind.','wenn alle Vergabeunterlagen fertig gestellt sind'],
+    ['voba:2/6','Ausgeschrieben werden soll erst, wenn alle Vergabeunterlagen fertig sind.','wenn alle Vergabeunterlagen fertig gestellt sind'],
     ['voba:7/1','Die Leistung ist eindeutig und erschöpfend zu beschreiben; Bedarfspositionen gehören grundsätzlich nicht hinein.','eindeutig und so erschöpfend zu beschreiben','Bedarfspositionen sind grundsätzlich nicht'],
     ['voba:7/2','Keine Fabrikate; geht es nicht anders, mit dem Zusatz «oder gleichwertig».','oder gleichwertig'],
     ['voba:10/1','Angebotsfrist: mindestens zehn Kalendertage, auch wenn es eilt.','zehn Kalendertagen'],
     ['voba:10/4','Bindefrist: länger als 30 Kalendertage nur mit Grund.','Bindefrist als 30 Kalendertage'],
     ['voba:9c/1','Unter 250 000 € keine Sicherheit für die Vertragserfüllung.','250 000 Euro'],
-    ['voba:9c/2','Sonst höchstens 5 % der Auftragssumme, für Mängel 3 % der Abrechnungssumme.','fünf Prozent der Auftragssumme','drei Prozent der Abrechnungssumme'],
+    ['voba:9c/2','Sonst soll sie höchstens 5 % der Auftragssumme betragen, für Mängel höchstens 3 % der Abrechnungssumme.','fünf Prozent der Auftragssumme','drei Prozent der Abrechnungssumme'],
     ['voba:16d/1','Den Zuschlag bekommt das wirtschaftlichste Angebot, nach den bekannt gegebenen Kriterien; das ist nicht immer das billigste.','auf das wirtschaftlichste Angebot erteilt','besten Preis-Leistungs-Verhältnis'],
     ['voba:20/1','Jede Entscheidung des Verfahrens wird mit ihrer Begründung festgehalten.','die Begründung der einzelnen Entscheidungen in Textform'],
     ['voba:1-eu/2','Ab dem EU-Schwellenwert gilt Abschnitt 2, gerechnet über alle Bauaufträge des Bauwerks.','alle Bauaufträge für eine bauliche Anlage'],
@@ -761,7 +761,7 @@ const THEMEN=[
 {id:'schule',gruppe:'nutzung',name:'Schulen und Kitas',worte:'schule kita kindergarten klassenraum klassenzimmer pausenhof schulbau turnhalle',
   by:[['2/4','Schulen und Kitas mit mehr als zehn Kindern sind Sonderbauten.','Schulen, Hochschulen','mehr als zehn Personen betreut'],
     ['schulbauv:2/1','Klassenraum: als Richtwert 2 m² und 6 m³ je Schüler.','2 m² je Schüler','6 m³ je Schüler'],
-    ['schulbauv:2/2','Pausenhof: mindestens 3 m² je Schüler.','mindestens 3 m² je Schüler'],
+    ['schulbauv:2/2','Pausenhof: als Richtwert mindestens 3 m² je Schüler.','mindestens 3 m² je Schüler'],
     ['schulbauv:4/1','Neubau, Umbau und Erweiterung brauchen eine schulaufsichtliche Genehmigung.','schulaufsichtliche Genehmigung erforderlich']],
   bw:[['38/2','Schulen und Kitas mit mehr als zehn Kindern sind Sonderbauten.','Schulen, Hochschulen','nicht mehr als zehn Kinder']]},
 {id:'hochhaus',gruppe:'nutzung',name:'Hochhäuser',worte:'hochhaus hochhäuser 22 m feuerwehraufzug sicherheitstreppenraum druckbelüftung sprinkler hhr hochhausrichtlinie turm',
@@ -787,7 +787,7 @@ const THEMEN=[
     ['bund-mindbaurl:5-1/','Löschwasser für zwei Stunden: 96 m³/h bis 2 500 m², 192 m³/h über 4 000 m².','mindestens 96 m³/h bei Abschnittsflächen bis zu 2.500 m²','mindestens 192 m³/h'],
     ['bund-mindbaurl:5-2/5.2.2','Über 5 000 m² Grundfläche: eine Umfahrt für die Feuerwehr.','mehr als 5.000 m²','befahrbare Umfahrt'],
     ['bund-mindbaurl:5-6/5.6.2','Über 1 600 m²: zwei bauliche Rettungswege je Geschoss; jeder Raum über 200 m² hat zwei Ausgänge.','mindestens zwei möglichst entgegengesetzt liegende bauliche Rettungswege','muss mindestens zwei Ausgänge haben'],
-    ['bund-mindbaurl:5-6/5.6.4','Hauptgänge sind 2 m breit und nach höchstens 15 m erreicht.','höchstens 15 m Lauflänge','mindestens 2 m breit'],
+    ['bund-mindbaurl:5-6/5.6.4','Hauptgänge sind mindestens 2 m breit; nach höchstens 15 m soll einer erreicht sein.','höchstens 15 m Lauflänge','mindestens 2 m breit'],
     ['bund-mindbaurl:5-6/5.6.5','Bis zum Ausgang 35 m bei 5 m Raumhöhe, 50 m bei 10 m; mit Alarmierung 50 und 70 m.','in höchstens 35 m Entfernung','in höchstens 70 m Entfernung'],
     ['bund-mindbaurl:5-7/','Räume über 200 m² lassen sich entrauchen.','mehr als 200 m² Grundfläche müssen'],
     ['bund-mindbaurl:5-14/5.14.2','Über 2 000 m²: Feuerwehrpläne und eine Brandschutzordnung.','mehr als 2.000 m² Feuerwehrpläne'],
@@ -799,7 +799,7 @@ const THEMEN=[
 ];
 // Die Bauordnung, auf die sich eine Fundstelle ohne Vorschrift bezieht
 // Länder, deren Recht das Office im Wortlaut hat. Sätze gibt es für Bayern und Baden-Württemberg; für die anderen führt ein Thema zu ihren Paragrafen.
-const BAUORDNUNG=Object.freeze({BY:'by-baybo',BW:'bw-lbo',NW:'nw-bauo',BB:'bb-bbgbo',SN:'sn-saechsbo',MV:'mv-lbauo'});
+const BAUORDNUNG=Object.freeze({BY:'by-baybo',BW:'bw-lbo',NW:'nw-bauo',BB:'bb-bbgbo',SN:'sn-saechsbo',MV:'mv-lbauo',HE:'he-hbo',BE:'be-bauobln'});
 // Wo die Vorschriften stehen, die das Office nicht im Wortlaut hat
 const PORTAL=Object.freeze({BY:['BAYERN.RECHT','https://www.gesetze-bayern.de/'],BW:['Landesrecht Baden-Württemberg','https://www.landesrecht-bw.de/'],NW:['RECHT.NRW','https://recht.nrw.de/'],BB:['BRAVORS','https://bravors.brandenburg.de/'],SN:['REVOSax','https://www.revosax.sachsen.de/'],sonst:['Landesrecht der Länder (Linksammlung der Justiz)','https://www.justiz.nrw/BS/gesetze_und_verordnungen/linksammlung']});
 /* Beschlossen, aber noch nicht in Kraft (geprüft an Gesetzblatt und Bundesgesetzblatt am 25.12.2026). Die Seite weist darauf hin, bis die neue Fassung da

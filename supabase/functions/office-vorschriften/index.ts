@@ -71,8 +71,9 @@ async function lies(v: any) {
 // deno-lint-ignore no-explicit-any
 async function andereAusgabe(v: any, seiten: Map<string, Promise<string>>) {
   if (!v.wache) return "";
-  if (!seiten.has(v.url)) seiten.set(v.url, hole(v.url, 8e6).then(b => seitentext(new TextDecoder().decode(b))));
-  try { return (await seiten.get(v.url))!.includes(v.wache) ? "" : "neue_ausgabe: Auf der amtlichen Seite steht nicht mehr «" + v.wache.slice(0, 160) + "»"; }
+  const seite = v.seite || v.url;
+  if (!seiten.has(seite)) seiten.set(seite, hole(seite, 8e6).then(b => seitentext(new TextDecoder().decode(b))));
+  try { return (await seiten.get(seite))!.includes(v.wache) ? "" : "neue_ausgabe: Auf der amtlichen Seite steht nicht mehr «" + v.wache.slice(0, 160) + "»"; }
   catch (e) { return "ausgabe_ungeprueft: " + String((e as Error)?.message || e).slice(0, 120); }
 }
 
@@ -162,7 +163,7 @@ Deno.serve(async req => {
         const g = await lies(v), anders = await andereAusgabe(v, seiten);
         if (g.teile.length < (v.teil ? 1 : 3)) throw new Error("zu_wenig_gelesen: " + g.teile.length);
         if (probe) { bericht.push({id: v.id, giltAb: g.giltAb, stand: g.stand, teile: g.teile.length, angekuendigt: g.angekuendigt, ...(anders ? {anders} : {})}); continue; }
-        const {data, error} = await sb.rpc("office_vorschrift_speichern", {p: {id: v.id, gilt_ab: g.giltAb || "", stand: g.stand, angekuendigt: v.art === "bund" ? angekuendigtVon(v, g.stand, blaetter, heuteHier()) : g.angekuendigt, lesung: LESUNG, teile: g.teile}});
+        const {data, error} = await sb.rpc("office_vorschrift_speichern", {p: {id: v.id, gilt_ab: g.giltAb || "", stand: g.stand, angekuendigt: v.art === "bund" ? angekuendigtVon(v, g.stand, blaetter, heuteHier()) : g.angekuendigt, lesung: LESUNG + 100 * (g.lesung || 0), teile: g.teile}});
         if (error) throw new Error(error.message);
         const {data: kopf} = await sb.from("office_vorschriften").select("id,gilt_ab,angekuendigt,fassungen,ohne_halt").eq("id", v.id).maybeSingle(), halt = kopf ? ohneHalt(kopf, g.teile) : [];
         if (kopf && JSON.stringify(halt) !== JSON.stringify(kopf.ohne_halt)) await sb.from("office_vorschriften").update({ohne_halt: halt}).eq("id", v.id);

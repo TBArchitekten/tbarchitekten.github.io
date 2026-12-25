@@ -6,10 +6,10 @@
 window.TBA_VORSCHRIFTEN_HAUS=function(o){
 'use strict';
 const {st,sb,K,L,P,root,esc,s,hole,heute,merk,merke,NAMEN,wortlaut,wahr}=o,$=q=>root.querySelector(q);
-const EINHEIT={hoehe:'m',bruestung:'m',bauhoehe:'m',weit:'m',groesste:'m² BGF',summe:'m² BGF',geschoss:'m² BGF',garage:'m²'};
+const EINHEIT={hoehe:'m',bruestung:'m',bauhoehe:'m',weit:'m',groesste:'m² BGF',summe:'m² BGF',geschoss:'m² BGF',garage:'m²',gastraum:'m²'};
 /* [Schlüssel, Frage, Art, Hilfe]. Was immer dasteht, was dazukommt, sobald das Ergebnis davon abhängt, und was selten zählt. */
 const IMMER=[['nutzung','Nutzung','wahl'],['hoehe','Oberster Fußboden über dem Gelände','zahl','Das höchste Geschoss, in dem ein Aufenthaltsraum möglich ist; das Gelände im Mittel.'],['geschosse','Oberirdische Geschosse','zahl'],['wohnungen','Wohnungen','zahl'],['einheiten','Nutzungseinheiten','zahl'],['groesste','Größte Einheit','zahl','Ohne Keller.'],['plan','Bebauungsplan eingehalten','wahl']];
-const BEDARF=[['summe','Alle Einheiten zusammen','zahl','Ohne Keller.'],['frei','Steht frei','jn'],['menge','','zahl'],['bruestung','Oberste Brüstung über dem Gelände','zahl','Das Fenster im obersten Geschoss, an das die Feuerwehr eine Leiter stellt.'],['geschoss','Größtes Geschoss','zahl']];
+const BEDARF=[['summe','Alle Einheiten zusammen','zahl','Ohne Keller.'],['frei','Steht frei','jn'],['menge','','zahl'],['gastraum','Gasträume zusammen','zahl'],['bruestung','Oberste Brüstung über dem Gelände','zahl','Das Fenster im obersten Geschoss, an das die Feuerwehr eine Leiter stellt.'],['geschoss','Größtes Geschoss','zahl']];
 const SELTEN=[['dazu','Außerdem im Haus','wahl'],['geschoss','Größtes Geschoss','zahl'],['garage','Garage, Nutzfläche','zahl'],['weit','Entferntester Teil des Hauses zur Straße','zahl'],['gebiet','Baugebiet','wahl'],['gross','Gemeinde über 250 000 Einwohner','jn'],['bauhoehe','Höhe der ganzen Anlage','zahl'],['tag','Tag des Bauantrags','tag']];
 const NAMEN_FELD=new Map([...IMMER,...BEDARF,...SELTEN].map(f=>[f[0],f]));
 const WAHL={nutzung:P.NUTZUNG,plan:[['','noch offen'],...P.PLAN],dazu:[['','nichts weiter'],...P.NUTZUNG.filter(([k])=>P.MENGE[k]&&k!=='versammlung')],gebiet:P.GEBIETE};
@@ -50,7 +50,7 @@ function zeile(e,id){
 function felder(r){
   const w=h.werte,a=P.angaben(w),braucht=new Set((r?.ergebnisse||[]).flatMap(e=>e.fehlt)),wohnen=a.nutzung==='wohnen',nurWohnen=wohnen&&!a.dazu,g=P.buch(lage())('klasse')?.zahlen||{klein:7,mittel:13};
   const da=k=>w[k]!==undefined&&w[k]!=='',l=IMMER.filter(([k])=>k==='wohnungen'?wohnen||da(k):k==='einheiten'?!nurWohnen:true);
-  if(P.MENGE[a.dazu||a.nutzung])l.splice(1,0,['menge',P.MENGE[a.dazu||a.nutzung][0],'zahl']);
+  const zahl=P.zaehlt(a.dazu||a.nutzung,P.buch(lage()));if(zahl)l.splice(1,0,['menge',zahl[0],'zahl']);
   const mehr=BEDARF.filter(([k])=>k!=='menge'&&(k==='geschoss'?wohnen&&braucht.has(k):braucht.has(k)||da(k))&&!(k==='summe'&&a.hoehe>g.klein&&nurWohnen)&&!(k==='frei'&&a.hoehe>g.klein));
   const selten=SELTEN.filter(([k])=>k==='gross'?st.land==='BY':k==='geschoss'?!wohnen:k==='dazu'?wohnen:true);
   return {vorn:[...l.slice(0,-1),...mehr,l[l.length-1]],selten,offen:selten.some(([k])=>da(k)&&!['gebiet','gross','bauhoehe'].includes(k)&&!(k==='geschoss'&&wohnen))};
@@ -148,7 +148,7 @@ function neu({form=true}={}){
   o.klasse(klasse());history.replaceState(null,'',location.pathname+o.adresse({pruefen:P.alsText(h.werte)||'1'}));
 }
 function setze(k,v){
-  const w={...h.werte};if(v==='')delete w[k];else w[k]=v;if(k==='nutzung'){delete w.menge;if(v!=='wohnen'){delete w.dazu;delete w.wohnungen}}if(k==='dazu')delete w.menge;
+  const w={...h.werte};if(v==='')delete w[k];else w[k]=v;if(k==='nutzung'){delete w.menge;delete w.gastraum;if(v!=='wohnen'){delete w.dazu;delete w.wohnungen}}if(k==='dazu'){delete w.menge;delete w.gastraum}
   // Zahlen als Zahl, ja und nein als Wahrheit: so stehen sie auch im Projekt.
   const art=NAMEN_FELD.get(k)?.[2];if(art==='zahl'){const n=P.zahl(v);if(v===''||n===null)delete w[k];else w[k]=n}else if(art==='jn'&&v)w[k]=v==='ja';h.werte=w;
 }
@@ -209,7 +209,7 @@ async function zahlen(){
   };
   const reihe=z=>{
     const je=new Map();for(const l of zuerst){const c=z.je[l];if(!c)continue;const k=c.stand==='weg'||c.stand==='fehlt'?'':c.satz;if(!je.has(k))je.set(k,[]);je.get(k).push([l,c])}
-    const bald=new Map();for(const l of zuerst){const d=z.je[l]?.dann;if(!d)continue;const k=d.ab+d.satz;if(!bald.has(k))bald.set(k,[d,[]]);bald.get(k)[1].push([l,d])}
+    const bald=new Map();for(const l of zuerst){const d=z.je[l]?.dann||z.kommt[l];if(!d)continue;const k=d.ab+d.satz;if(!bald.has(k))bald.set(k,[d,[]]);bald.get(k)[1].push([l,d])}
     const ohne=zuerst.filter(l=>!z.je[l]&&z.fehlt[l]);
     return '<section class="vs-zahl" data-zahl="'+z.id+'"><h4>'+esc(z.name)+'</h4><ul>'+[...je].map(([satz,l],i)=>satzZeile(satz,l,'z-'+z.id+'-'+i)).join('')+[...bald.values()].map(([d,l],i)=>satzZeile(d.satz,l,'b-'+z.id+'-'+i,d.ab)).join('')+(ohne.length?'<li class="ohne"><span class="satz">nicht im Office: '+esc(ohne.map(l=>z.fehlt[l]).join(', '))+'</span><span class="laender">'+ohne.map(l=>'<span style="grid-column:'+(laender.indexOf(l)+1)+'">'+l+'</span>').join('')+'</span></li>':'')+'</ul></section>';
   };

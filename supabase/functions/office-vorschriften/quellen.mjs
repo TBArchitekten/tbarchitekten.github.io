@@ -6,8 +6,9 @@
 //   art 'land'     Brandenburg und Nordrhein-Westfalen aus demselben Abzug, jede Nacht aus BRAVORS und RECHT.NRW
 //   art 'revosax'  Sachsen: die Seite des Portals selbst, https://www.revosax.sachsen.de/vorschrift/<quelle>
 //   art 'datei'    einmal aus dem Gesetzblatt gelesen (scripts/vorschriften), liegt neben dieser Datei
-//   art 'ablage'   aus dem amtlichen PDF gelesen (scripts/vorschriften/aus_pdf.py, aus_eu.py): vorschriften-texte/<id>.json auf der Seite selbst. Einmal in der
+//   art 'ablage'   aus dem amtlichen PDF gelesen (scripts/vorschriften/aus_pdf.py, aus_eu.py, aus_synopse_be.py): vorschriften-texte/<id>.json auf der Seite selbst. Einmal in der
 //                  Woche wird nachgesehen, ob auf der amtlichen Seite noch dieselbe Ausgabe steht: wache ist ein Stück Text, das dort stehen muss.
+//                  seite: wo nachgesehen wird, wenn es nicht url ist, der Link für die Leute.
 //                  einheit: In der Datenbank steht bei Richtlinien «§»; dass sie «Nr. 5.2.1» zählen, weiß vorschriften-verweis.js.
 // Die übrigen Länder schließen das automatische Lesen ihres Portals aus: vorschriften-laender.js nennt ihre Gesetze und verlinkt sie.
 // Gesetze, Verordnungen, amtliche Erlasse und Bekanntmachungen sind gemeinfrei (§ 5 Abs. 1 UrhG); Muster der Bauministerkonferenz sind amtliche Werke (Abs. 2:
@@ -93,6 +94,9 @@ export const VORSCHRIFTEN=Object.freeze([
   sn('nrg',20110,'SächsNRG','Sächsisches Nachbarrechtsgesetz','nachbar'),
   sn('dschg',5198,'SächsDSchG','Sächsisches Denkmalschutzgesetz','denkmal'),
   ablage('mv-lbauo','LBauO M-V','Landesbauordnung Mecklenburg-Vorpommern','bauordnung',{url:'https://land-mv.de/aktuelles/publikationen-downloads/publikation/landesbauordnung-mecklenburg-vorpommern-lbauo-m-v',wache:'LBauO_2026.pdf'}),
+  // Hessen: die Broschüre des Ministeriums. Berlin: die Gegenüberstellung der Obersten Bauaufsicht mit dem ganzen Gesetz (aus_synopse_be.py); amtlich ist das Portal.
+  ablage('he-hbo','HBO','Hessische Bauordnung','bauordnung',{url:'https://www.rv.hessenrecht.hessen.de/perma?j=BauO_HE',seite:'https://wirtschaft.hessen.de/wohnen-und-bauen/baurecht-und-bautechnik',wache:'hbo_broschuere_stand_oktober_2025-baupaket_i.pdf'}),
+  ablage('be-bauobln','BauO Bln','Bauordnung für Berlin','bauordnung',{url:'https://gesetze.berlin.de/perma?j=BauO_BE',seite:'https://www.berlin.de/sen/stadt/service/rechtsvorschriften/bereich-bauen/bauaufsicht/gesetze/',wache:'vom 9. Juli 2026 (GVBl. S. 692)'}),
   arge('mrflfw','Fassung Februar 2007, geändert Oktober 2009','Feuerwehrflächen-RL','Muster-Richtlinien über Flächen für die Feuerwehr','technik'),
   arge('mlar','Fassung 10.02.2015 zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 24. April 2026','M-LAR','Muster-Leitungsanlagen-Richtlinie','technik'),
   arge('mluear','Stand: 29.09.2005, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 03. September 2020','M-LüAR','Muster-Lüftungsanlagen-Richtlinie','technik'),

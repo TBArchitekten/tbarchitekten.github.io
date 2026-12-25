@@ -7,7 +7,8 @@
 //   Knoten     ['a', Nummer, [Knoten]] Absatz · ['p', Text] · ['l', [[Zeichen, [Knoten]], …]] Aufzählung
 //              ['t', Kopfzeilen, Zeilen] Tabelle, Zelle [Text, Spalten, Zeilen] · ['b', Name] Abbildung des amtlichen Textes · ['f', Text] Fußnote
 //   Text       reiner Text; ⟨2⟩ ist die amtliche Nummer eines Satzes, Hoch- und Tiefgestelltes sind Zeichen (m², CO₂).
-// Wer das Lesen verbessert, hebt LESUNG: Dann werden die Texte ersetzt, ohne dass eine neue Fassung entsteht.
+// Wer das Lesen verbessert, hebt LESUNG: Dann werden die Texte ersetzt, ohne dass eine neue Fassung entsteht. Für einen einzelnen Text der Ablage steht
+// dasselbe als lesung in seiner Datei (scripts/vorschriften/aus_pdf.py): Dann wird nur dieser ersetzt.
 export const LESUNG=6;
 
 const s=v=>v===null||v===undefined?'':String(v);
@@ -363,7 +364,7 @@ function fertig(v){
 /* Ein Text aus der eigenen Ablage (vorschriften-texte/<id>.json, aus dem amtlichen PDF gelesen): {giltAb, stand, teile:[…]}. */
 export function ausAblage(d){
   if(!Array.isArray(d?.teile))throw new Error('ablage_ohne_teile');
-  return fertig({giltAb:s(d.giltAb),stand:s(d.stand),angekuendigt:[],teile:d.teile.map(t=>({schluessel:t.schluessel,nr:t.nr,titel:t.titel,gliederung:t.gliederung||[],inhalt:t.inhalt}))});
+  return fertig({giltAb:s(d.giltAb),stand:s(d.stand),angekuendigt:[],lesung:Number(d.lesung)||0,teile:d.teile.map(t=>({schluessel:t.schluessel,nr:t.nr,titel:t.titel,gliederung:t.gliederung||[],inhalt:t.inhalt}))});
 }
 /* Was auf einer Seite steht, ohne Auszeichnung: um nachzusehen, ob dort noch dieselbe Ausgabe liegt (quellen.mjs, wache). Links bleiben stehen. */
 export function seitentext(html){
