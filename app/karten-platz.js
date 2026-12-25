@@ -98,10 +98,17 @@ function kachel([k,tun],d,task,nurLesen){
   const w=W().WERKZEUGE[k],st=d?W().stand(k,d,task):{text:'',art:''},unter=[w.name,d&&st.text].filter(Boolean).join(' · ');
   return '<button type="button" class="kp-werkzeug'+(st.art?' ist-'+st.art:'')+'" data-kp-oeffne="'+k+'"'+(nurLesen?' disabled':'')+'><b>'+esc(tun)+'</b><span>'+esc(unter)+'</span></button>';
 }
+/* Wo bei dieser Aufgabe ein Gesetz entscheidet, eine Zeile mit seinen Themen und sonst nichts: Der Text steht im Werkzeug «Vorschriften», gleich mit Land
+   und Gebäudeklasse des Projekts. Ein Link, wie jeder auf eine Werkzeugseite: office-werkzeug.js öffnet ihn neben der Seitenleiste. */
+function rechtZeile(code,task){
+  const l=W().vorschriften(code);if(!l.length)return '';const n=l.map(x=>x.name).join(', '),UUID=/^[0-9a-f-]{36}$/i,p=new URLSearchParams(),pid=s(task?.project_id);
+  if(UUID.test(pid)){p.set('projekt',pid);if(UUID.test(s(task.id)))p.set('karte',task.id)}p.set('themen',l.map(x=>x.id).join(','));
+  return '<a class="kp-recht" href="../vorschriften.html?'+esc(p.toString().replace(/%2C/g,','))+'" title="Vorschriften: '+esc(n)+'"><b>Vorschriften</b><span>'+esc(n)+'</span></a>';
+}
 // Der Platz in der Karte, bevor etwas gelesen ist: Die Werkzeuge stehen sofort da, ihr Stand kommt nach.
 function markup(code,{nurLesen=false,task=null}={}){
   const k=W()?.karte(code);if(!k)return '';
-  return '<section class="kp" data-kp="'+esc(code)+'"><div class="minds-task-section-head"><strong>Womit</strong><span data-kp-hinweis></span>'+(ANLEITUNG[code.slice(0,2)]?'<a class="kp-anleitung" href="../'+ANLEITUNG[code.slice(0,2)]+'#'+esc(code)+'" target="_blank" rel="noopener">Anleitung zu dieser Karte ›</a>':'')+'</div><div class="kp-werkzeuge">'+k.w.map(x=>kachel(x,null,task,nurLesen)).join('')+'</div></section>';
+  return '<section class="kp" data-kp="'+esc(code)+'"><div class="minds-task-section-head"><strong>Womit</strong><span data-kp-hinweis></span>'+(ANLEITUNG[code.slice(0,2)]?'<a class="kp-anleitung" href="../'+ANLEITUNG[code.slice(0,2)]+'#'+esc(code)+'" target="_blank" rel="noopener">Anleitung zu dieser Karte ›</a>':'')+'</div><div class="kp-werkzeuge">'+k.w.map(x=>kachel(x,null,task,nurLesen)).join('')+'</div>'+rechtZeile(code,task)+'</section>';
 }
 function grade(ort,code){
   const l=ort.querySelectorAll('[data-task-check-id]');

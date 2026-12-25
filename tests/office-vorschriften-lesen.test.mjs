@@ -1,5 +1,5 @@
 // Vorschriften lesen: Aus dem amtlichen XML (Bayern), dem nächtlichen Abzug des Bundesrechts (Markdown) und dem Gesetzblatt (Baden-Württemberg)
-// wird dieselbe Form. Geprüft mit erfundenen Gesetzen; wie die amtlichen Texte Wort für Wort verglichen wurden, steht in supabase/functions/office-vorschriften/LIESMICH.md.
+// wird dieselbe Form. Geprüft mit erfundenen Gesetzen; wie die amtlichen Texte Wort für Wort verglichen wurden, steht in docs/technik/VORSCHRIFTEN.md.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';

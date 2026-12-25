@@ -1,0 +1,94 @@
+// Vorschriften nach Themen (25.12.2026): Jeder Satz hat eine Fundstelle und einen Beleg im Wortlaut, und was das Office zeigt, richtet sich nach dem
+// Text, der gilt. Die Sätze zur LBO werden hier gegen das ganze Gesetz geprüft (es liegt im Repo); die zum Bund und zu Bayern prüft
+// scripts/vorschriften/anker.mjs gegen die amtlichen Quellen, denn die Tests gehen nicht ins Netz. Rein, ohne Datenbank.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+import {VORSCHRIFTEN} from '../supabase/functions/office-vorschriften/quellen.mjs';
+const require=createRequire(import.meta.url),lies=p=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const T=require('../vorschriften-themen.js'),K=require('../vorschriften-kern.js'),W=require('../karten-werkzeuge.js'),LBO=JSON.parse(lies('supabase/functions/office-vorschriften/bw-lbo.json')),AUSZUG=JSON.parse(lies('tests/browser/fixtures/vorschriften.json'));
+const LISTE=VORSCHRIFTEN.map(v=>({...v})),LAENDER=['BUND','BY','BW'],alle=LAENDER.flatMap(l=>T.THEMEN.flatMap(t=>K.zeilen(t,l).map((z,i)=>({t,l,z,i}))));
+const teile=l=>new Map(l.flatMap(v=>v.teile.map(t=>[v.id+' '+t.schluessel,t]))),bw=teile([{id:'bw-lbo',teile:LBO}]),by=teile(AUSZUG.vorschriften);
+
+test('Jeder Satz hat eine Fundstelle, die es gibt, mindestens einen Anker und liest sich in einem Zug',()=>{
+  assert.ok(T.THEMEN.length>=55&&alle.length>=450);assert.equal(new Set(T.THEMEN.map(t=>t.id)).size,T.THEMEN.length);const g=new Set(T.GRUPPEN.map(x=>x[0])),ids=new Set(LISTE.map(v=>v.id));
+  for(const t of T.THEMEN){assert.match(t.id,/^[a-z]{3,20}$/);assert.ok(g.has(t.gruppe),t.id);assert.ok(t.name.length<44&&t.worte.length>10,t.id);assert.ok(t.bund||t.by||t.bw,t.id);assert.deepEqual(Object.keys(t).filter(k=>!['id','gruppe','name','worte','alle','bund','by','bw','normen','verweis'].includes(k)),[],t.id)}
+  for(const {t,l,z,i} of alle){
+    const wo=t.id+' '+l+' '+i;assert.ok(z.v&&z.s,wo+': Fundstelle');assert.ok(ids.has(z.v),wo+': '+z.v+' steht nicht in quellen.mjs');assert.ok(z.v.startsWith(l.toLowerCase()+'-'),wo);
+    assert.ok(z.anker.length>=1&&z.anker.every(a=>a.trim().length>=4&&a.length<140),wo+': Anker');assert.match(z.satz,/^[A-ZÄÖÜ0-9«].*[.]$/,wo+': '+z.satz);assert.ok(z.satz.length<=290,wo+': '+z.satz.length+' Zeichen');assert.doesNotMatch(z.satz,/\b(du|dein|dich|ihr müsst)\b|\s\s|;;|\.\./i,wo);
+  }
+  // Normen nennt das Office nur beim Namen: kein Maß aus ihnen, weil ihr Text nicht frei ist.
+  for(const t of T.THEMEN)for(const n of t.normen||[])assert.match(n,/^(DIN|ASR|VOB|Leitungsanlagen|Lüftungsanlagen)/,t.id);
+});
+
+test('Baden-Württemberg: Jeder Anker steht im geltenden Absatz der LBO',()=>{
+  const l=alle.filter(x=>x.l==='BW');assert.ok(l.length>150);
+  for(const {t,z,i} of l)assert.equal(K.pruefe(z,bw,'2026-12-25'),'gilt',t.id+' BW '+i+': '+z.satz+' ('+z.s+'/'+z.a+')');
+});
+
+test('Bayern im Auszug: Anker gelten heute; zum 01.01.2027 tritt an ihre Stelle, was das Bauturbo-Gesetz ändert',()=>{
+  const da=alle.filter(x=>x.l==='BY'&&by.has(x.z.v+' '+x.z.s));assert.ok(da.length>=40,da.length+" Sätze im Auszug");
+  for(const {t,z} of da)assert.equal(K.pruefe(z,by,'2026-12-25','2026-05-01'),z.ab?'ab':'gilt',t.id+': '+z.satz);
+  const j=new Map(by);for(const x of AUSZUG.januar.teile)j.set('by-baybo '+x.schluessel,x);
+  const flur=K.zeilen('flur','BY'),stufen=flur.find(z=>z.bis),laubengang=flur.find(z=>z.ab);assert.equal(K.pruefe(stufen,by,'2026-12-31'),'gilt');assert.equal(K.pruefe(stufen,j,'2027-01-01'),'vorbei');
+  assert.equal(K.pruefe(laubengang,by,'2026-12-31','2026-05-01'),'ab');assert.equal(K.pruefe(laubengang,by,'2027-01-02','2026-05-01'),'neu','gilt schon, die Quelle zeigt noch den alten Text');assert.equal(K.pruefe(laubengang,j,'2027-01-02','2027-01-01'),'gilt');
+  // Ändert sich ein Absatz, ohne dass es jemand eingetragen hat, sagt das Office den Satz nicht mehr.
+  const z=K.zeilen('umwehrung','BY')[0],anders=new Map([['by-baybo 36',{inhalt:[['a','1',[['p','Umwehrungen sind ab 1 m erforderlich.']]]]}]]);assert.equal(K.pruefe(z,anders,'2026-12-25'),'weg');assert.equal(K.pruefe(z,new Map([['by-baybo 36',null]]),'2026-12-25'),'weg');assert.equal(K.pruefe(z,new Map(),'2026-12-25'),'fehlt');
+  for(const w of T.WECHSEL){assert.ok(LISTE.some(v=>v.id===w.v));assert.match(w.ab,/^\d{4}-\d\d-\d\d$/);assert.ok(w.themen.every(x=>K.THEMA.has(x)));for(const x of w.themen)assert.ok(LAENDER.some(l=>K.zeilen(x,l).some(z=>z.v===w.v&&(z.ab===w.ab||z.bis===w.ab))),x+' nennt den Tag')}
+});
+
+test('Gebäudeklasse: Ein Satz «GK 4: …» gilt nur für sie; das Thema Gebäudeklasse selbst zeigt alle',()=>{
+  assert.deepEqual(K.klassen('GK 4: tragende Teile nichtbrennbar.'),[4]);assert.deepEqual(K.klassen('GK 2 und 3: feuerhemmend.'),[2,3]);assert.deepEqual(K.klassen('GK 1 bis 3: x'),[1,2,3]);assert.equal(K.klassen('Die GK 4 …'),null);
+  const l=K.zeilen('treppe','BY');assert.equal(l.filter(z=>z.gk).length,3);assert.equal(l.filter(z=>K.gkPasst(z,4)).length,l.length-2);assert.equal(l.filter(z=>K.gkPasst(z,0)).length,l.length);assert.ok(K.zeilen('gebaeudeklasse','BY').every(z=>z.gk===null));
+  // Wo eine Klasse eigene Sätze hat, fehlt keine, die der Artikel nennt.
+  for(const l of ['BY','BW'])for(const t of ['treppe','treppenraum','tragwerk','trennwand','aufzug'])for(const gk of [3,4,5])assert.ok(K.zeilen(t,l).some(z=>z.gk?.includes(gk))||t==='trennwand'&&gk===5,t+' '+l+' GK '+gk);
+  assert.equal(K.klasseAus('GK 4; kein Sonderbau'),4);assert.equal(K.klasseAus('Gebäudeklasse 2, freistehend'),2);assert.equal(K.klasseAus('noch offen'),null);
+});
+
+test('Finden: Alltagswörter führen zum Thema, Fundstellen zum Paragrafen',()=>{
+  const erst=q=>K.themen(q)[0]?.id;for(const [q,id] of Object.entries({'geländer':'umwehrung','Treppenbreite':'treppe','fluchtweg':'rettungsweg','wie hoch muss eine Brüstung sein':'umwehrung','GRZ':'mass','grenzabstand garage':'abstand','lift':'aufzug','raumhöhe':'aufenthalt','photovoltaik':'dach','wohnfläche balkon':'wohnflaeche','ladepunkt':'laden','bebauungsplan befreiung':'befreiung','hoai':'honorar'}))assert.equal(erst(q),id,q);
+  assert.deepEqual(K.themen('xyzquatsch'),[]);assert.deepEqual(K.themen(''),[]);
+  const d=(q,land='BY')=>K.direkt(q,LISTE,land);assert.deepEqual([d('Art. 6 BayBO').s,d('Art. 6 BayBO').v],['6',['by-baybo']]);assert.deepEqual([d('baunvo 19 abs 4').s,d('baunvo 19 abs 4').a,d('baunvo 19 abs 4').v],['19','4',['bund-baunvo']]);
+  assert.equal(d('§ 34').v[0],'bund-baugb');assert.equal(d('§ 34','BW').v[0],'bw-lbo');assert.equal(d('art 6').v[0],'by-baybo');assert.equal(d('Anlage 10 HOAI').s,'anlage-10');assert.equal(d('GEG 15').v[0],'bund-gmodg');assert.equal(d('Treppe'),null);assert.equal(d('34'),null);
+  assert.equal(K.suchfrage('Geländer Höhe'),'Geländer|umwehrung Höhe');
+});
+
+test('Verweise im Wortlaut führen zum richtigen Gesetz; was das Office nicht hat, bleibt Text',()=>{
+  const v=(t,e='by-baybo')=>K.verweise(t,e,LISTE).filter(x=>x[1]).map(x=>[x[0],x[1].v,x[1].s,x[1].a]);
+  assert.deepEqual(v('nach Art. 31 Abs. 2 Satz 2 dienen'),[['Art. 31 Abs. 2','by-baybo','31','2']]);assert.deepEqual(v('gemäß § 35 Abs. 1 Nr. 8 Buchst. b BauGB sowie'),[['§ 35 Abs. 1','bund-baugb','35','1']]);
+  assert.deepEqual(v('im Sinn der §§ 12 und 30 Abs. 1 des Baugesetzbuchs'),[['§§ 12','bund-baugb','12','']]);assert.deepEqual(v('gelten nach § 650b Absatz 2 die Entgeltberechnungsregeln der Honorarordnung','bund-bgb'),[['§ 650b Absatz 2','bund-bgb','650b','2']]);
+  assert.deepEqual(v('nach § 5 des Handwerksgesetzes','bund-baugb'),[]);assert.deepEqual(v('nach § 3 der Verordnung über Anlagen','bund-baugb'),[]);assert.deepEqual(v('nach Art. 3 GG'),[]);
+  const h=K.html([['a','2',[['p','⟨1⟩Fenster nach Art. 31 Abs. 2 sind\nmindestens 0,60 m breit <b>.'],['l',[['1.',[['p','erstens']]]]]]]],{eigen:'by-baybo',liste:LISTE,marken:['mindestens 0,60 m']});
+  assert.match(h,/data-abs="2"/);assert.match(h,/<sup class="vs-satz">1<\/sup>Fenster/);assert.match(h,/data-stelle="by-baybo 31 2">Art\. 31 Abs\. 2</);assert.match(h,/<mark>mindestens 0,60 m<\/mark>/);assert.match(h,/&lt;b&gt;/);assert.match(h,/<li><span>1\.<\/span>/);
+});
+
+test('Ein langer Absatz zeigt nur die Stelle, die den Satz trägt; ein kurzer bleibt ganz',()=>{
+  const z=K.zeilen('verfahrensfrei','BW')[0],k=K.absatz(bw.get('bw-lbo anhang-1'),''),x=K.ausschnitt(k,z.anker),t=K.text(x);assert.ok(t.length<K.text(k).length/8,t.length+' von '+K.text(k).length);for(const a of z.anker)assert.ok(t.replace(/\s+/g,' ').includes(a),a);assert.match(K.html(x),/vs-luecke/);
+  const kurz=K.absatz(by.get('by-baybo 36'),'2');assert.equal(K.ausschnitt(kurz,['ausreichend hoch']),kurz);
+  // Der Ausschnitt verliert nie seinen Anker, bei keinem Satz.
+  for(const {t:th,z:y} of alle.filter(q=>q.l==='BW')){const g=K.absatz(bw.get(y.v+' '+y.s),y.a),a=K.text(K.ausschnitt(g,y.anker)).replace(/\s+/g,' ');for(const q of y.anker)assert.ok(a.includes(q),th.id+': '+q)}
+});
+
+test('Zwei Fassungen: Neues, Weggefallenes, und bei ganz anderem Text beide für sich',()=>{
+  assert.deepEqual(K.unterschied('Fenster mindestens 1 m hoch und dicht','Fenster mindestens 1,20 m hoch und dicht'),[['=','Fenster mindestens'],['-','1'],['+','1,20'],['=','m hoch und dicht']]);
+  assert.deepEqual(K.unterschied('','neu'),[['+','neu']]);assert.deepEqual(K.unterschied('gleich','gleich'),[['=','gleich']]);
+  assert.deepEqual(K.unterschied('Gebäude brauchen eine Zufahrt zur Straße','Die Schaffung von Wohnraum liegt im überragenden Interesse').map(x=>x[0]),['-','+']);
+  assert.equal(K.betone('0,4 H, mindestens 3 m; ab 1 600 m²'),'<b>0,4_H</b>, mindestens <b>3_m</b>; ab <b>1_600_m²</b>'.replace(/_/g,'\u00a0'),'Zahl und Einheit bleiben zusammen');assert.equal(K.auszug('a ⟪b⟫ <i>'),'a <mark>b</mark> &lt;i&gt;');
+});
+
+test('Fundstelle in Worten, mit Fassung und amtlicher Seite',()=>{
+  const v={...LISTE.find(x=>x.id==='by-baybo'),gilt_ab:'2026-05-01'},x={schluessel:'36',nr:'Art. 36'};assert.equal(K.zitat(v,x,'2'),'Art. 36 Abs. 2 BayBO');assert.equal(K.fassung(v),'Fassung ab 01.05.2026');assert.match(K.amtlich(v,x),/BayBO-36$/);
+  assert.equal(K.fassung({stand:'zuletzt geändert durch Art. 8 Abs. 2 G v. 23.7.2026 I Nr. 226'}),'geändert durch Art. 8 Abs. 2 G v. 23.7.2026 I Nr. 226');assert.equal(K.amtlich({url:'https://x.de/',muster:'https://x.de/__{nr}.html'},{schluessel:'anlage-1'}),'https://x.de/');
+});
+
+test('In den Karten: eine Zeile, nur wo ein Gesetz entscheidet, höchstens vier Themen, die es gibt',()=>{
+  const l=Object.keys(W.KARTEN).filter(c=>W.vorschriften(c).length);assert.ok(l.length>=20&&l.length<=30,l.length+' von '+Object.keys(W.KARTEN).length+' Karten');const benutzt=new Set();
+  for(const c of l){const v=W.vorschriften(c);assert.ok(v.length<=4,c);assert.ok(v.map(x=>x.name).join(', ').length<=76,c+': '+v.map(x=>x.name).join(', '));for(const x of v){assert.ok(K.THEMA.has(x.id),c+' '+x.id);assert.ok(x.name,x.id);benutzt.add(x.id)}}
+  const Z=require('../karten-zuordnung.js');assert.deepEqual(Object.keys(Z.VORSCHRIFTEN).sort(),[...benutzt].sort());assert.deepEqual(W.vorschriften('VE00.S2').map(x=>x.id),['vergabe']);assert.deepEqual(W.vorschriften('L3.PLI.1'),[]);
+});
+
+test('Die Seite ist ein Werkzeug wie die anderen',()=>{
+  assert.match(lies('app/office-werkzeug.js'),/'vorschriften\.html'/);assert.match(lies('app/shell.js'),/id="officeToolsVorschriften"/);assert.match(lies('app/office-projects.js'),/officeToolsVorschriften'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/vorschriften\.html'\)/);
+  const h=lies('vorschriften.html');assert.ok(h.indexOf('vorschriften-themen.js')<h.indexOf('vorschriften-kern.js')&&h.indexOf('vorschriften-kern.js')<h.indexOf('vorschriften.js?'));assert.doesNotMatch(lies('vorschriften.css'),/#[0-9a-f]{3,8}\b/i,'Farben nur aus den Design-Tokens');assert.doesNotMatch(lies('vorschriften.js'),/\b(alert|confirm|prompt)\(/);
+});

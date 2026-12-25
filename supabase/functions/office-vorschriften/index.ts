@@ -34,7 +34,7 @@ async function lies(v: any) {
   if (v.art === "byrecht") {
     const zip = await hole("https://www.gesetze-bayern.de/Content/Zip/" + v.quelle, 20e6), xml = await ausZip(zip, (n: string) => /^bayportalnorm\/.*\.xml$/i.test(n));
     if (!xml) throw new Error("zip_ohne_text");
-    return ausByrecht(new TextDecoder().decode(xml));
+    return auswahl(ausByrecht(new TextDecoder().decode(xml)), v.teil);
   }
   if (v.art === "bund") {
     const md = await hole("https://raw.githubusercontent.com/Gesetze-fuer-KI/bundesrecht/main/" + v.quelle.slice(0, 2) + "/" + v.quelle + ".md", 8e6);
@@ -74,7 +74,7 @@ Deno.serve(async req => {
     for (const v of dran) {
       try {
         const g = await lies(v);
-        if (g.teile.length < 3) throw new Error("zu_wenig_gelesen: " + g.teile.length);
+        if (g.teile.length < (v.teil ? 1 : 3)) throw new Error("zu_wenig_gelesen: " + g.teile.length);
         if (probe) { bericht.push({id: v.id, giltAb: g.giltAb, stand: g.stand, teile: g.teile.length, angekuendigt: g.angekuendigt}); continue; }
         const {data, error} = await sb.rpc("office_vorschrift_speichern", {p: {id: v.id, gilt_ab: g.giltAb || "", stand: g.stand, angekuendigt: g.angekuendigt, lesung: LESUNG, teile: g.teile}});
         if (error) throw new Error(error.message);

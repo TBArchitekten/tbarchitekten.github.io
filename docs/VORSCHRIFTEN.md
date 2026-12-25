@@ -1,0 +1,42 @@
+# Vorschriften
+
+Werkzeuge → **Vorschriften**, oder aus einer Karte im Planner über ihre Zeile «Vorschriften». Die Seite sagt, was an einer Stelle des Hauses gilt: in einem Satz, mit der Fundstelle und dem amtlichen Wortlaut dahinter.
+
+## Nach Themen
+
+Die Themen stehen in der Reihenfolge der Arbeit: Grundstück und Planungsrecht, Gebäude und Brandschutz, Räume und Wohnungen, Genehmigung, Bauausführung, Vertrag und Vergabe, besondere Nutzungen. Ein Thema zeigt nur, was beim Entwerfen zählt.
+
+- **Ein Klick auf einen Satz** öffnet seine Stelle im Wortlaut. Markiert ist, worauf der Satz beruht.
+- **Ganzer Artikel** zeigt alle Absätze. Verweise darin führen zum nächsten Artikel.
+- **Fundstelle kopieren** nimmt Artikel, Absatz und Fassung mit, etwa für die Begründung einer Abweichung.
+
+## Projekt, Land und Gebäudeklasse
+
+Oben stehen Projekt, Land und Gebäudeklasse. Das Land kommt aus den Angaben zum Projekt, die Gebäudeklasse aus dem Projektstartvermerk oder der Machbarkeit. Die Seite zeigt nur, was dafür gilt; Sätze für andere Gebäudeklassen lassen sich einblenden.
+
+Fehlt eine Angabe, wählt man sie hier. Das ändert nur die eigene Ansicht, nicht das Projekt.
+
+«Mit Baden-Württemberg vergleichen» stellt die beiden Länder nebeneinander.
+
+## Suchen
+
+Das Feld nimmt Themen, Wörter und Fundstellen: «Treppe», «Geländer», «§ 34 BauGB», «Art. 6 BayBO». Alltagswörter führen zum Wort des Gesetzes: Zu «Geländer» findet die Seite die Umwehrung, zu «Fluchtweg» den Rettungsweg.
+
+## Fassungen und Änderungen
+
+Jede Nacht vergleicht das Office die Texte mit der amtlichen Quelle.
+
+- Ändert sich ein Artikel, bleibt die alte Fassung lesbar. **Zuletzt geändert** auf der ersten Seite zeigt, was weggefallen und was dazugekommen ist.
+- Steht ein Satz nicht mehr im geltenden Text, erscheint er nicht mehr; die Seite verweist dann auf den Artikel.
+- Was verkündet ist, aber erst später gilt, trägt sein Datum: «ab 01.01.2027».
+
+## In den Karten des Planners
+
+Wo bei einer Aufgabe ein Gesetz entscheidet, steht unter den Werkzeugen der Karte eine Zeile: «Vorschriften · Rettungswege, Treppen». Ein Klick öffnet diese Themen für das Land des Projekts, «Zur Karte» führt zurück.
+
+## Was die Seite nicht ersetzt
+
+- Die Sätze sind Kurzfassungen für den Entwurf. Für Antrag, Abweichung und Vertrag zählt der Wortlaut; verbindlich ist die Verkündung im Gesetzblatt.
+- Bebauungsplan und Satzungen der Gemeinde stehen hier nicht. Sie gehören in die Machbarkeit und auf den Desktop des Projekts.
+- Im Wortlaut da sind Bundesrecht, bayerisches Recht und die Landesbauordnung von Baden-Württemberg. Änderungen dieser Landesbauordnung kommen nicht von selbst. Für andere Länder führt ein Link zum Landesrecht.
+- DIN-Normen und VOB/C stehen nur mit Namen da; ihr Text ist nicht frei.

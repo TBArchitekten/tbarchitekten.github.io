@@ -7,7 +7,7 @@
 //              ['t', Kopfzeilen, Zeilen] Tabelle, Zelle [Text, Spalten, Zeilen] · ['b', Name] Abbildung des amtlichen Textes · ['f', Text] Fußnote
 //   Text       reiner Text; ⟨2⟩ ist die amtliche Nummer eines Satzes, Hoch- und Tiefgestelltes sind Zeichen (m², CO₂).
 // Wer das Lesen verbessert, hebt LESUNG: Dann werden die Texte ersetzt, ohne dass eine neue Fassung entsteht.
-export const LESUNG=1;
+export const LESUNG=2;
 
 const s=v=>v===null||v===undefined?'':String(v);
 const HOCH=Object.fromEntries([...'0123456789+-–−()nia¹²³'].map((c,i)=>[c,[...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾ⁿⁱᵃ¹²³'][i]]));
@@ -47,7 +47,7 @@ function zeile(e,noten){
     else if(x.n==='sup')t+=hoch(roh(x));
     else if(x.n==='sub')t+=tief(roh(x));
     else if(x.n==='br')t+='\n';
-    else if(x.n==='fn.call'){const f=alle(x,'fn.def').map(d=>kinder(d,'p').map(p=>glatt(zeile(p,[]))).join('\n')).join('\n');const z=glatt(alle(x,'fn.text').map(roh).join('')),m=/^\d+\)?$/.test(z)?hoch(z.replace(/\)?$/,')')):z||'*';if(f){noten.push(m+' '+f);t+=m}}
+    else if(x.n==='fn.call'){const f=alle(x,'fn.def').map(d=>kinder(d,'p').map(p=>glatt(zeile(p,[]))).join('\n')).join('\n');const z=glatt(alle(x,'fn.text').map(roh).join('')),m=/^\d+\)?$/.test(z)?hoch(z.replace(/\)?$/,')')):z||'*';if(f){if(!noten.includes(m+' '+f))noten.push(m+' '+f);t+=m}}
     else if(x.n!=='graphic')t+=zeile(x,noten);
   }
   return t;

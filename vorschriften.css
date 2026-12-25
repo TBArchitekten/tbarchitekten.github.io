@@ -1,0 +1,164 @@
+/* TBA Office · Vorschriften (25.12.2026). Rahmen, Knöpfe und Felder aus produktbibliothek.css, Farben nur aus shared/minds-design-tokens.css.
+   Eine Seite zum Lesen: der Satz ist das Größte, die Fundstelle steht daneben, der amtliche Wortlaut öffnet sich darunter. */
+.vs.pb-wrap{max-width:1160px;gap:18px}
+.vs button{font:inherit;color:inherit}
+.vs-kopf{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,400px);gap:14px 40px;align-items:end}
+.vs-kopf h1{margin:6px 0 0}
+.vs-suche{margin:0}
+.vs-suche input{-webkit-appearance:none;appearance:none;width:100%;min-height:46px;padding:0 14px;border-radius:12px;font-size:16px}
+.vs-lage{display:flex;flex-wrap:wrap;gap:2px 26px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--m-border)}
+.vs-lage label{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--m-ink-soft);min-width:0;max-width:100%}
+.vs-lage select{min-height:40px;min-width:0;max-width:min(300px,62vw);padding:0 2px;border:0;border-radius:6px;background:none;font-size:14px;font-weight:600;color:var(--m-link);cursor:pointer;text-overflow:ellipsis;field-sizing:content}
+.vs-lage .kurz{display:none}
+.vs-lage select:hover{color:var(--m-link-hover)}
+.vs-link{padding:0;border:0;background:none;color:var(--m-link)!important;cursor:pointer;text-align:left}
+.vs-link:hover{color:var(--m-link-hover)!important;text-decoration:underline;text-underline-offset:3px}
+.vs-link:disabled{color:inherit!important;cursor:default;text-decoration:none}
+
+/* Verzeichnis links und Inhalt */
+.vs-platz{display:grid;grid-template-columns:222px minmax(0,1fr);gap:0 52px;align-items:start}
+.vs[data-sicht=start] .vs-platz{grid-template-columns:minmax(0,1fr)}
+.vs[data-sicht=start] .vs-verz{display:none}
+.vs-verz{position:sticky;top:0;max-height:100vh;overflow:auto;padding:8px 6px 32px 10px;margin-left:-10px;font-size:14px;line-height:1.35;scrollbar-width:thin}
+.vs-verz h3{margin:20px 0 4px;font-size:12.5px;font-weight:600;color:var(--m-ink-faint)}
+.vs-verz ul{list-style:none;margin:0;padding:0}
+.vs-verz button{display:block;width:100%;padding:5px 10px;margin-left:-10px;border:0;border-radius:8px;background:none;text-align:left;cursor:pointer}
+.vs-verz button:hover{background:var(--m-fill)}
+.vs-verz button[aria-current]{background:var(--m-blue-soft);color:var(--m-information);font-weight:600}
+.vs-alle{color:var(--m-link)!important}
+.vs-inhalt{min-width:0;padding-top:8px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+.vs-inhalt h2:focus{outline:none}
+.vs-ober{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;font-size:14px}
+.vs-ober>:last-child:not(.vs-zurueck){margin-left:auto}
+.vs-zurueck[data-start]{display:none}
+.vs-ober:not(:has(>:not([data-start]))){display:none}
+.vs-wechsel{margin:0;padding:12px 16px;border-radius:12px;background:var(--m-attention-soft);font-size:14.5px;line-height:1.55}
+.vs-wechsel b{color:var(--m-attention);font-weight:650}
+.vs-wechsel a{white-space:nowrap}
+
+/* Anfang: alle Themen wie das Verzeichnis eines Buchs */
+.vs-gruppen{columns:3 270px;column-gap:44px;padding-top:6px}
+.vs-gruppen section{break-inside:avoid;margin:0 0 30px}
+.vs-gruppen h2,.vs-gesetze h2,.vs-neu h2{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
+.vs-gruppen ul,.vs-gesetze ul,.vs-neu ul{list-style:none;margin:0;padding:0}
+.vs-gruppen li button{display:block;width:100%;padding:6px 0;border:0;background:none;text-align:left;font-size:16px;line-height:1.4;cursor:pointer}
+.vs-gruppen li button:hover{color:var(--m-link)}
+.vs-gesetze,.vs-neu{border-top:1px solid var(--m-border);padding-top:18px}
+.vs-gesetze ul{columns:3 270px;column-gap:44px}
+.vs-gesetze li{break-inside:avoid}
+.vs-gesetze li button{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;width:100%;padding:5px 0;border:0;background:none;text-align:left;font-size:14px;line-height:1.4;cursor:pointer}
+.vs-gesetze li b{font-weight:600}
+.vs-gesetze li span{color:var(--m-ink-soft)}
+.vs-gesetze li button:hover b{color:var(--m-link)}
+.vs-gesetze .meta{margin-top:16px}
+.vs-neu li{padding:4px 0;font-size:14.5px}
+.vs-neu li span{color:var(--m-ink-soft)}
+
+/* Ein Thema */
+.vs-thema+.vs-thema{margin-top:22px}
+.vs-thema>.meta{margin-top:10px}
+.vs-thema h2,.vs-artikel h2{margin:0;font-size:27px;line-height:1.2;letter-spacing:-.026em;font-weight:680;overflow-wrap:anywhere;hyphens:auto}
+.vs-thema h3{margin:22px 0 0;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
+.vs-spalten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px}
+.vs-saetze{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--m-border)}
+.vs-saetze>li{border-bottom:1px solid var(--m-border)}
+.vs-saetze>li>button{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:3px 26px;align-items:baseline;width:100%;padding:12px 0;border:0;background:none;text-align:left;font-size:16px;line-height:1.5;cursor:pointer}
+.vs-saetze>li>button b{font-weight:650}
+.vs-saetze em{font-style:normal;font-size:13.5px;line-height:1.4;color:var(--m-link)}
+.vs-saetze>li>button:hover em{color:var(--m-link-hover);text-decoration:underline;text-underline-offset:3px}
+.vs-saetze .chip{font-style:normal;vertical-align:1px;margin-right:3px}
+.vs-saetze .ist-neu>button span{color:var(--m-attention)}
+.vs-spalten .vs-saetze>li>button{grid-template-columns:minmax(0,1fr)}
+.vs-mehr{margin:12px 0 0;font-size:14px}
+.vs-dazu{margin:14px 0 0;font-size:14px;line-height:1.6;color:var(--m-ink-soft)}
+
+/* Amtlicher Wortlaut */
+.vs-wortlaut{margin:0 0 16px;padding:16px 20px 12px;border:1px solid var(--m-border);border-radius:14px;background:var(--m-paper)}
+.vs-wortlaut>.meta{margin:0 0 4px}
+.vs-text{font-size:15.5px;line-height:1.62;overflow-wrap:break-word;hyphens:auto}
+.vs-text p{margin:0 0 7px}
+.vs-abs{margin:0 0 10px}
+.vs-abs[data-abs]{display:grid;grid-template-columns:40px minmax(0,1fr)}
+.vs-abs-nr{color:var(--m-ink-faint);font-variant-numeric:tabular-nums}
+.vs-liste{list-style:none;margin:0 0 7px;padding:0}
+.vs-liste>li{display:grid;grid-template-columns:30px minmax(0,1fr)}
+.vs-liste>li>span{color:var(--m-ink-faint);font-variant-numeric:tabular-nums}
+.vs-satz{margin-right:2px;font-size:.66em;line-height:0;color:var(--m-ink-faint)}
+.vs-luecke{color:var(--m-ink-faint)}
+.vs-text mark,.vs-treffer mark{padding:1px 2px;margin:0 -2px;border-radius:4px;background:color-mix(in srgb,var(--m-attention-fill) 17%,transparent);color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.vs-verweis{display:inline;padding:0;border:0;background:none;color:var(--m-link)!important;cursor:pointer;text-align:left}
+.vs-verweis:hover{text-decoration:underline;text-underline-offset:3px}
+.vs-tab{overflow-x:auto;margin:4px 0 12px}
+.vs-tab table{border-collapse:collapse;min-width:100%;font-size:14px;line-height:1.45}
+.vs-tab th,.vs-tab td{padding:6px 14px 6px 0;border-bottom:1px solid var(--m-border-soft);text-align:left;vertical-align:top;hyphens:none}
+.vs-tab th{font-weight:600;color:var(--m-ink-soft);border-bottom-color:var(--m-border-strong)}
+.vs-bild,.vs-fuss{font-size:13.5px;color:var(--m-ink-soft)}
+.vs-fusszeile{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin:10px 0 0;padding-top:10px;border-top:1px solid var(--m-border-soft);font-size:13.5px;line-height:1.5}
+.vs-fusszeile span{color:var(--m-ink-soft)}
+.vs-fusszeile.oben{margin:10px 0 20px;padding:0;border:0}
+
+/* Ein Artikel, ein Gesetz */
+.vs-artikel{max-width:760px}
+.vs-artikel h2>span{color:var(--m-ink-faint);font-weight:600}
+.vs-pfad{margin:0 0 8px;font-size:13.5px;line-height:1.5;color:var(--m-ink-soft)}
+.vs-artikel .vs-wechsel{margin:0 0 18px}
+.vs-artikel>.vs-text{font-size:16.5px;line-height:1.66}
+.vs-artikel .vs-abs.ist-gemeint{margin:0 -12px 10px;padding:8px 12px 1px;border-radius:12px;background:var(--m-attention-soft)}
+.vs-weiter{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:28px;padding-top:14px;border-top:1px solid var(--m-border)}
+.vs-weiter button{display:grid;gap:2px;padding:8px 0;border:0;background:none;text-align:left;cursor:pointer;font-size:14.5px;line-height:1.4}
+.vs-weiter .nach{text-align:right}
+.vs-weiter small{font-size:13px;color:var(--m-link)}
+.vs-weiter button:hover span{color:var(--m-link)}
+.vs-liste-art h3{margin:22px 0 4px;font-size:15px;line-height:1.35;font-weight:650}
+.vs-liste-art h3.e1{margin-top:14px;font-size:14px;color:var(--m-ink-soft)}
+.vs-liste-art h3.e2{margin-top:10px;font-size:13.5px;font-weight:600;color:var(--m-ink-faint)}
+.vs-liste-art button{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:baseline;width:100%;padding:7px 0;border:0;border-bottom:1px solid var(--m-border-soft);background:none;text-align:left;font-size:15px;line-height:1.4;cursor:pointer}
+.vs-liste-art small{font-size:13.5px;color:var(--m-link)}
+.vs-liste-art button:hover span{color:var(--m-link)}
+
+/* Was sich geändert hat */
+.vs-anders{padding:16px 0;border-top:1px solid var(--m-border)}
+.vs-anders h3{margin:0 0 6px;font-size:16px;font-weight:650}
+.vs-anders p{margin:0;font-size:15.5px;line-height:1.65}
+.vs-anders del{background:var(--m-error-soft);color:var(--m-error);text-decoration-thickness:1px;border-radius:3px}
+.vs-anders ins{background:var(--m-success-soft);color:var(--m-success);text-decoration:none;border-radius:3px}
+
+/* Suche */
+.vs-treffer{list-style:none;margin:0;padding:0}
+.vs-treffer li{border-bottom:1px solid var(--m-border)}
+.vs-treffer li button{display:grid;gap:2px;width:100%;padding:11px 0;border:0;background:none;text-align:left;font-size:15.5px;line-height:1.45;cursor:pointer}
+.vs-treffer b{font-weight:650}
+.vs-treffer li button:hover b{color:var(--m-link)}
+.vs-treffer span{color:var(--m-ink-soft)}
+.vs-treffer small{font-size:14px;line-height:1.5;color:var(--m-ink-soft)}
+.vs-fund h3{margin:0 0 2px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
+.vs-fund details{margin-top:8px;font-size:14px}
+.vs-fund summary{cursor:pointer;color:var(--m-link);min-height:32px}
+.vs-melde{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));margin:0;padding:10px 16px;border-radius:12px;background:var(--m-ink);color:var(--m-paper);font-size:14px;line-height:1.4;z-index:30}
+.vs-melde:empty{display:none}
+
+@media (max-width:980px){.vs-platz{grid-template-columns:minmax(0,1fr)}.vs-verz{display:none}.vs-zurueck[data-start]{display:block}.vs-ober:not(:has(>:not([data-start]))){display:flex}.vs-artikel{max-width:none}}
+@media (max-width:760px){
+  .vs.pb-wrap{gap:14px}
+  .vs-kopf{grid-template-columns:minmax(0,1fr);gap:12px}
+  .pb .vs-kopf h1{font-size:29px}
+  .vs:not([data-sicht=start]) .vs-titel{display:none}
+  .vs-lage{gap:0 20px;padding-bottom:6px}
+  .vs-lage select{font-size:16px;min-height:44px}
+  .vs-lage .lang{display:none}.vs-lage .kurz{display:inline}
+  .vs-spalten{grid-template-columns:minmax(0,1fr)}
+  .vs-saetze>li>button{grid-template-columns:minmax(0,1fr);font-size:16.5px}
+  .vs-thema h2,.vs-artikel h2{font-size:25px}
+  .vs-gruppen li button{padding:10px 0;border-bottom:1px solid var(--m-border-soft);font-size:16.5px}
+  .vs-gesetze li button{padding:9px 0;font-size:15px}
+  .vs-wortlaut{padding:14px 14px 10px;margin:0 -4px 16px}
+  .vs-abs[data-abs]{grid-template-columns:35px minmax(0,1fr)}
+  .vs-liste>li{grid-template-columns:27px minmax(0,1fr)}
+  .vs-fusszeile :is(.vs-link,a){min-height:32px;display:inline-flex;align-items:center}
+  .vs-liste-art button{grid-template-columns:78px minmax(0,1fr);padding:11px 0}
+}
+@media print{
+  .vs .pb-back,.vs-suche,.vs-lage,.vs-verz,.vs-ober,.vs-weiter,.vs-mehr,.vs-melde,.vs-fusszeile button{display:none!important}
+  .vs-platz{display:block}
+  .vs-saetze>li,.vs-anders{break-inside:avoid}
+}

@@ -116,6 +116,12 @@ document.body.innerHTML = `
           <span><strong>Machbarkeit</strong><small>Was passt auf dieses Grundstück? Adresse und Bebauungsplan genügen: Das Office holt Kataster, Nachbarn und Gelände, liest die Festsetzungen und findet unter Tausenden Varianten die besten. Bericht, DXF und IFC.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
+        <!-- Vorschriften (Edgar Martínez, 25.12.2026): nach Themen, mit dem amtlichen Wortlaut. -->
+        <button type="button" class="office-tools-card" id="officeToolsVorschriften" aria-label="Vorschriften öffnen">
+          <span class="office-tools-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M7 20h10M5 7h14"/><path d="M5 7l-3 7a3.2 3.2 0 0 0 6 0zM19 7l-3 7a3.2 3.2 0 0 0 6 0z"/></svg></span>
+          <span><strong>Vorschriften</strong><small>Was für Treppe, Rettungsweg oder Abstandsfläche gilt, in einem Satz und mit dem amtlichen Wortlaut dahinter. Bund, Bayern und die Bauordnung von Baden-Württemberg, jede Nacht verglichen.</small></span>
+          <span class="office-tools-arrow" aria-hidden="true">›</span>
+        </button>
         <!-- Muster-Planner (Gari, 06.12.2026: eigenes Werkzeug; Edgar Martínez, 22.12.2026: eine Karte, dahinter die Muster aller Phasen). -->
         <button type="button" class="office-tools-card" id="officeToolsMusterPlanner" aria-label="Muster-Planner öffnen">
           <span class="office-tools-symbol" aria-hidden="true">${NAV_ICONS.planner}</span>

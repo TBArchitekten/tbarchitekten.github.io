@@ -420,8 +420,9 @@ test('Pages im Office (Work → Pages): Reiterzeile statt zweiter Leiste, kein A
   await page.goto(adresse(`pages/?projekt=${ANDERES}&im=office`));
   await page.waitForSelector('#seiteAnlegen');
   await page.click('#seiteAnlegen');
-  // Nach dem Anlegen lädt die Seite neu; bis die Testumgebung im neuen Dokument steht, gibt es kein __schreiben.
-  const neu=await (await page.waitForFunction(()=>(window.__schreiben||[]).find(w=>w.tabelle==='office_pages_seiten'&&w.aktion==='insert')?.werte)).jsonValue();
+  // Nach dem Anlegen lädt die Seite neu; mitten darin gibt es weder __schreiben noch ein Dokument, das antwortet. Dann noch einmal fragen.
+  let neu=null;for(let i=0;i<150&&!neu;i++){neu=await page.evaluate(()=>(window.__schreiben||[]).find(w=>w.tabelle==='office_pages_seiten'&&w.aktion==='insert')?.werte||null).catch(()=>null);if(!neu)await page.waitForTimeout(100)}
+  assert.ok(neu,'die Seite ist angelegt');
   assert.equal(neu.project_id,ANDERES);
   assert.deepEqual(fehler,[]);
   await page.close();

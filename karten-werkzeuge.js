@@ -66,6 +66,8 @@ function buendel(c){
 }
 const karte=code=>KARTEN[s(code)]||buendel(s(code));
 const teileVon=code=>karte(code)?.teile||(KARTEN[s(code)]?[s(code)]:[]);
+/* Die Vorschriften einer Karte: [{id, name}]. Nur Karten, bei denen ein Gesetz entscheidet, haben welche; bei einer gebündelten Karte die ihrer Teile. */
+const vorschriften=code=>[...new Set(teileVon(code).flatMap(c=>s(KARTEN[c]?.v).split(' ').filter(Boolean)))].map(id=>({id,name:Z.VORSCHRIFTEN[id]}));
 const zerlege=t=>{const m=/^([ovs])(?: ([a-z]+))?(?: ([a-z]+)(?::(.*?))?)??( teil)?$/.exec(s(t));return m?{grad:m[1],werkzeug:m[2]||'',regel:m[3]||'',angabe:m[4]||'',teil:!!m[5]}:null};
 // Die Phase einer Karte, wie der Terminplan sie nennt; die Karten der LPH 1 stehen im Plan der LPH 2, die der LPH 7 in dem der LPH 6.
 const phaseVon=code=>{const c=s(code),m=/^L(\d)\./.exec(c);return VE.test(c)||m&&(m[1]==='6'||m[1]==='7')?'LPH6':m?m[1]==='1'?'LPH2':'LPH'+m[1]:''};
@@ -382,5 +384,5 @@ function leistungen(bib,tasks=[]){
   return {titel:L.titel,gruppen:L.liste.map(([buchstabe,name,text])=>{const l=karten.filter(k=>buchstabe?k.hoai.includes(buchstabe):!k.hoai.length);return {buchstabe,kurz:name,text,karten:l,zahlen:zahlen(l)}}).filter(g=>g.karten.length),zahlen:zahlen(karten),fehlen:karten.filter(k=>!k.task).length};
 }
 
-return Object.freeze({WERKZEUGE,KARTEN,VERGABE,LEISTUNGEN,GRAD,REGELN:Object.freeze(Object.keys(REGELN)),karte,teileVon,phaseVon,beginn,punkt,zerlege,codeVon,aufgabenVon,werkzeugDerListe,braucht,stand,beleg,belege,leistungen,gespraecheZu,ausgabenZu,mappenZu,vergabeZu,tag,auf,wahr});
+return Object.freeze({WERKZEUGE,KARTEN,VERGABE,LEISTUNGEN,GRAD,REGELN:Object.freeze(Object.keys(REGELN)),karte,teileVon,vorschriften,phaseVon,beginn,punkt,zerlege,codeVon,aufgabenVon,werkzeugDerListe,braucht,stand,beleg,belege,leistungen,gespraecheZu,ausgabenZu,mappenZu,vergabeZu,tag,auf,wahr});
 });

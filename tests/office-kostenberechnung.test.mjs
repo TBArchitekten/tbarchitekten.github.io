@@ -319,8 +319,8 @@ test('die Werkzeuge führen zur Kostenberechnung, und sie zurück',()=>{
   assert.match(shell,/<strong>Kostenberechnung<\/strong><small>Nach DIN 276 bis zur 3\. Ebene/);
   assert.match(shell,/NAV_ICONS\.kosten='<svg /);
   assert.match(projekte,/getElementById\('officeToolsKosten'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/kostenberechnung\.html'\)\);/);
-  assert.match(index,/\.\/shell\.js\?v=office97/);
-  assert.match(index,/\.\/office-projects\.js\?v=office91/);
+  assert.match(index,/\.\/shell\.js\?v=office98/);
+  assert.match(index,/\.\/office-projects\.js\?v=office92/);
   assert.match(ui,/href="\.\/app\/#section=tools">‹ Werkzeuge/);
 });
 
