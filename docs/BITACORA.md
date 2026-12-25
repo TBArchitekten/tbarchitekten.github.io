@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (14): zweites Lesen aller Zahlen, Grenzen und Soll · Claude
+- Qué cambió y por qué: Alle Zahlen der acht Länder sind ein zweites Mal neben dem Gesetz gelesen, ebenso alle Sätze der Themen; zwei Suchen fragen zusätzlich: Wo schreibt das Gesetz «soll», wo zieht es die Grenze anders als der Satz?
+  - **Grenzen:** «ab 50 m Zufahrt» hieß im Gesetz «mehr als 50 m»; jetzt steht «über 50 m». Ebenso bei der Absturzsicherung in Arbeitsstätten (mehr als 1 m), beim Vollgeschoss («mindestens zwei Drittel») und bei der Raumhöhe unter dem Dach in Baden-Württemberg (bis 1,50 m zählt nicht).
+  - **Nordrhein-Westfalen:** Eingeschossige Häuser bis 200 m² brauchen keine Bescheinigung der Standsicherheit; «Prüfen» weiß es jetzt, und ohne die Fläche steht die Ausnahme daneben. Ein Stellplatz neben einer Wand, die Einfahrt und Türen nicht stört, darf 2,50 m breit sein.
+  - **Genauer gesagt:** Die Befreiung nach § 31 Abs. 2 BauGB nennt ihre drei möglichen Gründe, nicht nur einen. In Baden-Württemberg sind Räume barrierefreier Wohnungen «barrierefrei nutzbar und mit dem Rollstuhl zugänglich», nicht «mit dem Rollstuhl nutzbar»; das wäre mehr. Der Aufzug ohne Schacht im Treppenraum gilt nicht im Hochhaus.
+  - **Damit es so bleibt:** Ein Test vergleicht für jede Zelle die Grenzwörter des Satzes mit denen des Gesetzes und verlangt «soll» oder «in der Regel», wo das Gesetz «soll» schreibt.
+  - **Persönlicher Assistent:** Seine Beschreibung des Werkzeugs nennt jetzt auch Hessen und Berlin (aus Window).
+- Archivos: `vorschriften-{werte,themen,pruefen}.js` und ihre Kopien, `supabase/functions/_shared/office-tools.mjs` und das Manifest des Motors, Seiten mit neuer Fassung der Skripte, `docs/`, `tests/office-vorschriften-pruefen.test.mjs`.
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai isabella-chat`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `node --test tests/office-vorschriften-pruefen.test.mjs`; der neue Test fällt mit der Fassung davor durch.
+- Aprendizaje: Eine Zahl kann richtig sein und der Satz trotzdem falsch: «ab», «über», «mindestens» und «soll» gehören zur Zahl.
+- Pendiente / limitaciones: Der Test liest die Grenzwörter nur in den Zellen der Zahlen; die Sätze der Themen sind einmal ganz gelesen.
+- Nachtrag: PR #478 wurde am 25.12.2026 um 19:26 zusammengeführt, die acht Funktionen danach ausgeliefert (jede antwortet ohne Anmeldung mit 401); 33 Dateien sind gleich dem Repo. Hessen und Berlin sind geladen, die fünf neu gelesenen Texte ohne neue Fassung ersetzt; in allen 105 Regelwerken hat jeder Satz und jede Zahl Halt. Eine Frage mit Maßen für Berlin und ein Paragraf aus Hessen sind über den Connector mit der Anmeldung eines Mitglieds geprüft.
+- PR: #479
+
+---
+
 ### 2026-12-25 · Vorschriften (13): Hessen und Berlin im Wortlaut und mit Zahlen, fünf Regelwerke sauberer gelesen · Claude
 - Qué cambió y por qué: Bei zehn Ländern stand statt der Bauordnung nur ein Link, weil ihre Portale das automatische Lesen ausschließen. Für zwei davon gibt es einen anderen amtlichen Weg.
   - **Hessen:** die ganze Bauordnung aus der Broschüre des Ministeriums (Stand Oktober 2025), 97 Teile samt der Anlage zu § 63. **Berlin:** die ganze Bauordnung aus der Gegenüberstellung der Senatsverwaltung (Stand 09.07.2026), 102 Teile. Über dem Gesetz steht, woher der Text kommt; bei Berlin auch, dass es eine unverbindliche Arbeitshilfe ist. Der Link «Amtliche Seite» führt zum Landesportal.

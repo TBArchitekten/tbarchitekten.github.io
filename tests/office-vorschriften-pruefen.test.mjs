@@ -31,6 +31,18 @@ test('Jede Zahl, die ein Satz der Tabelle nennt, steht im selben Absatz des Gese
   assert.deepEqual(offen,['vereinfacht MV 4','voll MV 5']);const n=l.reduce((n,z)=>n+ziffern(z.satz).length,0);assert.ok(n>500,String(n));
 });
 
+// Wie ein Satz und das Gesetz eine Grenze ziehen: «ab 50 m» ist nicht «mehr als 50 m».
+const WERTWORT={...WORT,'fünf':5,neun:9,elf:11},GRENZE=[['bis',/(?:nicht (?:mehr|höher|länger|größer|breiter) als|höchstens|bis zu|bis|bis einschließlich)$/i],['ab',/(?:mindestens|wenigstens|ab)$/i],['über',/(?:mehr als|über)$/i],['unter',/(?:weniger als|unter)$/i]];
+const grenzen=t=>[...t.replace(/(\d)[ \u00a0\u202f.](?=\d{3}(?!\d))/g,'$1').matchAll(/(\d+(?:,\d+)?|(?<![a-zäöüß])(?:zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf)(?![a-zäöüß]))/gi)].map(m=>[GRENZE.find(([,re])=>re.test(m.input.slice(0,m.index).trimEnd()))?.[0]||'',WERTWORT[m[0].toLowerCase()]??Number(m[0].replace(',','.'))]);
+const schief=(satz,text)=>grenzen(satz).filter(([art,n])=>{const dort=grenzen(text).filter(g=>g[1]===n&&g[0]).map(g=>g[0]);return art&&dort.length&&!dort.includes(art)&&dort.includes({ab:'über','über':'ab',bis:'unter',unter:'bis'}[art])}).map(g=>g.join(' '));
+test('Grenzen und Soll: «ab» heißt mindestens, «über» heißt mehr als, und wo das Gesetz «soll» schreibt, sagt es der Satz',()=>{
+  assert.deepEqual(schief('ab 50 m Zufahrt','Gebäude, die mehr als 50 m entfernt sind'),['ab 50']);assert.deepEqual(schief('über 50 m','Gebäude, die mehr als 50 m entfernt sind'),[]);assert.deepEqual(schief('höchstens zwei Einheiten','weniger als zwei Einheiten'),['bis 2']);
+  for(const z of P.alleZellen().filter(z=>z.zeile!=='fest'&&!z.ab)){
+    const text=K.text(K.absatz(da.teile.get(z.v+' '+z.s),z.a)).replace(/\s+/g,' ');assert.deepEqual(schief(z.satz,text),[],z.zeile+' '+z.land+': '+z.satz);
+    for(const a of z.anker)if(/\bsoll(?:en)? (?:\S+ ){0,2}$/.test(text.slice(0,Math.max(0,text.indexOf(a)))))assert.match(z.satz,/\bsoll\b|in der Regel|Richtwert/,z.zeile+' '+z.land+': '+z.satz);
+  }
+});
+
 test('Die Tabelle: Gruppen, Themen, Länder und Sätze, die in eine Spalte passen; «fehlt» nur, wo wirklich keine Zelle steht',()=>{
   const ids=W.WERTE.map(w=>w.id),gruppen=new Set(W.GRUPPEN.map(g=>g[0])),kennt=new Set(VORSCHRIFTEN.map(v=>v.id));assert.equal(new Set(ids).size,ids.length);assert.deepEqual([...P.LAENDER],['BY','BW','NW','HE','BE','BB','SN','MV']);
   for(const w of W.WERTE){assert.ok(gruppen.has(w.gruppe),w.id);assert.ok(K.THEMA.has(w.thema),w.id+' '+w.thema);assert.ok(!/^…/.test(w.name),w.name);for(const l of Object.keys(w.je))assert.ok(P.LAENDER.includes(l));for(const l of Object.keys(w.fehlt||{}))assert.ok(!w.je[l],w.id+' '+l)}
@@ -85,6 +97,9 @@ test('Ausnahmen, die im Satz daneben stehen: kleinere Sonderbauten, Gaststätten
   assert.equal(pruefe({...HAUS,groesste:600}).gk,'5');r=pruefe({...HAUS,groesste:600},'NW');assert.equal(r.gk,'4 oder 5');assert.match(r.e.klasse.satz,/in einem Geschoss/);assert.equal(pruefe({...HAUS,groesste:600,geschoss:380},'NW').gk,'4');assert.equal(pruefe({hoehe:8,geschosse:1,einheiten:1,groesste:600},'NW').gk,'5');
   // Mehr als 1 600 m² im Geschoss, unten ein Laden: Ob es noch ein Wohngebäude ist, entscheidet hier niemand.
   r=pruefe({...HAUS,dazu:'laden',menge:300,geschoss:1700}).e;assert.equal(r.sonderbau.stand,'offen');assert.equal(r.verfahren.stand,'offen');assert.doesNotMatch(JSON.stringify(Object.values(r).map(x=>x.satz)),/ "|\. \.|undefined/);
+  // Nordrhein-Westfalen: eingeschossig bis 200 m² ohne Bescheinigung (§ 68 Abs. 3); ohne die Fläche steht die Ausnahme daneben.
+  const flach=(geschoss,geschosse=1)=>pruefe({nutzung:'buero',menge:60,hoehe:geschosse>1?3:.2,geschosse,geschoss,einheiten:1,summe:150,groesste:150,frei:true,plan:'ja'},'NW').e.statik;
+  assert.deepEqual([flach(180).wert,flach(200).wert,flach(260).wert,flach(180,2).wert],['wird nicht geprüft','wird nicht geprüft','durch Prüfsachverständige bescheinigt','durch Prüfsachverständige bescheinigt']);assert.match(flach(180).satz,/^Eingeschossig, höchstens 200/);assert.match(flach(null).satz,/Eingeschossige Häuser bis 200\sm² Grundfläche brauchen es nicht/);assert.doesNotMatch(flach(null,2).satz,/Eingeschossige/);
 });
 
 test('Hessen: bis zum Rohfußboden gemessen, Nachweisberechtigte, Freistellung auch im Innenbereich, Gasträume nach Fläche, die Abstandsfläche abgerundet',()=>{
