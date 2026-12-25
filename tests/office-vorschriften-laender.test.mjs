@@ -78,11 +78,11 @@ test('Jedes Land hat zu jeder Sache einen Eintrag, der stimmt: im Wortlaut hier 
   const ids=new Set(VORSCHRIFTEN.map(v=>v.id));assert.equal(Object.keys(L.NAMEN).length,16);assert.deepEqual(Object.keys(L.LAENDER).sort(),Object.keys(L.NAMEN).sort());assert.deepEqual(Object.keys(L.PORTAL).sort(),Object.keys(L.NAMEN).sort());
   for(const art of ['bauordnung','nachbar','denkmal','pflege'])for(const l of Object.keys(L.NAMEN))assert.ok(L.eintrag(l,art),l+' '+art);
   let mit=0;for(const [l,a] of Object.entries(L.LAENDER))for(const [art,x] of Object.entries(a)){
-    assert.ok(L.ARTEN.some(([k])=>k===art),art);if(typeof x==='string'){mit++;const v=x.split('#')[0];assert.ok(ids.has(v),x);assert.ok(v.startsWith(l.toLowerCase()+'-')||v==='bund-bgb',x)}else{assert.ok(x[0]&&x[1],l+' '+art);if(x[2])assert.match(x[2],/^https:\/\//);assert.doesNotMatch(x[0]+x[1],/\b(DIN|VDI)\b/)}}
+    assert.ok(L.ARTEN.some(([k])=>k===art),art);if(typeof x==='string'){mit++;const v=x.split('#')[0];assert.ok(ids.has(v),x);assert.ok(v.startsWith(l.toLowerCase()+'-')||v==='bund-bgb'||l==='HB'&&L.MUSTER[v]===art,x)}else{assert.ok(x[0]&&x[1],l+' '+art);if(x[2])assert.match(x[2],/^https:\/\//);assert.doesNotMatch(x[0]+x[1],/\b(DIN|VDI)\b/)}}
   assert.ok(mit>=35,String(mit));for(const [l,[n,u]] of Object.entries(L.PORTAL)){assert.ok(n);assert.match(u,/^https:\/\//,l)}
   // Fehlt der Wortlaut gerade, führt der Eintrag zum Portal; ein Teil einer Verordnung bleibt dieser Teil.
-  assert.deepEqual(L.eintrag('NW','garagen'),{v:'nw-sbauvo',teil:'Teil 5'});assert.equal(L.eintrag('NW','garagen',new Set()).url,L.PORTAL.NW[1]);assert.equal(L.eintrag('HB','garagen'),null);
-  assert.deepEqual(L.geschwister('by-baybo',ids).laender.map(x=>x.land),['BW','BB','NW','SN']);assert.equal(L.geschwister('by-gastellv',ids).laender.find(x=>x.land==='NW').teil,'Teil 5');assert.deepEqual(L.geschwister('bund-baugb',ids),{art:'',laender:[]});
+  assert.deepEqual(L.eintrag('NW','garagen'),{v:'nw-sbauvo',teil:'Teil 5'});assert.equal(L.eintrag('NW','garagen',new Set()).url,L.PORTAL.NW[1]);assert.deepEqual(L.eintrag('HB','garagen'),{v:'bund-mgarvo',teil:''},'Bremen wendet das Muster an');assert.equal(L.eintrag('BY','verkauf',new Set()).url,L.PORTAL.BY[1]);assert.equal(L.eintrag('SL','hochhaus'),null);
+  assert.deepEqual(L.geschwister('by-baybo',ids).laender.map(x=>x.land),['BW','BB','MV','NW','SN']);assert.equal(L.geschwister('by-gastellv',ids).laender.find(x=>x.land==='NW').teil,'Teil 5');assert.deepEqual(L.geschwister('bund-baugb',ids),{art:'',laender:[]});
   // Die Bauordnung, die ein Land in vorschriften-themen.js hat, ist dieselbe wie hier.
   for(const [l,v] of Object.entries(T.BAUORDNUNG))assert.equal(L.LAENDER[l].bauordnung,v);
 });
@@ -135,5 +135,5 @@ test('Ein Land ohne eigene Sätze: Der Assistent bekommt die Paragrafen zum Them
 
 test('Die Kopien für den Server sind gleich, und Seite, Assistent und Connector laden die Länder',()=>{
   assert.equal(lies('supabase/functions/_office/vorschriften-laender.js'),lies('vorschriften-laender.js'));assert.match(lies('vorschriften.html'),/<script src="\.\/vorschriften-laender\.js\?v=\d+"><\/script>/);
-  for(const f of ['office-mcp','office-werkzeug-lesen'])assert.match(lies('supabase/functions/'+f+'/index.ts'),/import "\.\.\/_office\/vorschriften-laender\.js";/);assert.match(lies('supabase/functions/office-mcp/index.ts'),/Nordrhein-Westfalen, Brandenburg and Sachsen/);
+  for(const f of ['office-mcp','office-werkzeug-lesen'])assert.match(lies('supabase/functions/'+f+'/index.ts'),/import "\.\.\/_office\/vorschriften-laender\.js";/);assert.match(lies('supabase/functions/office-mcp/index.ts'),/Nordrhein-Westfalen, Brandenburg, Sachsen and Mecklenburg-Vorpommern/);
 });

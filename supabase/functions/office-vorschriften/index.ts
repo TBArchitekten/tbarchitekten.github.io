@@ -2,24 +2,27 @@
 // eigenen Geheimnis (office_vorschriften, verify_jwt = false). Jeder Aufruf nimmt sich die vier Vorschriften vor, deren Abgleich am längsten
 // zurückliegt: holen, lesen (lesen.mjs), ablegen. Ob sich etwas geändert hat, entscheidet die Datenbank (office_vorschrift_speichern); dort
 // bleibt auch die alte Fassung. Scheitert eine Quelle, steht der Grund bei der Vorschrift und der bisherige Text bleibt.
+// Was aus einem PDF stammt (art 'ablage'), ändert sich selten: Es ist einmal in der Woche dran. Steht auf der amtlichen Seite eine andere Ausgabe, hält
+// fehler das fest («neue_ausgabe …»); der bisherige Text bleibt, und die Seite sagt es dazu.
 // Danach liest sie im Bundesgesetzblatt weiter (gesetzblatt.mjs), bis nichts Neues mehr kommt: höchstens drei Seiten je Aufruf, mit der Pause, die die
 // Seite verlangt. Und sie hält fest, welche Sätze (vorschriften-themen.js) im geltenden Wortlaut keinen Halt mehr haben (ohne_halt).
 //   {secret, nur?: ["by-baybo"], warten?: true}   nur: diese und auch, wenn sie heute schon geprüft sind; warten: antwortet mit dem Bericht
 //   {secret, probe: true, nur: […]}               liest und zählt, schreibt nichts
 //   {secret, probe: true, blatt: [2026, 426]}     liest eine Nummer des Bundesgesetzblatts, schreibt nichts
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {LESUNG, ausByrecht, ausMarkdown, ausRevosax, ausZip, auswahl, volltext} from "./lesen.mjs";
-import {VORSCHRIFTEN} from "./quellen.mjs";
+import {LESUNG, ausAblage, ausByrecht, ausMarkdown, ausRevosax, ausZip, auswahl, seitentext, volltext} from "./lesen.mjs";
+import {VORSCHRIFTEN as LISTE} from "./quellen.mjs";
 import {angekuendigtVon, ausSeite, betroffen, seiteVon, weiterlesen} from "./gesetzblatt.mjs";
 import "../_office/vorschriften-themen.js";
 import "../_office/vorschriften-verweis.js";
 import "../_office/vorschriften-kern.js";
 import bwLbo from "./bw-lbo.json" with {type: "json"};
 
-const JE_LAUF = 4, RUHE = 20 * 3600e3, BLATT_RUHE = 12 * 3600e3, DATEIEN: Record<string, unknown> = {"bw-lbo.json": bwLbo};
+const ABLAGE = "https://raw.githubusercontent.com/TBArchitekten/tbarchitekten.github.io/main/vorschriften-texte/";
+const JE_LAUF = 4, RUHE = 20 * 3600e3, WOCHE = 6.5 * 864e5, BLATT_RUHE = 12 * 3600e3, DATEIEN: Record<string, unknown> = {"bw-lbo.json": bwLbo};
 const KOPF = {"User-Agent": "TBA-Office (Titus Bernhard Architekten; naechtlicher Abgleich)"};
 // deno-lint-ignore no-explicit-any
-const K = (globalThis as any).TBA_VORSCHRIFTEN, heuteHier = () => new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
+const VORSCHRIFTEN = LISTE as readonly any[], K = (globalThis as any).TBA_VORSCHRIFTEN, heuteHier = () => new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
 
 // Vergleich in gleicher Zeit, damit die Antwortzeit nichts über das Geheimnis verrät.
 function geheimnisPasst(gegeben: string, erwartet: string) {
@@ -53,11 +56,21 @@ async function lies(v: any) {
     const md = await hole("https://raw.githubusercontent.com/Gesetze-fuer-KI/landesrecht-" + v.land.toLowerCase() + "/main/" + v.quelle, 8e6);
     return auswahl(ausMarkdown(new TextDecoder().decode(md), {land: v.land, heute: heuteHier()}), v.teil);
   }
+  if (v.art === "ablage") return ausAblage(JSON.parse(new TextDecoder().decode(await hole(ABLAGE + v.quelle, 12e6))));
   if (v.art === "revosax") return auswahl(ausRevosax(new TextDecoder().decode(await hole("https://www.revosax.sachsen.de/vorschrift/" + v.quelle, 8e6)), {heute: heuteHier()}), v.teil);
   // deno-lint-ignore no-explicit-any
   const teile = DATEIEN[v.quelle] as any[];
   if (!teile) throw new Error("datei_fehlt");
   return {giltAb: v.giltAb || "", stand: v.stand || "", angekuendigt: [], teile: teile.map(t => ({...t, volltext: volltext(t.inhalt, {saetze: false})}))};
+}
+
+// Liegt auf der amtlichen Seite noch dieselbe Ausgabe? Jede Seite wird je Aufruf einmal geholt.
+// deno-lint-ignore no-explicit-any
+async function andereAusgabe(v: any, seiten: Map<string, Promise<string>>) {
+  if (!v.wache) return "";
+  if (!seiten.has(v.url)) seiten.set(v.url, hole(v.url, 8e6).then(b => seitentext(new TextDecoder().decode(b))));
+  try { return (await seiten.get(v.url))!.includes(v.wache) ? "" : "neue_ausgabe: Auf der amtlichen Seite steht nicht mehr «" + v.wache.slice(0, 160) + "»"; }
+  catch (e) { return "ausgabe_ungeprueft: " + String((e as Error)?.message || e).slice(0, 120); }
 }
 
 // ---------- Bundesgesetzblatt ----------
@@ -129,23 +142,25 @@ Deno.serve(async req => {
     if (lesefehler) throw new Error("koepfe_lesen: " + lesefehler.message);
     const zuletzt = new Map((koepfe || []).map((k: {id: string; versucht_am: string | null}) => [k.id, k.versucht_am ? Date.parse(k.versucht_am) : 0]));
     const dran = nur ? VORSCHRIFTEN.filter(v => nur.includes(v.id))
-      : VORSCHRIFTEN.filter(v => (zuletzt.get(v.id) || 0) < Date.now() - RUHE).sort((a, b) => (zuletzt.get(a.id) || 0) - (zuletzt.get(b.id) || 0) || a.sortierung - b.sortierung).slice(0, JE_LAUF);
+      : VORSCHRIFTEN.filter(v => (zuletzt.get(v.id) || 0) < Date.now() - (v.art === "ablage" ? WOCHE : RUHE)).sort((a, b) => (zuletzt.get(a.id) || 0) - (zuletzt.get(b.id) || 0) || a.sortierung - b.sortierung).slice(0, JE_LAUF);
     // deno-lint-ignore no-explicit-any
     const bericht: any[] = [];
     // deno-lint-ignore no-explicit-any
     let blaetter: any[] = [];
-    if (!probe && dran.some(v => v.land === "BUND")) blaetter = await blaetterLesen(sb).catch(e => { console.error("gesetzblatt", String(e?.message || e).slice(0, 200)); return []; });
+    const seiten = new Map<string, Promise<string>>();
+    if (!probe && dran.some(v => v.art === "bund")) blaetter = await blaetterLesen(sb).catch(e => { console.error("gesetzblatt", String(e?.message || e).slice(0, 200)); return []; });
     for (const v of dran) {
       try {
-        const g = await lies(v);
+        const g = await lies(v), anders = await andereAusgabe(v, seiten);
         if (g.teile.length < (v.teil ? 1 : 3)) throw new Error("zu_wenig_gelesen: " + g.teile.length);
-        if (probe) { bericht.push({id: v.id, giltAb: g.giltAb, stand: g.stand, teile: g.teile.length, angekuendigt: g.angekuendigt}); continue; }
-        const {data, error} = await sb.rpc("office_vorschrift_speichern", {p: {id: v.id, gilt_ab: g.giltAb || "", stand: g.stand, angekuendigt: v.land === "BUND" ? angekuendigtVon(v, g.stand, blaetter, heuteHier()) : g.angekuendigt, lesung: LESUNG, teile: g.teile}});
+        if (probe) { bericht.push({id: v.id, giltAb: g.giltAb, stand: g.stand, teile: g.teile.length, angekuendigt: g.angekuendigt, ...(anders ? {anders} : {})}); continue; }
+        const {data, error} = await sb.rpc("office_vorschrift_speichern", {p: {id: v.id, gilt_ab: g.giltAb || "", stand: g.stand, angekuendigt: v.art === "bund" ? angekuendigtVon(v, g.stand, blaetter, heuteHier()) : g.angekuendigt, lesung: LESUNG, teile: g.teile}});
         if (error) throw new Error(error.message);
         const {data: kopf} = await sb.from("office_vorschriften").select("id,gilt_ab,angekuendigt,fassungen,ohne_halt").eq("id", v.id).maybeSingle(), halt = kopf ? ohneHalt(kopf, g.teile) : [];
         if (kopf && JSON.stringify(halt) !== JSON.stringify(kopf.ohne_halt)) await sb.from("office_vorschriften").update({ohne_halt: halt}).eq("id", v.id);
         if (halt.length) console.warn("vorschriften_ohne_halt", v.id, halt.length, halt.map(x => x.thema + " " + x.stelle).join(", ").slice(0, 400));
-        bericht.push({id: v.id, teile: data.teile, erst: data.erst, geaendert: data.geaendert.length, neu: data.neu.length, entfallen: data.entfallen.length, ohne_halt: halt.length});
+        if (anders) { console.warn("vorschrift", v.id, anders); await sb.from("office_vorschriften").update({fehler: anders.slice(0, 280)}).eq("id", v.id); }
+        bericht.push({id: v.id, ...(anders ? {anders} : {}), teile: data.teile, erst: data.erst, geaendert: data.geaendert.length, neu: data.neu.length, entfallen: data.entfallen.length, ohne_halt: halt.length});
       } catch (e) {
         const grund = String((e as Error)?.message || e).slice(0, 280);
         console.error("vorschrift", v.id, grund);

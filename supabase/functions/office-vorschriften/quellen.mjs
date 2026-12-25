@@ -6,8 +6,12 @@
 //   art 'land'     Brandenburg und Nordrhein-Westfalen aus demselben Abzug, jede Nacht aus BRAVORS und RECHT.NRW
 //   art 'revosax'  Sachsen: die Seite des Portals selbst, https://www.revosax.sachsen.de/vorschrift/<quelle>
 //   art 'datei'    einmal aus dem Gesetzblatt gelesen (scripts/vorschriften), liegt neben dieser Datei
+//   art 'ablage'   aus dem amtlichen PDF gelesen (scripts/vorschriften/aus_pdf.py, aus_eu.py): vorschriften-texte/<id>.json auf der Seite selbst. Einmal in der
+//                  Woche wird nachgesehen, ob auf der amtlichen Seite noch dieselbe Ausgabe steht: wache ist ein Stück Text, das dort stehen muss.
+//                  einheit: In der Datenbank steht bei Richtlinien «§»; dass sie «Nr. 5.2.1» zählen, weiß vorschriften-verweis.js.
 // Die übrigen Länder schließen das automatische Lesen ihres Portals aus: vorschriften-laender.js nennt ihre Gesetze und verlinkt sie.
-// Gesetze und Verordnungen sind gemeinfrei (§ 5 Abs. 1 UrhG). Normen (DIN) und VOB/C sind es nicht: Sie stehen nie hier.
+// Gesetze, Verordnungen, amtliche Erlasse und Bekanntmachungen sind gemeinfrei (§ 5 Abs. 1 UrhG); Muster der Bauministerkonferenz sind amtliche Werke (Abs. 2:
+// Quelle nennen, nichts ändern). VOB/A und VOB/B stehen im vollen Wortlaut im Bundesanzeiger. Normen (DIN) und VOB/C sind nicht frei: Sie stehen nie hier.
 // muster: die amtliche Seite eines Artikels, {nr} ist seine Nummer. teil: nur diese Artikel, wenn das Büro vom Gesetz sonst nichts braucht.
 // fna: seine Nummer im Fundstellennachweis des Bundes; an ihr erkennt gesetzblatt.mjs, dass eine Nummer des Bundesgesetzblatts es ändert (geprüft am 25.12.2026
 //   an der jeweils letzten Änderung). Ohne sie zählt der Name im Titel.
@@ -18,6 +22,10 @@ const bund=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'bund-'+id,land:'BUND',ku
 const nw=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'nw-'+id,land:'NW',kuerzel,titel,einheit:'§',gruppe,art:'land',quelle,url:'https://recht.nrw.de/taxonomy/term/'+quelle.replace(/^.*-|\.md$/g,''),muster:'',...x});
 const bb=(id,quelle,seite,kuerzel,titel,gruppe)=>({id:'bb-'+id,land:'BB',kuerzel,titel,einheit:'§',gruppe,art:'land',quelle:quelle+'.md',url:'https://bravors.brandenburg.de/'+seite,muster:''});
 const sn=(id,quelle,kuerzel,titel,gruppe)=>({id:'sn-'+id,land:'SN',kuerzel,titel,einheit:'§',gruppe,art:'revosax',quelle:String(quelle),url:'https://www.revosax.sachsen.de/vorschrift/'+quelle,muster:'https://www.revosax.sachsen.de/vorschrift/'+quelle+'#p{nr}'});
+const ablage=(id,kuerzel,titel,gruppe,x={})=>({id,land:id.split('-')[0].toUpperCase(),kuerzel,titel,einheit:'§',gruppe,art:'ablage',quelle:id+'.json',muster:'',...x});
+// Die Vorschriften und Richtlinien der Bauministerkonferenz stehen alle auf einer Seite; der Dateiname dort nennt die Ausgabe.
+export const ARGEBAU='https://www.is-argebau.de/verzeichnis.aspx?id=991&o=759O986O991';
+const arge=(id,wache,kuerzel,titel,gruppe,x={})=>ablage('bund-'+id,kuerzel,titel,gruppe,{url:ARGEBAU,wache,...x});
 
 export const VORSCHRIFTEN=Object.freeze([
   bund('baugb','bbaug','BauGB','Baugesetzbuch','planung',{fna:'213-1'}),
@@ -44,6 +52,8 @@ export const VORSCHRIFTEN=Object.freeze([
   by('natschg','BayNatSchG','BayNatSchG','Bayerisches Naturschutzgesetz','umwelt',{einheit:'Art.'}),
   by('wg','BayWG','BayWG','Bayerisches Wassergesetz','umwelt',{einheit:'Art.'}),
   by('strwg','BayStrWG','BayStrWG','Bayerisches Straßen- und Wegegesetz','umwelt',{einheit:'Art.'}),
+  ablage('by-hhr','HHR','Hochhausrichtlinie (Richtlinie über die bauaufsichtliche Behandlung von Hochhäusern)','technik',{url:'https://www.gesetze-bayern.de/Content/Document/BayVwV306092'}),
+  ablage('by-baytb','BayTB','Bayerische Technische Baubestimmungen','technik',{url:'https://www.gesetze-bayern.de/Content/Document/BayVV_2132_3_B_15282',wache:'BayMBl. Nr. 480'}),
   {id:'bw-lbo',land:'BW',kuerzel:'LBO',titel:'Landesbauordnung für Baden-Württemberg',einheit:'§',gruppe:'bauordnung',art:'datei',quelle:'bw-lbo.json',url:'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/2026/GBl2026044.pdf',muster:'',
     giltAb:'2026-03-16',stand:'Neufassung vom 16. März 2026 (GBl. 2026 Nr. 44 vom 15. April 2026)'},
   nw('bauo','32/nw-32203.md','BauO NRW','Landesbauordnung 2018','bauordnung'),
@@ -80,6 +90,14 @@ export const VORSCHRIFTEN=Object.freeze([
   sn('wtvo',21127,'SächsWTVO','Verordnung zur Durchführung des Sächsischen Wohnteilhabegesetzes','pflege'),
   sn('nrg',20110,'SächsNRG','Sächsisches Nachbarrechtsgesetz','nachbar'),
   sn('dschg',5198,'SächsDSchG','Sächsisches Denkmalschutzgesetz','denkmal'),
+  ablage('mv-lbauo','LBauO M-V','Landesbauordnung Mecklenburg-Vorpommern','bauordnung',{url:'https://land-mv.de/aktuelles/publikationen-downloads/publikation/landesbauordnung-mecklenburg-vorpommern-lbauo-m-v',wache:'LBauO_2026.pdf'}),
+  arge('mrflfw','Fassung Februar 2007, geändert Oktober 2009','Feuerwehrflächen-RL','Muster-Richtlinien über Flächen für die Feuerwehr','technik'),
+  arge('mlar','Fassung 10.02.2015 zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 24. April 2026','M-LAR','Muster-Leitungsanlagen-Richtlinie','technik'),
+  arge('mluear','Stand: 29.09.2005, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 03. September 2020','M-LüAR','Muster-Lüftungsanlagen-Richtlinie','technik'),
+  arge('msysboer','MSysBöR(Fassung September 2005)','M-SysBöR','Muster-Systemböden-Richtlinie','technik'),
+  arge('mholzbaurl','MHolzBauRL (Fassung: 24. September 2024)','M-HolzBauRL','Muster-Holzbaurichtlinie (Bauteile und Außenwandbekleidungen in Holzbauweise)','technik'),
+  arge('mindbaurl','MIndBauRL (Mai 2019)','M-IndBauRL','Muster-Industriebau-Richtlinie','technik'),
+  arge('mlueftung','Fassg. April 2009, zuletzt geänd. d. Beschl. d. FK BA v. 1.7.2010','Lüftungs-RL','Bauaufsichtliche Richtlinie über die Lüftung fensterloser Küchen, Bäder und Toilettenräume in Wohnungen','technik'),
   bund('gmodg','geg','GModG','Gebäudemodernisierungsgesetz (bis 2026 Gebäudeenergiegesetz, GEG)','energie',{fna:'754-30'}),
   bund('geig','geig','GEIG','Gebäude-Elektromobilitätsinfrastruktur-Gesetz','energie',{fna:'752-11'}),
   bund('bnatschg','bnatschg_2009','BNatSchG','Bundesnaturschutzgesetz','umwelt',{fna:'791-9'}),
@@ -94,6 +112,22 @@ export const VORSCHRIFTEN=Object.freeze([
   bund('baustellv','baustellv','BaustellV','Baustellenverordnung','arbeit',{fna:'805-3-5'}),
   bund('bgb','bgb','BGB','Bürgerliches Gesetzbuch (Nachbarrecht und Dienstbarkeiten: §§ 903 bis 924, 1004, 1018 bis 1029, 1090 bis 1093; Bauvertrag: §§ 631 bis 650v)','vertrag',{teil:'631-650v,903-924,1004,1018-1029,1090-1093',fna:'400-2'}),
   bund('hoai','hoai_2013','HOAI','Honorarordnung für Architekten und Ingenieure','vertrag',{fna:'402-24-8-2-3'}),
+  ablage('bund-dsgvo','DSGVO','Datenschutz-Grundverordnung','vertrag',{einheit:'Art.',url:'https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02016R0679-20160504'}),
+  ablage('bund-voba','VOB/A','Vergabe- und Vertragsordnung für Bauleistungen, Teil A: Vergabe von Bauleistungen','vergabe',{url:'https://www.bundesanzeiger.de/pub/publication/73xO0rpP1jfX5HRt0Ja?0'}),
+  ablage('bund-vobb','VOB/B','Vergabe- und Vertragsordnung für Bauleistungen, Teil B: Vertragsbedingungen für die Ausführung','vergabe',{url:'https://www.fib-bund.de/Inhalt/Vergabe/VOB/'}),
   bund('vgv','vgv_2016','VgV','Vergabeverordnung','vergabe',{fna:'703-5-5'}),
-  bund('gwb','gwb','GWB','Gesetz gegen Wettbewerbsbeschränkungen (Vergabe öffentlicher Aufträge: §§ 97 bis 184)','vergabe',{teil:'97-184',fna:'703-5'})
+  bund('gwb','gwb','GWB','Gesetz gegen Wettbewerbsbeschränkungen (Vergabe öffentlicher Aufträge: §§ 97 bis 184)','vergabe',{teil:'97-184',fna:'703-5'}),
+  arge('bauturbo','(BauGBÄndG 2025 - Mustererlass) beschlossen durch die Fachkommission Städtebau am 18.03.2026','Bauturbo-Erlass','Muster-Einführungserlass zum Bauturbo (§ 246e, § 31 Abs. 3 und § 34 Abs. 3b BauGB)','planung',{url:'https://www.is-argebau.de/verzeichnis.aspx?id=993&o=759O986O993'}),
+  arge('mbo','(MBO), zuletzt geändert durch Beschluss der BMK vom 26./27.09.2024','MBO','Musterbauordnung','muster'),
+  arge('mbauvorlv','Fassung Februar 2007, zuletzt geändert 25.09.2020','MBauVorlV','Musterbauvorlagenverordnung','muster'),
+  arge('mgarvo','Fassung 14. Juli 2022, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 10. Dezember 2024','MGarVO','Muster-Garagen- und Stellplatzverordnung','muster'),
+  arge('mvstaettvo','MVStättVO (Fassung Juni 2005, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom Juli 2014)','MVStättVO','Muster-Versammlungsstättenverordnung','muster'),
+  arge('mvkvo','MVKVO (Fassung September 1995, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom Juli 2014)','MVkVO','Muster-Verkaufsstättenverordnung','muster'),
+  arge('mhhr','MHHR (Fassung April 2008)','MHHR','Muster-Hochhaus-Richtlinie','muster'),
+  arge('mschulbaur','Anforderungen an Schulen - Fassung 2025','MSchulbauR','Muster-Schulbau-Richtlinie','muster'),
+  arge('mwr','MWR (Fassung Mai 2012)','MWR','Muster-Wohnformen-Richtlinie (Wohnformen für Menschen mit Pflegebedürftigkeit oder Behinderung)','muster'),
+  arge('mfeuv','Stand: September 2007 zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 28.11.2023','MFeuV','Muster-Feuerungsverordnung','muster'),
+  arge('meltbauvo','Stand Januar 2009, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 22.02.2022','M-EltBauVO','Muster einer Verordnung über den Bau von Betriebsräumen für elektrische Anlagen','muster'),
+  arge('mdba','(Muster-Druckbelüftungsanlagen-Richtlinie - M-DBA-RL) Stand 21.10.2025','M-DBA-RL','Muster-Druckbelüftungsanlagen-Richtlinie','muster'),
+  arge('mvvtb','Ausgabe 2025/1 vom 20. Mai 2025 mit Druckfehlerberichtigung vom 29. Juli 2025','MVV TB','Muster-Verwaltungsvorschrift Technische Baubestimmungen','muster')
 ].map((v,i)=>Object.freeze({teil:'',...v,sortierung:(i+1)*10})));

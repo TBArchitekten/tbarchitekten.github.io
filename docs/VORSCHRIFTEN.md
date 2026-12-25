@@ -7,7 +7,7 @@ Werkzeuge → **Vorschriften**, oder aus einer Karte im Planner über ihre Zeile
 Die Themen stehen in der Reihenfolge der Arbeit: Grundstück und Planungsrecht, Gebäude und Brandschutz, Räume und Wohnungen, Genehmigung, Bauausführung, Vertrag und Vergabe, besondere Nutzungen. Ein Thema zeigt nur, was beim Entwerfen zählt.
 
 - **Ein Klick auf einen Satz** öffnet seine Stelle im Wortlaut. Markiert ist, worauf der Satz beruht.
-- **Ganzer Artikel** zeigt alle Absätze. Verweise darin führen zum nächsten Artikel.
+- **Ganzer Artikel** zeigt alle Absätze. Verweise darin führen zum nächsten Artikel, zu einer Richtlinie oder zu einem anderen Gesetz.
 - **Fundstelle kopieren** nimmt Artikel, Absatz und Fassung mit, etwa für die Begründung einer Abweichung.
 
 ## Projekt, Land und Gebäudeklasse
@@ -20,10 +20,20 @@ Fehlt eine Angabe, wählt man sie hier. Das ändert nur die eigene Ansicht, nich
 
 Oben führen vier Wege hinein: **Themen**, **Gesetze**, **Länder** und **Urteile**.
 
-- **Gesetze** listet nach Fach, was im Wortlaut da ist, für das gewählte Land und den Bund.
+- **Gesetze** listet nach Fach, was im Wortlaut da ist, für das gewählte Land und den Bund; dazu die technischen Richtlinien, die VOB und die DSGVO.
 - **Länder** zeigt eine Sache in allen sechzehn Ländern: Bauordnungen, Bauvorlagen, Garagen, Versammlungs-, Verkaufs- und Beherbergungsstätten, Hochhäuser, Schulen, Technische Baubestimmungen, Nachbarrecht, Denkmalschutz, Wohnen mit Pflege. Ein blauer Name öffnet den Text hier, ein Pfeil führt zur amtlichen Seite.
 
-Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. Für **Nordrhein-Westfalen, Brandenburg und Sachsen** steht der ganze Wortlaut da: Ein Thema nennt dort die Paragrafen, die es regeln.
+Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. Für **Nordrhein-Westfalen, Brandenburg, Sachsen und Mecklenburg-Vorpommern** steht der Wortlaut da: Ein Thema nennt dort die Paragrafen, die es regeln. In den übrigen Ländern nennt es die Richtlinien, mit dem Weg zum Landesrecht.
+
+## Richtlinien und Technische Baubestimmungen
+
+Die technischen Regeln stehen im Wortlaut da, mit Tabellen und Zeichnungen: die Bayerischen Technischen Baubestimmungen (BayTB), das Muster aller Länder dazu (MVV TB) und die Richtlinien zu Feuerwehrflächen, Leitungen, Lüftung, Holzbau, Systemböden, Industriebau und Hochhäusern.
+
+- Über jeder Richtlinie steht, **was sie im gewählten Land gilt**: in Bayern die Nummer der BayTB, mit der sie eingeführt ist, und die Anlage, die sie anpasst.
+- In den Tabellen der BayTB öffnet ein Klick die Richtlinie oder die Anlage.
+- Die Suche nimmt den Namen, den alle benutzen, und eine Nummer: «LüAR 5.2.1», «Feuerwehrflächen 9», «BayTB Anlage A 4.2/3».
+
+**Muster** der Bauministerkonferenz stehen unter «Gesetze» für sich, etwa die Musterbauordnung, die Muster-Garagenverordnung oder die Schulbau-Richtlinie. Ein Muster gilt erst, wenn ein Land es übernimmt; über dem Text steht, was im gewählten Land gilt. Die Suche zeigt sie, wenn man sie nennt oder dem Land ein eigener Text fehlt.
 
 ## Ein Gesetz lesen
 
@@ -52,7 +62,7 @@ Eine Entscheidung gilt für ihren Fall, und manche ist noch nicht rechtskräftig
 
 ## Suchen
 
-Das Feld nimmt Themen, Wörter und Fundstellen: «Treppe», «Geländer», «§ 34 BauGB», «Art. 6 BayBO». Alltagswörter führen zum Wort des Gesetzes: Zu «Geländer» findet die Seite die Umwehrung, zu «Fluchtweg» den Rettungsweg. Auch ein Gesetz («Denkmalschutzgesetz») oder ein Land («Hessen») genügt. «Was ändert sich 2027?» oder «Novelle BauGB» führt zu den beschlossenen Änderungen.
+Das Feld nimmt Themen, Wörter und Fundstellen: «Treppe», «Geländer», «§ 34 BauGB», «Art. 6 BayBO», «M-LAR 4.1». Alltagswörter führen zum Wort des Gesetzes: Zu «Geländer» findet die Seite die Umwehrung, zu «Fluchtweg» den Rettungsweg. Auch ein Gesetz («Denkmalschutzgesetz») oder ein Land («Hessen») genügt. «Was ändert sich 2027?» oder «Novelle BauGB» führt zu den beschlossenen Änderungen.
 
 ## Fassungen und Änderungen
 
@@ -63,6 +73,7 @@ Jede Nacht vergleicht das Office die Texte mit der amtlichen Quelle und liest im
 - Was verkündet ist, aber erst später gilt, trägt sein Datum: «ab 01.01.2027»; was dann wegfällt, «bis 31.12.2026».
 - Was beschlossen, aber noch nicht verkündet ist, trägt «beschlossen»; der bisherige Satz daneben «gilt noch». Steht das Gesetz im Bundesgesetzblatt, tritt der Tag an ihre Stelle.
 - Ist ein Gesetz verkündet, das eine Vorschrift ändert, steht es auf ihrer Seite, bis der Wortlaut es enthält. In Brandenburg stehen auch der Tag und die Paragrafen dabei.
+- Steht auf der amtlichen Seite eine neue Ausgabe einer Richtlinie, sagt es eine Zeile über ihrem Text.
 - Steht eine Änderung bevor, nennt sie eine Zeile oben. «Alle Änderungen» zeigt, was wechselt, Gesetz für Gesetz, alt und neu.
 - Wird ein Projekt gerade geplant und ist noch nichts genehmigt, steht die Änderung auch unter **Braucht Sie** (`docs/BRAUCHT-SIE.md`), mit festem Tag vier Wochen vorher.
 
@@ -72,17 +83,19 @@ Wo bei einer Aufgabe ein Gesetz entscheidet, steht unter den Werkzeugen der Kart
 
 ## Fundstellen in anderen Texten
 
-Nennt das Office eine Fundstelle, etwa «Art. 6 Abs. 5 BayBO», ist sie ein Link: in der Machbarkeit, in den Antworten des Assistenten und im Projektwissen. Ein Klick legt den Absatz als Blatt über die Seite, mit Fassung und amtlichem Link. Schließen, und alles steht, wie es war.
+Nennt das Office eine Fundstelle, etwa «Art. 6 Abs. 5 BayBO» oder «Nr. 4.1.3 M-LAR», ist sie ein Link: in der Machbarkeit, in den Antworten des Assistenten und im Projektwissen. Ein Klick legt den Absatz als Blatt über die Seite, mit Fassung und amtlichem Link. Schließen, und alles steht, wie es war.
 
 «Ganzer Artikel» zeigt den Rest, «In «Vorschriften» öffnen» führt in das Werkzeug.
 
 ## Den Assistenten fragen
 
-Der Assistent schlägt eine Regel hier nach, statt sie aus dem Gedächtnis zu sagen: «Wie lang darf der Fluchtweg sein?», «Was sagt Art. 32 BayBO?», «Was ändert sich zum Jahreswechsel bei Solaranlagen?», «Was ist neu im BauGB?», «Was sagt der VGH zu Abstandsflächen?». Er nimmt Land und Gebäudeklasse des Projekts, antwortet mit der Regel und ihrer Fundstelle und sagt dazu, was das Office nicht hat. Für Nordrhein-Westfalen, Brandenburg und Sachsen liest er den Paragrafen selbst. Zu einer Änderung nennt er den bisherigen und den neuen Satz.
+Der Assistent schlägt eine Regel hier nach, statt sie aus dem Gedächtnis zu sagen: «Wie lang darf der Fluchtweg sein?», «Was sagt Art. 32 BayBO?», «Welcher Abstand gilt zwischen Leitungen nach der M-LAR?», «Was ändert sich zum Jahreswechsel bei Solaranlagen?», «Was ist neu im BauGB?», «Was sagt der VGH zu Abstandsflächen?». Er nimmt Land und Gebäudeklasse des Projekts, antwortet mit der Regel und ihrer Fundstelle und sagt dazu, was das Office nicht hat. In Ländern ohne geprüfte Sätze liest er den Paragrafen selbst. Zu einer Änderung nennt er den bisherigen und den neuen Satz.
 
 ## Was die Seite nicht ersetzt
 
 - Die Sätze sind Kurzfassungen für den Entwurf. Für Antrag, Abweichung und Vertrag zählt der Wortlaut; verbindlich ist die Verkündung im Gesetzblatt.
 - Bebauungsplan und Satzungen der Gemeinde stehen hier nicht. Sie gehören in die Machbarkeit und auf den Desktop des Projekts.
-- Im Wortlaut da sind Bundesrecht, das Recht von Bayern, Nordrhein-Westfalen, Brandenburg und Sachsen und die Landesbauordnung von Baden-Württemberg. Änderungen dieser Landesbauordnung kommen nicht von selbst. Für andere Länder führt ein Link zum Landesrecht.
+- Im Wortlaut da sind Bundesrecht, das Recht von Bayern, Nordrhein-Westfalen, Brandenburg und Sachsen und die Bauordnungen von Baden-Württemberg und Mecklenburg-Vorpommern. Für andere Länder führt ein Link zum Landesrecht.
+- Neue Ausgaben von Richtlinien, VOB und der Bauordnungen von Baden-Württemberg und Mecklenburg-Vorpommern kommen nicht von selbst in den Text; der Tag der Fassung steht über jedem.
+- Eine Richtlinie gilt in der Fassung, die das Land eingeführt hat. Außerhalb Bayerns nennt die Liste der Technischen Baubestimmungen des Landes, welche das ist.
 - DIN-Normen und VOB/C stehen nur mit Namen da; ihr Text ist nicht frei.

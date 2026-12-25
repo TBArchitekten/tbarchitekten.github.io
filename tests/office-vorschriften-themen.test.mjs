@@ -15,11 +15,18 @@ test('Jeder Satz hat eine Fundstelle, die es gibt, mindestens einen Anker und li
   assert.ok(T.THEMEN.length>=55&&alle.length>=450);assert.equal(new Set(T.THEMEN.map(t=>t.id)).size,T.THEMEN.length);const g=new Set(T.GRUPPEN.map(x=>x[0])),ids=new Set(LISTE.map(v=>v.id));
   for(const t of T.THEMEN){assert.match(t.id,/^[a-z]{3,20}$/);assert.ok(g.has(t.gruppe),t.id);assert.ok(t.name.length<44&&t.worte.length>10,t.id);assert.ok(t.bund||t.by||t.bw,t.id);assert.deepEqual(Object.keys(t).filter(k=>!['id','gruppe','name','worte','alle','bund','by','bw','normen','verweis'].includes(k)),[],t.id)}
   for(const {t,l,z,i} of alle){
-    const wo=t.id+' '+l+' '+i;assert.ok(z.v&&z.s,wo+': Fundstelle');assert.ok(ids.has(z.v),wo+': '+z.v+' steht nicht in quellen.mjs');assert.ok(z.v.startsWith(l.toLowerCase()+'-'),wo);
+    const wo=t.id+' '+l+' '+i;assert.ok(z.v&&z.s,wo+': Fundstelle');assert.ok(ids.has(z.v),wo+': '+z.v+' steht nicht in quellen.mjs');assert.ok(z.v.startsWith(l.toLowerCase()+'-')||l==='BY'&&(K.REGELWERK.has(z.v)&&z.v.startsWith('bund-')),wo+': im Land nur sein eigenes Recht und die Richtlinien, die es einführt');
     assert.ok(z.anker.length>=1&&z.anker.every(a=>a.trim().length>=4&&a.length<140),wo+': Anker');assert.match(z.satz,/^[A-ZÄÖÜ0-9«].*[.]$/,wo+': '+z.satz);assert.ok(z.satz.length<=290,wo+': '+z.satz.length+' Zeichen');assert.doesNotMatch(z.satz,/\b(du|dein|dich|ihr müsst)\b|\s\s|;;|\.\./i,wo);
   }
   // Normen nennt das Office nur beim Namen: kein Maß aus ihnen, weil ihr Text nicht frei ist.
-  for(const t of T.THEMEN)for(const n of t.normen||[])assert.match(n,/^(DIN|ASR|VOB|Leitungsanlagen|Lüftungsanlagen)/,t.id);
+  for(const t of T.THEMEN)for(const n of t.normen||[])assert.match(n,/^(DIN|ASR)/,t.id);
+});
+
+test('Richtlinien, BayTB, VOB und DSGVO: Jeder Anker steht im Text, der hier liegt',()=>{
+  const da=new Map(VORSCHRIFTEN.filter(v=>v.art==='ablage').flatMap(v=>JSON.parse(lies('vorschriften-texte/'+v.quelle)).teile.map(t=>[v.id+' '+t.schluessel,t]))),ids=new Set(VORSCHRIFTEN.filter(v=>v.art==='ablage').map(v=>v.id)),l=alle.filter(x=>ids.has(x.z.v));assert.ok(l.length>=110,String(l.length));
+  for(const {t,z,l:land} of l){assert.ok(da.has(z.v+' '+z.s),t.id+': '+z.v+' '+z.s);assert.equal(K.pruefe(z,da,'2026-12-25'),'gilt',t.id+' '+land+': '+z.satz)}
+  // Ein Satz aus einer Richtlinie steht nur bei dem Land, das sie einführt
+  assert.ok(alle.filter(x=>x.l==='BW').every(x=>x.z.v==='bw-lbo'));
 });
 
 test('Baden-Württemberg: Jeder Anker steht im geltenden Absatz der LBO',()=>{
@@ -97,7 +104,7 @@ test('Wer fragt, was sich ändert, meint keine Regel; eine neue Treppe ist kein 
 });
 
 test('Finden: Alltagswörter führen zum Thema, Fundstellen zum Paragrafen',()=>{
-  const erst=q=>K.themen(q)[0]?.id;for(const [q,id] of Object.entries({'geländer':'umwehrung','Treppenbreite':'treppe','fluchtweg':'rettungsweg','wie hoch muss eine Brüstung sein':'umwehrung','GRZ':'mass','grenzabstand garage':'abstand','lift':'aufzug','raumhöhe':'aufenthalt','photovoltaik':'solar','solarpflicht':'solar','weiche bedachung':'dach','wohnfläche balkon':'wohnflaeche','ladepunkt':'laden','bebauungsplan befreiung':'befreiung','hoai':'honorar','Solarpflicht neues Bürogebäude':'solar','Umbau Scheune zu Wohnung':'umbau','Müllraum im Erdgeschoss':'muell','Regenwasser versickern':'gruen','Hochwassergebiet bauen':'hochwasser','Arztpraxis':'nutzung','Bauvoranfrage':'verfahren','Blitzschutz':'leitungen'}))assert.equal(erst(q),id,q);
+  const erst=q=>K.themen(q)[0]?.id;for(const [q,id] of Object.entries({'geländer':'umwehrung','Treppenbreite':'treppe','fluchtweg':'rettungsweg','wie hoch muss eine Brüstung sein':'umwehrung','GRZ':'mass','grenzabstand garage':'abstand','lift':'aufzug','raumhöhe':'aufenthalt','photovoltaik':'solar','solarpflicht':'solar','weiche bedachung':'dach','wohnfläche balkon':'wohnflaeche','ladepunkt':'laden','bebauungsplan befreiung':'befreiung','hoai':'honorar','Solarpflicht neues Bürogebäude':'solar','Umbau Scheune zu Wohnung':'umbau','Müllraum im Erdgeschoss':'muell','Regenwasser versickern':'gruen','Hochwassergebiet bauen':'hochwasser','Arztpraxis':'nutzung','Bauvoranfrage':'verfahren','Blitzschutz':'leitungen','Kurvenradius Feuerwehr':'zufahrt','Aufstellfläche Drehleiter':'zufahrt','sichtbares Holz':'holzbau','Bad ohne Fenster':'lueftung','Dunstabzug':'lueftung','Gaszähler':'leitungen','Behinderungsanzeige':'vob','Bindefrist':'ausschreibung','Hochhaus Treppenraum':'hochhaus','Löschwasser Halle':'industrie','DSGVO':'datenschutz','Außenlärm':'schall','Treppenlift':'treppe','Plattformlift':'barrierefrei'}))assert.equal(erst(q),id,q);
   // Ein Wort, das genau ein Thema meint, zählt auch in einem langen Satz.
   for(const [q,id] of Object.entries({'Denkmal Fenster austauschen':'denkmal','Neues Wohnhaus mit sechs Wohnungen, braucht es einen Aufzug?':'aufzug','Wer darf den Bauantrag unterschreiben?':'bauvorlagen'}))assert.ok(K.themen(q).slice(0,4).some(x=>x.id===id),q);
   assert.deepEqual(K.themen('xyzquatsch'),[]);assert.deepEqual(K.themen(''),[]);
@@ -112,7 +119,7 @@ test('Verweise im Wortlaut führen zum richtigen Gesetz; was das Office nicht ha
   assert.deepEqual(v('im Sinn der §§ 12 und 30 Abs. 1 des Baugesetzbuchs'),[['§§ 12','bund-baugb','12','']]);assert.deepEqual(v('gelten nach § 650b Absatz 2 die Entgeltberechnungsregeln der Honorarordnung','bund-bgb'),[['§ 650b Absatz 2','bund-bgb','650b','2']]);
   assert.deepEqual(v('nach § 5 des Handwerksgesetzes','bund-baugb'),[]);assert.deepEqual(v('nach § 3 der Verordnung über Anlagen','bund-baugb'),[]);assert.deepEqual(v('nach Art. 3 GG'),[]);
   const h=K.html([['a','2',[['p','⟨1⟩Fenster nach Art. 31 Abs. 2 sind\nmindestens 0,60 m breit <b>.'],['l',[['1.',[['p','erstens']]]]]]]],{eigen:'by-baybo',liste:LISTE,marken:['mindestens 0,60 m']});
-  assert.match(h,/data-abs="2"/);assert.match(h,/<sup class="vs-satz">1<\/sup>Fenster/);assert.match(h,/data-stelle="by-baybo 31 2">Art\. 31 Abs\. 2</);assert.match(h,/<mark>mindestens 0,60 m<\/mark>/);assert.match(h,/&lt;b&gt;/);assert.match(h,/<li><span>1\.<\/span>/);
+  assert.match(h,/data-abs="2"/);assert.match(h,/<sup class="vs-satz">1<\/sup>Fenster/);assert.match(h,/<a class="vs-verweis" href="\.\/vorschriften\.html\?stelle=by-baybo:31:2" data-stelle="by-baybo 31 2">Art\.\u00a031 Abs\.\u00a02<\/a>/);assert.match(h,/<mark>mindestens 0,60 m<\/mark>/);assert.match(h,/&lt;b&gt;/);assert.match(h,/<li><span>1\.<\/span>/);
 });
 
 test('Ein langer Absatz zeigt nur die Stelle, die den Satz trägt; ein kurzer bleibt ganz',()=>{
@@ -135,9 +142,9 @@ test('Fundstelle in Worten, mit Fassung und amtlicher Seite',()=>{
 });
 
 test('In den Karten: eine Zeile, nur wo ein Gesetz entscheidet, höchstens vier Themen, die es gibt',()=>{
-  const l=Object.keys(W.KARTEN).filter(c=>W.vorschriften(c).length);assert.ok(l.length>=20&&l.length<=30,l.length+' von '+Object.keys(W.KARTEN).length+' Karten');const benutzt=new Set();
+  const l=Object.keys(W.KARTEN).filter(c=>W.vorschriften(c).length);assert.ok(l.length>=20&&l.length<=Object.keys(W.KARTEN).length/4,l.length+' von '+Object.keys(W.KARTEN).length+' Karten');const benutzt=new Set();
   for(const c of l){const v=W.vorschriften(c);assert.ok(v.length<=4,c);assert.ok(v.map(x=>x.name).join(', ').length<=76,c+': '+v.map(x=>x.name).join(', '));for(const x of v){assert.ok(K.THEMA.has(x.id),c+' '+x.id);assert.ok(x.name,x.id);benutzt.add(x.id)}}
-  const Z=require('../karten-zuordnung.js');assert.deepEqual(Object.keys(Z.VORSCHRIFTEN).sort(),[...benutzt].sort());assert.deepEqual(W.vorschriften('VE00.S2').map(x=>x.id),['vergabe']);assert.deepEqual(W.vorschriften('L3.PLI.1'),[]);
+  const Z=require('../karten-zuordnung.js');assert.deepEqual(Object.keys(Z.VORSCHRIFTEN).sort(),[...benutzt].sort());assert.deepEqual(W.vorschriften('VE00.S2').map(x=>x.id),['vergabe','ausschreibung']);assert.deepEqual(W.vorschriften('L3.PLI.1'),[]);
 });
 
 test('Die Seite ist ein Werkzeug wie die anderen',()=>{

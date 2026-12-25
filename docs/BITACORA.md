@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (9): die technischen Regeln im Wortlaut, mit Tabellen und Zeichnungen · Claude
+- Qué cambió y por qué: Die Bauordnung sagt «feuerbeständig» und «ausreichend»; das Maß steht in der Richtlinie. Wie breit die Feuerwehrzufahrt in der Kurve ist, was zwischen zwei Leitungen frei bleibt, wann Holz sichtbar sein darf: Bisher führte dafür nur ein Link hinaus.
+  - **26 Regelwerke mehr im Wortlaut:** die Bayerischen Technischen Baubestimmungen und das Muster aller Länder dazu (MVV TB), Feuerwehrflächen, Leitungen, Lüftung, Holzbau, Systemböden, Industriebau, Hochhäuser, elf Muster der Bauministerkonferenz (Musterbauordnung, Garagen, Versammlungs- und Verkaufsstätten, Schulen und weitere), VOB/A, VOB/B, DSGVO, der Erlass zum Bau-Turbo und die Bauordnung von Mecklenburg-Vorpommern. Mit ihren Tabellen und 47 Zeichnungen. Zusammen sind es jetzt 101.
+  - **Was gilt sie hier?** Über jeder Richtlinie steht es: in Bayern mit welcher Nummer der BayTB sie eingeführt ist und welche Anlage sie anpasst, in den anderen Ländern der Weg zu deren Liste. Muster stehen für sich und sagen, dass sie in keinem Land unmittelbar gelten.
+  - **114 geprüfte Sätze** beruhen auf den neuen Texten, dazu sieben neue Themen: Holzbau, Lüftung, Hochhaus, Industriebau, VOB-Vertrag, Ausschreibung, Datenschutz. Zwei weitere Karten im Planner führen dorthin.
+  - **Verweise:** Jede Fundstelle in einem Text ist ein Link mit eigener Adresse, auch «Abschnitt 4.1» innerhalb einer Richtlinie und der Name einer Richtlinie in den Tabellen der BayTB. Die Suche nimmt, was alle sagen: «LüAR 5.2.1».
+  - **Neue Ausgaben:** Einmal in der Woche sieht das Office auf der amtlichen Seite nach, ob dort noch dieselbe Ausgabe steht, und sagt es sonst über dem Text.
+  - Der KI-Assistent und die angebundenen KI-Werkzeuge lesen die neuen Texte mit, samt dem Satz, was sie im Land des Projekts gelten.
+- Archivos: neu `vorschriften-texte/`, `vorschriften-bilder/`, `scripts/vorschriften/{aus_pdf,aus_eu}.py`, `tests/office-vorschriften-richtlinien.test.mjs`; `vorschriften.{js,css,html}`, `vorschriften-{themen,verweis,kern,laender,blatt}.js` und die Kopien, `_office/vorschriften-lesen.mjs`, `office-vorschriften/`, `office-mcp`, `karten-zuordnung.js`, `docs/`, Tests.
+- Base de datos: keine Migration. Die Texte legt der Lauf der Nacht ab, der erste von Hand.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-richtlinien.test.mjs` (Texte passen in die Datenbank, Bilder sind da, von rund 3.250 Verweisen führen höchstens zwölf ins Leere, was eine Richtlinie wo gilt), `tests/local/office-vorschriften.local.mjs` (alle 26 mit dem echten Schema abgelegt und gelesen, die BayTB mit 591 Teilen in einer halben Sekunde), `tests/browser/office-vorschriften.chromium.mjs`, `tests/browser/office-vorschriften-blatt.chromium.mjs`.
+- Aprendizaje: Ein PDF trägt seinen Aufbau in Schrift, Größe und Lage der Zeichen. Wer danach liest, bekommt Tabellen und Nummern heil heraus; wer nur den Text herausholt, bekommt Zeilen.
+- Pendiente / limitaciones: Eine neue Ausgabe meldet das Office, ihren Text holt es nicht selbst. Zehn Länder haben weiter keinen eigenen Wortlaut, weil ihre Portale das automatische Lesen ausschließen; dort stehen die Richtlinien und Muster, mit dem Weg zum Landesrecht. DIN-Normen und VOB/C stehen nur mit Namen da.
+- Nachtrag: PR #473 wurde am 25.12.2026 um 12:26 zusammengeführt, die Migration `20261225160000_office_rechtsprechung` danach angewendet, die fünf Funktionen um 12:27 ausgeliefert. Die Suche nach Urteilen ist gegen beide Datenbanken von Hand geprüft, mit der Anmeldung eines Mitglieds noch nicht.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-25 · Vorschriften (8): lesen wie in einem Buch, und was die Gerichte dazu gesagt haben · Claude
 - Qué cambió y por qué: Der Wortlaut stand da, aber einzeln: Wer im Gesetz weiterlesen wollte, ging zurück zur Liste. Und wie ein Artikel in der Praxis ausgelegt wird, sagt nicht der Artikel, sondern das Gericht.
   - **Lesen:** Neben jedem Artikel steht der Inhalt des Gesetzes, mit einem Feld für Nummer oder Wort und dem Wechsel zu einem anderen Gesetz. Schriftgröße, «Nur Text», blättern mit den Pfeiltasten. Am Telefon steht alles in einer Zeile.

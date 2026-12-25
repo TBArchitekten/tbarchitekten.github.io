@@ -49,6 +49,7 @@
 .vs-buch input:focus{outline:2px solid var(--m-focus,var(--m-link));outline-offset:1px}
 .vs-verz [data-gefiltert] h3{margin:16px 0 3px}
 .vs-verz [data-gefiltert] button{display:grid;grid-template-columns:46px minmax(0,1fr);gap:0 4px;hyphens:auto}
+.vs-verz [data-gefiltert] :is(button.lang,button.mittel){grid-template-columns:minmax(0,1fr)}
 .vs-verz [data-gefiltert] button[hidden]{display:none}
 .vs-verz [data-gefiltert] small{font-size:13px;line-height:inherit;color:var(--m-ink-faint)}
 .vs-verz [aria-current] small{color:inherit}
@@ -88,10 +89,10 @@
 .vs-gruppen li button:hover{color:var(--m-link)}
 .vs-neu{border-top:1px solid var(--m-border);padding-top:18px}
 .vs-gesetze li{break-inside:avoid}
-.vs-gesetze li button{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;width:100%;padding:5px 0;border:0;background:none;text-align:left;font-size:14px;line-height:1.4;cursor:pointer}
-.vs-gesetze li b{font-weight:600}
-.vs-gesetze li span{color:var(--m-ink-soft)}
-.vs-gesetze li button:hover b{color:var(--m-link)}
+:is(.vs-gesetze,.vs-muster) li button{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;width:100%;padding:5px 0;border:0;background:none;text-align:left;font-size:14px;line-height:1.4;cursor:pointer}
+:is(.vs-gesetze,.vs-muster) li b{font-weight:600}
+:is(.vs-gesetze,.vs-muster) li span{color:var(--m-ink-soft)}
+:is(.vs-gesetze,.vs-muster) li button:hover b{color:var(--m-link)}
 .vs-gesetze .meta{margin-top:16px}
 .vs-nur-dort{padding-top:18px;border-top:1px solid var(--m-border)}
 .vs-nur-dort h3{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
@@ -101,6 +102,11 @@
 .vs-nur-dort span{color:var(--m-ink-soft)}
 .vs-nur-dort a{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;padding:5px 0;color:inherit;text-decoration:none;font-size:14px;line-height:1.4}
 .vs-nur-dort a:hover b{color:var(--m-link)}
+.vs-muster{margin-top:22px;padding-top:14px;border-top:1px solid var(--m-border)}
+.vs-muster summary{min-height:32px;font-size:14px;font-weight:600;color:var(--m-link);cursor:pointer}
+.vs-muster>.meta{margin:2px 0 10px}
+.vs-muster ul{list-style:none;margin:0;padding:0;columns:2 340px;column-gap:44px}
+.vs-muster li{break-inside:avoid}
 .vs-fach{columns:3 270px;column-gap:44px}
 .vs-fach>div{break-inside:avoid;margin-bottom:22px}
 .vs-fach h3{margin:0 0 3px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
@@ -116,7 +122,7 @@
 .vs-saetze{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--m-border)}
 .vs-saetze+.vs-saetze{margin-top:0;border-top:0}
 .vs-saetze>li{border-bottom:1px solid var(--m-border)}
-.vs-saetze>li>button{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:3px 26px;align-items:baseline;width:100%;padding:12px 0;border:0;background:none;text-align:left;font-size:16px;line-height:1.5;cursor:pointer}
+.vs-saetze>li>button{display:grid;grid-template-columns:minmax(0,1fr) 184px;gap:3px 26px;align-items:baseline;width:100%;padding:12px 0;border:0;background:none;text-align:left;font-size:16px;line-height:1.5;cursor:pointer}
 .vs-saetze>li>button b{font-weight:650}
 .vs-saetze em{font-style:normal;font-size:13.5px;line-height:1.4;color:var(--m-link)}
 .vs-saetze>li>button:hover em{color:var(--m-link-hover);text-decoration:underline;text-underline-offset:3px}
@@ -134,19 +140,28 @@
 .vs-abs{margin:0 0 10px}
 .vs-abs[data-abs]{display:grid;grid-template-columns:40px minmax(0,1fr)}
 .vs-abs-nr{color:var(--m-ink-faint);font-variant-numeric:tabular-nums}
+/* Richtlinien zählen «5.2.1.2»: breiter als «(3)» */
+.vs-abs[data-abs]:has(>.ist-nr),.vs-artikel .vs-abs[data-abs]:has(>.ist-nr){grid-template-columns:calc(62px*var(--vs-schrift,1)) minmax(0,1fr)}
 .vs-liste{list-style:none;margin:0 0 7px;padding:0}
 .vs-liste>li{display:grid;grid-template-columns:30px minmax(0,1fr)}
 .vs-liste>li>span{color:var(--m-ink-faint);font-variant-numeric:tabular-nums}
 .vs-satz{margin-right:2px;font-size:.66em;line-height:0;color:var(--m-ink-faint)}
 .vs-luecke{color:var(--m-ink-faint)}
 .vs-text mark,.vs-treffer mark{padding:1px 2px;margin:0 -2px;border-radius:4px;background:color-mix(in srgb,var(--m-attention-fill) 17%,transparent);color:inherit;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-.vs-verweis{display:inline;padding:0;border:0;background:none;color:var(--m-link)!important;cursor:pointer;text-align:left}
+.vs-verweis{color:var(--m-link);text-decoration:none;cursor:pointer}
 .vs-verweis:hover{text-decoration:underline;text-underline-offset:3px}
 .vs-tab{overflow-x:auto;margin:4px 0 12px}
 .vs-tab table{border-collapse:collapse;min-width:100%;font-size:14px;line-height:1.45}
 .vs-tab th,.vs-tab td{padding:6px 14px 6px 0;border-bottom:1px solid var(--m-border-soft);text-align:left;vertical-align:top;hyphens:none}
 .vs-tab th{font-weight:600;color:var(--m-ink-soft);border-bottom-color:var(--m-border-strong)}
 .vs-bild,.vs-fuss{font-size:13.5px;color:var(--m-ink-soft)}
+/* Zeichnungen und Tabellen aus dem amtlichen PDF; ein Tipp öffnet sie groß */
+.vs-figur{margin:14px 0 20px}
+.vs-figur a{display:block;cursor:zoom-in}
+.vs-figur img{display:block;width:auto;max-width:100%;height:auto;max-height:78vh}
+.vs-figur figcaption{margin-top:8px;font-size:13.5px;line-height:1.5;color:var(--m-ink-soft);hyphens:none}
+/* Was eine Richtlinie oder ein Muster im Land gilt */
+.vs-gilt{margin:0 0 18px;font-size:14.5px;line-height:1.6;color:var(--m-ink-soft)}
 .vs-fusszeile{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin:10px 0 0;padding-top:10px;border-top:1px solid var(--m-border-soft);font-size:13.5px;line-height:1.5}
 .vs-fusszeile span{color:var(--m-ink-soft)}
 .vs-fusszeile.oben{margin:10px 0 20px;padding:0;border:0}
@@ -174,6 +189,7 @@
 .vs-liste-art h3.e2{margin-top:10px;font-size:13.5px;font-weight:600;color:var(--m-ink-faint)}
 .vs-liste-art button{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:baseline;width:100%;padding:7px 0;border:0;border-bottom:1px solid var(--m-border-soft);background:none;text-align:left;font-size:15px;line-height:1.4;cursor:pointer}
 .vs-liste-art small{font-size:13.5px;color:var(--m-link)}
+.vs-liste-art button.lang{grid-template-columns:minmax(0,1fr);gap:0}
 .vs-liste-art button:hover span{color:var(--m-link)}
 
 /* Alle Länder */
@@ -264,7 +280,7 @@
   .vs-saetze>li>button{grid-template-columns:minmax(0,1fr);font-size:16.5px}
   .vs-thema h2,.vs-artikel h2{font-size:25px}
   .vs-gruppen li button{padding:10px 0;border-bottom:1px solid var(--m-border-soft);font-size:16.5px}
-  .vs-gesetze li button{padding:9px 0;font-size:15px}
+  :is(.vs-gesetze,.vs-muster) li button{padding:9px 0;font-size:15px}
   .vs-fach>div{margin-bottom:26px}
   .vs-arten{flex-wrap:nowrap;overflow-x:auto;margin:14px -16px 12px;padding:0 16px 4px;scrollbar-width:none}.vs-arten button{flex:none;min-height:40px;border-radius:20px;font-size:15px}
   .vs-laender li>:is(button,a){grid-template-columns:minmax(0,1fr) auto;gap:1px 14px;padding:12px 0;font-size:16px}
