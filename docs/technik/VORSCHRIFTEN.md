@@ -17,7 +17,7 @@ Gesetze und Verordnungen sind gemeinfrei (§ 5 Abs. 1 UrhG). Normen (DIN) und VO
 - `vorschriften.html`, `vorschriften.js`, `vorschriften.css`: die Seite. Liest `office_vorschriften` und `office_vorschrift_teile` selbst, schreibt nichts; Land und Gebäudeklasse, die jemand hier wählt, merkt sich nur das Gerät.
 - `vorschriften-themen.js`: 62 Themen mit rund 560 Sätzen. Jeder Satz hat eine Fundstelle und mindestens einen Anker, eine Stelle, die im geltenden Wortlaut stehen muss. Dazu `WECHSEL`: was beschlossen ist und wann es gilt.
 - `vorschriften-verweis.js`: Fundstellen in Texten erkennen («§§ 19, 20 BauNVO», «Art. 6 Abs. 5a BayBO») und in fertigem HTML zu Links machen (`verlinke`). Kennt nur die 31 Gesetze der Liste; was in Links, Knöpfen und Code steht, bleibt. «LBO» zählt nur für Baden-Württemberg.
-- `vorschriften-kern.js`: rechnen ohne DOM und Netz: Anker prüfen, Themen und Paragrafen finden, Ausschnitt, Vergleich zweier Fassungen, `aenderungen` (was sich für ein Land um einen Tag herum ändert).
+- `vorschriften-kern.js`: rechnen ohne DOM und Netz: Anker prüfen, Themen und Paragrafen finden, Ausschnitt, Vergleich zweier Fassungen, `aenderungen` (was sich für ein Land um einen Tag herum ändert). Fragt jemand, was sich ändert, erkennt es `wandel`; die Antwort kommt dann aus `wasSichAendert`, mit altem und neuem Satz, auf der Seite wie beim Assistenten und im Connector.
 - `vorschriften-blatt.js`: das Blatt über einer Seite. Ein Klick auf `a[data-vorschrift]` öffnet es; Kern, Themen und Stil lädt es erst dann (`SKRIPTE`, `STIL`: Fassungen wie in `vorschriften.html`). Eingebunden in `machbarkeit.html` und `app/index.html`; Links setzen `machbarkeit.js` (`mitWortlaut`), `app/app.js` (`formatMessageText`) und `app/office-wissen.js`.
 - `supabase/functions/_office/vorschriften-lesen.mjs`: dieselben geprüften Sätze für den Assistenten (`read_vorschriften`, über `office-werkzeug-lesen` mit `werkzeug: 'vorschriften'`) und den Connector (`search_vorschriften`, `read_vorschrift` in `office-mcp`). Themen, Verweis und Kern liegen dort als gleiche Kopien.
 - `karten-zuordnung.js` (`v`, `VORSCHRIFTEN`) und `app/karten-platz.js`: die Zeile in der Karte.
@@ -52,7 +52,7 @@ Ob die neue Fassung schon da ist, sagt `seit`: in Bayern der Tag, den die Quelle
 
 1. Im Gesetzblatt nachlesen, was sich ändert. Das Portal zeigt beim Bund nur den heutigen Text, keine künftigen Fassungen.
 2. `WECHSEL` in `vorschriften-themen.js` ergänzen: Tag, Titel, Fundstelle mit Link, betroffene Themen und Artikel, `worum` in einem Satz, `tag`, wonach sich richtet, welche Fassung gilt, `antrag`, wenn das der Tag des Bauantrags ist. Ohne Tag (`?`) dazu `beschlossen`, `nach` (Tage nach der Verkündung), `anlass`, der amtliche Titel und eine `id`, die alle Gesetze derselben Änderung zusammenhält. Sie ist auch der Schlüssel in «Braucht Sie» und bleibt, wenn der Tag bekannt wird.
-3. Alte Sätze mit `~Tag` beenden, neue mit `@Tag` dazu. Der Anker eines neuen Satzes darf nur im neuen Text stehen, sonst gilt er als schon in Kraft.
+3. Alte Sätze mit `~Tag` beenden, neue mit `@Tag` dazu. Jeder steht für sich: In der Liste der Änderungen fehlt der Satz davor (Test). Der Anker eines neuen Satzes darf nur im neuen Text stehen, sonst gilt er als schon in Kraft.
 4. `node scripts/vorschriften/anker.mjs` vergleicht jeden Satz mit den amtlichen Quellen.
 
 Meldet die Seite `weg`, fehlt genau das. Welche Sätze es sind, hält der Lauf der Nacht je Gesetz fest: `office_vorschriften.ohne_halt`, leer ist gut.

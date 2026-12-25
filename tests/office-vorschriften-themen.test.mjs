@@ -82,6 +82,20 @@ test('Gebäudeklasse: Ein Satz «GK 4: …» gilt nur für sie; das Thema Gebäu
   assert.equal(K.klasseAus('GK 4; kein Sonderbau'),4);assert.equal(K.klasseAus('Gebäudeklasse 2, freistehend'),2);assert.equal(K.klasseAus('noch offen'),null);
 });
 
+test('Wer fragt, was sich ändert, meint keine Regel; eine neue Treppe ist kein neues Gesetz',()=>{
+  const w=f=>{const x=K.wandel(f);return x&&[x.v.join(' '),x.rest]};
+  for(const f of ['Was ändert sich 2027?','Welche Gesetze ändern sich ab Januar 2027?','Neue Gesetze','Was ist neu in den Vorschriften?','Jahreswechsel'])assert.deepEqual(w(f),['',''],f);
+  for(const [f,v] of [['Was ändert sich im BauGB?','bund-baugb'],['Novelle BauGB und BauNVO','bund-baugb bund-baunvo'],['neue BayBO','by-baybo'],['Bauturbo-Gesetz','by-baybo'],['neues Städtebaurecht','bund-baugb bund-baunvo'],['HOAI-Reform','bund-hoai'],['Gebäudeenergiegesetz neu','bund-gmodg']])assert.deepEqual(w(f),[v,''],f);
+  assert.deepEqual(w('Was ändert sich zum Jahreswechsel bei Solaranlagen?'),['','solaranlagen']);assert.deepEqual(w('Änderungen BayBO Laubengang'),['by-baybo','laubengang']);assert.deepEqual(w('Änderung der Nutzung'),['','nutzung'],'beides möglich: Das Thema bleibt');
+  for(const f of ['neue Treppe im Bestand','Nutzungsänderung Scheune','neues Fenster','Bauturbo','Rettungswege','§ 34 BauGB','Neubau Garage','BauGB'])assert.equal(w(f),null,f);
+  // Je Anlass einmal, der bekannte Tag zuerst; vorbei ist es sechzig Tage danach.
+  const koepfe=[{id:'bund-baunvo',land:'BUND',kuerzel:'BauNVO',einheit:'§',fassungen:[]},{id:'by-baybo',land:'BY',kuerzel:'BayBO',einheit:'Art.',gilt_ab:'2026-05-01',fassungen:[]},{id:'bund-baugb',land:'BUND',kuerzel:'BauGB',einheit:'§',fassungen:[]}],l=K.wasSichAendert(koepfe,'2026-12-28');
+  assert.deepEqual(l.map(e=>[e.id,e.ab,e.gesetze.map(g=>g.v.kuerzel).join()]),[['2027-01-01','2027-01-01','BayBO'],['staedtebau-2026','?','BauGB,BauNVO']]);assert.ok(l[0].gesetze[0].saetze.length>15);assert.ok(l[1].gesetze.every(g=>g.saetze.some(x=>x.z.ab)));
+  assert.deepEqual(K.wasSichAendert(koepfe,'2027-04-01').map(e=>e.id),['staedtebau-2026']);assert.deepEqual(K.wasSichAendert(koepfe,'2026-12-28',[K.THEMA.get('flur')]).map(e=>[e.id,e.gesetze[0].saetze.length]),[['2027-01-01',2]]);assert.deepEqual(K.wasSichAendert(koepfe,'2026-12-28',[K.THEMA.get('denkmal')]),[]);
+  // In dieser Liste steht jeder Satz für sich: Er bezieht sich nicht auf den davor.
+  for(const e of l)for(const g of e.gesetze)for(const {z} of g.saetze)assert.doesNotMatch(z.satz,/^(Dafür|Dabei|Dazu|Ebenso|Auch hier|Sie |Er |Es |Dort|Davon)\b/,z.satz);
+});
+
 test('Finden: Alltagswörter führen zum Thema, Fundstellen zum Paragrafen',()=>{
   const erst=q=>K.themen(q)[0]?.id;for(const [q,id] of Object.entries({'geländer':'umwehrung','Treppenbreite':'treppe','fluchtweg':'rettungsweg','wie hoch muss eine Brüstung sein':'umwehrung','GRZ':'mass','grenzabstand garage':'abstand','lift':'aufzug','raumhöhe':'aufenthalt','photovoltaik':'solar','solarpflicht':'solar','weiche bedachung':'dach','wohnfläche balkon':'wohnflaeche','ladepunkt':'laden','bebauungsplan befreiung':'befreiung','hoai':'honorar','Solarpflicht neues Bürogebäude':'solar','Umbau Scheune zu Wohnung':'umbau','Müllraum im Erdgeschoss':'muell','Regenwasser versickern':'gruen','Hochwassergebiet bauen':'hochwasser','Arztpraxis':'nutzung','Bauvoranfrage':'verfahren','Blitzschutz':'leitungen'}))assert.equal(erst(q),id,q);
   // Ein Wort, das genau ein Thema meint, zählt auch in einem langen Satz.

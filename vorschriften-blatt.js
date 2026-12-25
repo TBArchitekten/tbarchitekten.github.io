@@ -7,7 +7,7 @@
 'use strict';
 const WURZEL=new URL('./',document.currentScript?.src||location.href),adresse=n=>new URL(n,WURZEL).href;
 // Reihenfolge und Fassungen wie in vorschriften.html (Test)
-const SKRIPTE=['vorschriften-themen.js?v=4','vorschriften-verweis.js?v=1','vorschriften-kern.js?v=4'],STIL='vorschriften.css?v=3';
+const SKRIPTE=['vorschriften-themen.js?v=5','vorschriften-verweis.js?v=1','vorschriften-kern.js?v=5'],STIL='vorschriften.css?v=4';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
 let bereit=null,koepfe=null,blatt=null,lauf=0;const weg=[];
 const skript=n=>document.querySelector('script[src*="'+n.split('?')[0]+'"]')?null:new Promise((ok,nein)=>{const e=document.createElement('script');e.src=adresse(n);e.async=false;e.onload=()=>ok();e.onerror=()=>{e.remove();nein(Error(n))};document.head.append(e)});

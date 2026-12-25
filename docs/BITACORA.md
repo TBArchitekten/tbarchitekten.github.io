@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (6): Antwort auf «Was ändert sich?» · Claude
+- Qué cambió y por qué: «Welche Gesetze ändern sich ab Januar 2027?» führte bisher zu den Abstandsflächen, weil die Suche nur nach Themen fragte. Gerade diese Frage stellt man, bevor eine Regel gilt.
+  - **Die Suche versteht die Frage:** «Was ändert sich …?», mit oder ohne Gesetz und Thema, zeigt zuerst «Was sich ändert»: je Anlass das Gesetz, ab wann, und jeden Satz, bisher und neu. Wer ein Thema nennt, sieht nur dessen Änderungen.
+  - **Der KI-Assistent und die angebundenen KI-Werkzeuge** bekommen dasselbe geordnet, mit Quelle und Tag; steht nichts an, sagen sie das und wann der Text zuletzt geändert wurde.
+  - **Jeder Satz steht für sich:** 24 Sätze, die mit «Ebenso» oder «Dazu» begannen, nennen jetzt selbst, wovon sie handeln.
+- Archivos: `vorschriften-{kern,themen}.js` und ihre Kopien, `supabase/functions/_office/vorschriften-lesen.mjs`, `supabase/functions/office-mcp/index.ts`, `vorschriften.{js,css,html}`, `docs/`, Tests.
+- Base de datos: keine Änderung.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-{antwort,themen}.test.mjs`, `tests/browser/office-vorschriften.chromium.mjs`.
+- Pendiente / limitaciones: Mit dem echten Modell noch nicht ausprobiert.
+- Nachtrag: PR #470 wurde am 25.12.2026 um 10:23 zusammengeführt, die Migration `20261225120000_office_gesetzblatt` danach angewendet, die vier Funktionen ausgeliefert (401 ohne Anmeldung) und 10 geänderte Dateien auf der Seite verglichen. Der erste echte Lauf hat das Bundesgesetzblatt gelesen: nach Nr. 426 noch nichts Neues, kein Satz ohne Halt.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-25 · Vorschriften (5): das Office liest im Bundesgesetzblatt mit · Claude
 - Qué cambió y por qué: Nach PR #469 blieb eine Lücke. Zwischen der Verkündung eines Gesetzes und dem neuen Wortlaut auf der amtlichen Seite vergehen einige Tage; so lange hätte beim alten Satz noch «gilt noch» gestanden, obwohl schon das Neue gilt. Und dass sich ein Bundesgesetz ändert, wusste das Office nur, wenn es jemand eintrug.
   - **Mitlesen:** Der Lauf der Nacht liest das Bundesgesetzblatt Teil I Nummer für Nummer weiter. Jede nennt die Gesetze, die sie ändert (FNA); betrifft sie eines unserer vierzehn Bundesgesetze, steht das in derselben Nacht auf dessen Seite, mit Link, bis der Wortlaut es enthält.

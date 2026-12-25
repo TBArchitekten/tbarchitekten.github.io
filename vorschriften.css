@@ -153,6 +153,7 @@
 .vs-treffer li{border-bottom:1px solid var(--m-border)}
 .vs-treffer li button{display:grid;gap:2px;width:100%;padding:11px 0;border:0;background:none;text-align:left;font-size:15.5px;line-height:1.45;cursor:pointer}
 .vs-treffer b{font-weight:650}
+.vs-treffer .chip{font-style:normal;margin-left:3px;vertical-align:1px}
 .vs-treffer li button:hover b{color:var(--m-link)}
 .vs-treffer span{color:var(--m-ink-soft)}
 .vs-treffer small{font-size:14px;line-height:1.5;color:var(--m-ink-soft)}

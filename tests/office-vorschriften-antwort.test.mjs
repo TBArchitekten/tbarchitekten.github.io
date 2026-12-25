@@ -30,6 +30,19 @@ test('Ein Thema: die Sätze der Seite mit Fundstelle, für Land und Gebäudeklas
   const v=await frag({frage:'Vollgeschoss'},{projekt:HANG}),g=v.themen[0].regeln;assert.ok(g.some(x=>x.stelle==='§ 20 Abs. 1 BauNVO'&&x.bis==='die beschlossene neue Fassung verkündet ist'));assert.ok(g.some(x=>x.stelle==='§ 20 Abs. 1 BauNVO'&&x.ab==='beschlossen, noch nicht verkündet'));assert.match(v.aenderung[0],/^Beschlossen, noch nicht verkündet: eine neue Fassung für BauNVO \(Gesetz zur Modernisierung des Städtebau- und Raumordnungsrechts, BR-Drs\. 737\/26\)\. Sie gilt ab dem Tag nach der Verkündung\./);
 });
 
+test('Was sich ändert: je Anlass die Gesetze, der bisherige und der neue Satz nebeneinander; zu einem Thema nur, was es betrifft',async()=>{
+  const r=await frag({frage:'Was ändert sich 2027?'},{projekt:HANG});assert.equal(r.themen,undefined);assert.equal(r.fundstellen,undefined);assert.deepEqual(r.aenderungen.map(a=>[a.ab,a.gesetze.map(g=>g.gesetz).join(' ')]),[['01.01.2027','BayBO GModG GEIG'],['beschlossen, noch nicht verkündet; gilt ab dem Tag nach der Verkündung','BauGB BauNVO']]);
+  const by=r.aenderungen[0].gesetze[0];assert.equal(by.quelle,'Bayerisches Bauturbo-Gesetz, GVBl. 2026 S. 745');assert.match(by.link,/verkuendung-bayern/);assert.ok(by.saetze.some(x=>x.stelle==='Art. 30 Abs. 2'&&/mit 9 m\.$/.test(x.bisher))&&by.saetze.some(x=>x.stelle==='Art. 30 Abs. 2'&&/mit 6 m\.$/.test(x.neu)));assert.equal(r.aenderungen[0].gesetze[1].gilt_fuer,'Es zählt der Tag des Bauantrags.');
+  assert.match(r.aenderungen[1].seite,/vorschriften\.html\?projekt=aaaaaaaa.*&aenderung=alle:staedtebau-2026$/);assert.ok(r.aenderungen.flatMap(a=>a.gesetze).flatMap(g=>g.saetze||[]).length<=GRENZEN.aenderungen);assert.ok(JSON.stringify(r).length<16000);
+  // Ein Gesetz beim Namen: nur dieses. Ein Thema dazu: die Änderung und das Thema selbst.
+  const b=await frag({frage:'Novelle BauNVO'},{projekt:HANG});assert.deepEqual(b.aenderungen.map(a=>a.gesetze.map(g=>g.gesetz)),[['BauNVO']]);const f=await frag({frage:'Was ändert sich bei Laubengängen?'},{projekt:HANG});assert.deepEqual(f.aenderungen.map(a=>a.gesetze.map(g=>g.gesetz)),[['BayBO']]);assert.equal(f.themen[0].thema,'Flure und Laubengänge');assert.ok(f.aenderungen[0].gesetze[0].saetze.every(x=>x.thema==='Flure und Laubengänge'));
+  // Nichts beschlossen: Das steht da, und nichts wird erfunden.
+  const h=await frag({frage:'Was ändert sich an der LBO?'},{db:db(),projekt:null});assert.equal(h.aenderungen,undefined);assert.match(h.keine_aenderung,/^Dazu ist keine Änderung beschlossen, von der das Office weiß\..*Änderungen der LBO kommen von Hand\.$/);
+  // Verkündet, aber noch ohne eigene Sätze; und was schon gewechselt hat.
+  const d=db(),k=d.office_vorschriften.find(v=>v.id==='bund-gmodg');k.angekuendigt=[{titel:'Zweites Gesetz über Muster',vom:'2026-12-20',am:'2026-12-23',fundstelle:'BGBl. 2026 I Nr. 420',url:'https://www.recht.bund.de/bgbl/1/2026/420/VO.html',da:false}];k.fassungen=[{ab:'2026-09-01',genau:false,geaendert:[{s:'14',nr:'§ 14'}],neu:[],entfallen:[]}];
+  const g=await frag({frage:'Änderungen GModG'},{db:d,projekt:HANG});assert.deepEqual(g.weitere_verkuendet.map(x=>[x.gesetz,x.verkuendet_am]),[['GModG','23.12.2026']]);assert.deepEqual(g.zuletzt_geaendert.map(x=>[x.gesetz,x.gelesen_am,x.geaendert]),[['GModG','01.09.2026','§ 14']]);
+});
+
 test('Eine Fundstelle: der Wortlaut mit Fassung, amtlichem Link und dem, was sich ändert; auch mitten in einem Satz',async()=>{
   const r=await frag({frage:'Was sagt Art. 34 Abs. 5 BayBO zu offenen Gängen?'}),w=r.wortlaut[0];
   assert.equal(r.wortlaut.length,1);assert.equal(w.stelle,'Art. 34 Abs. 5 BayBO');assert.match(w.wortlaut,/^\(5\) Für Wände und Brüstungen/);assert.equal(w.fassung,'Fassung ab 01.05.2026');assert.match(w.aenderung,/^Ab 01\.01\.2027 gilt eine neue Fassung/);assert.ok(w.kuenftig.some(x=>/1,50 m/.test(x)));assert.match(w.amtlich,/gesetze-bayern\.de.*-34$/);assert.equal(r.land_annahme,undefined);
