@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-vorschriften-{antwort,themen}.test.mjs`, `tests/browser/office-vorschriften.chromium.mjs`.
 - Pendiente / limitaciones: Mit dem echten Modell noch nicht ausprobiert.
 - Nachtrag: PR #470 wurde am 25.12.2026 um 10:23 zusammengeführt, die Migration `20261225120000_office_gesetzblatt` danach angewendet, die vier Funktionen ausgeliefert (401 ohne Anmeldung) und 10 geänderte Dateien auf der Seite verglichen. Der erste echte Lauf hat das Bundesgesetzblatt gelesen: nach Nr. 426 noch nichts Neues, kein Satz ohne Halt.
-- PR: (siehe Merge)
+- PR: #471
 
 ---
 
