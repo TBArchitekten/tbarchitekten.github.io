@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (1): der Wortlaut in der Datenbank · Claude
+- Qué cambió y por qué: Gari (25.12.2026, 01:15) möchte ein eigenes Werkzeug für das Baurecht, denn den Connector, den er früher ausprobiert hat, gibt es nicht mehr. Dieser Teil legt nur die Grundlage: den amtlichen Wortlaut von 30 Gesetzen und Verordnungen (Bund, Bayern, LBO von Baden-Württemberg), 1.639 Paragrafen, Artikel und Anlagen. Zu sehen ist noch nichts; Seite, Karten und Assistent folgen.
+  - **Jede Nacht verglichen:** Eine Funktion holt die Texte, liest sie und vergleicht jeden Paragrafen. Ändert sich einer, entsteht eine neue Fassung; die alte bleibt mit ihrem letzten Tag stehen. So lässt sich später zeigen, was die BayBO zum 01.01.2027 ändert.
+  - **Quellen:** Bayern aus dem XML von BAYERN.RECHT (zur Weiterverwendung freigegeben). Das Portal des Bundes antwortet weder Supabase noch den Prüfläufen, deshalb der nächtliche Abzug auf GitHub. Baden-Württemberg schließt das automatische Lesen seines Portals aus: die LBO einmal aus dem Gesetzblatt, der Rest später als Link.
+  - **Keine Normen:** DIN und VOB/C sind nicht frei und stehen hier nie.
+- Archivos: `supabase/functions/office-vorschriften/` (neu: `lesen.mjs`, `quellen.mjs`, `index.ts`, `bw-lbo.json`), `scripts/vorschriften/gesetzblatt_bw.py`, `supabase/config.toml`, `supabase/functions/office-vorschriften/LIESMICH.md`, `office-uebersicht.js` (Name im Systemstatus), `docs/ESTADO.md`, Tests, `.github/workflows/verify.yml`.
+- Base de datos: Migration `20261225070000_office_vorschriften.sql` (zwei Tabellen, Suche, Ablegen, Geheimnis und Zeitplan); nur Neues, noch nicht angewendet.
+- Deploy de funciones: `office-vorschriften` (neu), nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-lesen.test.mjs`, `tests/sql/office-vorschriften-acceptance.sql`. Alle 30 Vorschriften örtlich gelesen, abgelegt und durchsucht; Wort für Wort gegen die amtlichen Dateien verglichen (`supabase/functions/office-vorschriften/LIESMICH.md`).
+- Pendiente / limitaciones: Tabellen in Anlagen des Bundesrechts können Zeichen verlieren; der amtliche Link steht bei jedem Paragrafen.
+- Nachtrag: PR #464 (Machbarkeit) wurde am 24.12.2026 um 22:10 zusammengeführt und `office-machbarkeit-ai` danach ausgeliefert; ohne Anmeldung antwortet sie mit 401, die zehn geänderten Dateien stimmen auf der Seite.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-24 · Machbarkeit: Vorschriften gehen beim Lesen nicht mehr verloren · Claude
 - Qué cambió y por qué: Beim Prüfen der Querhäuser an einer wirklichen Satzung aufgefallen: Eine ihrer vier Vorschriften über Querhäuser fehlte in der Studie. Die KI hatte sie wohl gelesen, das Office warf sie weg: Zwei Zeilen derselben Art mit derselben Zahl galten als doppelt («0,40 m unter dem First» steht dort auch bei den Gauben). Dazu kamen Sätze, die schon die KI übersehen hatte. In dieser Satzung fehlten rund sieben von gut hundert Vorschriften.
   - **Dieselbe Zahl ist nicht dieselbe Vorschrift:** Ob zwei Zeilen dasselbe sagen, entscheidet jetzt der Wortlaut mit seiner Nummer. Nur bei allem, womit gerechnet wird (GRZ, Höhen …), genügt der Wert.
