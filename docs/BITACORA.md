@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-vorschriften-{laender,lesen,antwort,themen}.test.mjs`, `tests/browser/office-vorschriften.chromium.mjs`, `tests/local/office-vorschriften.local.mjs`.
 - Pendiente / limitaciones: Elf Länder schließen das automatische Lesen ihrer Portale aus; dort bleibt der Link. Geprüfte Sätze gibt es weiter nur für Bund, Bayern und Baden-Württemberg.
 - Nachtrag: PR #471 wurde am 25.12.2026 um 10:43 zusammengeführt, die vier Funktionen ausgeliefert (401 ohne Anmeldung) und 10 geänderte Dateien auf der Seite verglichen.
-- PR: (siehe Merge)
+- PR: #472
 
 ---
 
