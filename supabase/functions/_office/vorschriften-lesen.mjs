@@ -59,8 +59,10 @@ export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIF
   // Stehen die Maße unter «haus» als Satz statt als Liste, gilt dasselbe.
   const satz = P && typeof a?.haus === 'string' && !Object.keys(liste).length ? P.ausWorten(s(a.haus, 400)) : null, genannt = satz ? satz.werte : liste;
   // Genannte Maße gelten für diese Frage allein, nicht zusätzlich zu denen des Projekts: Es könnte ein anderes Haus sein.
-  // Stehen sie in der Frage selbst («Haus mit 5 Geschossen und 12 Wohnungen: Aufzug?»), ebenso; kennt das Office das Haus des Projekts, nur mit der Höhe.
-  const worte = P && !Object.keys(genannt).length ? P.ausWorten(frage) : { werte: {}, hinweise: [], allgemein: false, rest: '' }, gesagt = Object.keys(genannt).length ? genannt : ['hoehe', ...(lage.haus ? [] : ['geschosse', 'wohnungen'])].some(k => worte.werte[k] !== undefined) ? worte.werte : {};
+  // Stehen sie in der Frage selbst («Haus mit 5 Geschossen und 12 Wohnungen: Aufzug?»), ebenso; kennt das Office das Haus des Projekts, nur mit der Höhe
+  // oder wenn es um etwas anderes geht («Restaurant mit 80 Plätzen: Sonderbau?»).
+  const worte = P && !Object.keys(genannt).length ? P.ausWorten(frage) : { werte: {}, hinweise: [], allgemein: false, rest: '' }, neben = worte.werte.menge !== undefined && (worte.werte.nutzung || 'wohnen') !== (lage.haus?.werte.nutzung || 'wohnen'),
+    gesagt = Object.keys(genannt).length ? genannt : ['hoehe', ...(lage.haus && !neben ? [] : ['geschosse', 'wohnungen', 'menge', 'garage', 'summe', 'groesste'])].some(k => worte.werte[k] !== undefined) ? worte.werte : {};
   const hinweise = [...(satz?.hinweise || []), ...worte.hinweise], haus = Object.keys(gesagt).length ? { werte: gesagt, aus: 'die Frage' } : lage.haus, ausHaus = rechnet && haus ? P.klasse(P.angaben(haus.werte), P.buch({ land, tag: heute })) : null;
   const gk = Number(/[1-5]/.exec(s(a?.gebaeudeklasse))?.[0]) || lage.gk || (ausHaus && ausHaus.von === ausHaus.bis && P.angaben(haus.werte).hoehe !== null ? ausHaus.von : 0), laender = vergleich ? ['BUND', 'BY', 'BW'] : K.laender(land);
   const koepfe = muss(await sb.from('office_vorschriften').select('id,land,kuerzel,titel,einheit,url,muster,gilt_ab,stand,angekuendigt,fassungen,teile_anzahl,geprueft_am,sortierung,gruppe,fehler').order('sortierung'), 'vorschriften') || [], kopf = new Map(koepfe.filter(v => v.teile_anzahl).map(v => [v.id, K.kopf(v)])), hier = [...kopf.values()].filter(v => laender.includes(v.land));
@@ -103,7 +105,10 @@ export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIF
 
   // Was sich ändert: nennt die Frage kein Thema dazu, ist das die ganze Antwort.
   const wandel = eigene ? null : K.wandel(frage), gemeint = wandel?.rest ? K.themen(wandel.rest).filter(betrifft).slice(0, GRENZEN.themen) : [], aenderungen = wandel && (!wandel.rest || gemeint.length) ? aenderungenVon({ K, heute, koepfe: wandel.v.length ? alle.filter(v => wandel.v.includes(v.id)) : hier, themen: gemeint, projekt }) : null;
-  if (aenderungen && !wandel.rest) return ohneLeeres({ ...antwort, ...aenderungen, hinweis: HINWEIS });
+  if (aenderungen && !wandel.rest) {
+    const h = await amHaus(null);
+    return ohneLeeres({ ...antwort, am_haus: h && { masse: h.masse, masse_aus: h.masse_aus, aendert_sich: h.aendert_sich || 'Was aus diesen Maßen folgt, ändert sich nach heutigem Stand nicht.', seite: h.seite }, ...aenderungen, hinweis: HINWEIS });
+  }
 
   // «Reicht bei 5 Geschossen ein Treppenraum?» fragt nach dem Treppenraum, nicht nach den Geschossen.
   const sache = Object.keys(worte.werte).length && K.hatSache(worte.rest) ? worte.rest : frage;

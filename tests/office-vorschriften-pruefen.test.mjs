@@ -212,7 +212,7 @@ test('In Worten, geschrieben oder diktiert: genommen wird nur, was eindeutig ist
   for(const q of ['Rettungswege','Höhe Geländer','Geländer ab 12 m Absturzhöhe','Treppe 1,20 m breit','Raumhöhe 2,40 m','§ 34 BauGB','Art. 6 Abs. 5 BayBO','Fristen Bauantrag 11.01.2027','Stellplätze Tiefgarage','ein Geschoss mehr','eine Wohnung im Keller','Abstandsflächen 0,4 H','100 m² Wohnung']){const r=P.ausWorten(q);assert.equal(P.genug(r.werte),false,q+' '+JSON.stringify(r.werte));assert.deepEqual(r.unklar,[],q)}
   // Nur eine Beschreibung, oder eine Frage, in der eine steckt
   assert.equal(P.ausWorten('4 Geschosse, 8 Wohnungen, oberster Fußboden 9,60 m').allgemein,true);assert.equal(P.ausWorten('Braucht ein Haus mit 5 Geschossen und 12 Wohnungen einen Aufzug?').allgemein,false);assert.equal(P.ausWorten('').allgemein,false);
-  for(const [q,ja] of [['Was gilt für ein Bürohaus mit 5 Geschossen, oberster Fußboden 15,2 m?',true],['Wir planen ein Wohnhaus mit 4 Geschossen und 8 Wohnungen. Worauf müssen wir achten?',true],['4 Geschosse, 8 Wohnungen, Fußboden oben 9,6 m',true],['Haus mit 4 Geschossen, 8 Wohnungen: Garage?',false],['4 Geschosse, 8 Wohnungen. Welche Brüstung?',false],['Was gilt für ein Haus mit 4 Geschossen und 8 Wohnungen beim Schallschutz?',false]])assert.equal(P.ausWorten(q).allgemein,ja,q);
+  for(const [q,ja] of [['Was gilt für ein Bürohaus mit 5 Geschossen, oberster Fußboden 15,2 m?',true],['Wir planen ein Wohnhaus mit 4 Geschossen und 8 Wohnungen. Worauf müssen wir achten?',true],['4 Geschosse, 8 Wohnungen, Fußboden oben 9,6 m',true],['Haus mit 4 Geschossen, 8 Wohnungen: Garage?',false],['4 Geschosse, 8 Wohnungen. Welche Brüstung?',false],['Was gilt für ein Haus mit 4 Geschossen und 8 Wohnungen beim Schallschutz?',false],['Villa mit 800 m², zwei Geschosse, eine Wohnung: Was gilt?',true]])assert.equal(P.ausWorten(q).allgemein,ja,q);
   for(const [q,ja] of [['Was gilt für unser Haus?',true],['Haus prüfen',true],['Worauf müssen wir bei diesem Projekt achten?',true],['Was gilt?',false],['Haus mit Garage',false],['Was prüft das Bauamt am Gebäude?',false],['Welche Fristen gelten für unser Projekt?',false],['Wohnhaus',false]])assert.equal(P.meintHaus(q),ja,q);
 });
 
@@ -325,6 +325,13 @@ test('Assistent: «Was gilt für unser Haus?» meint alles; ein beschriebenes Ha
   const hotel=await frag({frage:'Was gilt für ein Hotel mit 45 Betten, 4 Geschossen, oberster Fußboden 11 m?'},'BY');assert.match(hotel.am_haus.masse,/^Hotel, Pension, oberster Fußboden 11,00 m/);assert.deepEqual(hotel.themen.map(t=>t.thema),['Hotels und Beherbergung']);assert.equal(hotel.fundstellen,undefined);
   const worte={haus:'Wohnhaus, 5 Geschosse, 12 Wohnungen, OKFF 4. OG 13,4 m'},auf=await frag({frage:'Aufzug',...worte},'BY',{haus:HAUS});assert.equal(auf.am_haus.masse_aus,'die Frage');assert.equal(auf.am_haus.ergebnisse.find(e=>e.was==='Aufzug').ergebnis,'nötig');
   const nur=await frag(worte,'BY');assert.match(nur.am_haus.masse,/^Oberster Fußboden 13,40 m/);assert.ok(nur.am_haus.ergebnisse.length>10);assert.deepEqual((await frag({frage:'Was gilt?',...worte},'BY')).am_haus,nur.am_haus);
+});
+
+test('Assistent: «Was ändert sich 2027 für unser Haus?» nennt, was dann an diesem Haus anders entschieden wird; ein Restaurant ist nicht das Wohnhaus des Projekts',async()=>{
+  const frage='Was ändert sich 2027 für unser Haus?',mit=await frag({frage},'BY',{haus:{...HAUS,garage:320}});assert.ok(mit.aenderungen.length>0);assert.equal(mit.am_haus.aendert_sich.ab,'01.01.2027');assert.deepEqual(mit.am_haus.aendert_sich.dann.map(x=>x.was),['Brandschutznachweis']);assert.equal(mit.am_haus.ergebnisse,undefined);
+  assert.match((await frag({frage},'BW',{haus:HAUS})).am_haus.aendert_sich,/ändert sich nach heutigem Stand nicht/);assert.equal((await frag({frage},'BY')).am_haus,undefined,'ohne Maße nur die Gesetze');assert.equal(K.wandel('Was ändert sich 2027 beim Hochhaus?').rest,'beim hochhaus');
+  for(const x of [{},{haus:HAUS}]){const r=await frag({frage:'Restaurant mit 80 Plätzen im Erdgeschoss, ist das ein Sonderbau?'},'BY',x),b=r.am_haus.ergebnisse.find(e=>e.was==='Sonderbau');assert.equal(r.am_haus.masse,'Gaststätte, Gastplätze 80');assert.deepEqual([b.ergebnis,b.stelle],['ja','Art. 2 Abs. 4 BayBO'])}
+  assert.equal((await frag({frage:'Tiefgarage 1.200 m²: Welche Lüftung?'},'BY')).am_haus.ergebnisse[0].ergebnis,'Großgarage');
 });
 
 test('Assistent: ohne Maße wird nichts angenommen; «Was prüft das Bauamt?» bleibt eine Frage zum Verfahren',async()=>{

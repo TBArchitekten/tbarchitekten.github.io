@@ -148,7 +148,7 @@ function neu({form=true}={}){
   o.klasse(klasse());history.replaceState(null,'',location.pathname+o.adresse({pruefen:P.alsText(h.werte)||'1'}));
 }
 // Welcher Hinweis aus «In Worten» sich erledigt, sobald jemand das Feld ausfüllt
-const FLAECHE=/Welche Fläche|Fläche des größten/,ERLEDIGT={hoehe:/Fußboden/,geschosse:/Geschosse, auch|zählt als Geschoss/,plan:/Befreiung/,groesste:FLAECHE,summe:FLAECHE,geschoss:FLAECHE,garage:/Garage/,menge:/Betten|Verkaufsfläche/};
+const FLAECHE=/Welche Fläche|Fläche des größten|Brutto-Grundfläche/,ERLEDIGT={hoehe:/Fußboden/,geschosse:/Geschosse, auch|zählt als Geschoss|Es zählt mit/,wohnungen:/Zahl aller Wohnungen/,plan:/Befreiung/,groesste:FLAECHE,summe:FLAECHE,geschoss:FLAECHE,garage:/Garage/,menge:/Betten|Verkaufsfläche/};
 function setze(k,v){
   if(v!==''&&ERLEDIGT[k])h.unklar=h.unklar.filter(x=>!ERLEDIGT[k].test(x));
   const w={...h.werte};if(v==='')delete w[k];else w[k]=v;if(k==='nutzung'){delete w.menge;delete w.gastraum;if(v!=='wohnen'){delete w.dazu;delete w.wohnungen}}if(k==='dazu'){delete w.menge;delete w.gastraum}
