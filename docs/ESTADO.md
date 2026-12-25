@@ -1,6 +1,6 @@
 # TBA Office · Stand des Systems
 
-**Stand 24.12.2026 · Claude:** Kurzfassung des aktuellen Stands. Das Detail je Datum steht in `docs/ESTADO-HISTORIAL.md` (bis 07.12.2026, wird nicht mehr fortgeschrieben), was in jedem Schritt geschah in `docs/BITACORA.md`.
+**Stand 25.12.2026 · Claude:** Kurzfassung des aktuellen Stands. Das Detail je Datum steht in `docs/ESTADO-HISTORIAL.md` (bis 07.12.2026, wird nicht mehr fortgeschrieben), was in jedem Schritt geschah in `docs/BITACORA.md`.
 
 TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, öffentliches Repo) mit Supabase «TBA Office» (Frankfurt) als Backend. Die Oberfläche ist deutsch. Heute, Kalender, Work und der Chat sind eine Kopie der App Window (`gari01234/minds`, getrennte Daten); der Motor des Assistenten kommt byte-gleich aus Window (`scripts/sync-window.mjs`, Manifeste in `docs/`).
 
@@ -161,6 +161,8 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 
 **Nachrichten** (`docs/NACHRICHTEN.md`): Chat je Projekt und Direktnachrichten, wie ein Chat (eigene Blasen blau, andere grau; Tippen: Reaktionen, Antworten mit Zitat, Kopieren; in der Window-App Knopf oben rechts), Fäden, Erwähnungen, Dateien; Mitteilungen über `office-push` (iPhone über APNs, Browser über Web Push) in den Zeiten der Person.
 
+**Vorschriften** (`supabase/functions/office-vorschriften/LIESMICH.md`, seit 25.12.2026): der amtliche Wortlaut von 30 Gesetzen und Verordnungen in der Datenbank (`office_vorschriften`, `office_vorschrift_teile`): Bund, Bayern und die LBO von Baden-Württemberg. `office-vorschriften` vergleicht ihn jede Nacht mit der Quelle; frühere Fassungen bleiben. Die Seite dazu folgt.
+
 **Connectoren**
 - `office-mcp`: Claude-Connector «TBA Office» (OAuth, Login der Person, Projektakte nur fürs Projektteam; `docs/OFFICE-CONNECTOR.md`).
 - `office-muster-mcp`: liest für Dot (Assistent in ChatGPT) nur die Muster (Produktbibliothek, Herstellerkatalog ohne Kontakte, Muster-Terminpläne, Muster-Kostenberechnung ohne Beträge, Aufgabenbibliothek, Bürovorlagen) und nimmt Vorabzüge an, die die Person im Chat bestätigt (`docs/OFFICE-MUSTER-CONNECTOR.md`).
@@ -169,8 +171,8 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 
 ## Betrieb
 
-- **Edge Functions** (`supabase/functions/`, Auslieferung über `.github/workflows/deploy-functions.yml`): Motor `isabella-*` und `window-akte-pflege` (aus Window), dazu `office-admin`, `office-terminplan-ai`, `office-kosten-ai`, `office-kostenvergleich-ai`, `office-dokumente-ai`, `office-produkt-ai`, `office-produkt-import`, `office-push`, `office-abgleich`, `office-muster-abgleich`, `office-ki-kosten`, `office-werkzeug-lesen`, `office-wissen-pflege`, `office-projekt-check`, `office-machbarkeit-ai`, `office-skizzen-ai`, `office-amtsdaten`, `office-besprechung-ai`, `office-mcp`, `office-muster-mcp`, `pages-tuer`, `pages-import`.
-- **pg_cron**: Heartbeat alle 15 Minuten; Läufer des Motors (Chat, Routinen, Aufträge, Dokumente) jede Minute; `office_push_v1` jede Minute; `office_abgleich_v1` (Fristen prüfen, werktags früh); `office_muster_abgleich_v1` (nachts); Aufräumen nachts: aus Projekt-Ereignissen nach 180 Tagen die Person, Browser-Fehler nach 30 Tagen, Cron-Verlauf nach 7 Tagen. Romys Aufträge (Missionen) sind pausiert.
+- **Edge Functions** (`supabase/functions/`, Auslieferung über `.github/workflows/deploy-functions.yml`): Motor `isabella-*` und `window-akte-pflege` (aus Window), dazu `office-admin`, `office-terminplan-ai`, `office-kosten-ai`, `office-kostenvergleich-ai`, `office-dokumente-ai`, `office-produkt-ai`, `office-produkt-import`, `office-push`, `office-abgleich`, `office-muster-abgleich`, `office-ki-kosten`, `office-werkzeug-lesen`, `office-wissen-pflege`, `office-projekt-check`, `office-vorschriften`, `office-machbarkeit-ai`, `office-skizzen-ai`, `office-amtsdaten`, `office-besprechung-ai`, `office-mcp`, `office-muster-mcp`, `pages-tuer`, `pages-import`.
+- **pg_cron**: Heartbeat alle 15 Minuten; Läufer des Motors (Chat, Routinen, Aufträge, Dokumente) jede Minute; `office_push_v1` jede Minute; `office_abgleich_v1` (Fristen prüfen, werktags früh); `office_muster_abgleich_v1` (nachts); `office_vorschriften_nacht_v1` (4 bis 6 Uhr UTC, alle zehn Minuten); Aufräumen nachts: aus Projekt-Ereignissen nach 180 Tagen die Person, Browser-Fehler nach 30 Tagen, Cron-Verlauf nach 7 Tagen. Romys Aufträge (Missionen) sind pausiert.
 - **Nächtliche KI-Pflege**: Akte-Pflege des Motors (täglich 3:30 Winterzeit) und die Wissenspflege des Office (jede Nacht 23–6 Uhr, oben). Die drei geplanten Aufgaben in Claude «Desktop ins Wissen», «Listen ins Wissen» und «Projektwissen pflegen» (Di und Fr, mit Edgars Konto) sind seit dem 20.12.2026 pausiert: die Wissenspflege macht dasselbe für alle Projekte.
 - **Geplante Aufgaben in Claude** (Garis Konto, lesen nur):
   - Office-Prüfung Mo, Mi, Fr 6:23;

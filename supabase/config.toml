@@ -98,6 +98,12 @@ entrypoint = "./functions/office-wissen-pflege/index.ts"
 verify_jwt = false
 entrypoint = "./functions/office-projekt-check/index.ts"
 
+# Laws and ordinances in their official wording (25.12.2026). Called by pg_cron with its own secret (office_vorschriften in
+# isabella_runtime_secrets); anything else gets 401.
+[functions.office-vorschriften]
+verify_jwt = false
+entrypoint = "./functions/office-vorschriften/index.ts"
+
 # Romy's notifications to the iPhone (APNs, encrypted per device). Called every minute by the database cron
 # with its own secret in the body, only when a notification is due; anything else gets 401.
 [functions.office-push]
