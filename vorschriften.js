@@ -5,6 +5,7 @@
    20261225070000), jede Nacht verglichen. Ein Satz erscheint nur, solange sein Anker im geltenden Text steht. Nur lesen.
      ?projekt=<id>  Land und Gebäudeklasse des Projekts     ?themen=rettungsweg,treppe     ?stelle=by-baybo:36:2     ?gesetz=by-baybo
      ?frage=…       &karte=<Aufgabe>  der Weg zurück zur Karte                              ?aenderung=by-baybo:2027-01-01
+     ?urteile=neu | by-baybo:6 | Dachterrasse  was die Gerichte dazu gesagt haben (Funktion office-rechtsprechung, amtliche Datenbanken)
      ?gesetze=alle  alle im Wortlaut     ?laender=bauordnung  eine Sache in allen Ländern     ?stelle=by-baybo:32&gegen=NW  daneben der Paragraf eines anderen Landes */
 (()=>{
 'use strict';
@@ -13,7 +14,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,s=v
 const $=q=>root.querySelector(q),heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),wahr=(n,e,m)=>n+' '+(n===1?e:m);
 const NAMEN=L?.NAMEN||{};
 const TEIL='vorschrift_id,schluessel,nr,titel,gliederung,inhalt,gilt_ab,gilt_bis',MERK='tba-office-vorschriften-v1',anfang=new URLSearchParams(location.search),KARTE=UUID.test(anfang.get('karte')||'')?anfang.get('karte'):'';
-const st={projekt:null,projekte:[],land:'BY',landFest:false,gk:0,gkAus:'',kopf:new Map(),teile:new Map(),verzeichnis:new Map(),auf:new Set(),alleGk:false};
+const st={projekt:null,projekte:[],land:'BY',landFest:false,gk:0,gkAus:'',kopf:new Map(),teile:new Map(),verzeichnis:new Map(),auf:new Set(),alleGk:false,fokus:false,urteile:new Map()};
 const merk=()=>{try{return JSON.parse(localStorage.getItem(MERK)||'{}')||{}}catch{return {}}},merke=x=>{try{localStorage.setItem(MERK,JSON.stringify({...merk(),...x}))}catch{}};
 const muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data};
 const zurueck=()=>st.projekt?KARTE?['./app/#section=work&project='+st.projekt.id+'&task='+KARTE,'Zur Karte']:['./app/#section=work&project='+st.projekt.id,'Zum Projekt']:['./app/#section=tools','Werkzeuge'];
@@ -21,7 +22,7 @@ function fehler(text){root.innerHTML='<div class="pb-wrap">'+(IM_REITER?'':'<a c
 let meldeUhr=0;function melde(t){const e=$('[data-melde]');if(!e)return;clearTimeout(meldeUhr);e.textContent=t;meldeUhr=setTimeout(()=>{if(e.isConnected)e.textContent=''},2600)}
 
 // ---------- Adresse und Sicht ----------
-function sicht(){const p=new URLSearchParams(location.search),[art,wert]=Object.entries({stelle:p.get('stelle'),gesetz:p.get('gesetz'),aenderung:p.get('aenderung'),frage:p.get('frage'),themen:p.get('themen'),laender:p.get('laender'),gesetze:p.get('gesetze')}).find(x=>x[1])||[];return art?{art,wert,marken:p.get('marken')||'',vergleich:p.get('vergleich')==='1',gegen:NAMEN[p.get('gegen')]?p.get('gegen'):''}:{art:'start',wert:''}}
+function sicht(){const p=new URLSearchParams(location.search),[art,wert]=Object.entries({stelle:p.get('stelle'),gesetz:p.get('gesetz'),aenderung:p.get('aenderung'),frage:p.get('frage'),themen:p.get('themen'),laender:p.get('laender'),gesetze:p.get('gesetze'),urteile:p.get('urteile')}).find(x=>x[1])||[];return art?{art,wert,marken:p.get('marken')||'',vergleich:p.get('vergleich')==='1',gegen:NAMEN[p.get('gegen')]?p.get('gegen'):''}:{art:'start',wert:''}}
 function adresse(x={}){const p=new URLSearchParams();if(st.projekt)p.set('projekt',st.projekt.id);if(KARTE)p.set('karte',KARTE);for(const [k,v] of Object.entries(x))if(v)p.set(k,v);return '?'+p.toString().replace(/%2C/g,',').replace(/%3A/g,':')}
 function geh(x,{ersetzen=false}={}){const a=adresse(x);if(a!==location.search)history[ersetzen?'replaceState':'pushState'](null,'',location.pathname+a);void zeige({nach:!ersetzen})}
 
@@ -58,7 +59,7 @@ async function nimmProjekt(id){
 // ---------- Rahmen ----------
 function rahmen(){
   const z=zurueck();
-  root.innerHTML='<div class="pb-wrap vs">'+(IM_REITER?'':'<a class="pb-back" href="'+z[0]+'">‹ '+z[1]+'</a>')+
+  root.innerHTML='<div class="pb-wrap vs'+(st.fokus?' ist-fokus':'')+'" style="--vs-schrift:'+GROESSEN[groesse()]+'">'+(IM_REITER?'':'<a class="pb-back" href="'+z[0]+'">‹ '+z[1]+'</a>')+
     '<header class="vs-kopf"><div class="vs-titel"><p class="kicker">'+esc(st.projekt?st.projekt.number+' '+st.projekt.name:'Werkzeuge · Entwurf')+'</p><h1>Vorschriften</h1></div>'+
     '<form class="vs-suche" role="search" data-suche><label class="sr" for="vsFrage">Suchen</label><input id="vsFrage" type="search" class="pb-input" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Treppe, Geländer, § 34 BauGB"></form></header>'+
     '<div class="vs-leiste"><nav class="vs-wege" aria-label="Ansicht" data-wege></nav><div class="vs-lage" data-lage></div></div><div class="vs-platz"><nav class="vs-verz" aria-label="Themen" data-verz></nav><section class="vs-inhalt" data-inhalt></section></div><p class="vs-melde" data-melde role="status"></p></div>';
@@ -90,29 +91,46 @@ async function verzeichnis(v){
 let lauf=0;
 async function zeige({nach=false}={}){
   const x=sicht(),meins=++lauf,ort=$('[data-inhalt]');if(!ort)return;
-  $('.vs').dataset.sicht=x.art;if(x.art!=='frage'&&document.activeElement!==$('#vsFrage'))$('#vsFrage').value='';else if(x.art==='frage'&&$('#vsFrage').value!==x.wert&&document.activeElement!==$('#vsFrage'))$('#vsFrage').value=x.wert;
+  $('.vs').dataset.sicht=x.art;if(st.fokus&&x.art!=='stelle')fokus(false);if(x.art!=='frage'&&document.activeElement!==$('#vsFrage'))$('#vsFrage').value='';else if(x.art==='frage'&&$('#vsFrage').value!==x.wert&&document.activeElement!==$('#vsFrage'))$('#vsFrage').value=x.wert;
   verz(x);wege(x);if(nach&&x.art!=='frage')window.scrollTo(0,0);
   const warte=setTimeout(()=>{if(meins===lauf&&!ort.firstElementChild)ort.innerHTML='<p class="meta">Wird geladen …</p>'},250);
   try{
-    const html=await({start:startseite,themen:themen,stelle:stelle,gesetz:gesetz,frage:suche,aenderung:aenderung,laender:laenderseite,gesetze:gesetzeseite}[x.art])(x);
+    const html=await({start:startseite,themen:themen,stelle:stelle,gesetz:gesetz,frage:suche,aenderung:aenderung,laender:laenderseite,gesetze:gesetzeseite,urteile:urteilsseite}[x.art])(x);
     if(meins!==lauf)return;ort.innerHTML=html;
-    if(x.art==='stelle')zurStelle(x);if(x.art==='laender')ort.querySelector('.vs-arten [aria-current]')?.scrollIntoView({inline:'center',block:'nearest'});
+    if(x.art==='stelle')zurStelle(x);if(x.art==='urteile')void ladeUrteile(ort.querySelector('[data-urteile]'));if(x.art==='laender')ort.querySelector('.vs-arten [aria-current]')?.scrollIntoView({inline:'center',block:'nearest'});
     if(nach&&x.art!=='frage'){const h=ort.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
   }catch(e){if(meins!==lauf)return;console.error('Vorschriften',e);ort.innerHTML='<div class="pb-banner warn">Der Wortlaut ist gerade nicht erreichbar. <button type="button" class="vs-link" data-nochmal>Noch einmal</button></div>'}
   finally{clearTimeout(warte)}
 }
 // Drei Wege hinein: nach Themen, nach Gesetzen, nach Ländern
 function wege(x){
-  const hier={start:'t',themen:'t',gesetze:'g',gesetz:'g',stelle:'g',aenderung:'g',laender:'l'}[x.art]||'';
-  $('[data-wege]').innerHTML=[['t','Themen','data-start'],['g','Gesetze','data-gesetze'],['l','Länder','data-laender="bauordnung"']].map(([k,n,a])=>'<button type="button" '+a+(k===hier?' aria-current="'+(x.art==='start'||x.art==='gesetze'||x.art==='laender'?'page':'true')+'"':'')+'>'+n+'</button>').join('');
+  const hier={start:'t',themen:'t',gesetze:'g',gesetz:'g',stelle:'g',aenderung:'g',laender:'l',urteile:'u'}[x.art]||'';
+  $('[data-wege]').innerHTML=[['t','Themen','data-start'],['g','Gesetze','data-gesetze'],['l','Länder','data-laender="bauordnung"'],['u','Urteile','data-urteile-zu="neu"']].map(([k,n,a])=>'<button type="button" '+a+(k===hier?' aria-current="'+(['start','gesetze','laender','urteile'].includes(x.art)?'page':'true')+'"':'')+'>'+n+'</button>').join('');
+}
+/* Beim Lesen steht links das Buch: das Gesetz (und mit einem Griff ein anderes), ein Feld für Nummer oder Wort, darunter alle Artikel. */
+async function buch(x,nav){
+  const {v,x:s0}=zerlege(x.wert),kopf=st.kopf.get(v);if(!kopf)return;const l=await verzeichnis(v);if(sicht().art!=='stelle'||zerlege(sicht().wert).v!==v)return;
+  if(nav.dataset.buch!==v){
+    const da=[...st.kopf.values()].filter(k=>k.land===kopf.land||k.land==='BUND'||k.land===st.land);let pfad=[];nav.dataset.buch=v;nav.setAttribute('aria-label','Inhalt der Vorschrift');
+    nav.innerHTML='<div class="vs-buch"><select data-buch aria-label="Gesetz wechseln">'+K.FACH.map(([g,n])=>{const q=da.filter(k=>k.gruppe===g);return q.length?'<optgroup label="'+esc(n)+'">'+q.map(k=>'<option value="'+esc(k.id)+'"'+(k.id===v?' selected':'')+'>'+esc(k.kuerzel+(k.land!=='BUND'&&k.land!==kopf.land?' ('+NAMEN[k.land]+')':''))+'</option>').join('')+'</optgroup>':''}).join('')+'</select><input type="search" data-filter placeholder="Nummer oder Wort" aria-label="Im Inhalt suchen" autocomplete="off"></div>'+
+      '<div data-gefiltert>'+l.map(t=>{const g=(t.gliederung||[]).filter(Boolean),neu=g.findIndex((y,i)=>y!==pfad[i]),h=neu<0?'':'<h3>'+esc(K.abschnitt(g[g.length-1]))+'</h3>';pfad=g;return h+'<button type="button" data-stelle="'+esc(v+' '+t.schluessel)+'"><small>'+esc(t.nr)+'</small><span>'+esc(t.titel)+'</span></button>'}).join('')+'</div>';
+  }
+  for(const b of nav.querySelectorAll('[aria-current]'))b.removeAttribute('aria-current');const b=[...nav.querySelectorAll('[data-stelle]')].find(b=>b.dataset.stelle===v+' '+s0);if(b){b.setAttribute('aria-current','true');const o=b.offsetTop;if(o<nav.scrollTop+60||o>nav.scrollTop+nav.clientHeight-60)nav.scrollTop=o-nav.clientHeight/3}
+}
+// Was nicht passt, verschwindet; eine Überschrift, unter der nichts mehr steht, auch.
+function filtere(feld){
+  const q=K.falte(feld.value).trim(),ort=(feld.closest('.vs-verz')||feld.closest('.vs-artikel'))?.querySelector('[data-gefiltert]');if(!ort)return;let kopf=[],n=0;
+  for(const e of ort.children){if(/^H\d$/.test(e.tagName)){kopf=kopf.filter(h=>h.className<e.className);kopf.push(e);e.hidden=!!q;continue}const passt=!q||K.falte(e.textContent).includes(q);e.hidden=!passt;if(passt){n++;for(const h of kopf)h.hidden=false}}
+  let leer=ort.querySelector('.vs-leer');if(!n&&!leer){leer=document.createElement('p');leer.className='vs-leer meta';leer.textContent='Nichts mit diesem Wort in einer Überschrift.';ort.append(leer)}if(leer)leer.hidden=n>0;
 }
 // Hat das Thema für dieses Land etwas zu sagen?
 const FELD={BY:'by',BW:'bw'},ohneSaetze=land=>!!K.BAUORDNUNG[land]&&!FELD[land];
 const betrifft=t=>!!(t.bund||t[FELD[st.land]]||t.verweis?.[st.land]||ohneSaetze(st.land)&&t.by);
 function verz(x){
+  const nav=$('[data-verz]');if(x.art==='stelle')return void buch(x,nav).catch(()=>{});nav.dataset.buch='';nav.setAttribute('aria-label','Themen');
   const offen=new Set(x.art==='themen'?x.wert.split(','):[]);
-  $('[data-verz]').innerHTML='<button type="button" class="vs-alle" data-start>Alle Themen</button>'+K.GRUPPEN.map(([g,n])=>'<h3>'+esc(n)+'</h3><ul>'+K.THEMEN.filter(t=>t.gruppe===g&&(betrifft(t)||offen.has(t.id))).map(t=>'<li><button type="button" data-thema="'+t.id+'"'+(offen.has(t.id)?' aria-current="true"':'')+'>'+esc(t.name)+'</button></li>').join('')+'</ul>').join('');
-  const n=$('[data-verz]'),da=n.querySelector('[aria-current]');if(da&&(da.offsetTop<n.scrollTop||da.offsetTop>n.scrollTop+n.clientHeight-60))n.scrollTop=da.offsetTop-n.clientHeight/3;
+  nav.innerHTML='<button type="button" class="vs-alle" data-start>Alle Themen</button>'+K.GRUPPEN.map(([g,n])=>'<h3>'+esc(n)+'</h3><ul>'+K.THEMEN.filter(t=>t.gruppe===g&&(betrifft(t)||offen.has(t.id))).map(t=>'<li><button type="button" data-thema="'+t.id+'"'+(offen.has(t.id)?' aria-current="true"':'')+'>'+esc(t.name)+'</button></li>').join('')+'</ul>').join('');
+  const n=nav,da=n.querySelector('[aria-current]');if(da&&(da.offsetTop<n.scrollTop||da.offsetTop>n.scrollTop+n.clientHeight-60))n.scrollTop=da.offsetTop-n.clientHeight/3;
 }
 /* Beschlossene Änderungen: vor dem Tag als Ankündigung, danach nur, solange hier noch der alte Wortlaut steht. themenIds: nur, wenn sie eines davon betreffen. */
 const quelleVon=w=>{const q=K.quelle(w,st.kopf.get(w.v));return esc(q.titel)+', <a href="'+esc(q.url)+'" target="_blank" rel="noopener">'+esc(q.fundstelle)+'</a>'};
@@ -139,7 +157,12 @@ function startseite(){
 }
 function gesetzeseite(){
   const hier=K.laender(st.land),koepfe=[...st.kopf.values()].filter(v=>hier.includes(v.land));
-  return '<h2 class="sr">Gesetze</h2><section class="vs-gesetze">'+(koepfe.length?'<div class="vs-fach">'+K.FACH.map(([g,n])=>{const l=koepfe.filter(v=>v.gruppe===g).sort((a,b)=>(a.land==='BUND')-(b.land==='BUND')||a.sortierung-b.sortierung);return l.length?'<div><h3>'+esc(n)+'</h3><ul>'+l.map(gesetzZeile).join('')+'</ul></div>':''}).join('')+'</div>':'<p class="meta">Der Wortlaut ist noch nicht da.</p>')+'<p class="meta">'+esc(verglichen(koepfe))+(K.BAUORDNUNG[st.land]?'':' '+anderesLand())+'</p></section>';
+  return '<h2 class="sr">Gesetze</h2><section class="vs-gesetze">'+(koepfe.length?'<div class="vs-fach">'+K.FACH.map(([g,n])=>{const l=koepfe.filter(v=>v.gruppe===g).sort((a,b)=>(a.land==='BUND')-(b.land==='BUND')||a.sortierung-b.sortierung);return l.length?'<div><h3>'+esc(n)+'</h3><ul>'+l.map(gesetzZeile).join('')+'</ul></div>':''}).join('')+'</div>':'<p class="meta">Der Wortlaut ist noch nicht da.</p>')+'<p class="meta">'+esc(verglichen(koepfe))+(K.BAUORDNUNG[st.land]?'':' '+anderesLand())+'</p></section>'+nurDort();
+}
+// Was das Office für dieses Land nicht im Wortlaut hat, mit dem Weg zur amtlichen Seite
+function nurDort(){
+  const da=new Set(),l=L.ARTEN.map(([a])=>L.eintrag(st.land,a,st.kopf)).filter(e=>e&&!e.v&&e.kuerzel&&!da.has(e.kuerzel)&&da.add(e.kuerzel));
+  return l.length?'<section class="vs-nur-dort"><h3>'+esc(NAMEN[st.land])+', auf der amtlichen Seite</h3><ul>'+l.map(e=>'<li><a href="'+esc(e.url)+'" target="_blank" rel="noopener"><b>'+esc(e.kuerzel)+'</b><span>'+esc(e.titel)+' ↗</span></a></li>').join('')+'</ul></section>':'';
 }
 const ohneZusatz=v=>v.titel.replace(/ \(.*\)$/,''),gesetzZeile=v=>'<li><button type="button" data-gesetz="'+esc(v.id)+'"><b>'+esc(v.kuerzel)+'</b><span>'+esc(ohneZusatz(v))+'</span></button></li>';
 const portal=(land=st.land)=>'<a href="'+esc(L.PORTAL[land][1])+'" target="_blank" rel="noopener">'+esc(L.PORTAL[land][0])+' ↗</a>';
@@ -205,16 +228,21 @@ async function stelle({wert,gegen}){
   const {v,x,a}=zerlege(wert),kopf=st.kopf.get(v);if(!kopf)return '<h2>Diese Vorschrift hat das Office nicht.</h2><p class="meta"><button type="button" class="vs-link" data-start>Alle Themen</button></p>';
   const [t,l,alt]=await Promise.all([teil(v,x),verzeichnis(v),sb.from('office_vorschrift_teile').select('gilt_ab,gilt_bis').eq('vorschrift_id',v).eq('schluessel',x).not('gilt_bis','is',null).order('gilt_bis',{ascending:false}).limit(5)]);
   if(!t)return '<div class="vs-ober"><button type="button" class="vs-link vs-zurueck" data-gesetz="'+esc(v)+'">‹ '+esc(kopf.kuerzel)+'</button></div><h2>'+esc((kopf.einheit)+' '+x+' '+kopf.kuerzel)+'</h2><p class="meta">Diese Stelle hat das Office nicht im Wortlaut. <a href="'+esc(K.amtlich(kopf,{schluessel:x}))+'" target="_blank" rel="noopener">Amtliche Seite ↗</a></p>';
-  const i=l.findIndex(y=>y.schluessel===x),vor=l[i-1],nach=l[i+1],hier=K.THEMEN.filter(y=>['BY','BW','BUND'].some(L=>K.zeilen(y,L).some(z=>z.v===v&&z.s===x))),frueher=(alt.data||[])[0],pfad=(t.gliederung||[]).map(g=>esc(g)).join(' › ');
+  const i=l.findIndex(y=>y.schluessel===x),vor=l[i-1],nach=l[i+1],hier=K.THEMEN.filter(y=>['BY','BW','BUND'].some(L=>K.zeilen(y,L).some(z=>z.v===v&&z.s===x))),frueher=(alt.data||[])[0],pfad=(t.gliederung||[]).map(g=>esc(K.abschnitt(g))).join(' › ');
   const andere=L.geschwister(v,st.kopf).laender,neben=gegen&&andere.some(y=>y.land===gegen)?await nebenan(t,v,x,gegen):'';
   const nachbar=(y,r)=>y?'<button type="button" data-stelle="'+esc(v+' '+y.schluessel)+'" class="'+r+'"><small>'+(r==='vor'?'‹ ':'')+esc(y.nr)+(r==='nach'?' ›':'')+'</small><span>'+esc(y.titel)+'</span></button>':'<span></span>';
-  return '<div class="vs-ober"><button type="button" class="vs-link vs-zurueck" data-gesetz="'+esc(v)+'">‹ '+esc(kopf.kuerzel)+'</button>'+(andere.length?'<label class="vs-gegen">Vergleichen mit <select data-gegen="'+esc(v+':'+x)+'"><option value="">…</option>'+andere.map(y=>'<option value="'+y.land+'"'+(y.land===gegen?' selected':'')+'>'+esc(NAMEN[y.land])+'</option>').join('')+'</select></label>':'')+'</div><article class="vs-artikel'+(neben?' vs-zwei':'')+'"><p class="vs-pfad">'+esc(ohneZusatz(kopf))+(pfad?' › '+pfad:'')+'</p><h2><span>'+esc(t.nr)+'</span> '+esc(t.titel)+'</h2>'+
+  return '<div class="vs-ober"><button type="button" class="vs-link vs-zurueck" data-gesetz="'+esc(v)+'">‹ '+esc(kopf.kuerzel)+'</button>'+(andere.length?'<label class="vs-gegen">'+(gegen?'<span>Vergleich mit</span> ':'')+'<select data-gegen="'+esc(v+':'+x)+'" aria-label="Mit einem anderen Land vergleichen"><option value="">'+(gegen?'Nicht vergleichen':'Vergleichen')+'</option>'+andere.map(y=>'<option value="'+y.land+'"'+(y.land===gegen?' selected':'')+'>'+esc(NAMEN[y.land])+'</option>').join('')+'</select></label>':'')+lesen()+'</div><article class="vs-artikel'+(neben?' vs-zwei':'')+'"><p class="vs-pfad">'+esc(ohneZusatz(kopf))+(pfad?' › '+pfad:'')+'</p><h2><span>'+esc(t.nr)+'</span> '+esc(t.titel)+'</h2>'+
     '<p class="vs-fusszeile oben"><span>'+esc(K.fassungLang(kopf))+'</span><a href="'+esc(K.amtlich(kopf,t))+'" target="_blank" rel="noopener">Amtliche Seite ↗</a>'+kopierknopf(kopf,t,'')+(frueher?'<button type="button" class="vs-link" data-aenderung="'+esc(v+':'+tagDanach(frueher.gilt_bis)+':'+x)+'">Was sich am '+K.datum(tagDanach(frueher.gilt_bis))+' geändert hat</button>':'')+'</p>'+
     K.wechselHtml(kopf,heute(),x)+
     (neben||'<div class="vs-text">'+(K.html(t.inhalt,{eigen:v,liste:[...st.kopf.values()]})||'<p class="meta">Ohne Text.</p>')+'</div>')+
     (hier.length?'<p class="vs-dazu">In den Themen: '+hier.map(y=>'<button type="button" class="vs-link" data-thema="'+y.id+'">'+esc(y.name)+'</button>').join(', ')+'</p>':'')+
+    (/^(BY|BUND)$/.test(kopf.land)&&/^\d/.test(x)?'<div class="vs-urteile-zu"><button type="button" class="vs-link" data-urteile-hier="'+esc(v+':'+x)+'">Urteile zu '+esc(t.nr+' '+kopf.kuerzel)+'</button></div>':'')+
     '<nav class="vs-weiter" aria-label="Davor und danach">'+nachbar(vor,'vor')+nachbar(nach,'nach')+'</nav></article>';
 }
+/* Schriftgröße und «Nur Text»: beides nur auf diesem Gerät */
+const GROESSEN=[.9,1,1.12,1.26,1.42],groesse=()=>{const n=Number(merk().schrift);return Number.isInteger(n)&&n>=0&&n<GROESSEN.length?n:1};
+const lesen=()=>'<span class="vs-lesen"><button type="button" data-schrift="-1" aria-label="Schrift kleiner"'+(groesse()?'':' disabled')+'>A</button><button type="button" data-schrift="1" aria-label="Schrift größer"'+(groesse()<GROESSEN.length-1?'':' disabled')+'>A</button><button type="button" class="vs-link" data-fokus aria-pressed="'+st.fokus+'">'+(st.fokus?'Alles zeigen':'Nur Text')+'</button></span>';
+function fokus(an){st.fokus=an;const w=$('.vs'),b=$('[data-fokus]');w.classList.toggle('ist-fokus',an);if(b){b.setAttribute('aria-pressed',String(an));b.textContent=an?'Alles zeigen':'Nur Text'}}
 /* Zwei Länder nebeneinander: links der eigene Paragraf, rechts der des anderen; markiert ist, was nur dort steht. */
 async function nebenan(t,v,x,land){
   const g=await gegenstueck(v,x,land),kopf=st.kopf.get(v),spalte=(l,k,y,a)=>'<section lang="de"><h3>'+esc(NAMEN[l])+'</h3><p class="vs-neben-kopf"><button type="button" class="vs-link" data-stelle="'+esc(k.id+' '+y.schluessel)+'">'+esc(y.nr+' '+k.kuerzel)+'</button> <span>'+esc(y.titel)+'</span></p><div class="vs-text vs-gegenueber">'+K.html(y.inhalt,{anders:{i:0,l:a}})+'</div></section>';
@@ -234,6 +262,31 @@ function laenderseite({wert}){
   return '<article class="vs-alle-laender"><h2>'+esc(art[1])+' der Länder</h2><nav class="vs-arten" aria-label="Sachen">'+L.ARTEN.map(([a,n])=>'<button type="button" data-laender="'+a+'"'+(a===art[0]?' aria-current="true"':'')+'>'+esc(n)+'</button>').join('')+'</nav><ul class="vs-laender">'+Object.keys(NAMEN).map(zeile).join('')+'</ul><p class="vs-dazu">'+(mit?wahr(mit,'Land','Länder')+' im Wortlaut hier, jede Nacht mit der amtlichen Quelle verglichen. ':'')+'Die Portale der übrigen Länder lassen sich nicht automatisch lesen; dort führt der Name zur amtlichen Seite.</p></article>';
 }
 
+// ---------- Urteile ----------
+/* Was die Gerichte zu einem Artikel oder zu Worten gesagt haben, aus den amtlichen Datenbanken. Gefragt wird erst, wenn jemand es will. */
+const HAEUFIG=[['by-baybo:6','Abstandsflächen'],['bund-baugb:34','Einfügen in die Umgebung'],['bund-baugb:31','Befreiung'],['by-baybo:63','Abweichungen'],['bund-baunvo:15','Rücksichtnahme'],['bund-baugb:35','Außenbereich'],['by-baybo:47','Stellplätze'],['by-baybo:12','Brandschutz'],['bund-bgb:912','Überbau'],['bund-bgb:650a','Bauvertrag'],['bund-bgb:650p','Architektenvertrag'],['bund-hoai:7','Honorar']],URTEIL_ZU=/^([a-z]{2,4}-[a-z0-9]+):(\d+[a-z]*)$/;
+const normVon=w=>{const m=URTEIL_ZU.exec(s(w)),v=m&&st.kopf.get(m[1]);return v&&/^(BY|BUND)$/.test(v.land)?{v,s:m[2],name:v.einheit+' '+m[2]+' '+v.kuerzel}:null};
+function urteilsseite({wert}){
+  const n=normVon(wert),neu=!n&&(wert==='neu'||wert.trim().length<3);
+  return '<article class="vs-artikel vs-urteilsseite"><h2>'+(n?'Urteile zu '+esc(n.name):neu?'Neue Urteile':'Urteile zu «'+esc(wert)+'»')+'</h2>'+
+    '<nav class="vs-arten" aria-label="Oft gefragt">'+HAEUFIG.filter(([w])=>normVon(w)&&(st.land==='BY'||w===wert||normVon(w).v.land==='BUND')).map(([w,name])=>'<button type="button" data-urteile-zu="'+w+'"'+(w===wert?' aria-current="true"':'')+'>'+esc(name)+'</button>').join('')+'</nav>'+
+    urteilskasten(n?{norm:wert}:neu?{neu:true}:{worte:wert})+
+    '<p class="vs-dazu">Bayern: BAYERN.RECHT. Bund: Rechtsinformationen des Bundes. Eine Entscheidung gilt für ihren Fall; manche ist noch nicht rechtskräftig.'+(st.land==='BY'?'':' Die Gerichte in '+esc(NAMEN[st.land])+' stehen hier nicht: '+portal()+'.')+'</p></article>';
+}
+const urteilskasten=q=>'<div class="vs-urteile" data-urteile="'+esc(JSON.stringify(q))+'"><p class="meta" role="status">Die Datenbanken der Gerichte werden gefragt …</p></div>';
+async function ladeUrteile(ort){
+  if(!ort)return;const q=JSON.parse(ort.dataset.urteile),schluessel=JSON.stringify(q);
+  try{
+    if(!st.urteile.has(schluessel)){const p=sb.functions.invoke('office-rechtsprechung',{body:q}).then(({data,error})=>{if(error||!data?.quellen)throw Error('urteile');return data});st.urteile.set(schluessel,p);p.catch(()=>st.urteile.delete(schluessel))}
+    const d=await st.urteile.get(schluessel);if(!ort.isConnected)return;if(d.quellen.some(x=>x.fehler))st.urteile.delete(schluessel);ort.innerHTML=urteilsliste(d,q);
+  }catch(e){if(!ort.isConnected)return;console.warn('Urteile',e);ort.innerHTML='<p class="meta">Die Datenbanken der Gerichte sind gerade nicht erreichbar. <button type="button" class="vs-link" data-urteile-nochmal>Noch einmal</button></p>'}
+}
+function urteilsliste(d,q){
+  const l=st.land==='BY'?d.quellen:[...d.quellen].sort((a,b)=>(a.quelle==='bayern')-(b.quelle==='bayern')),mit=l.filter(x=>x.treffer.length||x.fehler);if(!mit.length)return '<p class="meta">Dazu steht in den beiden Datenbanken keine Entscheidung.</p>';
+  return mit.map(x=>'<section><h3>'+esc(x.name)+'</h3>'+(x.fehler?'<p class="meta">Gerade nicht erreichbar.</p>':
+    '<p class="meta">'+(x.ganz?'Zu diesem Paragrafen nichts; zur ganzen Verordnung: ':'')+(x.anzahl>x.treffer.length?x.treffer.length+' von ':'')+wahr(x.anzahl,'Entscheidung','Entscheidungen')+(x.seit?' seit '+K.datum(x.seit).slice(3):'')+'</p><ul class="vs-treffer">'+x.treffer.map(t=>'<li><a href="'+esc(t.url)+'" target="_blank" rel="noopener"><b>'+esc(t.titel)+'</b><span>'+esc([x.name==='Bayerische Gerichte'?t.gericht:'',t.art+' vom '+K.datum(t.datum),t.az].filter(Boolean).join(' · '))+' ↗</span>'+(q.worte&&t.auszug?'<small>'+esc(t.auszug)+'</small>':'')+'</a>'+(t.leitsatz?'<button type="button" class="vs-link" data-leitsatz aria-expanded="false">Leitsatz</button><p class="vs-leitsatz" hidden>'+esc(t.leitsatz)+'</p>':'')+'</li>').join('')+'</ul>'+
+    (x.weitere>0&&!q.alle?'<p class="vs-mehr"><button type="button" class="vs-link" data-urteile-alle>Auch die Verwaltungsgerichte ('+x.weitere+')</button></p>':''))+'</section>').join('');
+}
 const tagDanach=i=>new Date(Date.parse(s(i)+'T12:00:00Z')+864e5).toISOString().slice(0,10);
 function zurStelle({wert}){const {a}=zerlege(wert),e=a&&$('.vs-artikel .vs-abs[data-abs="'+a+'"]');if(!e)return;e.classList.add('ist-gemeint');requestAnimationFrame(()=>e.scrollIntoView({block:'center'}))}
 
@@ -244,7 +297,8 @@ async function gesetz({wert}){
     angekuendigt(v)+
     ((v.fassungen||[]).length?'<p class="vs-dazu">Geändert: '+v.fassungen.slice(0,6).map(f=>'<button type="button" class="vs-link" data-aenderung="'+esc(v.id+':'+f.ab)+'">'+(f.genau?'ab ':'gelesen am ')+K.datum(f.ab)+'</button>').join(', ')+'</p>':'')+
     (nurTeil?'<p class="vs-dazu"><button type="button" class="vs-link" data-gesetz="'+esc(id)+'">Alle Teile der '+esc(v.kuerzel)+'</button></p>':'')+
-    '<div class="vs-liste-art">'+l.map(t=>{const g=(t.gliederung||[]).filter(Boolean),neu=g.findIndex((x,i)=>x!==pfad[i]),kopf=neu<0?'':g.slice(neu).map((x,i)=>'<h3 class="e'+Math.min(neu+i,2)+'">'+esc(x)+'</h3>').join('');pfad=g;return kopf+'<button type="button" data-stelle="'+esc(v.id+' '+t.schluessel)+'"><small>'+esc(t.nr)+'</small><span>'+esc(t.titel||'(ohne Titel)')+'</span></button>'}).join('')+'</div></article>';
+    (l.length>15?'<input type="search" class="pb-input vs-filter" data-filter placeholder="Nummer oder Wort" aria-label="Im Inhalt suchen" autocomplete="off">':'')+
+    '<div class="vs-liste-art" data-gefiltert>'+l.map(t=>{const g=(t.gliederung||[]).filter(Boolean),neu=g.findIndex((x,i)=>x!==pfad[i]),kopf=neu<0?'':g.slice(neu).map((x,i)=>'<h3 class="e'+Math.min(neu+i,2)+'">'+esc(K.abschnitt(x))+'</h3>').join('');pfad=g;return kopf+'<button type="button" data-stelle="'+esc(v.id+' '+t.schluessel)+'"><small>'+esc(t.nr)+'</small><span>'+esc(t.titel||'(ohne Titel)')+'</span></button>'}).join('')+'</div></article>';
 }
 
 /* Was für ein Gesetz angekündigt ist. Bayern: im Änderungsverlauf, noch nicht in Kraft. Bund: verkündet, aber im Wortlaut der amtlichen Seite noch nicht
@@ -315,10 +369,19 @@ async function suche({wert}){
   const [fund,treffer]=await Promise.all([d?sb.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,titel').is('gilt_bis',null).in('vorschrift_id',d.v).in('schluessel',[d.s,...(/^anlage$|^anhang$/.test(d.s)?[d.s+'-1']:[])]).limit(40).then(muss):[],q.length<2||d?[]:sb.rpc('office_vorschriften_suchen',{p_frage:K.suchfrage(q),p_laender:hier,p_limit:60}).then(muss)]);
   const folge=new Map((d?.v||[]).map((v,i)=>[v,i])),st0=(fund||[]).sort((a,b)=>folge.get(a.vorschrift_id)-folge.get(b.vorschrift_id)).slice(0,8),je=new Map();for(const t of treffer||[]){if(!je.has(t.vorschrift_id))je.set(t.vorschrift_id,[]);je.get(t.vorschrift_id).push(t)}
   const zeile=(t,a='')=>'<li><button type="button" data-stelle="'+esc([t.vorschrift_id,t.schluessel,a].join(' '))+'"><b>'+esc(t.nr)+' '+esc(st.kopf.get(t.vorschrift_id)?.kuerzel)+'</b><span>'+esc(t.titel)+'</span>'+(t.auszug?'<small>'+K.auszug(t.auszug)+'</small>':'')+'</button></li>';
-  if(!l.length&&!st0.length&&!je.size&&!bald.length)return '<h2 class="sr">Suche</h2><p class="meta">Zu «'+esc(q)+'» steht hier nichts. Ein anderes Wort hilft oft, etwa «Umwehrung» statt «Reling».</p>';
-  return '<h2 class="sr">Suche nach '+esc(q)+'</h2>'+wasKommt(bald)+(nurDas?'':(st0.length?'<ul class="vs-treffer erste">'+st0.map(t=>zeile(t,d.a)).join('')+'</ul>':'')+
+  // Ein Land oder ein Gesetz beim Namen, auch das des Landes, das hier nur als Link steht, und dieselbe Sache in den übrigen; und wer nach Urteilen fragt, meint sie
+  const landQ=L.landZu(q),namensQ=d||wandel?[]:K.gesetzeZu(q,liste),gesetzQ=namensQ.filter(v=>hier.includes(v.land)||K.falte(v.kuerzel)===K.falte(q)).slice(0,5),artQ=namensQ.map(v=>L.geschwister(v.id,st.kopf).art).find(Boolean),dortQ=artQ&&!gesetzQ.some(v=>v.land===st.land)?L.eintrag(st.land,artQ,st.kopf):null,u=K.urteilsfrage(q,liste.filter(v=>/^(BY|BUND)$/.test(v.land)),st.land),
+    uZeile=(w,name)=>'<section class="vs-fund"><h3>Urteile</h3><ul class="vs-treffer"><li><button type="button" data-urteile-zu="'+esc(w)+'"><b>'+esc(name)+'</b><span>In den Datenbanken der bayerischen Gerichte und des Bundes suchen</span></button></li></ul></section>',
+    urteile=u?uZeile(u.norm||u.worte||'neu',u.norm?'Urteile zu '+(normVon(u.norm)?.name||q):u.worte?'Urteile zu «'+u.worte+'»':'Neue Urteile'):'',
+    namen=(landQ?'<section class="vs-fund"><h3>Land</h3><ul class="vs-treffer"><li><button type="button" data-zum-land="'+landQ+'"><b>'+esc(NAMEN[landQ])+'</b><span>'+(K.BAUORDNUNG[landQ]?'Themen und Gesetze dieses Landes':'Die Gesetze dieses Landes, mit dem Weg zur amtlichen Seite')+'</span></button></li></ul></section>':'')+
+      (gesetzQ.length||artQ?'<section class="vs-fund"><h3>Gesetze</h3><ul class="vs-treffer">'+(dortQ?.kuerzel?'<li><a href="'+esc(dortQ.url)+'" target="_blank" rel="noopener"><b>'+esc(dortQ.kuerzel)+'</b><span>'+esc(dortQ.titel)+' ↗</span></a></li>':'')+
+        gesetzQ.map(v=>'<li><button type="button" data-gesetz="'+esc(v.id)+'"><b>'+esc(v.kuerzel)+'</b><span>'+esc(ohneZusatz(v))+'</span></button></li>').join('')+(artQ?'<li><button type="button" data-laender="'+artQ+'"><b>'+esc(L.ARTEN.find(y=>y[0]===artQ)[1])+' der Länder</b><span>Dieselbe Sache in allen sechzehn Ländern</span></button></li>':'')+'</ul></section>':'');
+  if(u||landQ)return '<h2 class="sr">Suche nach '+esc(q)+'</h2>'+urteile+namen;
+  if(!l.length&&!st0.length&&!je.size&&!bald.length&&!namen)return '<h2 class="sr">Suche</h2><p class="meta">Zu «'+esc(q)+'» steht hier nichts. Ein anderes Wort hilft oft, etwa «Umwehrung» statt «Reling».</p>'+(q.length>3?uZeile(q,'Urteile zu «'+q+'»'):'');
+  return '<h2 class="sr">Suche nach '+esc(q)+'</h2>'+wasKommt(bald)+namen+(nurDas?'':(st0.length?'<ul class="vs-treffer erste">'+st0.map(t=>zeile(t,d.a)).join('')+'</ul>':'')+
     (l.length?'<section class="vs-fund"><h3>Themen</h3><ul class="vs-treffer">'+l.map(t=>'<li><button type="button" data-thema="'+t.id+'"><b>'+esc(t.name)+'</b><span>'+esc(ersterSatz(t))+'</span></button></li>').join('')+'</ul></section>':'')+
-    [...je].sort((a,b)=>vorn(b[1])-vorn(a[1])||(st.kopf.get(a[0])?.sortierung||0)-(st.kopf.get(b[0])?.sortierung||0)).map(([v,t])=>'<section class="vs-fund"><h3>'+esc(st.kopf.get(v)?.kuerzel||v)+'</h3><ul class="vs-treffer">'+t.slice(0,4).map(y=>zeile(y)).join('')+'</ul>'+(t.length>4?'<details><summary>'+wahr(t.length-4,'weitere Stelle','weitere Stellen')+'</summary><ul class="vs-treffer">'+t.slice(4).map(y=>zeile(y)).join('')+'</ul></details>':'')+'</section>').join(''));
+    [...je].sort((a,b)=>vorn(b[1])-vorn(a[1])||(st.kopf.get(a[0])?.sortierung||0)-(st.kopf.get(b[0])?.sortierung||0)).map(([v,t])=>'<section class="vs-fund"><h3>'+esc(st.kopf.get(v)?.kuerzel||v)+'</h3><ul class="vs-treffer">'+t.slice(0,4).map(y=>zeile(y)).join('')+'</ul>'+(t.length>4?'<details><summary>'+wahr(t.length-4,'weitere Stelle','weitere Stellen')+'</summary><ul class="vs-treffer">'+t.slice(4).map(y=>zeile(y)).join('')+'</ul></details>':'')+'</section>').join('')+
+    (q.length>3&&!d?uZeile(q,'Urteile zu «'+q+'»'):''));
 }
 // Zuerst die Gesetze, in denen das Wort im Titel eines Artikels steht, sonst in ihrer festen Reihenfolge
 const vorn=l=>l.some(t=>t.im_titel)?1:0;
@@ -326,11 +389,12 @@ const ersterSatz=t=>s((t[FELD[st.land]]||t.bund||(ohneSaetze(st.land)?null:t.by)
 
 // ---------- Bedienen ----------
 let tippUhr=0;
-root.addEventListener('input',e=>{if(e.target.id!=='vsFrage')return;clearTimeout(tippUhr);const q=e.target.value.trim();tippUhr=setTimeout(()=>{if(q)geh({frage:q},{ersetzen:sicht().art==='frage'});else if(sicht().art==='frage')geh({},{ersetzen:true})},260)});
+root.addEventListener('input',e=>{if(e.target.dataset.filter!==undefined)return filtere(e.target);if(e.target.id!=='vsFrage')return;clearTimeout(tippUhr);const q=e.target.value.trim();tippUhr=setTimeout(()=>{if(q)geh({frage:q},{ersetzen:sicht().art==='frage'});else if(sicht().art==='frage')geh({},{ersetzen:true})},260)});
 root.addEventListener('submit',e=>{if(!e.target.matches('[data-suche]'))return;e.preventDefault();clearTimeout(tippUhr);const q=$('#vsFrage').value.trim();if(!q)return;const erst=$('.vs-treffer.erste button');if(sicht().art==='frage'&&sicht().wert===q&&erst&&K.direkt(q,[...st.kopf.values()],st.land)){erst.click();return}geh({frage:q},{ersetzen:sicht().art==='frage'});$('#vsFrage').blur()});
 root.addEventListener('change',async e=>{
   const t=e.target;if(t.dataset.projekt!==undefined){await nimmProjekt(t.value);merkeProjekt();const x=sicht();rahmen();geh(x.art==='start'?{}:{[x.art]:x.wert},{ersetzen:true});return}
   if(t.dataset.land!==undefined){if(t.value==='mehr'){const w=await window.TBA_FENSTER.waehle('Welches Land?',Object.entries(NAMEN).filter(([k])=>!K.BAUORDNUNG[k]).map(([id,name])=>({id,name})),{knopf:'Übernehmen'});if(w)st.land=w.id}else st.land=t.value;st.alleGk=false;merkeProjekt();lage();void zeige()}
+  if(t.dataset.buch!==undefined)return geh({gesetz:t.value});
   if(t.dataset.gegen!==undefined)return geh({stelle:t.dataset.gegen,gegen:t.value},{ersetzen:true});
   if(t.dataset.gk!==undefined){st.gk=Number(t.value);st.alleGk=false;merkeProjekt();void zeige()}
 });
@@ -339,12 +403,25 @@ root.addEventListener('click',e=>{
   if(d.thema)return geh({themen:d.thema});
   if(d.stelle)return geh({stelle:d.stelle.trim().split(' ').join(':')});
   if(d.laender)return geh({laender:d.laender},{ersetzen:x.art==='laender'});if(d.gesetze!==undefined)return geh({gesetze:'alle'});
+  if(d.urteileZu)return geh({urteile:d.urteileZu},{ersetzen:x.art==='urteile'&&d.urteileZu!=='neu'});
+  if(d.urteileHier){const k=b.closest('.vs-urteile-zu');k.innerHTML='<h3>Urteile zu '+esc(normVon(d.urteileHier)?.name)+'</h3>'+urteilskasten({norm:d.urteileHier});return void ladeUrteile(k.querySelector('[data-urteile]'))}
+  if(d.urteileAlle!==undefined||d.urteileNochmal!==undefined){const k=b.closest('[data-urteile]'),q=JSON.parse(k.dataset.urteile);k.outerHTML=urteilskasten(d.urteileAlle!==undefined?{...q,alle:true}:q);return void ladeUrteile([...root.querySelectorAll('[data-urteile]')].at(-1))}
+  if(d.leitsatz!==undefined){const p=b.nextElementSibling;p.hidden=!p.hidden;return b.setAttribute('aria-expanded',String(!p.hidden))}
+  if(d.zumLand){st.land=d.zumLand;st.alleGk=false;merkeProjekt();lage();return geh({gesetze:'alle'})}
+  if(d.schrift){const n=Math.min(GROESSEN.length-1,Math.max(0,groesse()+Number(d.schrift)));merke({schrift:n});$('.vs').style.setProperty('--vs-schrift',GROESSEN[n]);const [k,g]=root.querySelectorAll('[data-schrift]');k.disabled=!n;g.disabled=n===GROESSEN.length-1;return}
+  if(d.fokus!==undefined)return fokus(!st.fokus);
   if(d.gesetz)return geh({gesetz:d.gesetz});if(d.aenderung)return geh({aenderung:d.aenderung});if(d.start!==undefined)return geh({});
   if(d.vergleich!==undefined)return geh({themen:x.wert,vergleich:x.vergleich?'':'1'},{ersetzen:true});
   if(d.alleGk!==undefined){st.alleGk=true;return void zeige()}
   if(d.nochmal!==undefined)return void zeige();
   if(d.satz){const an=st.auf.has(d.satz);an?st.auf.delete(d.satz):st.auf.add(d.satz);return umschalten(b,!an)}
   if(d.kopiere)return void kopiere(d.kopiere);
+});
+// Lesen mit der Tastatur: ← und → blättern, Escape beendet «Nur Text».
+document.addEventListener('keydown',e=>{
+  if(e.defaultPrevented||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||document.querySelector('dialog[open]')||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName||''))return;
+  if(e.key==='Escape'&&st.fokus)return fokus(false);if(sicht().art!=='stelle'||e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+  const b=$('.vs-weiter .'+(e.key==='ArrowLeft'?'vor':'nach'));if(b?.dataset.stelle){e.preventDefault();b.click()}
 });
 // Nur diese eine Zeile neu: Der Rest der Seite bleibt, wo er ist.
 function umschalten(b,an){

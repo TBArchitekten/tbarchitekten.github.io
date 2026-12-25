@@ -17,6 +17,7 @@ import "../_office/vorschriften-laender.js";
 import "../_office/vorschriften-kern.js";
 import {VERSION, begrenzen, projektFuer, werkzeugLesen} from "../_office/werkzeug-lesen.mjs";
 import {vorschriftenLesen} from "../_office/vorschriften-lesen.mjs";
+import {nachfragen} from "../_office/urteile.mjs";
 
 const headers = {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"};
 const antwort = (status: number, body: unknown) => new Response(JSON.stringify(body), {status, headers});
@@ -46,6 +47,9 @@ Deno.serve(async req => {
     if (body?.werkzeug === "vorschriften") {
       const pr = body.project ? await projektFuer(sb, body.project) : null;
       if (pr?.fehler) return antwort(200, {version: VERSION, status: pr.fehler, kandidaten: pr.kandidaten, guidance: "Ask which project is meant, or ask again without a project and with the Land."});
+      // «Was sagt der VGH zu Abstandsflächen?» fragt nach Entscheidungen, nicht nach der Regel.
+      const urteil = g.TBA_VORSCHRIFTEN.urteilsfrage(String(body.frage || ""), g.TBA_VORSCHRIFTEN_VERWEIS.GESETZE);
+      if (urteil) return antwort(200, {version: VERSION, werkzeug: "vorschriften", ...begrenzen(await nachfragen(urteil, {url, key, authorization: authHeader}) || {status: "nicht_verfuegbar", hinweis: "Die Datenbanken der Gerichte sind gerade nicht erreichbar. Nichts aus dem Gedächtnis ergänzen."})});
       return antwort(200, {version: VERSION, werkzeug: "vorschriften", ...begrenzen(await vorschriftenLesen(sb, body, {K: g.TBA_VORSCHRIFTEN, projekt: pr}))});
     }
     const ergebnis = await werkzeugLesen(sb, body || {}, {R: g.TBA_KOSTEN_RECHNEN, K: g.TBA_KOSTENVERGLEICH, L: g.TBA_LV, P: g.TBA_PREISSPIEGEL, AF: g.TBA_ANFORDERUNGEN, kostenKontext, vergleichKontext});

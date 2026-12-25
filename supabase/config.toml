@@ -104,6 +104,11 @@ entrypoint = "./functions/office-projekt-check/index.ts"
 verify_jwt = false
 entrypoint = "./functions/office-vorschriften/index.ts"
 
+# Court decisions on an article or on words, from the official databases (25.12.2026). For signed-in members only.
+[functions.office-rechtsprechung]
+verify_jwt = true
+entrypoint = "./functions/office-rechtsprechung/index.ts"
+
 # Romy's notifications to the iPhone (APNs, encrypted per device). Called every minute by the database cron
 # with its own secret in the body, only when a notification is due; anything else gets 401.
 [functions.office-push]
