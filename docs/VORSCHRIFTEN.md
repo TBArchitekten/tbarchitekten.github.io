@@ -16,14 +16,39 @@ Oben stehen Projekt, Land und Gebäudeklasse. Das Land kommt aus den Angaben zum
 
 Fehlt eine Angabe, wählt man sie hier. Das ändert nur die eigene Ansicht, nicht das Projekt.
 
+## Am Haus prüfen
+
+**Prüfen** sagt, was aus den Maßen eines Hauses folgt. Links stehen die Angaben: der oberste Fußboden über dem Gelände, Geschosse, Wohnungen, die größte Einheit, der Bebauungsplan. Rechts steht das Ergebnis: Gebäudeklasse, Sonderbau, Verfahren, Nachweise, zweiter Rettungsweg, Bauteile, Aufzug, barrierefreie Wohnungen, Spielplatz, Stellplätze. Jede Zeile nennt ihren Grund und die Fundstelle, ein Klick öffnet den Wortlaut.
+
+- Hat das Projekt eine Machbarkeit, kommen die Maße von dort. Bei mehreren Häusern steht zuerst das mit der höchsten Gebäudeklasse da.
+- **Offen** heißt: Das Ergebnis hängt von einer Angabe ab oder von einer Entscheidung des Bauamts. Die Zeile sagt, wovon. In Nordrhein-Westfalen gilt das für Häuser mit besonderer Nutzung: Eine Liste der kleineren Sonderbauten nennt das Gesetz dort nicht.
+- **Im Projekt speichern** gibt die Maße dem ganzen Team und den Assistenten. Danach steht über jedem Thema, was davon **an diesem Haus** gilt.
+- Entscheidet das Gesetz ab einem bekannten Tag anders über dieses Haus, steht es unter der Überschrift: «Ab 01.01.2027 anders». **Damit rechnen** zeigt alles nach der neuen Fassung. Dasselbe tut der Tag des Bauantrags unter «Weitere Angaben».
+- **Drucken** gibt das Ergebnis mit den Fundstellen aus.
+
+Gerechnet wird für Bayern, Baden-Württemberg, Nordrhein-Westfalen, Brandenburg, Sachsen und Mecklenburg-Vorpommern.
+
+## Nachmessen und Fristen
+
+Unter dem Ergebnis stehen einzelne Maße: Aufenthaltsraum, Fenster als Rettungsweg, Weg bis zum Treppenraum, Geländer, Abstandsfläche einer Wand, Feuerwehrzufahrt, Stellplatz und Fahrgasse, Garage an der Grenze. Zugeklappt steht die Regel des Landes da. Aufgeklappt sagt sie zu den eingetragenen Maßen «eingehalten» oder «nicht eingehalten» und nennt, was mindestens nötig ist. Bei der Abstandsfläche zählt das Dach vor einem Giebel anders als über der Traufe; dafür steht **Giebelseite**.
+
+**Fristen** rechnet ab einem Tag:
+
+- bis wann über den Bauantrag entschieden sein muss und wann er ohne Bescheid als genehmigt gilt,
+- wann ohne Baugenehmigung begonnen werden darf,
+- wann die Klagefrist endet und wie lange Baugenehmigung und Vorbescheid gelten.
+
+Wochenenden und Feiertage des Landes sind berücksichtigt. Feiertage, die nur in einem Teil des Landes gelten, sind es nicht.
+
 ## Gesetze und Länder
 
-Oben führen vier Wege hinein: **Themen**, **Gesetze**, **Länder** und **Urteile**.
+Oben führen fünf Wege hinein: **Themen**, **Prüfen**, **Gesetze**, **Länder** und **Urteile**.
 
 - **Gesetze** listet nach Fach, was im Wortlaut da ist, für das gewählte Land und den Bund; dazu die technischen Richtlinien, die VOB und die DSGVO.
-- **Länder** zeigt eine Sache in allen sechzehn Ländern: Bauordnungen, Bauvorlagen, Garagen, Versammlungs-, Verkaufs- und Beherbergungsstätten, Hochhäuser, Schulen, Technische Baubestimmungen, Nachbarrecht, Denkmalschutz, Wohnen mit Pflege. Ein blauer Name öffnet den Text hier, ein Pfeil führt zur amtlichen Seite.
+- **Länder** beginnt mit den **Zahlen**: eine Zeile je Regel, etwa «Aufzug nötig» oder «Fenster als Rettungsweg», und jedes Land an seiner Stelle. Ein Kürzel öffnet den Wortlaut. Das Land des Projekts steht zuerst. Was ab einem bekannten Tag gilt, steht mit diesem Tag darunter.
+- Daneben zeigt «Länder» eine Sache in allen sechzehn: Bauordnungen, Bauvorlagen, Garagen, Versammlungs-, Verkaufs- und Beherbergungsstätten, Hochhäuser, Schulen, Technische Baubestimmungen, Nachbarrecht, Denkmalschutz, Wohnen mit Pflege. Ein blauer Name öffnet den Text hier, ein Pfeil führt zur amtlichen Seite.
 
-Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. Für **Nordrhein-Westfalen, Brandenburg, Sachsen und Mecklenburg-Vorpommern** steht der Wortlaut da: Ein Thema nennt dort die Paragrafen, die es regeln. In den übrigen Ländern nennt es die Richtlinien, mit dem Weg zum Landesrecht.
+Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. Für **Nordrhein-Westfalen, Brandenburg, Sachsen und Mecklenburg-Vorpommern** nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. In den übrigen Ländern nennt es die Richtlinien, mit dem Weg zum Landesrecht.
 
 ## Richtlinien und Technische Baubestimmungen
 
@@ -87,7 +112,7 @@ Die Leistungsbilder der HOAI lassen sich je Leistungsphase lesen: links die Grun
 
 Unter den Werkzeugen einer Karte stehen bis zu zwei Zeilen:
 
-- **Vorschriften** nennt die Themen, bei denen ein Gesetz über die Aufgabe entscheidet: «Rettungswege, Treppen». Ein Klick öffnet sie für das Land des Projekts, «Zur Karte» führt zurück.
+- **Vorschriften** nennt die Themen, bei denen ein Gesetz über die Aufgabe entscheidet: «Rettungswege, Treppen». Ein Klick öffnet sie für das Land des Projekts, «Zur Karte» führt zurück. Sind die Maße des Hauses bekannt, steht über jedem Thema, was an diesem Haus gilt.
 - **Grundlage** nennt, worauf die Aufgabe beruht: «HOAI Anlage 10 LPH 3 a) und b), BayBO Art. 62a». Ein Klick zeigt den Wortlaut über der Karte, bei der HOAI nur diese Leistungsphase, mit den gemeinten Grundleistungen markiert.
 
 ## Fundstellen in anderen Texten
@@ -100,12 +125,15 @@ Nennt das Office eine Fundstelle, etwa «Art. 6 Abs. 5 BayBO» oder «Nr. 4.1.3 
 
 Der Assistent schlägt eine Regel hier nach, statt sie aus dem Gedächtnis zu sagen: «Wie lang darf der Fluchtweg sein?», «Was sagt Art. 32 BayBO?», «Welcher Abstand gilt zwischen Leitungen nach der M-LAR?», «Was ändert sich zum Jahreswechsel bei Solaranlagen?», «Was ist neu im BauGB?», «Was sagt der VGH zu Abstandsflächen?». Er nimmt Land und Gebäudeklasse des Projekts, antwortet mit der Regel und ihrer Fundstelle und sagt dazu, was das Office nicht hat. In Ländern ohne geprüfte Sätze liest er den Paragrafen selbst. Zu einer Änderung nennt er den bisherigen und den neuen Satz.
 
+Kennt das Office die Maße des Hauses, antwortet er für dieses Haus: «Braucht unser Haus einen Aufzug?», «Prüfe das Haus». Mit einem Tag in der Frage rechnet er Fristen aus: «Bis wann muss das Amt entscheiden, wenn wir am 11.01.2027 einreichen?».
+
 Die Assistenten im Terminplan, in der Kostenberechnung und in den Listen des Projekts schlagen genauso nach: «Wie lange darf die Genehmigung dauern?», «Welche Grundleistungen hat die LPH 5?».
 
 ## Was die Seite nicht ersetzt
 
 - Die Sätze sind Kurzfassungen für den Entwurf. Für Antrag, Abweichung und Vertrag zählt der Wortlaut; verbindlich ist die Verkündung im Gesetzblatt.
 - Bebauungsplan und Satzungen der Gemeinde stehen hier nicht. Sie gehören in die Machbarkeit und auf den Desktop des Projekts.
+- «Prüfen» rechnet mit der Bauordnung des Landes. Was ein Sonderbau zusätzlich verlangt, was eine Satzung regelt und ob eine Abweichung möglich ist, entscheidet es nicht. Bei Giebeln, Gauben und Vorbauten misst die Machbarkeit die Abstandsflächen genauer.
 - Im Wortlaut da sind Bundesrecht, das Recht von Bayern, Nordrhein-Westfalen, Brandenburg und Sachsen und die Bauordnungen von Baden-Württemberg und Mecklenburg-Vorpommern. Für andere Länder führt ein Link zum Landesrecht.
 - Neue Ausgaben von Richtlinien, VOB und der Bauordnungen von Baden-Württemberg und Mecklenburg-Vorpommern kommen nicht von selbst in den Text; der Tag der Fassung steht über jedem.
 - Eine Richtlinie gilt in der Fassung, die das Land eingeführt hat. Außerhalb Bayerns nennt die Liste der Technischen Baubestimmungen des Landes, welche das ist.

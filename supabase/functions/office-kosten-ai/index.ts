@@ -13,6 +13,8 @@ import "../_office/vorschriften-themen.js";
 import "../_office/vorschriften-verweis.js";
 import "../_office/vorschriften-laender.js";
 import "../_office/vorschriften-kern.js";
+import "../_office/vorschriften-werte.js";
+import "../_office/vorschriften-pruefen.js";
 import {RECHT_REGEL,mitRecht,nachschlagenFuer} from "../_office/recht-nachschlagen.mjs";
 
 // deno-lint-ignore no-explicit-any

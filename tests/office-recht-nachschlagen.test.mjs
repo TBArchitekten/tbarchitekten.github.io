@@ -44,7 +44,7 @@ test('Fällt die Datenbank aus oder fehlt die Frage, sagt das Ergebnis es, und n
 
 test('Terminplan, Kosten und Listen haben das Werkzeug und die Regel; ausgelesen wird ohne',()=>{
   for(const f of ['office-terminplan-ai','office-kosten-ai','office-dokumente-ai']){
-    const t=lies('supabase/functions/'+f+'/index.ts');for(const x of ['themen','verweis','laender','kern'])assert.match(t,new RegExp('import "\\.\\./_office/vorschriften-'+x+'\\.js";'),f);assert.ok(t.indexOf('vorschriften-kern.js')<t.indexOf('recht-nachschlagen.mjs'),f);assert.match(t,/nachschlagenFuer\(sb,\{projekt:/,'mit der Sitzung der Person');
+    const t=lies('supabase/functions/'+f+'/index.ts');for(const x of ['themen','verweis','laender','kern','werte','pruefen'])assert.match(t,new RegExp('import "\\.\\./_office/vorschriften-'+x+'\\.js";'),f);assert.ok(t.indexOf('vorschriften-kern.js')<t.indexOf('recht-nachschlagen.mjs'),f);assert.match(t,/nachschlagenFuer\(sb,\{projekt:/,'mit der Sitzung der Person');
   }
   assert.match(lies('supabase/functions/office-dokumente-ai/index.ts'),/const recht=\["gespraech","frage","text"\]\.includes\(aufgabe\);/);assert.match(lies('supabase/functions/office-terminplan-ai/planer-core.mjs'),/RECHT_REGEL_EN/);
   assert.equal(RECHT_WERKZEUG.parameters.additionalProperties,false);assert.deepEqual(RECHT_WERKZEUG.parameters.required,Object.keys(RECHT_WERKZEUG.parameters.properties));for(const r of [RECHT_REGEL,RECHT_REGEL_EN])assert.match(r,/Art\. 68 Abs\. 2 BayBO/);

@@ -277,7 +277,7 @@
   .vs-kopf{grid-template-columns:minmax(0,1fr);gap:12px}
   .pb .vs-kopf h1{font-size:29px}
   .vs:not([data-sicht=start]) .vs-titel{display:none}
-  .vs-leiste{padding-bottom:4px;gap:0}.vs-wege{width:100%;gap:24px}.vs-wege button{min-height:44px;font-size:17px}
+  .vs-leiste{padding-bottom:4px;gap:0}.vs-wege{width:100%;gap:0;justify-content:space-between}.vs-wege button{min-height:44px}
   .vs-lage{gap:0 20px}
   .vs-lage select{font-size:16px;min-height:44px}
   .vs-lage .lang{display:none}.vs-lage .kurz{display:inline}
@@ -314,4 +314,125 @@
   .vs .pb-back,.vs-suche,.vs-leiste,.vs-verz,.vs-ober,.vs-weiter,.vs-mehr,.vs-melde,.vs-urteile-zu,.vs-filter,.vs-fusszeile button{display:none!important}
   .vs-platz{display:block}
   .vs-saetze>li,.vs-anders{break-inside:avoid}
+}
+
+/* Prüfen: links die Angaben, rechts, was daraus folgt */
+.vs[data-sicht=pruefen] .vs-platz{grid-template-columns:minmax(0,1fr)}
+.vs[data-sicht=pruefen] :is(.vs-verz,.vs-lage label:nth-child(3)){display:none}
+.vs-pruef{display:grid;grid-template-columns:272px minmax(0,1fr);gap:0 56px;align-items:start}
+.vs-pruef>:is(h2,.vs-fazit,.vs-dazu){grid-column:1/-1}
+.vs-pruef h2{margin:0;font-size:27px;line-height:1.2;letter-spacing:-.026em;font-weight:680}
+.vs-fazit{max-width:62ch;margin:8px 0 0;font-size:17px;line-height:1.5}
+[data-ergebnisse]>.vs-wechsel{margin-top:14px}
+.vs-folgt{min-width:0}
+/* Das Formular */
+.vs-angaben{display:grid;gap:14px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding:2px 6px 20px 2px;margin-left:-2px;scrollbar-width:thin}
+.vs-feld{display:grid;gap:5px}
+.vs-feld label,.vs-mess-felder label>span:first-child,.vs-studie>span{font-size:14px;line-height:1.35;color:var(--m-ink-soft)}
+.vs-feld small{font-size:12.5px;line-height:1.4;color:var(--m-ink-faint)}
+.vs :is(.vs-feld,.vs-mess-felder,.vs-studie) :is(input:not([type=checkbox]),select){-webkit-appearance:none;appearance:none;box-sizing:border-box;width:100%;min-height:42px;padding:0 12px;border:1px solid var(--m-border-strong);border-radius:10px;background-color:var(--m-paper);color:inherit;font:inherit;font-size:16px}
+.vs :is(.vs-feld,.vs-mess-felder,.vs-studie) select:not([type=checkbox]){padding-right:32px;background-image:linear-gradient(45deg,transparent 50%,var(--m-link) 50%),linear-gradient(135deg,var(--m-link) 50%,transparent 50%);background-position:calc(100% - 17px) 18px,calc(100% - 12px) 18px;background-size:5px 5px;background-repeat:no-repeat;text-overflow:ellipsis}
+.vs :is(.vs-feld,.vs-mess-felder,.vs-studie) :is(input,select):focus{outline:2px solid var(--m-link);outline-offset:1px}
+.vs-mass{position:relative;display:block}
+.vs .vs-mass input:not([type=checkbox]){padding-right:62px;font-variant-numeric:tabular-nums}
+.vs-mass i{position:absolute;right:12px;top:0;line-height:42px;font-style:normal;font-size:14px;color:var(--m-ink-faint);pointer-events:none}
+.vs-studie{display:grid;gap:5px;padding-bottom:14px;border-bottom:1px solid var(--m-border)}
+.vs-studie>b{font-size:16px;font-weight:600}
+.vs-selten summary{min-height:32px;font-size:14px;font-weight:600;color:var(--m-link);cursor:pointer}
+.vs-selten .vs-feld{margin-top:12px}
+.vs-ende{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding-top:12px;border-top:1px solid var(--m-border);font-size:14px}
+.vs-ende .meta{margin:0;flex:1 0 100%}
+/* Die Ergebnisse */
+.vs-nurdruck{display:none}
+.vs-erg>h3,.vs-messen>h3,.vs-zahlen>h3{margin:26px 0 0;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
+.vs-erg>ul,.vs-mess-erg,.vs-amhaus>ul{list-style:none;margin:8px 0 0;padding:0}
+.vs-erg>ul{border-top:1px solid var(--m-border)}
+:is(.vs-erg,.vs-amhaus)>ul>li{display:grid;grid-template-columns:178px minmax(0,1fr) 172px;gap:4px 24px;align-items:baseline;padding:11px 0;font-size:16px;line-height:1.45}
+.vs-erg>ul>li{border-bottom:1px solid var(--m-border)}
+:is(.vs-erg,.vs-amhaus) .vs-was{font-size:14.5px;color:var(--m-ink-soft)}
+/* Über den Sätzen eines Themas: was an diesem Haus gilt */
+.vs-amhaus{margin:16px 0 4px;padding:13px 18px 5px;border-radius:14px;background:var(--m-fill)}
+.vs-amhaus>header{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;justify-content:space-between}
+.vs-amhaus h3{margin:0;font-size:14px;font-weight:600;color:var(--m-ink-soft)}
+.vs-amhaus>header .vs-link{font-size:14px}
+.vs-amhaus>ul{margin-top:2px}
+.vs-amhaus>ul>li{grid-template-columns:170px minmax(0,1fr) 166px;gap:4px 20px}
+.vs-amhaus>ul>li+li{border-top:1px solid var(--m-border)}
+.vs-ist>b{font-weight:650}
+.ist-nein>.vs-ist>b{font-weight:500;color:var(--m-ink-soft)}
+.vs-ist>p{margin:2px 0 0;font-size:14.5px;line-height:1.5;color:var(--m-ink-soft)}
+.vs-zeichen{display:inline-block;margin-left:10px;padding:1px 8px;border-radius:7px;font-style:normal;font-size:12.5px;font-weight:600;line-height:1.5;vertical-align:1px;background:var(--m-fill);color:var(--m-ink-soft)}
+.ist-gut>.vs-ist>.vs-zeichen{background:var(--m-success-soft);color:var(--m-success)}
+:is(.ist-schlecht,.ist-offen)>.vs-ist>.vs-zeichen{background:var(--m-attention-soft);color:var(--m-attention)}
+:is(.vs-pruef,.vs-amhaus) .vs-wo{display:flex;flex-direction:column;gap:3px;align-items:flex-start}
+.vs-zahl .vs-wo{grid-column:2;display:flex;flex-wrap:wrap;gap:1px 16px}
+.vs-wo .vs-link{font-size:13.5px;line-height:1.4;text-align:left}
+.vs-beleg{grid-column:1/-1;min-width:0}
+.vs-beleg .vs-wortlaut{margin:8px 0 6px}
+.vs-pruef .ist-gemeint{background:var(--m-blue-soft);box-shadow:-12px 0 0 var(--m-blue-soft),12px 0 0 var(--m-blue-soft)}
+/* Nachmessen und Fristen: zugeklappt steht die Regel da */
+.vs-messen{margin-top:34px}
+.vs-mess{border-bottom:1px solid var(--m-border)}
+.vs-messen h3+.vs-mess{margin-top:8px;border-top:1px solid var(--m-border)}
+.vs-mess>summary{display:grid;grid-template-columns:178px minmax(0,1fr) 20px;gap:2px 24px;align-items:baseline;padding:11px 0;font-size:16px;line-height:1.45;cursor:pointer;list-style:none}
+.vs-mess>summary::-webkit-details-marker{display:none}
+.vs-mess>summary::after{content:'';grid-column:3;grid-row:1;justify-self:center;width:7px;height:7px;border-right:1.6px solid var(--m-link);border-bottom:1.6px solid var(--m-link);transform:rotate(45deg) translate(-3px,-3px)}
+.vs-mess[open]>summary::after{transform:rotate(225deg)}
+.vs-mess>summary b{font-size:14.5px;font-weight:500;color:var(--m-ink-soft)}
+.vs-mess[open]>summary b{color:var(--m-ink);font-weight:650}
+.vs-mess>summary span{font-size:14.5px;color:var(--m-ink-soft)}
+.vs-mess>summary:hover b{color:var(--m-link)}
+.vs-mess-felder{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px 16px;align-items:end;padding:2px 0 14px}
+.vs-mess-felder label{display:grid;gap:5px}
+.vs-mess-felder .vs-haken{display:flex;align-items:center;gap:9px;min-height:42px;font-size:14.5px}
+.vs-mess-felder .vs-haken input{width:19px;height:19px;margin:0;accent-color:var(--m-blue)}
+.vs-mess-erg{margin:0 0 14px;padding:0 16px;border-radius:12px;background:var(--m-fill)}
+.vs-mess-erg>li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;align-items:baseline;padding:11px 0;font-size:16px;line-height:1.45}
+.vs-mess-erg>li+li{border-top:1px solid var(--m-border)}
+.vs-mess-erg:empty{display:none}
+.vs-mess-erg>li>.vs-wo:first-child{flex-direction:row;flex-wrap:wrap;gap:4px 18px;grid-column:1/-1}
+/* Die Zahlen der Länder: jedes Land immer in derselben Spalte */
+.vs-sprung{gap:4px 18px;margin-top:16px}
+.vs-sprung button{min-height:30px;padding:0;border:0;background:none;color:var(--m-link)!important}
+.vs-sprung button:hover{background:none;color:var(--m-link-hover)!important;text-decoration:underline;text-underline-offset:3px}
+.vs-zahlen{scroll-margin-top:12px}
+.vs-zahlen>h3{margin-top:34px;padding-bottom:8px;border-bottom:1px solid var(--m-border);font-size:17px;font-weight:650;color:var(--m-ink)}
+.vs-zahl{display:grid;grid-template-columns:250px minmax(0,1fr);gap:0 28px;padding:10px 0;border-bottom:1px solid var(--m-border);font-size:15px;line-height:1.45}
+.vs-zahl>h4{margin:0;font-size:15px;font-weight:600}
+.vs-zahl>ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.vs-zahl>ul>li{display:grid;grid-template-columns:minmax(0,1fr) 246px;gap:0 28px;align-items:baseline}
+.vs-zahl .ist-hier>.satz{font-weight:600}
+.vs-zahl .ist-bald>.satz{color:var(--m-ink-soft)}.vs-zahl .ist-bald>.satz>b{font-weight:600;color:var(--m-attention)}
+.vs-zahl .laender{display:grid;grid-template-columns:repeat(6,41px);grid-auto-flow:dense}
+.vs-zahl .laender>*{grid-row:1;justify-self:start;font-size:14px;line-height:1.45}
+.vs-zahl .laender [aria-expanded=true]{font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.vs-zahl .ohne{color:var(--m-ink-faint)}
+.vs-zahl .vs-beleg>b{display:block;margin-top:10px;font-size:14px;font-weight:600}
+@media (max-width:900px){
+  .vs-pruef{grid-template-columns:minmax(0,1fr);gap:26px}
+  .vs-angaben{position:static;max-height:none;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;margin:0;padding:0}
+  .vs-angaben>:is(.vs-studie,.vs-selten,.vs-ende,[data-feld=plan]),.vs-angaben>.vs-feld:has(small){grid-column:1/-1}
+  :is(.vs-erg,.vs-amhaus)>ul>li{grid-template-columns:150px minmax(0,1fr) 150px}.vs-mess>summary{grid-template-columns:150px minmax(0,1fr) 20px}
+  .vs-zahl{grid-template-columns:minmax(0,1fr);gap:4px}
+}
+@media (max-width:640px){
+  :is(.vs-erg,.vs-amhaus)>ul>li{grid-template-columns:minmax(0,1fr);gap:2px}
+  :is(.vs-erg,.vs-amhaus) .vs-was{font-size:14px}
+  .vs-amhaus{padding:12px 15px 5px}
+  .vs-mess>summary{grid-template-columns:minmax(0,1fr) 20px}.vs-mess>summary span{grid-column:1}.vs-mess>summary::after{grid-column:2}
+  .vs-mess-erg>li{grid-template-columns:minmax(0,1fr)}
+  .vs-mess-felder{grid-template-columns:repeat(2,minmax(0,1fr))}
+  :is(.vs-pruef,.vs-amhaus) .vs-wo{flex-direction:row;flex-wrap:wrap;gap:2px 16px}
+  .vs-wo .vs-link{min-height:30px;font-size:14px}
+  .vs-zahl>ul{gap:8px}.vs-zahl>ul>li{grid-template-columns:minmax(0,1fr);gap:0}
+  .vs-zahl .laender{grid-template-columns:repeat(6,1fr)}.vs-zahl .laender>*{min-height:32px;min-width:40px;text-align:left;font-size:15px}
+  .vs-pruef h2{font-size:25px}
+}
+/* Gedruckt: die Angaben als Satz statt des Formulars; von Nachmessen und Fristen nur, was ausgerechnet ist */
+@media print{
+  .vs-nurdruck{display:block;margin:6px 0 0;font-size:14.5px;color:var(--m-ink-soft)}
+  .vs-angaben,.vs-sprung,.vs-arten,[data-drucken],.vs-amhaus>header button,.vs-mess:not([open]),.vs-mess-felder,.vs-mess>summary::after,.vs-messen:not(:has(.vs-mess[open])){display:none!important}
+  .vs-pruef{display:block}
+  .vs-erg,.vs-amhaus,.vs-zahl,.vs-mess{break-inside:avoid}
+  .vs-amhaus,.vs-mess-erg{padding-inline:0;background:none}
 }

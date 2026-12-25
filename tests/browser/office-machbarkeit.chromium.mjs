@@ -352,6 +352,23 @@ test('Baurecht: Jede Fundstelle, auch im Zitat aus dem Bebauungsplan, öffnet de
     assert.equal(await page.locator('.mb-reiter [aria-current="true"]').innerText().then(x=>/Baurecht/.test(x)),true);assert.deepEqual(fehler,[]);
   }finally{await t.ctx.close()}
 });
+test('Bauordnung am Entwurf: Aus Höhe, Wohnungen und Bebauungsplan folgt, was das Land verlangt; ändert sich das Haus, ändert es sich mit, und die Maße stehen in der Studie',async()=>{
+  // Der Wortlaut, auf dem die Zahlen ruhen (amtlich, gemeinfrei)
+  const TEXTE=JSON.parse(fs.readFileSync(new URL('./fixtures/vorschriften-zahlen.json',import.meta.url),'utf8')),recht={office_vorschriften:TEXTE.map(({teile,...v})=>({...v,angekuendigt:[],fassungen:[],teile_anzahl:teile.length,geprueft_am:'2026-12-22T04:10:00Z',fehler:null})),office_vorschrift_teile:TEXTE.flatMap(v=>v.teile.map((t,i)=>({vorschrift_id:v.id,...t,reihenfolge:i+1,gilt_ab:null,gilt_bis:null})))};
+  const H=(id,bf,o={})=>({id,name:bf==='b1'?'Haus A':'Haus B',bf,x:bf==='b1'?14:45,y:bf==='b1'?19:22,l:14,b:11,dreh:0,gelaende:507,eg:507.2,hoehe:3,gg:false,traufe:512.8,dach:{form:'sattel',first:'l',neigung:35},...o});
+  const s=studie({varianten:[{id:'v1',name:'Entwurf',haeuser:[H('h1','b1'),H('h2','b2',{traufe:511.4})]}]}),t=await seite({db:{...s,...recht}}),{page}=t;
+  try{
+    await t.reiter('recht');const k=page.locator('.mb-karte',{has:page.locator('.mb-amhaus')});await k.waitFor();const zeile=n=>k.locator('.mb-amhaus>li',{has:page.locator('span',{hasText:new RegExp('^'+n+'$')})});
+    assert.match(await k.locator('.meta').innerText(),/^Haus A, das Haus mit der höchsten Gebäudeklasse\.$/);assert.match(await zeile('Verfahren').innerText(),/Genehmigungsfreistellung möglich/);assert.match(await zeile('Aufzug').innerText(),/nicht nötig/);assert.equal(await zeile('Sonderbau').count(),0,'was nicht zutrifft und nichts ändert, steht nicht da');await t.foto('machbarkeit-bauordnung');
+    // Die Fundstelle öffnet den Wortlaut als Blatt; «Alles prüfen» nimmt dieselben Maße mit.
+    await zeile('Aufzug').locator('a[data-vorschrift]').click();await page.locator('.vs-blatt h2',{hasText:'Aufzüge'}).waitFor();await page.locator('[data-blatt-zu]').click();assert.match(await k.locator('.mb-kk a').getAttribute('href'),/vorschriften\.html\?projekt=aaaaaaaa.*&pruefen=hoehe:[\d.]+,geschosse:\d,wohnungen:\d,groesste:\d+,.*plan:ja,gebiet:WA$/);
+    // Drei Geschosse mehr: höher als 13 m und über den Festsetzungen. Dann braucht das Haus einen Aufzug, und eine Freistellung gibt es nicht mehr.
+    await t.reiter('entwurf');const mehr=page.locator('[data-hw="0.geschoss"][data-w="1"]');if(!await mehr.isVisible())await page.locator('[data-tafel] details',{has:mehr}).last().locator('summary').first().click();for(let i=0;i<3;i++)await mehr.click();await t.reiter('recht');await page.waitForFunction(()=>/Vereinfachtes Verfahren/.test(document.querySelector('.mb-amhaus')?.innerText||''));assert.match(await zeile('Aufzug').innerText(),/^Aufzug\s+nötig/);assert.match(await zeile('Zweiter Rettungsweg').innerText(),/Drehleiter oder zweite Treppe/);
+    const m=(await t.stand()).masse;assert.equal(m.name,'Machbarkeit Haus am Hang');assert.equal(m.plan,'befreiung');assert.equal(m.gebiet,'WA');assert.deepEqual(m.haeuser.map(h=>h.name),['Haus A','Haus B']);assert.equal(m.haeuser[0].klasse,5);assert.ok(m.haeuser[0].hoehe>13&&m.haeuser[1].hoehe<13);
+    assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
 test('iPhone: der Lauf steht oben, alles in einer Spalte, nichts läuft über; ohne Projekt eine Auswahl',async()=>{
   const t=await seite({viewport:{width:390,height:844}}),{page,fehler}=t;
   try{

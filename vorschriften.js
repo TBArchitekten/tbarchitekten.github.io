@@ -7,10 +7,11 @@
      ?frage=…       &karte=<Aufgabe>  der Weg zurück zur Karte                              ?aenderung=by-baybo:2027-01-01
      ?urteile=neu | by-baybo:6 | Dachterrasse  was die Gerichte dazu gesagt haben (Funktion office-rechtsprechung, amtliche Datenbanken)
    Richtlinien und Technische Baubestimmungen: ?stelle=bund-mlar:4-1:4.1.2, ?stelle=by-baytb:anlage-a-4-2-3bay; darüber steht, was sie im Land gelten.
+     ?pruefen=1 | hoehe:9.8,wohnungen:8     am eigenen Haus prüfen, &zu=aufzug springt dorthin; ?laender=zahlen  dieselben Regeln in allen Ländern (vorschriften-haus.js)
      ?gesetze=alle  alle im Wortlaut     ?laender=bauordnung  eine Sache in allen Ländern     ?stelle=by-baybo:32&gegen=NW  daneben der Paragraf eines anderen Landes */
 (()=>{
 'use strict';
-const K=window.TBA_VORSCHRIFTEN,L=window.TBA_VORSCHRIFTEN_LAENDER,sb=window.MINDS_SUPABASE,root=document.getElementById('vs'),inApp=!!window.WINDOW_NATIVE?.available,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
+const K=window.TBA_VORSCHRIFTEN,L=window.TBA_VORSCHRIFTEN_LAENDER,P=window.TBA_VORSCHRIFTEN_PRUEFEN,sb=window.MINDS_SUPABASE,root=document.getElementById('vs'),inApp=!!window.WINDOW_NATIVE?.available,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=q=>root.querySelector(q),heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),wahr=(n,e,m)=>n+' '+(n===1?e:m);
 const NAMEN=L?.NAMEN||{};
@@ -23,7 +24,7 @@ function fehler(text){root.innerHTML='<div class="pb-wrap">'+(IM_REITER?'':'<a c
 let meldeUhr=0;function melde(t){const e=$('[data-melde]');if(!e)return;clearTimeout(meldeUhr);e.textContent=t;meldeUhr=setTimeout(()=>{if(e.isConnected)e.textContent=''},2600)}
 
 // ---------- Adresse und Sicht ----------
-function sicht(){const p=new URLSearchParams(location.search),[art,wert]=Object.entries({stelle:p.get('stelle'),gesetz:p.get('gesetz'),aenderung:p.get('aenderung'),frage:p.get('frage'),themen:p.get('themen'),laender:p.get('laender'),gesetze:p.get('gesetze'),urteile:p.get('urteile')}).find(x=>x[1])||[];return art?{art,wert,marken:p.get('marken')||'',vergleich:p.get('vergleich')==='1',gegen:NAMEN[p.get('gegen')]?p.get('gegen'):''}:{art:'start',wert:''}}
+function sicht(){const p=new URLSearchParams(location.search),[art,wert]=Object.entries({stelle:p.get('stelle'),gesetz:p.get('gesetz'),aenderung:p.get('aenderung'),frage:p.get('frage'),themen:p.get('themen'),laender:p.get('laender'),gesetze:p.get('gesetze'),urteile:p.get('urteile'),pruefen:p.get('pruefen')}).find(x=>x[1])||[];return art?{art,wert,marken:p.get('marken')||'',vergleich:p.get('vergleich')==='1',gegen:NAMEN[p.get('gegen')]?p.get('gegen'):'',zu:p.get('zu')||''}:{art:'start',wert:''}}
 function adresse(x={}){const p=new URLSearchParams();if(st.projekt)p.set('projekt',st.projekt.id);if(KARTE)p.set('karte',KARTE);for(const [k,v] of Object.entries(x))if(v)p.set(k,v);return '?'+p.toString().replace(/%2C/g,',').replace(/%3A/g,':')}
 function geh(x,{ersetzen=false}={}){const a=adresse(x);if(a!==location.search)history[ersetzen?'replaceState':'pushState'](null,'',location.pathname+a);void zeige({nach:!ersetzen})}
 
@@ -47,12 +48,13 @@ async function start(){
 /* Land und Gebäudeklasse eines Projekts: aus den Angaben, dem Projektstartvermerk und der Machbarkeit. Was dort nicht steht, wählt man hier; das merkt sich
    nur dieses Gerät. */
 async function nimmProjekt(id){
-  st.projekt=st.projekte.find(p=>p.id===id)||null;st.landFest=false;st.gk=0;st.gkAus='';if(!st.projekt)return;
+  st.projekt=st.projekte.find(p=>p.id===id)||null;st.landFest=false;st.gk=0;st.gkAus='';st.gkProjekt=0;if(!st.projekt)return haus?.nimm(null);
   const pid=st.projekt.id,leise=async q=>{try{const r=await q;return r.error?null:r.data}catch{return null}},m=merk();
-  const [ort,dok,mb]=await Promise.all([leise(sb.from('office_projekt_angaben').select('wert').eq('project_id',pid).eq('schluessel','ort').maybeSingle()),leise(sb.from('office_projektdokumente').select('id').eq('project_id',pid).eq('art','projektstartvermerk').limit(5)),
-    leise(sb.from('office_machbarkeiten').select('ort:state->ort,belege:state->belege').eq('project_id',pid).eq('archiviert',false).order('updated_at',{ascending:false}).limit(1))]);
-  const land=s(ort?.wert?.land||mb?.[0]?.ort?.land);if(NAMEN[land]){st.land=land;st.landFest=true}else if(NAMEN[m.je?.[pid]?.land])st.land=m.je[pid].land;
-  if(dok?.length){const z=await leise(sb.from('office_projektdokument_zeilen').select('daten').in('dokument_id',dok.map(d=>d.id)).eq('daten->>code','P-GKL').limit(3));st.gk=(z||[]).map(x=>K.klasseAus(x.daten?.festlegung)).find(Boolean)||0;if(st.gk)st.gkAus='Projektstartvermerk'}
+  const [an,dok,mb]=await Promise.all([leise(sb.from('office_projekt_angaben').select('schluessel,wert,fundstelle').eq('project_id',pid).in('schluessel',['ort','haus'])),leise(sb.from('office_projektdokumente').select('id').eq('project_id',pid).eq('art','projektstartvermerk').limit(5)),
+    leise(sb.from('office_machbarkeiten').select('id,titel,ort:state->ort,belege:state->belege,masse:state->masse').eq('project_id',pid).eq('archiviert',false).order('updated_at',{ascending:false}).limit(1))]);
+  const angabe=k=>(an||[]).find(x=>x.schluessel===k)||null,land=s(angabe('ort')?.wert?.land||mb?.[0]?.ort?.land);if(NAMEN[land]){st.land=land;st.landFest=true}else if(NAMEN[m.je?.[pid]?.land])st.land=m.je[pid].land;
+  if(dok?.length){const z=await leise(sb.from('office_projektdokument_zeilen').select('daten').in('dokument_id',dok.map(d=>d.id)).eq('daten->>code','P-GKL').limit(3));st.gk=(z||[]).map(x=>K.klasseAus(x.daten?.festlegung)).find(Boolean)||0;if(st.gk){st.gkAus='Projektstartvermerk';st.gkProjekt=st.gk}}
+  haus?.nimm(pid,angabe('haus'),mb?.[0]||null);if(!st.gk&&haus?.klasse()){st.gk=haus.klasse();st.gkAus='Haus'}
   if(!st.gk){st.gk=(Array.isArray(mb?.[0]?.belege)?mb[0].belege:[]).map(b=>K.klasseAus(b?.satz)).find(Boolean)||0;if(st.gk)st.gkAus='Machbarkeit'}
   if(m.je?.[pid]?.gk&&!st.gk)st.gk=m.je[pid].gk;
 }
@@ -96,8 +98,9 @@ async function zeige({nach=false}={}){
   verz(x);wege(x);if(nach&&x.art!=='frage')window.scrollTo(0,0);
   const warte=setTimeout(()=>{if(meins===lauf&&!ort.firstElementChild)ort.innerHTML='<p class="meta">Wird geladen …</p>'},250);
   try{
-    const html=await({start:startseite,themen:themen,stelle:stelle,gesetz:gesetz,frage:suche,aenderung:aenderung,laender:laenderseite,gesetze:gesetzeseite,urteile:urteilsseite}[x.art])(x);
+    const html=await({start:startseite,themen:themen,stelle:stelle,gesetz:gesetz,frage:suche,aenderung:aenderung,laender:laenderseite,gesetze:gesetzeseite,urteile:urteilsseite,pruefen:x=>haus?haus.seite(x):''}[x.art])(x);
     if(meins!==lauf)return;ort.innerHTML=html;
+    if(x.art==='pruefen')haus?.springe(x.zu);
     if(x.art==='stelle')zurStelle(x);if(x.art==='urteile')void ladeUrteile(ort.querySelector('[data-urteile]'));if(x.art==='laender')ort.querySelector('.vs-arten [aria-current]')?.scrollIntoView({inline:'center',block:'nearest'});
     if(nach&&x.art!=='frage'){const h=ort.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}
   }catch(e){if(meins!==lauf)return;console.error('Vorschriften',e);ort.innerHTML='<div class="pb-banner warn">Der Wortlaut ist gerade nicht erreichbar. <button type="button" class="vs-link" data-nochmal>Noch einmal</button></div>'}
@@ -105,8 +108,8 @@ async function zeige({nach=false}={}){
 }
 // Drei Wege hinein: nach Themen, nach Gesetzen, nach Ländern
 function wege(x){
-  const hier={start:'t',themen:'t',gesetze:'g',gesetz:'g',stelle:'g',aenderung:'g',laender:'l',urteile:'u'}[x.art]||'';
-  $('[data-wege]').innerHTML=[['t','Themen','data-start'],['g','Gesetze','data-gesetze'],['l','Länder','data-laender="bauordnung"'],['u','Urteile','data-urteile-zu="neu"']].map(([k,n,a])=>'<button type="button" '+a+(k===hier?' aria-current="'+(['start','gesetze','laender','urteile'].includes(x.art)?'page':'true')+'"':'')+'>'+n+'</button>').join('');
+  const hier={start:'t',themen:'t',gesetze:'g',gesetz:'g',stelle:'g',aenderung:'g',laender:'l',urteile:'u',pruefen:'p'}[x.art]||'';
+  $('[data-wege]').innerHTML=[['t','Themen','data-start'],...(haus?[['p','Prüfen','data-pruefen']]:[]),['g','Gesetze','data-gesetze'],['l','Länder','data-laender="'+(haus?'zahlen':'bauordnung')+'"'],['u','Urteile','data-urteile-zu="neu"']].map(([k,n,a])=>'<button type="button" '+a+(k===hier?' aria-current="'+(['start','gesetze','laender','urteile','pruefen'].includes(x.art)?'page':'true')+'"':'')+'>'+n+'</button>').join('');
 }
 /* Beim Lesen steht links das Buch: das Gesetz (und mit einem Griff ein anderes), ein Feld für Nummer oder Wort, darunter alle Artikel. */
 async function buch(x,nav){
@@ -187,7 +190,7 @@ function verglichen(l){
 async function themen(x){
   const l=K.namen(x.wert);if(!l.length)return '<h2>Dieses Thema gibt es nicht.</h2>';
   const beide=l.some(t=>t.by&&t.bw),vergl=x.vergleich&&beide,laender=vergl?['BY','BW','BUND']:K.laender(st.land);
-  let ohne=false,dort=new Map();try{await hole(K.gebraucht(l,laender));if(ohneSaetze(st.land)&&!vergl)for(const t of l)dort.set(t.id,await paragrafenZu(t,st.land))}catch(e){console.warn('Wortlaut',e);ohne=true}
+  let ohne=false,dort=new Map();try{await hole(K.gebraucht(l,laender));if(!vergl)await haus?.laden();if(ohneSaetze(st.land)&&!vergl){if(P){const g=new Map();for(const z of l.flatMap(t=>P.saetze(t.id,st.land)))(g.get(z.v)||g.set(z.v,new Set()).get(z.v)).add(z.s);await hole(g)}for(const t of l)dort.set(t.id,await paragrafenZu(t,st.land))}}catch(e){console.warn('Wortlaut',e);ohne=true}
   return '<div class="vs-ober"><button type="button" class="vs-link vs-zurueck" data-start>‹ Alle Themen</button>'+(beide&&FELD[st.land]?'<button type="button" class="vs-link" data-vergleich aria-pressed="'+vergl+'">'+(vergl?'Nur '+esc(NAMEN[st.land]):'Mit '+esc(st.land==='BY'?NAMEN.BW:NAMEN.BY)+' vergleichen')+'</button>':'')+'</div>'+
     wechsel(l.map(t=>t.id))+(ohne?'<div class="pb-banner warn">Der Wortlaut ist gerade nicht erreichbar. Die Sätze sind deshalb nicht mit dem geltenden Text verglichen.</div>':'')+l.map(t=>einThema(t,vergl,ohne,dort.get(t.id))).join('');
 }
@@ -207,17 +210,20 @@ function einThema(t,vergl,ohne,dort=null){
   const land=FELD[st.land],folge=Object.keys(t).filter(k=>k==='bund'||(vergl?k==='by'||k==='bw':k===land)),wer={by:'BY',bw:'BW',bund:'BUND'};
   const teile=folge.map(k=>[k,saetze(t,wer[k],ohne)]).filter(x=>x[1]),nebeneinander=vergl&&t.by&&t.bw,spalten=teile.filter(x=>x[0]!=='bund'),bund=teile.find(x=>x[0]==='bund');
   const block=([k,h],titel)=>(titel?'<h3>'+esc(k==='bund'?'Bund':NAMEN[wer[k]])+'</h3>':'')+h,vw=[...(t.verweis?.[vergl?'BW':st.land]||[]),...(t.verweis?.alle||[])],p=L.PORTAL[vergl?'BW':st.land];
+  const hier=!vergl&&ohneSaetze(st.land)&&P?saetze(t,st.land,ohne,P.saetze(t.id,st.land)):'';
   const versteckt=!st.gk||st.alleGk?0:folge.flatMap(k=>K.zeilen(t,wer[k])).filter(z=>!K.gkPasst(z,st.gk)).length;
-  return '<article class="vs-thema" data-thema-id="'+t.id+'"><h2>'+esc(t.name)+'</h2>'+
+  const amHaus=!vergl&&!ohne&&haus?haus.zumThema(t.id):'';
+  return '<article class="vs-thema" data-thema-id="'+t.id+'"><h2>'+esc(t.name)+'</h2>'+amHaus+
     (nebeneinander?(bund&&folge[0]==='bund'?block(bund,true):'')+'<div class="vs-spalten">'+spalten.map(x=>'<div>'+block(x,true)+'</div>').join('')+'</div>'+(bund&&folge[0]!=='bund'?block(bund,true):''):teile.map(x=>block(x,false)).join(''))+
-    (dort?.length?'<h3>'+esc(NAMEN[st.land])+'</h3><ul class="vs-saetze vs-dort">'+dort.map(({v,t})=>'<li><button type="button" data-stelle="'+esc(v+' '+t.schluessel)+'"><span>'+esc(t.titel)+'</span><em>'+esc(t.nr+' '+st.kopf.get(v).kuerzel)+'</em></button></li>').join('')+'</ul>':'')+
-    (teile.length||vw.length||dort?.length?'':'<p class="meta">Dazu hat das Office für '+esc(NAMEN[st.land])+' keinen Text. '+portal()+'</p>')+
+    (hier?'<h3>'+esc(NAMEN[st.land])+'</h3>'+hier:'')+(dort?.length?'<h3>'+(hier?'Die Paragrafen im Ganzen':esc(NAMEN[st.land]))+'</h3><ul class="vs-saetze vs-dort">'+dort.map(({v,t})=>'<li><button type="button" data-stelle="'+esc(v+' '+t.schluessel)+'"><span>'+esc(t.titel)+'</span><em>'+esc(t.nr+' '+st.kopf.get(v).kuerzel)+'</em></button></li>').join('')+'</ul>':'')+
+    (teile.length||vw.length||dort?.length||hier?'':'<p class="meta">Dazu hat das Office für '+esc(NAMEN[st.land])+' keinen Text. '+portal()+'</p>')+
     (versteckt?'<p class="vs-mehr"><button type="button" class="vs-link" data-alle-gk>'+wahr(versteckt,'Satz','Sätze')+' für andere Gebäudeklassen</button></p>':'')+
+    (haus&&!amHaus&&haus.THEMEN.has(t.id)&&K.BAUORDNUNG[st.land]&&!vergl?'<p class="vs-mehr"><button type="button" class="vs-link" data-pruefen-zu="'+t.id+'">Am Haus prüfen</button></p>':'')+
     (t.normen||vw.length?'<p class="vs-dazu">'+[t.normen?'Dazu gehört: '+t.normen.map(esc).join(', ')+'. Der Text dieser Regeln ist nicht frei.':'',vw.length?'Nicht im Office: '+vw.map(esc).join(', ')+(t.verweis?.alle?'.':', <a href="'+esc(p[1])+'" target="_blank" rel="noopener">'+esc(p[0])+' ↗</a>'):''].filter(Boolean).join('<br>')+'</p>':'')+'</article>';
 }
 const lageVon=z=>K.pruefe(z,st.teile,heute(),st.kopf.get(z.v)||'');
-function saetze(t,land,ohne){
-  const l=K.zeilen(t,land).map((z,i)=>({z,id:t.id+'|'+land+'|'+i,lage:ohne?'fehlt':lageVon(z)})).filter(x=>x.lage!=='vorbei'&&(st.alleGk||K.gkPasst(x.z,st.gk))),weg=new Set();if(!l.length)return '';
+function saetze(t,land,ohne,liste=K.zeilen(t,land)){
+  const l=liste.map((z,i)=>({z,id:t.id+'|'+land+'|'+i,lage:ohne?'fehlt':lageVon(z)})).filter(x=>x.lage!=='vorbei'&&(st.alleGk||K.gkPasst(x.z,st.gk))),weg=new Set();if(!l.length)return '';
   return '<ul class="vs-saetze">'+l.map(({z,id,lage})=>{
     const v=st.kopf.get(z.v),x=st.teile.get(z.v+' '+z.s),ort=(x?K.kurz(v,x,z.a):(z.v.startsWith('by-baybo')||v?.einheit==='Art.'?'Art. ':v?.einheit==='Nr.'?'Nr. ':'§ ')+(/\./.test(z.a)?z.a:z.s+(z.a?' Abs. '+z.a:'')))+' '+(v?.kuerzel||'');
     if(lage==='weg'){const k=z.v+' '+z.s+' '+z.a;if(weg.has(k))return '';weg.add(k);return '<li class="ist-neu"><button type="button" data-stelle="'+esc(k)+'"><span>'+esc(ort)+' hat sich geändert. Bitte dort nachlesen.</span><em>Wortlaut</em></button></li>'}
@@ -226,7 +232,7 @@ function saetze(t,land,ohne){
 }
 function wortlaut(z,lage){
   const v=st.kopf.get(z.v),x=st.teile.get(z.v+' '+z.s);
-  if(lage==='ab'||lage==='neu'){const w=K.WECHSEL.find(w=>w.v===z.v&&w.ab===z.ab),{ab}=K.wann(z,v),offen=ab===K.OFFEN;return '<div class="vs-wortlaut"><p class="meta">'+(offen?'Beschlossen, noch nicht verkündet':'Beschlossen und verkündet')+(w?' ('+quelleVon(w)+')':'')+
+  if(lage==='ab'||lage==='neu'){const w=K.WECHSEL.find(w=>w.v===z.v&&w.ab===z.ab),{ab}=K.wann(z,v),offen=ab===K.OFFEN,an=w?null:(v?.angekuendigt||[]).find(x=>x.ab===z.ab&&x.fundstelle);return '<div class="vs-wortlaut"><p class="meta">'+(offen?'Beschlossen, noch nicht verkündet':'Beschlossen und verkündet')+(w?' ('+quelleVon(w)+')':an?' ('+esc(an.fundstelle)+(an.vom?' vom '+K.datum(an.vom):'')+')':'')+
     (offen?'. Es gilt ab dem Tag nach der Verkündung; dann steht der neue Wortlaut hier.':', gilt '+(lage==='neu'?'seit '+K.datum(ab)+'. Der neue Wortlaut folgt, sobald ihn die amtliche Seite zeigt.':'ab '+K.datum(ab)+'. Dann steht der neue Wortlaut hier.'))+(w?.tag?' '+esc(w.tag):'')+'</p></div>'}
   if(!x)return '<div class="vs-wortlaut"><p class="meta">Den Wortlaut hat das Office gerade nicht.'+(v?' <a href="'+esc(K.amtlich(v,{schluessel:z.s}))+'" target="_blank" rel="noopener">Amtliche Seite ↗</a>':'')+'</p></div>';
   return '<div class="vs-wortlaut"><div class="vs-text">'+K.html(K.ausschnitt(K.absatz(x,z.a),z.anker),{eigen:z.v,hier:z.s,liste:[...st.kopf.values()],marken:z.anker})+'</div><p class="vs-fusszeile"><button type="button" class="vs-link" data-stelle="'+esc([z.v,z.s,z.a].join(' '))+'">'+(x.nr.startsWith('A')&&!x.nr.startsWith('Art')?(x.nr.startsWith('Anlage')?'Ganze ':'Ganzer ')+esc(x.nr.split(' ')[0]):'Ganzer '+K.stueckName(v))+'</button>'+kopierknopf(v,x,z.a)+'<span>'+esc(K.fassung(v,x))+'</span></p></div>';
@@ -268,14 +274,16 @@ async function nebenan(t,v,x,land){
 }
 
 // ---------- Alle Länder ----------
+const laenderwahl=hier=>'<nav class="vs-arten" aria-label="Sachen">'+[...(haus?[['zahlen','Zahlen']]:[]),...L.ARTEN].map(([a,n])=>'<button type="button" data-laender="'+a+'"'+(a===hier?' aria-current="true"':'')+'>'+esc(n)+'</button>').join('')+'</nav>';
 /* Eine Sache in allen sechzehn Ländern: wo das Office den Wortlaut hat, öffnet er sich hier; sonst führt der Name zur amtlichen Stelle. */
-function laenderseite({wert}){
+async function laenderseite({wert}){
+  if(wert==='zahlen'&&haus)return '<article class="vs-alle-laender"><h2>Die Zahlen der Länder</h2>'+laenderwahl('zahlen')+await haus.zahlen()+'</article>';
   const art=L.ARTEN.find(([a])=>a===wert)||L.ARTEN[0],zeile=land=>{
     const e=L.eintrag(land,art[0],st.kopf),v=e?.v&&st.kopf.get(e.v),wahl=land===st.land?' class="ist-hier"':'';
     if(v)return '<li'+wahl+'><button type="button" data-gesetz="'+esc(v.id)+(e.teil?':'+esc(e.teil):'')+'"><span class="land">'+esc(NAMEN[land])+'</span><b>'+esc(v.kuerzel)+'</b><span>'+esc(v.id==='bund-bgb'?'Kein eigenes Gesetz; es gilt das BGB (§§ 903 bis 924)':v.land==='BUND'?'Das Land wendet das Muster an':(e.teil?e.teil+': ':'')+ohneZusatz(v))+'</span><small>'+esc(v.gilt_ab?'Fassung ab '+K.datum(v.gilt_ab):'')+'</small></button></li>';
     return '<li'+wahl+'>'+(e?.kuerzel?'<a href="'+esc(e.url)+'" target="_blank" rel="noopener"><span class="land">'+esc(NAMEN[land])+'</span><b>'+esc(e.kuerzel)+'</b><span>'+esc(e.titel)+'</span><small>'+esc(e.portal?L.PORTAL[land][0]:'amtliche Seite')+' ↗</small></a>':'<a href="'+esc(L.PORTAL[land][1])+'" target="_blank" rel="noopener"><span class="land">'+esc(NAMEN[land])+'</span><b></b><span>keine eigene Vorschrift bekannt</span><small>'+esc(L.PORTAL[land][0])+' ↗</small></a>')+'</li>'};
   const mit=Object.keys(NAMEN).filter(l=>st.kopf.has(L.eintrag(l,art[0],st.kopf)?.v)).length;
-  return '<article class="vs-alle-laender"><h2>'+esc(art[1])+' der Länder</h2><nav class="vs-arten" aria-label="Sachen">'+L.ARTEN.map(([a,n])=>'<button type="button" data-laender="'+a+'"'+(a===art[0]?' aria-current="true"':'')+'>'+esc(n)+'</button>').join('')+'</nav><ul class="vs-laender">'+Object.keys(NAMEN).map(zeile).join('')+'</ul><p class="vs-dazu">'+(mit?wahr(mit,'Land','Länder')+' im Wortlaut hier, regelmäßig mit der amtlichen Quelle verglichen. ':'')+'Die Portale der übrigen Länder lassen sich nicht automatisch lesen; dort führt der Name zur amtlichen Seite.</p></article>';
+  return '<article class="vs-alle-laender"><h2>'+esc(art[1])+' der Länder</h2>'+laenderwahl(art[0])+'<ul class="vs-laender">'+Object.keys(NAMEN).map(zeile).join('')+'</ul><p class="vs-dazu">'+(mit?wahr(mit,'Land','Länder')+' im Wortlaut hier, regelmäßig mit der amtlichen Quelle verglichen. ':'')+'Die Portale der übrigen Länder lassen sich nicht automatisch lesen; dort führt der Name zur amtlichen Seite.</p></article>';
 }
 
 // ---------- Urteile ----------
@@ -413,10 +421,10 @@ const ersterSatz=t=>s((t[FELD[st.land]]||t.bund||[])[0]?.[1]);
 
 // ---------- Bedienen ----------
 let tippUhr=0;
-root.addEventListener('input',e=>{if(e.target.dataset.filter!==undefined)return filtere(e.target);if(e.target.id!=='vsFrage')return;clearTimeout(tippUhr);const q=e.target.value.trim();tippUhr=setTimeout(()=>{if(q)geh({frage:q},{ersetzen:sicht().art==='frage'});else if(sicht().art==='frage')geh({},{ersetzen:true})},260)});
-root.addEventListener('submit',e=>{if(!e.target.matches('[data-suche]'))return;e.preventDefault();clearTimeout(tippUhr);const q=$('#vsFrage').value.trim();if(!q)return;const erst=$('.vs-treffer.erste button');if(sicht().art==='frage'&&sicht().wert===q&&erst&&K.direkt(q,[...st.kopf.values()],st.land)){erst.click();return}geh({frage:q},{ersetzen:sicht().art==='frage'});$('#vsFrage').blur()});
+root.addEventListener('input',e=>{if(haus?.eingabe(e))return;if(e.target.dataset.filter!==undefined)return filtere(e.target);if(e.target.id!=='vsFrage')return;clearTimeout(tippUhr);const q=e.target.value.trim();tippUhr=setTimeout(()=>{if(q)geh({frage:q},{ersetzen:sicht().art==='frage'});else if(sicht().art==='frage')geh({},{ersetzen:true})},260)});
+root.addEventListener('submit',e=>{if(e.target.matches('[data-angaben]'))return e.preventDefault();if(!e.target.matches('[data-suche]'))return;e.preventDefault();clearTimeout(tippUhr);const q=$('#vsFrage').value.trim();if(!q)return;const erst=$('.vs-treffer.erste button');if(sicht().art==='frage'&&sicht().wert===q&&erst&&K.direkt(q,[...st.kopf.values()],st.land)){erst.click();return}geh({frage:q},{ersetzen:sicht().art==='frage'});$('#vsFrage').blur()});
 root.addEventListener('change',async e=>{
-  const t=e.target;if(t.dataset.projekt!==undefined){await nimmProjekt(t.value);merkeProjekt();const x=sicht();rahmen();geh(x.art==='start'?{}:{[x.art]:x.wert},{ersetzen:true});return}
+  const t=e.target;if(haus&&await haus.geaendert(e))return;if(t.dataset.projekt!==undefined){await nimmProjekt(t.value);merkeProjekt();const x=sicht();rahmen();geh(x.art==='start'?{}:{[x.art]:x.art==='pruefen'?'1':x.wert},{ersetzen:true});return}
   if(t.dataset.land!==undefined){if(t.value==='mehr'){const w=await window.TBA_FENSTER.waehle('Welches Land?',Object.entries(NAMEN).filter(([k])=>!K.BAUORDNUNG[k]).map(([id,name])=>({id,name})),{knopf:'Übernehmen'});if(w)st.land=w.id}else st.land=t.value;st.alleGk=false;merkeProjekt();lage();void zeige()}
   if(t.dataset.buch!==undefined)return geh({gesetz:t.value});
   if(t.dataset.gegen!==undefined)return geh({stelle:t.dataset.gegen,gegen:t.value},{ersetzen:true});
@@ -425,6 +433,9 @@ root.addEventListener('change',async e=>{
 root.addEventListener('click',e=>{
   // Verweise im Text sind Links: Mit Strg oder der mittleren Taste öffnen sie ein neues Fenster.
   const b=e.target.closest('button,a.vs-verweis');if(!b||b.tagName==='A'&&(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey))return;if(b.tagName==='A')e.preventDefault();const d=b.dataset,x=sicht();
+  if(d.beleg||d.leeren!==undefined||d.zurueckholen!==undefined||d.drucken!==undefined||d.insProjekt!==undefined||d.hausTag!==undefined)return void haus.klick(b);
+  if(d.pruefen!==undefined)return geh({pruefen:haus.text()||'1'});if(d.pruefenZu)return geh({pruefen:haus.text()||'1',zu:d.pruefenZu});
+  if(d.sprung)return void document.getElementById('z-'+d.sprung)?.scrollIntoView({block:'start'});
   if(d.thema)return geh({themen:d.thema});
   if(d.stelle)return geh({stelle:d.stelle.trim().split(' ').join(':')});
   if(d.laender)return geh({laender:d.laender},{ersetzen:x.art==='laender'});if(d.gesetze!==undefined)return geh({gesetze:'alle'});
@@ -450,11 +461,13 @@ document.addEventListener('keydown',e=>{
 });
 // Nur diese eine Zeile neu: Der Rest der Seite bleibt, wo er ist.
 function umschalten(b,an){
-  const li=b.closest('li'),[id,land,i]=b.dataset.satz.split('|'),z=K.zeilen(id,land)[Number(i)];b.setAttribute('aria-expanded',String(an));li.classList.toggle('ist-auf',an);li.querySelector('.vs-wortlaut')?.remove();
+  const li=b.closest('li'),[id,land,i]=b.dataset.satz.split('|'),z=(land!=='BUND'&&ohneSaetze(land)?P.saetze(id,land):K.zeilen(id,land))[Number(i)];b.setAttribute('aria-expanded',String(an));li.classList.toggle('ist-auf',an);li.querySelector('.vs-wortlaut')?.remove();
   if(an)li.insertAdjacentHTML('beforeend',wortlaut(z,lageVon(z)));
 }
 async function kopiere(t){
   try{await navigator.clipboard.writeText(t);melde('Kopiert: '+t)}catch{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();let gut=false;try{gut=document.execCommand('copy')}catch{}a.remove();melde(gut?'Kopiert: '+t:t)}
 }
+// ---------- Prüfen und Zahlen ----------
+const haus=P&&window.TBA_VORSCHRIFTEN_HAUS?window.TBA_VORSCHRIFTEN_HAUS({st,sb,K,L,P,root,esc,s,hole,heute,merk,merke,NAMEN,wahr,melde,adresse,wortlaut:z=>wortlaut(z,lageVon(z)),klasse:k=>{if(k&&k!==st.gk&&!st.gkProjekt){st.gk=k;st.gkAus='Haus';merkeProjekt();lage()}}}):null;
 void start();
 })();

@@ -59,8 +59,9 @@ function phasen(teil){
   const von=(k,nr)=>tabellen(k).flatMap(t=>t[2].map(r=>/^LPH ([1-9]) (.+)$/.exec(eins(r[0]?.[0]))).filter(Boolean).map(m=>({a:nr+'lph'+m[1],n:m[1],name:m[2].replace(/ \(.*$/,'')})));
   return (teil?.inhalt||[]).flatMap(x=>x[0]==='a'?von(x[2],/\./.test(x[1])?x[1]:''):von([x],''));
 }
+/* Ein Absatz eines Paragrafen; bei einer Richtlinie die Nummer mit allem, was unter ihr steht: «5.2.1» ist oft nur eine Überschrift über 5.2.1.1 und 5.2.1.2. */
 function absatz(teil,a){
-  const k=teil?.inhalt||[],p=phaseVon(a);if(!a)return k;if(!p)return k.filter(x=>x[0]==='a'&&x[1]===a);
+  const k=teil?.inhalt||[],p=phaseVon(a);if(!a)return k;if(!p)return k.filter(x=>x[0]==='a'&&(x[1]===a||s(x[1]).startsWith(a+'.')));
   for(const t of tabellen(p.nr?k.filter(x=>x[0]==='a'&&x[1]===p.nr):k)){const ab=t[2].findIndex(r=>PHASE.exec(s(r[0]?.[0]))?.[1]===p.n);if(ab<0)continue;let bis=ab+1;while(bis<t[2].length&&!PHASE.test(s(t[2][bis][0]?.[0])))bis++;return [['t',t[1],t[2].slice(ab,bis)]]}
   return [];
 }
@@ -100,7 +101,7 @@ function ausschnitt(k,anker,grenze=700){
 /* «(zu § 34 Absatz 4) Grundleistungen im Leistungsbild …»: Im amtlichen Titel einer Anlage steht der Bezug vorn, gelesen wird zuerst, worum es geht. → [Titel, Bezug] */
 const titelVon=t=>{const m=/^\((zu [^()]*(?:\([^()]*\)[^()]*)*)\)\s*(\S.*)$/.exec(eins(t?.titel));return m?[m[2],m[1]]:[s(t?.titel),'']};
 const phaseKurz=p=>(p.nr?' Nr. '+p.nr:'')+' LPH '+p.n+(p.l?' '+[...p.l].map(x=>x+')').join(', '):'');
-const kurz=(v,teil,a='')=>phaseVon(a)?eins(s(teil?.nr)+phaseKurz(phaseVon(a))):/\./.test(s(a))?(/^(?:Anhang|Anlage) \d+/.exec(s(teil?.nr))?.[0]||'').concat(' Nr. '+a).trim():eins([teil?.nr||'',a?'Abs. '+a:''].join(' '));
+const kurz=(v,teil,a='')=>phaseVon(a)?eins(s(teil?.nr)+phaseKurz(phaseVon(a))):/\./.test(s(a))?(/^(?:Anhang|Anlage) (?:\d+|[A-D] \S+)/.exec(s(teil?.nr))?.[0]||'').concat(' Nr. '+a).trim():eins([teil?.nr||'',a?(v?.einheit==='Nr.'?'Nr. ':'Abs. ')+a:''].join(' '));
 /* «Art. 36 Abs. 2 BayBO» */
 const zitat=(v,teil,a='')=>eins(kurz(v,teil,a)+' '+s(v?.kuerzel));
 const AUSGABE=/^(?:Fassung|Ausgabe|Stand|Beschluss|Abschnitt) /;
