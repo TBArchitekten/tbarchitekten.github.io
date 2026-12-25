@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-vorschriften-{themen,antwort}.test.mjs`, `tests/office-projekt-check.test.mjs`, `tests/browser/office-vorschriften{,-blatt}.chromium.mjs` (vor der Verkündung und danach). `node scripts/vorschriften/anker.mjs` am 25.12.2026 gegen die amtlichen Quellen: 565 Zeilen, 46 davon noch nicht in Kraft, kein Anker fehlt; ebenso gegen BayBO, GModG, GEIG, BauGB und BauNVO, wie sie nach den Änderungen lauten.
 - Pendiente / limitaciones: Übertragen und geprüft sind die Paragrafen, auf denen Sätze beruhen, nicht das ganze Gesetz. Steht der Text im Bundesgesetzblatt, ist zu prüfen, ob er der Drucksache entspricht.
 - Nachtrag: PR #468 (Pages, Disziplin eines Zugangs) wurde am 25.12.2026 um 09:37 zusammengeführt; `pages-tuer` ist ausgeliefert und antwortet ohne Anmeldung mit 401, die drei geänderten Dateien stimmen auf der Seite.
-- PR: (siehe Merge)
+- PR: #469
 
 ---
 
