@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Im Büro steht das Gesetz vorn («BayBO Art. 62a, 62b»), im Gesetz hinten. Wer Fundstellen erkennen will, muss beides lesen; in der eigenen Schreibweise lagen über zweihundert, die niemand sah.
 - Pendiente / limitaciones: Der Assistent der Machbarkeit liest nur Pläne aus und fragt nichts nach. Das Ergebnis der Machbarkeit gegen die Vorschriften zu prüfen ist der nächste Schritt.
 - Nachtrag: PR #474 wurde am 25.12.2026 um 14:14 zusammengeführt, die fünf Funktionen um 14:15 ausgeliefert. Um 14:16 lagen alle 101 Regelwerke im Wortlaut (5.851 Teile), keines mit Fehler, kein Satz ohne Halt.
-- PR: (siehe Merge)
+- PR: #475
 
 ---
 
