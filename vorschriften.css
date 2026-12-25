@@ -6,7 +6,12 @@
 .vs-kopf h1{margin:6px 0 0}
 .vs-suche{margin:0}
 .vs-suche input{-webkit-appearance:none;appearance:none;width:100%;min-height:46px;padding:0 14px;border-radius:12px;font-size:16px}
-.vs-lage{display:flex;flex-wrap:wrap;gap:2px 26px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--m-border)}
+.vs-leiste{display:flex;flex-wrap:wrap;gap:6px 40px;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid var(--m-border)}
+.vs-wege{display:flex;gap:22px}
+.vs-wege button{min-height:40px;padding:0;border:0;border-bottom:2px solid transparent;background:none;font-size:16px;color:var(--m-link)!important;cursor:pointer}
+.vs-wege button:hover{color:var(--m-link-hover)!important}
+.vs-wege button[aria-current]{color:var(--m-ink)!important;font-weight:650;border-bottom-color:var(--m-ink)}
+.vs-lage{display:flex;flex-wrap:wrap;gap:2px 26px;align-items:center}
 .vs-lage label{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--m-ink-soft);min-width:0;max-width:100%}
 .vs-lage select{min-height:40px;min-width:0;max-width:min(300px,62vw);padding:0 2px;border:0;border-radius:6px;background:none;font-size:14px;font-weight:600;color:var(--m-link);cursor:pointer;text-overflow:ellipsis;field-sizing:content}
 .vs-lage .kurz{display:none}
@@ -17,8 +22,8 @@
 
 /* Verzeichnis links und Inhalt */
 .vs-platz{display:grid;grid-template-columns:222px minmax(0,1fr);gap:0 52px;align-items:start}
-.vs[data-sicht=start] .vs-platz{grid-template-columns:minmax(0,1fr)}
-.vs[data-sicht=start] .vs-verz{display:none}
+.vs:is([data-sicht=start],[data-sicht=gesetze],[data-sicht=laender]) .vs-platz{grid-template-columns:minmax(0,1fr)}
+.vs:is([data-sicht=start],[data-sicht=gesetze],[data-sicht=laender]) .vs-verz{display:none}
 .vs-verz{position:sticky;top:0;max-height:100vh;overflow:auto;padding:8px 6px 32px 10px;margin-left:-10px;font-size:14px;line-height:1.35;scrollbar-width:thin}
 .vs-verz h3{margin:20px 0 4px;font-size:12.5px;font-weight:600;color:var(--m-ink-faint)}
 .vs-verz ul{list-style:none;margin:0;padding:0}
@@ -40,18 +45,20 @@
 /* Anfang: alle Themen wie das Verzeichnis eines Buchs */
 .vs-gruppen{columns:3 270px;column-gap:44px;padding-top:6px}
 .vs-gruppen section{break-inside:avoid;margin:0 0 30px}
-.vs-gruppen h2,.vs-gesetze h2,.vs-neu h2{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
+.vs-gruppen h2,.vs-neu h2{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
 .vs-gruppen ul,.vs-gesetze ul,.vs-neu ul{list-style:none;margin:0;padding:0}
 .vs-gruppen li button{display:block;width:100%;padding:6px 0;border:0;background:none;text-align:left;font-size:16px;line-height:1.4;cursor:pointer}
 .vs-gruppen li button:hover{color:var(--m-link)}
-.vs-gesetze,.vs-neu{border-top:1px solid var(--m-border);padding-top:18px}
-.vs-gesetze ul{columns:3 270px;column-gap:44px}
+.vs-neu{border-top:1px solid var(--m-border);padding-top:18px}
 .vs-gesetze li{break-inside:avoid}
-.vs-gesetze li button{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;width:100%;padding:5px 0;border:0;background:none;text-align:left;font-size:14px;line-height:1.4;cursor:pointer}
+.vs-gesetze li button{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;width:100%;padding:5px 0;border:0;background:none;text-align:left;font-size:14px;line-height:1.4;cursor:pointer}
 .vs-gesetze li b{font-weight:600}
 .vs-gesetze li span{color:var(--m-ink-soft)}
 .vs-gesetze li button:hover b{color:var(--m-link)}
 .vs-gesetze .meta{margin-top:16px}
+.vs-fach{columns:3 270px;column-gap:44px}
+.vs-fach>div{break-inside:avoid;margin-bottom:22px}
+.vs-fach h3{margin:0 0 3px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
 .vs-neu li{padding:4px 0;font-size:14.5px}
 .vs-neu li span{color:var(--m-ink-soft)}
 
@@ -102,6 +109,8 @@
 /* Ein Artikel, ein Gesetz */
 .vs-artikel{max-width:760px}
 .vs-artikel h2>span{color:var(--m-ink-faint);font-weight:600}
+.vs-nur-bund{margin:0 0 22px;font-size:15px;line-height:1.5;color:var(--m-ink-soft)}
+.vs-zusatz{margin:4px 0 0;font-size:15px;line-height:1.5;color:var(--m-ink-soft)}
 .vs-pfad{margin:0 0 8px;font-size:13.5px;line-height:1.5;color:var(--m-ink-soft)}
 .vs-artikel .vs-wechsel{margin:0 0 18px}
 .vs-artikel h2+.vs-wechsel{margin-top:14px}
@@ -118,6 +127,36 @@
 .vs-liste-art button{display:grid;grid-template-columns:86px minmax(0,1fr);gap:8px;align-items:baseline;width:100%;padding:7px 0;border:0;border-bottom:1px solid var(--m-border-soft);background:none;text-align:left;font-size:15px;line-height:1.4;cursor:pointer}
 .vs-liste-art small{font-size:13.5px;color:var(--m-link)}
 .vs-liste-art button:hover span{color:var(--m-link)}
+
+/* Alle Länder */
+.vs-alle-laender h2{margin:0;font-size:27px;line-height:1.2;letter-spacing:-.026em;font-weight:680}
+.vs-arten{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 18px}
+.vs-arten button{min-height:34px;padding:0 12px;border:1px solid var(--m-border);border-radius:17px;background:none;font-size:14px;cursor:pointer}
+.vs-arten button:hover{border-color:var(--m-border-strong)}
+.vs-arten button[aria-current]{border-color:var(--m-ink);background:var(--m-ink);color:var(--m-paper)}
+.vs-laender{list-style:none;margin:0;padding:0;border-top:1px solid var(--m-border)}
+.vs-laender li{border-bottom:1px solid var(--m-border)}
+.vs-laender li>:is(button,a){display:grid;grid-template-columns:190px 156px minmax(0,1fr) auto;gap:2px 18px;align-items:baseline;width:100%;padding:11px 0;border:0;background:none;color:inherit;text-align:left;text-decoration:none;font-size:15.5px;line-height:1.4;cursor:pointer}
+.vs-laender b{font-weight:650}
+.vs-laender button b{color:var(--m-link)}
+.vs-laender span{color:var(--m-ink-soft)}.vs-laender .land{color:var(--m-ink)}
+.vs-laender .ist-hier .land{font-weight:650}
+.vs-laender small{font-size:13.5px;color:var(--m-ink-faint);white-space:nowrap}
+.vs-laender a small{color:var(--m-link)}
+.vs-laender li>:is(button,a):hover b{text-decoration:underline;text-underline-offset:3px}
+
+/* Zwei Länder nebeneinander */
+.vs-gegen{display:inline-flex;align-items:center;gap:6px;color:var(--m-ink-soft)}
+.vs-gegen select{min-height:34px;border:0;border-radius:6px;background:none;font:inherit;font-weight:600;color:var(--m-link);cursor:pointer;field-sizing:content}
+.vs-artikel.vs-zwei{max-width:none}
+.vs-neben{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 44px;margin-top:14px}
+.vs-neben>section+section{position:relative}
+.vs-neben>section+section::before{content:'';position:absolute;left:-22px;top:4px;bottom:0;border-left:1px solid var(--m-border)}
+.vs-neben h3{margin:0;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
+.vs-neben-kopf{margin:2px 0 14px;font-size:14.5px;line-height:1.45}
+.vs-neben-kopf span{color:var(--m-ink-soft)}
+.vs-gegenueber ins{background:var(--m-blue-soft);color:inherit;text-decoration:none;border-radius:3px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.vs-neben-gleich{margin-top:0}
 
 /* Eine Fundstelle in einem anderen Text (vorschriften-verweis.js) und ihr Blatt über der Seite (vorschriften-blatt.js) */
 .vs-blatt{box-sizing:border-box;width:min(760px,calc(100vw - 32px));height:fit-content;max-height:min(820px,calc(100dvh - 48px));margin:auto;padding:0;overflow:hidden;border:0;border-radius:18px;background:var(--m-paper);color:var(--m-ink);box-shadow:var(--m-shadow-float);font-family:var(--m-type-system,inherit);font-size:16px;text-align:left}
@@ -169,7 +208,8 @@
   .vs-kopf{grid-template-columns:minmax(0,1fr);gap:12px}
   .pb .vs-kopf h1{font-size:29px}
   .vs:not([data-sicht=start]) .vs-titel{display:none}
-  .vs-lage{gap:0 20px;padding-bottom:6px}
+  .vs-leiste{padding-bottom:4px;gap:0}.vs-wege{width:100%;gap:24px}.vs-wege button{min-height:44px;font-size:17px}
+  .vs-lage{gap:0 20px}
   .vs-lage select{font-size:16px;min-height:44px}
   .vs-lage .lang{display:none}.vs-lage .kurz{display:inline}
   .vs-spalten{grid-template-columns:minmax(0,1fr)}
@@ -177,6 +217,13 @@
   .vs-thema h2,.vs-artikel h2{font-size:25px}
   .vs-gruppen li button{padding:10px 0;border-bottom:1px solid var(--m-border-soft);font-size:16.5px}
   .vs-gesetze li button{padding:9px 0;font-size:15px}
+  .vs-fach>div{margin-bottom:26px}
+  .vs-arten{flex-wrap:nowrap;overflow-x:auto;margin:14px -16px 12px;padding:0 16px 4px;scrollbar-width:none}.vs-arten button{flex:none;min-height:40px;border-radius:20px;font-size:15px}
+  .vs-laender li>:is(button,a){grid-template-columns:minmax(0,1fr) auto;gap:1px 14px;padding:12px 0;font-size:16px}
+  .vs-laender .land{font-size:14px;color:var(--m-ink-soft)}.vs-laender small{grid-row:1;grid-column:2}
+  .vs-laender b{grid-column:1/-1}.vs-laender li span:not(.land){grid-column:1/-1;font-size:14.5px}
+  .vs-neben{grid-template-columns:minmax(0,1fr);gap:26px 0}.vs-neben>section+section{padding-top:22px;border-top:1px solid var(--m-border)}.vs-neben>section+section::before{display:none}
+  .vs-gegen select{font-size:16px;min-height:44px}
   .vs-wortlaut{padding:14px 14px 10px;margin:0 -4px 16px}
   .vs-abs[data-abs]{grid-template-columns:35px minmax(0,1fr)}
   .vs-liste>li{grid-template-columns:27px minmax(0,1fr)}
@@ -189,7 +236,7 @@
 }
 @media(prefers-reduced-motion:no-preference){.vs-blatt[open]{animation:vs-blatt-auf 150ms ease-out}@keyframes vs-blatt-auf{from{opacity:0;transform:translateY(8px)}}}
 @media print{
-  .vs .pb-back,.vs-suche,.vs-lage,.vs-verz,.vs-ober,.vs-weiter,.vs-mehr,.vs-melde,.vs-fusszeile button{display:none!important}
+  .vs .pb-back,.vs-suche,.vs-leiste,.vs-verz,.vs-ober,.vs-weiter,.vs-mehr,.vs-melde,.vs-fusszeile button{display:none!important}
   .vs-platz{display:block}
   .vs-saetze>li,.vs-anders{break-inside:avoid}
 }

@@ -8,7 +8,7 @@
 //   {secret, probe: true, nur: […]}               liest und zählt, schreibt nichts
 //   {secret, probe: true, blatt: [2026, 426]}     liest eine Nummer des Bundesgesetzblatts, schreibt nichts
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {LESUNG, ausByrecht, ausMarkdown, ausZip, auswahl, volltext} from "./lesen.mjs";
+import {LESUNG, ausByrecht, ausMarkdown, ausRevosax, ausZip, auswahl, volltext} from "./lesen.mjs";
 import {VORSCHRIFTEN} from "./quellen.mjs";
 import {angekuendigtVon, ausSeite, betroffen, seiteVon, weiterlesen} from "./gesetzblatt.mjs";
 import "../_office/vorschriften-themen.js";
@@ -49,6 +49,11 @@ async function lies(v: any) {
     const md = await hole("https://raw.githubusercontent.com/Gesetze-fuer-KI/bundesrecht/main/" + v.quelle.slice(0, 2) + "/" + v.quelle + ".md", 8e6);
     return auswahl(ausMarkdown(new TextDecoder().decode(md)), v.teil);
   }
+  if (v.art === "land") {
+    const md = await hole("https://raw.githubusercontent.com/Gesetze-fuer-KI/landesrecht-" + v.land.toLowerCase() + "/main/" + v.quelle, 8e6);
+    return auswahl(ausMarkdown(new TextDecoder().decode(md), {land: v.land, heute: heuteHier()}), v.teil);
+  }
+  if (v.art === "revosax") return auswahl(ausRevosax(new TextDecoder().decode(await hole("https://www.revosax.sachsen.de/vorschrift/" + v.quelle, 8e6)), {heute: heuteHier()}), v.teil);
   // deno-lint-ignore no-explicit-any
   const teile = DATEIEN[v.quelle] as any[];
   if (!teile) throw new Error("datei_fehlt");

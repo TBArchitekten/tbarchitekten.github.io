@@ -665,9 +665,10 @@ const THEMEN=[
     ['sprfv:2/2','Vor der ersten Inbetriebnahme, nach wesentlichen Änderungen und alle drei Jahre.','vor der ersten Inbetriebnahme','innerhalb einer Frist von drei Jahren']]}
 ];
 // Die Bauordnung, auf die sich eine Fundstelle ohne Vorschrift bezieht
-const BAUORDNUNG=Object.freeze({BY:'by-baybo',BW:'bw-lbo'});
+// Länder, deren Recht das Office im Wortlaut hat. Sätze gibt es für Bayern und Baden-Württemberg; für die anderen führt ein Thema zu ihren Paragrafen.
+const BAUORDNUNG=Object.freeze({BY:'by-baybo',BW:'bw-lbo',NW:'nw-bauo',BB:'bb-bbgbo',SN:'sn-saechsbo'});
 // Wo die Vorschriften stehen, die das Office nicht im Wortlaut hat
-const PORTAL=Object.freeze({BY:['BAYERN.RECHT','https://www.gesetze-bayern.de/'],BW:['Landesrecht Baden-Württemberg','https://www.landesrecht-bw.de/'],sonst:['Landesrecht der Länder (Linksammlung der Justiz)','https://www.justiz.nrw/BS/gesetze_und_verordnungen/linksammlung']});
+const PORTAL=Object.freeze({BY:['BAYERN.RECHT','https://www.gesetze-bayern.de/'],BW:['Landesrecht Baden-Württemberg','https://www.landesrecht-bw.de/'],NW:['RECHT.NRW','https://recht.nrw.de/'],BB:['BRAVORS','https://bravors.brandenburg.de/'],SN:['REVOSax','https://www.revosax.sachsen.de/'],sonst:['Landesrecht der Länder (Linksammlung der Justiz)','https://www.justiz.nrw/BS/gesetze_und_verordnungen/linksammlung']});
 /* Beschlossen, aber noch nicht in Kraft (geprüft an Gesetzblatt und Bundesgesetzblatt am 25.12.2026). Die Seite weist darauf hin, bis die neue Fassung da
    ist, und «Braucht Sie» fragt einmal je Projekt. name: mit Geschlecht; worum: das Wichtigste in einem Halbsatz; themen: wo sich ein Satz ändert; artikel: jeder
    geänderte; tag: wonach sich richtet, welche Fassung für ein Vorhaben gilt; antrag: Es zählt der Tag des Bauantrags.

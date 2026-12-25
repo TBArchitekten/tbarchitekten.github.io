@@ -8,7 +8,11 @@ Der amtliche Wortlaut der Gesetze und Verordnungen, mit denen das Büro plant, l
 | --- | --- | --- |
 | Bayern | Bürgerservice BAYERN.RECHT, `https://www.gesetze-bayern.de/Content/Zip/<Kennung>` | Zip mit XML (Form `byrecht-norm`), täglich neu gebaut. Die Nutzungsbedingungen geben Texte und Anlagen zur Weiterverwendung frei, auch gewerblich. |
 | Bund | Bundesrecht als Markdown, jede Nacht aus `gesetze-im-internet.de` abgezogen: `raw.githubusercontent.com/Gesetze-fuer-KI/bundesrecht` | Das Portal des Bundes antwortet weder Supabase noch den Prüfläufen (geprüft am 25.12.2026). Der amtliche Link steht trotzdem bei jedem Paragrafen. |
+| Nordrhein-Westfalen, Brandenburg | Landesrecht als Markdown, jede Nacht aus RECHT.NRW und BRAVORS abgezogen: `raw.githubusercontent.com/Gesetze-fuer-KI/landesrecht-nw` und `-bb` | Der Abzug hält die Regeln der Portale für Maschinen ein. Der Kopf der Datei nennt den Tag, ab dem die Fassung gilt. Brandenburg erlaubt nur eine Anfrage alle 20 Sekunden; sein Text kann zwei Tage alt sein. |
+| Sachsen | REVOSax, `https://www.revosax.sachsen.de/vorschrift/<Nummer>` | HTML der amtlichen Seite, eine Seite je Gesetz; die Regeln für Maschinen erlauben es. |
 | Baden-Württemberg | Neufassung der LBO vom 16.03.2026, Gesetzblatt 2026 Nr. 44 (PDF des Landtags) | Einmal gelesen mit `scripts/vorschriften/gesetzblatt_bw.py`. Das Landesportal schließt das automatische Lesen aus; Änderungen daher von Hand. |
+
+Die übrigen elf Länder schließen das automatische Lesen ihrer Portale aus. Für sie steht in `vorschriften-laender.js` nur, welches Gesetz welche Sache regelt, mit der amtlichen Seite.
 
 Gesetze und Verordnungen sind gemeinfrei (§ 5 Abs. 1 UrhG). Normen (DIN) und VOB/C sind es nicht: Das Office nennt sie beim Namen und verlinkt, mehr nicht.
 
@@ -16,15 +20,18 @@ Gesetze und Verordnungen sind gemeinfrei (§ 5 Abs. 1 UrhG). Normen (DIN) und VO
 
 - `vorschriften.html`, `vorschriften.js`, `vorschriften.css`: die Seite. Liest `office_vorschriften` und `office_vorschrift_teile` selbst, schreibt nichts; Land und Gebäudeklasse, die jemand hier wählt, merkt sich nur das Gerät.
 - `vorschriften-themen.js`: 62 Themen mit rund 560 Sätzen. Jeder Satz hat eine Fundstelle und mindestens einen Anker, eine Stelle, die im geltenden Wortlaut stehen muss. Dazu `WECHSEL`: was beschlossen ist und wann es gilt.
-- `vorschriften-verweis.js`: Fundstellen in Texten erkennen («§§ 19, 20 BauNVO», «Art. 6 Abs. 5a BayBO») und in fertigem HTML zu Links machen (`verlinke`). Kennt nur die 31 Gesetze der Liste; was in Links, Knöpfen und Code steht, bleibt. «LBO» zählt nur für Baden-Württemberg.
+- `vorschriften-verweis.js`: Fundstellen in Texten erkennen («§§ 19, 20 BauNVO», «Art. 6 Abs. 5a BayBO») und in fertigem HTML zu Links machen (`verlinke`). Kennt nur die 75 Gesetze der Liste; was in Links, Knöpfen und Code steht, bleibt. «LBO» zählt nur für Baden-Württemberg.
 - `vorschriften-kern.js`: rechnen ohne DOM und Netz: Anker prüfen, Themen und Paragrafen finden, Ausschnitt, Vergleich zweier Fassungen, `aenderungen` (was sich für ein Land um einen Tag herum ändert). Fragt jemand, was sich ändert, erkennt es `wandel`; die Antwort kommt dann aus `wasSichAendert`, mit altem und neuem Satz, auf der Seite wie beim Assistenten und im Connector.
+- `vorschriften-laender.js`: welches Gesetz in welchem der sechzehn Länder welche Sache regelt (`LAENDER`, zwölf Sachen in `ARTEN`): die `id`, wo der Wortlaut da ist (`'nw-sbauvo#Teil 5'` nur dieser Teil), sonst Kürzel, Name und amtliche Seite. Dazu `PAARE`, die Paragrafen der Bauordnungen zur selben Sache, deren Überschriften sich nicht gleichen.
+- Zwei Länder nebeneinander: `gegenstueck` findet den Paragrafen des anderen Landes, zuerst über `PAARE`, sonst über dieselbe Überschrift (`verwandt`); `gegenueber` vergleicht Wort für Wort. Abkürzungen («Abs.» und «Absatz») und Nummern von Paragrafen zählen nicht als Unterschied, Maße schon.
+- Ein Land ohne eigene Sätze (`ohneSaetze`): Ein Thema zeigt die Paragrafen, auf denen die bayerischen Sätze beruhen, im Recht dieses Landes (`paragrafenZu`, auf der Seite wie in `_office/vorschriften-lesen.mjs`).
 - `vorschriften-blatt.js`: das Blatt über einer Seite. Ein Klick auf `a[data-vorschrift]` öffnet es; Kern, Themen und Stil lädt es erst dann (`SKRIPTE`, `STIL`: Fassungen wie in `vorschriften.html`). Eingebunden in `machbarkeit.html` und `app/index.html`; Links setzen `machbarkeit.js` (`mitWortlaut`), `app/app.js` (`formatMessageText`) und `app/office-wissen.js`.
-- `supabase/functions/_office/vorschriften-lesen.mjs`: dieselben geprüften Sätze für den Assistenten (`read_vorschriften`, über `office-werkzeug-lesen` mit `werkzeug: 'vorschriften'`) und den Connector (`search_vorschriften`, `read_vorschrift` in `office-mcp`). Themen, Verweis und Kern liegen dort als gleiche Kopien.
+- `supabase/functions/_office/vorschriften-lesen.mjs`: dieselben geprüften Sätze für den Assistenten (`read_vorschriften`, über `office-werkzeug-lesen` mit `werkzeug: 'vorschriften'`) und den Connector (`search_vorschriften`, `read_vorschrift` in `office-mcp`). Themen, Verweis, Länder und Kern liegen dort als gleiche Kopien.
 - `karten-zuordnung.js` (`v`, `VORSCHRIFTEN`) und `app/karten-platz.js`: die Zeile in der Karte.
 
 - `supabase/functions/office-vorschriften/quellen.mjs`: die Liste. Ein neues Gesetz ist eine Zeile.
 - `supabase/functions/office-vorschriften/lesen.mjs`: liest XML, Markdown und Zip und macht daraus eine Form (Knoten für Absätze, Aufzählungen, Tabellen; ⟨2⟩ ist die amtliche Nummer eines Satzes). Ohne Netz und Datenbank, deshalb im Test prüfbar.
-- `supabase/functions/office-vorschriften/index.ts`: der Lauf der Nacht. `pg_cron` ruft zwischen 4 und 6 Uhr UTC alle zehn Minuten (`office_vorschriften_nacht_v1`), jeder Aufruf nimmt vier Vorschriften. Scheitert eine Quelle, steht der Grund bei der Vorschrift (`fehler`), der bisherige Text bleibt.
+- `supabase/functions/office-vorschriften/index.ts`: der Lauf der Nacht. `pg_cron` ruft zwischen 3 und 6 Uhr UTC alle fünf Minuten (`office_vorschriften_nacht_v1`), jeder Aufruf nimmt die vier Vorschriften, deren Abgleich am längsten her ist. 75 sind nach 19 Aufrufen durch. Scheitert eine Quelle, steht der Grund bei der Vorschrift (`fehler`), der bisherige Text bleibt.
 - `supabase/functions/office-vorschriften/gesetzblatt.mjs`: das Bundesgesetzblatt mitlesen (unten). Ohne Netz, deshalb im Test prüfbar.
 - Datenbank: `office_vorschriften` (Kopf, Stand, Fassungen, was angekündigt ist, Sätze ohne Halt), `office_vorschrift_teile` (Paragrafen; `gilt_bis` leer ist die geltende Fassung), `office_gesetzblatt` (gelesene Nummern). Ablegen kann nur der Dienst über `office_vorschrift_speichern`, suchen jedes Mitglied über `office_vorschriften_suchen`.
 
@@ -73,7 +80,7 @@ Probe ohne Schreiben: `{secret, probe: true, blatt: [2026, 426]}`.
 
 - Gleicher Text bleibt, wie er ist. Geänderter bekommt eine neue Zeile, die alte endet am Tag davor.
 - Bayern nennt den Tag, ab dem eine Fassung gilt. Der Bund nicht: Dort zählt der Tag, an dem das Office den neuen Text gelesen hat (`genau: false`).
-- Was beschlossen ist und noch nicht gilt, steht unter `angekuendigt` (Bayern, aus dem Änderungsverlauf). Eine Fassung mit Beginn in der Zukunft wird nicht abgelegt.
+- Was beschlossen ist und noch nicht gilt, steht unter `angekuendigt` (Bayern, aus dem Änderungsverlauf; Brandenburg, aus dem Hinweis über dem Gesetz, mit Tag `ab` und Paragrafen `was`). Eine Fassung mit Beginn in der Zukunft wird nicht abgelegt.
 - Fehlt auf einmal mehr als ein Fünftel eines Gesetzes, ist meist die Quelle gestört: Es wird nichts geschrieben.
 - Von einem Gesetz lässt sich ein Teil nehmen (`teil: '42a'`, `'631-650v'`).
 - Wer `lesen.mjs` verbessert, hebt `LESUNG`. Dann ersetzt der nächste Lauf die Texte, ohne eine neue Fassung daraus zu machen.
@@ -81,16 +88,19 @@ Probe ohne Schreiben: `{secret, probe: true, blatt: [2026, 426]}`.
 ## Wie geprüft wurde
 
 - Sätze: jeder Anker gegen den Wortlaut vom 25.12.2026 und gegen BayBO, GModG und GEIG, wie sie ab 01.01.2027 lauten (von Hand übertragen aus GVBl. 2026 S. 745 und BGBl. 2026 I Nr. 226). Ebenso die zehn Paragrafen von BauGB und BauNVO, auf denen Sätze beruhen, nach BR-Drs. 737/26: vorher und nachher trägt jeder Satz.
-- Bayern: sechzehn Gesetze und Verordnungen, jedes Wort des XML gegen die gelesene Form. Es fehlen nur Unterschriften am Schluss.
-- Bund: dreizehn der vierzehn Gesetze, jedes Wort gegen das amtliche XML vom 13.12.2026. Unterschiede nur in Fundstellen der Anlagen und in Tabellen (Aufzählungen in einer Zelle).
+- Bayern: zwanzig Gesetze und Verordnungen, jedes Wort des XML gegen die gelesene Form. Es fehlen nur Unterschriften am Schluss.
+- Bund: dreizehn Gesetze gegen das amtliche XML vom 13.12.2026, die sechs dazugekommenen gegen den Abzug, jedes Wort. Unterschiede nur in Fundstellen der Anlagen und in Tabellen (Aufzählungen in einer Zelle).
+- Nordrhein-Westfalen (11), Brandenburg (13) und Sachsen (10): jedes Wort der Quelle gegen die gelesene Form. Es fehlen nur Unterschriften, Hinweise auf EU-Richtlinien und Links auf PDF-Anlagen.
+- Die Tabelle der Paare: alle 159 Paragrafen gibt es im geltenden Text.
 - Baden-Württemberg: 175.764 Zeichen, gleich mit dem Text des PDF; 97 Paragrafen und zwei Anhänge, Absätze und Aufzählungen ohne Lücke.
-- Laufend: `tests/office-vorschriften-themen.test.mjs` (Sätze, Suche, Änderungen), `tests/office-vorschriften-gesetzblatt.test.mjs` (Bundesgesetzblatt), `tests/office-vorschriften-antwort.test.mjs` (was Assistent und Connector bekommen), `tests/office-vorschriften-lesen.test.mjs` (erfundene Gesetze, Liste, LBO) und `tests/sql/office-vorschriften-acceptance.sql` (Fassungen, Suche, Rechte).
+- Laufend: `tests/office-vorschriften-themen.test.mjs` (Sätze, Suche, Änderungen), `tests/office-vorschriften-gesetzblatt.test.mjs` (Bundesgesetzblatt), `tests/office-vorschriften-antwort.test.mjs` (was Assistent und Connector bekommen), `tests/office-vorschriften-lesen.test.mjs` (erfundene Gesetze, Liste, LBO), `tests/office-vorschriften-laender.test.mjs` (Nordrhein-Westfalen, Brandenburg, Sachsen, Länderliste, Vergleich) und `tests/sql/office-vorschriften-acceptance.sql` (Fassungen, Suche, Rechte).
 
 ## Grenzen
 
 - Maßgeblich ist die amtliche Veröffentlichung; jeder Paragraf verlinkt sie.
 - Tabellen der Anlagen zum Bundesrecht können in der Umwandlung Zeichen verlieren (Formeln, Fußnoten in Zellen).
 - Abbildungen (Planzeichen) stehen nur als Hinweis da, mit dem Link zum Original.
-- Andere Länder: kein Wortlaut, nur der Link zum Landesportal.
+- Elf Länder: kein Wortlaut, nur Name und Link. In Baden-Württemberg gilt das für alles außer der LBO.
+- Geprüfte Sätze gibt es für Bund, Bayern und Baden-Württemberg; Nordrhein-Westfalen, Brandenburg und Sachsen haben nur den Wortlaut.
 - Dass ein Bundesgesetz geändert wird, merkt das Office selbst; welche Sätze sich dadurch ändern, trägt jemand in `WECHSEL` und die Themen ein. Bis dahin steht nur das Gesetz auf der Seite, und ein Satz ohne Halt verschwindet.
 - Eine Änderung der LBO von Baden-Württemberg kündigt keine Quelle an; Text und Sätze kommen von Hand.

@@ -12,7 +12,7 @@ import { VORSCHRIFTEN } from '../../supabase/functions/office-vorschriften/quell
 import { LESUNG, volltext } from '../../supabase/functions/office-vorschriften/lesen.mjs';
 import { angekuendigtVon, seiteVon } from '../../supabase/functions/office-vorschriften/gesetzblatt.mjs';
 const require = createRequire(import.meta.url), env = umgebung(), dienst = sitzung(env, 'dienst'), A = 'a1000000-0000-4000-8000-0000000000a1', FREMD = 'f9000000-0000-4000-8000-0000000000f9';
-const K = require('../../supabase/functions/_office/vorschriften-kern.js'), C = require('../../projekt-check-kern.js'), An = require('../../projektangaben-kern.js'), planung = require('../../terminplan-planning.js');
+const K = require('../../supabase/functions/_office/vorschriften-kern.js'), L = require('../../supabase/functions/_office/vorschriften-laender.js'), C = require('../../projekt-check-kern.js'), An = require('../../projektangaben-kern.js'), planung = require('../../terminplan-planning.js');
 const muss = r => { assert.equal(r.error, null, JSON.stringify(r.error)); return r.data; };
 let zahl = 0; const pruefe = async (name, f) => { try { await f(); zahl++; console.log('ok · ' + name); } catch (e) { console.error('FEHLER · ' + name + '\n' + String(e?.stack || e).slice(0, 1800)); process.exitCode = 1; } };
 const AUSZUG = JSON.parse(fs.readFileSync(new URL('../browser/fixtures/vorschriften.json', import.meta.url), 'utf8')), lbo = VORSCHRIFTEN.find(v => v.id === 'bw-lbo');
@@ -20,7 +20,7 @@ const AUSZUG = JSON.parse(fs.readFileSync(new URL('../browser/fixtures/vorschrif
 const probe = (s, text) => ({ schluessel: s, nr: '§ ' + s, titel: 'Probe', gliederung: [], inhalt: [['a', '', [['p', text]]]] }), WEITERE = ['1', '3', '11', '13', '14', '17'];
 const GESETZE = [...AUSZUG.vorschriften.map(v => v.id === 'bund-baunvo' ? { ...v, teile: [...v.teile, ...WEITERE.map(s => probe(s, 'Bisheriger Wortlaut zu § ' + s + '.'))] } : v), { ...lbo, gilt_ab: lbo.giltAb, teile: JSON.parse(fs.readFileSync(new URL('../../supabase/functions/office-vorschriften/bw-lbo.json', import.meta.url), 'utf8')) }];
 const ablegen = (id, giltAb, stand, teile, angekuendigt = []) => dienst.rpc('office_vorschrift_speichern', { p: { id, gilt_ab: giltAb || '', stand: stand || '', angekuendigt, lesung: LESUNG, teile: teile.map(t => ({ ...t, volltext: volltext(t.inhalt, { saetze: false }) })) } });
-const frag = async (sub, a, heute = '2026-12-28') => { const sb = sitzung(env, sub), p = a.project ? await projektFuer(sb, a.project) : null; assert.ok(!p?.fehler, JSON.stringify(p)); return vorschriftenLesen(sb, a, { K, heute, projekt: p }); };
+const frag = async (sub, a, heute = '2026-12-28') => { const sb = sitzung(env, sub), p = a.project ? await projektFuer(sb, a.project) : null; assert.ok(!p?.fehler, JSON.stringify(p)); return vorschriftenLesen(sb, a, { K, L, heute, projekt: p }); };
 
 await pruefe('Ablegen wie in der Nacht; ein zweites Mal ändert nichts', async () => {
   muss(await dienst.from('office_vorschriften').upsert(VORSCHRIFTEN.map(v => ({ id: v.id, land: v.land, kuerzel: v.kuerzel, titel: v.titel, einheit: v.einheit, gruppe: v.gruppe, url: v.url, muster: v.muster, sortierung: v.sortierung })), { onConflict: 'id' }));
@@ -34,6 +34,12 @@ await pruefe('Ein Mitglied fragt: Thema, Fundstelle, Suche im Wortlaut, zwei Lä
   const s = await frag(A, { frage: 'Lichtkuppel', land: 'BY' });assert.equal(s.themen, undefined);assert.ok(s.fundstellen.some(x => x.stelle === 'Art. 30 BayBO' && /Lichtkuppeln/.test(x.auszug)), JSON.stringify(s).slice(0, 400));
   const g = await frag(A, { frage: 'Blitzschutzanlagen', land: 'BW' });assert.ok([...(g.themen || []).flatMap(x => x.regeln || []), ...(g.fundstellen || [])].some(x => /^§ 15 /.test(x.stelle)), JSON.stringify(g).slice(0, 400));
   const v = await frag(A, { frage: 'Raumhöhe', vergleich: true });assert.ok(v.themen[0].bayern.length && v.themen[0].baden_wuerttemberg.length);
+});
+await pruefe('Nordrhein-Westfalen und Brandenburg: Paragrafen zum Thema, Suche nur im eigenen Land, und was die Seite des Landes ankündigt', async () => {
+  const l = JSON.parse(fs.readFileSync(new URL('../browser/fixtures/vorschriften-laender.json', import.meta.url), 'utf8')).vorschriften.filter(v => v.land !== 'BUND');for (const v of l) assert.equal(muss(await ablegen(v.id, v.gilt_ab, v.stand, v.teile, v.angekuendigt || [])).teile, v.teile.length, v.id);
+  const t = await frag(A, { frage: 'Geländer', land: 'NRW' });assert.deepEqual(t.themen[0].paragrafen.map(x => x.stelle), ['§ 38 BauO NRW']);assert.ok(!JSON.stringify(t).includes('BayBO'));
+  const s = await frag(A, { frage: 'Fahrgassen', land: 'NW' });assert.ok(JSON.stringify(s).includes('§ 125 SBauVO'), JSON.stringify(s).slice(0, 400));
+  assert.match((await frag(A, { frage: '§ 61 BbgBO' })).wortlaut[0].aenderung, /^Ab 01\.01\.2027 gilt eine neue Fassung \(GVBl\. I Nr\. 20 vom 29\.06\.2026\)/);
 });
 await pruefe('Wer kein Mitglied ist, bekommt keinen Wortlaut und erst recht keine erfundene Regel', async () => {
   const r = await frag(FREMD, { frage: 'Treppe', land: 'BY' });assert.equal(r.status, 'nicht_verfuegbar');assert.equal(r.themen, undefined);
@@ -51,8 +57,9 @@ const nacht = async heute => assert.deepEqual((await checkLauf({ sb: dienst, C, 
 const blaetter = async () => muss(await dienst.from('office_gesetzblatt').select('jahr,nr,titel,am,ausgefertigt_am,betrifft,url').neq('betrifft', '{}').gte('am', '2025-06-01').order('am', { ascending: false }).limit(400));
 await pruefe('Beschlossen, dann verkündet: Der Tag aus dem Bundesgesetzblatt steht an jedem Satz, und die Karte in «Braucht Sie» bleibt dieselbe', async () => {
   const offen = 'beschlossen, noch nicht verkündet';assert.deepEqual(await vollgeschoss('2027-01-20'), [['', 'die beschlossene neue Fassung verkündet ist'], [offen, ''], [offen, '']]);const [vorher] = await karten();
-  assert.deepEqual(await blaetter(), [], 'die erste Nummer betrifft keines der Gesetze');muss(await dienst.from('office_gesetzblatt').upsert([{ jahr: 2027, nr: 9, titel: REFORM, am: '2027-01-24', ausgefertigt_am: '2027-01-20', fna: ['213-1', '213-1-2'], betrifft: ['bund-baugb', 'bund-baunvo'], url: seiteVon(2027, 9) }], { onConflict: 'jahr,nr' }));
-  const b = await blaetter();assert.equal(b.length, 1);for (const id of ['bund-baugb', 'bund-baunvo']) muss(await dienst.from('office_vorschriften').update({ angekuendigt: angekuendigtVon(VORSCHRIFTEN.find(v => v.id === id), 'zuletzt geändert durch Art. 2 G v. 3.7.2023 I Nr. 176', b, '2027-01-24') }).eq('id', id));
+  // Die Nummern von 2026, die eine der Vorschriften ändern, stehen seit der Migration da; alle sind älter als die erfundene.
+  const davor = await blaetter();assert.ok(davor.length >= 8 && davor.every(x => x.jahr === 2026 && x.betrifft.every(id => VORSCHRIFTEN.some(v => v.id === id))));muss(await dienst.from('office_gesetzblatt').upsert([{ jahr: 2027, nr: 9, titel: REFORM, am: '2027-01-24', ausgefertigt_am: '2027-01-20', fna: ['213-1', '213-1-2'], betrifft: ['bund-baugb', 'bund-baunvo'], url: seiteVon(2027, 9) }], { onConflict: 'jahr,nr' }));
+  const b = await blaetter();assert.equal(b.length, davor.length + 1);assert.equal(b[0].nr, 9);for (const id of ['bund-baugb', 'bund-baunvo']) muss(await dienst.from('office_vorschriften').update({ angekuendigt: angekuendigtVon(VORSCHRIFTEN.find(v => v.id === id), 'zuletzt geändert durch Art. 2 G v. 3.7.2023 I Nr. 176', b, '2027-01-24') }).eq('id', id));
   assert.deepEqual(await vollgeschoss('2027-01-24'), [['', '24.01.2027'], ['25.01.2027', ''], ['25.01.2027', '']]);assert.deepEqual(await vollgeschoss('2027-01-25'), [['25.01.2027', ''], ['25.01.2027', '']], 'der alte Satz endet, auch wenn der Wortlaut hier noch der alte ist');
   assert.match((await frag(A, { frage: '§ 20 BauNVO' }, '2027-01-25')).wortlaut[0].aenderung, /^Seit 25\.01\.2027 gilt eine neue Fassung \(Gesetz zur Modernisierung .*, BGBl\. 2027 I Nr\. 9\)\. Der Wortlaut hier ist noch der bisherige\./);
   await nacht('2027-01-24');const [k, ...rest] = await karten();assert.equal(rest.length, 0);assert.equal(k.id, vorher.id);assert.equal(k.titel, 'Ab 25.01.2027 gelten das BauGB und die BauNVO in neuer Fassung');

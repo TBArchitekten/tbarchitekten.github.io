@@ -31,6 +31,11 @@ function januar(){
   for(const z of db.office_vorschrift_teile)if(z.vorschrift_id==='by-baybo'&&neu.teile.some(t=>t.schluessel===z.schluessel))z.gilt_bis='2026-12-31';
   neu.teile.forEach((t,i)=>db.office_vorschrift_teile.push(zeile(v,t,40+i,{gilt_ab:'2027-01-01'})));Object.assign(k,{gilt_ab:'2027-01-01',stand:neu.stand,fassungen:[{ab:'2027-01-01',genau:true,am:'2027-01-01',stand:neu.stand,geaendert:neu.teile.filter(t=>da.has(t.schluessel)).map(e),neu:neu.teile.filter(t=>!da.has(t.schluessel)).map(e),entfallen:[]}]});return db;
 }
+// Mit den Auszügen aus Nordrhein-Westfalen, Brandenburg und Sachsen (fixtures/vorschriften-laender.json)
+function mitLaendern(){
+  const db=structuredClone(grund),l=JSON.parse(fs.readFileSync(new URL('./fixtures/vorschriften-laender.json',import.meta.url),'utf8')).vorschriften;
+  db.office_vorschriften.push(...l.map(v=>({...kopf(v),angekuendigt:v.angekuendigt||[]})));db.office_vorschrift_teile.push(...l.flatMap(v=>v.teile.map((t,i)=>zeile(v,t,i))));return db;
+}
 async function seite(adresse,{db=grund,viewport={width:1280,height:900},fehlt=[],zeit='2026-12-28T09:00:00+01:00'}={}){
   const ctx=await browser.newContext({viewport,hasTouch:viewport.width<500,timezoneId:'Europe/Berlin'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));await page.clock.setFixedTime(new Date(zeit));
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
@@ -49,10 +54,35 @@ test('Die erste Seite: Themen in der Reihenfolge der Arbeit, Land und Gebäudekl
   try{
     assert.deepEqual(await page.locator('.vs-gruppen h2').allInnerTexts(),['Grundstück und Planungsrecht','Gebäude und Brandschutz','Räume und Wohnungen','Genehmigung','Bauausführung','Vertrag und Vergabe','Besondere Nutzungen']);assert.ok(await page.locator('.vs-gruppen [data-thema]').count()>50);
     assert.equal(await page.locator('[data-land]').inputValue(),'BY');assert.equal(await page.locator('[data-gk]').inputValue(),'4');assert.match(await page.locator('.kicker').innerText(),/2701 Haus am Hang/i);assert.equal(await page.locator('.pb-back').getAttribute('href'),'./app/#section=work&project='+P);
-    const w=await page.locator('.vs-wechsel').innerText();assert.match(w,/^Ab 01\.01\.2027 gelten die BayBO, das GModG und das GEIG in neuer Fassung\. Alle Änderungen\s+Beschlossen, noch nicht verkündet: eine neue Fassung für das BauGB und die BauNVO\. Alle Änderungen$/);assert.ok(await page.locator('.vs-gesetze [data-gesetz]').count()>=4);assert.match(await page.locator('.vs-gesetze .meta').innerText(),/28\.12\.2026/);assert.equal(await page.locator('.vs-gesetze [data-gesetz="bw-lbo"]').count(),0,'ein anderes Land steht nicht da');
+    const w=await page.locator('.vs-wechsel').innerText();assert.match(w,/^Ab 01\.01\.2027 gelten die BayBO, das GModG und das GEIG in neuer Fassung\. Alle Änderungen\s+Beschlossen, noch nicht verkündet: eine neue Fassung für das BauGB und die BauNVO\. Alle Änderungen$/);assert.deepEqual(await page.locator('.vs-wege button').allInnerTexts(),['Themen','Gesetze','Länder']);assert.equal(await page.locator('.vs-wege [aria-current]').innerText(),'Themen');
     await foto('vorschriften-anfang');await page.locator('.vs-gruppen [data-thema=umwehrung]').click();await page.locator('.vs-thema').waitFor();assert.match(page.url(),/themen=umwehrung/);assert.equal(await page.locator('.vs-verz [aria-current]').innerText(),'Umwehrungen und Geländer');
-    await page.goBack();await page.locator('.vs-gruppen').waitFor();assert.deepEqual(fehler,[]);
+    await page.goBack();await page.locator('.vs-gruppen').waitFor();
+    // Alle Gesetze des Landes und des Bundes, nach Fach
+    await page.locator('[data-gesetze]').click();await page.locator('.vs-gesetze').waitFor();assert.match(page.url(),/gesetze=alle/);assert.equal(await page.locator('.vs-wege [aria-current]').innerText(),'Gesetze');assert.ok(await page.locator('.vs-gesetze [data-gesetz]').count()>=4);assert.match(await page.locator('.vs-gesetze .meta').innerText(),/28\.12\.2026/);assert.equal(await page.locator('.vs-gesetze [data-gesetz="bw-lbo"]').count(),0,'ein anderes Land steht nicht da');
+    assert.deepEqual((await page.locator('.vs-fach h3').allInnerTexts()).slice(0,2),['Planungsrecht','Bauordnung und Verfahren']);await page.locator('[data-gesetz="by-gastellv"]').click();await page.locator('.vs-liste-art').waitFor();assert.equal(await page.locator('.vs-inhalt h2').innerText(),'Garagen- und Stellplatzverordnung');await page.locator('.vs-zurueck').click();await page.locator('.vs-gesetze').waitFor();assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
+});
+
+test('Andere Länder: Paragrafen zu einem Thema, eine Sache in allen Ländern, und zwei Länder nebeneinander mit dem, was sie unterscheidet',async()=>{
+  const {ctx,page,fehler,foto,titel}=await seite('?land=NW',{db:mitLaendern()});
+  try{
+    // Nordrhein-Westfalen hat hier keine eigenen Sätze: Das Thema führt zu den Paragrafen seines Rechts.
+    assert.equal(await page.locator('[data-land]').inputValue(),'NW');await page.locator('.vs-gruppen [data-thema=treppe]').click();await page.locator('.vs-dort').waitFor();assert.deepEqual(await page.locator('.vs-dort em').allInnerTexts(),['§ 34 BauO NRW']);await page.locator('.vs-verz [data-thema=garage]').click();await page.locator('.vs-dort em',{hasText:'SBauVO'}).first().waitFor();
+    await page.locator('[data-laender]').first().click();await page.locator('.vs-laender').waitFor();assert.equal(await titel(),'Bauordnungen der Länder');assert.equal(await page.locator('.vs-laender>li').count(),16);assert.equal(await page.locator('.vs-laender>li.ist-hier .land').innerText(),'Nordrhein-Westfalen');await foto('vorschriften-laender');
+    const zeile=n=>page.locator('.vs-laender>li',{has:page.locator('.land',{hasText:new RegExp('^'+n+'$')})});assert.match(await zeile('Hessen').locator('a').getAttribute('href'),/hessenrecht/);assert.equal(await zeile('Bayern').locator('button').count(),1);
+    await page.locator('.vs-arten [data-laender=nachbar]').click();await page.locator('h2',{hasText:'Nachbarrecht der Länder'}).waitFor();assert.match(await zeile('Hamburg').innerText(),/Kein eigenes Gesetz/);
+    await page.locator('.vs-arten [data-laender=garagen]').click();await zeile('Nordrhein-Westfalen').locator('button').click();await page.locator('.vs-liste-art').waitFor();assert.deepEqual([...new Set((await page.locator('.vs-liste-art h3.e0').allInnerTexts()))],['Teil 5 Garagen']);
+    // Nebeneinander: links Bayern, rechts Nordrhein-Westfalen; ein Land weiter bleibt der Paragraf stehen.
+    await page.goto(page.url().replace(/\?.*/,'?stelle=by-baybo:32'));await page.locator('[data-gegen]').selectOption('NW');await page.locator('.vs-neben').waitFor();assert.match(page.url(),/gegen=NW/);assert.deepEqual(await page.locator('.vs-neben h3').allInnerTexts(),['Bayern','Nordrhein-Westfalen']);assert.equal(await page.locator('.vs-neben-kopf').nth(1).innerText(),'§ 34 BauO NRW Treppen');
+    const [l,r]=[0,1].map(i=>page.locator('.vs-neben section').nth(i).locator('ins'));assert.ok((await r.allInnerTexts()).some(x=>/^Eine Treppe darf nicht unmittelbar hinter einer Tür beginnen/.test(x)));assert.ok(!(await l.allInnerTexts()).some(x=>/^(Art\.|Abs\.|Nr\.|Das)$/.test(x)),'anders geschrieben ist nicht anders geregelt');assert.match(await page.locator('.vs-neben-gleich').innerText(),/^Der Wortlaut ist zu \d\d % gleich\./);await foto('vorschriften-nebeneinander');
+    await page.locator('[data-gegen]').selectOption('SN');await page.locator('.vs-neben-kopf',{hasText:'SächsBO'}).waitFor();assert.equal(await page.locator('.vs-neben-kopf').nth(1).innerText(),'§ 34 SächsBO Treppen');
+    // Brandenburg kündigt auf seiner Seite selbst an, was sich wann ändert.
+    await page.goto(page.url().replace(/\?.*/,'?land=BB&stelle=bb-bbgbo:61'));await page.locator('.vs-artikel').waitFor();assert.match(await page.locator('.vs-wechsel').innerText(),/^Ab 01\.01\.2027 gilt dieser Paragraf in neuer Fassung \(GVBl\. I Nr\. 20 vom 29\.06\.2026\)\.$/);await page.locator('[data-gesetz]').first().click();await page.locator('.vs-liste-art').waitFor();assert.match(await page.locator('.vs-wechsel').innerText(),/^Ab 01\.01\.2027 gelten in neuer Fassung: Inhaltsübersicht, §§ 59, 60, .*\s+Ab 14\.01\.2027/);
+    await page.goto(page.url().replace(/\?.*/,'?land=BB&stelle=bb-bbgbo:34'));await page.locator('.vs-artikel').waitFor();assert.equal(await page.locator('.vs-wechsel').count(),0,'§ 34 ändert sich nicht');await page.locator('[data-start]').first().click();await page.locator('.vs-gruppen').waitFor();assert.match(await page.locator('.vs-wechsel').innerText(),/Ab 01\.01\.2027 ändert sich: BbgBO\. Welche Paragrafen/);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+  // Am Telefon stehen die beiden Länder untereinander, und nichts ragt hinaus.
+  const t=await seite('?stelle=by-baybo:32&gegen=NW',{db:mitLaendern(),viewport:{width:390,height:844}});
+  try{assert.equal(await t.breit(),0);const [a,b]=await t.page.locator('.vs-neben section').evaluateAll(l=>l.map(x=>x.getBoundingClientRect().top));assert.ok(b>a+200);await t.foto('vorschriften-nebeneinander-telefon');await t.page.goto(t.page.url().replace(/\?.*/,'?laender=versammlung'));await t.page.locator('.vs-laender').waitFor();assert.equal(await t.breit(),0);await t.foto('vorschriften-laender-telefon');assert.deepEqual(t.fehler,[])}finally{await t.ctx.close()}
 });
 
 test('Vor dem 1. Januar: Eine Seite zeigt, was an diesem Tag wechselt, Gesetz für Gesetz; ein Satz führt zu seinem Thema, ein Artikel zum heutigen Wortlaut',async()=>{
@@ -103,7 +133,7 @@ test('Baden-Württemberg: die LBO, neben Bayern gestellt, und was das Office dor
     await page.locator('[data-vergleich]').click();await page.locator('.vs-spalten').waitFor();assert.deepEqual(await page.locator('.vs-spalten h3').allInnerTexts(),['Bayern','Baden-Württemberg']);const t=await page.locator('.vs-spalten').innerText();assert.match(t,/2,40\s?m/);assert.match(t,/§ 34 Abs\. 1 LBO/);assert.match(t,/Art\. 45 Abs\. 1 BayBO/);await foto('vorschriften-vergleich');
     await page.locator('.vs-verz [data-thema=garage]').click();await page.locator('.vs-dazu',{hasText:'Garagenverordnung'}).waitFor();assert.match(await page.locator('.vs-dazu a').getAttribute('href'),/landesrecht-bw\.de/);
     // Ein Land, dessen Recht das Office nicht hat: nur der Bund, und das steht da.
-    await page.locator('[data-projekt]').selectOption(P3);await page.waitForFunction(()=>document.querySelector('[data-land]').value==='HE');await page.locator('.vs-verz [data-start]').click();await page.locator('.vs-gruppen').waitFor();assert.equal(await page.locator('.vs-gruppen [data-thema=treppe]').count(),0);assert.equal(await page.locator('.vs-gruppen [data-thema=mass]').count(),1);assert.match(await page.locator('.vs-gesetze .meta').innerText(),/Für Hessen hat das Office nur das Bundesrecht/);
+    await page.locator('[data-projekt]').selectOption(P3);await page.waitForFunction(()=>document.querySelector('[data-land]').value==='HE');await page.locator('.vs-verz [data-start]').click();await page.locator('.vs-gruppen').waitFor();assert.equal(await page.locator('.vs-gruppen [data-thema=treppe]').count(),0);assert.equal(await page.locator('.vs-gruppen [data-thema=mass]').count(),1);assert.match(await page.locator('.vs-nur-bund').innerText(),/^Für Hessen hat das Office nur das Bundesrecht: Hessenrecht/);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
