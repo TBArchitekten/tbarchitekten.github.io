@@ -49,10 +49,24 @@ test('Die erste Seite: Themen in der Reihenfolge der Arbeit, Land und Gebäudekl
   try{
     assert.deepEqual(await page.locator('.vs-gruppen h2').allInnerTexts(),['Grundstück und Planungsrecht','Gebäude und Brandschutz','Räume und Wohnungen','Genehmigung','Bauausführung','Vertrag und Vergabe','Besondere Nutzungen']);assert.ok(await page.locator('.vs-gruppen [data-thema]').count()>50);
     assert.equal(await page.locator('[data-land]').inputValue(),'BY');assert.equal(await page.locator('[data-gk]').inputValue(),'4');assert.match(await page.locator('.kicker').innerText(),/2701 Haus am Hang/i);assert.equal(await page.locator('.pb-back').getAttribute('href'),'./app/#section=work&project='+P);
-    const w=await page.locator('.vs-wechsel').innerText();assert.match(w,/Ab 01\.01\.2027 gilt die BayBO in neuer Fassung/);assert.match(w,/Abstandsflächen/);assert.ok(await page.locator('.vs-gesetze [data-gesetz]').count()>=4);assert.match(await page.locator('.vs-gesetze .meta').innerText(),/28\.12\.2026/);assert.equal(await page.locator('.vs-gesetze [data-gesetz="bw-lbo"]').count(),0,'ein anderes Land steht nicht da');
+    const w=await page.locator('.vs-wechsel').innerText();assert.match(w,/^Ab 01\.01\.2027 gelten die BayBO, das GModG und das GEIG in neuer Fassung\. Bei GModG und GEIG zählt der Tag des Bauantrags\. Alle Änderungen$/);assert.ok(await page.locator('.vs-gesetze [data-gesetz]').count()>=4);assert.match(await page.locator('.vs-gesetze .meta').innerText(),/28\.12\.2026/);assert.equal(await page.locator('.vs-gesetze [data-gesetz="bw-lbo"]').count(),0,'ein anderes Land steht nicht da');
     await foto('vorschriften-anfang');await page.locator('.vs-gruppen [data-thema=umwehrung]').click();await page.locator('.vs-thema').waitFor();assert.match(page.url(),/themen=umwehrung/);assert.equal(await page.locator('.vs-verz [aria-current]').innerText(),'Umwehrungen und Geländer');
     await page.goBack();await page.locator('.vs-gruppen').waitFor();assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
+});
+
+test('Vor dem 1. Januar: Eine Seite zeigt, was an diesem Tag wechselt, Gesetz für Gesetz; ein Satz führt zu seinem Thema, ein Artikel zum heutigen Wortlaut',async()=>{
+  const {ctx,page,fehler,foto,titel}=await seite('?projekt='+P);
+  try{
+    await page.locator('.vs-wechsel [data-aenderung]').click();await page.locator('.vs-tag').first().waitFor();assert.match(page.url(),/aenderung=alle:2027-01-01/);assert.equal(await titel(),'Was sich am 01.01.2027 ändert');assert.deepEqual(await page.locator('.vs-tag>h2').allInnerTexts(),['BayBO','GModG','GEIG']);
+    const geig=page.locator('.vs-tag',{hasText:'Gesetz vom 23.07.2026, Artikel 7'});assert.match(await geig.innerText(),/Es zählt der Tag des Bauantrags/);assert.match(await geig.locator('del').first().innerText(),/mehr als fünf Stellplätzen/);assert.match(await geig.locator('ins').first().innerText(),/mehr als drei Stellplätzen: die Hälfte vorverkabelt/);
+    assert.match(await geig.locator('a').first().getAttribute('href'),/recht\.bund\.de/);assert.equal(await geig.locator('h3',{hasText:'Stellplätze'}).count(),0,'dieselbe Regel steht nur einmal da');await foto('vorschriften-januar');
+    await page.locator('.vs-tag [data-thema=solar]').first().click();await page.locator('.vs-thema').waitFor();assert.match(await page.locator('.vs-wechsel').innerText(),/^Ab 01\.01\.2027 gelten die BayBO und das GModG in neuer Fassung\. Was sich hier ändert, steht mit Datum dabei\./);assert.ok(await page.locator('.vs-saetze .chip',{hasText:'bis 31.12.2026'}).count()>=2);
+    await page.goBack();await page.locator('.vs-tag').first().waitFor();await page.locator('.vs-dazu [data-stelle="bund-geig 6"]').click();await page.locator('.vs-artikel h2',{hasText:'§ 6'}).waitFor();assert.match(await page.locator('.vs-wechsel').innerText(),/^Ab 01\.01\.2027 gilt dieser Paragraf in neuer Fassung.*Es zählt der Tag des Bauantrags\.$/s);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+  // Der Bund nennt keinen Tag: Steht dort am 2. Januar noch der alte Text, gilt der neue Satz trotzdem, und der alte ist weg.
+  const b=await seite('?projekt='+P+'&themen=laden',{zeit:'2027-01-02T09:00:00+01:00'});
+  try{const l=await b.zeilen();assert.ok(l.some(z=>/^seit 01\.01\.2027\s+Neues Wohngebäude mit mehr als drei/.test(z)),l.join('|'));assert.ok(!l.some(z=>/mehr als fünf Stellplätzen: Leerrohr/.test(z)));assert.match(await b.page.locator('.vs-wechsel').innerText(),/^Seit 01\.01\.2027 gilt das GEIG in neuer Fassung\. Der Wortlaut hier ist noch der bisherige\./);assert.deepEqual(b.fehler,[])}finally{await b.ctx.close()}
 });
 
 test('Ein Thema: der Satz, ein Klick zum Wortlaut mit der markierten Stelle, ein zweiter zum ganzen Artikel; andere Gebäudeklassen nur auf Wunsch',async()=>{
@@ -73,7 +87,7 @@ test('Suchen: Alltagswort zum Thema, Fundstelle mit Enter zum Paragrafen, sonst 
   const {ctx,page,fehler,titel,foto}=await seite('?projekt='+P);
   try{
     const f=page.locator('#vsFrage');await f.fill('Geländer');await page.clock.runFor(400);await page.locator('.vs-treffer').first().waitFor();assert.match(await page.locator('.vs-fund').first().innerText(),/^Themen\s+Umwehrungen und Geländer/);
-    const q=await page.evaluate(()=>window.__rpc.filter(r=>r[0]==='office_vorschriften_suchen').at(-1)[1]);assert.equal(q.p_frage,'Geländer|umwehrung');assert.deepEqual(q.p_laender,['BY','BUND']);assert.ok(await page.locator('[data-stelle^="by-baybo 36"]').count());await foto('vorschriften-suche');
+    const q=await page.evaluate(()=>window.__rpc.filter(r=>r[0]==='office_vorschriften_suchen').at(-1)[1]);assert.equal(q.p_frage,'umwehrung','«Geländer» fände sonst jedes Gelände');assert.deepEqual(q.p_laender,['BY','BUND']);assert.ok(await page.locator('[data-stelle^="by-baybo 36"]').count());await foto('vorschriften-suche');
     await f.fill('§ 34 BauGB');await page.clock.runFor(400);await page.locator('.vs-treffer.erste').waitFor();await f.press('Enter');await page.locator('.vs-artikel').waitFor();assert.match(await titel(),/^§ 34 Zulässigkeit/);assert.match(await page.locator('.vs-artikel a',{hasText:'Amtliche Seite'}).getAttribute('href'),/gesetze-im-internet\.de\/bbaug\/__34\.html$/);
     await f.fill('Reling');await page.clock.runFor(400);await page.locator('.vs-inhalt .meta',{hasText:'steht hier nichts'}).waitFor();await f.fill('');await page.clock.runFor(400);await page.locator('.vs-gruppen').waitFor();assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
@@ -94,14 +108,14 @@ test('Baden-Württemberg: die LBO, neben Bayern gestellt, und was das Office dor
 test('Nach dem 1. Januar: Der neue Satz gilt, der alte ist weg, und die Seite zeigt, was sich geändert hat',async()=>{
   const {ctx,page,fehler,zeilen,foto}=await seite('?projekt='+P+'&themen=flur',{db:januar(),zeit:'2027-01-03T09:00:00+01:00'});
   try{
-    const l=await zeilen();assert.ok(l.some(z=>/Laubengang ab 1,50\s?m Breite/.test(z)));assert.ok(!l.some(z=>/drei Stufen/.test(z)));assert.equal(await page.locator('.vs-saetze .chip').count(),0);assert.equal(await page.locator('.vs-wechsel').count(),0);
+    const l=await zeilen();assert.ok(l.some(z=>/Laubengang ab 1,50\s?m Breite/.test(z)));assert.ok(!l.some(z=>/drei Stufen/.test(z)));assert.equal(await page.locator('.vs-saetze .chip').count(),0);assert.equal(await page.locator('.vs-wechsel').count(),0,'die neue BayBO ist da');
     await page.locator('[data-start]').first().click();await page.locator('.vs-neu').waitFor();assert.match(await page.locator('.vs-neu').innerText(),/BayBO\s+ab 01\.01\.2027 · 3 Artikel/);await page.locator('.vs-neu button').click();await page.locator('.vs-anders').first().waitFor();
     assert.match(await page.locator('.vs-artikel h2').innerText(),/was sich am 01\.01\.2027 geändert hat/);assert.match(await page.locator('.vs-anders',{hasText:'Art. 6'}).locator('ins').innerText(),/Ersatz von rechtmäßig bestehenden Gebäuden/);assert.match((await page.locator('.vs-anders',{hasText:'Art. 34'}).locator('del').allInnerTexts()).join(' '),/weniger als drei Stufen/);assert.match(await page.locator('.vs-anders',{hasText:'Art. 48a'}).innerText(),/^Art\. 48a Umbau, Feuerwiderstand von Bauteilen neu\s+Werden /,'der Titel steht nur einmal da');await foto('vorschriften-aenderung');
     await page.goto(page.url().replace(/aenderung=[^&]+/,'stelle=by-baybo:34'));await page.locator('.vs-artikel').waitFor();await page.locator('[data-aenderung]').click();await page.locator('.vs-anders').waitFor();assert.equal(await page.locator('.vs-anders').count(),1);assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
   // Zeigt die Quelle am 3. Januar noch den alten Text, sagt die Seite es.
   const b=await seite('?projekt='+P+'&themen=flur',{zeit:'2027-01-03T09:00:00+01:00'});
-  try{assert.match(await b.page.locator('.vs-wechsel').innerText(),/Seit 01\.01\.2027 .* noch der bisherige/);assert.match(await b.page.locator('.vs-saetze>li',{hasText:'Laubengang ab'}).innerText(),/seit 01\.01\.2027/);assert.deepEqual(b.fehler,[])}finally{await b.ctx.close()}
+  try{assert.match(await b.page.locator('.vs-wechsel').innerText(),/^Seit 01\.01\.2027 gilt die BayBO in neuer Fassung\. Der Wortlaut hier ist noch der bisherige\./);assert.match(await b.page.locator('.vs-saetze>li',{hasText:'Laubengang ab'}).innerText(),/seit 01\.01\.2027/);assert.deepEqual(b.fehler,[])}finally{await b.ctx.close()}
 });
 
 test('Ändert sich ein Absatz unerwartet, sagt das Office den Satz nicht mehr; fehlt der Wortlaut ganz, sagt es auch das',async()=>{

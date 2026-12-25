@@ -14,7 +14,7 @@ async function lies(v){
   return {giltAb:v.giltAb,teile:JSON.parse(readFileSync(new URL('../../supabase/functions/office-vorschriften/'+v.quelle,import.meta.url)))};
 }
 const teile=new Map(),ab=new Map();
-for(const v of VORSCHRIFTEN){const g=await lies(v);ab.set(v.id,g.giltAb||'');for(const t of g.teile)teile.set(v.id+' '+t.schluessel,t)}
+for(const v of VORSCHRIFTEN){const g=await lies(v);ab.set(v.id,g.giltAb||'0001-01-01');for(const t of g.teile)teile.set(v.id+' '+t.schluessel,t)}
 const zahl={};let schlecht=0;
 for(const t of K.THEMEN)for(const l of ['BUND','BY','BW'])for(const z of K.zeilen(t,l)){
   const p=K.pruefe(z,teile,TAG,ab.get(z.v));zahl[p]=(zahl[p]||0)+1;

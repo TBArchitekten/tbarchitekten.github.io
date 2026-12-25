@@ -297,6 +297,9 @@ async function projekt(sb, ref) {
     kandidaten: [...new Set([...(m.items || []), ...alle])].slice(0, 12).map(label) };
 }
 
+/** Das Projekt zu einem Namen oder einer Nummer, wie bei den Werkzeugen: {id, name} oder {fehler, kandidaten}. @param {any} sb @param {any} ref @returns {Promise<any>} */
+export async function projektFuer(sb, ref) { const r = await projekt(sb, ref); return r.fehler ? r : { id: r.p.id, name: label(r.p) }; }
+
 /**
  * @param {any} sb Client mit der Sitzung der Person (RLS).
  * @param {any} a {werkzeug, project, phase?, suche?, von?, bis?, nur_offen?, kg?, ve?}

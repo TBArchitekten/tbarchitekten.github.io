@@ -46,7 +46,7 @@ const LPH2={
     p:{'01':'s','02':'s','03':'s leitidee','04':'s','05':'o planliste planliste:index AN'}},
   'L2.LAG.1':{v:'abstand zufahrt stellplatz gruen',w:[['machbarkeit','Grenzen und Abstandsflächen'],['planliste','Lagepläne der Phase']],
     p:{'01':'v machbarkeit grundstueck','02':'v machbarkeit abstand','03':'v machbarkeit stellplaetze','04':'s','05':'s','06':'o planliste planliste:index LP'}},
-  'L2.TEC.1':{w:[['bedarf','Wer plant mit'],['fragen','Fachplanung fragen'],['entscheidungen','Entscheidungen festhalten']],
+  'L2.TEC.1':{v:'energie solar laden',w:[['bedarf','Wer plant mit'],['fragen','Fachplanung fragen'],['entscheidungen','Entscheidungen festhalten']],
     p:{'01':'s','02':'s','03':'s','04':'s','05':'v entscheidungen entscheidung:entschieden'}},
   'L2.FLA.1':{v:'mass vollgeschoss wohnflaeche',w:[['machbarkeit','GRZ und GFZ nachrechnen'],['kosten','BGF und BRI eintragen'],['angaben','Mit der Aufgabe vergleichen']],
     p:{'01':'v kosten bezug:BGF BRI','02':'v kosten bezug:NUF','03':'v machbarkeit baurecht','04':'s','05':'s'}},
@@ -96,7 +96,7 @@ const LPH3={
     p:{'01':'s','02':'s','03':'s','04':'s','05':'s','06':'s','07':'s','08':'o planliste planliste:index GR'}},
   'L3.SCH.1':{v:'gebaeudeklasse aufenthalt umwehrung',w:[['planliste','Schnitte der Phase'],['leitidee','Leitidee vor Augen']],
     p:{'01':'s','02':'s','03':'s','04':'s','05':'s','06':'s','07':'o planliste planliste:index SC'}},
-  'L3.ANS.1':{v:'ortsrecht dach abstand',w:[['planliste','Ansichten der Phase'],['leitidee','Leitidee vor Augen']],
+  'L3.ANS.1':{v:'ortsrecht dach solar abstand',w:[['planliste','Ansichten der Phase'],['leitidee','Leitidee vor Augen']],
     p:{'01':'v planliste planliste:zahl AN','02':'s','03':'s','04':'s','05':'s','06':'o planliste planliste:index AN'}},
   'L3.LAG.1':{v:'abstand zufahrt stellplatz gruen',w:[['machbarkeit','Grundstück und Abstandsflächen'],['planliste','Lageplan der Phase']],
     p:{'01':'v machbarkeit grundstueck','02':'s','03':'v machbarkeit abstand','04':'s','05':'s','06':'s','07':'o planliste planliste:index LP'}},
@@ -385,7 +385,7 @@ const LEISTUNGEN={
 const VORSCHRIFTEN=Object.freeze({
   zulaessig:'was gebaut werden darf',mass:'GRZ und GFZ',abstand:'Abstandsflächen',stellplatz:'Stellplätze',denkmal:'Denkmalschutz',natur:'Bäume und Artenschutz',hochwasser:'Hochwasser',architektenvertrag:'Architektenvertrag',
   verfahren:'Verfahren',befreiung:'Befreiung',abweichung:'Abweichungen',rettungsweg:'Rettungswege',treppe:'Treppen',aufenthalt:'Raumhöhen und Fenster',barrierefrei:'Barrierefreiheit',gebaeudeklasse:'Gebäudeklasse',
-  vollgeschoss:'Vollgeschoss',zufahrt:'Zufahrt',gruen:'Freiflächen',wohnflaeche:'Wohnfläche',nachweise:'Statik und Brandschutz',sonderbau:'Sonderbau',baustelle:'SiGeKo',tragwerk:'Tragwerk',schall:'Schallschutz',energie:'Energie',
+  vollgeschoss:'Vollgeschoss',zufahrt:'Zufahrt',gruen:'Freiflächen',wohnflaeche:'Wohnfläche',nachweise:'Statik und Brandschutz',sonderbau:'Sonderbau',baustelle:'SiGeKo',tragwerk:'Tragwerk',schall:'Schallschutz',energie:'Energie',solar:'Solaranlagen',laden:'Ladepunkte',
   umwehrung:'Geländer',ortsrecht:'Satzungen',dach:'Dach',bauvorlagen:'Bauvorlagen',fristen:'Fristen',aussenwand:'Fassade',nachbarn:'Nachbarn',baubeginn:'Baubeginn',treppenraum:'Treppenräume',flur:'Flure',trennwand:'Brandwände',
   leitungen:'Leitungen',vergabe:'öffentliche Vergabe',bauvertrag:'Bauvertrag',abnahme:'Abnahme'
 });

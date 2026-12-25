@@ -320,3 +320,19 @@ test('Entschieden, aber noch nicht eingerechnet: ein Hinweis für alle zusammen,
   // Dieselben Entscheidungen, derselbe Hinweis; kommt eine dazu, ist es ein neuer.
   assert.equal(frage([{id:'z9',nr:'E-09',thema:'Aufzug'},f])[0].schluessel,b.schluessel);assert.notEqual(a.schluessel,b.schluessel);
 });
+test('Neue Fassungen von Gesetzen: eine Karte je Tag, für das Land des Projekts, solange geplant wird und nichts genehmigt ist (25.12.2026)',async()=>{
+  const V=require('../vorschriften-kern.js'),koepfe=[{id:'by-baybo',land:'BY',kuerzel:'BayBO',gilt_ab:'2026-05-01',fassungen:[]},{id:'bund-gmodg',land:'BUND',kuerzel:'GModG',gilt_ab:null,fassungen:[]},{id:'bund-geig',land:'BUND',kuerzel:'GEIG',gilt_ab:null,fassungen:[]}];
+  const p=plan('LPH3',{},'p3'),r=(heute,plaene=[p],land='BY',k=koepfe)=>pruefe({heute,plaene,karten:[],angaben:{},recht:V.aenderungen(land,k,heute)}).filter(x=>x.schluessel.startsWith('recht:'));
+  const [x,...rest]=r('2026-12-28');assert.equal(rest.length,0,'drei Gesetze, ein Tag, eine Karte');assert.equal(x.titel,'Ab 01.01.2027 gelten die BayBO, das GModG und das GEIG in neuer Fassung');assert.match(x.text,/^BayBO: Umbau zu Wohnraum.*GEIG: Ladepunkt und Vorverkabelung schon ab vier Stellplätzen\.$/);
+  assert.equal(x.warum,'Bei GModG und GEIG zählt der Tag des Bauantrags.');assert.equal(x.faellig,'2027-01-01');assert.deepEqual(x.bezug,{recht:'alle:2027-01-01'});assert.deepEqual(x.antworten,[['recht','Was sich ändert'],['gesehen','Ist berücksichtigt']]);assert.ok(C.REGEL_SERVER.test(x.schluessel)&&!C.REGEL.test(x.schluessel));
+  const y=r('2027-01-20')[0];assert.match(y.titel,/^Seit 01\.01\.2027 gelten/);assert.equal(y.schluessel,x.schluessel,'dieselbe Karte: Wer geantwortet hat, wird nicht noch einmal gefragt');assert.equal(y.faellig,null);
+  assert.equal(r('2027-04-01').length,0,'nach zwei Monaten ist es keine Neuigkeit');assert.equal(r('2026-11-20').length,0);assert.match(r('2026-12-28',[p],'BW')[0].titel,/gelten das GModG und das GEIG/);
+  // Wer schon ausführt oder die Genehmigung hat, plant nicht mehr um; ein Entwurf des Terminplans zählt nicht.
+  const lph5=plan('LPH5',{start:'2026-12-01'},'p5');assert.equal(r('2027-01-20',[p,lph5]).length,0);assert.equal(r('2027-01-20',[lph5]).length,0);
+  const g=structuredClone(p);g.state.tasks.push({id:'g1',type:'milestone',name:'Baugenehmigung liegt vor',start:'2027-01-04',end:'2027-01-04',status:'Abgeschlossen',dependencies:[]});assert.equal(r('2027-01-20',[g]).length,0);const e=structuredClone(p);e.state.project.entwurf=true;assert.equal(r('2027-01-20',[e]).length,0);
+  // Ohne Ankündigung: nur, wenn sich ein Artikel ändert, nach dem entworfen wird.
+  const f=(id,kuerzel,land,s)=>({id,land,kuerzel,gilt_ab:null,fassungen:[{ab:'2027-02-10',genau:false,geaendert:[{s,nr:'§ '+s}],neu:[],entfallen:[]}]}),z=r('2027-02-12',[p],'BY',[f('by-gastellv','GaStellV','BY','4'),f('bund-bgb','BGB','BUND','650b')]);
+  assert.equal(z.length,1);assert.equal(z[0].titel,'Seit 10.02.2027 gilt GaStellV in neuer Fassung');assert.deepEqual(z[0].bezug,{recht:'by-gastellv:2027-02-10'});assert.match(z[0].text,/Garagen/);
+  // Auf dem Server: Köpfe einmal gelesen, das Land aus den Angaben; ohne die Tabelle läuft alles andere.
+  const d=datenbank(grund({office_vorschriften:koepfe,office_projekt_angaben:[{project_id:'p1',schluessel:'ort',wert:{land:'BY'},stand:'bestaetigt'}]})),b=await lauf(d,async()=>({antworten:[],funde:[]}),{c:{V}});assert.equal(b.fehler.length,0);const da=d.db.office_projekt_fragen.filter(x=>x.schluessel.startsWith('recht:'));assert.equal(da.length,1);assert.equal(da[0].project_id,'p1');assert.match(da[0].titel,/^Seit 01\.01\.2027 gelten die BayBO, das GModG und das GEIG in neuer Fassung$/);assert.deepEqual(da[0].bezug.antworten[0],['recht','Was sich ändert']);
+});

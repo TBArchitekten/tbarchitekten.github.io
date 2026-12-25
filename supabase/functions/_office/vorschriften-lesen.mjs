@@ -1,0 +1,85 @@
+// TBA Office · Vorschriften für den Assistenten und den Claude-Connector (25.12.2026, Claude). Beide sollen das Recht nicht aus dem Gedächtnis sagen: Sie
+// bekommen dieselben Sätze wie die Seite «Vorschriften», jeder am geltenden Wortlaut geprüft (vorschriften-kern.js), dazu Fundstelle, Fassung und auf Wunsch
+// den Wortlaut selbst. Land und Gebäudeklasse kommen aus dem Projekt. Gelesen wird mit der Sitzung der Person. Nur lesen, ohne KI.
+//   frage      ein Thema oder Worte («Rettungswege», «Höhe Geländer») oder Fundstellen («Art. 6 Abs. 5 BayBO»); leer: die Liste der Themen
+//   land       BY, BW, «Hessen» …; ohne Angabe das des Projekts, sonst Bayern (und das steht in der Antwort)
+//   vergleich  Bayern und Baden-Württemberg nebeneinander
+export const VERSION = 'vorschriften-lesen-1';
+export const GRENZEN = Object.freeze({ themen: 3, regeln: 24, stellen: 3, fundstellen: 8, wortlaut: 7000 });
+export const SEITE = 'https://tbarchitekten.github.io/vorschriften.html';
+const LAND = Object.freeze({ BY: 'Bayern', BW: 'Baden-Württemberg', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg', HE: 'Hessen', MV: 'Mecklenburg-Vorpommern', NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen', RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Thüringen' });
+const HINWEIS = 'Kurzfassungen für den Entwurf. Verbindlich ist der Wortlaut; Bebauungsplan und Satzungen der Gemeinde stehen hier nicht.';
+const s = (t, n = 4000) => String(t ?? '').replace(/\s+/gu, ' ').trim().slice(0, n);
+const muss = (r, was) => { if (r?.error) throw new Error('lesen_' + was); return r?.data; };
+const glatt = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+const LAND_KURZ = Object.freeze({ nrw: 'NW', bawu: 'BW', bawue: 'BW', meckpomm: 'MV' });
+/** «Bayern», «BW», «baden württemberg», «NRW» → Kürzel, sonst ''. */
+export function landVon(t) { const g = glatt(t); return g ? LAND_KURZ[g] || Object.entries(LAND).find(([k, n]) => k.toLowerCase() === g || glatt(n) === g)?.[0] || '' : ''; }
+const tagDavor = t => new Date(Date.parse(t + 'T12:00:00Z') - 864e5).toISOString().slice(0, 10);
+const heuteInBerlin = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+const ohneLeeres = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== null && v !== undefined && !(Array.isArray(v) && !v.length)));
+
+/** Land und Gebäudeklasse eines Projekts, wie auf der Seite: Angaben, Projektstartvermerk, Machbarkeit. */
+export async function lageVon(sb, pid, K) {
+  const leise = async q => { try { const r = await q; return r.error ? null : r.data; } catch { return null; } };
+  const [ort, dok, mb] = await Promise.all([
+    leise(sb.from('office_projekt_angaben').select('wert').eq('project_id', pid).eq('schluessel', 'ort').maybeSingle()),
+    leise(sb.from('office_projektdokumente').select('id').eq('project_id', pid).eq('art', 'projektstartvermerk').limit(5)),
+    leise(sb.from('office_machbarkeiten').select('ort:state->ort,belege:state->belege').eq('project_id', pid).eq('archiviert', false).order('updated_at', { ascending: false }).limit(1))]);
+  const z = dok?.length ? await leise(sb.from('office_projektdokument_zeilen').select('daten').in('dokument_id', dok.map(d => d.id)).eq('daten->>code', 'P-GKL').limit(3)) : null, erste = (l, f) => (l || []).map(f).find(Boolean) || 0;
+  return { land: landVon(ort?.wert?.land || mb?.[0]?.ort?.land), gk: erste(z, x => K.klasseAus(x.daten?.festlegung)) || erste(Array.isArray(mb?.[0]?.belege) ? mb[0].belege : [], b => K.klasseAus(b?.satz)) };
+}
+
+/** @param {any} sb @param {{frage?:string,land?:string,gebaeudeklasse?:number|string,vergleich?:boolean}} a @param {{K:any,heute?:string,projekt?:{id:string,name:string}|null}} o */
+export async function vorschriftenLesen(sb, a, { K, heute = heuteInBerlin(), projekt = null }) {
+  const frage = s(a?.frage, 200), lage = projekt ? await lageVon(sb, projekt.id, K) : { land: '', gk: 0 }, gewollt = landVon(a?.land), vergleich = a?.vergleich === true;
+  if (s(a?.land) && !gewollt) return { status: 'land_unbekannt', hinweis: 'Das Land bitte als Name oder Kürzel nennen, zum Beispiel «Bayern» oder «BW».' };
+  const land = gewollt || lage.land || 'BY', gk = Number(/[1-5]/.exec(s(a?.gebaeudeklasse))?.[0]) || lage.gk || 0, laender = vergleich ? ['BUND', 'BY', 'BW'] : K.laender(land);
+  const koepfe = muss(await sb.from('office_vorschriften').select('id,land,kuerzel,titel,einheit,url,muster,gilt_ab,stand,fassungen,teile_anzahl,geprueft_am,sortierung').order('sortierung'), 'vorschriften') || [], kopf = new Map(koepfe.filter(v => v.teile_anzahl).map(v => [v.id, v])), hier = [...kopf.values()].filter(v => laender.includes(v.land));
+  const antwort = ohneLeeres({ status: 'ok', projekt: projekt?.name, land: vergleich ? 'Bayern und Baden-Württemberg' : LAND[land], land_annahme: gewollt || lage.land || vergleich ? '' : 'Kein Land genannt: Bayern angenommen.', gebaeudeklasse: gk || null,
+    land_hinweis: vergleich || K.BAUORDNUNG[land] ? '' : 'Für ' + LAND[land] + ' hat das Office nur das Bundesrecht im Wortlaut. Das Landesrecht: ' + (K.PORTAL[land] || K.PORTAL.sonst)[1] });
+  if (!kopf.size) return { ...antwort, status: 'nicht_verfuegbar', hinweis: 'Der Wortlaut ist gerade nicht erreichbar. Nichts aus dem Gedächtnis ergänzen.' };
+  const betrifft = t => laender.some(l => K.zeilen(t, l).length) || !!t.verweis?.[land];
+  if (!frage) return { ...antwort, themen: K.GRUPPEN.map(([g, name]) => ({ gruppe: name, themen: K.THEMEN.filter(t => t.gruppe === g && betrifft(t)).map(t => t.name) })).filter(g => g.themen.length), hinweis: HINWEIS };
+
+  // Fundstellen in der Frage: der Wortlaut. «§ 6» ohne Gesetz gilt nur, wenn die Frage aus nichts anderem besteht.
+  const alle = [...kopf.values()], d = K.direkt(frage, alle.filter(v => laender.includes(v.land) || frage.toLowerCase().includes(v.kuerzel.toLowerCase())), land);
+  const refs = (d ? d.v.slice(0, 6).map(v => ({ v, s: d.s, a: d.a })) : K.verweise(frage, '', alle).map(x => x[1]).filter(Boolean)).slice(0, 8), wortlaut = [];
+  for (const r of refs) { if (wortlaut.length >= GRENZEN.stellen) break; const w = await stelleLesen(sb, r, { K, heute, kopf }); if (w) wortlaut.push(w); }
+  if (refs.length && !wortlaut.length) return { ...antwort, status: 'stelle_nicht_gefunden', gefragt: frage, hinweis: 'Diese Stelle hat das Office nicht im Wortlaut. Nicht aus dem Gedächtnis ergänzen.' };
+  if (wortlaut.length) return { ...antwort, ...(d && d.v.length > 1 ? {} : { land_annahme: undefined }), wortlaut, hinweis: HINWEIS };
+
+  const themen = K.themen(frage).filter(betrifft).slice(0, GRENZEN.themen), teile = new Map();
+  await Promise.all([...K.gebraucht(themen, laender)].map(async ([v, l]) => { const r = muss(await sb.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,inhalt,gilt_ab').eq('vorschrift_id', v).is('gilt_bis', null).in('schluessel', [...l]), 'teile') || [];
+    for (const x of l) teile.set(v + ' ' + x, r.find(t => t.schluessel === x) || null); }));
+  const regel = z => {
+    const v = kopf.get(z.v), t = teile.get(z.v + ' ' + z.s) || null, p = K.pruefe(z, teile, heute, K.seit(v)); if (p === 'vorbei' || !v) return null;
+    const stelle = K.zitat(v, t || { nr: v.einheit + ' ' + z.s }, z.a);
+    if (p === 'weg' || p === 'fehlt') return { satz: stelle + ' hat sich geändert; vor einer Aussage den Wortlaut lesen.', stelle };
+    return ohneLeeres({ satz: z.satz, stelle, ab: p === 'ab' || p === 'neu' ? K.datum(z.ab) : '', bis: p === 'gilt' && z.bis ? K.datum(tagDavor(z.bis)) : '' });
+  };
+  const regeln = (t, l) => K.zeilen(t, l).filter(z => K.gkPasst(z, gk)).map(regel).filter(Boolean).slice(0, GRENZEN.regeln);
+  const aus = themen.map(t => ohneLeeres({ thema: t.name, regeln: vergleich ? [] : laender.flatMap(l => regeln(t, l)), ...(vergleich ? { bund: regeln(t, 'BUND'), bayern: regeln(t, 'BY'), baden_wuerttemberg: regeln(t, 'BW') } : {}),
+    nicht_im_wortlaut: s(t.verweis?.[land]?.[0] || ''), normen: t.normen || [], seite: SEITE + '?' + (projekt ? 'projekt=' + projekt.id + '&' : '') + 'themen=' + t.id }));
+  // Was sonst im Wortlaut steht, ohne die Artikel, die schon genannt sind
+  const da = new Set([...K.gebraucht(themen, laender)].flatMap(([v, l]) => [...l].map(x => v + ' ' + x)));
+  const treffer = (muss(await sb.rpc('office_vorschriften_suchen', { p_frage: K.suchfrage(frage), p_laender: laender, p_limit: 30 }), 'suche') || []).filter(t => !da.has(t.vorschrift_id + ' ' + t.schluessel)).slice(0, GRENZEN.fundstellen)
+    .map(t => ({ stelle: t.nr + ' ' + (kopf.get(t.vorschrift_id)?.kuerzel || ''), titel: s(t.titel, 160), auszug: s(t.auszug, 400).replace(/[⟪⟫]/g, '') }));
+  if (!aus.length && !treffer.length) return { ...antwort, status: 'nichts_gefunden', gefragt: frage, themen: K.THEMEN.filter(betrifft).map(t => t.name), hinweis: 'Mit einem dieser Themen oder einem Wort des Gesetzes noch einmal fragen, etwa «Umwehrung» statt «Reling».' };
+  const wechsel = hier.flatMap(v => K.wechsel(v, heute).filter(w => w.themen.some(x => themen.some(t => t.id === x))).map(w => (heute < w.ab ? 'Ab ' : 'Seit ') + K.datum(w.ab) + ' gilt eine neue Fassung: ' + v.kuerzel + ' (' + w.titel + ', ' + w.fundstelle + '). Was sich hier ändert, trägt das Datum unter «ab» oder «bis».' + (w.tag ? ' ' + w.tag : '')));
+  return ohneLeeres({ ...antwort, themen: aus, fundstellen: treffer, aenderung: wechsel, fassungen: [...new Set(aus.flatMap(t => [...(t.regeln || []), ...(t.bund || []), ...(t.bayern || []), ...(t.baden_wuerttemberg || [])]).map(r => r.stelle.split(' ').pop()))].map(k => { const v = alle.find(x => x.kuerzel === k); return v ? k + ': ' + K.fassungLang(v) : ''; }).filter(Boolean), hinweis: HINWEIS });
+}
+
+/** Eine Stelle im Wortlaut, mit Fassung, Link und, wenn es eine frühere gibt, deren Text. null: hat das Office nicht. */
+async function stelleLesen(sb, r, { K, heute, kopf }) {
+  const v = kopf.get(r.v); if (!v) return null;
+  const l = muss(await sb.from('office_vorschrift_teile').select('schluessel,nr,titel,inhalt,gilt_ab,gilt_bis').eq('vorschrift_id', r.v).eq('schluessel', r.s).order('gilt_bis', { ascending: false, nullsFirst: true }).limit(2), 'teil') || [], t = l.find(x => !x.gilt_bis);
+  if (!t) return null;
+  const abs = r.a && K.absatz(t, r.a).length ? r.a : '', text = (x, a) => K.text(a ? K.absatz(x, a) : x.inhalt || []), voll = text(t, abs), kurz = voll.length > GRENZEN.wortlaut, alt = l.find(x => x.gilt_bis), vorher = alt ? text(alt, abs) : '';
+  return ohneLeeres({ stelle: K.zitat(v, t, abs), titel: t.titel, gesetz: v.titel, fassung: K.fassungLang(v), wortlaut: kurz ? voll.slice(0, GRENZEN.wortlaut) + ' …' : voll,
+    gekuerzt: kurz ? 'Der Artikel ist länger. Einen Absatz einzeln lesen: «' + K.zitat(v, t, '2') + '».' : '', absaetze: abs ? '' : (t.inhalt || []).filter(x => x[0] === 'a' && x[1]).map(x => x[1]).join(', '),
+    geaendert_am: vorher && vorher !== voll ? K.datum(t.gilt_ab) : '', vorher: vorher && vorher !== voll ? vorher.slice(0, GRENZEN.wortlaut) : '',
+    aenderung: K.wechsel(v, heute, r.s).map(w => (heute < w.ab ? 'Ab ' : 'Seit ') + K.datum(w.ab) + ' gilt eine neue Fassung (' + w.titel + ', ' + w.fundstelle + ').' + (heute < w.ab ? '' : ' Der Wortlaut hier ist noch der bisherige.') + (w.tag ? ' ' + w.tag : '')).join(' '),
+    ...(K.wechsel(v, heute, r.s).length ? { kuenftig: [...new Set(K.THEMEN.flatMap(x => K.zeilen(x, v.land)).filter(z => z.v === r.v && z.s === r.s && (!abs || z.a === abs) && z.ab).map(z => z.satz))] } : {}),
+    amtlich: K.amtlich(v, t), seite: SEITE + '?stelle=' + [r.v, r.s, abs].filter(Boolean).join(':') });
+}

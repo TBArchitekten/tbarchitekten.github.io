@@ -30,7 +30,7 @@ test('Generated files reuse existing Window artifact cards and survive chat relo
  assert.ok(app.includes('artifacts:Array.isArray(m.metadata?.artifacts)?m.metadata.artifacts:[]'));
  assert.ok(app.includes('data-artifact-file'));
  assert.ok(app.includes('hydrateArtifactFiles('));
- assert.ok(html.includes('app.js?v=office98'));
+ assert.ok(html.includes('app.js?v=office99'));
  assert.ok(!html.includes('office-assistant.js'),'der alte Assistent ist entfernt (08.12.2026)');
  new Function(app);
 });

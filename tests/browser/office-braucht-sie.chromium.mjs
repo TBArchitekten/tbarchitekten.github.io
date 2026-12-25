@@ -170,6 +170,19 @@ test('Seit der Abgabe gestiegen: Der Klick öffnet die Kostenberechnung beim Ver
   }finally{await ctx.close()}
 });
 
+test('Ein Gesetz ändert sich, nach dem geplant wird: Die Karte nennt den Tag und führt in die Vorschriften, für das Land des Projekts (25.12.2026)',async()=>{
+  const A=JSON.parse(fs.readFileSync(new URL('./fixtures/vorschriften.json',import.meta.url),'utf8')),K=require('../../vorschriften-kern.js'),C=require('../../projekt-check-kern.js'),koepfe=A.vorschriften.map(({teile,...v})=>({...v,fassungen:[],teile_anzahl:teile.length})),pl=plan('LPH2',{start:'2026-12-14',today:'2026-12-14'});
+  // Genau die Karte, die der Lauf der Nacht ablegt.
+  const x=C.pruefe({heute:'2026-12-28',plaene:[pl],karten:[],angaben:{},recht:K.aenderungen('BY',koepfe,'2026-12-28')},{planung:require('../../terminplan-planning.js')}).find(x=>x.schluessel.startsWith('recht:'));assert.ok(x);
+  const {ctx,page,fehler,foto,db}=await panorama(db0({office_terminplan_instances:[pl],office_vorschriften:koepfe,office_vorschrift_teile:A.vorschriften.flatMap(v=>v.teile.map(t=>({...t,vorschrift_id:v.id,gilt_ab:null,gilt_bis:null}))),
+    office_projekt_angaben:[{project_id:P,schluessel:'ort',wert:{land:'BY'},stand:'angegeben'}],office_projekt_fragen:[{id:'q9',project_id:P,schluessel:x.schluessel,art:x.art,titel:x.titel,text:x.text,warum:x.warum,gewicht:99,bezug:{...x.bezug,antworten:x.antworten},status:'offen',belege:[]}]}),'2026-12-28');
+  try{
+    const k=page.locator('[data-bs^="recht:"]');await k.waitFor();assert.match(await k.innerText(),/Ab 01\.01\.2027 gelten die BayBO, das GModG und das GEIG in neuer Fassung[\s\S]*Ladepunkt[\s\S]*Tag des Bauantrags[\s\S]*Was sich ändert[\s\S]*Ist berücksichtigt/);await foto('braucht-recht');
+    await k.locator('[data-bs-antwort="recht"]').click();const f=page.frameLocator('#officeWerkzeugRahmen');await f.getByText('Was sich am 01.01.2027 ändert').waitFor({timeout:15000});assert.equal(await f.locator('.vs-tag').count(),3);await foto('braucht-recht-werkzeug');
+    await page.goBack();await k.waitFor();await k.locator('[data-bs-antwort="gesehen"]').click();await k.waitFor({state:'detached'});assert.equal((await db('office_projekt_fragen')).find(q=>q.id==='q9').status,'beantwortet');assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 test('Nichts offen, und ohne die Tabellen: das Panorama steht trotzdem; iPhone ohne Überlauf',async()=>{
   const pl=plan('LPH2',{zieltermin:'2027-03-12'});pl.state.project.freigabe={stand:'festgelegt',fassung:1,am:'2027-01-12'};
   const {ctx,page,fehler,foto}=await panorama(db0({office_terminplan_instances:[pl]}),'2027-01-12',{width:390,height:844});

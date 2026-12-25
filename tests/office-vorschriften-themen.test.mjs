@@ -35,7 +35,14 @@ test('Bayern im Auszug: Anker gelten heute; zum 01.01.2027 tritt an ihre Stelle,
   assert.equal(K.pruefe(laubengang,by,'2026-12-31','2026-05-01'),'ab');assert.equal(K.pruefe(laubengang,by,'2027-01-02','2026-05-01'),'neu','gilt schon, die Quelle zeigt noch den alten Text');assert.equal(K.pruefe(laubengang,j,'2027-01-02','2027-01-01'),'gilt');
   // Ändert sich ein Absatz, ohne dass es jemand eingetragen hat, sagt das Office den Satz nicht mehr.
   const z=K.zeilen('umwehrung','BY')[0],anders=new Map([['by-baybo 36',{inhalt:[['a','1',[['p','Umwehrungen sind ab 1 m erforderlich.']]]]}]]);assert.equal(K.pruefe(z,anders,'2026-12-25'),'weg');assert.equal(K.pruefe(z,new Map([['by-baybo 36',null]]),'2026-12-25'),'weg');assert.equal(K.pruefe(z,new Map(),'2026-12-25'),'fehlt');
-  for(const w of T.WECHSEL){assert.ok(LISTE.some(v=>v.id===w.v));assert.match(w.ab,/^\d{4}-\d\d-\d\d$/);assert.ok(w.themen.every(x=>K.THEMA.has(x)));for(const x of w.themen)assert.ok(LAENDER.some(l=>K.zeilen(x,l).some(z=>z.v===w.v&&(z.ab===w.ab||z.bis===w.ab))),x+' nennt den Tag')}
+  // Angekündigt ist genau, was einen Tag trägt: Themen und Artikel stimmen mit den Sätzen überein.
+  const mitTag=alle.filter(x=>x.z.ab||x.z.bis);for(const {z} of mitTag)assert.ok(T.WECHSEL.some(w=>w.v===z.v&&w.ab===(z.ab||z.bis)&&w.artikel.includes(z.s)),z.v+' '+z.s);
+  for(const w of T.WECHSEL){assert.ok(LISTE.some(v=>v.id===w.v));assert.match(w.ab,/^\d{4}-\d\d-\d\d$/);assert.match(w.url,/^https:\/\//);assert.deepEqual([...w.themen].sort(),[...new Set(mitTag.filter(x=>x.z.v===w.v&&(x.z.ab||x.z.bis)===w.ab).map(x=>x.t.id))].sort(),w.v)}
+  // Bund: Die Quelle nennt keinen Tag. Solange dort der alte Text steht, gilt der neue Satz trotzdem; ist die neue Fassung da und fehlt sein Anker, verschwindet er.
+  assert.equal(K.seit({gilt_ab:'2026-05-01',fassungen:[]}),'2026-05-01');assert.equal(K.seit({stand:'x'}),'0001-01-01');assert.equal(K.seit({fassungen:[{ab:'2026-12-28'},{ab:'2027-01-03'}]}),'2027-01-03');assert.equal(K.seit(undefined),'');
+  const laden=K.zeilen('laden','BUND').find(z=>z.s==='6'&&z.ab),geig=new Map([['bund-geig 6',{inhalt:[['a','',[['p','Wer ein Wohngebäude errichtet, das über mehr als fünf Stellplätze verfügt']]]]}]]);
+  assert.equal(K.pruefe(laden,geig,'2026-12-31',K.seit({})),'ab');assert.equal(K.pruefe(laden,geig,'2027-01-02',K.seit({fassungen:[]})),'neu');assert.equal(K.pruefe(laden,geig,'2027-01-05',K.seit({fassungen:[{ab:'2027-01-03'}]})),'weg');
+  assert.equal(K.wechsel({id:'bund-geig'},'2027-01-02').length,1);assert.equal(K.wechsel({id:'bund-geig',fassungen:[{ab:'2027-01-03'}]},'2027-01-05').length,0);assert.equal(K.wechsel({id:'bund-geig'},'2026-12-28','1').length,0,'ein Paragraf, der bleibt');
 });
 
 test('Gebäudeklasse: Ein Satz «GK 4: …» gilt nur für sie; das Thema Gebäudeklasse selbst zeigt alle',()=>{
@@ -47,11 +54,13 @@ test('Gebäudeklasse: Ein Satz «GK 4: …» gilt nur für sie; das Thema Gebäu
 });
 
 test('Finden: Alltagswörter führen zum Thema, Fundstellen zum Paragrafen',()=>{
-  const erst=q=>K.themen(q)[0]?.id;for(const [q,id] of Object.entries({'geländer':'umwehrung','Treppenbreite':'treppe','fluchtweg':'rettungsweg','wie hoch muss eine Brüstung sein':'umwehrung','GRZ':'mass','grenzabstand garage':'abstand','lift':'aufzug','raumhöhe':'aufenthalt','photovoltaik':'dach','wohnfläche balkon':'wohnflaeche','ladepunkt':'laden','bebauungsplan befreiung':'befreiung','hoai':'honorar'}))assert.equal(erst(q),id,q);
+  const erst=q=>K.themen(q)[0]?.id;for(const [q,id] of Object.entries({'geländer':'umwehrung','Treppenbreite':'treppe','fluchtweg':'rettungsweg','wie hoch muss eine Brüstung sein':'umwehrung','GRZ':'mass','grenzabstand garage':'abstand','lift':'aufzug','raumhöhe':'aufenthalt','photovoltaik':'solar','solarpflicht':'solar','weiche bedachung':'dach','wohnfläche balkon':'wohnflaeche','ladepunkt':'laden','bebauungsplan befreiung':'befreiung','hoai':'honorar','Solarpflicht neues Bürogebäude':'solar','Umbau Scheune zu Wohnung':'umbau','Müllraum im Erdgeschoss':'muell','Regenwasser versickern':'gruen','Hochwassergebiet bauen':'hochwasser','Arztpraxis':'nutzung','Bauvoranfrage':'verfahren','Blitzschutz':'leitungen'}))assert.equal(erst(q),id,q);
+  // Ein Wort, das genau ein Thema meint, zählt auch in einem langen Satz.
+  for(const [q,id] of Object.entries({'Denkmal Fenster austauschen':'denkmal','Neues Wohnhaus mit sechs Wohnungen, braucht es einen Aufzug?':'aufzug','Wer darf den Bauantrag unterschreiben?':'bauvorlagen'}))assert.ok(K.themen(q).slice(0,4).some(x=>x.id===id),q);
   assert.deepEqual(K.themen('xyzquatsch'),[]);assert.deepEqual(K.themen(''),[]);
   const d=(q,land='BY')=>K.direkt(q,LISTE,land);assert.deepEqual([d('Art. 6 BayBO').s,d('Art. 6 BayBO').v],['6',['by-baybo']]);assert.deepEqual([d('baunvo 19 abs 4').s,d('baunvo 19 abs 4').a,d('baunvo 19 abs 4').v],['19','4',['bund-baunvo']]);
   assert.equal(d('§ 34').v[0],'bund-baugb');assert.equal(d('§ 34','BW').v[0],'bw-lbo');assert.equal(d('art 6').v[0],'by-baybo');assert.equal(d('Anlage 10 HOAI').s,'anlage-10');assert.equal(d('GEG 15').v[0],'bund-gmodg');assert.equal(d('Treppe'),null);assert.equal(d('34'),null);
-  assert.equal(K.suchfrage('Geländer Höhe'),'Geländer|umwehrung Höhe');
+  assert.equal(K.suchfrage('Geländer Höhe'),'umwehrung Höhe');
 });
 
 test('Verweise im Wortlaut führen zum richtigen Gesetz; was das Office nicht hat, bleibt Text',()=>{

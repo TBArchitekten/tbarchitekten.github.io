@@ -27,3 +27,5 @@
 @media(max-width:480px){.tf-fenster form{padding:20px 18px 16px}.tf-knoepfe{flex-wrap:nowrap}.tf-knoepfe .tf-knopf{flex:1;min-width:0}}
 @media(prefers-reduced-motion:no-preference){.tf-fenster[open]{animation:tf-auf 140ms ease-out}@keyframes tf-auf{from{opacity:0;transform:translateY(6px)}}}
 @media print{.tf-fenster{display:none!important}}
+/* «Art. 6 Abs. 5 BayBO» im Text: öffnet den Wortlaut als Blatt (vorschriften-verweis.js, vorschriften-blatt.js) */
+a.vs-zitat{color:var(--m-link);text-decoration:none;white-space:nowrap}a.vs-zitat:hover{text-decoration:underline;text-underline-offset:3px}
