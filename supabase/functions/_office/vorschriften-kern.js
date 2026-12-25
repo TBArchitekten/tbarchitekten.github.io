@@ -107,6 +107,17 @@ const wechselHtml=(v,heute,schluessel)=>wechsel(v,heute,schluessel).map(w=>{cons
    bei einer Änderung ohne Tag ihr Name (WECHSEL.id): Sie bleibt dieselbe, wenn der Tag später bekannt wird. Angekündigtes kommt aus WECHSEL; sonst zählt eine neue
    Fassung nur, wenn sich ein Artikel ändert, auf dem ein Satz beruht. Beim Bund ist ihr Tag der, an dem das Office sie gelesen hat.
    koepfe: [{id, land, kuerzel, fassungen:[{ab, genau, geaendert:[{s}], entfallen}]}]; vorher, danach: so viele Tage um diesen Tag. */
+/* Dasselbe mit allen Sätzen, für jemanden, der danach fragt: je Anlass die Gesetze und was in ihren Sätzen wegfällt oder dazukommt, solange es bevorsteht und
+   sechzig Tage danach. koepfe: die Köpfe des Landes; themen: nur diese (sonst alle). → [{id, ab (OFFEN, solange ihn niemand kennt), gesetze:[{v, w, saetze:[{thema, z}]}]}] */
+function wasSichAendert(koepfe,heute,themen=[]){
+  const je=new Map();
+  for(const w of T.WECHSEL){
+    const v=(koepfe||[]).find(v=>v.id===w.v);if(!v)continue;const ab=abWann(w,v);if(ab!==OFFEN&&s(heute)>plusTage(ab,60))continue;
+    const da=new Set(),saetze=(themen.length?themen:T.THEMEN).flatMap(t=>zeilen(t,v.land).filter(z=>z.v===v.id&&(z.ab===w.ab||z.bis===w.ab)).map(z=>({thema:t,z}))).filter(({z})=>{const k=z.s+'/'+z.a+' '+z.satz;return !da.has(k)&&da.add(k)});
+    if(themen.length&&!saetze.length)continue;const id=w.id||w.ab,e=je.get(id)||{id,ab,gesetze:[]};je.set(id,e);if(ab<e.ab)e.ab=ab;e.gesetze.push({v,w,saetze});
+  }
+  return [...je.values()].sort((a,b)=>a.ab<b.ab?-1:a.ab>b.ab?1:0);
+}
 const ENTWURF=new Set(['grundstueck','gebaeude','raeume','genehmigung','nutzung']);
 function aenderungen(land,koepfe,heute,{vorher=28,danach=60}={}){
   const l=laender(land),da=ab=>s(heute)>=plusTage(ab,-vorher)&&s(heute)<=plusTage(ab,danach),je=new Map();
@@ -128,10 +139,21 @@ const amtlich=(v,teil)=>!v?'':v.muster&&/^\d+[a-z]*$/.test(s(teil?.schluessel))?
 // ---------- Finden ----------
 const falte=t=>s(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
 const SUCHTEXT=new Map(T.THEMEN.map(t=>[t.id,{name:falte(t.name),worte:falte(t.worte).split(/\s+/),satz:falte(['bund','by','bw'].flatMap(f=>(t[f]||[]).map(z=>z[1])).join(' '))}]));
-const FUELL=new Set('neu neue neuer neues neuen bauen baue gebaut zwei drei vier funf sechs sieben acht neun zehn aber als am an auf aus bei bin bis brauche braucht darf das dem den der des die dies ein eine einem einen einer es fur gibt gilt haben hat ich im in ist je kann man mein meine mit mussen muss nach nicht noch nur ob oder ohne sein sich sie sind so soll um und viel viele vom von vor wann warum was welche welcher welches wenn wer wie wird wo wohl zu zum zur hoch breit gross'.split(' '));
+const FUELL=new Set('ab neu neue neuer neues neuen bauen baue gebaut zwei drei vier funf sechs sieben acht neun zehn aber als am an auf aus bei bin bis brauche braucht darf das dem den der des die dies ein eine einem einen einer es fur gibt gilt haben hat ich im in ist je kann man mein meine mit mussen muss nach nicht noch nur ob oder ohne sein sich sie sind so soll um und viel viele vom von vor wann warum was welche welcher welches wenn wer wie wird wo wohl zu zum zur hoch breit gross'.split(' '));
 /* Themen zu einer Frage, die besten zuerst. Ein Wort zählt im Namen am meisten, dann in den Stichworten, dann in den Sätzen. Füllwörter zählen nicht;
    von mehreren Wörtern muss mindestens die Hälfte passen oder eines genau im Namen oder in den Stichworten stehen («Umbau Scheune zu Wohnung»). Was nur nebenbei
    vorkommt, steht nicht da, wenn es ein eigenes Thema gibt. */
+/* Fragt jemand, was sich ändert, und nicht nach einer Regel («Was ändert sich 2027?», «Novelle BauGB», «neue BayBO»)? → null oder {v: die Vorschriften, die er
+   nennt, rest: die Frage ohne diese Wörter; steht darin noch etwas, meint er ein Thema}. «Neu» allein genügt nicht: Eine neue Treppe ist kein neues Gesetz. */
+const WANDEL=/^(andert|andern|anderung|anderungen|geandert|gesetzesanderung(en)?|novell(e|en|ierung)|reform(en|iert)?|jahreswechsel|inkrafttreten|verkundet|beschlossen|kunftig|20(2[7-9]|[3-9]\d))$/,
+  GESETZ=/^(gesetz|gesetze|gesetzes|gesetzgebung|baurecht|bauordnung|stadtebaurecht|vorschrift|vorschriften|fassung|fassungen|recht|rechtslage)$/,BEIWERK=/^(neu(e[snrm]?|igkeiten)?|januar|kraft|tritt|treten|kommt|kommen|demnachst|aktuell(e[nrs]?)?|bayern|bayerische[nrs]?|deutschland|bund|jahr)$/;
+function wandel(frage){
+  const name=q=>V.GESETZE.find(l=>falte(l.kuerzel)===q)?.id||Object.entries(NAMEN).find(([k])=>falte(k)===q)?.[1]||'',w=falte(frage).split(/[^a-z0-9]+/).filter(Boolean),v=w.map(name).filter(Boolean),neu=w.some(q=>/^neu(e[snrm]?|igkeiten)?$/.test(q)),gesetz=w.some(q=>GESETZ.test(q));
+  // Beim Namen genannt: «Bauturbo-Gesetz», «neues Städtebaurecht»
+  const kennt=T.WECHSEL.filter(x=>gesetz&&falte(x.titel+' '+(x.anlass||'')).split(/[^a-z0-9]+/).some(q=>q.length>7&&!/^(bayerisches|anderung|modernisierung)$/.test(q)&&w.includes(q))).map(x=>x.v);
+  if(!w.some(q=>WANDEL.test(q))&&!(neu&&(v.length||gesetz))&&!kennt.length)return null;
+  return {v:[...new Set([...v,...kennt])],rest:w.filter(q=>!WANDEL.test(q)&&!GESETZ.test(q)&&!BEIWERK.test(q)&&!FUELL.has(q)&&!name(q)&&!(kennt.length&&T.WECHSEL.some(x=>falte(x.titel+' '+(x.anlass||'')).includes(q)))).join(' ')};
+}
 function themen(frage){
   const alle=falte(frage).split(/[^a-z0-9,]+/).filter(x=>x.length>1),kern=alle.filter(x=>!FUELL.has(x)),w=kern.length?kern:alle;if(!w.length)return [];
   const l=T.THEMEN.map(t=>{const x=SUCHTEXT.get(t.id);let p=0,da=0,genau=false;
@@ -205,5 +227,5 @@ const kuerzel=id=>V.GESETZE.find(l=>l.id===id)?.kuerzel||'';
 const namen=liste=>(Array.isArray(liste)?liste:s(liste).split(',')).map(x=>THEMA.get(x)).filter(Boolean);
 /* Welche Länder ein Projekt betreffen: das eigene und der Bund. Ein Land, dessen Wortlaut das Office nicht hat, gibt nur den Bund. */
 const laender=land=>[T.BAUORDNUNG[land]?land:null,'BUND'].filter(Boolean);
-return Object.freeze({GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,LAND_NAME,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,stelle,klassen,zeilen,gebraucht,text,absatz,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fassung,fassungLang,seit,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,aenderungen,amtlich,datum,themen,direkt,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
+return Object.freeze({GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,LAND_NAME,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,stelle,klassen,zeilen,gebraucht,text,absatz,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fassung,fassungLang,seit,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,aenderungen,wasSichAendert,amtlich,datum,themen,wandel,direkt,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
 });

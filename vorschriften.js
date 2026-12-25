@@ -253,15 +253,22 @@ function vergleiche(alt,neu){
 }
 
 // ---------- Suche ----------
+// Die bevorstehenden Änderungen als Treffer: der Tag oder das Vorhaben, dahinter je Gesetz das Wichtigste
+function wasKommt(l){
+  if(!l.length)return '';const tag=ab=>ab===K.OFFEN?'beschlossen':(heute()<ab?'ab ':'seit ')+K.datum(ab);
+  return '<section class="vs-fund"><h3>Was sich ändert</h3><ul class="vs-treffer">'+l.map(e=>{const name=e.gesetze[0].w.anlass;
+    return '<li><button type="button" data-aenderung="'+esc('alle:'+e.id)+'"><b>'+(name?esc(name)+' <i class="chip chip-att">'+tag(e.ab)+'</i>':tag(e.ab).replace(/^./,c=>c.toUpperCase()))+'</b><span>'+e.gesetze.map(g=>esc(g.v.kuerzel+': '+g.w.worum)).join('. ')+'.</span></button></li>'}).join('')+'</ul></section>';
+}
 async function suche({wert}){
-  const q=wert.trim(),hier=K.laender(st.land),liste=[...st.kopf.values()],l=K.themen(q).filter(betrifft).slice(0,6),d=K.direkt(q,liste.filter(v=>hier.includes(v.land)||q.toLowerCase().includes(v.kuerzel.toLowerCase())),st.land);
+  // Fragt jemand, was sich ändert, steht das zuerst da: zu dem Thema, das er nennt, sonst alles.
+  const q=wert.trim(),hier=K.laender(st.land),liste=[...st.kopf.values()],wandel=K.wandel(q),l=K.themen(wandel?.rest||q).filter(betrifft).slice(0,6),bald=wandel&&(!wandel.rest||l.length)?K.wasSichAendert(liste.filter(v=>wandel.v.length?wandel.v.includes(v.id):hier.includes(v.land)),heute(),wandel.rest?l.slice(0,3):[]):[],nurDas=bald.length&&!wandel.rest,d=K.direkt(q,liste.filter(v=>hier.includes(v.land)||q.toLowerCase().includes(v.kuerzel.toLowerCase())),st.land);
   const [fund,treffer]=await Promise.all([d?sb.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,titel').is('gilt_bis',null).in('vorschrift_id',d.v).in('schluessel',[d.s,...(/^anlage$|^anhang$/.test(d.s)?[d.s+'-1']:[])]).limit(40).then(muss):[],q.length<2||d?[]:sb.rpc('office_vorschriften_suchen',{p_frage:K.suchfrage(q),p_laender:hier,p_limit:60}).then(muss)]);
   const folge=new Map((d?.v||[]).map((v,i)=>[v,i])),st0=(fund||[]).sort((a,b)=>folge.get(a.vorschrift_id)-folge.get(b.vorschrift_id)).slice(0,8),je=new Map();for(const t of treffer||[]){if(!je.has(t.vorschrift_id))je.set(t.vorschrift_id,[]);je.get(t.vorschrift_id).push(t)}
   const zeile=(t,a='')=>'<li><button type="button" data-stelle="'+esc([t.vorschrift_id,t.schluessel,a].join(' '))+'"><b>'+esc(t.nr)+' '+esc(st.kopf.get(t.vorschrift_id)?.kuerzel)+'</b><span>'+esc(t.titel)+'</span>'+(t.auszug?'<small>'+K.auszug(t.auszug)+'</small>':'')+'</button></li>';
-  if(!l.length&&!st0.length&&!je.size)return '<h2 class="sr">Suche</h2><p class="meta">Zu «'+esc(q)+'» steht hier nichts. Ein anderes Wort hilft oft, etwa «Umwehrung» statt «Reling».</p>';
-  return '<h2 class="sr">Suche nach '+esc(q)+'</h2>'+(st0.length?'<ul class="vs-treffer erste">'+st0.map(t=>zeile(t,d.a)).join('')+'</ul>':'')+
+  if(!l.length&&!st0.length&&!je.size&&!bald.length)return '<h2 class="sr">Suche</h2><p class="meta">Zu «'+esc(q)+'» steht hier nichts. Ein anderes Wort hilft oft, etwa «Umwehrung» statt «Reling».</p>';
+  return '<h2 class="sr">Suche nach '+esc(q)+'</h2>'+wasKommt(bald)+(nurDas?'':(st0.length?'<ul class="vs-treffer erste">'+st0.map(t=>zeile(t,d.a)).join('')+'</ul>':'')+
     (l.length?'<section class="vs-fund"><h3>Themen</h3><ul class="vs-treffer">'+l.map(t=>'<li><button type="button" data-thema="'+t.id+'"><b>'+esc(t.name)+'</b><span>'+esc(ersterSatz(t))+'</span></button></li>').join('')+'</ul></section>':'')+
-    [...je].sort((a,b)=>vorn(b[1])-vorn(a[1])||(st.kopf.get(a[0])?.sortierung||0)-(st.kopf.get(b[0])?.sortierung||0)).map(([v,t])=>'<section class="vs-fund"><h3>'+esc(st.kopf.get(v)?.kuerzel||v)+'</h3><ul class="vs-treffer">'+t.slice(0,4).map(y=>zeile(y)).join('')+'</ul>'+(t.length>4?'<details><summary>'+wahr(t.length-4,'weitere Stelle','weitere Stellen')+'</summary><ul class="vs-treffer">'+t.slice(4).map(y=>zeile(y)).join('')+'</ul></details>':'')+'</section>').join('');
+    [...je].sort((a,b)=>vorn(b[1])-vorn(a[1])||(st.kopf.get(a[0])?.sortierung||0)-(st.kopf.get(b[0])?.sortierung||0)).map(([v,t])=>'<section class="vs-fund"><h3>'+esc(st.kopf.get(v)?.kuerzel||v)+'</h3><ul class="vs-treffer">'+t.slice(0,4).map(y=>zeile(y)).join('')+'</ul>'+(t.length>4?'<details><summary>'+wahr(t.length-4,'weitere Stelle','weitere Stellen')+'</summary><ul class="vs-treffer">'+t.slice(4).map(y=>zeile(y)).join('')+'</ul></details>':'')+'</section>').join(''));
 }
 // Zuerst die Gesetze, in denen das Wort im Titel eines Artikels steht, sonst in ihrer festen Reihenfolge
 const vorn=l=>l.some(t=>t.im_titel)?1:0;

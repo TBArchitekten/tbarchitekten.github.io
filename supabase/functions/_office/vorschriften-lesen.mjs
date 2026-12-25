@@ -4,8 +4,9 @@
 //   frage      ein Thema oder Worte («Rettungswege», «Höhe Geländer») oder Fundstellen («Art. 6 Abs. 5 BayBO»); leer: die Liste der Themen
 //   land       BY, BW, «Hessen» …; ohne Angabe das des Projekts, sonst Bayern (und das steht in der Antwort)
 //   vergleich  Bayern und Baden-Württemberg nebeneinander
+// Fragt jemand, was sich ändert («Was ändert sich 2027?», «Novelle BauGB»), bekommt er die beschlossenen Änderungen, alt und neu, statt eines Themas.
 export const VERSION = 'vorschriften-lesen-1';
-export const GRENZEN = Object.freeze({ themen: 3, regeln: 24, stellen: 3, fundstellen: 8, wortlaut: 7000 });
+export const GRENZEN = Object.freeze({ aenderungen: 60, themen: 3, regeln: 24, stellen: 3, fundstellen: 8, wortlaut: 7000 });
 export const SEITE = 'https://tbarchitekten.github.io/vorschriften.html';
 const LAND = Object.freeze({ BY: 'Bayern', BW: 'Baden-Württemberg', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg', HE: 'Hessen', MV: 'Mecklenburg-Vorpommern', NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen', RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Thüringen' });
 const HINWEIS = 'Kurzfassungen für den Entwurf. Verbindlich ist der Wortlaut; Bebauungsplan und Satzungen der Gemeinde stehen hier nicht.';
@@ -49,7 +50,11 @@ export async function vorschriftenLesen(sb, a, { K, heute = heuteInBerlin(), pro
   if (refs.length && !wortlaut.length) return { ...antwort, status: 'stelle_nicht_gefunden', gefragt: frage, hinweis: 'Diese Stelle hat das Office nicht im Wortlaut. Nicht aus dem Gedächtnis ergänzen.' };
   if (wortlaut.length) return { ...antwort, ...(d && d.v.length > 1 ? {} : { land_annahme: undefined }), wortlaut, hinweis: HINWEIS };
 
-  const themen = K.themen(frage).filter(betrifft).slice(0, GRENZEN.themen), teile = new Map();
+  // Was sich ändert: nennt die Frage kein Thema dazu, ist das die ganze Antwort.
+  const wandel = K.wandel(frage), gemeint = wandel?.rest ? K.themen(wandel.rest).filter(betrifft).slice(0, GRENZEN.themen) : [], aenderungen = wandel && (!wandel.rest || gemeint.length) ? aenderungenVon({ K, heute, koepfe: wandel.v.length ? alle.filter(v => wandel.v.includes(v.id)) : hier, themen: gemeint, projekt }) : null;
+  if (aenderungen && !wandel.rest) return ohneLeeres({ ...antwort, ...aenderungen, hinweis: HINWEIS });
+
+  const themen = (gemeint.length ? gemeint : K.themen(frage).filter(betrifft)).slice(0, GRENZEN.themen), teile = new Map();
   await Promise.all([...K.gebraucht(themen, laender)].map(async ([v, l]) => { const r = muss(await sb.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,inhalt,gilt_ab').eq('vorschrift_id', v).is('gilt_bis', null).in('schluessel', [...l]), 'teile') || [];
     for (const x of l) teile.set(v + ' ' + x, r.find(t => t.schluessel === x) || null); }));
   const regel = z => {
@@ -69,7 +74,19 @@ export async function vorschriftenLesen(sb, a, { K, heute = heuteInBerlin(), pro
   if (!aus.length && !treffer.length) return { ...antwort, status: 'nichts_gefunden', gefragt: frage, themen: K.THEMEN.filter(betrifft).map(t => t.name), hinweis: 'Mit einem dieser Themen oder einem Wort des Gesetzes noch einmal fragen, etwa «Umwehrung» statt «Reling».' };
   const ansage = (w, v) => { const [vorn, , ende] = K.ansage(w, heute, '', v), q = K.quelle(w, v); return vorn + (K.abWann(w, v) === K.OFFEN ? ' eine neue Fassung für ' : ' gilt eine neue Fassung: ') + v.kuerzel + ' (' + q.titel + ', ' + q.fundstelle + ')' + ende; };
   const wechsel = hier.flatMap(v => K.wechsel(v, heute).filter(w => w.themen.some(x => themen.some(t => t.id === x))).map(w => ansage(w, v) + ' Was sich hier ändert, steht unter «ab» und «bis».' + (w.tag ? ' ' + w.tag : '')));
-  return ohneLeeres({ ...antwort, themen: aus, fundstellen: treffer, aenderung: wechsel, fassungen: [...new Set(aus.flatMap(t => [...(t.regeln || []), ...(t.bund || []), ...(t.bayern || []), ...(t.baden_wuerttemberg || [])]).map(r => r.stelle.split(' ').pop()))].map(k => { const v = alle.find(x => x.kuerzel === k); return v ? k + ': ' + K.fassungLang(v) : ''; }).filter(Boolean), hinweis: HINWEIS });
+  return ohneLeeres({ ...antwort, ...(aenderungen || {}), themen: aus, fundstellen: treffer, aenderung: wechsel, fassungen: [...new Set(aus.flatMap(t => [...(t.regeln || []), ...(t.bund || []), ...(t.bayern || []), ...(t.baden_wuerttemberg || [])]).map(r => r.stelle.split(' ').pop()))].map(k => { const v = alle.find(x => x.kuerzel === k); return v ? k + ': ' + K.fassungLang(v) : ''; }).filter(Boolean), hinweis: HINWEIS });
+}
+
+/** Was beschlossen, verkündet oder gerade geändert ist, je Anlass und Gesetz, mit dem bisherigen und dem neuen Satz; dazu, was zuletzt schon gewechselt hat. */
+function aenderungenVon({ K, heute, koepfe, themen, projekt }) {
+  const seite = x => SEITE + '?' + (projekt ? 'projekt=' + projekt.id + '&' : '') + 'aenderung=' + x, ids = new Set(koepfe.map(v => v.id)), vor = n => new Date(Date.parse(heute + 'T12:00:00Z') - n * 864e5).toISOString().slice(0, 10);let platz = GRENZEN.aenderungen;
+  const liste = K.wasSichAendert(koepfe, heute, themen).map(e => ({ ab: e.ab === K.OFFEN ? 'beschlossen, noch nicht verkündet; gilt ab dem Tag nach der Verkündung' : K.datum(e.ab) + (heute < e.ab ? '' : ' (gilt schon)'),
+    gesetze: e.gesetze.map(({ v, w, saetze }) => { const q = K.quelle(w, v), l = saetze.slice(0, platz);platz -= l.length;return ohneLeeres({ gesetz: v.kuerzel, worum: w.worum, quelle: q.titel + ', ' + q.fundstelle, link: q.url, gilt_fuer: w.tag || '', saetze: l.map(({ thema, z }) => ({ thema: thema.name, stelle: v.einheit + ' ' + z.s + (z.a ? ' Abs. ' + z.a : ''), [z.bis ? 'bisher' : 'neu']: z.satz })) }); }), seite: seite('alle:' + e.id) }));
+  // Verkündet, aber noch ohne eigene Sätze
+  const weitere = koepfe.flatMap(v => (v.angekuendigt || []).filter(x => !x.da && !K.WECHSEL.some(w => w.v === v.id && (K.quelle(w, v).fundstelle === x.fundstelle || w.titel === x.titel))).map(x => ({ gesetz: v.kuerzel, quelle: x.titel + ', ' + x.fundstelle, link: x.url || '', verkuendet_am: K.datum(x.am || x.vom), hinweis: 'Im Wortlaut hier noch nicht enthalten; ab wann es gilt, steht im Gesetz.' })));
+  const zuletzt = koepfe.flatMap(v => (v.fassungen || []).filter(f => f.ab >= vor(400)).map(f => ({ v, f }))).sort((a, b) => a.f.ab < b.f.ab ? 1 : -1).slice(0, 6).map(({ v, f }) => { const l = [...(f.geaendert || []), ...(f.neu || []), ...(f.entfallen || [])].map(x => x.nr || x.s);return { gesetz: v.kuerzel, [f.genau ? 'ab' : 'gelesen_am']: K.datum(f.ab), geaendert: l.slice(0, 30).join(', ') + (l.length > 30 ? ' und ' + (l.length - 30) + ' weitere' : ''), seite: seite(v.id + ':' + f.ab) }; });
+  return { aenderungen: liste, weitere_verkuendet: weitere, zuletzt_geaendert: themen.length ? [] : zuletzt,
+    ...(liste.length || weitere.length ? {} : { keine_aenderung: 'Dazu ist keine Änderung beschlossen, von der das Office weiß. ' + (ids.has('bw-lbo') ? 'Bund und Bayern vergleicht es jede Nacht mit der amtlichen Quelle; Änderungen der LBO kommen von Hand.' : 'Es vergleicht die Texte jede Nacht mit der amtlichen Quelle.') }) };
 }
 
 /** Eine Stelle im Wortlaut, mit Fassung, Link und, wenn es eine frühere gibt, deren Text. null: hat das Office nicht. */

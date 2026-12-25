@@ -20,7 +20,7 @@ Fehlt eine Angabe, wählt man sie hier. Das ändert nur die eigene Ansicht, nich
 
 ## Suchen
 
-Das Feld nimmt Themen, Wörter und Fundstellen: «Treppe», «Geländer», «§ 34 BauGB», «Art. 6 BayBO». Alltagswörter führen zum Wort des Gesetzes: Zu «Geländer» findet die Seite die Umwehrung, zu «Fluchtweg» den Rettungsweg.
+Das Feld nimmt Themen, Wörter und Fundstellen: «Treppe», «Geländer», «§ 34 BauGB», «Art. 6 BayBO». Alltagswörter führen zum Wort des Gesetzes: Zu «Geländer» findet die Seite die Umwehrung, zu «Fluchtweg» den Rettungsweg. «Was ändert sich 2027?» oder «Novelle BauGB» führt zu den beschlossenen Änderungen.
 
 ## Fassungen und Änderungen
 
@@ -46,7 +46,7 @@ Nennt das Office eine Fundstelle, etwa «Art. 6 Abs. 5 BayBO», ist sie ein Link
 
 ## Den Assistenten fragen
 
-Der Assistent schlägt eine Regel hier nach, statt sie aus dem Gedächtnis zu sagen: «Wie lang darf der Fluchtweg sein?», «Was sagt Art. 32 BayBO?», «Was ändert sich zum Jahreswechsel bei Solaranlagen?». Er nimmt Land und Gebäudeklasse des Projekts, antwortet mit der Regel und ihrer Fundstelle und sagt dazu, was das Office nicht hat.
+Der Assistent schlägt eine Regel hier nach, statt sie aus dem Gedächtnis zu sagen: «Wie lang darf der Fluchtweg sein?», «Was sagt Art. 32 BayBO?», «Was ändert sich zum Jahreswechsel bei Solaranlagen?», «Was ist neu im BauGB?». Er nimmt Land und Gebäudeklasse des Projekts, antwortet mit der Regel und ihrer Fundstelle und sagt dazu, was das Office nicht hat. Zu einer Änderung nennt er den bisherigen und den neuen Satz.
 
 ## Was die Seite nicht ersetzt
 
