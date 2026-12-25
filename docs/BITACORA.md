@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-25 · Vorschriften (15): ein Haus beschreiben, wie man spricht und wie es im Plan steht · Claude
+- Qué cambió y por qué: Eine Frage nach einem kleinen Bürohaus über den Connector zeigte, dass «Geschossfläche 180 m²», «eine Einheit 150 m²» und «Fußboden 0,20 m» stillschweigend liegen blieben. Rund hundertfünfzig Beschreibungen, durchprobiert, führten zu den Regeln hier. Schlimmer war, was am Stück diktiert, also ohne Kommas, geschah: «oberste Brüstung 4,87 m OKFF oberstes Geschoss 7,36 m» ergab die falsche Höhe.
+  - **Neu gelesen, von links nach rechts:** Jede Zahl gehört zu dem Wort davor («Garage 45 m²») oder, steht dort keines, zu dem dahinter («45 m² Garage»), jedes Wort zu einer Zahl, und was schon ein eigenes Wort hat («Traufhöhe 9,20 m»), nimmt sich kein fremdes. Kommas braucht es nicht mehr.
+  - **Verstanden wird mehr:** der Fußboden mit seinem Geschoss («OKFF DG +9,60», «OK FFB 3. OG 9,60 m» bei vier Geschossen), Geschosse als Liste («EG + 2 OG + DG», «5 Geschosse, davon ein Kellergeschoss»), Zahlen als Wort («neun Meter sechzig», «hundertvierzig Quadratmeter»), «8 Wohnungen von 60 bis 140 m²», «2 Wohnungen je Geschoss», «Wohnungen: 8, Geschosse: 4».
+  - **Nichts bleibt still liegen:** Was dasteht und zu keiner Angabe gehört, wird genannt, mit dem, was gebraucht wird: «220 m²»: Welche Fläche ist das?; «Wohnfläche 640 m²»: Gezählt wird die Brutto-Grundfläche; «mit Bebauungsplan»: Wird er ohne Befreiung eingehalten?; «GRZ 0,4»: nicht zugeordnet. Im Formular verschwindet der Hinweis, sobald das Feld ausgefüllt ist; in der Suche steht er schon bei «Dieses Haus prüfen»; die Assistenten bekommen ihn unter `nicht_eindeutig`.
+  - **Allgemeine Fragen:** «Was gilt für unser Haus?», «Wir planen ein Wohnhaus mit … Worauf müssen wir achten?» führten zu Themen, die zufällig ein Wort teilen. Jetzt kommt alles, was für dieses Haus folgt, bei Hotel, Schule, Laden, Büro oder Versammlungsstätte mit dem Thema der Nutzung. «Was ändert sich 2027 für unser Haus?» nennt neben den Gesetzen, was dann an diesem Haus anders entschieden wird.
+  - **Assistenten und Connector:** Eine Frage darf 400 Zeichen haben (bisher 200, der Connector wies längere ab), und unter `haus` darf ein Satz stehen statt der Liste. «Restaurant mit 80 Plätzen: Sonderbau?» wird auch dann für das Restaurant beantwortet, wenn das Projekt ein Wohnhaus ist.
+- Archivos: `vorschriften-{pruefen,kern}.js` und die Kopien, `vorschriften{,-haus,-blatt}.js`, `_office/{vorschriften-lesen,recht-nachschlagen}.mjs`, `office-mcp/index.ts`, Seiten mit neuer Fassung der Skripte, `docs/`, Tests.
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-pruefen.test.mjs` (Beschreibungen mit und ohne Hinweis, allgemeine Fragen, der Assistent; dazu dreitausend aus Bausteinen gemischte Beschreibungen, mit Kommas und am Stück: nie ein falsches Maß, nichts ungenannt), `tests/browser/office-vorschriften-pruefen.chromium.mjs`, in Chromium und WebKit. In `office-machbarkeit` wartet der Test zu den Gauben jetzt, bis die Eingabe im Stand steht; auf einem langsamen Rechner las er sie einmal zu früh.
+- Aprendizaje: Was ein Leser nicht versteht, muss er sagen. Vorher sah eine halb gelesene Beschreibung aus wie eine ganze. Und: Beispiele prüfen, woran man gedacht hat; gemischte Bausteine zeigten in einer Minute, dass fast die Hälfte der Beschreibungen ohne Kommas falsch oder unvollständig gelesen wurde.
+- Pendiente / limitaciones: Zwei Häuser in einem Satz bleiben eines; das zweite wird als nicht zugeordnet genannt. «Tiefgarage mit 7 Geschossen» kann beides heißen und wird gefragt.
+- Nachtrag: PR #479 wurde am 25.12.2026 um 19:48 zusammengeführt, die neun Funktionen danach ausgeliefert (jede antwortet ohne Anmeldung mit 401); 21 Dateien sind gleich dem Repo. Sechs Gesetze sind neu gelesen, kein Satz und keine Zahl hat den Halt verloren, und die Regel für eingeschossige Häuser in Nordrhein-Westfalen ist über den Connector geprüft.
+- PR: #480
+
+---
+
 ### 2026-12-25 · Vorschriften (14): zweites Lesen aller Zahlen, Grenzen und Soll · Claude
 - Qué cambió y por qué: Alle Zahlen der acht Länder sind ein zweites Mal neben dem Gesetz gelesen, ebenso alle Sätze der Themen; zwei Suchen fragen zusätzlich: Wo schreibt das Gesetz «soll», wo zieht es die Grenze anders als der Satz?
   - **Grenzen:** «ab 50 m Zufahrt» hieß im Gesetz «mehr als 50 m»; jetzt steht «über 50 m». Ebenso bei der Absturzsicherung in Arbeitsstätten (mehr als 1 m), beim Vollgeschoss («mindestens zwei Drittel») und bei der Raumhöhe unter dem Dach in Baden-Württemberg (bis 1,50 m zählt nicht).

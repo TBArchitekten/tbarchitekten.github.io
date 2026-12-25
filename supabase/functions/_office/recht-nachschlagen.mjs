@@ -11,7 +11,7 @@ export const RECHT_WERKZEUG = Object.freeze({
   type: 'function', name: 'vorschriften', strict: true,
   description: 'Schlägt im Office nach, was gilt: geprüfte Kurzregeln mit Fundstelle und der amtliche Wortlaut, für Land und Gebäudeklasse des Projekts. Bauordnung und Verfahren (Fristen der Genehmigung), BauGB, BauNVO, Sonderbauten, Brandschutz, ' +
     'Technische Baubestimmungen und Richtlinien (Leitungen, Lüftung, Holzbau, Feuerwehrflächen), Energie, Denkmal, Nachbarrecht, Arbeitsstätten und Baustelle, HOAI mit den Grundleistungen und Besonderen Leistungen jeder Leistungsphase, Bauvertrag nach BGB, VOB/A, VOB/B. ' +
-    'Vor jeder Aussage über eine Vorschrift, eine gesetzliche Frist oder ein vorgeschriebenes Maß aufrufen. Kennt das Office die Maße des Hauses, steht unter «am_haus», was daraus folgt; auf «Haus prüfen» kommt alles; «aendert_sich» sagt, was dort ab einem bekannten Tag anders ist. Nennt die Frage einen Tag («Fristen Bauantrag 11.01.2027»), rechnet es die Termine aus. frage: ein Thema («Baugenehmigung Fristen», «Rettungswege»), eine Fundstelle («Art. 68 BayBO», «HOAI Anlage 10 LPH 3», «§ 13 VOB/B») oder ein, zwei Wörter; ohne Namen von Personen oder Projekten.',
+    'Vor jeder Aussage über eine Vorschrift, eine gesetzliche Frist oder ein vorgeschriebenes Maß aufrufen. Kennt das Office die Maße des Hauses, steht unter «am_haus», was daraus folgt; auf «Was gilt für unser Haus?» kommt alles; ein anderes Haus beschreibt die Frage selbst («Bürohaus, 5 Geschosse, oberster Fußboden 15,20 m: Aufzug?»), und unter «nicht_eindeutig» steht, was davon noch zu klären ist; «aendert_sich» sagt, was dort ab einem bekannten Tag anders ist. Nennt die Frage einen Tag («Fristen Bauantrag 11.01.2027»), rechnet es die Termine aus. frage: ein Thema («Baugenehmigung Fristen», «Rettungswege»), eine Fundstelle («Art. 68 BayBO», «HOAI Anlage 10 LPH 3», «§ 13 VOB/B») oder ein, zwei Wörter; ohne Namen von Personen oder Projekten.',
   parameters: Object.freeze({ type: 'object', additionalProperties: false, required: ['frage'], properties: { frage: { type: 'string' } } }),
 });
 export const RECHT_REGEL = 'Baurecht, HOAI, VOB, Bauvertrag: Vor jeder Aussage darüber, auch wenn sie nur nebenbei fällt, rufst du das Werkzeug vorschriften auf. Du antwortest nur aus seinem Ergebnis und nennst die Fundstelle, wie sie dort steht («Art. 68 Abs. 2 BayBO»); ' +
@@ -24,7 +24,7 @@ export const RECHT_REGEL_EN = 'Building law, permit deadlines, HOAI, VOB and con
 export function nachschlagenFuer(sb, { projekt = null, K = globalThis.TBA_VORSCHRIFTEN, L = globalThis.TBA_VORSCHRIFTEN_LAENDER, heute = undefined } = {}) {
   const da = new Map();
   return frage => {
-    const q = String(frage ?? '').replace(/\s+/gu, ' ').trim().slice(0, 200);
+    const q = String(frage ?? '').replace(/\s+/gu, ' ').trim().slice(0, 400);
     if (!da.has(q)) da.set(q, (async () => {
       try {
         const r = q.length < 2 ? { status: 'frage_fehlt', hinweis: 'Ein Thema, eine Fundstelle oder ein Wort nennen.' } : await vorschriftenLesen(sb, { frage: q }, { K, L, projekt, ...(heute ? { heute } : {}) });

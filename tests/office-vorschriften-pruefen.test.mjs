@@ -211,7 +211,54 @@ test('In Worten, geschrieben oder diktiert: genommen wird nur, was eindeutig ist
   // Fragen zu einer Sache beschreiben kein Haus.
   for(const q of ['Rettungswege','Höhe Geländer','Geländer ab 12 m Absturzhöhe','Treppe 1,20 m breit','Raumhöhe 2,40 m','§ 34 BauGB','Art. 6 Abs. 5 BayBO','Fristen Bauantrag 11.01.2027','Stellplätze Tiefgarage','ein Geschoss mehr','eine Wohnung im Keller','Abstandsflächen 0,4 H','100 m² Wohnung']){const r=P.ausWorten(q);assert.equal(P.genug(r.werte),false,q+' '+JSON.stringify(r.werte));assert.deepEqual(r.unklar,[],q)}
   // Nur eine Beschreibung, oder eine Frage, in der eine steckt
-  assert.equal(P.ausWorten('4 Geschosse, 8 Wohnungen, oberster Fußboden 9,60 m').nur,true);assert.equal(P.ausWorten('Braucht ein Haus mit 5 Geschossen und 12 Wohnungen einen Aufzug?').nur,false);assert.equal(P.ausWorten('').nur,false);
+  assert.equal(P.ausWorten('4 Geschosse, 8 Wohnungen, oberster Fußboden 9,60 m').allgemein,true);assert.equal(P.ausWorten('Braucht ein Haus mit 5 Geschossen und 12 Wohnungen einen Aufzug?').allgemein,false);assert.equal(P.ausWorten('').allgemein,false);
+  for(const [q,ja] of [['Was gilt für ein Bürohaus mit 5 Geschossen, oberster Fußboden 15,2 m?',true],['Wir planen ein Wohnhaus mit 4 Geschossen und 8 Wohnungen. Worauf müssen wir achten?',true],['4 Geschosse, 8 Wohnungen, Fußboden oben 9,6 m',true],['Haus mit 4 Geschossen, 8 Wohnungen: Garage?',false],['4 Geschosse, 8 Wohnungen. Welche Brüstung?',false],['Was gilt für ein Haus mit 4 Geschossen und 8 Wohnungen beim Schallschutz?',false],['Villa mit 800 m², zwei Geschosse, eine Wohnung: Was gilt?',true]])assert.equal(P.ausWorten(q).allgemein,ja,q);
+  for(const [q,ja] of [['Was gilt für unser Haus?',true],['Haus prüfen',true],['Worauf müssen wir bei diesem Projekt achten?',true],['Was gilt?',false],['Haus mit Garage',false],['Was prüft das Bauamt am Gebäude?',false],['Welche Fristen gelten für unser Projekt?',false],['Wohnhaus',false]])assert.equal(P.meintHaus(q),ja,q);
+});
+
+test('In Worten, wie es in Plänen steht und wie man spricht: der Fußboden mit seinem Geschoss, Geschosse als Liste, Zahlen als Wort',()=>{
+  const lies1=t=>P.ausWorten(t).werte;
+  for(const [text,soll] of [
+    // Der Fußboden ohne «oberster»: im Dachgeschoss, im letzten Obergeschoss, bei einem Geschoss oder allein genannt
+    ['OKFF DG +9,60',{hoehe:9.6}],['4 Geschosse, OK FFB 3. OG 9,60 m',{hoehe:9.6,geschosse:4}],['Fußbodenhöhe 9,60 m',{hoehe:9.6}],['oberste Ebene auf 9,60 m',{hoehe:9.6}],['Höhe des obersten Fußbodens über Gelände: 6,85',{hoehe:6.85}],['Büro, 1 Geschoss, Fußboden 0,20 m',{hoehe:.2,geschosse:1,nutzung:'buero'}],
+    ['vier Geschosse, acht Wohnungen, oberster Fußboden neun Meter sechzig',{hoehe:9.6,geschosse:4,wohnungen:8,nutzung:'wohnen'}],['oberster Fußboden zwölf Meter fünfundsiebzig',{hoehe:12.75}],['oberster Fußboden neun Komma sechs Meter',{hoehe:9.6}],['oberster Fußboden 9 Meter und 60 Zentimeter',{hoehe:9.6}],
+    ['EG plus 2 OG plus DG, 6 WE',{geschosse:4,wohnungen:6,nutzung:'wohnen'}],['EG, 1. OG, 2. OG, DG',{geschosse:4}],['Erdgeschoss, erstes und zweites Obergeschoss',{geschosse:3}],['Erdgeschoss, Obergeschoss und Dachgeschoss, 2 Wohnungen',{geschosse:3,wohnungen:2,nutzung:'wohnen'}],['3 Vollgeschosse + DG',{geschosse:4}],
+    ['5 Geschosse, davon ein Kellergeschoss',{geschosse:4}],['5 Geschosse inkl. Keller, 9 WE',{geschosse:4,wohnungen:9,nutzung:'wohnen'}],['zweigeschossige Tiefgarage, 5 Geschosse',{geschosse:5}],['Wohnungen: 8, Geschosse: 4',{geschosse:4,wohnungen:8,nutzung:'wohnen'}],
+    ['8 Wohnungen von 60 bis 140 m²',{wohnungen:8,groesste:140,nutzung:'wohnen'}],['8 Wohnungen, 60–140 m²',{wohnungen:8,groesste:140,nutzung:'wohnen'}],['Büro, eine Einheit 150 m², 1 Geschoss, Geschossfläche 180 m²',{geschosse:1,einheiten:1,groesste:150,summe:150,geschoss:180,nutzung:'buero'}],['3 Geschosse, je Geschoss 240 m²',{geschosse:3,geschoss:240}],['Restaurant mit 80 Plätzen',{menge:80,nutzung:'gast'}],['2 Wohnungen je Geschoss, 4 Geschosse',{geschosse:4,wohnungen:8,nutzung:'wohnen'}],['Wohnen über Laden, 4 WE, Laden 120 m² Verkaufsfläche',{wohnungen:4,menge:120,nutzung:'wohnen',dazu:'laden'}],
+    ['ein viergeschossiges mehrfamilienhaus mit acht wohnungen der oberste fußboden liegt neun meter sechzig über dem gelände die größte wohnung hat hundertvierzig quadratmeter',{hoehe:9.6,geschosse:4,wohnungen:8,groesste:140,nutzung:'wohnen'}]]){const r=P.ausWorten(text);assert.deepEqual(r.werte,soll,text);assert.deepEqual(r.hinweise,[],text)}
+  // Was nicht der oberste Fußboden sein kann, wird es auch nicht.
+  for(const [text,geschosse] of [['OK FFB 3. OG 9,60 m',undefined],['5 Geschosse, OKFF 3. OG 9,60 m',5],['3 Geschosse, Fußboden 3,00 m',3]]){const r=P.ausWorten(text);assert.deepEqual([r.werte.hoehe,r.werte.geschosse],[undefined,geschosse],text);assert.match(r.offen[0],/: Gebraucht wird der Fußboden des obersten Geschosses\.$/,text)}
+  assert.deepEqual(lies1('Fußboden EG 0,30 m, 3 Geschosse'),{geschosse:3});assert.deepEqual(lies1('Tiefgarage mit 2 Geschossen'),{});
+});
+
+test('In Worten: Was dasteht und nicht zählt, wird gesagt, mit dem, was gebraucht wird',()=>{
+  const h=t=>P.ausWorten(t).hinweise;
+  for(const [text,hinweis] of [['Einfamilienhaus, 2 Geschosse, 220 m²','«220 m²»: Welche Fläche ist das? «BGF 220 m²» oder «größte Wohnung 220 m²» sagt es.'],['Büro, 2 Geschosse, 900 m²','«900 m²»: Welche Fläche ist das? «BGF 900 m²» oder «größte Einheit 900 m²» sagt es.'],['Wohnhaus mit Tiefgarage, 620 m²','«620 m²»: Welche Fläche ist das? «BGF 620 m²», «Garage 620 m²» oder «größte Wohnung 620 m²» sagt es.'],['Bürohaus, 5 Geschosse, Geschossfläche 3.200 m²','«Geschossfläche 3.200 m²»: Gebraucht wird die Fläche des größten Geschosses, oder die aller Einheiten zusammen.'],
+    ['4 Geschosse, mit Bebauungsplan','«mit Bebauungsplan»: Wird er ohne Befreiung eingehalten?'],['Doppelhaus, zwei Geschosse und Dach','«zwei Geschosse und Dach»: Ein Dachgeschoss, in dem Aufenthaltsräume möglich sind, zählt als Geschoss mit.'],['Tiefgarage mit 14 Stellplätzen','«14 Stellplätzen»: Für die Garage zählt ihre Nutzfläche in m².'],
+    ['Hotel mit 30 Zimmern','«30 Zimmern»: Gezählt werden die Betten.'],['Laden 900 qm','«Laden 900 m²»: Gezählt wird die Verkaufsfläche.'],['Gebäudeklasse 4','«Gebäudeklasse 4»: Die Klasse folgt hier aus den Maßen.'],['WA, GRZ 0,4','Nicht zugeordnet: «GRZ 0,4».'],['4 Geschosse, Geschosshöhe 3,00 m, 8 Wohnungen','Nicht zugeordnet: «Geschosshöhe 3,00 m».'],['Haus A 3 Geschosse, Haus B 4 Geschosse','Nicht zugeordnet: «Haus B 4 Geschosse».'],
+    ['3 Geschosse, Abstand zur Grenze 3 m','Nicht zugeordnet: «Abstand zur Grenze 3 m».'],['3 Geschosse, oben ein Staffelgeschoss','«oben ein Staffelgeschoss»: Es zählt mit. Ist es in den 3 Geschossen enthalten?'],['4 Geschosse, Wohnfläche 640 m²','«Wohnfläche 640 m²»: Gezählt wird die Brutto-Grundfläche.'],['2 Wohnungen je Geschoss','«2 Wohnungen je Geschoss»: Gebraucht wird die Zahl aller Wohnungen.']])assert.deepEqual(h(text),[hinweis],text);
+  // Eine Zahl am Ende einer Frage ist keine Zentimeterangabe, und «13 m ein Treppenraum» sind dreizehn Meter.
+  assert.deepEqual(P.ausWorten('Reicht bei 5 Geschossen und oberstem Fußboden 13 m ein Treppenraum?').werte,{hoehe:13,geschosse:5});assert.deepEqual(P.ausWorten('oberster Fußboden 9 m zehn Wohnungen').werte,{hoehe:9,wohnungen:10,nutzung:'wohnen'});assert.deepEqual(P.ausWorten('fünfzehn Wohnungen, fünf Geschosse').werte,{geschosse:5,wohnungen:15,nutzung:'wohnen'});
+  // Ist es gesagt, kommt keine Frage danach.
+  for(const text of ['4 Geschosse, B-Plan eingehalten','Haus mit 4 Geschossen im Innenbereich nach § 34','Tiefgarage mit 14 Stellplätzen, 450 m² Tiefgarage','Viergeschossiges Wohnhaus, 8 Wohnungen, oberster Fußboden 9,60 m, größte Wohnung 140 m², WA, ohne Befreiung'])assert.deepEqual(h(text),[],text);
+});
+
+test('In Worten, gemischt: Aus Bausteinen in jeder Reihenfolge, mit Kommas oder am Stück diktiert, kommt nie ein falsches Maß, und nichts bleibt ungenannt',()=>{
+  // Fester Zufall: derselbe Lauf bei jedem Mal
+  let x=20261225;const z=()=>{x=(x+0x6D2B79F5)>>>0;let t=x;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296},wahl=l=>l[Math.floor(z()*l.length)],ganz=(a,b)=>a+Math.floor(z()*(b-a+1)),de=(n,k=2)=>n.toLocaleString('de-DE',{minimumFractionDigits:k,maximumFractionDigits:k}),METER=[['neun',9],['elf',11],['dreizehn',13]],CM=[['zehn',.1],['zwanzig',.2],['fünfundsiebzig',.75]],mass=(a,b)=>Math.round((a+z()*(b-a))*100)/100;
+  const TEILE=[()=>{const n=ganz(3,9);return wahl([[n+' Geschosse',{geschosse:n}],[n+'-geschossig',{geschosse:n}],['EG + '+(n-1)+' OG',{geschosse:n}],['E+'+(n-2)+'+D',{geschosse:n}],[(n-1)+' Vollgeschosse und Dachgeschoss',{geschosse:n}]])},()=>{const n=ganz(13,40);return [n+wahl([' Wohnungen',' WE',' Wohneinheiten']),{wohnungen:n,nutzung:'wohnen'}]},
+    ()=>{const n=mass(3,20),[a,m]=wahl(METER),[b,c]=wahl(CM);return wahl([[wahl(['oberster Fußboden ','oberster Fußboden bei ','OKFF oberstes Geschoss ','höchster Fußboden '])+de(n)+' m',{hoehe:n}],['oberster Fußboden '+a+' Meter '+b,{hoehe:m+c}],['oberster Fußboden '+m+' m '+Math.round(c*100),{hoehe:m+c}]])},()=>{const n=ganz(45,390);return wahl([['größte Wohnung '+n+' m²',{groesste:n,nutzung:'wohnen'}],['größte Einheit mit '+n+' qm',{groesste:n}]])},()=>{const n=ganz(400,6000);return [wahl(['BGF '+n+' m²',de(n,0)+' m² BGF','zusammen '+n+' m²']),{summe:n}]},
+    ()=>{const n=ganz(20,1500);return [wahl(['Garage '+n+' m²',n+' m² Tiefgarage']),{garage:n}]},()=>{const n=mass(4,21);return ['oberste Brüstung '+de(n)+' m',{bruestung:n}]},()=>wahl([['ohne Befreiung',{plan:'ja'}],['kein Bebauungsplan',{plan:'nein'}]]),()=>wahl([['WA',{gebiet:'WA'}],['Mischgebiet',{gebiet:'MI'}]]),()=>['freistehend',{frei:true}]],
+    // Was dasteht und nicht zählt, mit der Zahl, die im Hinweis stehen muss
+    BEIWERK=[()=>{const n=de(mass(6,13));return ['Traufhöhe '+n+' m',n]},()=>{const n=String(ganz(500,900));return ['Wohnfläche '+n+' m²',n]},()=>{const n=String(ganz(41,60));return [n+' Stellplätze',n]},()=>['Dachneigung 38°','38'],()=>{const n=String(ganz(7001,9000));return ['Grundstück '+n+' m²',n]},()=>['Abstand zur Grenze 3,11 m','3,11'],()=>['Fenster 0,93 x 1,27 m','0,93'],()=>['GRZ 0,37','0,37']];
+  const sortiert=o=>JSON.stringify(Object.entries(o).sort());
+  for(const am_stueck of [false,true])for(let i=0;i<1500;i++){
+    const teile=TEILE.filter(()=>z()<.4).map(f=>f()),dazu=BEIWERK.filter(()=>z()<.15).slice(0,3).map(f=>f()),soll=Object.assign({},...teile.map(t=>t[1]));if(!teile.length)continue;
+    const alle=[...teile,...dazu].map(t=>[z(),t[0]]).sort((a,b)=>a[0]-b[0]).map(t=>t[1]),text=alle.reduce((a,b)=>a+(am_stueck?' ':wahl([', ',', ','; ',' und ']))+b),r=P.ausWorten(text),h=r.hinweise.join(' ');
+    assert.equal(sortiert(r.werte),sortiert(soll),text+' → '+h);for(const [t,n] of dazu)assert.ok(h.includes(n),text+': '+t+' bleibt ungenannt; '+h);if(!dazu.length)assert.equal(h,'',text);
+  }
+  // Zahlen als Wort
+  for(const [w,n] of [['elf',11],['einundzwanzig',21],['siebenundachtzig',87],['hundertvierzig',140],['zweihundertfünf',205],['dreihundertzweiundsechzig',362],['tausendzweihundert',1200],['zweitausendachthundertfünfzig',2850]])assert.equal(P.ausWorten('BGF '+w+' Quadratmeter').werte.summe,n,w);
 });
 
 test('Aus der Machbarkeit: je Haus die Maße, geprüft wird das mit der höchsten Klasse; der Plan zählt nur, wenn er gelesen ist',()=>{
@@ -264,7 +311,27 @@ test('Assistent: die Maße in der Frage selbst; das Haus des Projekts geht vor, 
   const nw=await frag({frage:'Braucht ein Haus mit 5 Geschossen und 12 Wohnungen einen Aufzug?'},'NW');assert.equal(nw.am_haus.ergebnisse.find(e=>e.was==='Aufzug').ergebnis,'nötig');assert.equal(nw.am_haus.gebaeudeklasse,'3 bis 5');assert.equal(nw.themen[0].thema,'Aufzüge');
   const eigen=await frag({frage:'Reicht bei 5 Geschossen ein Treppenraum ohne Aufzug?'},'BY',{haus:HAUS});assert.equal(eigen.am_haus.masse_aus,'Angaben des Projekts');assert.match(eigen.am_haus.masse,/4 Geschosse/);assert.deepEqual(eigen.themen.map(t=>t.thema).slice(0,2),['Aufzüge','Treppenräume']);
   const anderes=await frag({frage:'Aufzug, wenn der oberste Fußboden 13,4 m hoch liegt?'},'BY',{haus:HAUS});assert.equal(anderes.am_haus.masse_aus,'die Frage');assert.equal(anderes.am_haus.ergebnisse.find(e=>e.was==='Aufzug').ergebnis,'nötig');
+  const gesagt=await frag({frage:'Bürohaus mit 5 Geschossen, oberster Fußboden 15,2 m, mit Bebauungsplan, Geschossfläche 3.200 m²: Was gilt?',land:'NW'});assert.match(gesagt.am_haus.masse,/^Büro, Verwaltung, oberster Fußboden 15,20 m/);assert.deepEqual(gesagt.am_haus.nicht_eindeutig.map(x=>x.split('»')[0]),['«Geschossfläche 3.200 m²','«mit Bebauungsplan']);
   const unklar=await frag({frage:'Haus prüfen: Höhe 9,8 m'});assert.equal(unklar.status,'masse_fehlen');assert.match(unklar.nicht_eindeutig[0],/^«Höhe 9,8 m»: Gebraucht wird die Höhe des obersten Fußbodens/);
+});
+
+test('Assistent: «Was gilt für unser Haus?» meint alles; ein beschriebenes Haus auch, mit den Regeln seiner Nutzung; unter «haus» darf ein Satz stehen',async()=>{
+  const alles=(await frag({frage:'Haus prüfen'},'BY',{haus:HAUS})).am_haus;
+  for(const frage of ['Was gilt für unser Haus?','Worauf müssen wir bei diesem Projekt achten?','Welche Anforderungen gelten für das Gebäude?'])assert.deepEqual((await frag({frage},'BY',{haus:HAUS})).am_haus,alles,frage);
+  assert.equal((await frag({frage:'Was gilt für unser Haus?'},'BY')).status,'masse_fehlen');
+  // Eine Frage mit einer Sache bleibt eine Frage dazu.
+  assert.equal((await frag({frage:'Welche Fristen gelten für unser Projekt?'},'BY',{haus:HAUS})).themen[0].thema,'Fristen und Geltungsdauer');
+  const wir=await frag({frage:'Wir planen ein Wohnhaus mit 4 Geschossen und 8 Wohnungen, oberster Fußboden 9,60 m. Worauf müssen wir achten?'},'NW');assert.equal(wir.am_haus.gebaeudeklasse,'4 oder 5','die größte Wohnung ist nicht genannt');assert.ok(wir.am_haus.ergebnisse.length>10);assert.equal(wir.themen,undefined);
+  const hotel=await frag({frage:'Was gilt für ein Hotel mit 45 Betten, 4 Geschossen, oberster Fußboden 11 m?'},'BY');assert.match(hotel.am_haus.masse,/^Hotel, Pension, oberster Fußboden 11,00 m/);assert.deepEqual(hotel.themen.map(t=>t.thema),['Hotels und Beherbergung']);assert.equal(hotel.fundstellen,undefined);
+  const worte={haus:'Wohnhaus, 5 Geschosse, 12 Wohnungen, OKFF 4. OG 13,4 m'},auf=await frag({frage:'Aufzug',...worte},'BY',{haus:HAUS});assert.equal(auf.am_haus.masse_aus,'die Frage');assert.equal(auf.am_haus.ergebnisse.find(e=>e.was==='Aufzug').ergebnis,'nötig');
+  const nur=await frag(worte,'BY');assert.match(nur.am_haus.masse,/^Oberster Fußboden 13,40 m/);assert.ok(nur.am_haus.ergebnisse.length>10);assert.deepEqual((await frag({frage:'Was gilt?',...worte},'BY')).am_haus,nur.am_haus);
+});
+
+test('Assistent: «Was ändert sich 2027 für unser Haus?» nennt, was dann an diesem Haus anders entschieden wird; ein Restaurant ist nicht das Wohnhaus des Projekts',async()=>{
+  const frage='Was ändert sich 2027 für unser Haus?',mit=await frag({frage},'BY',{haus:{...HAUS,garage:320}});assert.ok(mit.aenderungen.length>0);assert.equal(mit.am_haus.aendert_sich.ab,'01.01.2027');assert.deepEqual(mit.am_haus.aendert_sich.dann.map(x=>x.was),['Brandschutznachweis']);assert.equal(mit.am_haus.ergebnisse,undefined);
+  assert.match((await frag({frage},'BW',{haus:HAUS})).am_haus.aendert_sich,/ändert sich nach heutigem Stand nicht/);assert.equal((await frag({frage},'BY')).am_haus,undefined,'ohne Maße nur die Gesetze');assert.equal(K.wandel('Was ändert sich 2027 beim Hochhaus?').rest,'beim hochhaus');
+  for(const x of [{},{haus:HAUS}]){const r=await frag({frage:'Restaurant mit 80 Plätzen im Erdgeschoss, ist das ein Sonderbau?'},'BY',x),b=r.am_haus.ergebnisse.find(e=>e.was==='Sonderbau');assert.equal(r.am_haus.masse,'Gaststätte, Gastplätze 80');assert.deepEqual([b.ergebnis,b.stelle],['ja','Art. 2 Abs. 4 BayBO'])}
+  assert.equal((await frag({frage:'Tiefgarage 1.200 m²: Welche Lüftung?'},'BY')).am_haus.ergebnisse[0].ergebnis,'Großgarage');
 });
 
 test('Assistent: ohne Maße wird nichts angenommen; «Was prüft das Bauamt?» bleibt eine Frage zum Verfahren',async()=>{

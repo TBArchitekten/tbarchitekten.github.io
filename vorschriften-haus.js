@@ -76,10 +76,10 @@ function ende(){
 const WORTE='Geschrieben oder diktiert, zum Beispiel: 4 Geschosse, 8 Wohnungen, oberster Fußboden 9,60 m.',erkannt=r=>Object.keys(r.werte).length?(P.inWorten(r.werte)||'Wohnen')+'.'+(r.unklar.length?' '+r.unklar.join(' '):''):r.unklar.join(' ');
 const worte=()=>'<div class="vs-worte" data-feld="worte"><label for="vsH-worte">In Worten</label><input id="vsH-worte" data-worte autocomplete="off" enterkeyhint="done" aria-describedby="vsH-worte-h"><small id="vsH-worte-h" aria-live="polite">'+esc(h.unklar.join(' ')||WORTE)+'</small></div>';
 function ausWorten(t){
-  const r=P.ausWorten(t.value);if(!Object.keys(r.werte).length&&!r.unklar.length)return o.melde('Darin steht kein Maß, das zum Haus gehört.');
+  const r=P.ausWorten(t.value);if(!Object.keys(r.werte).length&&!r.hinweise.some(x=>x.startsWith('«')))return o.melde('Darin steht kein Maß, das zum Haus gehört.');
   // Eine andere Nutzung bringt ihre eigene Menge mit; was zur alten gehörte, gilt nicht mehr.
   const w={...h.werte},n=r.werte;if(n.nutzung&&n.nutzung!=='wohnen'){delete w.dazu;delete w.wohnungen;delete w.menge}else if(n.dazu||n.nutzung&&(w.nutzung||'wohnen')!=='wohnen')delete w.menge;
-  h.werte=sauber({...w,...n});h.unklar=r.unklar;t.value='';t.blur();neu();
+  h.werte=sauber({...w,...n});h.unklar=h.werte.plan?r.hinweise.filter(x=>!ERLEDIGT.plan.test(x)):r.hinweise;t.value='';t.blur();neu();
   if(P.angaben(h.werte).hoehe===null)return $('#vsH-hoehe')?.focus();const e=$('[data-ergebnisse] h2');if(e.getBoundingClientRect().top>innerHeight*.6)e.scrollIntoView({block:'start',behavior:'smooth'});
 }
 const formular=r=>{const f=felder(r);return studie()+worte()+f.vorn.map(feld).join('')+'<details class="vs-selten" data-feld="selten"'+(f.offen?' open':'')+'><summary>Weitere Angaben</summary>'+f.selten.map(feld).join('')+'</details>'+ende()};
@@ -122,7 +122,7 @@ function unten(){
   return (m?'<section class="vs-messen"><h3>Nachmessen</h3>'+m+'</section>':'')+'<section class="vs-messen"><h3>Fristen</h3>'+f+'<p class="vs-dazu">Fällt das Ende auf ein Wochenende oder einen Feiertag, zählt der nächste Werktag. Feiertage, die nur in einem Teil des Landes gelten, rechnet das Office nicht mit.</p></section>';
 }
 async function seite(x){
-  if(x.wert&&x.wert!=='1'){const w=P.angabenRoh(P.ausText(x.wert)),y=Object.keys(w).length?w:P.ausWorten(x.wert).werte;if(Object.keys(y).length)h.werte=sauber(y)}
+  if(x.wert&&x.wert!=='1'){const w=P.angabenRoh(P.ausText(x.wert)),r=Object.keys(w).length?{werte:w,hinweise:[]}:P.ausWorten(x.wert);if(Object.keys(r.werte).length){h.werte=sauber(r.werte);h.unklar=r.hinweise}}
   if(!kann())return '<article class="vs-pruef"><h2>Am Haus prüfen</h2><p class="vs-fazit">Für '+esc(NAMEN[st.land])+' hat das Office die Bauordnung nicht im Wortlaut, deshalb rechnet es dort nicht.</p><p class="vs-dazu">Gerechnet wird in '+esc(P.LAENDER.map(l=>NAMEN[l]).join(', '))+'. Das Land lässt sich oben wählen.</p></article>';
   await hole(P.gebraucht([st.land]));const {r,html}=ergebnisse(),v=st.kopf.get(K.BAUORDNUNG[st.land]);
   return '<article class="vs-pruef"><form class="vs-angaben" data-angaben autocomplete="off">'+formular(r)+'</form><div class="vs-folgt"><div data-ergebnisse data-stand="'+esc(stand())+'" aria-live="polite">'+html+'</div><div data-unten>'+unten()+'</div><p class="vs-dazu vs-druckfuss">'+esc(K.fassungLang(v))+'. Für den Entwurf; verbindlich ist der Wortlaut. Bebauungsplan und Satzungen der Gemeinde stehen hier nicht. <button type="button" class="vs-link" data-drucken>Drucken</button></p></div></article>';
@@ -147,7 +147,10 @@ function neu({form=true}={}){
   if(form){const x=document.createElement('form');x.innerHTML=formular(r);abgleich($('[data-angaben]'),x)}
   o.klasse(klasse());history.replaceState(null,'',location.pathname+o.adresse({pruefen:P.alsText(h.werte)||'1'}));
 }
+// Welcher Hinweis aus «In Worten» sich erledigt, sobald jemand das Feld ausfüllt
+const FLAECHE=/Welche Fläche|Fläche des größten|Brutto-Grundfläche/,ERLEDIGT={hoehe:/Fußboden/,geschosse:/Geschosse, auch|zählt als Geschoss|Es zählt mit/,wohnungen:/Zahl aller Wohnungen/,plan:/Befreiung/,groesste:FLAECHE,summe:FLAECHE,geschoss:FLAECHE,garage:/Garage/,menge:/Betten|Verkaufsfläche/};
 function setze(k,v){
+  if(v!==''&&ERLEDIGT[k])h.unklar=h.unklar.filter(x=>!ERLEDIGT[k].test(x));
   const w={...h.werte};if(v==='')delete w[k];else w[k]=v;if(k==='nutzung'){delete w.menge;delete w.gastraum;if(v!=='wohnen'){delete w.dazu;delete w.wohnungen}}if(k==='dazu'){delete w.menge;delete w.gastraum}
   // Zahlen als Zahl, ja und nein als Wahrheit: so stehen sie auch im Projekt.
   const art=NAMEN_FELD.get(k)?.[2];if(art==='zahl'){const n=P.zahl(v);if(v===''||n===null)delete w[k];else w[k]=n}else if(art==='jn'&&v)w[k]=v==='ja';h.werte=w;

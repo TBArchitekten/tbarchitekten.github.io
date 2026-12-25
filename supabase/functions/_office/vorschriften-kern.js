@@ -192,15 +192,15 @@ const FUELL=new Set('hier regel regeln gelten gelte werden reicht reichen liegt 
    von mehreren Wörtern muss mindestens die Hälfte passen oder eines genau im Namen oder in den Stichworten stehen («Umbau Scheune zu Wohnung»). Was nur nebenbei
    vorkommt, steht nicht da, wenn es ein eigenes Thema gibt. */
 /* Fragt jemand, was sich ändert, und nicht nach einer Regel («Was ändert sich 2027?», «Novelle BauGB», «neue BayBO»)? → null oder {v: die Vorschriften, die er
-   nennt, rest: die Frage ohne diese Wörter; steht darin noch etwas, meint er ein Thema}. «Neu» allein genügt nicht: Eine neue Treppe ist kein neues Gesetz. */
+   nennt, rest: die Frage ohne diese Wörter; steht darin noch etwas, meint er ein Thema; haus: «für unser Haus»}. «Neu» allein genügt nicht: Eine neue Treppe ist kein neues Gesetz. */
 const WANDEL=/^(andert|andern|anderung|anderungen|geandert|gesetzesanderung(en)?|novell(e|en|ierung)|reform(en|iert)?|jahreswechsel|inkrafttreten|verkundet|beschlossen|kunftig|20(2[7-9]|[3-9]\d))$/,
-  GESETZ=/^(gesetz|gesetze|gesetzes|gesetzgebung|baurecht|bauordnung|stadtebaurecht|vorschrift|vorschriften|fassung|fassungen|recht|rechtslage)$/,BEIWERK=/^(neu(e[snrm]?|igkeiten)?|januar|kraft|tritt|treten|kommt|kommen|demnachst|aktuell(e[nrs]?)?|bayern|bayerische[nrs]?|deutschland|bund|jahr)$/;
+  GESETZ=/^(gesetz|gesetze|gesetzes|gesetzgebung|baurecht|bauordnung|stadtebaurecht|vorschrift|vorschriften|fassung|fassungen|recht|rechtslage)$/,IHR_HAUS=/^(haus(es)?|gebaudes?|projekt(e?s)?|entwurfs?|bauvorhabens?)$/,BEIWERK=/^(unser(e[mnrs]?)?|diese[mnrs]?|neu(e[snrm]?|igkeiten)?|januar|kraft|tritt|treten|kommt|kommen|demnachst|aktuell(e[nrs]?)?|bayern|bayerische[nrs]?|deutschland|bund|jahr)$/;
 function wandel(frage){
   const name=q=>V.GESETZE.find(l=>falte(l.kuerzel)===q)?.id||NAMEN_GLATT[q]||'',w=falte(frage).split(/[^a-z0-9]+/).filter(Boolean),v=w.map(name).filter(Boolean),neu=w.some(q=>/^neu(e[snrm]?|igkeiten)?$/.test(q)),gesetz=w.some(q=>GESETZ.test(q));
   // Beim Namen genannt: «Bauturbo-Gesetz», «neues Städtebaurecht»
   const kennt=T.WECHSEL.filter(x=>gesetz&&falte(x.titel+' '+(x.anlass||'')).split(/[^a-z0-9]+/).some(q=>q.length>7&&!/^(bayerisches|anderung|modernisierung)$/.test(q)&&w.includes(q))).map(x=>x.v);
   if(!w.some(q=>WANDEL.test(q))&&!(neu&&(v.length||gesetz))&&!kennt.length)return null;
-  return {v:[...new Set([...v,...kennt])],rest:w.filter(q=>!WANDEL.test(q)&&!GESETZ.test(q)&&!BEIWERK.test(q)&&!FUELL.has(q)&&!name(q)&&!(kennt.length&&T.WECHSEL.some(x=>falte(x.titel+' '+(x.anlass||'')).includes(q)))).join(' ')};
+  return {v:[...new Set([...v,...kennt])],rest:w.filter(q=>!WANDEL.test(q)&&!GESETZ.test(q)&&!BEIWERK.test(q)&&!IHR_HAUS.test(q)&&!FUELL.has(q)&&!name(q)&&!(kennt.length&&T.WECHSEL.some(x=>falte(x.titel+' '+(x.anlass||'')).includes(q)))).join(' '),haus:w.some(q=>IHR_HAUS.test(q))};
 }
 // Ein Komma gehört nur in eine Zahl («0,4 H»), nicht ans Ende eines Wortes («Aufzug, wenn …»).
 const fragworte=t=>falte(t).split(/[^a-z0-9,]+/).map(x=>x.replace(/^,+|,+$/g,'')).filter(x=>x.length>1),hatSache=t=>fragworte(t).some(x=>!FUELL.has(x));
