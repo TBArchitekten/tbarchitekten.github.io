@@ -110,7 +110,8 @@ function fassung(v,teil=null){
   if(!v)return '';if(teil?.gilt_bis)return 'Fassung bis '+datum(teil.gilt_bis);if(v.gilt_ab)return 'Fassung ab '+datum(v.gilt_ab);
   // Richtlinien, Muster und die VOB nennen ihre Ausgabe selbst.
   if(AUSGABE.test(s(v.stand)))return eins(v.stand);
-  const m=/ge(?:ändert|aendert) (?:durch )?(.*)$/i.exec(s(v.stand));return m?'geändert durch '+m[1].trim():eins(v.stand)||(v.geprueft_am?'gelesen am '+datum(v.geprueft_am):'');
+  // Bayern schreibt die Änderung mitten in den Satz: «…, das zuletzt durch Gesetz vom 8. Juli 2025 (GVBl. S. 219) geändert worden ist».
+  const m=/, (?:das|die|der) (?:zuletzt )?durch (.+) ge(?:ändert|aendert) worden (?:ist|sind)/i.exec(s(v.stand))||/ge(?:ändert|aendert) (?:durch )?(.*)$/i.exec(s(v.stand));return m?'geändert durch '+m[1].trim():eins(v.stand)||(v.geprueft_am?'gelesen am '+datum(v.geprueft_am):'');
 }
 // Dieselbe Angabe über einem Artikel oder Gesetz; die LBO folgt dem Gesetzblatt nicht von selbst.
 /* «Erster Teil Allgemeine Vorschriften» steht in der Quelle in zwei Zeilen: «Erster Teil · Allgemeine Vorschriften». */
@@ -184,7 +185,7 @@ const amtlich=(v,teil)=>!v?'':v.muster&&/^\d+[a-z]*$/.test(s(teil?.schluessel))?
 // ---------- Finden ----------
 const falte=t=>s(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
 const SUCHTEXT=new Map(T.THEMEN.map(t=>[t.id,{name:falte(t.name),worte:falte(t.worte).split(/\s+/),satz:falte(['bund','by','bw'].flatMap(f=>(t[f]||[]).map(z=>z[1])).join(' '))}]));
-const FUELL=new Set('ab neu neue neuer neues neuen bauen baue gebaut zwei drei vier funf sechs sieben acht neun zehn aber als am an auf aus bei bin bis brauche braucht darf das dem den der des die dies ein eine einem einen einer es fur gibt gilt haben hat ich im in ist je kann man mein meine mit mussen muss nach nicht noch nur ob oder ohne sein sich sie sind so soll um und viel viele vom von vor wann warum was welche welcher welches wenn wer wie wird wo wohl zu zum zur hoch breit gross'.split(' '));
+const FUELL=new Set('hier regel regeln gelten gelte werden reicht reichen liegt liegen steht stehen anforderung anforderungen ab neu neue neuer neues neuen bauen baue gebaut zwei drei vier funf sechs sieben acht neun zehn aber als am an auf aus bei bin bis brauche braucht darf das dem den der des die dies ein eine einem einen einer es fur gibt gilt haben hat ich im in ist je kann man mein meine mit mussen muss nach nicht noch nur ob oder ohne sein sich sie sind so soll um und viel viele vom von vor wann warum was welche welcher welches wenn wer wie wird wo wohl zu zum zur hoch breit gross'.split(' '));
 /* Themen zu einer Frage, die besten zuerst. Ein Wort zählt im Namen am meisten, dann in den Stichworten, dann in den Sätzen. Füllwörter zählen nicht;
    von mehreren Wörtern muss mindestens die Hälfte passen oder eines genau im Namen oder in den Stichworten stehen («Umbau Scheune zu Wohnung»). Was nur nebenbei
    vorkommt, steht nicht da, wenn es ein eigenes Thema gibt. */
@@ -199,13 +200,18 @@ function wandel(frage){
   if(!w.some(q=>WANDEL.test(q))&&!(neu&&(v.length||gesetz))&&!kennt.length)return null;
   return {v:[...new Set([...v,...kennt])],rest:w.filter(q=>!WANDEL.test(q)&&!GESETZ.test(q)&&!BEIWERK.test(q)&&!FUELL.has(q)&&!name(q)&&!(kennt.length&&T.WECHSEL.some(x=>falte(x.titel+' '+(x.anlass||'')).includes(q)))).join(' ')};
 }
+// Ein Komma gehört nur in eine Zahl («0,4 H»), nicht ans Ende eines Wortes («Aufzug, wenn …»).
+const fragworte=t=>falte(t).split(/[^a-z0-9,]+/).map(x=>x.replace(/^,+|,+$/g,'')).filter(x=>x.length>1),hatSache=t=>fragworte(t).some(x=>!FUELL.has(x));
 function themen(frage){
-  const alle=falte(frage).split(/[^a-z0-9,]+/).filter(x=>x.length>1),kern=alle.filter(x=>!FUELL.has(x)),w=kern.length?kern:alle;if(!w.length)return [];
-  const l=T.THEMEN.map(t=>{const x=SUCHTEXT.get(t.id);let p=0,da=0,genau=false;
+  const alle=fragworte(frage),kern=alle.filter(x=>!FUELL.has(x)),w=kern.length?kern:alle;if(!w.length)return [];
+  const l=T.THEMEN.map(t=>{const x=SUCHTEXT.get(t.id),namen=new Set();let p=0,da=0,genau=false;
     for(const q of w){const stamm=q.length>5?q.replace(/(en|er|e|n|s)$/,''):q,name=x.name.split(/[^a-z0-9]+/);
-      const n=name.some(y=>y===q)?10:name.some(y=>y.startsWith(stamm))?9:x.worte.some(y=>y===q)?8:x.name.includes(stamm)?6:x.worte.some(y=>y.startsWith(stamm))?5:x.worte.some(y=>y.includes(stamm))?3:q.length>7&&x.worte.some(y=>y.length>4&&q.startsWith(y))?4:x.satz.includes(q)?1:0;if(n){da++;p+=n;genau||=n>=8}}
-    return da&&(genau||da*2>=w.length)?{t,p:p*da/w.length,stark:p>da,genau}:null}).filter(Boolean).sort((a,b)=>b.p-a.p||T.THEMEN.indexOf(a.t)-T.THEMEN.indexOf(b.t));
-  return (l.some(x=>x.stark)?l.filter(x=>x.stark&&(x.genau||x.p>=l[0].p/4)):l).map(x=>x.t);
+      const n=name.some(y=>y===q)?10:name.some(y=>y.startsWith(stamm))?9:x.worte.some(y=>y===q)?8:x.name.includes(stamm)?6:x.worte.some(y=>y.startsWith(stamm))?5:x.worte.some(y=>y.includes(stamm))?3:q.length>7&&x.worte.some(y=>y.length>4&&q.startsWith(y))?4:x.satz.includes(q)?1:0;if(n){da++;p+=n;genau||=n>=8;if(n>=9)namen.add(q)}}
+    return da&&(genau||da*2>=w.length)?{t,p:p*da/w.length,stark:p>da,genau,namen}:null}).filter(Boolean).sort((a,b)=>b.p-a.p||T.THEMEN.indexOf(a.t)-T.THEMEN.indexOf(b.t));
+  const gut=l.some(x=>x.stark)?l.filter(x=>x.stark&&(x.genau||x.p>=l[0].p/4)):l;
+  // Nach dem besten kommt für jedes übrige Wort das Thema, das so heißt: «Treppenraum ohne Aufzug» fragt nach beidem.
+  const vorn=gut.slice(0,1),da=new Set(vorn[0]?.namen);for(const x of gut.slice(1))if([...x.namen].some(q=>!da.has(q))){vorn.push(x);for(const q of x.namen)da.add(q)}
+  return [...vorn,...gut.filter(x=>!vorn.includes(x))].map(x=>x.t);
 }
 /* Wie man es sagt, und wie es im Gesetz steht. Die Suche nimmt beides; mit = nur das Wort des Gesetzes («Geländer» fände sonst jedes Gelände). */
 const GLEICH={gelander:'=umwehrung',brustung:'umwehrung',absturzsicherung:'umwehrung',fluchtweg:'rettungsweg',notausgang:'rettungsweg',lift:'aufzug',fahrstuhl:'aufzug',treppenhaus:'treppenraum',kamin:'feuerstätte|schornstein|abgasanlage',schornstein:'abgasanlage',ofen:'feuerstätte',
@@ -374,5 +380,5 @@ const kuerzel=id=>V.GESETZE.find(l=>l.id===id)?.kuerzel||'';
 const namen=liste=>(Array.isArray(liste)?liste:s(liste).split(',')).map(x=>THEMA.get(x)).filter(Boolean);
 /* Welche Länder ein Projekt betreffen: das eigene und der Bund. Ein Land, dessen Wortlaut das Office nicht hat, gibt nur den Bund. */
 const laender=land=>[T.BAUORDNUNG[land]?land:null,'BUND'].filter(Boolean);
-return Object.freeze({falte,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,LAND_NAME,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fundstelle,fassung,fassungLang,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,aenderungen,wasSichAendert,amtlich,datum,themen,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
+return Object.freeze({falte,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,LAND_NAME,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fundstelle,fassung,fassungLang,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,aenderungen,wasSichAendert,amtlich,datum,themen,hatSache,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
 });

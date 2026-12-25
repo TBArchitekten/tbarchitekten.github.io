@@ -81,7 +81,7 @@ test('Fundstellen in Texten des Office werden zu Links, und nur die, die es im W
 });
 
 test('Was der Assistent fragt, versteht der Leser: jedes Feld seines Werkzeugs, und die Antwort bleibt kurz genug für ein Gespräch',async()=>{
-  const felder=Object.keys(OFFICE_TOOLS.find(t=>t.name==='read_vorschriften').parameters.properties);assert.deepEqual(felder,['frage','project','land','gebaeudeklasse','vergleich']);
+  const felder=Object.keys(OFFICE_TOOLS.find(t=>t.name==='read_vorschriften').parameters.properties);assert.deepEqual(felder,['frage','project','land','gebaeudeklasse','vergleich','haus']);
   const a=vorschriftenAnfrage({frage:'Müllraum',project:'2701',land:'Baden-Württemberg',gebaeudeklasse:4});assert.equal(a.werkzeug,'vorschriften');
   const r=await frag(a,{projekt:HANG});assert.equal(r.land,'Baden-Württemberg','ein genanntes Land geht vor');assert.equal(r.themen[0].thema,'Müllraum');assert.ok(r.themen[0].regeln.some(x=>x.stelle==='§ 33 Abs. 5 LBO'&&/feuerhemmend/.test(x.satz)));
   for(const f of ['Art. 6 BayBO','Rettungswege','Baugenehmigung Frist',''])assert.ok(JSON.stringify(await frag(vorschriftenAnfrage({frage:f}))).length<12000,f);

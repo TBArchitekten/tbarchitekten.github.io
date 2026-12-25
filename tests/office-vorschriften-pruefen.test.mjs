@@ -140,6 +140,26 @@ test('Angaben: deutsch getippt, in der Adresse und zurück; Unsinn fällt weg',(
   const t='hoehe:9.8,geschosse:4,wohnungen:8,groesste:140,frei:nein,plan:ja';assert.equal(P.alsText(P.ausText(t)),t);assert.deepEqual(P.angabenRoh(P.ausText('hoehe:-3,plan:vielleicht,unfug:1,wohnungen:2')),{wohnungen:2});assert.equal(P.inWorten(HAUS),'Oberster Fußboden 9,80 m über dem Gelände, 4 Geschosse, 8 Wohnungen, größte Einheit 140 m², Bebauungsplan ohne Befreiung eingehalten');
 });
 
+test('In Worten, geschrieben oder diktiert: genommen wird nur, was eindeutig ist; das andere wird genannt',()=>{
+  const lies1=t=>P.ausWorten(t).werte;
+  for(const [text,soll] of [
+    ['Viergeschossiges Wohnhaus, 8 Wohnungen, oberster Fußboden 9,60 m, größte Wohnung 140 m², WA, ohne Befreiung',{hoehe:9.6,geschosse:4,wohnungen:8,groesste:140,nutzung:'wohnen',plan:'ja',gebiet:'WA'}],
+    ['Mehrfamilienhaus mit vier Geschossen und acht Wohnungen, der oberste Fußboden liegt 9 Meter 60 über dem Gelände',{hoehe:9.6,geschosse:4,wohnungen:8,nutzung:'wohnen'}],
+    ['EFH E+1+D, 230 qm BGF, freistehend, kein Bebauungsplan',{geschosse:3,wohnungen:1,summe:230,frei:true,nutzung:'wohnen',plan:'nein'}],
+    ['Einfamilienhaus mit Einliegerwohnung, 3 Geschosse, 280 m² BGF, Garage 45 m²',{geschosse:3,wohnungen:2,summe:280,garage:45,nutzung:'wohnen'}],
+    ['3 Vollgeschosse und Staffelgeschoss, 6 WE',{geschosse:4,wohnungen:6,nutzung:'wohnen'}],['Haus mit 2 Geschossen und ausgebautem Dachgeschoss',{geschosse:3}],
+    ['Büro, 3 Geschosse, 3 Einheiten zu je 380 m²',{geschosse:3,einheiten:3,groesste:380,summe:1140,nutzung:'buero'}],['12 Wohnungen je 90 m² und Tiefgarage mit 400 m²',{wohnungen:12,groesste:90,summe:1080,garage:400,nutzung:'wohnen'}],
+    ['Wohnhaus mit Laden im Erdgeschoss, 90 m² Verkaufsfläche, 5 Wohnungen, 4 Geschosse, oberster Fußboden 10,5 m',{hoehe:10.5,geschosse:4,wohnungen:5,menge:90,nutzung:'wohnen',dazu:'laden'}],
+    ['Kita, eingeschossig, 75 Kinder, 900 m² Grundfläche',{geschosse:1,geschoss:900,menge:75,nutzung:'kita'}],['Hotel mit 40 Betten, 5 Geschosse, OK FF oberstes Geschoss 12,9 m',{hoehe:12.9,geschosse:5,menge:40,nutzung:'beherbergung'}],
+    ['oberste Brüstung 11,4 m, oberster Fußboden 10,5 m, BGF 1.100 m²',{hoehe:10.5,summe:1100,bruestung:11.4}],['hoehe:9.8,geschosse:4,wohnungen:8',{hoehe:9.8,geschosse:4,wohnungen:8,nutzung:'wohnen'}]])assert.deepEqual(lies1(text),soll,text);
+  // «Höhe» kann der First sein, Vollgeschosse sind nicht alle: Das wird gesagt, nicht geraten.
+  const a=P.ausWorten('Haus prüfen: Höhe 9,8 m, 3 Vollgeschosse, 6 Wohnungen');assert.deepEqual([a.werte.hoehe,a.werte.geschosse,a.werte.wohnungen],[undefined,undefined,6]);assert.deepEqual(a.unklar.map(x=>x.split('»')[0]),['«Höhe 9,8 m','«3 Vollgeschosse']);assert.match(P.ausWorten('Wohnhaus, 12 WE, 4 Geschosse, 13,5 m').unklar[0],/^«13,5 m»: Gebraucht wird die Höhe des obersten Fußbodens/);
+  // Fragen zu einer Sache beschreiben kein Haus.
+  for(const q of ['Rettungswege','Höhe Geländer','Geländer ab 12 m Absturzhöhe','Treppe 1,20 m breit','Raumhöhe 2,40 m','§ 34 BauGB','Art. 6 Abs. 5 BayBO','Fristen Bauantrag 11.01.2027','Stellplätze Tiefgarage','ein Geschoss mehr','eine Wohnung im Keller','Abstandsflächen 0,4 H','100 m² Wohnung']){const r=P.ausWorten(q);assert.equal(P.genug(r.werte),false,q+' '+JSON.stringify(r.werte));assert.deepEqual(r.unklar,[],q)}
+  // Nur eine Beschreibung, oder eine Frage, in der eine steckt
+  assert.equal(P.ausWorten('4 Geschosse, 8 Wohnungen, oberster Fußboden 9,60 m').nur,true);assert.equal(P.ausWorten('Braucht ein Haus mit 5 Geschossen und 12 Wohnungen einen Aufzug?').nur,false);assert.equal(P.ausWorten('').nur,false);
+});
+
 test('Aus der Machbarkeit: je Haus die Maße, geprüft wird das mit der höchsten Klasse; der Plan zählt nur, wenn er gelesen ist',()=>{
   const F=(art,von='ki',o={})=>({id:art,art,wert:'x',stand:'bestaetigt',von,gilt:'alle',...o}),flaechen=[{id:'b',art:'baufenster',von:'gezeichnet',p:[[0,0],[1,0],[1,1]]}],je=[{name:'Haus A',klasse:3,hoehe:6.149,we:4,flaeche:766.4,frei:true,geschosse:3,geschoss:300,oben:11.1},{name:'Haus B',klasse:4,hoehe:8.93,we:6,flaeche:920,frei:false,geschosse:4,geschoss:266,oben:13.38}];
   const m=(st,p=[])=>MB.masse({st:{festsetzungen:[],flaechen:[],ort:{land:'BY'},...st},titel:'Studie',regeln:{land:'BY',nutzung:'WA',gross:false},gk:{...je[1],je},p});
@@ -183,6 +203,14 @@ test('Assistent: zum Thema gleich, was am Haus gilt, mit seinen Maßen; aus dem 
   // Mit einer Mittelgarage entscheidet Bayern ab dem 1. Januar anders; beim Thema steht es nur, wenn es dazugehört. Ein eingetragener Tag des Bauantrags zählt.
   const g=await frag({frage:'Haus prüfen'},'BY',{haus:{...HAUS,garage:320}});assert.deepEqual([g.am_haus.aendert_sich.ab,g.am_haus.aendert_sich.dann.map(e=>e.was+': '+e.ergebnis)],['01.01.2027',['Brandschutznachweis: wird nicht geprüft']]);
   assert.equal((await frag({frage:'Braucht das Haus einen Aufzug?'},'BY',{haus:{...HAUS,garage:320}})).am_haus.aendert_sich,undefined);const h=(await frag({frage:'Haus prüfen'},'BY',{haus:{...HAUS,garage:320,tag:'2027-02-01'}})).am_haus;assert.equal(h.bauantrag_am,'01.02.2027');assert.equal(h.ergebnisse.find(e=>e.was==='Brandschutznachweis').ergebnis,'wird nicht geprüft');
+});
+
+test('Assistent: die Maße in der Frage selbst; das Haus des Projekts geht vor, solange die Frage keine Höhe nennt',async()=>{
+  const satz='4 Geschosse, 8 Wohnungen, oberster Fußboden 9,8 m, größte Wohnung 140 m², ohne Befreiung',a=await frag({frage:'Haus prüfen: '+satz}),b=await frag({frage:'Haus prüfen',haus:'hoehe:9.8,geschosse:4,wohnungen:8,groesste:140,plan:ja'});assert.deepEqual(a.am_haus,b.am_haus);assert.equal(a.am_haus.masse_aus,'die Frage');assert.deepEqual((await frag({frage:satz})).am_haus,a.am_haus,'auch ohne «Haus prüfen»');
+  const nw=await frag({frage:'Braucht ein Haus mit 5 Geschossen und 12 Wohnungen einen Aufzug?'},'NW');assert.equal(nw.am_haus.ergebnisse.find(e=>e.was==='Aufzug').ergebnis,'nötig');assert.equal(nw.am_haus.gebaeudeklasse,'3 bis 5');assert.equal(nw.themen[0].thema,'Aufzüge');
+  const eigen=await frag({frage:'Reicht bei 5 Geschossen ein Treppenraum ohne Aufzug?'},'BY',{haus:HAUS});assert.equal(eigen.am_haus.masse_aus,'Angaben des Projekts');assert.match(eigen.am_haus.masse,/4 Geschosse/);assert.deepEqual(eigen.themen.map(t=>t.thema).slice(0,2),['Aufzüge','Treppenräume']);
+  const anderes=await frag({frage:'Aufzug, wenn der oberste Fußboden 13,4 m hoch liegt?'},'BY',{haus:HAUS});assert.equal(anderes.am_haus.masse_aus,'die Frage');assert.equal(anderes.am_haus.ergebnisse.find(e=>e.was==='Aufzug').ergebnis,'nötig');
+  const unklar=await frag({frage:'Haus prüfen: Höhe 9,8 m'});assert.equal(unklar.status,'masse_fehlen');assert.match(unklar.nicht_eindeutig[0],/^«Höhe 9,8 m»: Gebraucht wird die Höhe des obersten Fußbodens/);
 });
 
 test('Assistent: ohne Maße wird nichts angenommen; «Was prüft das Bauamt?» bleibt eine Frage zum Verfahren',async()=>{

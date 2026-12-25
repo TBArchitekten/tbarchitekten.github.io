@@ -4,7 +4,8 @@
 //   frage      ein Thema oder Worte («Rettungswege», «Höhe Geländer») oder Fundstellen («Art. 6 Abs. 5 BayBO»); leer: die Liste der Themen
 //   land       BY, BW, «Hessen» …; ohne Angabe das des Projekts, sonst Bayern (und das steht in der Antwort)
 //   vergleich  Bayern und Baden-Württemberg nebeneinander
-//   haus       die Maße des Hauses, etwa «hoehe:9.8,geschosse:4,wohnungen:8,plan:ja» (vorschriften-pruefen.js, FELDER); ohne Angabe die des Projekts
+//   haus       die Maße des Hauses, etwa «hoehe:9.8,geschosse:4,wohnungen:8,plan:ja» (vorschriften-pruefen.js, FELDER); ohne Angabe die aus der Frage
+//              («4 Geschosse, 8 Wohnungen, oberster Fußboden 9,60 m»), sonst die des Projekts
 // Kennt das Office das Haus (Angaben des Projekts oder seine Machbarkeit), steht unter «am_haus», was daraus zum gefragten Thema folgt; auf «Haus prüfen» alles.
 // Nennt die Frage einen Tag («Fristen Bauantrag 11.01.2027»), stehen unter «termine» die Fristen ab diesem Tag, ausgerechnet.
 // Für Nordrhein-Westfalen, Brandenburg, Sachsen und Mecklenburg-Vorpommern kommen die Zahlen des Landes als Sätze (vorschriften-werte.js) und die Paragrafen
@@ -56,7 +57,9 @@ export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIF
   if (s(a?.land) && !gewollt) return { status: 'land_unbekannt', hinweis: 'Das Land bitte als Name oder Kürzel nennen, zum Beispiel «Bayern» oder «BW».' };
   const land = gewollt || lage.land || 'BY', rechnet = !!P && P.LAENDER.includes(land), genannt = P && a?.haus ? P.angabenRoh(typeof a.haus === 'string' ? P.ausText(a.haus) : a.haus) : {};
   // Genannte Maße gelten für diese Frage allein, nicht zusätzlich zu denen des Projekts: Es könnte ein anderes Haus sein.
-  const haus = Object.keys(genannt).length ? { werte: genannt, aus: 'die Frage' } : lage.haus, ausHaus = rechnet && haus ? P.klasse(P.angaben(haus.werte), P.buch({ land, tag: heute })) : null;
+  // Stehen sie in der Frage selbst («Haus mit 5 Geschossen und 12 Wohnungen: Aufzug?»), ebenso; kennt das Office das Haus des Projekts, nur mit der Höhe.
+  const worte = P && !Object.keys(genannt).length ? P.ausWorten(frage) : { werte: {}, unklar: [], nur: false, rest: '' }, gesagt = Object.keys(genannt).length ? genannt : ['hoehe', ...(lage.haus ? [] : ['geschosse', 'wohnungen'])].some(k => worte.werte[k] !== undefined) ? worte.werte : {};
+  const haus = Object.keys(gesagt).length ? { werte: gesagt, aus: 'die Frage' } : lage.haus, ausHaus = rechnet && haus ? P.klasse(P.angaben(haus.werte), P.buch({ land, tag: heute })) : null;
   const gk = Number(/[1-5]/.exec(s(a?.gebaeudeklasse))?.[0]) || lage.gk || (ausHaus && ausHaus.von === ausHaus.bis && P.angaben(haus.werte).hoehe !== null ? ausHaus.von : 0), laender = vergleich ? ['BUND', 'BY', 'BW'] : K.laender(land);
   const koepfe = muss(await sb.from('office_vorschriften').select('id,land,kuerzel,titel,einheit,url,muster,gilt_ab,stand,angekuendigt,fassungen,teile_anzahl,geprueft_am,sortierung,gruppe,fehler').order('sortierung'), 'vorschriften') || [], kopf = new Map(koepfe.filter(v => v.teile_anzahl).map(v => [v.id, K.kopf(v)])), hier = [...kopf.values()].filter(v => laender.includes(v.land));
   const antwort = ohneLeeres({ status: 'ok', projekt: projekt?.name, land: vergleich ? 'Bayern und Baden-Württemberg' : LAND[land], land_annahme: gewollt || lage.land || vergleich ? '' : 'Kein Land genannt: Bayern angenommen.', gebaeudeklasse: gk || null,
@@ -75,15 +78,15 @@ export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIF
   const amHaus = async nur => {
     if (!rechnet || !haus) return null;await holen(P.gebraucht([land]));const am = /^20\d{2}-\d{2}-\d{2}$/.test(s(haus.werte.tag)) && s(haus.werte.tag) > heute ? s(haus.werte.tag) : heute, o = { land, tag: am, heute, teile, koepfe: kopf }, r = P.pruefen(haus.werte, o), passt = e => !nur || nur.has(e.thema), l = r.ergebnisse.filter(passt).slice(0, GRENZEN.haus), b = P.bald(haus.werte, o, r), anders = (b?.anders || []).filter(passt);if (!l.length) return null;
     const zeile = e => ohneLeeres({ was: e.name, ergebnis: e.wert, offen: e.stand === 'offen' || null, grund: e.satz, stelle: orte(e.z) });
-    return ohneLeeres({ masse: P.inWorten(haus.werte), masse_aus: haus.aus, bauantrag_am: am === heute ? '' : K.datum(am), gebaeudeklasse: P.klassenText(r.klasse), ergebnisse: l.map(zeile), aendert_sich: anders.length ? { ab: K.datum(b.ab), dann: anders.map(zeile) } : null, seite: seite('pruefen=' + (haus.aus === 'die Frage' ? P.alsText(haus.werte) : '1')) });
+    return ohneLeeres({ masse: P.inWorten(haus.werte), masse_aus: haus.aus, nicht_eindeutig: haus.aus === 'die Frage' ? worte.unklar : [], bauantrag_am: am === heute ? '' : K.datum(am), gebaeudeklasse: P.klassenText(r.klasse), ergebnisse: l.map(zeile), aendert_sich: anders.length ? { ab: K.datum(b.ab), dann: anders.map(zeile) } : null, seite: seite('pruefen=' + (haus.aus === 'die Frage' ? P.alsText(haus.werte) : '1')) });
   };
   const termine = async () => {
     if (!rechnet || !tag) return null;await holen(P.gebraucht([land]));const o = { land, tag: heute, heute, teile, koepfe: kopf, angaben: haus?.werte || {} };
     return { hinweis: 'Ausgerechnet: Fällt das Ende auf ein Wochenende oder einen Feiertag des Landes, steht schon der nächste Werktag da.', fristen: P.FRISTEN.map(f => ({ wenn: f.name + ': ' + f.felder[0][1].replace(/^./, x => x.toLowerCase()) + ' ' + K.datum(tag), dann: P.fristen(f.id, { tag }, o).map(r => ohneLeeres({ am: K.datum(r.tag), was: r.wert, grund: r.satz, stelle: orte(r.z) })) })).filter(f => f.dann.length) };
   };
-  if (rechnet && HAUS.test(frage)) {
+  if (rechnet && (HAUS.test(frage) || worte.nur && P.genug(worte.werte))) {
     const h = await amHaus(null);if (h) return { ...antwort, am_haus: h, hinweis: HINWEIS };
-    return { ...antwort, status: 'masse_fehlen', hinweis: 'Das Office kennt die Maße dieses Hauses nicht. Es braucht mindestens die Höhe des obersten Fußbodens über dem Gelände, dazu Geschosse, Wohnungen, die größte Einheit und ob der Bebauungsplan eingehalten ist: ' + seite('pruefen=1') };
+    return { ...antwort, status: 'masse_fehlen', ...(worte.unklar.length ? { nicht_eindeutig: worte.unklar } : {}), hinweis: 'Das Office kennt die Maße dieses Hauses nicht. Es braucht mindestens die Höhe des obersten Fußbodens über dem Gelände, dazu Geschosse, Wohnungen, die größte Einheit und ob der Bebauungsplan eingehalten ist: ' + seite('pruefen=1') };
   }
 
   // Fundstellen in der Frage: der Wortlaut. «§ 6» ohne Gesetz gilt nur, wenn die Frage aus nichts anderem besteht.
@@ -97,7 +100,9 @@ export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIF
   const wandel = K.wandel(frage), gemeint = wandel?.rest ? K.themen(wandel.rest).filter(betrifft).slice(0, GRENZEN.themen) : [], aenderungen = wandel && (!wandel.rest || gemeint.length) ? aenderungenVon({ K, heute, koepfe: wandel.v.length ? alle.filter(v => wandel.v.includes(v.id)) : hier, themen: gemeint, projekt }) : null;
   if (aenderungen && !wandel.rest) return ohneLeeres({ ...antwort, ...aenderungen, hinweis: HINWEIS });
 
-  const themen = (gemeint.length ? gemeint : frage ? K.themen(frage).filter(betrifft) : [K.THEMA.get('fristen')]).slice(0, GRENZEN.themen), ids = new Set(themen.map(t => t.id)), zahlen = t => rechnet && dort ? P.saetze(t.id, land) : [];
+  // «Reicht bei 5 Geschossen ein Treppenraum?» fragt nach dem Treppenraum, nicht nach den Geschossen.
+  const sache = Object.keys(worte.werte).length && K.hatSache(worte.rest) ? worte.rest : frage;
+  const themen = (gemeint.length ? gemeint : frage ? K.themen(sache).filter(betrifft) : [K.THEMA.get('fristen')]).slice(0, GRENZEN.themen), ids = new Set(themen.map(t => t.id)), zahlen = t => rechnet && dort ? P.saetze(t.id, land) : [];
   await holen(K.gebraucht(themen, laender));{ const g = new Map();for (const z of themen.flatMap(zahlen)) (g.get(z.v) || g.set(z.v, new Set()).get(z.v)).add(z.s);await holen(g); }
   // Bayern und Baden-Württemberg nebeneinander: dazu dieselben Zahlen in allen Ländern, deren Bauordnung im Wortlaut da ist
   const reihen = vergleich && P ? (await holen(P.gebraucht()), P.vergleich({ tag: heute, heute, teile, koepfe: kopf }).flatMap(g => g.zeilen)) : [], benutzt = new Set();
@@ -115,7 +120,7 @@ export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIF
   // Was sonst im Wortlaut steht, ohne die Artikel, die schon genannt sind
   const da = new Set([...[...K.gebraucht(themen, laender)].flatMap(([v, l]) => [...l].map(x => v + ' ' + x)), ...stellen.flat().map(x => x.schluessel)]);for (const x of stellen.flat()) delete x.schluessel;
   const muster = L?.musterFuer(land, kopf) || new Set(), suchbar = [...kopf.values()].filter(v => vergleich ? laender.includes(v.land) && v.gruppe !== 'muster' : /\bmuster/i.test(frage) ? laender.includes(v.land) : K.hierher(v, land, muster)).map(v => v.id);
-  const treffer = (muss(await sb.rpc('office_vorschriften_suchen', { p_frage: K.suchfrage(frage || 'Fristen'), p_laender: laender, p_vorschriften: suchbar, p_limit: 30 }), 'suche') || []).filter(t => !da.has(t.vorschrift_id + ' ' + t.schluessel)).slice(0, GRENZEN.fundstellen)
+  const treffer = (muss(await sb.rpc('office_vorschriften_suchen', { p_frage: K.suchfrage(sache || 'Fristen'), p_laender: laender, p_vorschriften: suchbar, p_limit: 30 }), 'suche') || []).filter(t => !da.has(t.vorschrift_id + ' ' + t.schluessel)).slice(0, GRENZEN.fundstellen)
     .map(t => ohneLeeres({ stelle: t.nr + ' ' + (kopf.get(t.vorschrift_id)?.kuerzel || ''), titel: s(t.titel, 160), auszug: s(t.auszug, 400).replace(/[⟪⟫]/g, ''), gilt: giltVon(L, kopf.get(t.vorschrift_id), land, kopf) }));
   if (!aus.length && !treffer.length) return { ...antwort, status: 'nichts_gefunden', gefragt: frage, themen: K.THEMEN.filter(betrifft).map(t => t.name), hinweis: 'Mit einem dieser Themen oder einem Wort des Gesetzes noch einmal fragen, etwa «Umwehrung» statt «Reling».' };
   const ansage = (w, v) => { const [vorn, , ende] = K.ansage(w, heute, '', v), q = K.quelle(w, v); return vorn + (K.abWann(w, v) === K.OFFEN ? ' eine neue Fassung für ' : ' gilt eine neue Fassung: ') + v.kuerzel + ' (' + q.titel + ', ' + q.fundstelle + ')' + ende; };

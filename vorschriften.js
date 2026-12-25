@@ -394,8 +394,10 @@ function wasKommt(l){
 }
 async function suche({wert}){
   // Fragt jemand, was sich ändert, steht das zuerst da: zu dem Thema, das er nennt, sonst alles.
-  const q=wert.trim(),hier=K.laender(st.land),liste=[...st.kopf.values()],wandel=K.wandel(q),l=K.themen(wandel?.rest||q).filter(betrifft).slice(0,6),bald=wandel&&(!wandel.rest||l.length)?K.wasSichAendert(liste.filter(v=>wandel.v.length?wandel.v.includes(v.id):hier.includes(v.land)),heute(),wandel.rest?l.slice(0,3):[]):[],nurDas=bald.length&&!wandel.rest,d=K.direkt(q,liste.filter(v=>hier.includes(v.land)||q.toLowerCase().includes(v.kuerzel.toLowerCase())),st.land);
-  const [fund,treffer]=await Promise.all([d?sb.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,titel').is('gilt_bis',null).in('vorschrift_id',d.v).in('schluessel',[d.s,...(/^anlage$|^anhang$/.test(d.s)?[d.s+'-1']:[])]).limit(40).then(muss):[],q.length<2||d?[]:sb.rpc('office_vorschriften_suchen',{p_frage:K.suchfrage(q),p_laender:hier,p_vorschriften:suchbar(q),p_limit:60}).then(muss)]);
+  // «4 Geschosse, 8 Wohnungen, oberster Fußboden 9,60 m» beschreibt ein Haus: Was dafür gilt, rechnet «Prüfen». Gesucht wird, was außer den Maßen dasteht.
+  const q=wert.trim(),masse=haus?.kann()?P.ausWorten(q):null,sache=masse&&Object.keys(masse.werte).length&&K.hatSache(masse.rest)?masse.rest:q;
+  const hier=K.laender(st.land),liste=[...st.kopf.values()],wandel=K.wandel(q),l=K.themen(wandel?.rest||sache).filter(betrifft).slice(0,6),bald=wandel&&(!wandel.rest||l.length)?K.wasSichAendert(liste.filter(v=>wandel.v.length?wandel.v.includes(v.id):hier.includes(v.land)),heute(),wandel.rest?l.slice(0,3):[]):[],nurDas=bald.length&&!wandel.rest,d=K.direkt(q,liste.filter(v=>hier.includes(v.land)||q.toLowerCase().includes(v.kuerzel.toLowerCase())),st.land);
+  const [fund,treffer]=await Promise.all([d?sb.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,titel').is('gilt_bis',null).in('vorschrift_id',d.v).in('schluessel',[d.s,...(/^anlage$|^anhang$/.test(d.s)?[d.s+'-1']:[])]).limit(40).then(muss):[],q.length<2||d?[]:sb.rpc('office_vorschriften_suchen',{p_frage:K.suchfrage(sache),p_laender:hier,p_vorschriften:suchbar(q),p_limit:60}).then(muss)]);
   if(d&&!fund.length&&d.v.length===1&&st.kopf.has(d.v[0])){const verz=await verzeichnis(d.v[0]),y=K.finde(verz.map(t=>t.schluessel),d.s,d.a),t=y&&verz.find(t=>t.schluessel===y.s);if(t){fund.push({vorschrift_id:d.v[0],...t});d.a=y.a}}
   // Eine Leistungsphase: dieselbe auch in den übrigen Leistungsbildern
   const phase=K.phaseVon(d?.a),bilder=phase&&fund.length?'<section class="vs-fund"><h3>LPH '+phase.n+' der Fachplanung</h3><ul class="vs-treffer">'+K.LEISTUNGSBILDER.filter(([n])=>'anlage-'+n!==d.s).map(([n,abschnitt,name])=>{const a=abschnitt+'lph'+phase.n;return '<li><button type="button" data-stelle="'+esc([d.v[0],'anlage-'+n,a].join(' '))+'"><b>'+esc(name)+'</b><span>'+esc(K.kurz(null,{nr:'Anlage '+n},a)+' HOAI')+'</span></button></li>'}).join('')+'</ul></section>':'';
@@ -408,12 +410,13 @@ async function suche({wert}){
     namen=(landQ?'<section class="vs-fund"><h3>Land</h3><ul class="vs-treffer"><li><button type="button" data-zum-land="'+landQ+'"><b>'+esc(NAMEN[landQ])+'</b><span>'+(K.BAUORDNUNG[landQ]?'Themen und Gesetze dieses Landes':'Die Gesetze dieses Landes, mit dem Weg zur amtlichen Seite')+'</span></button></li></ul></section>':'')+
       (gesetzQ.length||artQ?'<section class="vs-fund"><h3>Gesetze</h3><ul class="vs-treffer">'+(dortQ?.kuerzel?'<li><a href="'+esc(dortQ.url)+'" target="_blank" rel="noopener"><b>'+esc(dortQ.kuerzel)+'</b><span>'+esc(dortQ.titel)+' ↗</span></a></li>':'')+
         gesetzQ.map(v=>'<li><button type="button" data-gesetz="'+esc(v.id)+'"><b>'+esc(v.kuerzel)+'</b><span>'+esc(ohneZusatz(v))+'</span></button></li>').join('')+(artQ?'<li><button type="button" data-laender="'+artQ+'"><b>'+esc(L.ARTEN.find(y=>y[0]===artQ)[1])+' der Länder</b><span>Dieselbe Sache in allen sechzehn Ländern</span></button></li>':'')+'</ul></section>':'');
+  const pruefe=masse&&(P.genug(masse.werte)||/^(?:(?:haus|gebäude|entwurf) )?prüfen$/i.test(q))?'<section class="vs-fund"><h3>Prüfen</h3><ul class="vs-treffer"><li><button type="button" data-pruefen="'+esc(P.alsText(masse.werte))+'"><b>'+(P.genug(masse.werte)?'Dieses Haus prüfen':'Am Haus prüfen')+'</b><span>'+esc(P.genug(masse.werte)?P.inWorten(masse.werte):'Gebäudeklasse, Verfahren, Rettungswege, Aufzug und Fristen für ein Haus')+'</span></button></li></ul></section>':'';
   if(u||landQ)return '<h2 class="sr">Suche nach '+esc(q)+'</h2>'+urteile+namen;
-  if(!l.length&&!st0.length&&!je.size&&!bald.length&&!namen)return '<h2 class="sr">Suche</h2><p class="meta">Zu «'+esc(q)+'» steht hier nichts. Ein anderes Wort hilft oft, etwa «Umwehrung» statt «Reling».</p>'+(q.length>3?uZeile(q,'Urteile zu «'+q+'»'):'');
-  return '<h2 class="sr">Suche nach '+esc(q)+'</h2>'+wasKommt(bald)+namen+(nurDas?'':(st0.length?'<ul class="vs-treffer erste">'+st0.map(t=>zeile(t,d.a)).join('')+'</ul>':'')+bilder+
+  if(!l.length&&!st0.length&&!je.size&&!bald.length&&!namen&&!pruefe)return '<h2 class="sr">Suche</h2><p class="meta">Zu «'+esc(q)+'» steht hier nichts. Ein anderes Wort hilft oft, etwa «Umwehrung» statt «Reling».</p>'+(q.length>3?uZeile(q,'Urteile zu «'+q+'»'):'');
+  return '<h2 class="sr">Suche nach '+esc(q)+'</h2>'+pruefe+wasKommt(bald)+namen+(nurDas?'':(st0.length?'<ul class="vs-treffer erste">'+st0.map(t=>zeile(t,d.a)).join('')+'</ul>':'')+bilder+
     (l.length?'<section class="vs-fund"><h3>Themen</h3><ul class="vs-treffer">'+l.map(t=>'<li><button type="button" data-thema="'+t.id+'"><b>'+esc(t.name)+'</b><span>'+esc(ersterSatz(t))+'</span></button></li>').join('')+'</ul></section>':'')+
     [...je].sort((a,b)=>vorn(b[1])-vorn(a[1])||(st.kopf.get(a[0])?.sortierung||0)-(st.kopf.get(b[0])?.sortierung||0)).map(([v,t])=>'<section class="vs-fund"><h3>'+esc(st.kopf.get(v)?.kuerzel||v)+'</h3><ul class="vs-treffer">'+t.slice(0,4).map(y=>zeile(y)).join('')+'</ul>'+(t.length>4?'<details><summary>'+wahr(t.length-4,'weitere Stelle','weitere Stellen')+'</summary><ul class="vs-treffer">'+t.slice(4).map(y=>zeile(y)).join('')+'</ul></details>':'')+'</section>').join('')+
-    (q.length>3&&!d?uZeile(q,'Urteile zu «'+q+'»'):''));
+    (sache.length>3&&!d&&!masse?.nur?uZeile(sache,'Urteile zu «'+sache+'»'):''));
 }
 // Zuerst die Gesetze, in denen das Wort im Titel eines Artikels steht, sonst in ihrer festen Reihenfolge
 const vorn=l=>l.some(t=>t.im_titel)?1:0;
@@ -434,7 +437,7 @@ root.addEventListener('click',e=>{
   // Verweise im Text sind Links: Mit Strg oder der mittleren Taste öffnen sie ein neues Fenster.
   const b=e.target.closest('button,a.vs-verweis');if(!b||b.tagName==='A'&&(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey))return;if(b.tagName==='A')e.preventDefault();const d=b.dataset,x=sicht();
   if(d.beleg||d.leeren!==undefined||d.zurueckholen!==undefined||d.drucken!==undefined||d.insProjekt!==undefined||d.hausTag!==undefined)return void haus.klick(b);
-  if(d.pruefen!==undefined)return geh({pruefen:haus.text()||'1'});if(d.pruefenZu)return geh({pruefen:haus.text()||'1',zu:d.pruefenZu});
+  if(d.pruefen!==undefined)return geh({pruefen:d.pruefen||haus.text()||'1'});if(d.pruefenZu)return geh({pruefen:haus.text()||'1',zu:d.pruefenZu});
   if(d.sprung)return void document.getElementById('z-'+d.sprung)?.scrollIntoView({block:'start'});
   if(d.thema)return geh({themen:d.thema});
   if(d.stelle)return geh({stelle:d.stelle.trim().split(' ').join(':')});
