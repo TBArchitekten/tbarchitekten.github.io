@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Suche, die mit Stichworten geprüft ist, kennt keine Fragen. Siebzig ganze Sätze, durchprobiert, zeigten zwei Fehler, die kein Stichwort zeigt.
 - Pendiente / limitaciones: Gelesen werden die Angaben, die «Prüfen» auch als Feld hat; eine Praxis im Wohnhaus oder der Abstand zur Straße gehören ins Formular.
 - Nachtrag: PR #476 wurde am 25.12.2026 um 17:36 zusammengeführt, die acht Funktionen danach ausgeliefert. Neun Gesetze sind neu gelesen, jeder Satz und jede Zahl hat Halt; über den Connector sind «Haus prüfen» und die Fristen ab einem Tag mit der Anmeldung eines Mitglieds geprüft.
-- PR: (siehe Merge)
+- PR: #477
 
 ---
 
