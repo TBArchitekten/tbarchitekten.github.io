@@ -13,11 +13,11 @@ async function lies(v){
   if(v.art==='bund')return auswahl(ausMarkdown(text(await hole('https://raw.githubusercontent.com/Gesetze-fuer-KI/bundesrecht/main/'+v.quelle.slice(0,2)+'/'+v.quelle+'.md'))),v.teil);
   return {giltAb:v.giltAb,teile:JSON.parse(readFileSync(new URL('../../supabase/functions/office-vorschriften/'+v.quelle,import.meta.url)))};
 }
-const teile=new Map(),ab=new Map();
-for(const v of VORSCHRIFTEN){const g=await lies(v);ab.set(v.id,g.giltAb||'0001-01-01');for(const t of g.teile)teile.set(v.id+' '+t.schluessel,t)}
+const teile=new Map(),kopf=new Map();
+for(const v of VORSCHRIFTEN){const g=await lies(v);kopf.set(v.id,{gilt_ab:g.giltAb||'0001-01-01',fassungen:[]});for(const t of g.teile)teile.set(v.id+' '+t.schluessel,t)}
 const zahl={};let schlecht=0;
 for(const t of K.THEMEN)for(const l of ['BUND','BY','BW'])for(const z of K.zeilen(t,l)){
-  const p=K.pruefe(z,teile,TAG,ab.get(z.v));zahl[p]=(zahl[p]||0)+1;
+  const p=K.pruefe(z,teile,TAG,kopf.get(z.v));zahl[p]=(zahl[p]||0)+1;
   if(p==='weg'||p==='fehlt'){schlecht++;const da=K.text(K.absatz(teile.get(z.v+' '+z.s),z.a)).replace(/\s+/g,' ');console.log(p.toUpperCase(),t.id,z.v,z.s+(z.a?'/'+z.a:''),'·',z.satz,'· es fehlt:',z.anker.filter(a=>!da.includes(a)).join(' || '))}
 }
 console.log(TAG,JSON.stringify(zahl));process.exitCode=schlecht?1:0;

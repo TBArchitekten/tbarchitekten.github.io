@@ -15,7 +15,9 @@ const K = require('../../supabase/functions/_office/vorschriften-kern.js'), C = 
 const muss = r => { assert.equal(r.error, null, JSON.stringify(r.error)); return r.data; };
 let zahl = 0; const pruefe = async (name, f) => { try { await f(); zahl++; console.log('ok · ' + name); } catch (e) { console.error('FEHLER · ' + name + '\n' + String(e?.stack || e).slice(0, 1800)); process.exitCode = 1; } };
 const AUSZUG = JSON.parse(fs.readFileSync(new URL('../browser/fixtures/vorschriften.json', import.meta.url), 'utf8')), lbo = VORSCHRIFTEN.find(v => v.id === 'bw-lbo');
-const GESETZE = [...AUSZUG.vorschriften, { ...lbo, gilt_ab: lbo.giltAb, teile: JSON.parse(fs.readFileSync(new URL('../../supabase/functions/office-vorschriften/bw-lbo.json', import.meta.url), 'utf8')) }];
+// Dazu erfundene Absätze der BauNVO: An ihnen erkennt das Office, dass die beschlossene Änderung angekommen ist.
+const probe = (s, text) => ({ schluessel: s, nr: '§ ' + s, titel: 'Probe', gliederung: [], inhalt: [['a', '', [['p', text]]]] }), WEITERE = ['1', '3', '11', '13', '14', '17'];
+const GESETZE = [...AUSZUG.vorschriften.map(v => v.id === 'bund-baunvo' ? { ...v, teile: [...v.teile, ...WEITERE.map(s => probe(s, 'Bisheriger Wortlaut zu § ' + s + '.'))] } : v), { ...lbo, gilt_ab: lbo.giltAb, teile: JSON.parse(fs.readFileSync(new URL('../../supabase/functions/office-vorschriften/bw-lbo.json', import.meta.url), 'utf8')) }];
 const ablegen = (id, giltAb, stand, teile) => dienst.rpc('office_vorschrift_speichern', { p: { id, gilt_ab: giltAb || '', stand: stand || '', angekuendigt: [], lesung: LESUNG, teile: teile.map(t => ({ ...t, volltext: volltext(t.inhalt, { saetze: false }) })) } });
 const frag = async (sub, a, heute = '2026-12-28') => { const sb = sitzung(env, sub), p = a.project ? await projektFuer(sb, a.project) : null; assert.ok(!p?.fehler, JSON.stringify(p)); return vorschriftenLesen(sb, a, { K, heute, projekt: p }); };
 
@@ -38,8 +40,18 @@ await pruefe('Wer kein Mitglied ist, bekommt keinen Wortlaut und erst recht kein
 await pruefe('«Braucht Sie»: Der Lauf der Nacht legt die Karte nur beim Projekt ab, das noch geplant wird; ein zweiter Lauf keine zweite', async () => {
   const p = async nr => muss(await dienst.from('office_projects').select('id').eq('number', nr))[0].id, fragen = async nr => muss(await dienst.from('office_projekt_fragen').select('schluessel,titel,status,bezug').eq('project_id', await p(nr))).filter(x => x.schluessel.startsWith('recht:'));
   const lauf = async () => { const r = await checkLauf({ sb: dienst, C, A: An, planung, V: K, rufe: async () => ({ antworten: [], funde: [] }), heute: '2027-01-20', jetzt: '2027-01-20T04:10:00Z' }, {});assert.deepEqual(r.fehler, []); };
-  await lauf();const [x, ...rest] = await fragen('9911');assert.equal(rest.length, 0);assert.match(x.titel, /^Seit 01\.01\.2027 gelten? .*in neuer Fassung$/);assert.equal(x.status, 'offen');assert.deepEqual(x.bezug.antworten.map(a => a[0]), ['recht', 'gesehen']);assert.equal((await fragen('9913')).length, 0, 'die Ausführung läuft');
-  await lauf();assert.equal((await fragen('9911')).length, 1);
+  await lauf();const zwei = await fragen('9911'), x = zwei.find(f => /^Seit 01\.01\.2027 gelten? .*in neuer Fassung$/.test(f.titel)), y = zwei.find(f => f.titel === 'Das BauGB und die BauNVO ändern sich demnächst');assert.equal(zwei.length, 2, zwei.map(f => f.titel).join(' | '));assert.ok(x && y, zwei.map(f => f.titel).join(' | '));assert.equal(x.status, 'offen');assert.deepEqual(x.bezug.antworten.map(a => a[0]), ['recht', 'gesehen']);assert.equal(y.bezug.recht, 'alle:staedtebau-2026');assert.equal((await fragen('9913')).length, 0, 'die Ausführung läuft');
+  await lauf();assert.equal((await fragen('9911')).length, 2);
+});
+await pruefe('Beschlossen ohne Tag: Kommt die neue Fassung in der Nacht, gilt der neue Satz, und in «Braucht Sie» bleibt es dieselbe Karte', async () => {
+  const regeln = async () => (await frag(A, { frage: 'Vollgeschoss', land: 'BY' }, '2027-01-20')).themen[0].regeln.filter(x => x.stelle === '§ 20 Abs. 1 BauNVO'), id = 'bund-baunvo', p9911 = muss(await dienst.from('office_projects').select('id').eq('number', '9911'))[0].id;
+  const karten = async () => muss(await dienst.from('office_projekt_fragen').select('id,schluessel,titel,status').eq('project_id', p9911)).filter(x => x.schluessel.startsWith('recht:staedtebau-2026:'));
+  let l = await regeln();assert.deepEqual(l.map(x => x.ab || x.bis), ['die beschlossene neue Fassung verkündet ist', 'beschlossen, noch nicht verkündet', 'beschlossen, noch nicht verkündet']);const [vorher] = await karten();
+  const alt = GESETZE.find(v => v.id === id).teile.filter(t => t.schluessel !== '20'), r = muss(await ablegen(id, '', 'zuletzt geändert durch das neue Gesetz', [...alt.map(t => probe(t.schluessel, 'Neuer Wortlaut zu § ' + t.schluessel + '.')), ...AUSZUG.staedtebau.teile]));assert.equal(r.geaendert.length, 7);
+  // Die Datenbank nimmt den Tag, an dem sie liest; der Test braucht einen festen.
+  const [k] = muss(await dienst.from('office_vorschriften').select('fassungen').eq('id', id));muss(await dienst.from('office_vorschriften').update({ fassungen: k.fassungen.map(f => ({ ...f, ab: '2027-01-12', am: '2027-01-12' })) }).eq('id', id));
+  l = await regeln();assert.equal(l.length, 2);assert.ok(l.every(x => !x.ab && !x.bis), JSON.stringify(l));assert.match(l[0].satz, /in allen Ländern dasselbe/);
+  const lauf = await checkLauf({ sb: dienst, C, A: An, planung, V: K, rufe: async () => ({ antworten: [], funde: [] }), heute: '2027-01-20', jetzt: '2027-01-20T04:20:00Z' }, {});assert.deepEqual(lauf.fehler, []);const nachher = await karten();assert.equal(nachher.length, 1);assert.equal(nachher[0].id, vorher.id);assert.equal(nachher[0].titel, 'Seit 12.01.2027 gelten das BauGB und die BauNVO in neuer Fassung');
 });
 await pruefe('Eine neue Fassung: der neue Text gilt, der alte bleibt lesbar', async () => {
   const by = AUSZUG.vorschriften.find(v => v.id === 'by-baybo'), neu = AUSZUG.januar.teile.find(t => t.schluessel === '34'), gestern = new Date(Date.now() - 864e5).toISOString().slice(0, 10);

@@ -15,7 +15,7 @@ Gesetze und Verordnungen sind gemeinfrei (§ 5 Abs. 1 UrhG). Normen (DIN) und VO
 ## Teile
 
 - `vorschriften.html`, `vorschriften.js`, `vorschriften.css`: die Seite. Liest `office_vorschriften` und `office_vorschrift_teile` selbst, schreibt nichts; Land und Gebäudeklasse, die jemand hier wählt, merkt sich nur das Gerät.
-- `vorschriften-themen.js`: 62 Themen mit rund 550 Sätzen. Jeder Satz hat eine Fundstelle und mindestens einen Anker, eine Stelle, die im geltenden Wortlaut stehen muss. Dazu `WECHSEL`: was an einem Stichtag neu gilt.
+- `vorschriften-themen.js`: 62 Themen mit rund 560 Sätzen. Jeder Satz hat eine Fundstelle und mindestens einen Anker, eine Stelle, die im geltenden Wortlaut stehen muss. Dazu `WECHSEL`: was beschlossen ist und wann es gilt.
 - `vorschriften-verweis.js`: Fundstellen in Texten erkennen («§§ 19, 20 BauNVO», «Art. 6 Abs. 5a BayBO») und in fertigem HTML zu Links machen (`verlinke`). Kennt nur die 31 Gesetze der Liste; was in Links, Knöpfen und Code steht, bleibt. «LBO» zählt nur für Baden-Württemberg.
 - `vorschriften-kern.js`: rechnen ohne DOM und Netz: Anker prüfen, Themen und Paragrafen finden, Ausschnitt, Vergleich zweier Fassungen, `aenderungen` (was sich für ein Land um einen Tag herum ändert).
 - `vorschriften-blatt.js`: das Blatt über einer Seite. Ein Klick auf `a[data-vorschrift]` öffnet es; Kern, Themen und Stil lädt es erst dann (`SKRIPTE`, `STIL`: Fassungen wie in `vorschriften.html`). Eingebunden in `machbarkeit.html` und `app/index.html`; Links setzen `machbarkeit.js` (`mitWortlaut`), `app/app.js` (`formatMessageText`) und `app/office-wissen.js`.
@@ -39,12 +39,14 @@ Eine Zeile in `vorschriften-themen.js` ist `[Fundstelle, Satz, Anker …]`. Die 
 | `neu` | gilt seit dem Tag hinter `@`, die Quelle zeigt aber noch den alten Text | der Satz mit «seit …» |
 | `vorbei` | galt nur bis zum Tag hinter `~` | nichts |
 
+Steht der Tag noch nicht fest, weil ein Gesetz beschlossen, aber nicht verkündet ist, heißt er `?` (`@?`, `~?`). Der alte Satz trägt dann «gilt noch», der neue «beschlossen». Angekommen ist die Änderung, wenn eine Fassung nach dem Beschluss wenigstens fünf ihrer Paragrafen ändert (`ankunft`); ein einzelner geänderter Paragraf kommt von einem anderen Gesetz. Von da an gilt der neue Satz, sein Anker entscheidet wie immer, und der alte ist `vorbei`. Von Hand ist dafür nichts zu tun.
+
 Ob die neue Fassung schon da ist, sagt `seit`: in Bayern der Tag, den die Quelle nennt, beim Bund der, an dem das Office die Änderung gelesen hat.
 
 Ändert sich ein Gesetz:
 
 1. Im Gesetzblatt nachlesen, was sich ändert. Das Portal zeigt beim Bund nur den heutigen Text, keine künftigen Fassungen.
-2. `WECHSEL` in `vorschriften-themen.js` ergänzen: Tag, Titel, Fundstelle mit Link, betroffene Themen und Artikel, `worum` in einem Satz, `tag`, wenn der Tag des Bauantrags zählt.
+2. `WECHSEL` in `vorschriften-themen.js` ergänzen: Tag, Titel, Fundstelle mit Link, betroffene Themen und Artikel, `worum` in einem Satz, `tag`, wonach sich richtet, welche Fassung gilt, `antrag`, wenn das der Tag des Bauantrags ist. Ohne Tag (`?`) dazu `beschlossen`, `anlass` und eine `id`, die alle Gesetze derselben Änderung zusammenhält. Sie ist auch der Schlüssel in «Braucht Sie» und bleibt, wenn der Tag bekannt wird.
 3. Alte Sätze mit `~Tag` beenden, neue mit `@Tag` dazu. Der Anker eines neuen Satzes darf nur im neuen Text stehen, sonst gilt er als schon in Kraft.
 4. `node scripts/vorschriften/anker.mjs` vergleicht jeden Satz mit den amtlichen Quellen.
 
@@ -61,7 +63,7 @@ Meldet die Seite `weg`, fehlt genau das.
 
 ## Wie geprüft wurde
 
-- Sätze: jeder Anker gegen den Wortlaut vom 25.12.2026 und gegen BayBO, GModG und GEIG, wie sie ab 01.01.2027 lauten (von Hand übertragen aus GVBl. 2026 S. 745 und BGBl. 2026 I Nr. 226).
+- Sätze: jeder Anker gegen den Wortlaut vom 25.12.2026 und gegen BayBO, GModG und GEIG, wie sie ab 01.01.2027 lauten (von Hand übertragen aus GVBl. 2026 S. 745 und BGBl. 2026 I Nr. 226). Ebenso die zehn Paragrafen von BauGB und BauNVO, auf denen Sätze beruhen, nach BR-Drs. 737/26: vorher und nachher trägt jeder Satz.
 - Bayern: sechzehn Gesetze und Verordnungen, jedes Wort des XML gegen die gelesene Form. Es fehlen nur Unterschriften am Schluss.
 - Bund: dreizehn der vierzehn Gesetze, jedes Wort gegen das amtliche XML vom 13.12.2026. Unterschiede nur in Fundstellen der Anlagen und in Tabellen (Aufzählungen in einer Zelle).
 - Baden-Württemberg: 175.764 Zeichen, gleich mit dem Text des PDF; 97 Paragrafen und zwei Anhänge, Absätze und Aufzählungen ohne Lücke.

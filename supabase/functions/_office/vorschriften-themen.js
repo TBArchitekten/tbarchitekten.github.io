@@ -4,7 +4,8 @@
 
    Eine Zeile: [Fundstelle, Satz, Anker, …]
      Fundstelle  '36/1' Artikel und Absatz der Bauordnung des Landes; 'gastellv:4/1' eine andere Vorschrift des Landes; im Bund immer mit Vorschrift
-                 ('baugb:34/1'). Ohne Absatz: '9/'. '…@2027-01-01': gilt erst ab diesem Tag (beschlossen und verkündet), '…~2027-01-01': nur bis dahin
+                 ('baugb:34/1'). Ohne Absatz: '9/'. '…@2027-01-01': gilt erst ab diesem Tag (beschlossen und verkündet), '…~2027-01-01': nur bis dahin;
+                 '…@?' und '…~?': ebenso, wenn der Tag noch nicht feststeht (beschlossen, nicht verkündet)
      Satz        in eigenen Worten, kurz. Beginnt er mit «GK 4» oder «GK 1 bis 3», gilt er nur für diese Gebäudeklassen
      Anker       Stellen, die im geltenden Wortlaut stehen müssen. Fehlt eine, hat sich das Gesetz geändert: Dann zeigt das Office den Satz nicht
                  mehr und verweist auf den Artikel. Kein Satz ohne Anker (tests/office-vorschriften-themen.test.mjs prüft Form und Fundstellen)
@@ -14,20 +15,25 @@
 'use strict';
 const GRUPPEN=Object.freeze([['grundstueck','Grundstück und Planungsrecht'],['gebaeude','Gebäude und Brandschutz'],['raeume','Räume und Wohnungen'],['genehmigung','Genehmigung'],['bau','Bauausführung'],['vertrag','Vertrag und Vergabe'],['nutzung','Besondere Nutzungen']]);
 const AB='@2027-01-01',BIS='~2027-01-01';
+// Beschlossen, aber noch nicht verkündet: neu, sobald der neue Text da ist; bis dahin gilt das Bisherige.
+const BALD='@?',NOCH='~?';
 const THEMEN=[
 // ---------- Grundstück und Planungsrecht ----------
 {id:'zulaessig',gruppe:'grundstueck',name:'Was hier gebaut werden darf',worte:'zulässigkeit bebauungsplan b-plan innenbereich außenbereich einfügen umgebung 34 35 30 baurecht privilegiert',
   bund:[['baugb:30/1','Mit Bebauungsplan: zulässig, was seinen Festsetzungen nicht widerspricht.','diesen Festsetzungen nicht widerspricht'],
     ['baugb:34/1','Ohne Bebauungsplan im Ort: Das Haus fügt sich nach Art und Maß der Nutzung, Bauweise und überbauter Fläche in die nähere Umgebung ein.','in die Eigenart der näheren Umgebung einfügt'],
     ['baugb:34/2','Gleicht die Umgebung einem Baugebiet der BauNVO, entscheidet diese über die Art der Nutzung.','allgemein zulässig wäre'],
-    ['baugb:35/2','Außenbereich: nur im Einzelfall und ohne Beeinträchtigung öffentlicher Belange. Was bevorzugt zulässig ist, steht in Abs. 1.','öffentliche Belange nicht beeinträchtigt'],
+    ['baugb:35/2','Außenbereich: nur, wenn öffentliche Belange nicht beeinträchtigt sind. Was bevorzugt zulässig ist, steht in Abs. 1.','öffentliche Belange nicht beeinträchtigt'],
+    ['baugb:35/4'+NOCH,'Ein bestehendes Wohnhaus im Außenbereich darf angemessen wachsen, auf höchstens zwei Wohnungen, wenn die Familie es selbst nutzt.','höchstens zwei Wohnungen','seiner Familie selbst genutzt wird'],
+    ['baugb:35/4'+BALD,'Ein bestehendes Wohnhaus im Außenbereich darf angemessen wachsen, auf höchstens vier Wohnungen, auch durch einen Anbau, wenn die Familie es selbst nutzt.','höchstens vier Wohnungen','seiner Familie selbst genutzt wird'],
     ['baugb:30/1','Immer muss die Erschließung gesichert sein.','Erschließung gesichert'],
     ['baugb:33/1','Während ein Bebauungsplan entsteht: möglich, wenn das Vorhaben zu den künftigen Festsetzungen passt und die Beteiligung stattgefunden hat.','künftigen Festsetzungen des Bebauungsplans nicht entgegensteht']]},
 {id:'befreiung',gruppe:'grundstueck',name:'Befreiung vom Bebauungsplan',worte:'ausnahme bauturbo bau-turbo wohnungsbau einvernehmen zustimmung gemeinde 31 246e 36a abweichung bebauungsplan',
   bund:[['baugb:31/2','Befreiung: Die Grundzüge der Planung bleiben unberührt, die Abweichung ist städtebaulich vertretbar und mit den Interessen der Nachbarn und den öffentlichen Belangen vereinbar.','Grundzüge der Planung nicht berührt','städtebaulich vertretbar'],
     ['baugb:31/3','Für Wohnungen auch darüber hinaus, wenn die Gemeinde zustimmt.','zugunsten des Wohnungsbaus befreit'],
     ['baugb:34/3b','Im Innenbereich darf ein Wohngebäude vom Einfügen abweichen, wenn die Gemeinde zustimmt.','der Errichtung eines Wohngebäudes dient'],
-    ['baugb:246e/1','«Bau-Turbo»: Für Wohnungen darf bis 31.12.2030 vom BauGB selbst abgewichen werden, mit Zustimmung der Gemeinde.','Mit Zustimmung der Gemeinde','31. Dezember 2030'],
+    ['baugb:246e/1'+NOCH,'«Bau-Turbo»: Für Wohnungen darf bis 31.12.2030 vom BauGB selbst abgewichen werden, mit Zustimmung der Gemeinde.','Mit Zustimmung der Gemeinde','31. Dezember 2030'],
+    ['baugb:246e/1'+BALD,'«Bau-Turbo»: Für Wohnungen darf bis 31.12.2033 vom BauGB selbst abgewichen werden, mit Zustimmung der Gemeinde.','Mit Zustimmung der Gemeinde','31. Dezember 2033'],
     ['baugb:36a/1','Diese Zustimmung gilt als erteilt, wenn die Gemeinde sie nicht binnen drei Monaten verweigert.','nicht binnen drei Monaten'],
     ['baugb:36/2','Das Einvernehmen zu Befreiung, § 34 und § 35 gilt nach zwei Monaten als erteilt.','nicht binnen zwei Monaten'],
     ['baugb:31/1','Eine Ausnahme gibt es nur, wenn der Bebauungsplan sie ausdrücklich vorsieht.','ausdrücklich vorgesehen sind']]},
@@ -39,17 +45,25 @@ const THEMEN=[
     ['baunvo:6a/1','Urbanes Gebiet (MU): ähnlich gemischt, aber Wohnen und Gewerbe müssen nicht gleich stark sein.','muss nicht gleichgewichtig'],
     ['baunvo:8/3','Gewerbegebiet (GE): Wohnungen nur ausnahmsweise, für Aufsicht und Betriebsleitung.','Aufsichts- und Bereitschaftspersonen'],
     ['baunvo:13/','Freie Berufe: in Wohngebieten Räume, in den übrigen Gebieten auch ganze Gebäude.','auch Gebäude zulässig'],
-    ['baunvo:13a/','Ferienwohnungen gelten in der Regel als nicht störendes Gewerbe.','Ferienwohnungen']]},
+    ['baunvo:13/'+BALD,'Für Heilberufe auch in Wohngebieten ganze Gebäude: im WR mit höchstens zwei Praxen, im WA Ärztehäuser.','höchstens zwei heilkundlichen Praxen','Ärztehäuser zulässig'],
+    ['baunvo:13a/','Ferienwohnungen gelten in der Regel als nicht störendes Gewerbe.','Ferienwohnungen'],
+    ['baunvo:25c/','Für einen Bebauungsplan gilt die BauNVO, die bei der Auslegung seines Entwurfs galt. Lag er vor dem 27.01.1990 aus, ist es die Fassung davor.','vor dem 27. Januar 1990','bis zum 26. Januar 1990 geltenden Fassung anzuwenden']]},
 {id:'mass',gruppe:'grundstueck',name:'Maß der Nutzung: GRZ und GFZ',worte:'grundflächenzahl geschossflächenzahl grz gfz bmz grundfläche geschossfläche überschreitung versiegelung maß',
   bund:[['baunvo:19/2','GRZ: der Anteil des Grundstücks, den bauliche Anlagen überdecken dürfen.','von baulichen Anlagen überdeckt werden darf'],
-    ['baunvo:19/4','Garagen, Stellplätze, Zufahrten, Nebenanlagen und Tiefgarage zählen mit. Für sie darf die GRZ um 50 % überschritten werden, höchstens bis 0,8; der Bebauungsplan kann es anders regeln.','bis zu 50 vom Hundert','Grundflächenzahl von 0,8'],
+    ['baunvo:19/4','Garagen, Stellplätze, Zufahrten, Nebenanlagen und Tiefgarage zählen mit. Für sie darf die GRZ um 50 % überschritten werden, höchstens bis 0,8; der Bebauungsplan kann es anders regeln.','der in Satz 1 bezeichneten Anlagen bis zu 50','Grundflächenzahl von 0,8'],
+    ['baunvo:19/6'+BALD,'Der Bebauungsplan kann Gründächer nur zum Teil auf die GRZ anrechnen.','Grün- oder Retentionsdächern'],
+    ['baunvo:19a/1'+BALD,'Der Bebauungsplan kann zusätzlich einen Versiegelungsfaktor festsetzen.','Der Versiegelungsfaktor gibt'],
     ['baunvo:20/3','GFZ: die Fläche aller Vollgeschosse nach den Außenmaßen.','nach den Außenmaßen der Gebäude in allen Vollgeschossen'],
     ['baunvo:20/4','Nicht zur Geschossfläche zählen Balkone, Loggien, Terrassen, Nebenanlagen und was in den Abstandsflächen zulässig ist.','Balkone, Loggien, Terrassen'],
     ['baunvo:17/','Orientierungswerte für den Bebauungsplan, GRZ und GFZ: WR und WA 0,4 und 1,2; MI 0,6 und 1,2; MU 0,8 und 3,0; GE 0,8 und 2,4.','| 0,4 | 1,2 |','| 0,8 | 3,0 |','| 0,8 | 2,4 |'],
-    ['baunvo:21a/3','Überdachte Stellplätze und Garagen dürfen die Grundfläche um bis zu 0,1 der Grundstücksfläche überschreiten, soweit § 19 Abs. 4 nicht entgegensteht.','bis zu 0,1 der Fläche des Baugrundstücks']]},
+    ['baunvo:21a/3','Überdachte Stellplätze und Garagen dürfen die Grundfläche um bis zu 0,1 der Grundstücksfläche überschreiten, soweit § 19 Abs. 4 nicht entgegensteht.','bis zu 0,1 der Fläche des Baugrundstücks'],
+    ['baunvo:25c/','Für einen Bebauungsplan gilt die BauNVO, die bei der Auslegung seines Entwurfs galt. Lag er vor dem 27.01.1990 aus, ist es die Fassung davor.','vor dem 27. Januar 1990','bis zum 26. Januar 1990 geltenden Fassung anzuwenden']]},
 {id:'vollgeschoss',gruppe:'grundstueck',name:'Vollgeschoss',worte:'geschoss dachgeschoss staffelgeschoss penthouse keller untergeschoss 2,30 zwei drittel drei viertel spitzboden dachboden',
-  bund:[['baunvo:20/1','Was ein Vollgeschoss ist, sagt das Land.','nach landesrechtlichen Vorschriften Vollgeschosse']],
-  by:[['83/6','Es gilt noch Art. 2 Abs. 5 der BayBO in der Fassung bis 31.12.2007: Vollgeschoss ist, was über dem Gelände liegt und über zwei Dritteln der Grundfläche 2,30 m hoch ist; ein Keller, wenn die Unterkante seiner Decke im Mittel 1,20 m über dem Gelände liegt.','Art. 2 Abs. 5 in der bis zum 31. Dezember 2007 geltenden Fassung'],
+  bund:[['baunvo:20/1'+NOCH,'Was ein Vollgeschoss ist, sagt das Land.','nach landesrechtlichen Vorschriften Vollgeschosse'],
+    ['baunvo:20/1'+BALD,'Für neue Bebauungspläne gilt in allen Ländern dasselbe: Oberkante der Decke im Mittel mehr als 1,40 m über dem Gelände, 2,30 m lichte Höhe über mindestens zwei Dritteln der Grundfläche.','mehr als 1,4 Meter über die Geländeoberfläche','mindestens zwei Drittel ihrer Grundfläche'],
+    ['baunvo:20/1'+BALD,'Der Plan kann bestimmen, dass Staffelgeschoss und Dachgeschoss erst ab drei Vierteln des Geschosses darunter zählen.','mindestens drei Viertel der Grundfläche des darunterliegenden Geschosses'],
+    ['baunvo:25h/'+BALD,'Für Bebauungspläne, deren Entwurf vorher veröffentlicht war, bleibt es bei der Regel des Landes.','insbesondere auch für die Begriffsbestimmungen']],
+  by:[['83/6','Soweit das Land entscheidet, gilt noch Art. 2 Abs. 5 der BayBO in der Fassung bis 31.12.2007: Vollgeschoss ist, was über dem Gelände liegt und über zwei Dritteln der Grundfläche 2,30 m hoch ist; ein Keller, wenn die Unterkante seiner Decke im Mittel 1,20 m über dem Gelände liegt.','Art. 2 Abs. 5 in der bis zum 31. Dezember 2007 geltenden Fassung'],
     ['2/7','Der Hohlraum über der obersten Decke ist kein Geschoss, wenn dort keine Aufenthaltsräume möglich sind.','Hohlräume zwischen der obersten Decke und der Bedachung','sind keine Geschosse']],
   bw:[['2/6','Mehr als 1,40 m über dem Gelände und mindestens 2,30 m hoch, gemessen von Fußboden zu Fußboden.','mehr als 1,4 m über','mindestens 2,3 m hoch'],
     ['2/6','Das oberste Geschoss zählt nicht, wenn 2,30 m über weniger als drei Vierteln der Grundfläche darunter erreicht werden.','weniger als drei Viertel'],
@@ -59,7 +73,9 @@ const THEMEN=[
     ['baunvo:22/3','Geschlossene Bauweise: ohne seitlichen Grenzabstand.','ohne seitlichen Grenzabstand'],
     ['baunvo:23/3','Baugrenze: Das Gebäude überschreitet sie nicht. Gebäudeteile dürfen geringfügig vortreten, wenn es zugelassen wird.','diese nicht überschreiten','geringfügigem Ausmaß'],
     ['baunvo:23/2','Baulinie: Auf ihr muss gebaut werden.','muss auf dieser Linie gebaut werden'],
-    ['baunvo:23/5','Außerhalb davon: Nebenanlagen und was in den Abstandsflächen zulässig ist, sofern der Plan nichts anderes sagt.','nicht überbaubaren Grundstücksflächen Nebenanlagen']]},
+    ['baunvo:23/5','Außerhalb davon: Nebenanlagen und was in den Abstandsflächen zulässig ist, sofern der Plan nichts anderes sagt.','nicht überbaubaren Grundstücksflächen Nebenanlagen'],
+    ['baugb:248/','Dämmung am bestehenden Haus darf geringfügig über Baugrenze und Maß hinausgehen, soweit es mit den Interessen der Nachbarn vereinbar ist.','geringfügige Abweichungen von dem festgesetzten Maß','nachbarlichen Interessen'],
+    ['baugb:248/'+BALD,'Auch eine untergeordnete Luftwärmepumpe darf außerhalb der Baugrenze vor der Außenwand stehen.','untergeordneten Luftwärmepumpen vor Außenwänden']]},
 {id:'abstand',gruppe:'grundstueck',name:'Abstandsflächen',worte:'abstandsfläche grenzabstand wandhöhe grenzbebauung 0,4 h 3 m giebel gaube balkon erker garage grenze baulast übernahme dämmung solar',
   by:[['6/5','0,4 H, mindestens 3 m; in Gewerbe- und Industriegebieten 0,2 H, mindestens 3 m.','beträgt 0,4 H','0,2 H','mindestens 3 m'],
     ['6/5','Satzung und Bebauungsplan können ein anderes Maß vorgeben.','abweichendes Maß der Tiefe'],
@@ -630,6 +646,8 @@ const THEMEN=[
     ['bstaettv:9/2','Über 60 Betten: Brandmeldeanlage.','mehr als 60 Gastbetten müssen Brandmeldeanlagen']],
   bw:[['38/2','Ab mehr als 12 Betten ein Sonderbau.','Beherbergungsstätten mit mehr als 12 Betten']]},
 {id:'verkauf',gruppe:'nutzung',name:'Läden und Verkaufsstätten',worte:'laden verkaufsstätte einkaufszentrum supermarkt verkaufsfläche ladenstraße kunden',
+  bund:[['baunvo:11/3'+NOCH,'Mit mehr als 1 200 m² Geschossfläche gehört ein Laden in der Regel in ein Kern- oder Sondergebiet.','wenn die Geschossfläche 1 200 m² überschreitet'],
+    ['baunvo:11/3'+BALD,'Für neue Bebauungspläne zählt die Verkaufsfläche: In ein Kern- oder Sondergebiet gehört ein Laden in der Regel mit mehr als 900 m², ein Nahversorger in integrierter Lage mit mehr als 1 200 m².','1 200 Quadratmeter überschreitet','900 Quadratmeter überschreitet']],
   by:[['vkv:1/','Die Verkaufsstättenverordnung gilt ab mehr als 2 000 m².','mehr als 2.000 m²'],
     ['2/4','Ein Sonderbau ist ein Laden schon ab mehr als 800 m², erdgeschossig ab mehr als 2 000 m².','mehr als 800 m², bei erdgeschossigen Verkaufsstätten mehr als 2 000 m²'],
     ['vkv:10/2','Höchstens 25 m Luftlinie bis ins Freie oder zum Treppenraum.','höchstens 25 m Entfernung'],
@@ -650,15 +668,22 @@ const THEMEN=[
 const BAUORDNUNG=Object.freeze({BY:'by-baybo',BW:'bw-lbo'});
 // Wo die Vorschriften stehen, die das Office nicht im Wortlaut hat
 const PORTAL=Object.freeze({BY:['BAYERN.RECHT','https://www.gesetze-bayern.de/'],BW:['Landesrecht Baden-Württemberg','https://www.landesrecht-bw.de/'],sonst:['Landesrecht der Länder (Linksammlung der Justiz)','https://www.justiz.nrw/BS/gesetze_und_verordnungen/linksammlung']});
-/* Beschlossen und verkündet, aber noch nicht in Kraft (geprüft an Gesetzblatt und Bundesgesetzblatt am 25.12.2026). Die Seite weist darauf hin, bis die neue
-   Fassung da ist, und «Braucht Sie» fragt einmal je Projekt. name: mit Geschlecht; worum: das Wichtigste in einem Halbsatz; themen: wo sich ein Satz ändert;
-   artikel: jeder geänderte; tag: wonach sich richtet, welche Fassung für ein Vorhaben gilt. */
+/* Beschlossen, aber noch nicht in Kraft (geprüft an Gesetzblatt und Bundesgesetzblatt am 25.12.2026). Die Seite weist darauf hin, bis die neue Fassung da
+   ist, und «Braucht Sie» fragt einmal je Projekt. name: mit Geschlecht; worum: das Wichtigste in einem Halbsatz; themen: wo sich ein Satz ändert; artikel: jeder
+   geänderte; tag: wonach sich richtet, welche Fassung für ein Vorhaben gilt; antrag: Es zählt der Tag des Bauantrags.
+   ab '?': noch nicht verkündet. Dann gehören dazu id (hält zusammen, was dasselbe Gesetz ändert; bleibt, wenn der Tag bekannt wird), beschlossen (ab diesem Tag
+   zählt eine Fassung, die mehrere dieser Paragrafen ändert, als die neue) und anlass (Überschrift). */
 const WECHSEL=Object.freeze([
   {v:'by-baybo',name:'die BayBO',ab:'2027-01-01',worum:'Umbau zu Wohnraum, Ersatzbau, Laubengänge, Fristen',titel:'Bayerisches Bauturbo-Gesetz',fundstelle:'GVBl. 2026 S. 745',url:'https://www.verkuendung-bayern.de/gvbl/2026-745/',themen:['abstand','umbau','treppe','flur','dach','trennwand','aussenwand','wohnung','sonderbau','zufahrt','solar','nachweise','fristen','abweichung'],
     artikel:['2','4','6','26','27','28','30','32','34','37','44a','46','48a','48b','57','62b','63','69','77','79','81','83']},
-  {v:'bund-gmodg',name:'das GModG',ab:'2027-01-01',worum:'Solaranlagen auf neuen Nichtwohngebäuden, Primärenergie, Wärmeschutz im Sommer',titel:'Gesetz vom 23.07.2026, Artikel 2',fundstelle:'BGBl. 2026 I Nr. 226',url:'https://www.recht.bund.de/bgbl/1/2026/226/VO.html',themen:['solar','energie'],tag:'Es zählt der Tag des Bauantrags.',
+  {v:'bund-gmodg',name:'das GModG',ab:'2027-01-01',antrag:true,worum:'Solaranlagen auf neuen Nichtwohngebäuden, Primärenergie, Wärmeschutz im Sommer',titel:'Gesetz vom 23.07.2026, Artikel 2',fundstelle:'BGBl. 2026 I Nr. 226',url:'https://www.recht.bund.de/bgbl/1/2026/226/VO.html',themen:['solar','energie'],tag:'Es zählt der Tag des Bauantrags.',
     artikel:['3','7','11','14','15','18','20','21','22','23','24','25','26','27','28','29','31','32','35','36','37','38','40','41','43','60b','60c','67','68','74','75','76','79','80','81','82','83','84','85','86','87','88a','88b','88c','90','96','98','99','100','103','106','108','112','113','114','anlage-1','anlage-2','anlage-3','anlage-4','anlage-5','anlage-6','anlage-7','anlage-9','anlage-10','anlage-10a','anlage-11']},
-  {v:'bund-geig',name:'das GEIG',ab:'2027-01-01',worum:'Ladepunkt und Vorverkabelung schon ab vier Stellplätzen',titel:'Gesetz vom 23.07.2026, Artikel 7',fundstelle:'BGBl. 2026 I Nr. 226',url:'https://www.recht.bund.de/bgbl/1/2026/226/VO.html',themen:['laden','stellplatz'],tag:'Es zählt der Tag des Bauantrags.',
-    artikel:['2','3','4','5','6','7','8','9','10','14','15','16']}]);
+  {v:'bund-geig',name:'das GEIG',ab:'2027-01-01',antrag:true,worum:'Ladepunkt und Vorverkabelung schon ab vier Stellplätzen',titel:'Gesetz vom 23.07.2026, Artikel 7',fundstelle:'BGBl. 2026 I Nr. 226',url:'https://www.recht.bund.de/bgbl/1/2026/226/VO.html',themen:['laden','stellplatz'],tag:'Es zählt der Tag des Bauantrags.',
+    artikel:['2','3','4','5','6','7','8','9','10','14','15','16']},
+  // Ohne Tag: Der Bundestag hat am 10.12.2026 beschlossen, der Bundesrat am 18.12.2026 gebilligt; es gilt ab dem Tag nach der Verkündung (Art. 15 Abs. 1). Bis 25.12.2026 nicht verkündet.
+  {v:'bund-baugb',id:'staedtebau-2026',name:'das BauGB',ab:'?',beschlossen:'2026-12-18',anlass:'Neues Städtebaurecht',worum:'Bauturbo bis Ende 2033, bis zu vier Wohnungen in einem bestehenden Haus im Außenbereich, kürzere Planverfahren',titel:'Gesetz zur Modernisierung des Städtebau- und Raumordnungsrechts',fundstelle:'BR-Drs. 737/26',url:'https://dserver.bundestag.de/brd/2026/0737-26.pdf',themen:['zulaessig','befreiung','baufenster'],
+    artikel:['1','1a','2','2a','3','4','4a','4b','4c','4d','5','6','6a','9','9a','10','10a','11','12','13','13a','16','18','22','24','25','26','27','27a','28','28a','28b','33','34','35','37','37a','44','58','58a','64','85','87','88','99','108','129','133','135','135a','135d','135e','136','139','143','144','145','146','150','154','162','165','172','174','175','175a','176a','177','178','192','193','201a','205','209','212a','213','214','215','215a','216a','233','234','235','236','237','238','239','242','243','244','245','245a','245b','245c','245d','245e','245f','246','246a','246c','246d','246e','248','249','249c','anlage-1','anlage-2','anlage-3']},
+  {v:'bund-baunvo',id:'staedtebau-2026',name:'die BauNVO',ab:'?',beschlossen:'2026-12-18',anlass:'Neues Städtebaurecht',worum:'Vollgeschoss in allen Ländern gleich, Gründächer bei der GRZ, Praxen und Ärztehäuser, Verkaufsflächen',titel:'Gesetz zur Modernisierung des Städtebau- und Raumordnungsrechts',fundstelle:'BR-Drs. 737/26',url:'https://dserver.bundestag.de/brd/2026/0737-26.pdf',themen:['vollgeschoss','mass','nutzung','verkauf'],tag:'Für Bebauungspläne, deren Entwurf schon veröffentlicht war, gilt weiter die bisherige BauNVO.',
+    artikel:['1','2','3','4a','5','5a','6','6a','7','8','9','11','12','13','13a','14','15','16','17','19','19a','20','20a','25h']}]);
 return Object.freeze({GRUPPEN,THEMEN:Object.freeze(THEMEN.map(t=>Object.freeze(t))),BAUORDNUNG,PORTAL,WECHSEL});
 });
