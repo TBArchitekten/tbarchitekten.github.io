@@ -46,7 +46,7 @@ Wochenenden und Feiertage des Landes sind berücksichtigt. Feiertage, die nur in
 Oben führen fünf Wege hinein: **Themen**, **Prüfen**, **Gesetze**, **Länder** und **Urteile**.
 
 - **Gesetze** listet nach Fach, was im Wortlaut da ist, für das gewählte Land und den Bund; dazu die technischen Richtlinien, die VOB und die DSGVO.
-- **Länder** beginnt mit den **Zahlen**: eine Zeile je Regel, etwa «Aufzug nötig» oder «Fenster als Rettungsweg», und jedes Land an seiner Stelle. Ein Kürzel öffnet den Wortlaut. Das Land des Projekts steht zuerst. Was ab einem bekannten Tag gilt, steht mit diesem Tag darunter.
+- **Länder** beginnt mit den **Zahlen**: eine Zeile je Regel, etwa «Aufzug nötig» oder «Fenster als Rettungsweg», und jedes Land an seiner Stelle. Ein Kürzel öffnet den Wortlaut. Das Land des Projekts steht zuerst. Was ab einem bekannten Tag gilt, steht mit diesem Tag darunter. Die Worte sind genau zu nehmen: «ab» schließt die Zahl ein, «über» nicht; «soll» und «in der Regel» stehen, wo auch das Gesetz «soll» schreibt.
 - Daneben zeigt «Länder» eine Sache in allen sechzehn: Bauordnungen, Bauvorlagen, Garagen, Versammlungs-, Verkaufs- und Beherbergungsstätten, Hochhäuser, Schulen, Technische Baubestimmungen, Nachbarrecht, Denkmalschutz, Wohnen mit Pflege. Ein blauer Name öffnet den Text hier, ein Pfeil führt zur amtlichen Seite.
 
 Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. Für **Nordrhein-Westfalen, Hessen, Berlin, Brandenburg, Sachsen und Mecklenburg-Vorpommern** nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. In den übrigen Ländern nennt es die Richtlinien, mit dem Weg zum Landesrecht.
