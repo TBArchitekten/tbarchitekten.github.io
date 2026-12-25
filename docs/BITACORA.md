@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-vorschriften-{themen,antwort}.test.mjs`, `tests/office-projekt-check.test.mjs`, `tests/browser/office-vorschriften{,-blatt}.chromium.mjs`, dazu je ein Test in Machbarkeit, Wissen und Chat; auch mit WebKit. `node scripts/vorschriften/anker.mjs` am 25.12.2026 gegen die amtlichen Quellen: 550 Zeilen in Ordnung, 36 davon erst ab 01.01.2027; ebenso gegen BayBO, GModG und GEIG in der Fassung ab 01.01.2027. `tests/local/office-vorschriften.local.mjs` (neu im CI): ablegen wie in der Nacht, lesen als Mitglied, als Fremder und als Dienst, mit dem echten Schema.
 - Pendiente / limitaciones: Mit dem wirklichen Modell hat der Assistent noch nicht nachgeschlagen; geprüft ist, was er fragt und was er bekommt. Beim Bund und bei der LBO kündigt keine Quelle künftige Änderungen an, sie kommen von Hand in `WECHSEL`. Nach dem 1. Januar ist zu prüfen, ob die neuen Fassungen angekommen sind und kein Satz seinen Halt verloren hat.
 - Nachtrag: PR #466 wurde am 25.12.2026 um 08:25 zusammengeführt und `office-vorschriften` ausgeliefert. Um 08:27 waren die 31 Vorschriften mit 1.640 Teilen neu gelesen, ohne Fehler; ihre Prüfsummen stimmen mit der örtlich geprüften Lesung überein.
-- PR: (siehe Merge)
+- PR: #467
 
 ---
 
