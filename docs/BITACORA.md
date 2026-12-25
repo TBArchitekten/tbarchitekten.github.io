@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo verificarlo: `tests/office-vorschriften-{gesetzblatt,themen}.test.mjs`, `tests/sql/office-vorschriften-acceptance.sql`, `tests/local/office-vorschriften.local.mjs` (beschlossen, verkündet, angekommen, mit dem echten Schema), `tests/browser/office-vorschriften.chromium.mjs` (die Tage dazwischen). Der Leser ist an 67 echten Nummern der Jahre 2023 bis 2026 geprüft; die FNA jedes Gesetzes an seiner letzten Änderung.
 - Pendiente / limitaciones: Welche Sätze sich ändern, trägt weiter jemand ein. Die LBO von Baden-Württemberg kommt von Hand. Vom BGB steht nur ein Teil im Office; eine Nummer, die es ändert, wird festgehalten, aber nicht gezeigt.
 - Nachtrag: PR #469 wurde am 25.12.2026 um 10:04 zusammengeführt; die drei Funktionen sind ausgeliefert und antworten ohne Anmeldung mit 401, die 17 geänderten Dateien stimmen auf der Seite.
-- PR: (siehe Merge)
+- PR: #470
 
 ---
 
