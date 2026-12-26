@@ -52,6 +52,17 @@ test('Work öffnet das Projekt aus der Adresse, nicht das zuletzt geöffnete; we
   }finally{await ctx.close()}
 });
 
+test('«Haus» im Panorama öffnet den Abschnitt Baurecht: die Vorschriften des Projekts, gleich beim Prüfen; das Projekt steht dort fest',async()=>{
+  const d=db0({office_projekt_angaben:[{project_id:P,schluessel:'ort',wert:{land:'BY'},stand:'angegeben',quelle:'person'},{project_id:P,schluessel:'haus',wert:{hoehe:9.8,geschosse:4,wohnungen:8},stand:'angegeben',quelle:'person'}],office_vorschriften:[],office_vorschrift_teile:[],office_machbarkeiten:[]});
+  const {ctx,page,fehler,foto}=await panorama(d,'2027-02-05');
+  try{
+    const haus=page.locator('.bs-haus');assert.equal(await haus.innerText(),'4 Geschosse · 8 Wohnungen · oberster Fußboden 9,80 m');await haus.click();
+    const rahmen=page.locator('[data-work-tool-pane=baurecht] iframe');await rahmen.waitFor({timeout:15000});assert.match(await rahmen.getAttribute('src'),new RegExp('vorschriften\\.html\\?projekt='+P+'&pruefen=1$'));
+    const innen=page.frameLocator('[data-work-tool-pane=baurecht] iframe');await innen.locator('.vs-kopf h1').waitFor({timeout:15000});assert.equal(await innen.locator('.vs-kopf h1').innerText(),'Baurecht');assert.equal(await innen.locator('[data-projekt]').count(),0);assert.equal(await innen.locator('.pb-back').count(),0);await foto('baurecht-reiter');
+    assert.equal(await page.locator('.work-tabs [data-work-view=baurecht]').evaluate(b=>b.classList.contains('active')),true);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 test('Ohne Projektleitung fragt das Office, wer leitet; eingetragen im Dialog «Team», ist die Frage weg',async()=>{
   const d=db0();d.office_projects[0].projektleiter_id=null;const {ctx,page,fehler,foto,db}=await panorama(d,'2027-02-05');
   try{
@@ -84,7 +95,7 @@ test('Die Woche vor der Zwischenpräsentation: Termin mit Offenem und Standard, 
     // Später: in einer Woche wieder.
     await page.click('[data-bs="angabe:baurecht"] [data-bs-spaeter]');await page.waitForFunction(()=>window.__db.office_projekt_fragen.find(f=>f.schluessel==='angabe:baurecht').status==='spaeter');
     assert.equal(await page.locator('[data-bs="angabe:baurecht"]').count(),0);
-    assert.match(await page.locator('.bs-angaben').innerText(),/Kostenvorgabe[\s\S]*1\.200\.000 € brutto[\s\S]*angenommen/i);
+    assert.match(await page.locator('.bs-angaben').innerText(),/Kostenvorgabe[\s\S]*1\.200\.000 € brutto[\s\S]*angenommen/i);assert.equal(await page.locator('.bs-haus').innerText(),'Prüfen, was für das Haus gilt');
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });

@@ -65,6 +65,10 @@ const FRAGEN=[
     text:w=>s(w?.satz).trim()}
 ];
 const FRAGE=new Map(FRAGEN.map(f=>[f.key,f]));
+/* Die Maße des Hauses, mit denen «Baurecht» rechnet (Schlüssel «haus», keine Frage vom Projektbeginn; die Felder kennt vorschriften-pruefen.js), kurz fürs Panorama. */
+const HAUS_NUTZUNG={buero:'Büro',gewerbe:'Gewerbe',laden:'Laden',gast:'Gaststätte',beherbergung:'Hotel',kita:'Kindertagesstätte',schule:'Schule',versammlung:'Versammlungsstätte'};
+const hausText=w=>{const n=(k,e,p)=>Number(w?.[k])>0?Number(w[k])+' '+(Number(w[k])===1?e:p):'',h=w?.hoehe,z=h!==undefined&&h!==null&&s(h)!==''&&Number.isFinite(Number(s(h).replace(',','.')))?'oberster Fußboden '+Number(s(h).replace(',','.')).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' m':'';
+  return [HAUS_NUTZUNG[w?.nutzung]||'',n('geschosse','Geschoss','Geschosse'),n('wohnungen','Wohnung','Wohnungen'),z].filter(Boolean).join(' · ')};
 const text=(key,wert)=>{const f=FRAGE.get(key);return f&&wert?f.text(wert):''};
 const wertVon=(angaben,key)=>angaben?.[key]?.wert??null;
 
@@ -129,6 +133,6 @@ function zusammenfassung(angaben){
     return '- '+f.titel+' '+t+(a.stand==='angenommen'?' (angenommen)':a.stand==='belegt'&&a.fundstelle?' ('+a.fundstelle+')':'')}).join('\n');
 }
 const api={FRAGEN,FRAGE,AUFTRAGGEBER,MASSNAHME,NUTZUNG,PHASEN,LAENDER,KOSTENUMFANG,BAURECHT,DISZIPLINEN,FACHSTAND,ORDNER,MIT_MUSTER,
-  name,text,wertVon,leseBetrag,betrag,abgeleitet,mitAbgeleitet,offene,luecken,fragenZeilen,ordnerFuer,ordnerName,terminplanAus,zusammenfassung};
+  name,text,hausText,wertVon,leseBetrag,betrag,abgeleitet,mitAbgeleitet,offene,luecken,fragenZeilen,ordnerFuer,ordnerName,terminplanAus,zusammenfassung};
 root.TBA_PROJEKTANGABEN=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

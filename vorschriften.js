@@ -50,11 +50,14 @@ async function start(){
 async function nimmProjekt(id){
   st.projekt=st.projekte.find(p=>p.id===id)||null;st.landFest=false;st.gk=0;st.gkAus='';st.gkProjekt=0;if(!st.projekt)return haus?.nimm(null);
   const pid=st.projekt.id,leise=async q=>{try{const r=await q;return r.error?null:r.data}catch{return null}},m=merk();
-  const [an,dok,mb]=await Promise.all([leise(sb.from('office_projekt_angaben').select('schluessel,wert,fundstelle').eq('project_id',pid).in('schluessel',['ort','haus'])),leise(sb.from('office_projektdokumente').select('id').eq('project_id',pid).eq('art','projektstartvermerk').limit(5)),
-    leise(sb.from('office_machbarkeiten').select('id,titel,ort:state->ort,belege:state->belege,masse:state->masse').eq('project_id',pid).eq('archiviert',false).order('updated_at',{ascending:false}).limit(1))]);
+  const [an,dok,mb,tp]=await Promise.all([leise(sb.from('office_projekt_angaben').select('schluessel,wert,fundstelle').eq('project_id',pid).in('schluessel',['ort','haus','aufgabe','baurecht','phase'])),leise(sb.from('office_projektdokumente').select('id').eq('project_id',pid).eq('art','projektstartvermerk').limit(5)),
+    leise(sb.from('office_machbarkeiten').select('id,titel,ort:state->ort,belege:state->belege,masse:state->masse').eq('project_id',pid).eq('archiviert',false).order('updated_at',{ascending:false}).limit(1)),
+    leise(sb.from('office_terminplan_instances').select('phase,updated_at,entwurf:state->project->entwurf').eq('project_id',pid).eq('is_archived',false).order('updated_at',{ascending:false}).limit(20))]);
   const angabe=k=>(an||[]).find(x=>x.schluessel===k)||null,land=s(angabe('ort')?.wert?.land||mb?.[0]?.ort?.land);if(NAMEN[land]){st.land=land;st.landFest=true}else if(NAMEN[m.je?.[pid]?.land])st.land=m.je[pid].land;
   if(dok?.length){const z=await leise(sb.from('office_projektdokument_zeilen').select('daten').in('dokument_id',dok.map(d=>d.id)).eq('daten->>code','P-GKL').limit(3));st.gk=(z||[]).map(x=>K.klasseAus(x.daten?.festlegung)).find(Boolean)||0;if(st.gk){st.gkAus='Projektstartvermerk';st.gkProjekt=st.gk}}
-  haus?.nimm(pid,angabe('haus'),mb?.[0]||null);if(!st.gk&&haus?.klasse()){st.gk=haus.klasse();st.gkAus='Haus'}
+  // Die Phase, in der das Projekt steht: die des zuletzt geänderten Terminplans (ein Entwurf zählt nicht), sonst die, mit der es begonnen hat.
+  const phase=s((tp||[]).find(p=>p.entwurf!==true&&K.PHASEN.some(([k])=>k===p.phase))?.phase||angabe('phase')?.wert?.beginn);
+  haus?.nimm(pid,angabe('haus'),mb?.[0]||null,{aufgabe:angabe('aufgabe')?.wert,baurecht:angabe('baurecht')?.wert,phase});if(!st.gk&&haus?.klasse()){st.gk=haus.klasse();st.gkAus='Haus'}
   if(!st.gk){st.gk=(Array.isArray(mb?.[0]?.belege)?mb[0].belege:[]).map(b=>K.klasseAus(b?.satz)).find(Boolean)||0;if(st.gk)st.gkAus='Machbarkeit'}
   if(m.je?.[pid]?.gk&&!st.gk)st.gk=m.je[pid].gk;
 }
@@ -63,14 +66,15 @@ async function nimmProjekt(id){
 function rahmen(){
   const z=zurueck();
   root.innerHTML='<div class="pb-wrap vs'+(st.fokus?' ist-fokus':'')+'" style="--vs-schrift:'+GROESSEN[groesse()]+'">'+(IM_REITER?'':'<a class="pb-back" href="'+z[0]+'">‹ '+z[1]+'</a>')+
-    '<header class="vs-kopf"><div class="vs-titel"><p class="kicker">'+esc(st.projekt?st.projekt.number+' '+st.projekt.name:'Werkzeuge · Entwurf')+'</p><h1>Vorschriften</h1></div>'+
+    '<header class="vs-kopf"><div class="vs-titel"><p class="kicker">'+esc(st.projekt?st.projekt.number+' '+st.projekt.name:'Werkzeuge · Entwurf')+'</p><h1>'+(IM_REITER&&st.projekt?'Baurecht':'Vorschriften')+'</h1></div>'+
     '<form class="vs-suche" role="search" data-suche><label class="sr" for="vsFrage">Suchen</label><input id="vsFrage" type="search" class="pb-input" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="Treppe, Geländer, § 34 BauGB"></form></header>'+
     '<div class="vs-leiste"><nav class="vs-wege" aria-label="Ansicht" data-wege></nav><div class="vs-lage" data-lage></div></div><div class="vs-platz"><nav class="vs-verz" aria-label="Themen" data-verz></nav><section class="vs-inhalt" data-inhalt></section></div><p class="vs-melde" data-melde role="status"></p></div>';
   lage();
 }
 function lage(){
   const da=Object.keys(K.BAUORDNUNG),l=[...da,...(da.includes(st.land)?[]:[st.land])].map(k=>[k,NAMEN[k]]),akt=st.projekte.filter(p=>p.status==='aktiv'||p.id===st.projekt?.id);
-  $('[data-lage]').innerHTML='<label><span>Projekt</span><select data-projekt><option value="">ohne</option>'+akt.map(p=>'<option value="'+p.id+'"'+(p.id===st.projekt?.id?' selected':'')+'>'+esc(p.number+' '+p.name)+'</option>').join('')+'</select></label>'+
+  // Im Reiter «Baurecht» steht das Projekt fest: Dort gibt es nichts zu wählen.
+  $('[data-lage]').innerHTML=(IM_REITER&&st.projekt?'':'<label><span>Projekt</span><select data-projekt><option value="">ohne</option>'+akt.map(p=>'<option value="'+p.id+'"'+(p.id===st.projekt?.id?' selected':'')+'>'+esc(p.number+' '+p.name)+'</option>').join('')+'</select></label>')+
     '<label><span>Land</span><select data-land>'+l.map(([k,n])=>'<option value="'+k+'"'+(k===st.land?' selected':'')+'>'+esc(n)+'</option>').join('')+(l.length===da.length?'<option value="mehr">anderes Land …</option>':'')+'</select></label>'+
     '<label><span class="lang">Gebäudeklasse</span><span class="kurz" aria-hidden="true">GK</span><select data-gk aria-label="Gebäudeklasse"><option value="0">alle</option>'+[1,2,3,4,5].map(n=>'<option value="'+n+'"'+(n===st.gk?' selected':'')+'>'+n+'</option>').join('')+'</select></label>';
 }
@@ -436,7 +440,7 @@ root.addEventListener('change',async e=>{
 root.addEventListener('click',e=>{
   // Verweise im Text sind Links: Mit Strg oder der mittleren Taste öffnen sie ein neues Fenster.
   const b=e.target.closest('button,a.vs-verweis');if(!b||b.tagName==='A'&&(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey))return;if(b.tagName==='A')e.preventDefault();const d=b.dataset,x=sicht();
-  if(d.beleg||d.leeren!==undefined||d.zurueckholen!==undefined||d.drucken!==undefined||d.insProjekt!==undefined||d.hausTag!==undefined)return void haus.klick(b);
+  if(d.beleg||d.leeren!==undefined||d.zurueckholen!==undefined||d.drucken!==undefined||d.insProjekt!==undefined||d.hausTag!==undefined||d.feldHin)return void haus.klick(b);
   if(d.pruefen!==undefined)return geh({pruefen:d.pruefen||haus.text()||'1'});if(d.pruefenZu)return geh({pruefen:haus.text()||'1',zu:d.pruefenZu});
   if(d.sprung)return void document.getElementById('z-'+d.sprung)?.scrollIntoView({block:'start'});
   if(d.thema)return geh({themen:d.thema});
@@ -471,6 +475,6 @@ async function kopiere(t){
   try{await navigator.clipboard.writeText(t);melde('Kopiert: '+t)}catch{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.append(a);a.select();let gut=false;try{gut=document.execCommand('copy')}catch{}a.remove();melde(gut?'Kopiert: '+t:t)}
 }
 // ---------- Prüfen und Zahlen ----------
-const haus=P&&window.TBA_VORSCHRIFTEN_HAUS?window.TBA_VORSCHRIFTEN_HAUS({st,sb,K,L,P,root,esc,s,hole,heute,merk,merke,NAMEN,wahr,melde,adresse,wortlaut:z=>wortlaut(z,lageVon(z)),klasse:k=>{if(k&&k!==st.gk&&!st.gkProjekt){st.gk=k;st.gkAus='Haus';merkeProjekt();lage()}}}):null;
+const haus=P&&window.TBA_VORSCHRIFTEN_HAUS?window.TBA_VORSCHRIFTEN_HAUS({st,sb,K,L,P,root,esc,s,hole,heute,merk,merke,NAMEN,wahr,melde,adresse,betrifft,wortlaut:z=>wortlaut(z,lageVon(z)),klasse:k=>{if(k&&k!==st.gk&&!st.gkProjekt){st.gk=k;st.gkAus='Haus';merkeProjekt();lage()}}}):null;
 void start();
 })();

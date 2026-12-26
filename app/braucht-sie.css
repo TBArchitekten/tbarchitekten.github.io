@@ -27,6 +27,7 @@
 .bs-angaben{margin:0;display:grid;gap:8px;font-size:13.5px;line-height:1.45}
 .bs-angaben div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px}
 .bs-angaben dt{color:var(--m-ink-soft)}.bs-angaben dd{margin:0;overflow-wrap:anywhere}
+.bs-angaben a{color:var(--m-link);text-decoration:none}.bs-angaben a:hover{text-decoration:underline;text-underline-offset:3px}
 .bs-angaben em{font-style:normal;font-size:12px;color:var(--m-attention)}
 a.cockpit-link{text-decoration:none}a.cockpit-link:hover{text-decoration:underline}
 /* Erkenntnisse für die Muster (Werkzeuge → Terminplan). */

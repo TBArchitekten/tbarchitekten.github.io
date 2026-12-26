@@ -16,6 +16,14 @@ Oben stehen Projekt, Land und Gebäudeklasse. Das Land kommt aus den Angaben zum
 
 Fehlt eine Angabe, wählt man sie hier. Das ändert nur die eigene Ansicht, nicht das Projekt.
 
+## Baurecht im Projekt
+
+In Work hat jedes Projekt den Abschnitt **Baurecht**, gleich in welcher Leistungsphase es steht. Er öffnet dieselbe Seite für dieses Projekt, gleich beim **Prüfen**. Eine Machbarkeit braucht es dafür nicht. Im Panorama steht das Haus unter «Angaben zum Projekt»; der Klick darauf führt hierher.
+
+- **Es fehlt noch:** Der Kasten unter dem Ergebnis nennt jede Angabe, von der noch etwas abhängt, wofür sie gebraucht wird und wo sie steht: im Schnitt, in den Grundrissen, im Lageplan. Der Klick führt ins Feld. Zum Anfangen genügt die Höhe des obersten Fußbodens.
+- Was in den Angaben zum Projekt schon steht, ist ausgefüllt: Nutzung, Zahl der Wohnungen, kein Bebauungsplan.
+- **In dieser Phase außerdem** führt zu den Themen, die in der Leistungsphase dazukommen, in der Ausführungsplanung etwa Leitungen und Schächte, Umwehrungen, Trennwände. Die Phase kommt aus dem Terminplan und lässt sich dort wechseln.
+
 ## Am Haus prüfen
 
 **Prüfen** sagt, was aus den Maßen eines Hauses folgt. Links stehen die Angaben: der oberste Fußboden über dem Gelände, Geschosse, Wohnungen, die größte Einheit, der Bebauungsplan. Rechts steht das Ergebnis: Gebäudeklasse, Sonderbau, Verfahren, Nachweise, zweiter Rettungsweg, Bauteile, Aufzug, barrierefreie Wohnungen, Spielplatz, Stellplätze. Jede Zeile nennt ihren Grund und die Fundstelle, ein Klick öffnet den Wortlaut.
