@@ -18,7 +18,7 @@ const muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.da
 async function lade(){
   const pid=h.pid,haus=hausName();if(!pid||!B)return;if(b.pid!==pid||b.haus!==haus){b=leer();b.pid=pid;b.haus=haus}const hier=b;
   try{
-    const [z,e,a]=await Promise.all([sb.from('office_baurecht').select('paket,ergebnis,geprueft_am,fehler').eq('project_id',pid).eq('haus',haus),sb.from('office_baurecht_entscheide').select('regel,stand,bei').eq('project_id',pid).eq('haus',haus).limit(2000),
+    const [z,e,a]=await Promise.all([sb.from('office_baurecht').select('paket,ergebnis,geprueft_am,fehler').eq('project_id',pid).eq('haus',haus),sb.from('office_baurecht_entscheide').select('regel,stand,bei').eq('project_id',pid).eq('haus',haus).limit(1000),
       sb.from('isabella_tasks').select('id,completed_at,archived_at,metadata').eq('project_id',pid).eq('metadata->>source','baurecht').limit(300)]);
     if(b!==hier)return;for(const x of muss(z))if(x.paket==='vorab')b.vorab=x.ergebnis?.pakete?.length?x.ergebnis:null;else if(x.paket==='gesamt')b.gesamt=x.geprueft_am?x.ergebnis:null;else if(x.geprueft_am)b.zeilen.set(x.paket,x);
     b.entscheide=new Map(muss(e).map(x=>[x.regel,x]));if(!a.error)for(const t of a.data||[])if(!t.archived_at)for(const r of t.metadata?.baurecht?.regeln||[])b.aufgaben.set(r,{id:t.id,fertig:!!t.completed_at});b.da=true;
@@ -134,7 +134,11 @@ function bilanz(a){
 async function entscheide(x,stand,bei=x.st){
   const vorher=new Map(x.r.map(r=>[r,b.entscheide.get(r)])),zeilen=x.r.map(regel=>({project_id:h.pid,haus:hausName(),regel,stand,bei})),hier=b;for(const z of zeilen)b.entscheide.set(z.regel,z);b.auf.delete('p:'+x.r[0]);o.zeichne();
   const {error}=await sb.from('office_baurecht_entscheide').upsert(zeilen,{onConflict:'project_id,haus,regel'}).select('regel');
-  if(!error)return melde(stand==='offen'?'Wieder offen.':stand==='nicht'?'Abgelegt: trifft nicht zu.':'Erledigt.');if(b!==hier)return;for(const [r,e] of vorher)e?b.entscheide.set(r,e):b.entscheide.delete(r);o.zeichne();melde('Nicht gespeichert. Das kann nur, wer im Projektteam ist.');
+  if(!error){
+    // Was hier erledigt ist, steht auch nicht länger unter «Braucht Sie»; wieder geöffnet, trägt es das Office beim nächsten Durchgang nach.
+    if(stand!=='offen'&&x.st==='widerspricht'){const f=await sb.from('office_projekt_fragen').update({status:'erledigt',antwort_quelle:'system'}).eq('project_id',h.pid).eq('schluessel',B.frageSchluessel(x)).eq('status','offen').select('id');if(f.error)console.warn('Frage',f.error.message)}
+    return melde(stand==='offen'?'Wieder offen.':stand==='nicht'?'Abgelegt: trifft nicht zu.':'Erledigt.')}
+  if(b!==hier)return;for(const [r,e] of vorher)e?b.entscheide.set(r,e):b.entscheide.delete(r);o.zeichne();melde('Nicht gespeichert. Das kann nur, wer im Projektteam ist.');
 }
 async function aufgabe(x){
   if(!ich)ich=(await sb.auth.getSession()).data?.session?.user?.id||'';const id=window.TBA_NETZ?.neueId?.()||crypto.randomUUID(),text=s(x.sch||x.t),titel=text.length>190?text.slice(0,188).replace(/\s+\S*$/,'')+' …':text;

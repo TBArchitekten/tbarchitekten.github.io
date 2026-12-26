@@ -6,7 +6,7 @@ import { umgebung, sitzung } from './rest-client.mjs';
 import { projektFuer, projektStand } from '../../supabase/functions/_office/werkzeug-lesen.mjs';
 import { vorschriftenLesen } from '../../supabase/functions/_office/vorschriften-lesen.mjs';
 import { SCHLUESSEL, hausLesen, speichern, stellen } from '../../supabase/functions/_office/haus-lesen.mjs';
-import { checkLauf } from '../../supabase/functions/_office/projekt-check.mjs';
+import { baurechtMelden, checkLauf } from '../../supabase/functions/_office/projekt-check.mjs';
 import * as BP from '../../supabase/functions/_office/baurecht-pruefen.mjs';
 const require = createRequire(import.meta.url), env = umgebung(), dienst = sitzung(env, 'dienst'), A = 'a1000000-0000-4000-8000-0000000000a1', FREMD = 'f9000000-0000-4000-8000-0000000000f9';
 const K = require('../../supabase/functions/_office/vorschriften-kern.js'), L = require('../../supabase/functions/_office/vorschriften-laender.js');require('../../supabase/functions/_office/vorschriften-werte.js');const P = require('../../supabase/functions/_office/vorschriften-pruefen.js');
@@ -77,6 +77,12 @@ await pruefe('Das Baurecht des Hauses: Das Team prüft ein Paket mit seiner Sitz
   const alle = muss(await dienst.from('office_baurecht').select('paket,geprueft_am,created_by').eq('project_id', p.id));assert.equal(alle.filter(x => !['vorab', 'gesamt'].includes(x.paket) && x.geprueft_am).length, s1.pakete.length);
   // Zuletzt, einmal, der Blick über alles: Er steht dort, wo ihn das Team liest.
   assert.equal(zusammen, 1);const gesamt = muss(await mitglied.from('office_baurecht').select('ergebnis,fehler').eq('project_id', p.id).eq('paket', 'gesamt'))[0];assert.equal(gesamt.fehler, null);assert.equal(gesamt.ergebnis.satz, 'An den Wohnungen hängt alles.');assert.equal(gesamt.ergebnis.klaeren[0].p.length, 2);assert.ok(alle.some(x => x.created_by === null));
+  // Der Assistent antwortet damit, und «Braucht Sie» bekommt seine Karte: beides mit den echten Rechten; wer nicht dazugehört, erfährt nichts.
+  const frag = async sb => (await vorschriftenLesen(sb, { frage: 'Was gilt für unser Haus?' }, { K, L, P, B, heute: '2026-12-28', projekt: { id: p.id, name: '9913' } })).durchgegangen, a = await frag(mitglied);
+  assert.equal(a.in_einem_satz, 'An den Wohnungen hängt alles.');assert.equal(a.jetzt_klaeren[0].punkt, 'Acht Wohnungen');assert.ok(a.jetzt_klaeren[0].stelle);assert.equal(await frag(fremd), undefined);
+  await baurechtMelden(p, { sb: dienst, C, baurecht: { module } });const karten = async sb => muss(await sb.from('office_projekt_fragen').select('schluessel,titel,status,quelle').eq('project_id', p.id).like('schluessel', 'baurecht:%').order('schluessel')), k = (await karten(mitglied)).find(x => x.titel === 'Baurecht: Acht Wohnungen');
+  assert.match(k?.schluessel, /^baurecht:w:/);assert.deepEqual([k.status, k.quelle], ['offen', 'system']);assert.equal(muss(await mitglied.from('office_projekt_fragen').update({ status: 'erledigt', antwort_quelle: 'system' }).eq('project_id', p.id).eq('schluessel', k.schluessel).eq('status', 'offen').select('id')).length, 1);
+  await baurechtMelden(p, { sb: dienst, C, baurecht: { module } });assert.equal((await karten(dienst)).find(x => x.schluessel === k.schluessel).status, 'offen', 'solange der Widerspruch besteht, trägt ihn das Office wieder nach');muss(await dienst.from('office_projekt_fragen').delete().eq('project_id', p.id).like('schluessel', 'baurecht:%').select('id'));
   muss(await dienst.from('office_baurecht').delete().eq('project_id', p.id).select('paket'));muss(await dienst.from('office_baurecht_entscheide').delete().eq('project_id', p.id).select('regel'));
 });
 // Was hier steht, bleibt für die folgenden Prüfungen nicht liegen: Projekt 9913 hatte vorher kein Haus.

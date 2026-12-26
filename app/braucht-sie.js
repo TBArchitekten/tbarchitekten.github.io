@@ -52,7 +52,7 @@ function markup(m,projektId){
     (m.beantwortet.length?'<div class="bs-selbst"><h3>Vom Office beantwortet</h3>'+m.beantwortet.slice(0,5).map(f=>'<div class="bs-selbst-zeile" data-bs-id="'+esc(f.id)+'"><div><b>'+esc(f.titel)+'</b><span>'+esc(f.antwort||'')+'</span>'+((f.belege||[])[0]?'<small>«'+esc(f.belege[0].zitat||'')+'» · '+esc([f.belege[0].name,f.belege[0].stelle].filter(Boolean).join(', '))+'</small>':'')+'</div><span class="bs-fuss"><button type="button" data-bs-stimmt>Stimmt</button><button type="button" data-bs-stimmt-nicht>Stimmt nicht</button></span></div>').join('')+'</div>':'');
 }
 
-/* ctx: {sb,ich,projekt:{id,name,key},heute,m,plaene,meldung(text),nachher(),oeffnePlan(id),oeffneListe(art,zeile),oeffneLeitidee(ziel),oeffneAustausch(ziel),oeffnePages(ansicht),oeffneKosten(id),oeffneTeam()} */
+/* ctx: {sb,ich,projekt:{id,name,key},heute,m,plaene,meldung(text),nachher(),oeffnePlan(id),oeffneListe(art,zeile),oeffneLeitidee(ziel),oeffneAustausch(ziel),oeffnePages(ansicht),oeffneBaurecht(),oeffneKosten(id),oeffneTeam()} */
 function binden(root,ctx){
   const {m}=ctx;if(!root||!m)return;const {sb}=ctx,pid=ctx.projekt.id;
   const finde=e=>m.fragen.find(x=>x.schluessel===e.closest('[data-bs]')?.dataset.bs);
@@ -106,6 +106,8 @@ function binden(root,ctx){
     if(w==='frei')return frei('Antwort','Was ist der Stand?');
     // Neue Fassungen von Gesetzen: was sich ändert, in «Vorschriften», für das Land dieses Projekts
     if(w==='recht'){const z='../vorschriften.html?projekt='+encodeURIComponent(pid)+'&aenderung='+encodeURIComponent(x.bezug?.recht||'').replace(/%3A/gi,':');if(window.TBA_OFFICE_WERKZEUG?.oeffnen)void window.TBA_OFFICE_WERKZEUG.oeffnen(z);else location.href=z;return}
+    // Was das Office im Baurecht des Hauses gefunden hat: der Reiter; dort steht es unter «Jetzt klären» ganz oben.
+    if(w==='baurecht'){ctx.oeffneBaurecht?.();return}
     if(w==='kosten'){ctx.oeffneKosten?.(x.bezug?.kosten||null,x.bezug?.seit||'');return}
     if(w==='karten'){void window.TBA_PLANNER_BIBLIOTHEK?.oeffnen({projekt:ctx.projekt,phase:x.bezug?.karten,status:t=>t&&ctx.meldung(t),fertig:async()=>ctx.nachher()});return}
     if(w==='oeffnen'){if(x.bezug?.terminplan)ctx.oeffnePlan(x.bezug.terminplan);else if(x.bezug?.liste)ctx.oeffneListe(x.bezug.liste,x.bezug.zeile);return}

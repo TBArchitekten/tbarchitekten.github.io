@@ -20,6 +20,7 @@ import "../_office/vorschriften-laender.js";
 import "../_office/vorschriften-kern.js";
 import "../_office/vorschriften-werte.js";
 import "../_office/vorschriften-pruefen.js";
+import "../_office/baurecht-kern.js";
 import {vorschriftenLesen} from "../_office/vorschriften-lesen.mjs";
 import {nachfragen} from "../_office/urteile.mjs";
 

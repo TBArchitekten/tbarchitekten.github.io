@@ -12,6 +12,8 @@ export const GRENZEN = Object.freeze({ regeln: 34, wortlaut: 52000, artikel: 700
 export function regelwerk({ K, P, B }) {
 const { PAKETE, PAKET_ZU, WER, PHASEN, STAENDE, GEWICHTE, phaseVon, stamm } = B;
 const s=v=>v===null||v===undefined?'':String(v),eins=t=>s(t).replace(/\s+/gu,' ').trim(),kurz=(t,n)=>{const x=eins(t);if(x.length<=n)return x;const y=x.slice(0,n-1);return y.slice(0,Math.max(y.lastIndexOf(' '),n*.7)).replace(/[\s,;:–-]+$/u,'')+' …'};
+/* Eine Reihe von Stichworten, zu lang: Sie endet am letzten Komma, das noch passt. */
+const stichworte=(t,n)=>{const x=eins(t).replace(/[.…\s]+$/u,'');if(x.length<=n)return x;const y=x.slice(0,n+1),i=Math.max(y.lastIndexOf(','),y.lastIndexOf(';'),y.lastIndexOf(' und '),y.lastIndexOf(' oder '));return i>12?y.slice(0,i).trim():y.slice(0,y.lastIndexOf(' ')).trim()};
 
 // ---------- Was ohne Modell feststeht ----------
 /* Themen, die nur eine Nutzung betreffen. Die Nutzungen müssen bekannt sein; sonst entscheidet das Modell. → Grund oder '' */
@@ -225,7 +227,7 @@ function pruefeGesamt(json,{punkte,fragen},umfeld='',ergebnisse=[]){
   }
   // Ein Widerspruch ist nie einfach: Er bleibt oben, was immer die Antwort sagt.
   const einfach=nimm(P1,json?.einfach).filter(x=>x.st!=='widerspricht'),fr=[];
-  for(const x of (Array.isArray(json?.fragen)?json.fragen:[]).slice(0,GRENZEN.fragen)){const l=nimm(F1,x?.fragen);if(!l.length)continue;const f=gut(x.frage,l,GRENZEN.frage),wv=gut(x.wovon,l,GRENZEN.warum),wo=kurz(x.steht,80);// Fragt eine davon nach einem Maß, mit dem das Office rechnet, bleibt es bei diesem Maß.
+  for(const x of (Array.isArray(json?.fragen)?json.fragen:[]).slice(0,GRENZEN.fragen)){const l=nimm(F1,x?.fragen);if(!l.length)continue;const f=gut(x.frage,l,GRENZEN.frage),wv=gut(x.wovon,l,GRENZEN.warum),wo=stichworte(x.steht,80);// Fragt eine davon nach einem Maß, mit dem das Office rechnet, bleibt es bei diesem Maß.
     const mass=l.map(y=>y.a).find(a=>!['andere','plan'].includes(a));fr.push({q:l.map(y=>y.k),a:mass||(ANGABEN.includes(x.angabe)?x.angabe:'andere'),f:/\?$/u.test(f)?f:l[0].f,...(wv?{wv}:{}),...(wo&&sauber(wo)?{wo}:{})})}
   return {satz:gut(json?.satz,alle,GRENZEN.satz),klaeren,einfach:einfach.map(x=>x.k),fragen:fr,neben:nimm(F1,json?.nebenfaelle).map(x=>x.k)};
 }
