@@ -430,6 +430,7 @@ ul.vs-fragen{margin:12px 0 4px}
 .vs-quelle{display:block;font-size:13px;color:var(--m-ink-faint);overflow-wrap:anywhere}
 .vs-quelle .vs-link{font-size:13px}
 /* Was das Baurecht für dieses Haus heißt (baurecht-seite.js): Punkte, die man antippt, Bereiche, die man aufklappt */
+.br-satz{max-width:62ch;margin:10px 0 0;font-size:17px;line-height:1.5;font-weight:600}
 .br-jetzt{margin-top:28px}
 .br-teil{margin-top:34px}
 :is(.br-jetzt,.br-teil)>h3{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}

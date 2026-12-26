@@ -20,11 +20,12 @@ Fehlt eine Angabe, wählt man sie hier. Das ändert nur die eigene Ansicht, nich
 
 In Work hat jedes Projekt den Abschnitt **Baurecht**. Das Office liest das Haus aus den Unterlagen und danach jede Regel, die in diesem Land für das Haus gelten kann. Die Seite zeigt das Ergebnis, von oben nach unten:
 
-- **Das Haus:** was es ist, wo es steht, in welcher Leistungsphase es ist, dazu Gebäudeklasse, Sonderbau und Verfahren.
+- **Das Haus:** was es ist, wo es steht, in welcher Leistungsphase es ist, dazu Gebäudeklasse, Sonderbau und Verfahren. Ein Satz sagt, wovon der Entwurf gerade am meisten abhängt.
 - **Eine Frage**, wenn etwas in keiner Unterlage steht. Zuerst kommt die, von der am meisten abhängt; **Später** zeigt die nächste. Die Antwort gilt für das ganze Team.
 - **Jetzt klären:** was den Unterlagen widerspricht oder offen ist und in dieser Phase entschieden werden muss, mit dem nächsten Schritt und der zuständigen Planung.
 - **Das gilt für dieses Haus:** alles Übrige nach Bereichen, von den Rettungswegen bis zur Genehmigung.
 - **Später:** was erst im Bauantrag, in der Ausführungsplanung oder auf der Baustelle zählt.
+- **Nur, wenn es dazu kommt:** was erst mit einer Bedingung gilt, etwa wenn das Gerüst auf dem Nachbargrundstück steht.
 - **Betrifft dieses Haus nicht:** zugeklappt, nach Gründen geordnet.
 
 Ein Punkt sagt, was eine Regel für dieses Haus heißt. Aufgeklappt stehen der Beleg aus dem Plan und die Fundstellen mit ihrem Wortlaut. **Erledigt** und **Trifft nicht zu** nehmen ihn für alle aus der Liste, unten lässt er sich wieder öffnen. **Als Aufgabe in den Planner** legt eine Karte mit dem nächsten Schritt an.

@@ -189,7 +189,7 @@ function folgt(r){
 }
 function oben(r){
   const leer=!r||r.angaben.hoehe===null;
-  return (l.neu.length?'<p class="vs-wechsel"><b>Neu gelesen.</b> Geändert hat sich: '+esc(und(l.neu))+'.</p>':'')+(leer?(l.liest&&!h.gelesen?.am?'<p class="vs-fazit vs-liest">'+esc(liestText())+'</p>':'<h3 class="vs-klasse">'+(st.landFest?'Gebäudeklasse noch offen':'Was gilt, sagt das Land')+'</h3>'+(st.landFest?'<p class="vs-fazit">Sie folgt aus der Höhe des obersten Fußbodens.</p>':'')):antwort(r)+(recht?.lauf()||''))+(l.liest&&!h.gelesen?.am?'':fragenTeil(r))+(leer?'':recht?.jetzt(recht.ansicht())||'');
+  return (l.neu.length?'<p class="vs-wechsel"><b>Neu gelesen.</b> Geändert hat sich: '+esc(und(l.neu))+'.</p>':'')+(leer?(l.liest&&!h.gelesen?.am?'<p class="vs-fazit vs-liest">'+esc(liestText())+'</p>':'<h3 class="vs-klasse">'+(st.landFest?'Gebäudeklasse noch offen':'Was gilt, sagt das Land')+'</h3>'+(st.landFest?'<p class="vs-fazit">Sie folgt aus der Höhe des obersten Fußbodens.</p>':'')):antwort(r)+(recht?.satz()||'')+(recht?.lauf()||''))+(l.liest&&!h.gelesen?.am?'':fragenTeil(r))+(leer?'':recht?.jetzt(recht.ansicht())||'');
 }
 const rechne=()=>st.landFest&&kann()?P.pruefen(h.werte,lage()):null;
 const ohneLand=()=>'<p class="vs-fazit">'+esc(K.ohneZahlen(L.wen(st.land),st.kopf.has(K.BAUORDNUNG[st.land])))+' Gerechnet wird in '+esc(P.LAENDER.map(x=>NAMEN[x]).join(', '))+'.</p>';

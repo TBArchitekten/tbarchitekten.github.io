@@ -7,7 +7,7 @@
 window.TBA_BAURECHT_SEITE=function(o){
 'use strict';
 const {h,st,sb,P,root,esc,s,fest,wortlaut,ort,hole,melde}=o,B=window.TBA_BAURECHT,$=q=>root.querySelector(q);
-const leer=()=>({pid:'',haus:null,zeilen:new Map(),vorab:null,entscheide:new Map(),aufgaben:new Map(),auf:new Set(),spaeter:new Set(),wort:new Set(),alle:false,da:false,prueft:false,fertig:0,offen:0,erst:false,fehler:''});
+const leer=()=>({pid:'',haus:null,zeilen:new Map(),vorab:null,gesamt:null,entscheide:new Map(),aufgaben:new Map(),auf:new Set(),spaeter:new Set(),wort:new Set(),alle:false,da:false,prueft:false,fertig:0,offen:0,erst:false,fehler:''});
 let b=leer(),ich='';
 const hausName=()=>h.quelle?.haeuser.length>1?s(h.quelle.name).slice(0,80):'';
 const zahl=(n,e,m)=>n.toLocaleString('de-DE')+' '+(n===1?e:m),und=l=>l.length<2?l[0]||'':l.slice(0,-1).join(', ')+' und '+l[l.length-1];
@@ -20,12 +20,12 @@ async function lade(){
   try{
     const [z,e,a]=await Promise.all([sb.from('office_baurecht').select('paket,ergebnis,geprueft_am,fehler').eq('project_id',pid).eq('haus',haus),sb.from('office_baurecht_entscheide').select('regel,stand,bei').eq('project_id',pid).eq('haus',haus).limit(2000),
       sb.from('isabella_tasks').select('id,completed_at,archived_at,metadata').eq('project_id',pid).eq('metadata->>source','baurecht').limit(300)]);
-    if(b!==hier)return;for(const x of muss(z))if(x.paket==='vorab')b.vorab=x.ergebnis?.pakete?.length?x.ergebnis:null;else if(x.geprueft_am)b.zeilen.set(x.paket,x);
+    if(b!==hier)return;for(const x of muss(z))if(x.paket==='vorab')b.vorab=x.ergebnis?.pakete?.length?x.ergebnis:null;else if(x.paket==='gesamt')b.gesamt=x.geprueft_am?x.ergebnis:null;else if(x.geprueft_am)b.zeilen.set(x.paket,x);
     b.entscheide=new Map(muss(e).map(x=>[x.regel,x]));if(!a.error)for(const t of a.data||[])if(!t.archived_at)for(const r of t.metadata?.baurecht?.regeln||[])b.aufgaben.set(r,{id:t.id,fertig:!!t.completed_at});b.da=true;
   }catch(f){console.warn('Baurecht laden',f?.message);b.fehler='Das Ergebnis ist gerade nicht erreichbar.'}
 }
 const pakete=()=>(b.vorab?.pakete||[]).flatMap(p=>{const z=b.zeilen.get(p.id);return z?[{paket:p.id,ergebnis:z.ergebnis,am:z.geprueft_am}]:[]});
-const ansicht=()=>B&&b.pid===h.pid&&b.haus===hausName()&&pakete().length?B.ansicht({pakete:pakete(),entscheide:b.entscheide,phase:h.phase||'LPH3',vorab:(b.vorab.nicht||[]).map(x=>({grund:x.g,refs:x.r})),anzahl:b.vorab.anzahl||0}):null;
+const ansicht=()=>B&&b.pid===h.pid&&b.haus===hausName()&&pakete().length?B.ansicht({pakete:pakete(),gesamt:b.gesamt,entscheide:b.entscheide,phase:h.phase||'LPH3',vorab:(b.vorab.nicht||[]).map(x=>({grund:x.g,refs:x.r})),anzahl:b.vorab.anzahl||0}):null;
 
 // ---------- Prüfen, was fehlt ----------
 /* Zuerst sagt die Funktion ohne KI, welche Bereiche es gibt und welche nicht mehr stimmen; dann liest sie diese, drei zugleich. Was gerade im Hintergrund
@@ -41,7 +41,9 @@ async function pruefe({beimOeffnen=false}={}){
       try{const r=await ruf({action:'pruefen',paket:id});if(b!==hier)return;if(r?.zeile)b.zeilen.set(id,{paket:id,ergebnis:r.zeile.ergebnis,geprueft_am:r.zeile.geprueft_am});else if(r?.status==='laeuft')warten=true;else if(r?.status==='ohne_ki')b.fehler='Das Prüfen der Regeln ist noch nicht eingerichtet.'}
       catch(f){console.warn('Baurecht prüfen',id,f?.message);b.fehler='Ein Teil der Regeln ließ sich gerade nicht prüfen. Das Office versucht es später noch einmal.'}
       if(b!==hier)return;b.fertig++;o.zeichne()}};
-    await Promise.all([arbeite(),arbeite(),arbeite()]);
+    await Promise.all([arbeite(),arbeite(),arbeite()]);if(b!==hier)return;
+    // Zuletzt der Blick über alles: Er fasst zusammen, was in mehreren Bereichen steht, und sagt, was das Wichtigste ist.
+    if(!warten&&(b.offen||x.gesamt&&x.gesamt.status!=='aktuell'&&!x.gesamt.ruht)&&b.fertig===b.offen){const r=await ruf({action:'pruefen',paket:'gesamt'}).catch(f=>{console.warn('Baurecht zusammenfassen',f?.message);return null});if(b!==hier)return;if(r?.zeile){b.gesamt=r.zeile.ergebnis;if(!b.offen)o.zeichne()}}
   }catch(f){console.warn('Baurecht',f?.message);if(b===hier)b.fehler='Die Regeln ließen sich gerade nicht prüfen.'}
   finally{hier.prueft=false;if(b===hier){b.offen=0;if($('[data-br-lauf]')||b.fehler)o.zeichne();if(b.nochmal){b.nochmal=false;void pruefe()}else if(warten&&(b.runden=(b.runden||0)+1)<9)setTimeout(async()=>{if(b!==hier)return;await lade();o.zeichne();void pruefe()},20000)}}
 }
@@ -56,10 +58,10 @@ function vereint(l){
 const stellen=x=>vereint(x.r.map(r=>B.regelVon(r,st.land)));
 const nachlesen=(l,k0)=>(l.length?'<p class="br-wo">'+l.slice(0,12).map(([k,z])=>'<button type="button" class="vs-link" data-br="wort" data-k="'+esc(k0+'|'+k)+'" aria-expanded="'+b.wort.has(k0+'|'+k)+'">'+esc(ort(z))+'</button>').join('')+'</p>':'')+l.filter(([k])=>b.wort.has(k0+'|'+k)).map(([,z])=>'<div class="vs-beleg">'+wortlaut(z)+'</div>').join('');
 const neuerdings=x=>pakete().some(p=>(p.ergebnis.anders||[]).some(a=>x.r.includes(a.r)&&Date.now()-Date.parse(a.am)<7*864e5&&a.nach===x.st));
-const beleg=(x,y)=>{const q=x.stellen?.[y.s];return '<div class="vs-beleg-zitat"><p>«'+esc(y.z)+'»</p>'+(q?'<span class="vs-quelle">'+esc(P.herkunft(q))+(q.art==='dokument'&&q.id?' <button type="button" class="vs-link" data-vp="datei" data-wert="'+esc(q.id)+'" data-seite="'+esc(s(q.stelle).replace(/\D+/g,''))+'">öffnen</button>':'')+'</span>':'')+'</div>'};
+const beleg=y=>{const q=y.q;return '<div class="vs-beleg-zitat"><p>«'+esc(y.z)+'»</p>'+(q?'<span class="vs-quelle">'+esc(P.herkunft(q))+(q.art==='dokument'&&q.id?' <button type="button" class="vs-link" data-vp="datei" data-wert="'+esc(q.id)+'" data-seite="'+esc(s(q.stelle).replace(/\D+/g,''))+'">öffnen</button>':'')+'</span>':'')+'</div>'};
 function innen(x){
   const k0=x.r[0],t=x.r.map(r=>b.aufgaben.get(r)).find(Boolean);
-  return '<div class="br-innen">'+(x.w?'<p>'+fest(x.w.replace(/[.]?$/,'.'))+'</p>':'')+(x.b||[]).map(y=>beleg(x,y)).join('')+
+  return '<div class="br-innen">'+(x.w?'<p>'+fest(x.w.replace(/[.]?$/,'.'))+'</p>':'')+(x.belege||[]).map(beleg).join('')+
     nachlesen(stellen(x),k0)+
     '<p class="br-tun">'+(x.entschieden?'<button type="button" class="btn btn-secondary" data-br="stand" data-wert="offen" data-k="'+esc(k0)+'">Wieder öffnen</button>':'<button type="button" class="btn btn-secondary" data-br="stand" data-wert="erledigt" data-k="'+esc(k0)+'">Erledigt</button><button type="button" class="btn btn-secondary" data-br="stand" data-wert="nicht" data-k="'+esc(k0)+'">Trifft nicht zu</button>')+
       (t?'<button type="button" class="vs-link" data-br="karte" data-wert="'+esc(t.id)+'">'+(t.fertig?'Aufgabe erledigt':'Aufgabe im Planner öffnen')+'</button>':x.entschieden?'':'<button type="button" class="vs-link" data-br="aufgabe" data-k="'+esc(k0)+'">Als Aufgabe in den Planner</button>')+'</p></div>';
@@ -75,7 +77,7 @@ function ergebnis(e){
   return '<li class="br-punkt '+klasse+(h.gemeint===e.id?' ist-gemeint':'')+'" data-br-punkt="'+esc(k)+'" data-erg="'+esc(e.id)+'"><button type="button" class="br-kopf" data-br="auf" data-k="'+esc(k)+'" aria-expanded="'+auf+'"><b>'+esc(e.name)+(e.wert&&e.wert!=='offen'?': '+fest(e.wert):'')+'</b>'+(wort&&e.wert!==wort.toLowerCase()?' <i class="vs-zeichen">'+wort+'</i>':'')+(e.satz?'<span>'+fest(e.satz)+'</span>':'')+'</button>'+(auf||e.notiz?'<div class="br-innen">'+(e.notiz||'')+(auf?nachlesen(vereint(e.z),k):'')+'</div>':'')+'</li>';
 }
 const zeichneNeu=(li,k)=>{const e=k.startsWith('e:')?b.erg?.get(k.slice(2)):null,x=e?null:finde(k);if(!li?.isConnected||!e&&!x)return;li.outerHTML=e?ergebnis(e):punkt(x,{jetzt:!!li.closest('.br-jetzt')})};
-const finde=k=>{const a=ansicht();return a&&[...a.jetzt,...a.gruppen.flatMap(g=>g.punkte),...a.spaeter.flatMap(g=>g.punkte),...a.erledigt].find(x=>x.r[0]===k)};
+const finde=k=>{const a=ansicht();return a&&[...a.jetzt,...a.gruppen.flatMap(g=>g.punkte),...a.spaeter.flatMap(g=>g.punkte),...a.bedingt,...a.erledigt].find(x=>x.r[0]===k)};
 
 // ---------- Teile der Seite ----------
 const MEHR=5;
@@ -112,9 +114,9 @@ const spaeter=a=>a?.spaeter.length?'<section class="br-teil"><h3>Später</h3>'+a
 /* Was das Haus nicht betrifft: der Grund, darunter die Sätze. Ganze Paragrafen ohne eigenen Satz stehen mit ihrer Nummer da. */
 function regelSatz(r){const z=B.regelVon(r,st.land);if(!z)return '';return '<li>'+(z.satz?fest(z.satz)+' ':'')+'<small>'+esc(ort(z))+'</small></li>'}
 function rest(a){
-  if(!a)return '';const e=a.erledigt.length?klapp('erledigt','Erledigt und abgelegt',a.erledigt.length,'<ul class="br-liste">'+a.erledigt.map(x=>punkt(x)).join('')+'</ul>'):'';
+  if(!a)return '';const w=a.bedingt.length?klapp('bedingt','Nur, wenn es dazu kommt',a.bedingt.length,'<ul class="br-liste">'+a.bedingt.map(x=>punkt(x)).join('')+'</ul>'):'',e=a.erledigt.length?klapp('erledigt','Erledigt und abgelegt',a.erledigt.length,'<ul class="br-liste">'+a.erledigt.map(x=>punkt(x)).join('')+'</ul>'):'';
   const n=a.nicht.length?klapp('nicht','Betrifft dieses Haus nicht',a.zahlen.nicht,a.nicht.map((x,i)=>'<details class="br-grund" data-br-auf="n:'+i+'"'+(b.auf.has('n:'+i)?' open':'')+'><summary><b>'+fest(x.grund.replace(/[.]?$/,'.'))+'</b><span>'+x.refs.length+'</span></summary>'+(b.auf.has('n:'+i)?'<ul>'+x.refs.map(regelSatz).join('')+'</ul>':'')+'</details>').join('')):'';
-  return e+n;
+  return w+e+n;
 }
 const zeitpunkt=t=>{const d=new Date(t);return d.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric'})+', '+d.toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'})};
 /* Woran das Office gerade ist; danach, wie viel es gelesen hat */
@@ -124,7 +126,7 @@ function lauf(){
 }
 function bilanz(a){
   if(!a)return '';const z=a.zahlen,am=pakete().map(p=>s(p.am)).sort().at(-1),fehlen=(b.vorab?.pakete.length||0)-pakete().length;
-  return '<p class="br-bilanz">'+zahl(z.alle,'Regel','Regeln')+(fehlen?', davon noch nicht alle gelesen':' gelesen')+': '+z.gilt.toLocaleString('de-DE')+' gelten hier'+(z.fraglich?', '+z.fraglich+(z.fraglich===1?' hängt':' hängen')+' an einer Antwort':'')+', '+z.nicht.toLocaleString('de-DE')+' betreffen das Haus nicht.'+(am?' Zuletzt geprüft am '+zeitpunkt(am)+'.':'')+'</p>';
+  return '<p class="br-bilanz">'+zahl(z.alle,'Regel','Regeln')+(fehlen?', davon noch nicht alle gelesen':' gelesen')+': '+z.gilt.toLocaleString('de-DE')+' gelten hier'+(z.bedingt?', '+z.bedingt+' nur unter einer Bedingung':'')+(z.fraglich?', '+z.fraglich+(z.fraglich===1?' hängt':' hängen')+' an einer Antwort':'')+', '+z.nicht.toLocaleString('de-DE')+' betreffen das Haus nicht.'+(am?' Zuletzt geprüft am '+zeitpunkt(am)+'.':'')+'</p>';
 }
 
 // ---------- Eingaben ----------
@@ -168,5 +170,6 @@ function zeige(thema){
   if(x&&a.jetzt.indexOf(x)>=MEHR&&!b.alle){b.alle=true;o.zeichne()}return x&&$('[data-br-punkt="'+CSS.escape(x.r[0])+'"]')||null;
 }
 const auf=k=>{b.auf.add(k)};
-return {lade,pruefe,ansicht,jetzt,fragen,gilt,spaeter,rest,klapp,lauf,bilanz,klick,absenden,zeige,auf,hat:()=>!!pakete().length};
+const satz=()=>{const t=ansicht()?.satz;return t?'<p class="br-satz">'+fest(t)+'</p>':''};
+return {lade,pruefe,ansicht,satz,jetzt,fragen,gilt,spaeter,rest,klapp,lauf,bilanz,klick,absenden,zeige,auf,hat:()=>!!pakete().length};
 };
