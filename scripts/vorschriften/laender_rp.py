@@ -209,3 +209,119 @@ def hinweise_beherbergung(pdf):
 
 
 gesetz('rp-beherbergung', giltAb='2019-05-07', stand='Schreiben vom 7. Mai 2019', quelle='Ministerium der Finanzen Rheinland-Pfalz (mkbwk.rlp.de)', lies=hinweise_beherbergung)
+
+
+heft('rp-vvtb', 'https://mkbwk.rlp.de/'); heft('rp-vvtb-a2', 'https://mkbwk.rlp.de/')
+def vvtb(pdf):
+    """Die Verwaltungsvorschrift hat vier Nummern: Es gilt das Muster (Anlage 1), mit den Abweichungen des Landes (Anlage 2). Anlage 1 ist die MVV TB 2025/1 und steht im Office für sich;
+    hier stehen die vier Nummern und die ganze Anlage 2. Absätze trennt der Abstand der Zeilen, Tabellen ihre Linien."""
+    import pdfplumber
+    from aus_pdf import verbinde
+    p = lambda *x: ['p', *x]; teile = []; B2 = 'Anlage 2 · Landesrechtliche Verweise und Anpassungen gegenüber der Muster-Verwaltungsvorschrift Technische Baubestimmungen (MVV TB Ausgabe 2025/1) für das Land Rheinland-Pfalz'
+
+    def neu(schl, nr, titel, glied): teile.append({'schluessel': schl, 'nr': nr, 'titel': titel, 'gliederung': glied, 'inhalt': [['a', '', []]]}); return teile[-1]
+
+    def zeilen(s, boxen):
+        w = [x for x in s.extract_words(extra_attrs=['fontname'], x_tolerance=1.5) if x['top'] < 800 and not any(b[0] - 1 <= x['x0'] and x['x1'] <= b[2] + 1 and b[1] - 1 <= x['top'] and x['bottom'] <= b[3] + 1 for b in boxen)]
+        z = []
+        for x in sorted(w, key=lambda x: (round(x['bottom']), x['x0'])):
+            if z and abs(z[-1][0]['bottom'] - x['bottom']) < 3: z[-1].append(x)
+            else: z.append([x])
+        r = []
+        for l in z: l.sort(key=lambda x: x['x0']); r.append({'top': l[0]['top'], 'bottom': l[0]['bottom'], 'x': l[0]['x0'], 'fett': 'Bold' in l[0]['fontname'], 'text': ' '.join(x['text'] for x in l)})
+        return r
+
+    def tabelle(s, box, grenzen):
+        """Zeilen zwischen den waagrechten Linien, Spalten an den genannten Stellen."""
+        y = sorted({round(e['top'], 0) for e in s.edges if e['orientation'] == 'h' and e['x1'] - e['x0'] > 20 and abs(e['x0'] - box[0]) < 2.2 and box[1] - 2 <= e['top'] <= box[3] + 2} | {round(box[1]), round(box[3])}); g = [y[0]]
+        for a in y[1:]:
+            if a - g[-1] > 4: g.append(a)
+        r = []
+        for a, b in zip(g, g[1:]):
+            zelle = []
+            for x0, x1 in zip(grenzen, grenzen[1:]):
+                t = s.crop((x0, a, x1, b)).extract_text(x_tolerance=1.5) or ''; zelle.append(verbinde([x for x in t.split('\n') if x.strip()]).replace(' - )', ' -)').replace('– vorschriften', '–vorschriften').replace('- vorschriften', '-vorschriften'))
+            if len(zelle) == 4 and re.match(r'1 ?', zelle[0]) and zelle[3].startswith('4') and zelle != ['1', '2', '3', '4']:  # die Zeile mit den Spaltennummern hängt an der nächsten
+                r.append(['1', '2', '3', '4']); zelle = [x[1:].strip() for x in zelle]
+            if re.fullmatch(r'A 2\.2\.[12]', zelle[0]): zelle[1:] = [re.sub(r'^[\d ]+(?=[A-Z])', '', (s.crop((grenzen[1], a, box[2], b)).extract_text(x_tolerance=1.5) or '').split('\n')[-1]), '', '']
+            if m := re.match(r'(M-GarVO\)) (§.*)', zelle[0]): zelle = [m[2], re.sub(r'^- GarStellVO\) ', '', zelle[1])]  # die letzte Zeile der Überschrift ragt in die nächste Reihe
+            if any(zelle): r.append(zelle)
+        return r
+    # Nummern 1 bis 4 der Verwaltungsvorschrift
+    with pdfplumber.open(f'{pdf}/rp-vvtb.pdf') as d: alle = [z for s in d.pages for z in zeilen(s, [])]
+    n = 0; text = {}
+    for z in alle:
+        if m := re.match(r'([1-4]) (?=[A-Z])', z['text']):
+            if int(m[1]) == n + 1: n += 1; text[n] = [z['text'][2:]]; continue
+        if re.match(r'\*|- ?2 ?-', z['text']) and n in (2, 4):
+            if z['text'].startswith('*'): break
+            continue
+        if n: text[n].append(z['text'])
+    if sorted(text) != [1, 2, 3, 4]: raise SystemExit('Nummern der VV TB RP: ' + str(sorted(text)))
+    vorspann = [z['text'] for z in alle]; i = next(i for i, x in enumerate(vorspann) if x.startswith('Aufgrund des § 3 Abs. 2')); j = next(i for i, x in enumerate(vorspann) if x.startswith('1 Die Technischen'))
+    neu('eingang', 'Eingang', '', [])['inhalt'][0][2].append(p(verbinde(vorspann[i:j])))
+    for k, l in text.items():
+        t = re.sub(r'https://\S+(?: \S+?)*?\.pdf', lambda m: m[0].replace(' ', ''), ' '.join(l) if 'https' in ' '.join(l) else verbinde(l)); t = re.sub(r'(?<=[a-zäöü])- (?=[a-zäöü])', '', t).replace('Rhein- land-Pfalz', 'Rheinland-Pfalz')
+        saetze = re.split(r'(?<=\.) (?=(?:Diese treten|Gleichzeitig tritt))', t); neu(str(k), f'Nr. {k}', '', [])['inhalt'][0][2].append(p(' '.join(saetze)))
+    # Anlage 2
+    d = pdfplumber.open(f'{pdf}/rp-vvtb-a2.pdf'); folge = []
+    for nr, s in enumerate(d.pages, 1):
+        aussen = []
+        for t in sorted(s.find_tables(), key=lambda t: -(t.bbox[2] - t.bbox[0])):
+            if not any(b[1] - 2 <= t.bbox[1] and t.bbox[3] <= b[3] + 2 for b in aussen): aussen.append(t.bbox)
+        teil = [(z['top'], 'z', nr, z) for z in zeilen(s, aussen)] + [(b[1], 't', nr, tabelle(s, b, (b[0], 319.5, b[2]) if nr < 8 else (b[0], 125.5, 264.5, 451, b[2]) if b[1] > 500 else (b[0], 129.5, 275.5, 451.5, b[2]))) for b in aussen]
+        folge += [x[1:] for x in sorted(teil, key=lambda x: x[0])]
+    akt = None; glied = []; alt = None; g2 = [B2]
+
+    def an(inhalt):  # an den letzten Absatz des laufenden Teils
+        akt['inhalt'][-1][2].append(inhalt)
+    kopf = {}
+    for art, nr, z in folge:
+        if art == 't':
+            rows = z; k = [r for r in rows if r[0] in ('Lfd. Nr.', '1') or re.match(r'(Mustervorschrift in der|Musterbauordnung$|Musterbauvorlagenverordnung \(MBauVorlV\)$|MVV TB$)', r[0])][:2 if len(rows[0]) == 4 else 1]
+            rest = [r for r in rows if r not in k]; letzt = akt['inhalt'][-1][2][-1] if akt['inhalt'][-1][2] else None
+            if len(rows[0]) == 2:
+                if letzt and letzt[0] == 't' and letzt[1] == [[[x, 1, 1] for x in k[0]]]:  # Fortsetzung auf der nächsten Seite
+                    if nr in (2, 3): letzt[2][-1] = [[verbinde([a[0], b]) if b else a[0], 1, 1] for a, b in zip(letzt[2][-1], rest[0])]; rest = rest[1:]
+                    letzt[2].extend([[x, 1, 1] for x in r] for r in rest)
+                else: an(['t', [[[x, 1, 1] for x in r] for r in k], [[[x, 1, 1] for x in r] for r in rest]])
+                continue
+            for r in rest:
+                if re.fullmatch(r'A 2\.2\.[12]', r[0]): akt = neu(r[0].lower().replace(' ', '-').replace('.', '-'), 'Nr. ' + r[0], r[1], g2 + [glied[0], kopf['A 2.2']]); an(['t', [[[x, 1, 1] for x in q] for q in k], []]); continue
+                if not akt['inhalt'][-1][2] or akt['inhalt'][-1][2][-1][0] != 't': an(['t', [[[x, 1, 1] for x in q] for q in k], []])
+                ziel = akt['inhalt'][-1][2][-1][2]
+                if not r[0]: ziel[-1] = [[verbinde([a[0], b]) if b else a[0], 1, 1] for a, b in zip(ziel[-1], r)]
+                else: ziel.append([[x, 1, 1] for x in r])
+            alt = None; continue
+        t = z['text']; abstand = z['top'] - alt['bottom'] if alt and alt['seite'] == nr else 99; z['seite'] = nr
+        if nr == 1 and not akt and not re.match(r'1\. Die in der', t): alt = z; continue
+        if m := re.match(r'([1-4])\. (?=Die in der|Für die in der|Warnvermerke|In Rheinland-Pfalz gelten)', t):
+            akt = neu('anlage-2-' + m[1], 'Anlage 2 Nr. ' + m[1], '', []); an(p(t[3:])); alt = z; continue
+        if z['fett']:
+            if m := re.match(r'(A \d) ([A-Z].*)', t): glied = [m[1] + ' · ' + m[2]]; alt = z; akt = neu(m[1].lower().replace(' ', '-'), 'Nr. ' + m[1], m[2], g2) if m[1] == 'A 3' else None; continue
+            if m := re.match(r'(A \d\.\d(?:\.\d)?) ([A-Z].*)', t):
+                if m[1] == 'A 2.2': kopf['A 2.2'] = m[1] + ' · ' + m[2]; alt = z; continue
+                akt = neu(m[1].lower().replace(' ', '-').replace('.', '-'), 'Nr. ' + m[1], m[2], g2 + glied); alt = z; continue
+            if m := re.match(r'Anlage (A [\d./]+)$', t): akt = neu('anlage-' + re.sub(r'[ ./]+', '-', m[1].lower()), 'Anlage ' + m[1], '', g2 + glied + ['Anlagen']); alt = z; continue
+            if t.startswith('Technische Anforderungen an Bauteile') and 'A 2.2' in kopf: kopf['A 2.2'] = verbinde([kopf['A 2.2'], t]); alt = z; continue
+            if re.match(r'Zur? ', t): akt['titel'] = t; alt = z; continue
+            raise SystemExit('fette Zeile: ' + t)
+        a = akt['inhalt']; formel = any(ord(c) > 0x1d400 for c in t) or nr == 8 and re.fullmatch(r'\d|2\(3.*', t)
+        if formel:
+            f = 'M_r,Ed = r_k β N_2,Ed / (2 (3 + β²))' if '7.15' in str(a[-1][2][-1]) else 'M_F,Ed = + (p_v,Ed r³ / (2 tan α)) · (β / sin β − 1)'
+            if a[-1][2][-1] != p(f) and 'Gleichung (7.' in str(a[-1][2][-1]): an(p(f))
+            alt = z; continue
+        if akt['schluessel'].startswith('anlage-a') and z['x'] < 73 and (m := re.match(r'(\d)\.? (?=[A-ZD])', t)) and not re.match(r'\d+\. Berichtigung', t): a.append(['a', m[1], [p(t[m.end():])]]); alt = z; continue
+        if m := re.match(r'([ab])\.\) ', t):
+            if m[1] == 'a': an(['l', []])
+            a[-1][2][-1][1].append([m[1] + '.)', [p(t[m.end():])]]); alt = z; continue
+        ziel = a[-1][2][-1][1][-1][1] if a[-1][2] and a[-1][2][-1][0] == 'l' and z['x'] > 110 else a[-1][2]
+        neuer = abstand > 8 and not (abstand == 99 and alt and not re.search(r'[.:]$', alt['text'])) or re.match(r'Bei der Anwendung der Technischen Baubestimmung ist Folgendes|Für Geräusche, die|\* Die Hinweise|Mit der nachstehenden|„?ANMERKUNG|ersetzt\.$|Hinweis:$', t) or not ziel or ziel[-1][0] != 'p'
+        if neuer: ziel.append(p(t))
+        else: ziel[-1][1] = verbinde([ziel[-1][1], t])
+        alt = z
+    for t in teile: t['inhalt'] = [x for x in t['inhalt'] if x[2]]
+    return [t for t in teile if t['inhalt']], {}
+
+
+gesetz('rp-vvtb', giltAb='2025-11-20', stand='vom 2. Oktober 2025, mit der MVV TB 2025/1 als Anlage 1', quelle='Ministerium der Finanzen Rheinland-Pfalz (mkbwk.rlp.de)', lies=vvtb)
