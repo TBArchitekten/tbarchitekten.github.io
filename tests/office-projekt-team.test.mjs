@@ -26,7 +26,7 @@ test('Work, Aufgaben, Assistent und Pages fragen, bevor eine Datei ins Projekt g
   for(const [h,vor] of [['app/index.html','./office-wissen.js'],['pages/index.html','pages.js']]){const t=lies(h);assert.ok(t.indexOf('shared/projekt-team.js?v=1')>0&&t.indexOf('shared/projekt-team.js')<t.indexOf('"'+vor),h)}
 });
 test('Jede Seite, die es nutzt, lädt es vorher',()=>{
-  const nutzt=readdirSync('.').filter(n=>n.endsWith('.js')&&/TBA_PROJEKTTEAM/.test(lies(n)));assert.deepEqual(nutzt.sort(),['austausch.js','leitidee.js','machbarkeit.js','projektbeginn.js','skizzen-ausgabe.js']);
+  const nutzt=readdirSync('.').filter(n=>n.endsWith('.js')&&/TBA_PROJEKTTEAM/.test(lies(n)));assert.deepEqual(nutzt.sort(),['austausch.js','leitidee.js','machbarkeit.js','modell.js','projektbeginn.js','skizzen-ausgabe.js']);
   // Die Ausgabe der Skizzen läuft im Skizzenbuch und in der Leitidee, die sie nachlädt.
   for(const n of nutzt){const h=lies(n==='skizzen-ausgabe.js'?'skizzenbuch.html':n.replace('.js','.html'));assert.match(h,/shared\/projekt-team\.js\?v=\d+/,n);assert.ok(h.indexOf('shared/projekt-team.js')<h.indexOf('./'+n+'?v='),n+': davor')}
 });

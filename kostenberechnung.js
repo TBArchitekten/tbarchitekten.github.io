@@ -832,7 +832,7 @@ function dialogEntscheidung(f){
 }
 function karteArchicad(){
   const imp=st.importe||[];
-  if(!imp.length)return '<section class="card" style="padding:18px 20px"><h2 class="kb-h2">Mengen aus Archicad</h2><p class="meta" style="margin:6px 0 12px">Noch kein Import. Die Interaktive Auswertung «TBA Kosten · Mengen» als Excel speichern und hier einlesen. Wie das Modell dafür klassifiziert wird, steht in der Anleitung, Teil III.</p>'+
+  if(!imp.length)return '<section class="card" style="padding:18px 20px"><h2 class="kb-h2">Mengen aus Archicad</h2><p class="meta" style="margin:6px 0 12px">Noch kein Import. Die IFC-Datei des Modells oder die Interaktive Auswertung «TBA Kosten · Mengen» hier einlesen. Wie das Modell dafür klassifiziert wird, steht in der Anleitung, Teil III.</p>'+
     '<div class="kb-xml-zeile">'+(kannBearbeiten?'<button type="button" class="btn" data-act="import">'+ICON_IMPORT+'Mengen einlesen</button>':'')+KNOPF_KLASSIFIZIERUNG+'</div></section>';
   const letzter=imp[0],aend=I.vergleiche(imp[1]?.gruppen||null,letzter.gruppen).filter(x=>x.art!=='gleich');
   const typen=new Set(letzter.gruppen.map(g=>g.bauteiltyp).filter(Boolean)).size;
@@ -1604,29 +1604,38 @@ function neuVerteilenZeile(){
 }
 
 // ---------- Import ----------
+// Eine IFC-Datei liest derselbe Weg wie der Reiter «Modell» (modell-leser.js, kommt erst hier dazu): Ihre Mengen stehen in den Spalten der Auswertung.
+let modellLeser=null;
+const mitModell=()=>modellLeser||=new Promise((ok,nein)=>{const e=document.createElement('script');e.src='./modell-leser.js?v=1';e.onload=()=>ok(window.TBA_MODELL_LESER);e.onerror=()=>{modellLeser=null;e.remove();nein(Error('Das Programm zum Lesen des Modells lädt nicht.'))};document.head.append(e)});
+async function mengenAus(datei,sagt){
+  if(!/\.ifc(?:zip)?$/i.test(datei.name))return {zeilen:await I.leseDatei(datei),dazu:'',stand:''};
+  const M=await mitModell();let e;try{e=await M.lies(datei,{schluessel:'kosten',fortschritt:st=>sagt(st==='koerper'?'Die Bauteile werden gemessen …':'Das Modell wird gelesen …')})}catch(x){throw Error(M.grund(x))}void M.vergiss('kosten');
+  const g=e.mengen.vorgeschlagen,o=e.mengen.ohne.length,am=/^(\d{4})-(\d\d)-(\d\d)/.exec(e.modell.datei.erstellt||'');
+  return {zeilen:e.mengen.zeilen,stand:am?'Modell vom '+am[3]+'.'+am[2]+'.'+am[1]:'',dazu:(g?'<p class="meta att">'+(g===e.mengen.gezaehlt?'Im Modell stehen keine Kostengruppen. Die Zuordnung hier folgt':g+(g===1?' Bauteil hat':' Bauteile haben')+' im Modell keine Kostengruppe. Die Zuordnung folgt')+' der Tabelle des Büros; bitte ansehen.</p>':'')+(o?'<p class="meta">'+o+(o===1?' Bauteil':' Bauteile')+' ohne Zuordnung, nicht mitgezählt.</p>':'')};
+}
 function dialogImport(){
   ui.importVorschau=null;
   dialog.innerHTML='<div class="dlg"><h2>Mengen aus Archicad einlesen</h2>'+
-    '<p class="meta">Die Interaktive Auswertung «TBA Kosten · Mengen» als Excel (.xlsx) oder CSV speichern und hier wählen. Erkannt werden die Spalten KG (Klassifizierung DIN 276), Bauteiltyp, Aufbau, Geschoss, Element-ID, Eindeutige ID, Anzahl, Fläche, Länge und Volumen. Wie das Modell dafür klassifiziert wird: <a href="./kostenberechnung-hilfe.html#archicad" target="_blank" rel="noopener noreferrer">Anleitung, Teil III</a>.</p>'+
-    '<div class="kb-datei-zeile"><label class="btn">'+ICON_IMPORT+'Datei wählen<input type="file" id="kbDatei" class="kb-datei" accept=".xlsx,.csv,.txt"></label>'+
+    '<p class="meta">Die IFC-Datei des Modells wählen, oder die Interaktive Auswertung «TBA Kosten · Mengen» als Excel (.xlsx) oder CSV. In der Auswertung werden erkannt: die Spalten KG (Klassifizierung DIN 276), Bauteiltyp, Aufbau, Geschoss, Element-ID, Eindeutige ID, Anzahl, Fläche, Länge und Volumen. Wie das Modell dafür klassifiziert wird: <a href="./kostenberechnung-hilfe.html#archicad" target="_blank" rel="noopener noreferrer">Anleitung, Teil III</a>.</p>'+
+    '<div class="kb-datei-zeile"><label class="btn">'+ICON_IMPORT+'Datei wählen<input type="file" id="kbDatei" class="kb-datei" accept=".xlsx,.csv,.txt,.ifc,.ifczip"></label><span id="kbModelle"></span>'+
     '<span class="meta" id="kbDateiName">Keine Datei gewählt</span></div><div id="kbVorschau"></div>'+
     '<div class="dlg-actions"><button type="button" class="btn" data-dlg="zu">Abbrechen</button><button type="button" class="btn btn-primary" id="kbUebernehmen" disabled>Übernehmen</button></div></div>';
   dialog.showModal();
-  dialog.querySelector('#kbDatei').addEventListener('change',async ev=>{
-    const datei=ev.target.files?.[0];const ziel=dialog.querySelector('#kbVorschau');const knopf=dialog.querySelector('#kbUebernehmen');knopf.disabled=true;
+  let aktuell=null;const nimm=async datei=>{
+    aktuell=datei;const ziel=dialog.querySelector('#kbVorschau');const knopf=dialog.querySelector('#kbUebernehmen');knopf.disabled=true;
     dialog.querySelector('#kbDateiName').textContent=datei?datei.name:'Keine Datei gewählt';
     if(!datei)return;
     ziel.innerHTML='<p class="meta">Wird gelesen …</p>';
     try{
-      const zeilen=await I.leseDatei(datei);const spalten=I.erkenneSpalten(zeilen);const erg=I.gruppiere(zeilen,spalten);
+      const {zeilen,dazu,stand}=await mengenAus(datei,t=>{if(aktuell===datei)ziel.innerHTML='<p class="meta">'+esc(t)+'</p>'});const spalten=I.erkenneSpalten(zeilen);const erg=I.gruppiere(zeilen,spalten);
       if(!erg.gruppen.length)throw Error('Keine Zeile mit einer Kostengruppe gefunden.');
       const teile=I.bauteile(zeilen,spalten),kennungen=teile.some(t=>t.kennung);
       ui.importVorschau={datei:datei.name,zeilen:erg.gelesen,gruppen:erg.gruppen,teile,kopf:(spalten.kopf||[]).slice(0,60).map(x=>x.slice(0,120)),summe:await pruefsumme(datei)};
       const letzter=st.importe?.[0],gegen=letzter?.id&&kennungen?await holeImport(letzter.id).catch(()=>null):null,bv=gegen?I.vergleicheBauteile(gegen.teile,teile):null;
-      if(dialog.querySelector('#kbDatei')?.files?.[0]!==datei)return; // inzwischen eine andere gewählt
+      if(aktuell!==datei||!ziel.isConnected)return; // inzwischen eine andere gewählt
       const alle=I.vergleiche(letzter?.gruppen||null,erg.gruppen),vergleich=new Map(alle.map(x=>[x.schluessel,x])),fort=letzter?alle.filter(x=>x.art==='entfernt'):[],stueck=g=>g.elemente+(g.elemente===1?' Zeile':' Zeilen');
       const unbekannt=erg.gruppen.filter(g=>!baum.eintrag.has(g.kg)).map(g=>g.kg);
-      ziel.innerHTML='<p class="meta">'+erg.gelesen+' Zeilen gelesen, '+erg.gruppen.length+' Gruppen'+(erg.ohneKg?', '+erg.ohneKg+' Zeilen ohne Kostengruppe übersprungen':'')+'.</p>'+
+      ziel.innerHTML='<p class="meta">'+erg.gelesen+' Zeilen gelesen, '+erg.gruppen.length+' Gruppen'+(erg.ohneKg?', '+erg.ohneKg+' Zeilen ohne Kostengruppe übersprungen':'')+'.</p>'+dazu+
         (unbekannt.length?'<p class="meta att">Nicht in der Gliederung: KG '+esc([...new Set(unbekannt)].join(', '))+'. Die Klassifizierung in Archicad prüfen.</p>':'')+
         '<div class="tbl"><table class="kb-table" style="min-width:560px"><thead><tr><th>KG</th><th>Bauteiltyp</th><th class="num">Menge</th><th>Änderung</th><th>Bauteile</th><th>Verteilung</th></tr></thead><tbody>'+
         erg.gruppen.map(g=>{const rz=g.bauteiltyp?st.rezepte?.[g.bauteiltyp]:null;const mass=I.hauptmass(g,rz?.einheit);const v=vergleich.get(g.schluessel);
@@ -1636,11 +1645,19 @@ function dialogImport(){
           '<td class="meta">'+esc(rz?'Rezept: '+rz.zeilen.map(z=>z.kg).join(', '):'nur KG '+g.kg)+'</td></tr>'}).join('')+
         fort.map(x=>'<tr><td>'+esc(x.kg)+'</td><td>'+esc(x.bauteiltyp||'–')+'</td><td class="num meta">'+esc(R.zahl(x.alt,2)+' '+x.einheit)+'</td><td class="att" colspan="3">nicht mehr im Modell</td></tr>').join('')+'</tbody></table></div>'+
         (kennungen?'':'<p class="meta">Die Auswertung hat keine Spalte «Eindeutige ID». Die Mengen stimmen auch so; welches Bauteil neu oder anders ist, lässt sich beim nächsten Einlesen damit nicht sagen (Anleitung, Teil III).</p>')+
-        '<div class="form"><label class="feld">Stand des Modells (freiwillig)<input id="kbModellstand" maxlength="160" placeholder="z. B. Vorabzug 02 vom 12.02."></label></div>'+
+        '<div class="form"><label class="feld">Stand des Modells (freiwillig)<input id="kbModellstand" maxlength="160" placeholder="z. B. Vorabzug 02 vom 12.02." value="'+esc(stand)+'"></label></div>'+
         '<p class="meta">Kennwerte bleiben unverändert. Was im Modell nicht mehr vorkommt, wird markiert, nicht gelöscht.</p>';
       knopf.disabled=false;
-    }catch(e){ziel.innerHTML='<p class="meta att" role="alert">'+esc(e?.message||'Die Datei konnte nicht gelesen werden.')+'</p>'}
-  });
+    }catch(e){if(aktuell===datei)ziel.innerHTML='<p class="meta att" role="alert">'+esc(e?.message||'Die Datei konnte nicht gelesen werden.')+'</p>'}
+  };
+  dialog.querySelector('#kbDatei').addEventListener('change',ev=>void nimm(ev.target.files?.[0]||null));
+  // Der jüngste Stand, der im Reiter «Modell» abgelegt ist
+  if(doc.project_id)void sb.from('minds_work_files').select('id,name,storage_path,created_at,metadata').eq('project_id',doc.project_id).order('created_at',{ascending:false}).limit(500).then(({data})=>{
+    const f=(data||[]).find(x=>x.metadata?.modell===true),wo=dialog.querySelector('#kbModelle');if(!f||!wo)return;const am=/^(\d{4})-(\d\d)-(\d\d)/.exec(f.metadata.geschrieben||f.created_at||'');
+    wo.innerHTML='<button type="button" class="btn">Modell des Projekts'+(am?', '+am[3]+'.'+am[2]+'.'+am[1]:'')+'</button>';wo.firstChild.addEventListener('click',async()=>{
+      const ziel=dialog.querySelector('#kbVorschau');ziel.innerHTML='<p class="meta">Das Modell wird geholt …</p>';const r=await sb.storage.from('minds-work').download(f.storage_path);if(!ziel.isConnected)return;
+      if(r.error||!r.data){ziel.innerHTML='<p class="meta att" role="alert">Das Modell lässt sich nicht laden. Dateien sieht nur, wer im Projektteam ist.</p>';return}void nimm(new File([r.data],f.name))});
+  },()=>{});
   dialog.querySelector('#kbUebernehmen').addEventListener('click',async ev=>{
     const v=ui.importVorschau;if(!v)return;const knopf=ev.currentTarget,modellstand=dialog.querySelector('#kbModellstand')?.value.trim()||'';knopf.disabled=true;
     // Erst die Auswertung aufbewahren, dann die Mengen eintragen. Geht das eine nicht, kommen die Mengen trotzdem.

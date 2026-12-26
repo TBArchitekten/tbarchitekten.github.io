@@ -244,7 +244,7 @@ test('Muster is rendered inside EXISTING Office Work Planner (no second custom b
   assert.match(detail,/function preview\(\{task,buckets=\[\],projectName='Muster LPH 3'/);
   assert.match(detail,/if\(ctx\.readOnly\)\{/);
   assert.match(detail,/return; \/\/ No autoguardado, Upload, Checklistenänderung, Archiv oder Zeitplanung/);
-  assert.match(index,/work\.js\?v=office125/);
+  assert.match(index,/work\.js\?v=office126/);
   // Seit dem Muster LPH 6 und 7 (19.12.2026) steht die Datei je Phase in MUSTER_PLANNER; geladen wird sie mit fetch(M.daten).
   assert.match(work,/LPH3:\{titel:'Muster-Planner · LPH 3',kurz:'Muster LPH 3',key:'__muster_lph3__',daten:'\.\/data\/muster-planner-lph3-v0\.3\.json\?v=lph3-038'/);
   assert.match(work,/const result=await fetch\(M\.daten,\{cache:'no-store'\}\)/);

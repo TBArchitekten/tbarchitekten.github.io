@@ -42,6 +42,15 @@ await pruefe('Der Assistent antwortet für dieses Haus, ohne dass jemand etwas e
   const n = await frag({ frage: 'Was gilt für unser Haus?' });assert.match(n.am_haus.masse, /^Oberster Fußboden 14,00 m/);assert.match(n.am_haus.masse_aus, /im Büro eingetragen/);
   globalThis.TBA_VORSCHRIFTEN_PRUEFEN = P;const s = await projektStand(mitglied, p.id);assert.match(s.angaben.haus.masse, /oberster Fußboden 14,00 m/i);assert.equal(s.angaben.haus_gelesen, undefined);
 });
+await pruefe('Das Modell aus Archicad: Auch der Steckbrief eines großen Hauses passt in seine Zeile; der Assistent rechnet mit seinen Maßen und kennt Räume und Mengen', async () => {
+  const M = require('../../modell-kern.js'), raeume = Array.from({ length: 400 }, (_, i) => ({ id: i, nr: '1.' + i, name: 'Wohnen und Essen ' + i, kategorie: '', geschoss: '1. Obergeschoss', flaeche: 60 - i / 10, aussen: false, hoehe: 2.6 }));
+  const zeilen = [[...M.KOPF], ...Array.from({ length: 90 }, (_, i) => [i < 45 ? '331' : '341', 'AW-' + i, 'Ziegel', 'Wand', 'EG', 'W' + i, 'k' + i, '1', '20.5', '7.4', '7.5'])], ergebnis = { modell: { teile: zeilen.slice(1), raeume, datei: { erstellt: '2026-12-20T16:20:00' } }, befunde: [], mengen: { zeilen, teile: zeilen.slice(1).map((z, i) => i), geraten: [] },
+    haus: { werte: { hoehe: 9.12, geschosse: 5, wohnungen: 8, einheiten: 8 }, belege: { geschosse: { satz: 'EG bis 4. OG.', hinweis: '' } }, offen: [], raeume } };
+  const w = M.steckbrief({ id: crypto.randomUUID(), name: 'Haus am Hang.ifczip', ergebnis, heute: '2026-12-26' }), legen = (sb, x) => sb.from('office_projekt_angaben').upsert([{ project_id: p.id, schluessel: 'haus_modell', wert: x, stand: 'angegeben', quelle: 'dokument', fundstelle: 'Haus am Hang.ifc' }], { onConflict: 'project_id,schluessel' }).select('wert');
+  assert.ok(M.platz(w) > 9000, String(M.platz(w)));assert.equal(muss(await legen(mitglied, w))[0].wert.werte.hoehe, 9.12);assert.ok((await legen(mitglied, { ...w, zuviel: 'x'.repeat(12100 - M.platz(w)) })).error, 'mehr nimmt die Datenbank nicht: gemessen wird wie dort');assert.ok((await legen(fremd, w)).error, 'nur das Team legt ab');
+  const r = await vorschriftenLesen(mitglied, { frage: 'Was gilt für unser Haus?' }, { K, L, P, heute: '2026-12-28', projekt: await projektFuer(mitglied, '9913') });assert.match(r.am_haus.masse, /5 Geschosse/);assert.match(r.am_haus.masse_aus, /Modell «Haus am Hang»/);
+  const s = await projektStand(mitglied, p.id);assert.equal(s.angaben.haus_modell, undefined);assert.equal(s.angaben.modell.stand, '2026-12-20');assert.match(s.angaben.modell.raeume[0], /^1\.0 Wohnen und Essen 0 \(1\. Obergeschoss\), 60,0 m², 2,60 m hoch$/);assert.match(s.angaben.modell.mengen[0], /^KG 331 Wand AW-\d+: 1 Stück, 20,5 m²/);
+});
 await pruefe('Alle zehn Minuten: Der Dienst liest nach, was neu ist, ein Projekt je Lauf, und lässt das Eingetragene stehen', async () => {
   await ablegen('GR_DG_001 Grundriss DG.pdf', 'Grundriss Dachgeschoss\nWohnung 8 145,00 m²\nBrandschutz offen');const spaeter = n => new Date(Date.now() + n * 60000).toISOString(), lauf = n => checkLauf({ sb: dienst, C, A: An, planung, rufe: async () => null, haus: { rufe: modell, P, landAus: L.landAus }, heute: '2026-12-28', jetzt: spaeter(n) }, { eilig: true, projekt: p.id });
   // Zuerst liest der Projekt-Check selbst den neuen Text; das Haus kommt im nächsten Lauf dran.
@@ -49,5 +58,5 @@ await pruefe('Alle zehn Minuten: Der Dienst liest nach, was neu ist, ein Projekt
   assert.equal(muss(await dienst.from('office_projekt_angaben').select('wert').eq('project_id', p.id).eq('schluessel', 'haus'))[0].wert.hoehe, 14);assert.equal((await lauf(25)).haus, undefined, 'nichts Neues');
 });
 // Was hier steht, bleibt für die folgenden Prüfungen nicht liegen: Projekt 9913 hatte vorher kein Haus.
-muss(await dienst.from('office_projekt_angaben').update({ wert: {} }).eq('project_id', p.id).in('schluessel', ['haus', SCHLUESSEL]).select('schluessel'));
+muss(await dienst.from('office_projekt_angaben').update({ wert: {} }).eq('project_id', p.id).in('schluessel', ['haus', 'haus_modell', SCHLUESSEL]).select('schluessel'));
 console.log(process.exitCode ? 'FEHLER' : zahl + ' Prüfungen in Ordnung');

@@ -30,17 +30,17 @@ const tagDavor = t => new Date(Date.parse(t + 'T12:00:00Z') - 864e5).toISOString
 const heuteInBerlin = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 const ohneLeeres = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== '' && v !== null && v !== undefined && !(Array.isArray(v) && !v.length)));
 
-/** Land, Gebäudeklasse und Haus eines Projekts, wie auf der Seite (P.vomProjekt): was jemand eingetragen hat, was das Office in den Unterlagen gelesen hat,
+/** Land, Gebäudeklasse und Haus eines Projekts, wie auf der Seite (P.vomProjekt): was jemand eingetragen hat, was im Modell gemessen ist, was das Office in den Unterlagen gelesen hat,
     die Machbarkeit, die anderen Angaben. haus: {werte, aus, quelle} oder null; quelle auch, wenn nur feststeht, was das Projekt zum Baurecht festhält. */
 export async function lageVon(sb, pid, K, P = globalThis.TBA_VORSCHRIFTEN_PRUEFEN, L = globalThis.TBA_VORSCHRIFTEN_LAENDER) {
   const leise = async q => { try { const r = await q; return r.error ? null : r.data; } catch { return null; } };
   const [an, dok, mb] = await Promise.all([
-    leise(sb.from('office_projekt_angaben').select('schluessel,wert,fundstelle').eq('project_id', pid).in('schluessel', ['ort', 'haus', 'haus_gelesen', 'aufgabe', 'baurecht'])),
+    leise(sb.from('office_projekt_angaben').select('schluessel,wert,fundstelle').eq('project_id', pid).in('schluessel', ['ort', 'haus', 'haus_gelesen', 'haus_modell', 'aufgabe', 'baurecht'])),
     leise(sb.from('office_projektdokumente').select('id').eq('project_id', pid).eq('art', 'projektstartvermerk').limit(5)),
     leise(sb.from('office_machbarkeiten').select('id,ort:state->ort,belege:state->belege,masse:state->masse').eq('project_id', pid).eq('archiviert', false).order('updated_at', { ascending: false }).limit(1))]);
   const z = dok?.length ? await leise(sb.from('office_projektdokument_zeilen').select('daten').in('dokument_id', dok.map(d => d.id)).eq('daten->>code', 'P-GKL').limit(3)) : null, erste = (l, f) => (l || []).map(f).find(Boolean) || 0;
   const wert = k => (an || []).find(x => x.schluessel === k)?.wert || null, ort = wert('ort'), gelesen = wert('haus_gelesen'), m = mb?.[0];
-  const quelle = P ? P.vomProjekt({ haus: wert('haus'), gelesen, studie: m?.masse?.haeuser?.length ? { id: m.id, masse: m.masse } : null, aufgabe: wert('aufgabe'), baurecht: wert('baurecht') }) : null, mehrere = quelle?.haeuser.length > 1;
+  const quelle = P ? P.vomProjekt({ haus: wert('haus'), modell: wert('haus_modell'), gelesen, studie: m?.masse?.haeuser?.length ? { id: m.id, masse: m.masse } : null, aufgabe: wert('aufgabe'), baurecht: wert('baurecht') }) : null, mehrere = quelle?.haeuser.length > 1;
   return { quelle, haus: quelle && Object.keys(quelle.werte).length ? { werte: quelle.werte, aus: s(P.inKuerze(quelle).aus, 600) + (mehrere ? ', ' + s(quelle.name, 60) + ' (das höchste von ' + quelle.haeuser.length + ' Häusern)' : '') } : null,
     land: landVon(ort?.land) || L?.landAus(ort?.adresse) || L?.landAus(gelesen?.ort?.adresse) || landVon(gelesen?.ort?.land) || landVon(m?.ort?.land), gk: erste(z, x => K.klasseAus(x.daten?.festlegung)) || erste(Array.isArray(m?.belege) ? m.belege : [], b => K.klasseAus(b?.satz)) };
 }

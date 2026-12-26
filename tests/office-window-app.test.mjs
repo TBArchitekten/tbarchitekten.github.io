@@ -30,7 +30,7 @@ test('Office tabs in the app: Romy, Heute, Kalender, Work, Tools; switch to Pers
   assert.match(shell,/includes\('account\.switch'\)/);
   assert.match(shell,/native\.call\('account\.switch',\{to:'personal'\}\)/);
   const index=read('app/index.html');
-  for(const s of ['../shared/supabase-client.js?v=office7','./shell.js?v=office99','./app.js?v=office99','./sync.js?v=office9'])
+  for(const s of ['../shared/supabase-client.js?v=office7','./shell.js?v=office100','./app.js?v=office99','./sync.js?v=office9'])
     assert.ok(index.includes(s),s);
 });
 

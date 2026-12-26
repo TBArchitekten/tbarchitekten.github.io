@@ -61,18 +61,20 @@ function ausProjekt({aufgabe,baurecht}={}){
   const a={},n=s(aufgabe?.nutzung),e=Number(aufgabe?.einheiten),wohnen=['villa','efh','mfh'].includes(n);if(wohnen||n==='buero')a.nutzung=wohnen?'wohnen':n;
   if(wohnen){if(e>=1)a.wohnungen=Math.round(e);else if(n!=='mfh')a.wohnungen=1}if(['34','35'].includes(s(baurecht?.art)))a.plan='nein';return a;
 }
-/* Was ein Projekt über sein Haus weiß, Feld für Feld und mit seiner Herkunft. Zuerst zählt, was jemand eingetragen hat (haus), dann, was das Office in den
-   Unterlagen gelesen hat (gelesen, aus _office/haus-lesen.mjs), ohne Plan mit Höhen die Machbarkeit, zuletzt die anderen Angaben zum Projekt.
+/* Was ein Projekt über sein Haus weiß, Feld für Feld und mit seiner Herkunft. Zuerst zählt, was jemand eingetragen hat (haus), dann, was im Modell gemessen ist
+   (modell, aus modell-kern.js), dann, was das Office in den Unterlagen gelesen hat (gelesen, aus _office/haus-lesen.mjs), ohne Plan mit Höhen die Machbarkeit,
+   zuletzt die anderen Angaben zum Projekt.
    Hat das Projekt mehrere Häuser, steht das Eingetragene je Haus unter haus.je[Name]; Bebauungsplan, Baugebiet, Gemeinde und Tag gelten für alle.
    → {werte, belege: {feld: {aus, name, stelle, id, art, zitat, rechnung, hinweis, mindestens}}, nur: {feld: {wert, beleg}} (gelesen als «mindestens»: Damit wird nicht
    gerechnet), haeuser: [{name, kurz}], i, name, kurz, massnahme, namen, raeume: [{name, flaeche, geschoss, beleg}], projekt}
-   aus: 'person' | 'gelesen' | 'studie' | 'angabe'. Mengen heißen in belege «mengen.gast», Nutzungen «nutzung.gast». */
+   aus: 'person' | 'modell' | 'gelesen' | 'studie' | 'angabe'. Mengen heißen in belege «mengen.gast», Nutzungen «nutzung.gast». */
 const FLAECHEN=Object.freeze({groesste:400,summe:400,geschoss:400}),GEMEINSAM=Object.freeze(['plan','gebiet','gross','tag']);
 const eigene=(haus,name,mehrere,vorgabe)=>{const {je={},...flach}=haus&&typeof haus==='object'?haus:{};return !mehrere?{...flach,...(je[name]||{})}:{...(vorgabe?flach:Object.fromEntries(Object.entries(flach).filter(([k])=>GEMEINSAM.includes(k)))),...(je[name]||{})}};
 /* Räume, die über der Erde liegen und zu einer Nutzungseinheit gehören. Zusammen sind sie kleiner als die Grundfläche der Einheiten, nach der die Klasse geht. */
 const OBEN=/^(?:\d{1,2}\. ?)?(?:EG|OG|DG|ZG)(?![a-zäöü])|erdgeschoss|obergeschoss|dachgeschoss|staffelgeschoss|zwischengeschoss/i,KEINE_EINHEIT=/garage|stellpl|carport|technik|hausanschluss|heizung|lüftung|treppe|aufzug|fahrrad|kinderwagen|müll|keller|laubengang|loggia|terrasse|balkon|hof(?![a-zäöü])/i;
 const ausRaeumen=l=>{const r=l.filter(x=>x.flaeche>0&&OBEN.test(x.geschoss)&&!KEINE_EINHEIT.test(x.name));return r.length?{wert:Math.round(r.reduce((n,x)=>n+x.flaeche,0)*100)/100,raeume:r}:null};
-function vomProjekt({haus,gelesen,studie,aufgabe,baurecht}={},wahl=null){
+const AUS_MODELL=Object.freeze(['hoehe','bruestung','geschosse','geschoss','bauhoehe','garage','wohnungen','einheiten']);
+function vomProjekt({haus,modell,gelesen,studie,aufgabe,baurecht}={},wahl=null){
   const g=(Array.isArray(gelesen?.haeuser)?gelesen.haeuser:[]).filter(x=>x?.werte&&Object.keys(x.werte).length),st=studie?.masse?.haeuser||[],orte=gelesen?.stellen||{},werte={},belege={},nur={},unter=new Set();
   // Mit Höhen aus Plänen zählen die Pläne; sonst sind die Maße der Machbarkeit genauer als ein Satz darüber.
   const nimmStudie=st.length>0&&!g.some(x=>x.werte.hoehe!==undefined),liste=nimmStudie?st.map((x,j)=>({name:s(x.name)||'Haus '+(j+1),kurz:''})):g.map((x,j)=>({name:s(x.name)||'Haus '+(j+1),kurz:s(x.kurz)}));
@@ -86,16 +88,21 @@ function vomProjekt({haus,gelesen,studie,aufgabe,baurecht}={},wahl=null){
     }
     for(const k of Object.keys(h.belege||{}))if(/^(?:nutzung|mengen)\./.test(k))belege[k]=von(h.belege[k]);if(werte.nutzung)belege.nutzung=belege['nutzung.'+werte.nutzung]||null;
   }
-  const raeume=(Array.isArray(h?.raeume)?h.raeume:[]).map(r=>({name:s(r.n),flaeche:Number(r.q),geschoss:s(r.g),beleg:von({s:r.s})}));
+  // Das Modell zeigt bei mehreren Häusern nur eines; welches, steht an ihm.
+  const mo=modell?.werte&&(liste.length<2||s(modell.haus)===s(liste[i]?.name))?modell:null,vomModell=k=>({aus:'modell',art:'modell',id:s(mo.id),name:s(mo.name),zitat:'',rechnung:s(mo.belege?.[k])});
+  const raeume=mo?.raeume?.length>2?mo.raeume.map(r=>({name:s(r.n),flaeche:Number(r.q),geschoss:s(r.g),beleg:vomModell('')})):(Array.isArray(h?.raeume)?h.raeume:[]).map(r=>({name:s(r.n),flaeche:Number(r.q),geschoss:s(r.g),beleg:von({s:r.s})}));
   // Steht nirgends, wie groß die Einheiten zusammen sind, sagen es oft schon die Räume: ein Ausstellungsraum mit 435 m² genügt.
   const zusammen=werte.summe===undefined&&!nimmStudie?ausRaeumen(raeume):null;
   if(zusammen?.wert>FLAECHEN.summe){const n=zusammen.raeume.length;werte.summe=zusammen.wert;unter.add('summe');belege.summe={...zusammen.raeume[0].beleg,mindestens:true,hinweis:n===1?zusammen.raeume[0].name+' allein hat so viel.':'Zusammengezählt sind '+(n<13?['','','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf'][n]:n)+' Räume aus den Grundrissen, Netto.'}}
   if(nimmStudie)for(const [k,v] of Object.entries(ausStudie(studie.masse,i))){werte[k]=v;belege[k]={aus:'studie',art:'studie',id:s(studie.id),name:s(studie.masse.name)||'Machbarkeit'}}
+  if(mo)for(const k of AUS_MODELL){const v=mo.werte[k];if(typeof v!=='number'||!isFinite(v))continue;werte[k]=v;delete nur[k];unter.delete(k);belege[k]=vomModell(k)}
   for(const [k,v] of Object.entries(ausProjekt({aufgabe,baurecht})))if(werte[k]===undefined&&(!['wohnungen','nutzung'].includes(k)||(werte.nutzung||'wohnen')==='wohnen')&&(k!=='wohnungen'||liste.length<2)){werte[k]=v;belege[k]={aus:'angabe',art:'angabe',name:'Angaben zum Projekt'}}
   for(const [k,v] of Object.entries(eigene(haus,liste[i]?.name||'',liste.length>1,i===vorgabe))){
     if(v===null||v===undefined||v==='')continue;
     if(k==='mengen'){werte.mengen={...werte.mengen,...v};for(const a of Object.keys(v))belege['mengen.'+a]={aus:'person'}}else{werte[k]=v;belege[k]={aus:'person'};unter.delete(k)}
   }
+  // Ein Haus mit einer einzigen Einheit: Sie ist nicht größer als alles, was über der Erde liegt.
+  if(mo?.werte.oberirdisch>0&&werte.groesste===undefined&&(werte.einheiten??werte.wohnungen)===1){werte.groesste=mo.werte.oberirdisch;delete nur.groesste;belege.groesste=vomModell('oberirdisch')}
   // Die Hauptnutzung steht nicht noch einmal unter den weiteren.
   if(werte.nutzungen){werte.nutzungen=werte.nutzungen.filter(k=>k!==(werte.nutzung||'wohnen'));if(!werte.nutzungen.length)delete werte.nutzungen}
   for(const k of Object.keys(nur))if(werte[k]!==undefined)delete nur[k];if(unter.size)werte.mindestens=[...unter];
@@ -104,7 +111,7 @@ function vomProjekt({haus,gelesen,studie,aufgabe,baurecht}={},wahl=null){
 /* Woher eine Angabe stammt, für Menschen: «SN_AA_001 Schnitt A-A, Seite 1», «Projektwissen, Festlegungen», «im Büro eingetragen» */
 const ohneEndung=n=>s(n).replace(/\.(?:pdf|docx?|xlsx?|pptx?|png|jpe?g|txt|eml|msg)$/i,'');
 function herkunft(b){
-  if(!b)return '';if(b.aus==='person')return 'im Büro eingetragen';if(b.aus==='angabe'||b.art==='angabe')return 'Angaben zum Projekt';if(b.art==='entscheidung')return 'Entscheidung'+(b.am?', Stand '+K.datum(b.am):'');if(b.aus==='studie'||b.art==='studie')return /^machbarkeit/i.test(s(b.name))?s(b.name):'Machbarkeit «'+s(b.name)+'»';
+  if(!b)return '';if(b.aus==='person')return 'im Büro eingetragen';if(b.aus==='modell')return 'Modell «'+s(b.name).replace(/\.ifc(?:zip)?$/i,'')+'»';if(b.aus==='angabe'||b.art==='angabe')return 'Angaben zum Projekt';if(b.art==='entscheidung')return 'Entscheidung'+(b.am?', Stand '+K.datum(b.am):'');if(b.aus==='studie'||b.art==='studie')return /^machbarkeit/i.test(s(b.name))?s(b.name):'Machbarkeit «'+s(b.name)+'»';
   return ohneEndung(b.name).replace(/^Projektwissen · /,'Projektwissen, ')+(b.stelle?', '+b.stelle:'');
 }
 /* Was das Projekt selbst zum Baurecht festhält (projekt aus der Lesung), und zu welchen Themen es gehört */
