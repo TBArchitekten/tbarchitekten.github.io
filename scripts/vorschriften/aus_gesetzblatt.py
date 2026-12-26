@@ -14,9 +14,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aus_pdf as P
 
 # Kopf- und Fußzeilen, die je nach Heft verschieden hoch sitzen
-ZEILENKOPF = re.compile(r'^(?:\d{1,4} )?(?:HmbGVBl\. Nr\. \d+ )?(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Sonnabend|Samstag), den \d{1,2}\. \w+ \d{4}(?: HmbGVBl\. Nr\. \d+)?(?: \d{1,4})?$|^(?:\d{1,4} )?HmbGVBl\. Nr\. \d+(?: \d{1,4})?$')
+ZEILENKOPF = re.compile(r'^(?:\d{1,4} +)?Gesetz- und Verordnungsblatt für Berlin(?: +\d+\. Jahrgang.*)?(?: \d{1,4})?$|^\d{1,3}\. Jahrgang +Nr\. ?\d+ +\d{1,2}\. \w+ \d{4}(?: \d{1,4})?$|^(?:\d{1,4} )?(?:HmbGVBl\. Nr\. \d+ )?(?:Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Sonnabend|Samstag), den \d{1,2}\. \w+ \d{4}(?: HmbGVBl\. Nr\. \d+)?(?: \d{1,4})?$|^(?:\d{1,4} )?HmbGVBl\. Nr\. \d+(?: \d{1,4})?$')
 RAND = 60.0  # Hier beginnt jede Spalte, nachdem sie verschoben ist.
-TEIL = r'(?:Erst|Zweit|Dritt|Viert|Fünft|Sechst|Siebt|Siebent|Acht|Neunt|Zehnt|Elft|Zwölft)er (?:Teil|Abschnitt|Unterabschnitt|Titel)|(?:Teil|Abschnitt|Kapitel|Unterabschnitt) (?:[IVX]+|\d+|[A-Z])|[IVX]+\. (?:Teil|Abschnitt|Kapitel)|\d+\. (?:Teil|Abschnitt|Kapitel|Unterabschnitt|ABSCHNITT)'
+TEIL = r'(?:Erst|Zweit|Dritt|Viert|Fünft|Sechst|Siebt|Siebent|Acht|Neunt|Zehnt|Elft|Zwölft|Dreizehnt|Vierzehnt)er (?:Teil|Abschnitt|Unterabschnitt|Titel)|(?:Teil|Abschnitt|Kapitel|Unterabschnitt) (?:[IVX]+|\d+|[A-Z])|[IVX]+\. (?:Teil|Abschnitt|Kapitel)|\d+\. (?:Teil|Abschnitt|Kapitel|Unterabschnitt|ABSCHNITT)'
 GLIED = re.compile(r'^(?:' + TEIL + r')\b')
 
 
@@ -32,6 +32,15 @@ class Bildseite:
     def __init__(self, datei, nr, s, spalten):
         import aus_bild
         self.height = s.height; self.width = s.width; self.chars, self.mitte = aus_bild.seite(datei, nr, spalten)
+
+
+class Haelfte:
+    """Eine Broschüre, von der je zwei Seiten nebeneinander im PDF stehen: die linke oder die rechte davon."""
+    def __init__(self, s, n):
+        w = s.width / 2; self.height = s.height; self.width = w; self.lines = self.rects = self.curves = self.edges = []; self.chars = [dict(c, x0=c['x0'] - n * w, x1=c['x1'] - n * w) for c in s.chars if n * w <= (c['x0'] + c['x1']) / 2 < (n + 1) * w]
+
+
+def haelften(s): return [Haelfte(s, 0), Haelfte(s, 1)]
 
 
 def nah_dran(l, links):
@@ -92,15 +101,14 @@ def abgeschnitten(dok):
     return [(s, t) for s, t in l if len(re.sub(r'[^a-zäöüß]', '', t)) > 3 and not KOPFZEILE.search(t) and n[form(t)] < 2]
 
 
-def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, steg=3, einheit='§', mitte_x=None, ohne=(), titel=None, nur_g=None, tabellen=False, zeichen=None, anhang=True, erster='1', zuerst=0, letzte=None, mittig=4.5, klein=0, schnitt=None, feste=None, fett=False, bild=False, gelesen=None, einschub=None, je_seite=None, einspaltig=None, bis_x=None):
+def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, steg=3, einheit='§', mitte_x=None, ohne=(), titel=None, nur_g=None, tabellen=False, zeichen=None, anhang=True, erster='1', zuerst=0, letzte=None, mittig=4.5, klein=0, schnitt=None, feste=None, fett=False, bild=False, gelesen=None, einschub=None, je_seite=None, einspaltig=None, bis_x=None, buchseiten=False):
     dok = {'spalten': spalten, 'einspaltig': einspaltig, 'bis_x': bis_x, 'schnitt': schnitt, 'fett': fett, 'einzug': 14 if spalten == 2 else 24, 'mittig': mittig, 'kopf': kopf, 'fuss': fuss, 'steg': steg, 'mitte_x': mitte_x, 'abbildungen': [], 'name': os.path.basename(datei)}; bericht = {'weg': [], 'hinweis': []}
     P.FETT.clear(); P.MIT_STRICH.clear(); P.ENG = True; spaltenliste = []
     with pdfplumber.open(datei) as pdf:
         von, bis_s = seiten or (1, len(pdf.pages)); g = Counter()
         # Manche Hefte schreiben jeden Bindestrich als weiches Trennzeichen («Baden\xadWürttemberg»), auch den am Zeilenende.
-        strich = Counter(c['text'] for s in pdf.pages[von - 1:bis_s] for c in s.chars if c['text'] in '-\xad'); weich = strich['\xad'] > 5 * strich['-'] + 5
-        for nr in range(von, bis_s + 1):
-            s = pdf.pages[nr - 1]
+        strich = Counter(c['text'] for s in pdf.pages[von - 1:bis_s] for c in s.chars if c['text'] in '-\xad'); weich = strich['\xad'] > 5 * strich['-'] + 5 or buchseiten and strich['\xad'] > strich['-']
+        for nr, s in ((nr + i / 2 if i else nr, x) for nr in range(von, bis_s + 1) for i, x in enumerate(haelften(pdf.pages[nr - 1]) if buchseiten else [pdf.pages[nr - 1]])):  # rechte Buchseite: 15.5
             if je_seite: dok['mitte_x'] = je_seite(nr)[0]  # Broschüre: gerade und ungerade Seiten haben andere Ränder → (Mitte, linker Rand der Spalten, Breite)
             if bild: s = Bildseite(datei, nr, s, spalten); dok['mitte_x'] = s.mitte
             for z, a, b in teile_seite(s, nr, dok):
@@ -289,6 +297,24 @@ def nummern(l, dok):
         for y in z: y.x0 += d; y.ab += d; y.x1 += d
         z = doppelt(z); marken(z); k = P.knoten([('z', y) for y in z], dict(dok, frei=True, abbildungen=[], rechts=max(y.x1 for y in z)), []); ohne_sperre(k)
         if k: k[0][1] = n; aus += k[:1]; [aus[-1][2].extend(y[2]) for y in k[1:]]
+    return aus
+
+
+def dezimal(l, dok):
+    """Eine Anlage, die mit 1., 1.1, 2.2.1 zählt: Die erste Zahl steht wie ein Absatz da, was darunter zählt, als Aufzählung darin."""
+    folgt = lambda a, b: b == a + [1] or any(b == a[:i] + [a[i] + 1] for i in range(len(a))); vor = [0]; r = [['', []]]
+    for z in l:
+        x = re.match(r'^(\d{1,2}(?:\.\d{1,2}){0,3})(?:\.(?= |[A-Za-zÄÖÜäöü])| )\s*(\S.*)$', z.text); n = [int(i) for i in x[1].split('.')] if x else None
+        if n and folgt(vor, n): vor = n; z = copy.copy(z); z.x0 = max(z.x0 + 6, z.ab); z.ab = z.x0; z.text = re.sub(r'^([A-ZÄÖÜ]) (?=[a-zäöü]{2})', r'\1', x[2]); r.append([x[1], [z]])  # «2.2.1 N ach § 22a»
+        else: r[-1][1].append(z)
+    aus = []; oben = []
+    for n, z in r:
+        if not z: continue
+        z = doppelt(z); marken(z); k = [y for a in P.knoten([('z', y) for y in z], dict(dok, frei=True, abbildungen=[], links=min(y.x0 for y in z), rechts=max(y.x1 for y in z)), []) for y in a[2]]; tiefe = n.count('.')
+        if not tiefe: aus.append(['a', n, k]); oben = [k]; continue
+        del oben[tiefe:]
+        if not oben[-1] or oben[-1][-1][0] != 'l' or not re.match(r'\d+\.\d', oben[-1][-1][1][0][0]): oben[-1].append(['l', []])
+        oben[-1][-1][1].append([n, k]); oben.append(k)
     return aus
 
 

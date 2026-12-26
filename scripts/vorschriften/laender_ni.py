@@ -103,6 +103,6 @@ def vorsorge(g):
 
 
 heft('ni-nuwg', 'https://soziales.niedersachsen.de/soziales_gesundheit/heimaufsicht/zustaendigkeit-der-heimaufsicht-nach-dem-nuwg-214.html')  # Ausgabe vom 21.10.2019
-gesetz('ni-nuwg', giltAb='2023-01-01', stand='vom 29. Juni 2011 (Nds. GVBl. S. 196), zuletzt geändert durch Artikel 3 des Gesetzes vom 22. September 2022 (Nds. GVBl. S. 593)', quelle=Q, lies=lambda pdf: A.lies(pdf + '/ni-nuwg.pdf'),
+gesetz('ni-nuwg', lesung=1, giltAb='2023-01-01', stand='vom 29. Juni 2011 (Nds. GVBl. S. 196), zuletzt geändert durch Artikel 3 des Gesetzes vom 22. September 2022 (Nds. GVBl. S. 593)', quelle=Q, lies=lambda pdf: A.lies(pdf + '/ni-nuwg.pdf'),
     aenderungen=[dict(titel='15.07.2020 Artikel 3', heft='ni-2020-27', seiten=(10, 18), ab=r'^über unterstützende Wohnformen$', bis=r'^Artikel 4$', hand={'': vorsorge}, **E2),
         dict(titel='22.09.2022 Artikel 3', heft='ni-2022-33', seiten=(18, 20), ab=r'^über unterstützende Wohnformen$', bis=r'^Artikel 4$', **E2)])

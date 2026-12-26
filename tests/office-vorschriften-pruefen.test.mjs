@@ -79,7 +79,9 @@ test('Die Versammlungsstättenverordnung: In Bayern zählt die Fläche, anderswo
   assert.deepEqual(x({mengen:{versammlung:150,gast:48}},'SN'),['nein','gilt nicht']);
   // Ein Museum ohne Veranstaltungen ist ausgenommen, eine große Gaststätte nicht, ein Wohnhaus betrifft es nicht.
   assert.deepEqual(x({nutzungen:[]}),['nein','gilt nicht für die Ausstellung']);assert.ok(v({nutzungen:[]}).vstaettv.z.some(z=>z.s==='1'&&z.a==='3'));assert.deepEqual(x({nutzung:'gast',nutzungen:[],gastraum:240}),['ja','gilt']);assert.deepEqual(x({nutzung:'gast',nutzungen:[],mengen:{gast:70}}),['nein','gilt nicht']);
-  assert.equal(pruefe(HAUS).e.vstaettv,undefined);assert.equal(x({mengen:{versammlung:300}},'HE'),undefined,'dieses Land hat das Office nicht im Wortlaut');
+  assert.equal(pruefe(HAUS).e.vstaettv,undefined);assert.equal(x({mengen:{versammlung:300}},'MV'),undefined,'dieses Land hat das Office nicht im Wortlaut');
+  // Hessen hat eine Richtlinie statt einer Verordnung.
+  const h=v({mengen:{versammlung:300}},'HE');assert.deepEqual([h.vstaettv.name,h.vstaettv.wert,h.tragwerk.satz],['Versammlungsstättenrichtlinie','gilt','Weil die Versammlungsstättenrichtlinie gilt.']);assert.ok(h.vstaettv.z.some(z=>z.v==='he-hvstaettr'&&z.s==='1'&&z.a==='1'));
   // Baden-Württemberg zählt wie Bayern nach der Fläche.
   assert.deepEqual([x({mengen:{versammlung:200}},'BW'),x({saal:100},'BW'),x({saal:435},'BW')],[['offen','die Raumgröße entscheidet'],['nein','gilt nicht'],['ja','gilt']]);
   // Gilt sie, sind die Bauteile die ihren, auch wenn das Haus Klasse 3 ist; eingeschossig genügt feuerhemmend.

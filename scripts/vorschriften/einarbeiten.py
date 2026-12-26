@@ -7,6 +7,7 @@
 Die Sprache der Änderungsgesetze ist eng: «In § 5 Abs. 1 Satz 2 wird das Wort … durch … ersetzt», «Absatz 3 erhält folgende Fassung», «Nach Satz 2 wird
 folgender Satz eingefügt». Was das Programm nicht sicher versteht oder nicht genau so im Text findet, führt es nicht aus, sondern nennt es; das
 arbeitet jemand von Hand ein (hand={'5.b.aa': lambda g: …}). Geraten wird nichts."""
+from collections import Counter
 import copy, difflib, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import aus_gesetzblatt as G, aus_pdf as P
@@ -61,9 +62,11 @@ def ausgeschrieben(a):
     """Hessen schreibt «Abs. 5» und stellt um («Als neuer Abs. 5 wird eingefügt»): dieselben Anweisungen in den Worten der anderen Länder. Zitate bleiben, wie sie sind."""
     N = r'(\d+[a-z]?)'; t = re.sub(r'\s+', ' ', a.text)
     t = re.sub(r'\bAbs\. ' + N + r'( bis |, | und )' + N, r'Absätze \1\2\3', t); t = re.sub(r'\bAbs\.(?= )', 'Absatz', t)
-    t = re.sub(r'^(Nach .*? )(wird|werden) als (?:neue[rsn]? )?(§§?|Absatz|Absätze|Satz|Sätze|Nr\.) (.*?) eingefügt', lambda m: f"{m[1]}{m[2]} folgende{'' if m[2] == 'werden' else 'r neuer'} {m[3]} {m[4]} eingefügt", t)
-    t = re.sub(r'^Als (?:neue[rsn]? )?(§§?|Absatz|Absätze|Satz|Sätze|Nr\.) (.*?) (wird|werden) (ein|an)gefügt', lambda m: f"Es {m[3]} folgende{'' if m[3] == 'werden' else 'r'} {m[1]} {m[2]} {m[4]}gefügt", t)
+    t = re.sub(r'\bBuchst\.(?= )', 'Buchstabe', t); t = re.sub(r'^(Nach .*? )(wird|werden) als (?:neue[rsn]? )?(§§?|Absatz|Absätze|Satz|Sätze|Nr\.|Buchstabe) (.*?) eingefügt', lambda m: f"{m[1]}{m[2]} folgende{'' if m[2] == 'werden' else 'r neuer'} {m[3]} {m[4]} eingefügt", t)
+    t = re.sub(r'^Als (?:neue[rsn]? )?(§§?|Absatz|Absätze|Satz|Sätze|Nr\.|Buchstabe) (.*?) (wird|werden) (ein|an)gefügt', lambda m: f"Es {m[3]} folgende{'' if m[3] == 'werden' else 'r'} {m[1]} {m[2]} {m[4]}gefügt", t)
     t = re.sub(r'(wird|werden) (das Wort|die Wörter|die Angabe) (⟦\d+⟧) (vor|nach|hinter) (dem Wort|den Wörtern|der Angabe) (⟦\d+⟧) eingefügt', r'\1 \4 \5 \6 \2 \3 eingefügt', t)
+    t = re.sub(r'\bNr\. (?=\d+[a-z]?(?: bis | und |, )\d)', 'Nummern ', t)
+    t = re.sub(r'(⟦\d+⟧) "', r'\1', t)  # ein Anführungszeichen zu viel
     a.text = t.replace(' und wird wie folgt gefasst', ' und wie folgt gefasst').replace(' Nr. ', ' Nummer ')
     for x in a.kinder: ausgeschrieben(x)
 
@@ -153,13 +156,14 @@ def orte_liste(kopf, vorher):
 
 def ort(text, vorher):
     """Aus «§ 72 Abs. 2 Satz 3 Nr. 3 Buchst. d» und dem, was die übergeordnete Anweisung nennt, der Ort. Eine höhere Stufe setzt die tieferen zurück."""
+    text = re.sub(r'\bAbsatz (\d+[a-z]?) bis Absatz (\d+[a-z]?)\b', r'Absätze \1 bis \2', text)
     r = dict(vorher); neu = r.pop('neu', None); f = {}
     for k, m in ORT:
         x = re.search(m.replace(r'(?!\2)', ''), text)
         if x: f[k] = x[1].replace(' ', '')
     if f:
         erste = min(RANG.index(k) for k in f)
-        for k in RANG[erste:]: r.pop(k, None)
+        for k in RANG[erste:]: r.pop(k, None); r.pop(k + '_bis', None)
         if 'abs' not in f and 'nr' in f and 'satz' not in f and vorher.get('satz') and RANG.index('nr') >= erste: r['satz'] = vorher['satz']
         r.update(f)
     m = re.search(r'\b(Anhang|Anlage)(?:s|n)?(?: ([\dIVX]+[a-z]?))?\b(?! (?:I|II) der| zu Artikel)', text)
@@ -372,6 +376,9 @@ class Werk:
     def knoten(self, z):
         l = [copy.copy(x) for x in z.zeilen if x.text.strip()]
         if re.match(r'^\d{1,2}\.\d{1,2}\s', l[0].text): return G.nummern(l, self.dok)
+        # «„2. den …», darunter «3. die …»: Das Anführungszeichen schob die erste Zahl nach rechts.
+        eins = MARKE.match(l[0].text) if not re.match(r'\(\d', l[0].text) else None; zwei = next((x for x in l[1:] if eins and 0 < l[0].x0 - x.x0 < 9 and MARKE.match(x.text) and G.folgt(eins[1], MARKE.match(x.text)[1])), None)
+        if zwei: l[0].x0 = zwei.x0
         m = min(x.x0 for x in l[1:]) if len(l) > 1 else l[0].x0
         if MARKE.match(l[0].text) and not re.match(r'\(\d', l[0].text): m = min(m, l[0].x0)  # «3. Gebäudeteilen, die …»: Der Text hängt ein, die Ziffer steht am Rand.
         for x in l: d = G.RAND - m; x.x0 = max(G.RAND, x.x0 + d) if x is l[0] else x.x0 + d; x.x1 += d; x.ab += d
@@ -587,6 +594,17 @@ def fuege_ein(w, o, t, was, nrn, q, stelle, davor, vorn, ans_ende):
 REIHE = re.compile(ART + ' ?' + ZAHL + r'(?![a-zäöüß])((?:, ' + ZAHL + r'(?![a-zäöüß]))*(?: (und|bis|sowie) ' + ZAHL + r'(?![a-zäöüß]))?)')
 
 
+def abschnitte_ein(w, nach, vor, q):
+    """«Nach § 39 werden die folgenden Abschnitte eingefügt: „Abschnitt 5 Hochhäuser § 40 …“»: die neuen Paragrafen unter ihrer eigenen Überschrift."""
+    i = next((n for n, z in enumerate(q.zeilen) if re.match(r'^§ ?\d', z.text)), None)
+    if not i or not G.GLIED.match(q.zeilen[0].text): raise Fehlt('neue Abschnitte ohne Überschrift oder ohne §')
+    z = Zitat(); z.zeilen = q.zeilen[i:]; neu = w.paragrafen(z); g = w.g; n = next((n for n, x in enumerate(g.teile) if x['schluessel'] == nach), None)
+    if n is None: raise Fehlt(f'§ {nach} nicht da')
+    pfad = G.stufen(list(g.teile[n]['gliederung']), [P.verbinde([y.text for y in q.zeilen[:i]])])
+    for x in neu: pfad = G.stufen(list(pfad), x['gliederung']) if x['gliederung'] else pfad; x['gliederung'] = list(pfad)
+    w.neu += neu; n += 0 if vor else 1; g.teile[n:n] = neu; return f"{q.zeilen[0].text}: § {', '.join(x['schluessel'] for x in neu)} eingefügt"
+
+
 def hebe_auf(w, o, text=''):
     """Streicht, was die Anweisung nennt: eins, zwei («und»), mehrere («1, 3 und 5») oder eine Reihe («bis»)."""
     g = w.g; m = list(REIHE.finditer(text))
@@ -614,15 +632,23 @@ def hebe_auf(w, o, text=''):
     g.teile.remove(w.teil(o)); return f"§ {o['par']} aufgehoben"
 
 
+def teil_weg(w, name):
+    """«Der Dritte Teil wird aufgehoben»: alle Paragrafen, die unter dieser Überschrift stehen."""
+    weg = [x for x in w.g.teile if any(y == name or y.startswith(name + ' ') for y in x['gliederung'])]
+    if not weg: raise Fehlt(f'{name} nicht da')
+    w.g.teile[:] = [x for x in w.g.teile if x not in weg]; return f"{name} aufgehoben ({', '.join(x['nr'] for x in weg)})"
+
+
 def gliederung_neu(w, t, text):
     """«Die Überschrift des Zweiten Abschnitts des Fünften Teils erhält folgende Fassung»"""
-    grad = r'((?:Erst|Zweit|Dritt|Viert|Fünft|Sechst|Siebt|Siebent|Acht|Neunt|Zehnt|Elft|Zwölft)e)[nrs] (Teil|Abschnitt|Unterabschnitt)e?s?'; m = re.findall(grad, t)
-    if not m: return None
-    soll = [a + 'r ' + b for a, b in m]; n = 0
-    text = re.sub('^' + re.escape(soll[0]) + r'\s+', '', text)
+    grad = r'((?:Erst|Zweit|Dritt|Viert|Fünft|Sechst|Siebt|Siebent|Acht|Neunt|Zehnt|Elft|Zwölft)e)[nrs] (Teil|Abschnitt|Unterabschnitt)e?s?'; m = re.findall(grad, t); zahl = re.search(r'Überschrift (?:zu|des|der|von) (Teil|Abschnitt|Unterabschnitt)s? ([IVX]+|\d+)\b', t)
+    if not m and not zahl: return None
+    soll = [a + 'r ' + b for a, b in m] or [f'{zahl[1]} {zahl[2]}']; n = 0
+    text = re.sub('^' + re.escape(soll[0]) + r'\s+', '', text); selbst = re.match(r'([A-ZÄÖÜ]+)ER (TEIL|ABSCHNITT)\s+', text)  # «Die Überschrift des Vierten Teils wird wie folgt gefasst: „DRITTER TEIL Prüfung, Mängel“»
+    name = f'{selbst[1].capitalize()}er {selbst[2].capitalize()}' if selbst else soll[0]; text = text[selbst.end():] if selbst else text
     for x in w.g.teile:
         i = next((i for i, y in enumerate(x['gliederung']) if y.startswith(soll[0] + ' ') or y == soll[0]), None)
-        if i is not None and all(any(y.startswith(z + ' ') for y in x['gliederung']) for z in soll[1:]): x['gliederung'] = [y if j != i else soll[0] + ' ' + text for j, y in enumerate(x['gliederung'])]; n += 1
+        if i is not None and all(any(y.startswith(z + ' ') for y in x['gliederung']) for z in soll[1:]): x['gliederung'] = [y if j != i else name + ' ' + text for j, y in enumerate(x['gliederung'])]; n += 1
     return f'Gliederung neu ({n} Paragrafen)' if n else None
 
 
@@ -681,10 +707,11 @@ def fuehre_aus(w, a, o, text):
         n = dict(w.norm(ort(m[4] + ' ' + m[5], o)), neu=True)
         return r + ', ' + (neu_gefasst(w, a, n, '', a.zitate[0]) if 'Fassung' in m[7] or 'gefasst' in m[7] else fuehre_aus(w, a, ort(re.split('⟦', m[8])[0], n), m[8].strip()))
     # «Der bisherige Absatz 3 wird Absatz 4 und Satz 2 wird wie folgt gefasst:» sind zwei Anweisungen in einem Satz.
-    m = re.match(r'^(?:Der|Die|Das) (?:bisherigen? )?' + ART + ' ?' + ZAHL + r' wird (?:zu |zum |der |die |das )?(?:neuen? )?' + ART + ' ?' + ZAHL + r'(?:,| und) ((?:[Ii]n |[Nn]ach |[Dd]ie |[Dd]as |[Dd]er |[Dd]em |[Ee]s )?(?:Satz|Sätze|Nummer|Buchstabe|Halbsatz|Wort|Wörter|Angabe|folgende[rs]?)\b.*)$', t)
+    m = re.match(r'^(?:Der|Die|Das) (?:bisherigen? )?' + ART + ' ?' + ZAHL + r' wird (?:zu |zum |der |die |das )?(?:neuen? )?' + ART + ' ?' + ZAHL + r'(?:,| und) ((?:[Ii]n (?:de[mnr] )?|(?:[Nn]ach|[Vv]or|[Hh]inter) (?:de[mnr] )?|[Dd]ie |[Dd]as |[Dd]er |[Dd]em |[Ee]s )?(?:Satz|Sätze|Nummer|Buchstabe|Halbsatz|Wort|Wörter|Angabe|Punkt|Strichpunkt|Komma|Semikolon|folgende[rs]?)\b.*)$', t)
     if m:
         r = zaehle_um(w, o, m[1], m[2], m[2], m[4]); n = dict(w.norm(ort(m[3] + ' ' + m[4], o)), neu=True); rest = m[5][:1].upper() + m[5][1:]
         return r + ', ' + fuehre_aus(w, a, dict(ort(re.split('⟦', rest)[0], n), neu=True), rest)
+    if re.match(r'^(?:Der|Die|Das) bisherigen? ' + ART + ' ?' + ZAHL + r' wird (?:zu |zum |der |die |das )?(?:neue[nr]? )?' + ART + ' ?' + ZAHL + r'(?![a-z\d])(?! (?:aufgehoben|gestrichen))', t): raise Fehlt('umzählen und noch etwas')
     m = re.match(r'^(?:In Absatz \w+ wird der|Der|Das) (?:bisherige )?(?:Wortlaut|Text|einzige Absatz)(?: des § \d+[a-z]?)? (?:wird )?(?:zu |zum |einziger )?(Absatz|Satz) 1(?: und (?:wie folgt geändert:?|(erhält folgende Fassung):?)(.*))?\.?$', t)
     if m:
         if m[1] == 'Satz':
@@ -703,7 +730,7 @@ def fuehre_aus(w, a, o, text):
     m = re.match(r'^(.*?) ?' + FASSUNG + r'\s*:? ?' + Q + r'\.?$', t) or re.match(r'^(.*?)(?:wird|werden) (?:der|die|das) (?:bisherigen? )?' + ART + ' ?' + ZAHL + r'(?: (?:bis|und) ' + ZAHL + r')? durch (?:den |die |das )?folgenden?(?: neuen?)? ' + ART + r'(?: ' + ZAHL + r'(?: (?:bis|und) ' + ZAHL + r')?)? ersetzt\s*:? ?' + Q + r'\.?$', t)
     if m:
         q = a.zitate[int(m[m.lastindex])]
-        if re.search(r'Überschrift (?:de[sr] .*(?:Teils|Abschnitts)|zum \w+ (?:Teil|Abschnitt)\b)', t):
+        if re.search(r'Überschrift (?:de[sr] .*(?:Teils|Abschnitts)|zum \w+ (?:Teil|Abschnitt)\b|zu (?:Teil|Abschnitt) (?:[IVX]+|\d+)\b)', t):
             r = gliederung_neu(w, t, q.text())
             if r: return r
         return neu_gefasst(w, a, o, m[1], q)
@@ -717,6 +744,10 @@ def fuehre_aus(w, a, o, text):
     if m and not a.zitate: return halbsatz_weg(w, o, int(m[2] or {'e': 1, 'z': 2, 'd': 3}[m[3][0]]))
     if re.search(r'Halbs(?:atz|\.)', t) and not a.zitate: raise Fehlt('Halbsatz ohne Zitat')
     # Aufheben; auch «In § 64a Absatz 1 werden die Sätze 2 und 3 gestrichen»
+    m = re.match(r'^(Nach|Vor) § ?(\d+[a-z]?) (?:wird|werden) (?:der |die )?folgende[rn]? (?:neue[rn]? )?(?:\w+ )?(?:Teile?|Abschnitte?|Unterabschnitte?) eingefügt\s*:? ?' + Q + r'\.?$', t)
+    if m: return abschnitte_ein(w, m[2], m[1] == 'Vor', a.zitate[int(m[3])])
+    m = re.match(r'^Der (\w+)e (Teil|Abschnitt|Unterabschnitt) wird (?:aufgehoben|gestrichen)\.?$', t)
+    if m: return teil_weg(w, f'{m[1]}er {m[2]}')
     if not a.zitate and re.search(r'(?:wird|werden|sind|entfällt|entfallen)\b.*(?:aufgehoben|gestrichen)\.?$|(?:entfällt|entfallen)\.?$', t) and not re.search(r'Komma|Punkt|Semikolon', t): return hebe_auf(w, dict(o, alt=True) if re.match(r'^(?:Der|Die|Das) bisherigen?\b', t) else o, t)
     if 'par' not in o:
         r = in_der_gliederung(w, t, z)
@@ -744,7 +775,7 @@ def woerter(w, o, t, z):
     def weg(m, n): return m.replace(n[0], ' ⟨⟩ ', 1)
     # «der Punkt am Ende durch ein Komma (und das Wort …) ersetzt»
     while True:
-        m = re.search(r'(?:der (?:abschließende |abschliessende )?(Punkt|Strichpunkt)|das (Komma|Semikolon)|der Schluss(punkt))(?: am (?:Ende|Satzende))?(?: der Nummer \w+| des Satzes(?: \d)?)? durch (?:(?:ein|einen) (Komma|Punkt|Semikolon|Strichpunkt)(?: und ' + WORT + ' ' + Q + r')?|' + WORT + ' ' + Q + r')', rest)
+        m = re.search(r'(?:[Dd]er (?:abschließende |abschliessende )?(Punkt|Strichpunkt)|das (Komma|Semikolon)|der Schluss(punkt))(?: am (?:Ende|Satzende))?(?: der Nummer \w+| des Satzes(?: \d)?)?(?: wird)? durch (?:(?:ein|einen) (Komma|Punkt|Semikolon|Strichpunkt)(?: und ' + WORT + ' ' + Q + r')?|' + WORT + ' ' + Q + r')', rest)
         if not m: break
         alt = zeichen[(m[1] or m[2] or 'Punkt').capitalize()]; neu = zeichen[m[4]] + (' ' + z[int(m[5])] if m[5] else '') if m[4] else z[int(m[6])]; w.zeichen(o, alt, neu); geschah.append('Zeichen'); rest = weg(rest, m)
     # «das Wort … am Ende durch ein Komma ersetzt»
@@ -756,6 +787,11 @@ def woerter(w, o, t, z):
         m = re.search(r'nach ' + WORT + ' ' + Q + r'(?: (?:wird|werden))? das (Komma|Semikolon)(?: und ' + WORT + ' ' + Q + r')? durch ' + WORT + ' ' + Q + ' ersetzt', rest)
         if not m: break
         alt = z[int(m[1])]; w.tausche(o, alt + zeichen[m[2]] + (' ' + z[int(m[3])] if m[3] else ''), alt + ' ' + z[int(m[4])], alle); geschah.append('ersetzt'); rest = weg(rest, m)
+    # «das Wort „eine“ vor dem Wort „Rechtsverordnung“ gestrichen»
+    while True:
+        m = re.search(WORT + ' ' + Q + r' (vor|nach|hinter) ' + WORT + ' ' + Q + ' gestrichen', rest)
+        if not m: break
+        a, b = z[int(m[1])], z[int(m[3])]; w.tausche(o, a + ' ' + b if m[2] == 'vor' else b + ' ' + a, b, alle); geschah.append('gestrichen'); rest = weg(rest, m)
     durch = Q + r'(?: am (?:Ende|Satzende))?(?: in Satz \d+)?(?: (?:wird|werden))?(?: jeweils)? durch (?:jeweils )?(?:(ein Komma und |ein Semikolon und )?' + WORT + r'|das Satzzeichen)? ?' + Q
     while True:
         m = re.search(durch, rest)
@@ -920,6 +956,7 @@ def arbeite_ein(g, baum, dok, hand=None, ohne=(), einstieg=None, pruefe=True, or
     # Zwei Sätze in einer Anweisung: Wer nur den zweiten ausführt, merkt es nicht.
     protokoll += [(p, 'FEHLT zwei Anweisungen in einer', t[:400]) for p, t in zweifach if p not in (orte or {}) and p not in geprueft]
     doppelt = [x['nr'] for i, x in enumerate(g.teile) if any(y['schluessel'] == x['schluessel'] for y in g.teile[:i])]
+    doppelt += [f"{x['nr']} Abs. {n}" for x in g.teile for n, m in Counter(a[1] for a in x['inhalt'] if a[0] == 'a' and a[1]).items() if m > 1]
     if doppelt and pruefe: protokoll.append(('–', 'FEHLT doppelt: ' + ', '.join(doppelt), ''))
     fehlt = [p for p in list(hand) + list(ohne) if p not in benutzt]
     if fehlt and pruefe: protokoll.append(('–', 'FEHLT nicht benutzt: ' + ', '.join(fehlt), ''))

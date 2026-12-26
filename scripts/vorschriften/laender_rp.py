@@ -148,3 +148,53 @@ gesetz('rp-lwtg', giltAb='2019-01-01', stand='vom 22. Dezember 2009 (GVBl. S. 39
     stamm=dict(heft='rp-2009-020', seiten=(1, 14), ab=r'^Vom 22\. ?Dezember ?2009$', bis=r'^Mainz, ?den'),
     aenderungen=[dict(titel='16.02.2016 Artikel 1', heft='rp-2016-003', seiten=(1, 9), ab=r'^Artikel 1$', bis=r'^Artikel 2$', hand=VON_2016),
         dict(titel='19.12.2018', heft='rp-2018-018', seiten=(45, 46), ab=r'^Artikel 17$', bis=r'^Artikel 18$', hand={'2.c': tausche(('30/4', 'zulässig; für die Einwilligung gelten die Bestimmungen des § 5 Abs. 2 bis 4 LDSG entsprechend. Eine', 'zulässig. Eine'))})])
+
+
+heft('rp-nachbar-broschuere', 'https://mjv.rlp.de/fileadmin/05/Publikationen/barrierefreie_Broschueren/25Nachbarrecht.pdf')
+ZAEHL = ('Erster', 'Zweiter', 'Dritter', 'Vierter', 'Fünfter', 'Sechster', 'Siebenter', 'Achter', 'Neunter', 'Zehnter', 'Elfter', 'Zwölfter', 'Dreizehnter', 'Vierzehnter')
+def abschnitte_plus_eins(g):
+    """«Die bisherige Abschnittzählung vier bis dreizehn erhält die Abschnittzählung fünf bis vierzehn.» Die §§ 16a und 16b stehen im neuen Vierten."""
+    n = set()
+    for t in g.teile:
+        if t['schluessel'] in ('16a', '16b'): continue
+        for i, x in enumerate(t['gliederung']):
+            a, _, b = x.partition(' ')
+            if a in ZAEHL[3:13]: t['gliederung'][i] = f'{ZAEHL[ZAEHL.index(a) + 1]} {b}'; n.add(a)
+    if len(n) != 10: raise SystemExit(f'Abschnitte: {n} ')
+
+
+def siebter(g, pdf):
+    """Die Überschrift des Siebten Abschnitts sitzt nicht in der Mitte und hing am Text von § 33."""
+    k = g.teil('33')['inhalt'][-1][2]
+    if k[-1] != ['p', 'Siebter Abschnitt Fenster- und Lichtrecht']: raise SystemExit('§ 33: ' + str(k[-1])[:200])
+    del k[-1]
+    for n in ('34', '35', '36'): g.teil(n)['gliederung'] = ['Siebenter Abschnitt Fenster- und Lichtrecht']
+
+
+gesetz('rp-lnrg', giltAb='2025-12-30', stand='vom 15. Juni 1970 (GVBl. S. 198), zuletzt geändert durch Artikel 1 des Gesetzes vom 22. Dezember 2025 (GVBl. S. 733)', quelle='Ministerium der Justiz Rheinland-Pfalz, Broschüre «Nachbarrecht» (Fassung 2003); Gesetz- und Verordnungsblatt für das Land Rheinland-Pfalz 2025 Nr. 28',
+    stamm=dict(heft='rp-nachbar-broschuere', seiten=(18, 36), spalten=1, kopf=30, fuss=26, bis=r'^Auszug aus dem Ersten Landesgesetz', je_seite=lambda nr: (0, 54 if nr % 2 else 49, None, 325), gelesen={r'^1\) Der Anspruch auf Beseitigung von': '(1) Der Anspruch auf Beseitigung von'}), stamm_hand=siebter,
+    aenderungen=[dict(titel='22.12.2025', heft='rp-2025-028', seiten=(28, 28), ab=r'^Artikel 1$', bis=r'^Artikel 2$', hand={'2': abschnitte_plus_eins}, gelesen={r'§ 1 6 a': '§ 16a', r'§ 1 6 b': '§ 16b', r'^H a u p t p f l i c h t e n$': 'Hauptpflichten',
+        r'^A n z e i g e p f l i c h t ?, S c h a d e n s e r s a t z u n d$': 'Anzeigepflicht, Schadensersatz und', r'^E n t s c h ä d i g u n g$': 'Entschädigung'})],
+    worte={'Anzeigepflicht,Schadensersatzund Entschädigung': 'Anzeigepflicht, Schadensersatz und Entschädigung'})
+
+
+heft('rp-hinweise-beherbergung', 'https://mkbwk.rlp.de/fileadmin/07/Bilder/Themen/Baurecht_und_Bautechnik/Bauvorschriften/Sonderbauten/Hinweise_Planung_Beherbergungsstaetten.pdf')
+def hinweise_beherbergung(pdf):
+    """Ein Rundschreiben von zwei Seiten, eingescannt: abgeschrieben, ohne Anschriften und Grußformel."""
+    p = lambda x: ['p', x]
+    t = lambda schl, nr, titel, *k: {'schluessel': schl, 'nr': nr, 'titel': titel, 'gliederung': [], 'inhalt': [['a', '', list(k)]]}
+    return [t('hinweise', 'Hinweise', 'Das Muster als Planungsgrundlage',
+        p('Auf Ebene der Bauministerkonferenz der Bundesländer gibt es die „Muster-Verordnung über den Bau und Betrieb von Beherbergungsstätten“ (Muster-Beherbergungsstättenverordnung - MBeVO) Fassung Dezember 2000 (zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom Mai 2014).'),
+        p('In Rheinland-Pfalz ist diese „Muster-Beherbergungsstättenverordnung“ bauaufsichtlich nicht eingeführt.'),
+        p('Beherbergungsstätten fallen deshalb in Rheinland-Pfalz als „ungeregelte Sonderbauten“ unter den § 50 Landesbauordnung Rheinland-Pfalz (LBauO).'),
+        p('Bauherrinnen und Bauherrn sowie Planerinnen und Planer, können bei beiderseitigem Einverständnis, die MBeVO als Planungsgrundlage für Beherbergungsstätten in Rheinland-Pfalz verwenden.'),
+        p('Damit stehen allen am Bau und Betrieb von Beherbergungsstätten Beteiligten und den sachverständigen Personen einheitliche Planungsvorgaben und Rahmenbedingungen zur Verfügung, die auch den unteren Bauaufsichtsbehörden (UBA) und den Brandschutzdienststellen (BSDST) als Prüfungsgrundlage dienen.')),
+        t('zu-7', 'Zu § 7 MBeVO', 'Türen',
+        p('Abweichend von den Regelungen in § 7 MBeVO (Türen) können in Rheinland-Pfalz folgende besondere Anforderungen bei der Planung berücksichtigt werden.'),
+        p('„In Öffnungen notwendiger Flure zu Beherbergungsräumen sind abweichend von § 7 Abs. 2 Satz 1 Nr. 2 MBeVO dicht schließende Abschlüsse ausreichend, wenn eine Brandmeldeanlage (BMA) mit automatischen Brandmeldern flächendeckend (Vollschutz) vorhanden ist.“')),
+        t('zu-9', 'Zu § 9 MBeVO', 'Alarmierungseinrichtungen, Brandmeldeanlagen, Brandfallsteuerung von Aufzügen',
+        p('Zusätzlich zu den Anforderungen in § 9 MBeVO (Alarmierungseinrichtungen, Brandmeldeanlagen, Brandfallsteuerung von Aufzügen) sind in Rheinland-Pfalz folgende besondere Anforderungen bei der Planung zu berücksichtigen.'),
+        p('„Bei Beherbergungsstätten sind im Sinne von § 44 Abs. 7 LBauO in den Beherbergungsräumen Rauchwarnmelder (RWM) anzuordnen, es sei denn es ist eine BMA mit automatischen Brandmeldern flächendeckend (Vollschutz) vorhanden. Die Auslösung muss in Beherbergungsräumen nach § 11 MBeVO akustisch und optisch erkennbar sein.“'))], {}
+
+
+gesetz('rp-beherbergung', giltAb='2019-05-07', stand='Schreiben vom 7. Mai 2019', quelle='Ministerium der Finanzen Rheinland-Pfalz (mkbwk.rlp.de)', lies=hinweise_beherbergung)

@@ -28,6 +28,7 @@ const ablage=(id,kuerzel,titel,gruppe,x={})=>({id,land:id.split('-')[0].toUpperC
 export const ARGEBAU='https://www.is-argebau.de/verzeichnis.aspx?id=991&o=759O986O991';
 // Aus Gesetzblättern zusammengesetzt (scripts/vorschriften/laender.py): Das Portal dieser Länder schließt Maschinen aus. url ist der Weg für die Leute.
 const BW_P='https://www.landesrecht-bw.de/perma?j=',HH_B='https://www.hamburg.de/politik-und-verwaltung/behoerden/behoerde-fuer-stadtentwicklung-und-wohnen/themen/wohnen/bauen/wege-zur-baugenehmigung/start-bauordnungsrecht-1120124';
+const HE_P='https://wirtschaft.hessen.de/',hvvtb=(id,kuerzel,titel,gruppe,x={})=>ablage('he-'+id,kuerzel,titel,gruppe,{url:HE_P+'sites/wirtschaft.hessen.de/files/2025-12/hessische_verwaltungsvorschrift_technische_baubestimmungen_h-vv_tb-stand_20-november_2025.pdf.pdf',seite:HE_P+'wohnen-und-bauen/baurecht-und-bautechnik',wache:'h-vv_tb-stand_20-november_2025.pdf',...x});
 const arge=(id,wache,kuerzel,titel,gruppe,x={})=>ablage('bund-'+id,kuerzel,titel,gruppe,{url:ARGEBAU,wache,...x});
 
 export const VORSCHRIFTEN=Object.freeze([
@@ -107,7 +108,20 @@ export const VORSCHRIFTEN=Object.freeze([
   // Hessen: die Broschüre des Ministeriums. Berlin: die Gegenüberstellung der Obersten Bauaufsicht mit dem ganzen Gesetz (aus_synopse_be.py); amtlich ist das Portal.
   ablage('he-hbo','HBO','Hessische Bauordnung','bauordnung',{url:'https://www.rv.hessenrecht.hessen.de/perma?j=BauO_HE',seite:'https://wirtschaft.hessen.de/wohnen-und-bauen/baurecht-und-bautechnik',wache:'hbo_broschuere_stand_oktober_2025-baupaket_i.pdf'}),
   ablage('he-dschg','HDSchG','Hessisches Denkmalschutzgesetz','denkmal',{url:'https://www.rv.hessenrecht.hessen.de/'}),
+  ablage('he-gav','GaV','Garagenverordnung','bauordnung',{url:'https://www.rv.hessenrecht.hessen.de/perma?j=GaV_HE_Inhaltsverzeichnis'}),
+  ablage('he-bverl','BVErl','Bauvorlagenerlass','bauordnung',{url:HE_P+'Bauvorlagen-Bauvorlagenerlass-und-Vordrucke',wache:'Bauvorlagenerlass vom 4. August 2026'}),
+  // Die Richtlinien stehen als Anhänge in der H-VV TB: Gibt das Ministerium eine neue Ausgabe heraus, meldet das Office alle fünf.
+  hvvtb('hvstaettr','H-VStättR','Hessische Versammlungsstättenrichtlinie','sonderbau'),
+  hvvtb('hvkr','H-VkR','Hessische Verkaufsstättenrichtlinie','sonderbau'),
+  hvvtb('hber','H-BeR','Hessische Beherbergungsstättenrichtlinie','sonderbau'),
+  hvvtb('hhhr','H-HHR','Hessische Hochhausrichtlinie','technik'),
+  hvvtb('mschulbaur','MSchulbauR HE','Schulbau-Richtlinie, in Hessen eingeführt','technik'),
+  ablage('he-nachbrg','NachbRG','Hessisches Nachbarrechtsgesetz','nachbar',{url:'https://www.rv.hessenrecht.hessen.de/'}),
+  ablage('he-hgbp','HGBP','Hessisches Gesetz über Betreuungs- und Pflegeleistungen','pflege',{url:'https://www.rv.hessenrecht.hessen.de/'}),
   ablage('be-bauobln','BauO Bln','Bauordnung für Berlin','bauordnung',{url:'https://gesetze.berlin.de/perma?j=BauO_BE',seite:'https://www.berlin.de/sen/stadt/service/rechtsvorschriften/bereich-bauen/bauaufsicht/gesetze/',wache:'vom 9. Juli 2026 (GVBl. S. 692)'}),
+  ablage('be-bauvorlv','BauVorlV Bln','Bauvorlagenverordnung','bauordnung',{url:'https://gesetze.berlin.de/perma?a=BauVorlV_BE'}),
+  ablage('be-betrvo','BetrVO','Betriebs-Verordnung','sonderbau',{url:'https://gesetze.berlin.de/jportal/?quelle=jlink&query=BauAnlBetrV+BE&psml=bsbeprod.psml&max=true&aiz=true'}),
+  ablage('be-wtg','WTG Bln','Wohnteilhabegesetz','pflege',{url:'https://gesetze.berlin.de/'}),
   ablage('be-dschg','DSchG Bln','Denkmalschutzgesetz Berlin','denkmal',{url:'https://gesetze.berlin.de/bsbe/document/jlr-DSchGBE1995rahmen'}),
   ablage('hh-hbauo','HBauO','Hamburgische Bauordnung','bauordnung',{url:'https://www.hamburg.de/resource/blob/1120174/a1f3778eb712e7a95605fbc6872df915/hamburgische-bauordnung-hbauo-2025-nichtamtliche-lesefassung-data.pdf'}),
   ablage('hh-bauvorlvo','BauVorlVO','Bauvorlagenverordnung','bauordnung',{url:HH_B}),
@@ -139,6 +153,8 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('rp-vkvo','VkVO','Verkaufsstättenverordnung','sonderbau',{url:'https://www.landesrecht.rlp.de/bsrp/document/jlr-NNLRP00005BDC'}),
   ablage('rp-lwtg','LWTG','Landesgesetz über Wohnformen und Teilhabe','pflege',{url:'https://www.landesrecht.rlp.de/'}),
   // Rheinland-Pfalz: Die Generaldirektion Kulturelles Erbe gibt die geltende Fassung heraus.
+  ablage('rp-beherbergung','Hinweise Beherbergung RP','Hinweise für die Planung von Beherbergungsstätten in Rheinland-Pfalz','sonderbau',{url:'https://mkbwk.rlp.de/fileadmin/07/Bilder/Themen/Baurecht_und_Bautechnik/Bauvorschriften/Sonderbauten/Hinweise_Planung_Beherbergungsstaetten.pdf'}),
+  ablage('rp-lnrg','LNRG','Landesnachbarrechtsgesetz','nachbar',{url:'https://www.landesrecht.rlp.de/'}),
   ablage('rp-dschg','DSchG','Denkmalschutzgesetz','denkmal',{url:'https://gdke.rlp.de/fileadmin/gdke/Wer_wir_sind/Landesdenkmalpflege/Denkmalschutzgesetz__DSchG_.pdf'}),
   arge('mrflfw','Fassung Februar 2007, geändert Oktober 2009','Feuerwehrflächen-RL','Muster-Richtlinien über Flächen für die Feuerwehr','technik'),
   arge('mlar','Fassung 10.02.2015 zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 24. April 2026','M-LAR','Muster-Leitungsanlagen-Richtlinie','technik'),
@@ -173,6 +189,7 @@ export const VORSCHRIFTEN=Object.freeze([
   arge('mvstaettvo','MVStättVO (Fassung Juni 2005, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom Juli 2014)','MVStättVO','Muster-Versammlungsstättenverordnung','muster'),
   arge('mvkvo','MVKVO (Fassung September 1995, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom Juli 2014)','MVkVO','Muster-Verkaufsstättenverordnung','muster'),
   arge('mhhr','MHHR (Fassung April 2008)','MHHR','Muster-Hochhaus-Richtlinie','muster'),
+  arge('mbevo','MBeVO (Fassung Dezember 2000, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht von Mai 2014)','MBeVO','Muster-Beherbergungsstättenverordnung','muster'),
   arge('mschulbaur','Anforderungen an Schulen - Fassung 2025','MSchulbauR','Muster-Schulbau-Richtlinie','muster'),
   arge('mwr','MWR (Fassung Mai 2012)','MWR','Muster-Wohnformen-Richtlinie (Wohnformen für Menschen mit Pflegebedürftigkeit oder Behinderung)','muster'),
   arge('mfeuv','Stand: September 2007 zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 28.11.2023','MFeuV','Muster-Feuerungsverordnung','muster'),

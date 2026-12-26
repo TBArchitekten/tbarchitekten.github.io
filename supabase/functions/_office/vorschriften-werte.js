@@ -91,25 +91,30 @@ const WERTE=Object.freeze([
 {id:'vstaettv',gruppe:'einordnung',name:'Versammlungsstättenverordnung',thema:'versammlung',fehlt:{MV:'VStättVO M-V'},je:{
   BW:['vstaettvo:1/1',VST,{besucher:200},'einzeln mehr als 200 Besucher fassen','wenn diese Versammlungsräume gemeinsame Rettungswege haben'],
   BY:['vstaettv:1/1',VST,{besucher:200},'einzeln mehr als 200 Besucher fassen','wenn diese Versammlungsräume gemeinsame Rettungswege haben'],NW:['sbauvo:1/1',VST,{besucher:200},'einzeln für mehr als 200 Besucherinnen und Besucher bestimmt sind','wenn diese Versammlungsräume gemeinsame Rettungswege haben'],
-  BB:['vstaettv:1/1',VST,{besucher:200},'einzeln mehr als 200 Besucherinnen und Besucher fassen','wenn diese Versammlungsräume gemeinsame Rettungswege haben'],SN:['vstaettvo:1/1',VST,{besucher:200},'einzeln mehr als 200 Besucher fassen','wenn diese Versammlungsräume gemeinsame Rettungswege haben']}},
+  BB:['vstaettv:1/1',VST,{besucher:200},'einzeln mehr als 200 Besucherinnen und Besucher fassen','wenn diese Versammlungsräume gemeinsame Rettungswege haben'],SN:['vstaettvo:1/1',VST,{besucher:200},'einzeln mehr als 200 Besucher fassen','wenn diese Versammlungsräume gemeinsame Rettungswege haben'],
+  HE:['hvstaettr:1/1',VST,{besucher:200,richtlinie:true},'insgesamt mehr als 200 Besucher fassen','wenn diese Versammlungsräume gemeinsame Rettungswege haben']}},
 {id:'vszahl',gruppe:'einordnung',name:'Besucher zählen',thema:'versammlung',fehlt:{MV:'VStättVO M-V'},je:{
   BW:['vstaettvo:1/2',VSZAHL,{tisch:1,reihe:2,fest:true},'Die Anzahl der Besucher ist wie folgt zu bemessen','ein Besucher je m² Grundfläche des Versammlungsraumes','zwei Besucher je m² Grundfläche des Versammlungsraumes'],
   BY:['vstaettv:1/2',VSZAHL,{tisch:1,reihe:2,fest:true},'Die Anzahl der Besucher ist wie folgt zu bemessen','ein Besucher je m² Grundfläche des Versammlungsraums','zwei Besucher je m² Grundfläche des Versammlungsraums'],
   NW:['sbauvo:1/2',VSZAHL+', wenn die Bauvorlagen nichts anderes sagen',{tisch:1,reihe:2},'Soweit sich aus den Bauvorlagen nichts anderes ergibt','ein Besucher je m² Grundfläche des Versammlungsraumes','zwei Besucher je m² Grundfläche des Versammlungsraumes'],
   BB:['vstaettv:1/2',VSZAHL+', wenn die Bauvorlagen nichts anderes sagen',{tisch:1,reihe:2},'Soweit sich aus den Bauvorlagen nichts anderes ergibt','ein Besucher je Quadratmeter Grundfläche des Versammlungsraumes','zwei Besucher je Quadratmeter Grundfläche des Versammlungsraumes'],
-  SN:['vstaettvo:1/2',VSZAHL+', wenn die Bauvorlagen nichts anderes sagen',{tisch:1,reihe:2},'Soweit sich aus den Bauvorlagen nichts anderes ergibt','ein Besucher je m² Grundfläche des Versammlungsraumes','zwei Besucher je m² Grundfläche des Versammlungsraumes']}},
+  SN:['vstaettvo:1/2',VSZAHL+', wenn die Bauvorlagen nichts anderes sagen',{tisch:1,reihe:2},'Soweit sich aus den Bauvorlagen nichts anderes ergibt','ein Besucher je m² Grundfläche des Versammlungsraumes','zwei Besucher je m² Grundfläche des Versammlungsraumes'],
+  HE:['hvstaettr:1/2',VSZAHL+', wenn die Bauvorlagen nichts anderes sagen',{tisch:1,reihe:2},'Soweit sich aus den Bauvorlagen nichts anderes ergibt','ein Besucher je m² Grundfläche des Versammlungsraumes','zwei Besucher je m² Grundfläche des Versammlungsraumes']}},
 {id:'vstragwerk',gruppe:'einordnung',name:'Versammlungsstätte: tragende Bauteile',thema:'versammlung',fehlt:{MV:'VStättVO M-V'},je:{
   BW:['vstaettvo:3/1',VSTRAG,VSTRAGZ,'müssen feuerbeständig, in erdgeschossigen Versammlungsstätten mindestens feuerhemmend sein'],
   BY:['vstaettv:4/1',VSTRAG,VSTRAGZ,'müssen feuerbeständig, in erdgeschossigen Versammlungsstätten feuerhemmend sein'],NW:['sbauvo:3/1',VSTRAG,VSTRAGZ,'müssen feuerbeständig sein','In erdgeschossigen Versammlungsstätten','die feuerhemmend sind'],
-  BB:['vstaettv:3/1',VSTRAG,VSTRAGZ,'müssen feuerbeständig, in erdgeschossigen Versammlungsstätten feuerhemmend sein'],SN:['vstaettvo:3/1',VSTRAG,VSTRAGZ,'müssen feuerbeständig, in erdgeschossigen Versammlungsstätten feuerhemmend sein']}},
+  BB:['vstaettv:3/1',VSTRAG,VSTRAGZ,'müssen feuerbeständig, in erdgeschossigen Versammlungsstätten feuerhemmend sein'],SN:['vstaettvo:3/1',VSTRAG,VSTRAGZ,'müssen feuerbeständig, in erdgeschossigen Versammlungsstätten feuerhemmend sein'],
+  HE:['hvstaettr:3/1',VSTRAG,VSTRAGZ,'müssen feuerbeständig, in erdgeschossigen Versammlungsstätten feuerhemmend sein']}},
 {id:'vsklasse',gruppe:'einordnung',name:'Versammlungsstätte: übrige Bauteile',thema:'versammlung',fehlt:{MV:'VStättVO M-V'},je:{
   BW:['vstaettvo:1/4',VSKLASSE,{klasse:5},'an diese Bauteile in Gebäuden der Gebäudeklasse 5 anzuwenden'],
   BY:['vstaettv:1/4',VSKLASSE,{klasse:5},'die Anforderungen der Bayerischen Bauordnung an diese Bauteile in Gebäuden der Gebäudeklasse 5 anzuwenden'],NW:['sbauvo:1/4',VSKLASSE,{klasse:5},'an diese Bauteile in Gebäuden der Gebäudeklasse 5 anzuwenden'],
-  BB:['vstaettv:1/5',VSKLASSE,{klasse:5},'an diese Bauteile in Gebäuden der Gebäudeklasse 5 anzuwenden'],SN:['vstaettvo:1/4','wie in Gebäudeklasse 5, eingeschossig wie in Klasse 3',{klasse:5,ebenerdig:3},'bei erdgeschossigen Versammlungsstätten','bei mehrgeschossigen Versammlungsstätten die Anforderungen für die Gebäudeklasse 5']}},
+  BB:['vstaettv:1/5',VSKLASSE,{klasse:5},'an diese Bauteile in Gebäuden der Gebäudeklasse 5 anzuwenden'],SN:['vstaettvo:1/4','wie in Gebäudeklasse 5, eingeschossig wie in Klasse 3',{klasse:5,ebenerdig:3},'bei erdgeschossigen Versammlungsstätten','bei mehrgeschossigen Versammlungsstätten die Anforderungen für die Gebäudeklasse 5'],
+  HE:['hvstaettr:1/4',VSKLASSE,{klasse:5},'die Anforderungen der HBO an diese Bauteile in Gebäuden der Gebäudeklasse 5 anzuwenden']}},
 {id:'vsmuseum',gruppe:'einordnung',name:'Versammlungsstätte: Museum',thema:'versammlung',fehlt:{MV:'VStättVO M-V'},je:{
   BW:['vstaettvo:1/3','Ausstellungsräume in Museen sind ausgenommen',{},'gelten nicht für','Ausstellungsräume in Museen'],
   BY:['vstaettv:1/3','Ausstellungsräume in Museen sind ausgenommen',{},'gelten nicht für','Ausstellungsräume in Museen'],NW:['sbauvo:1/3','Ausstellungsräume in Museen sind ausgenommen',{},'gelten nicht für','Ausstellungsräume in Museen'],
-  BB:['vstaettv:1/3','Ausstellungsräume in Museen sind ausgenommen',{},'gelten nicht für','Ausstellungsräume in Museen'],SN:['vstaettvo:1/3','Ausstellungsräume in Museen sind ausgenommen',{},'gelten nicht für','Ausstellungsräume in Museen']}},
+  BB:['vstaettv:1/3','Ausstellungsräume in Museen sind ausgenommen',{},'gelten nicht für','Ausstellungsräume in Museen'],SN:['vstaettvo:1/3','Ausstellungsräume in Museen sind ausgenommen',{},'gelten nicht für','Ausstellungsräume in Museen'],
+  HE:['hvstaettr:1/3','Ausstellungsräume in Museen sind ausgenommen',{},'gelten nicht für','Ausstellungsräume in Museen']}},
 {id:'grossgarage',gruppe:'einordnung',name:'Großgarage',thema:'sonderbau',je:{NW:['50/2','über 1 000 m² Nutzfläche',{flaeche:1000},'Garagen mit mehr als 1 000 m² Nutzfläche']}},
 {id:'kleinsonder',gruppe:'einordnung',name:'Kleinere Sonderbauten',thema:'sonderbau',je:{NW:['50/1','auch andere Anlagen besonderer Nutzung, ohne Liste; dann keine Freistellung',{},'An Anlagen und Räume besonderer Art oder Nutzung (Sonderbauten)']}},
 {id:'gewerbebau',gruppe:'einordnung',name:'Gewerbebau',thema:'sonderbau',je:{BW:['38/2','über 400 m² Grundfläche',{alle:400},'überwiegend für gewerbliche Betriebe bestimmt sind, mit einer Grundfläche von insgesamt mehr als 400 m²']}},
@@ -299,23 +304,26 @@ const WERTE=Object.freeze([
   HE:['52/1a','in kreisfreien Städten bis Ende 2030: bis 14 Wohnungen keine, darüber höchstens 0,5 je Wohnung',{},'31. Dezember 2030','Wohngebäuden mit bis zu 14 Wohnungen keine Stellplätze','nicht mehr als 0,5 Stellplätze je Wohnung']}},
 
 // ---------- Garage ----------
-{id:'garage',gruppe:'garage',name:'Größe',thema:'garage',fehlt:{HE:'GaV',MV:'GarVO M-V'},je:{
+{id:'garage',gruppe:'garage',name:'Größe',thema:'garage',fehlt:{MV:'GarVO M-V'},je:{
   BW:['gavo:1/8',KLASSEN,KLASSENZ,'über 100 m² bis 1000 m² Mittelgaragen','über 1000 m² Großgaragen'],
   BY:['gastellv:1/7',KLASSEN,KLASSENZ,'über 100 m² und bis 1000 m² Mittelgaragen','über 1000 m² Großgaragen'],NW:['sbauvo:122/1',KLASSEN,KLASSENZ,'über 100 m² bis 1 000 m² Mittelgaragen','über 1 000 m² Großgaragen'],
-  BB:['gstv:2/9',KLASSEN,KLASSENZ,'über 100 Quadratmeter bis 1 000 Quadratmeter sind Mittelgaragen','über 1 000 Quadratmeter sind Großgaragen'],SN:['garstellplvo:1/8',KLASSEN,KLASSENZ,'über 100 m² bis 1 000 m² Mittelgaragen','über 1 000 m² Großgaragen']}},
-{id:'rampe',gruppe:'garage',name:'Rampe in Mittel- und Großgaragen',thema:'garage',fehlt:{HE:'GaV',MV:'GarVO M-V'},je:{
+  BB:['gstv:2/9',KLASSEN,KLASSENZ,'über 100 Quadratmeter bis 1 000 Quadratmeter sind Mittelgaragen','über 1 000 Quadratmeter sind Großgaragen'],SN:['garstellplvo:1/8',KLASSEN,KLASSENZ,'über 100 m² bis 1 000 m² Mittelgaragen','über 1 000 m² Großgaragen'],HE:['gav:2/9',KLASSEN,KLASSENZ,'über 100 m² bis 1 000 m² Mittelgaragen','über 1 000 m² Großgaragen']}},
+{id:'rampe',gruppe:'garage',name:'Rampe in Mittel- und Großgaragen',thema:'garage',fehlt:{MV:'GarVO M-V'},je:{
   BW:['gavo:3/1',RAMPE,RAMPEZ,'nicht mehr als 15 vom Hundert geneigt','mindestens 2,75 m, die in gewendelten Rampenbereichen mindestens 3,5 m'],
   BY:['gastellv:3/1',RAMPE,RAMPEZ,'nicht mehr als 15 v.H.','mindestens 2,75 m, in gewendelten Rampenbereichen mindestens 3,50 m'],NW:['sbauvo:124/1','15 %, in Mittelgaragen bis 20 %, wenn das Grundstück es verlangt; 2,75 m breit, gewendelt 3,50 m',{neigung:15,ausnahme:20,breite:2.75,gewendelt:3.5,radius:5},'nicht mehr als 15 Prozent geneigt','Rampen in Klein- und Mittelgaragen','bis zu 20 Prozent geneigt','mindestens 2,75 m, in gewendelten Rampenbereichen mindestens 3,50 m'],
-  BB:['gstv:4/1',RAMPE,RAMPEZ,'nicht mehr als 15 Prozent geneigt','mindestens 2,75 Meter, in gewendelten Rampenbereichen mindestens 3,50 Meter'],SN:['garstellplvo:4/1',RAMPE,RAMPEZ,'nicht mehr als 15 Prozent geneigt','mindestens 2,75 m, in gewendelten Rampenbereichen mindestens 3,50 m']}},
-{id:'platz',gruppe:'garage',name:'Stellplatz',thema:'garage',fehlt:{HE:'GaV',MV:'GarVO M-V'},je:{
+  BB:['gstv:4/1',RAMPE,RAMPEZ,'nicht mehr als 15 Prozent geneigt','mindestens 2,75 Meter, in gewendelten Rampenbereichen mindestens 3,50 Meter'],SN:['garstellplvo:4/1',RAMPE,RAMPEZ,'nicht mehr als 15 Prozent geneigt','mindestens 2,75 m, in gewendelten Rampenbereichen mindestens 3,50 m'],
+  HE:['gav:4/1',RAMPE,RAMPEZ,'nicht mehr als 15 Prozent geneigt','mindestens 2,75 m, in gewendelten Rampenbereichen mindestens 3,50 m']}},
+{id:'platz',gruppe:'garage',name:'Stellplatz',thema:'garage',fehlt:{MV:'GarVO M-V'},je:{
   BW:['gavo:4/','5,00 × 2,30 m, dazu je 0,10 m bis zu Wand oder Stütze',{laenge:5,breite:[2.3,2.4,2.5],barriere:3.5},'Garagenstellplätze müssen mindestens 5 m','Garagenstellplätze müssen mindestens 2,3 m breit sein','bis zu 0,1 m Abstand von jeder Längsseite der Stellplätze nicht durch Wände, Stützen'],
   BY:['gastellv:4/1',PLATZ,PLATZZ,'mindestens 5 m lang','2,30 m, wenn keine Längsseite','2,40 m, wenn eine Längsseite','2,50 m, wenn jede Längsseite'],
   NW:['sbauvo:125/1','5,00 × 2,45 m; neben einer Wand 2,55 m (2,50 m, wenn sie Einfahrt und Türen nicht stört), zwischen zweien 2,65 m',{laenge:5,breite:[2.45,2.55,2.65],barriere:3.5},'mindestens 5 m lang','2,45 m, wenn keine Längsseite','2,50 m, wenn eine Längsseite','2,55 m, wenn eine Längsseite','2,65 m, wenn beide Längsseiten'],
-  BB:['gstv:5/1',PLATZ,PLATZZ,'mindestens 5 Meter lang','2,30 Meter, wenn keine Längsseite','2,40 Meter, wenn eine Längsseite','2,50 Meter, wenn jede Längsseite'],SN:['garstellplvo:5/1',PLATZ,PLATZZ,'mindestens 5 m lang','2,30 m, wenn keine Längsseite','2,40 m, wenn eine Längsseite','2,50 m, wenn jede Längsseite']}},
-{id:'gasse',gruppe:'garage',name:'Fahrgasse, Stellplätze im rechten Winkel',thema:'garage',fehlt:{HE:'GaV',MV:'GarVO M-V'},je:{
+  BB:['gstv:5/1',PLATZ,PLATZZ,'mindestens 5 Meter lang','2,30 Meter, wenn keine Längsseite','2,40 Meter, wenn eine Längsseite','2,50 Meter, wenn jede Längsseite'],SN:['garstellplvo:5/1',PLATZ,PLATZZ,'mindestens 5 m lang','2,30 m, wenn keine Längsseite','2,40 m, wenn eine Längsseite','2,50 m, wenn jede Längsseite'],
+  HE:['gav:5/1',PLATZ,PLATZZ,'mindestens 5 m lang','2,30 m, wenn keine Längsseite','2,40 m, wenn eine Längsseite','2,50 m, wenn jede Längsseite']}},
+{id:'gasse',gruppe:'garage',name:'Fahrgasse, Stellplätze im rechten Winkel',thema:'garage',fehlt:{MV:'GarVO M-V'},je:{
   BW:['gavo:4/3','6,50 m; bei 2,40 m breiten Plätzen 6,00 m, bei 2,50 m 5,50 m',{breite:[[2.3,6.5],[2.4,6],[2.5,5.5]]},'90° | 6,5 | 6 | 5,5','Zwischenwerte sind zulässig'],
   BY:['gastellv:4/2','6,50 m; bei 2,40 m breiten Plätzen 6,25 m, bei 2,50 m 6,00 m',{breite:[[2.3,6.5],[2.4,6.25],[2.5,6]]},'90° | 6,50 | 6,25 | 6,00'],NW:['sbauvo:125/2','6,25 m bei 2,45 m breiten Plätzen, 5,50 m ab 2,60 m',{breite:[[2.45,6.25],[2.5,6],[2.55,5.75],[2.6,5.5]]},'90° | 6,25 | 6,00 | 5,75 | 5,50'],
-  BB:['gstv:5/2','6,50 m; bei 2,40 m breiten Plätzen 6,00 m, bei 2,50 m 5,50 m',{breite:[[2.3,6.5],[2.4,6],[2.5,5.5]]},'90 Grad | 6,50 | 6,00 | 5,50'],SN:['garstellplvo:5/2','6,50 m; bei 2,40 m breiten Plätzen 6,00 m, bei 2,50 m 5,50 m',{breite:[[2.3,6.5],[2.4,6],[2.5,5.5]]},'90 ° | 6,50 | 6,00 | 5,50']}},
+  BB:['gstv:5/2','6,50 m; bei 2,40 m breiten Plätzen 6,00 m, bei 2,50 m 5,50 m',{breite:[[2.3,6.5],[2.4,6],[2.5,5.5]]},'90 Grad | 6,50 | 6,00 | 5,50'],SN:['garstellplvo:5/2','6,50 m; bei 2,40 m breiten Plätzen 6,00 m, bei 2,50 m 5,50 m',{breite:[[2.3,6.5],[2.4,6],[2.5,5.5]]},'90 ° | 6,50 | 6,00 | 5,50'],
+  HE:['gav:5/2','6,50 m; bei 2,40 m breiten Plätzen 6,00 m, bei 2,50 m 5,50 m',{breite:[[2.3,6.5],[2.4,6],[2.5,5.5]]},'90° | 6,50 m | 6,00 m | 5,50 m']}},
 
 // ---------- Genehmigung ----------
 {id:'frei',gruppe:'genehmigung',name:'Bauen ohne Baugenehmigung',thema:'verfahren',je:{

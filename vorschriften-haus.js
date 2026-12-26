@@ -94,7 +94,7 @@ function fazit(r){
   const e=Object.fromEntries(r.ergebnisse.map(x=>[x.id,x])),l=[];
   if(e.sonderbau?.stand==='ja')l.push('Sonderbau');else if(e.sonderbau?.stand==='nein')l.push('Kein Sonderbau');
   if(e.verfahren&&e.verfahren.wert!=='offen')l.push(e.verfahren.wert);
-  if(e.vstaettv?.stand==='ja')l.push('Die Versammlungsstättenverordnung gilt');
+  if(e.vstaettv?.stand==='ja')l.push('Die '+e.vstaettv.name+' gilt');
   if(e.leiter?.stand==='ja')l.push('Zweiter Rettungsweg: '+e.leiter.wert);
   if(e.aufzug?.stand==='ja')l.push('Aufzug '+e.aufzug.wert);else if(e.aufzug?.stand==='nein')l.push('Kein Aufzug nötig');
   return l.length?l.join('. ')+'.':'';
