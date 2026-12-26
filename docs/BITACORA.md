@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein Werkzeug, das niemand im Projekt findet, wirkt, als hinge es an dem, wo man es zuerst gesehen hat. Erst der Ort, dann die Funktion.
 - Pendiente / limitaciones: Die Maße trägt noch jemand ein; aus Plänen und aus einem Modell liest das Office sie noch nicht.
 - Nachtrag: PR #480 wurde am 25.12.2026 um 21:14 zusammengeführt, die acht Funktionen um 21:16 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 21 Dateien sind gleich dem Repo, zwei Beschreibungen eines Hauses sind über den Connector geprüft.
-- PR: (siehe Merge)
+- PR: #481
 
 ---
 
