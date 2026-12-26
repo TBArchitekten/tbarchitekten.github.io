@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Der Schlüssel einer Karte gehört in den Kern, den beide Seiten laden; sonst schließt die eine nicht, was die andere geöffnet hat.
 - Quedó pendiente o sin probar: eine wirkliche Frage an den Assistenten zu einem gelesenen Haus.
 - Nachtrag: PR #493 wurde am 26.12.2026 um 22:44 zusammengeführt; `office-baurecht-ai` und `office-projekt-check` sind ausgeliefert (401 ohne Anmeldung), die Dateien live gleich. Danach las das Office dasselbe wirkliche Projekt noch einmal: 16 Bereiche und der letzte Blick, ohne Fehler. Oben steht jetzt der Widerspruch zwischen einer Festlegung und den Flächen; statt 105 Bedingungen sind es 62.
-- PR: (siehe Merge)
+- PR: #494
 
 ---
 
