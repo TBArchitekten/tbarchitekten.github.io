@@ -67,5 +67,7 @@ function regelVon(ref,land){
   const m=/^([a-z]+)\/([a-z]+-[a-z0-9]+):([a-z0-9-]+)\/([0-9a-z.]*)(?:\/(\d+))?$/u.exec(s(ref));if(!m)return null;const [,thema,v,x,a,k]=m,t=K.THEMA.get(thema);
   const l=t?[land,'BUND'].flatMap(y=>K.zeilen(t,y)).filter(z=>z.v===v&&z.s===x&&z.a===a):[],z=l[Number(k||0)];return {thema:t?thema:'',v,s:x,a,anker:z?.anker||[],satz:z?.satz||''};
 }
-return Object.freeze({VERSION,PAKETE,PAKET_ZU,WER,PHASEN,STAENDE,GEWICHTE,phaseVon,stamm,ansicht,regelVon});
+/* Unter welchem Schlüssel ein Widerspruch in «Braucht Sie» steht (office_projekt_fragen): Wer ihn hier erledigt, hat ihn auch dort erledigt. x: ein Punkt */
+const merkmal=x=>x.r.find(r=>r.startsWith('rechnung/'))||x.r[0],frageSchluessel=x=>'baurecht:w:'+merkmal(x).replace(/[^a-z0-9]+/gu,'-').slice(0,120);
+return Object.freeze({merkmal,frageSchluessel,VERSION,PAKETE,PAKET_ZU,WER,PHASEN,STAENDE,GEWICHTE,phaseVon,stamm,ansicht,regelVon});
 });

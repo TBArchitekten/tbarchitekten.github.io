@@ -226,6 +226,14 @@ function rechtAendertSich(recht,plaene,heute,out){
   }
 }
 
+/* Das Office ist das Baurecht des Hauses durchgegangen (26.12.2026). Was einer Festlegung oder einem Plan widerspricht, bekommt je eine Karte, höchstens zwei; der Rest
+   steht in einer, mit den Titeln. Mehr gehört nicht hierher: Gelesen und entschieden wird im Reiter «Baurecht» des Projekts. b: {klaeren:[{k,schluessel,t,h,sch,st}]}, von baurecht-ansicht.mjs */
+function baurechtKlaeren(b,out){
+  const l=b?.klaeren||[],w=l.filter(x=>x.st==='widerspricht').slice(0,2),rest=l.filter(x=>!w.includes(x)),zu=[['baurecht','Im Baurecht öffnen']];
+  for(const x of w)out.push({schluessel:s(x.schluessel),art:'abweichung',titel:'Baurecht: '+s(x.t),text:s(x.h),warum:x.sch?'Nächster Schritt: '+s(x.sch):'',gewicht:84,faellig:null,bezug:{baurecht:s(x.k)},antworten:zu});
+  if(rest.length)out.push({schluessel:'baurecht:offen',art:'hinweis',titel:'Baurecht: '+zahl(rest.length,'Punkt ist','Punkte sind')+' jetzt zu klären',text:aufzaehlen(rest.map(x=>s(x.t)),4)+'.',warum:'',gewicht:57,faellig:null,bezug:{baurecht:''},antworten:zu});
+}
+
 /* daten: {heute,plaene:[{id,phase,state,created_at,updated_at}],karten:[isabella_tasks],listen:{entscheidungsliste:[{id,nr,daten}],eingang:[…]},
    angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,abgabe:{id,kosten,am,an,summe,heute}|null (letzter abgegebener Kostenstand, netto),eingerechnet:{kosten,offen:[{id,nr,thema,euro}]}|null (entschieden, noch nicht in der Kostenberechnung),leitidee:{satz,saetze,pruefungen:[{bezug}]}|null,gespraeche:[{id,titel,datum,vorgang,status}] (noch nicht festgehalten),recht:[…]|undefined (rechtAendertSich)}; m: {planung (terminplan-planning.js, für den Puffer), vergabe (vergabe.js)}. → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
 function pruefe(daten,m={}){
@@ -235,7 +243,7 @@ function pruefe(daten,m={}){
   const terminVon=v=>iso(v)||codes.get(s(v).trim().toUpperCase())||'';
   const karten=(daten.karten||[]).filter(k=>!k.archived_at);
   for(const p of daten.plaene||[])planCheck({p,heute,karten,angaben,leitidee:daten.leitidee,gespraeche:daten.gespraeche||[],eingang:daten.listen?.eingang||[]},m,out);
-  bauzeitVergleich(daten.plaene||[],out);vergabeFolgt(daten.plaene||[],heute,m.vergabe,out);vergabeKarten(daten.plaene||[],daten.karten||[],heute,out);rechtAendertSich(daten.recht,daten.plaene||[],heute,out);
+  bauzeitVergleich(daten.plaene||[],out);vergabeFolgt(daten.plaene||[],heute,m.vergabe,out);vergabeKarten(daten.plaene||[],daten.karten||[],heute,out);rechtAendertSich(daten.recht,daten.plaene||[],heute,out);baurechtKlaeren(daten.baurecht,out);
   // Ein Projekt ohne Projektleitung (ein Mitglied hat es begonnen): Vorgelegtes liegt so lange bei der Büroleitung.
   if(daten.leitung==='')out.push({schluessel:'beginn:leitung',art:'frage',titel:'Wer leitet das Projekt?',text:'Eintragen kann es die Büroleitung. Bis dahin gibt sie aus, legt den Terminplan fest und hält Entscheidungen fest.',warum:'',gewicht:94,bezug:{},antworten:[['leitung','Projektleitung eintragen …']]});
   // Ein laufendes Projekt, dessen Fachplaner das Office nicht kennt (begonnen, bevor es danach fragte): Dann ist in Ausgabe, Eingang und Gespräch
@@ -304,7 +312,7 @@ function voraus({plaene=[],angaben={},heute}){
 /* Zusammenführen: live gerechnete Hinweise mit den gespeicherten Zeilen (office_projekt_fragen). Was jemand beantwortet,
    aufgeschoben oder als nicht nötig abgelegt hat, erscheint nicht wieder; gespeicherte Fragen ohne Regel (Angaben, KI) bleiben. */
 // Was im Browser live gerechnet wird; der Vergleich der Kosten (kosten:) und neue Fassungen eines Gesetzes (recht:) entstehen nur auf dem Server und werden gespeichert.
-const REGEL=/^(stand|geschehen|abgabe|leitidee|entscheidet|beginn|mitteilen|zusage|wartet|entscheidung|eingang|gespraech|bauzeit|vergabe|karten):/,REGEL_SERVER=/^(kosten|recht):/;
+const REGEL=/^(stand|geschehen|abgabe|leitidee|entscheidet|beginn|mitteilen|zusage|wartet|entscheidung|eingang|gespraech|bauzeit|vergabe|karten):/,REGEL_SERVER=/^(kosten|recht|baurecht):/;
 function zusammen(live,gespeichert,heute){
   const da=new Map(gespeichert.map(f=>[f.schluessel,f])),out=[];
   for(const x of live){
@@ -322,6 +330,6 @@ function zusammen(live,gespeichert,heute){
 // Vom Office beantwortet: die letzten, damit jemand widersprechen kann.
 const beantwortet=(gespeichert,heute,tage=14)=>gespeichert.filter(f=>f.status==='beantwortet'&&['dokument','wissen'].includes(f.antwort_quelle)&&iso(f.beantwortet_am)&&kt(iso(f.beantwortet_am),heute)<=tage&&!f.bezug?.bestaetigt).sort((a,b)=>s(b.beantwortet_am).localeCompare(s(a.beantwortet_am)));
 
-const api={VORAUS,ANTWORT_VORAUS,REGEL,REGEL_SERVER,ENTSCHEIDET,vergabeQuellen,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,wartezeit,ohneCode,phase,ABGABE,BUERO,istAbgabe,istAusgabe,zeigtEntwurf,istGespraech,fertig};
+const api={baurechtKlaeren,VORAUS,ANTWORT_VORAUS,REGEL,REGEL_SERVER,ENTSCHEIDET,vergabeQuellen,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,wartezeit,ohneCode,phase,ABGABE,BUERO,istAbgabe,istAusgabe,zeigtEntwurf,istGespraech,fertig};
 root.TBA_PROJEKT_CHECK=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

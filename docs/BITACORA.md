@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Baurecht: Der Assistent antwortet mit dem Ergebnis, und ein Widerspruch steht in «Braucht Sie» · Claude
+- Qué cambió y por qué: Seit heute Abend geht das Office die Regeln für ein Haus selbst durch. Das Ergebnis stand nur im Reiter «Baurecht»; jetzt nutzen es auch die anderen Stellen.
+  - **Assistent und Connector:** Auf «Was gilt für unser Haus?» kommt, was zu klären ist, was fehlt und was gilt, statt der Liste aller Regeln; zu einem Thema nur dessen Punkte, mit Beleg und Fundstelle. Bei anderen Maßen oder einem anderen Land bleibt es beim allgemeinen Recht.
+  - **Braucht Sie:** Was einer Festlegung oder einem Plan widerspricht, bekommt eine Karte (höchstens zwei), alles andere zusammen eine. Der Klick führt in den Reiter; «Erledigt» dort schließt auch die Karte.
+  - Wo etwas nachzusehen ist, endet die Angabe an einem Komma, nicht mit «…».
+- Archivos: `supabase/functions/_office/baurecht-ansicht.mjs` (neu), `vorschriften-lesen.mjs`, `projekt-check.mjs`, `baurecht-{kern.js,regeln.mjs,pruefen.mjs}`; `projekt-check-kern.js` (mit Kopie), `baurecht-seite.js`, `app/braucht-sie.js`, `app/work.js`; `office-mcp`, `office-werkzeug-lesen`; Anleitungen, Technik, ESTADO, Tests.
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-baurecht-ai office-projekt-check office-mcp office-werkzeug-lesen office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo se probó: `tests/office-baurecht-pruefen.test.mjs` (27), Browser `office-baurecht-regeln` (10) und `office-braucht-sie` (18), die sieben Prüfungen mit dem echten Schema und den echten Rechten.
+- Aprendizaje: Der Schlüssel einer Karte gehört in den Kern, den beide Seiten laden; sonst schließt die eine nicht, was die andere geöffnet hat.
+- Quedó pendiente o sin probar: eine wirkliche Frage an den Assistenten zu einem gelesenen Haus.
+- Nachtrag: PR #493 wurde am 26.12.2026 um 22:44 zusammengeführt; `office-baurecht-ai` und `office-projekt-check` sind ausgeliefert (401 ohne Anmeldung), die Dateien live gleich. Danach las das Office dasselbe wirkliche Projekt noch einmal: 16 Bereiche und der letzte Blick, ohne Fehler. Oben steht jetzt der Widerspruch zwischen einer Festlegung und den Flächen; statt 105 Bedingungen sind es 62.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-26 · Baurecht im Projekt: genauer gelesen, und was gegen eine Festlegung spricht, steht zuerst · Claude
 - Qué cambió y por qué: Nach dem ersten vollständigen Durchgang an einem wirklichen Haus (506 Regeln, 57 Punkte, 8 Fragen) an vier Stellen nachgeschärft (`baurecht-3`).
   - **Rechnung gegen Festlegung:** Legt das Projekt fest, dass eine Verordnung nicht gilt, und die Flächen sprechen dagegen, ist das der erste Eintrag unter «Jetzt klären», mit der Stelle im Gesetz.
