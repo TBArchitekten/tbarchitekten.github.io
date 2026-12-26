@@ -34,7 +34,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein Formular, das richtig rechnet, fühlt sich trotzdem dumm an, wenn die Antworten schon im Projekt liegen. Erst nachsehen, dann fragen.
 - Pendiente / limitaciones: Aus Plänen zählt, was beschriftet ist; aus der Zeichnung selbst misst das Office nicht. Dafür kommt das Modell (IFC). Mit den echten Projekten ist das Lesen erst nach dem Ausliefern geprüft.
 - Nachtrag: PR #481 wurde am 26.12.2026 um 10:42 zusammengeführt, die acht Funktionen um 10:43 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 32 Dateien sind gleich dem Repo.
-- PR: (siehe Merge)
+- PR: #482
 
 ---
 
