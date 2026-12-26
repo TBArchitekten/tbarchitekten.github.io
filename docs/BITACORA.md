@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Baurecht im Projekt: Die Seite sagt, was jetzt zu klären ist, was gilt und was das Haus nicht betrifft · Claude
+- Qué cambió y por qué: Die Regeln liest das Office seit heute Abend selbst; jetzt zeigt der Reiter das Ergebnis statt einer Liste von Themen.
+  - **Von oben nach unten:** das Haus und wovon der Entwurf gerade am meisten abhängt; eine einzige Frage, die mit der größten Wirkung zuerst; «Jetzt klären» mit dem nächsten Schritt und dem, der ihn tut; zugeklappt die Bereiche, was später kommt, was nur unter einer Bedingung gilt und was das Haus nicht betrifft, mit dem Grund.
+  - **An jedem Punkt:** der Beleg aus dem Plan, der Wortlaut, «Erledigt», «Trifft nicht zu», «Als Aufgabe in den Planner».
+  - **Nach dem ersten Lauf an einem wirklichen Haus besser gefragt und geordnet:** Acht Bereiche brachten 40 Fragen, viele zu Nebenfällen. Jetzt gibt es «gilt nur, wenn es dazu kommt», höchstens eine Frage je Bereich, und ein letzter Blick über alles fasst dieselbe Sache aus mehreren Bereichen zusammen.
+  - Themen, Gesetze, Länder und Urteile bleiben unter «Alle Vorschriften», Nachmessen und Fristen zugeklappt darunter.
+- Archivos: neu `baurecht-seite.js`, `tests/browser/office-baurecht-regeln.chromium.mjs`; `baurecht-kern.js`, `vorschriften-{projekt,haus}.js`, `vorschriften.{js,html,css}`, `supabase/functions/_office/baurecht-{kern.js,regeln.mjs,pruefen.mjs}`, `supabase/functions/{office-baurecht-ai,office-projekt-check}/index.ts`, `docs/`, Tests.
+- Base de datos: keine Migration (die Tabellen sind seit PR #491 da).
+- Deploy de funciones: `office-baurecht-ai office-projekt-check`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo se probó: `tests/office-baurecht-pruefen.test.mjs` (25 Tests), `tests/browser/office-baurecht-regeln.chromium.mjs` (neu, 10 Szenarien, auch am Telefon), die angepassten Tests in `office-baurecht-projekt`.
+- Aprendizaje: Ein Modell, das «fraglich» sagen darf, fragt. Es braucht einen anderen Platz für das Unwahrscheinliche, und jemanden, der alle Fragen zusammen sieht.
+- Quedó pendiente o sin probar: der Assistent und «Braucht Sie» kennen das Ergebnis noch nicht.
+- Nachtrag: PR #491 wurde am 26.12.2026 um 21:08 zusammengeführt, danach ist die Migration `office_baurecht` angewendet (beide Tabellen mit Zugriffsregeln, ohne Anmeldung liest niemand) und `office-baurecht-ai` und `office-projekt-check` sind ausgeliefert (401 ohne Anmeldung). Ein erster Lauf hat acht Bereiche eines wirklichen Projekts gelesen, 20 bis 60 Sekunden je Bereich, zusammen etwa 0,40 $.
+- PR: #492
+
+---
+
 ### 2026-12-26 · Baurecht: Das Office geht die Regeln eines Hauses selbst durch (Server, noch ohne Seite) · Claude
 - Qué cambió y por qué: Im Reiter «Baurecht» stand nach dem Ergebnis eine Liste von Themen, die man selbst lesen musste. Gari: «pensé que la idea era que el mismo Office las lea y sabiendo de lo que trata el proyecto que diga lo que es necesario saber».
   - **Jede Regel genau einmal:** Das Office nimmt alle geprüften Sätze der Themen für Land und Bund, dazu die Artikel der Bauordnung ohne eigenen Satz und, wenn sie gelten kann, die ganze Versammlungsstättenverordnung, und ordnet jede ein: gilt (eingehalten, widerspricht, offen, beachten), hängt an einer Angabe, betrifft das Haus nicht (mit Grund). Vergisst das Modell eine, steht sie mit ihrem Satz da.

@@ -1,12 +1,13 @@
 /* TBA Office · «Baurecht» in einem Projekt (26.12.2026, Claude, auf Wunsch von Edgar Martínez). Wer hineingeht, sieht, was gilt, und wird nicht gefragt, was in
-   den Unterlagen steht: oben das Haus, wo es steht und in welcher Phase es ist, dann das Ergebnis, dann höchstens die Fragen, die daran etwas ändern und
-   nirgends beantwortet sind, dann jede Angabe mit dem Dokument, aus dem sie stammt. Gelesen wird in der Funktion office-baurecht-ai, sobald sich an den
+   den Unterlagen steht: oben das Haus, wo es steht und in welcher Phase es ist, dann das Ergebnis, dann die eine Frage, an der am meisten hängt und die
+   nirgends beantwortet ist, dann was jetzt zu klären ist und was für dieses Haus gilt (baurecht-seite.js), daneben jede Angabe mit dem Dokument, aus dem
+   sie stammt. Gelesen wird in der Funktion office-baurecht-ai, sobald sich an den
    Unterlagen etwas geändert hat; gerechnet wird hier wie auf der Seite «Prüfen» (vorschriften-pruefen.js, vomProjekt). Was jemand berichtigt, steht für das
    ganze Team unter «haus» in den Angaben zum Projekt und geht jeder Lesung vor.
    window.TBA_VORSCHRIFTEN_PROJEKT(o): o kommt aus vorschriften-haus.js. */
 window.TBA_VORSCHRIFTEN_PROJEKT=function(o){
 'use strict';
-const {h,wieder,st,sb,K,L,P,root,esc,s,hole,merk,merke,NAMEN,melde,fest,lage,unten,phasenTeil,hinweise,ergebnisListe,kann,stand}=o,$=q=>root.querySelector(q);
+const {h,wieder,st,sb,K,L,P,root,esc,s,hole,merk,merke,NAMEN,melde,fest,lage,unten,hinweise,kann,stand}=o,$=q=>root.querySelector(q);
 const l={liest:false,fehler:'',am:0,neu:[]};
 const de=(n,k=2)=>Number(n).toLocaleString('de-DE',{maximumFractionDigits:k,useGrouping:'always'}).replace(/\.(?=\d{3}(?!\d))/g,'\u00a0'),meter=n=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' m',qm=n=>de(n)+' m²',wahl=(liste,v)=>liste.find(x=>x[0]===v)?.[1]||s(v),und=x=>x.length<2?x[0]||'':x.slice(0,-1).join(', ')+' und '+x[x.length-1];
 const nutzung=k=>wahl(P.NUTZUNG,k);
@@ -60,9 +61,11 @@ async function schreibe(aendere,ok='Gespeichert, für das ganze Team.'){
   try{
     const da=await sb.from('office_projekt_angaben').select('wert').eq('project_id',pid).eq('schluessel','haus').maybeSingle();if(da.error)throw da.error;
     const wert=einsetzen(da.data?.wert),r=await sb.from('office_projekt_angaben').upsert([{project_id:pid,schluessel:'haus',wert,stand:'angegeben',quelle:'person',fundstelle:null}],{onConflict:'project_id,schluessel'}).select('wert');
-    if(r.error||!r.data?.length)throw r.error||Error('keine Zeile');if(h.pid!==pid)return;h.eigen=r.data[0].wert||wert;wieder();o.klasse();melde(ok);
+    if(r.error||!r.data?.length)throw r.error||Error('keine Zeile');if(h.pid!==pid)return;h.eigen=r.data[0].wert||wert;wieder();o.klasse();melde(ok);baldPruefen();
   }catch(e){console.warn('Haus',e?.message);if(h.pid!==pid)return;h.eigen=alt;wieder();zeichne();melde('Nicht gespeichert. Das kann nur, wer im Projektteam ist.')}
 }
+// Trägt jemand mehreres nacheinander ein, prüft das Office einmal, nicht jedes Mal.
+let uhr=0;const baldPruefen=()=>{clearTimeout(uhr);uhr=setTimeout(()=>void recht?.pruefe(),2500)};
 const wertAus=(k,v)=>{const a=ANGABE[k];if(k==='frei'||k==='gross')return v===''?null:v==='ja';if(a?.wahl||a?.tag)return v===''?null:v;const n=P.zahl(v);return n===null||P.angaben({[k]:n})[k]===null?undefined:n};
 function trage(k,v){
   const w=k.startsWith('mengen.')?(v===''?null:P.zahl(v)):wertAus(k,s(v).trim());if(w===undefined||k.startsWith('mengen.')&&v!==''&&(w===null||w<0))return melde('Das ist keine Zahl, mit der sich rechnen lässt.');
@@ -85,13 +88,12 @@ function kopf(){
   return '<header class="vs-das-haus">'+(q.haeuser.length>1?'<nav class="vs-haeuser" aria-label="Häuser">'+q.haeuser.map((x,i)=>'<button type="button" data-vp="haus" data-wert="'+i+'" aria-pressed="'+(i===q.i)+'">'+esc(x.name)+'</button>').join('')+'</nav>':'')+
     '<h2>'+esc(was)+'</h2><p>'+[art,wo].filter(Boolean).map(esc).join(' · ')+(ph?(art||wo?'<br>':'')+esc(ph[1]):'')+'</p></header>';
 }
-const satzKlein=t=>{const x=s(t).replace(/\.$/,'');return /^(?:Ein|Eine|Mehr|Mit|Für)\b/.test(x)?x.charAt(0).toLowerCase()+x.slice(1):x};
+/* Die Überschrift ist die Antwort; darunter nur, was den Weg bestimmt: das Verfahren und welche Verordnung dazukommt. Alles andere steht in seinem Bereich. */
 function antwort(r){
   const e=Object.fromEntries(r.ergebnisse.map(x=>[x.id,x])),so=e.sonderbau,vs=e.vstaettv,t=[];if(e.klasse?.knapp)t.push(s(e.klasse.knapp).replace(/\.$/,''));
-  if(so?.stand==='ja'&&so.satz)t.push('Grund für den Sonderbau: '+satzKlein(so.satz));else if(so?.stand==='nein')t.push('Kein Sonderbau');else if(so)t.push('Ob es ein Sonderbau ist, steht noch nicht fest');
-  if(vs?.stand==='ja')t.push('Die '+vs.name+' gilt');else if(vs?.stand==='offen')t.push('Ob die '+vs.name+' gilt, steht noch nicht fest'+(vs.wert==='offen'?'':': '+vs.wert));
+  if(so?.stand==='nein')t.push('Kein Sonderbau');else if(so&&so.stand!=='ja')t.push('Ob es ein Sonderbau ist, steht noch nicht fest');
   if(e.verfahren&&e.verfahren.wert!=='offen')t.push(e.verfahren.wert);if(e.brandschutz?.stand==='ja')t.push('Der Brandschutznachweis '+e.brandschutz.wert);
-  if(e.leiter?.stand==='ja')t.push('Zweiter Rettungsweg: '+e.leiter.wert);if(e.aufzug?.stand==='ja')t.push(e.aufzug.wert==='nötig'?'Ein Aufzug ist nötig':'Für Besucher ist ein Aufzug oder eine Rampe nötig');else if(e.aufzug?.stand==='nein')t.push('Kein Aufzug nötig');
+  if(vs?.stand==='ja')t.push('Die '+vs.name+' gilt');else if(vs?.stand==='offen')t.push('Ob die '+vs.name+' gilt, steht noch nicht fest');
   return '<h3 class="vs-klasse">Gebäudeklasse '+P.klassenText(r.klasse)+(so?.stand==='ja'?', Sonderbau':'')+'</h3><p class="vs-fazit">'+esc(t.join('. '))+'.</p>'+hinweise(r);
 }
 const liestText=()=>h.gelesen?.am?'Das Office vergleicht gerade mit neuen Unterlagen …':'Das Office liest gerade die Unterlagen dieses Projekts. Das dauert etwa eine halbe Minute.';
@@ -124,9 +126,10 @@ function eineFrage({k,fuer=[]}){
   const wozu=[fuer.length?'Davon hängt ab: '+und(fuer.slice(0,3)):'',a.hilfe?a.hilfe.replace(/\.$/,''):'',a.steht&&!a.wahl?'Steht '+a.steht:''].filter(Boolean).join('. ');
   return '<li><b>'+esc(a.frage)+'</b>'+(a.wahl?knoepfe(k,a.wahl):raumWahl(k)+'<form class="vs-antwort" data-vp-form="'+k+'">'+eingabe(k,null,a.frage)+'<button type="submit" class="btn btn-secondary">Übernehmen</button></form>')+(wozu?'<small>'+esc(wozu)+'.</small>':'')+'</li>';
 }
+/* Vor der Höhe die Angaben, mit denen es beginnt, zusammen; danach eine Frage nach der anderen, auch die, die sich erst beim Lesen der Regeln stellt. */
 function fragenTeil(r){
-  const x=fragen(r),t=x.map(eineFrage).filter(Boolean);if(!t.length)return '';const erst=r?.angaben.hoehe===null;
-  return '<section class="vs-fragen"><h3>'+(erst?h.gelesen?.am?'Das steht in keiner Unterlage':'Damit beginnt es':t.length===1?'Eine Frage bleibt':'Diese Fragen bleiben')+'</h3><ul>'+t.join('')+'</ul></section>';
+  const x=fragen(r);if(r&&r.angaben.hoehe!==null&&recht)return recht.fragen(x);const t=x.map(eineFrage).filter(Boolean);if(!t.length)return '';
+  return '<section class="vs-fragen"><h3>'+(h.gelesen?.am?'Das steht in keiner Unterlage':'Damit beginnt es')+'</h3><ul>'+t.join('')+'</ul></section>';
 }
 
 // ---------- Worauf es beruht ----------
@@ -150,8 +153,13 @@ function grund(){
   const zeilen=nutzungsFakt()+da.map(k=>fakt(k,k==='groesste'&&eine?'Fläche':ANGABE[k].name,ANGABE[k].wert(w[k])+(k==='groesste'&&eine?', eine Nutzungseinheit':''),B[k],innen(k),!B[k]?.mindestens?'':ANGABE[k].wert===qm?'mehr als ':'mindestens ')).join('');
   // Beim ersten Lesen steht oben schon, was gerade geschieht.
   if(!zeilen&&l.liest)return '';
-  return (zeilen?'<h3>Worauf das beruht</h3>'+zeilen:'')+'<label class="vs-ergaenzen"><span class="sr">Etwas ergänzen</span><select data-vp-ergaenzen><option value="">Etwas ergänzen …</option>'+(nutzungen().length?'':'<option value="nutzung">Nutzung</option>')+fehlt.map(k=>'<option value="'+k+'">'+esc(ANGABE[k].name)+'</option>').join('')+'</select></label><div data-vp-neu></div>'+standZeile();
+  return (zeilen?'<h3>Worauf das beruht</h3>'+zeilen+antworten()+festgehalten():'')+'<label class="vs-ergaenzen"><span class="sr">Etwas ergänzen</span><select data-vp-ergaenzen><option value="">Etwas ergänzen …</option>'+(nutzungen().length?'':'<option value="nutzung">Nutzung</option>')+fehlt.map(k=>'<option value="'+k+'">'+esc(ANGABE[k].name)+'</option>').join('')+'</select></label><div data-vp-neu></div>'+standZeile();
 }
+/* Was das Büro auf eine Frage geantwortet hat; hier lässt es sich berichtigen. */
+const eigeneAntworten=()=>{const q=h.quelle,w=h.eigen||{};return (q.haeuser.length>1&&w.je?.[q.name]?.antworten)||w.antworten||{}};
+const antworten=()=>Object.entries(eigeneAntworten()).filter(([,x])=>x?.frage).map(([k,x])=>fakt('antwort:'+k,x.frage,x.text,{aus:'person'},'<form class="vs-antwort br-antwort" data-vp-form="antwort" data-k="'+esc(k)+'"><input id="vsA-'+esc(k)+'" autocomplete="off" enterkeyhint="done" maxlength="280" value="'+esc(x.text)+'" aria-label="'+esc(x.frage)+'"><button type="submit" class="btn btn-secondary">Ändern</button></form><button type="button" class="vs-link" data-vp="antwort-weg" data-wert="'+esc(k)+'">Antwort entfernen</button>')).join('');
+/* Was die Unterlagen selbst zum Baurecht sagen und an keinem Ergebnis steht */
+function festgehalten(){const r=rechne(),l=r&&r.angaben.hoehe!==null?mitNotizen(r).rest:[...h.quelle.projekt];return l.length?'<details class="vs-fakt" data-fakt="fest"><summary><span class="vs-was">Im Projekt außerdem festgehalten</span><b>'+l.length+(l.length===1?' Notiz':' Notizen')+'</b></summary><div>'+l.map(x=>'<div class="vs-fest"><p class="vs-was">'+esc(P.SACHE[x.thema]?.[0]||'Außerdem')+'</p>'+notiz(x,r)+'</div>').join('')+'</div></details>':''}
 const modellText=()=>{const m=h.modell;if(!m)return '';const am=/^\d{4}-\d\d-\d\d/.exec(s(m.geschrieben))?.[0];return h.quelle?.haeuser.length>1&&!s(m.haus)?' Welches Haus das Modell «'+ohneEndung(m.name)+'» zeigt, steht noch nicht fest.':' Die Maße kommen aus dem Modell «'+ohneEndung(m.name)+'»'+(am?', Stand '+K.datum(am):'')+'.'};
 const zeitpunkt=t=>{const d=new Date(t);return d.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric'})+', '+d.toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'})};
 function standZeile(){
@@ -173,35 +181,30 @@ function mitNotizen(r){
   const da=new Set(r.ergebnisse.map(e=>e.id)),je={},rest=[];for(const x of h.quelle.projekt){const id=(ZU[x.thema]||[]).find(k=>da.has(k));if(id)(je[id]||=[]).push(x);else rest.push(x)}
   return {je,rest};
 }
-// Ein Thema steht einmal da, mit allem, was dazu festgehalten ist.
-const restTeil=(rest,r)=>{
-  const je=new Map();for(const x of rest){const n=P.SACHE[x.thema]?.[0]||'Außerdem';je.set(n,[...(je.get(n)||[]),x])}
-  return je.size?'<section class="vs-erg vs-fest"><h3>Im Projekt außerdem festgehalten</h3><ul>'+[...je].map(([n,l])=>'<li><span class="vs-was">'+esc(n)+'</span><div class="vs-ist">'+l.map(x=>notiz(x,r)).join('')+'</div></li>').join('')+'</ul></section>':'';
-};
-
 // ---------- Die Seite ----------
+const recht=window.TBA_BAURECHT_SEITE?.({...o,hole,eineFrage,schreibe,zeichne:()=>zeichne(),kannFragen:k=>h.werte[k]===undefined&&!!(ANGABE[k]?.frage||FRAGE_MENGE[k])})||null;
 function folgt(r){
-  if(!r)return '';const {je,rest}=mitNotizen(r);
-  const liste=r.angaben.hoehe===null?'':ergebnisListe({...r,ergebnisse:r.ergebnisse.map(e=>je[e.id]?{...e,notiz:je[e.id].map(x=>notiz(x,r)).join('')}:e)});
-  return liste+(liste?restTeil(rest,r):restTeil([...h.quelle.projekt],r))+phasenTeil(r);
+  if(!r||r.angaben.hoehe===null||!recht)return '';const {je}=mitNotizen(r),a=recht.ansicht();
+  return recht.gilt(a,r.ergebnisse.map(e=>je[e.id]?{...e,notiz:je[e.id].map(x=>notiz(x,r)).join('')}:e))+recht.spaeter(a)+recht.rest(a);
 }
 function oben(r){
   const leer=!r||r.angaben.hoehe===null;
-  return (l.neu.length?'<p class="vs-wechsel"><b>Neu gelesen.</b> Geändert hat sich: '+esc(und(l.neu))+'.</p>':'')+(leer?(l.liest&&!h.gelesen?.am?'<p class="vs-fazit vs-liest">'+esc(liestText())+'</p>':'<h3 class="vs-klasse">'+(st.landFest?'Gebäudeklasse noch offen':'Was gilt, sagt das Land')+'</h3>'+(st.landFest?'<p class="vs-fazit">Sie folgt aus der Höhe des obersten Fußbodens.</p>':'')):antwort(r))+(l.liest&&!h.gelesen?.am?'':fragenTeil(r));
+  return (l.neu.length?'<p class="vs-wechsel"><b>Neu gelesen.</b> Geändert hat sich: '+esc(und(l.neu))+'.</p>':'')+(leer?(l.liest&&!h.gelesen?.am?'<p class="vs-fazit vs-liest">'+esc(liestText())+'</p>':'<h3 class="vs-klasse">'+(st.landFest?'Gebäudeklasse noch offen':'Was gilt, sagt das Land')+'</h3>'+(st.landFest?'<p class="vs-fazit">Sie folgt aus der Höhe des obersten Fußbodens.</p>':'')):antwort(r)+(recht?.satz()||'')+(recht?.lauf()||''))+(l.liest&&!h.gelesen?.am?'':fragenTeil(r))+(leer?'':recht?.jetzt(recht.ansicht())||'');
 }
 const rechne=()=>st.landFest&&kann()?P.pruefen(h.werte,lage()):null;
 const ohneLand=()=>'<p class="vs-fazit">'+esc(K.ohneZahlen(L.wen(st.land),st.kopf.has(K.BAUORDNUNG[st.land])))+' Gerechnet wird in '+esc(P.LAENDER.map(x=>NAMEN[x]).join(', '))+'.</p>';
 async function seite(){
-  if(st.landFest&&kann())await hole(P.gebraucht([st.land]));const r=rechne(),v=st.kopf.get(K.BAUORDNUNG[st.land]);
-  setTimeout(()=>void lesen(),0);
-  return '<article class="vs-pruef vs-projekt">'+kopf()+'<div class="vs-oben" data-teil="oben" aria-live="polite">'+(st.landFest&&!kann()?ohneLand():oben(r))+'</div><section class="vs-grund" data-teil="grund">'+grund()+'</section><div class="vs-folgt"><div data-ergebnisse data-stand="'+esc(stand())+'">'+folgt(r)+'</div><div data-unten>'+(r?unten():'')+'</div>'+
-    '<p class="vs-dazu vs-druckfuss">'+(r&&v?esc(s(K.fassungLang(v)).replace(/\.$/,''))+'. ':'')+'Für den Entwurf; verbindlich ist der Wortlaut. <button type="button" class="vs-link" data-vp="durchspielen">Mit anderen Maßen durchspielen</button> <button type="button" class="vs-link" data-drucken>Drucken</button></p></div></article>';
+  await Promise.all([st.landFest&&kann()?hole(P.gebraucht([st.land])):null,recht?.lade()]);const r=rechne(),v=st.kopf.get(K.BAUORDNUNG[st.land]);
+  // Erst das Haus, dann seine Regeln
+  setTimeout(()=>void lesen().then(()=>recht?.pruefe({beimOeffnen:true})),0);
+  return '<article class="vs-pruef vs-projekt">'+kopf()+'<div class="vs-oben" data-teil="oben" aria-live="polite">'+(st.landFest&&!kann()?ohneLand():oben(r))+'</div><section class="vs-grund" data-teil="grund">'+grund()+'</section><div class="vs-folgt"><div data-ergebnisse data-stand="'+esc(stand())+'">'+folgt(r)+'</div><details class="br-gruppe br-messen"'+(r?'':' hidden')+'><summary><span class="br-name"><b>Nachmessen und Fristen</b></span></summary><div data-unten>'+(r?unten():'')+'</div></details></div>'+
+    '<footer class="br-fuss"><div data-bilanz>'+(recht?.bilanz(r&&recht.ansicht())||'')+'</div><p class="vs-dazu vs-druckfuss">'+(r&&v?esc(s(K.fassungLang(v)).replace(/\.$/,''))+'. ':'')+'Für den Entwurf; verbindlich ist der Wortlaut.</p><p class="br-links"><button type="button" class="vs-link" data-start>Alle Vorschriften</button> <button type="button" class="vs-link" data-vp="durchspielen">Mit anderen Maßen durchspielen</button> <button type="button" class="vs-link" data-drucken>Drucken</button></p></footer></article>';
 }
 /* Nach einer Änderung: alles neu, was davon abhängt. Aufgeklapptes bleibt offen, und wer gerade tippt, behält sein Feld. */
 function zeichne(){
   const a=$('.vs-projekt');if(!a)return;const r=rechne(),auf=new Set([...a.querySelectorAll('.vs-fakt[open]')].map(d=>d.dataset.fakt)),fokus=document.activeElement,id=a.contains(fokus)?fokus.id:'',g=a.querySelector('[data-teil=grund]'),tippt=id&&g.contains(fokus)&&fokus.matches('input')?fokus.value:null;
   a.querySelector('.vs-das-haus').outerHTML=kopf();a.querySelector('[data-teil=oben]').innerHTML=st.landFest&&!kann()?ohneLand():oben(r);g.innerHTML=grund();for(const d of g.querySelectorAll('.vs-fakt'))if(auf.has(d.dataset.fakt))d.open=true;
-  const e=a.querySelector('[data-ergebnisse]');e.innerHTML=folgt(r);e.dataset.stand=stand();const u=a.querySelector('[data-unten]');if(r&&!u.contains(document.activeElement)){const offen=new Set([...u.querySelectorAll('details[open]')].map(d=>d.dataset.mess||d.dataset.frist));u.innerHTML=unten();for(const d of u.querySelectorAll('details'))if(offen.has(d.dataset.mess||d.dataset.frist))d.open=true}
+  const e=a.querySelector('[data-ergebnisse]');e.innerHTML=folgt(r);e.dataset.stand=stand();a.querySelector('[data-bilanz]').innerHTML=recht?.bilanz(r&&recht.ansicht())||'';a.querySelector('.br-messen').hidden=!r;const u=a.querySelector('[data-unten]');if(r&&!u.contains(document.activeElement)){const offen=new Set([...u.querySelectorAll('details[open]')].map(d=>d.dataset.mess||d.dataset.frist));u.innerHTML=unten();for(const d of u.querySelectorAll('details'))if(offen.has(d.dataset.mess||d.dataset.frist))d.open=true}
   if(id){const f=root.querySelector('#'+CSS.escape(id));if(f){if(tippt!==null)f.value=tippt;f.focus({preventScroll:true})}}
 }
 const nurStand=()=>{const e=$('[data-vp-stand]');if(e)e.outerHTML=standZeile()};
@@ -217,7 +220,7 @@ async function lesen({neu=false}={}){
   }catch(e){console.warn('Baurecht lesen',e?.message);l.fehler='Die Unterlagen ließen sich gerade nicht lesen.';l.am=Date.now()}
   finally{l.liest=false}
   if(h.pid!==pid||!$('.vs-projekt'))return;
-  if(da){wieder();if(st.landFest&&kann())await hole(P.gebraucht([st.land]));const r=rechne();if(!erst&&vorher&&r){const war=new Map(vorher.ergebnisse.map(e=>[e.id,e]));l.neu=r.ergebnisse.filter(e=>{const x=war.get(e.id);return !x||x.wert!==e.wert}).map(e=>e.name).slice(0,5)}o.klasse()}
+  if(da){wieder();await Promise.all([st.landFest&&kann()?hole(P.gebraucht([st.land])):null,recht?.lade()]);const r=rechne();if(!erst&&vorher&&r){const war=new Map(vorher.ergebnisse.map(e=>[e.id,e]));l.neu=r.ergebnisse.filter(e=>{const x=war.get(e.id);return !x||x.wert!==e.wert}).map(e=>e.name).slice(0,5)}o.klasse()}
   // Wer von einem Thema kommt, steht auch nach dem ersten Lesen bei seiner Zeile.
   if(da||erst){zeichne();if(erst&&h.gemeint)root.querySelector('[data-erg="'+CSS.escape(h.gemeint)+'"]')?.scrollIntoView({block:'center'})}else nurStand();
 }
@@ -228,12 +231,13 @@ async function oeffne(id,seite){
 
 // ---------- Eingaben ----------
 async function klick(b){
-  const d=b.dataset;
+  const d=b.dataset;if(d.br)return void recht?.klick(b);
   if(d.vp==='wert')return void(d.feld==='nutzung'?setzeNutzung(d.wert,nutzungen()):trage(d.feld,d.wert));
   if(d.vp==='zurueck')return void schreibe(x=>{const y={...x};delete y[d.feld];if(d.feld==='nutzung')delete y.nutzungen;return y},'Eintrag entfernt.');
   if(d.vp==='ohne'){const u=nutzungen().filter(k=>k!==d.wert);return void setzeNutzung(u[0],u.slice(1))}
-  if(d.vp==='haus'){h.wahl=Number(d.wert);merke({je:{...merk().je,[h.pid]:{...merk().je?.[h.pid],gewaehlt:h.quelle.haeuser[h.wahl]?.name||''}}});wieder();zeichne();o.klasse();return}
-  if(d.vp==='lesen')return void lesen({neu:true});
+  if(d.vp==='haus'){h.wahl=Number(d.wert);merke({je:{...merk().je,[h.pid]:{...merk().je?.[h.pid],gewaehlt:h.quelle.haeuser[h.wahl]?.name||''}}});wieder();await recht?.lade();zeichne();o.klasse();void recht?.pruefe();return}
+  if(d.vp==='antwort-weg')return void schreibe(x=>{const l={...x.antworten};delete l[d.wert];return {...x,antworten:l}},'Antwort entfernt.');
+  if(d.vp==='lesen')return void lesen({neu:true}).then(()=>recht?.pruefe());
   if(d.vp==='datei')return void oeffne(d.wert,d.seite);
   if(d.vp==='modell')return void oeffneModell(d.wert);
   if(d.vp==='durchspielen')return void o.durchspielen();
@@ -246,8 +250,11 @@ function geaendert(t){
   return false;
 }
 const uebernehmen=async neu=>{wieder();await schreibe(x=>({...x,...neu}));o.geh({pruefen:'1'})};
-function absenden(f){const t=f.querySelector('input');if(!t.value.trim())return t.focus();t.blur();void trage(f.dataset.vpForm,t.value)}
+function absenden(f){
+  if(f.dataset.vpForm==='br')return recht?.absenden(f);const t=f.querySelector('input');
+  if(f.dataset.vpForm==='antwort'){const k=f.dataset.k,w=t.value.trim();if(!w)return t.focus();t.blur();return void schreibe(x=>({...x,antworten:{...x.antworten,[k]:{...x.antworten?.[k],text:w.slice(0,280)}}}))}
+  if(!t.value.trim())return t.focus();t.blur();void trage(f.dataset.vpForm,t.value)}
 /* Auf der Seite eines Themas: was dieses Projekt dazu festhält */
 const zuThema=(thema,r)=>(h.quelle?.projekt||[]).filter(x=>P.zurSache(x.thema,thema)).map(x=>notiz(x,r||{})).join('');
-return {seite,klick,geaendert,absenden,uebernehmen,zeichne,lesen,zuThema};
+return {seite,klick,geaendert,absenden,uebernehmen,zeichne,lesen,zuThema,zeige:thema=>recht?.zeige(thema)||null,auf:k=>recht?.auf(k)};
 };

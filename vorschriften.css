@@ -368,10 +368,10 @@
 .vs-phase li button:hover{background:var(--m-fill)}
 .vs-herkunft{margin:0;padding-bottom:12px;border-bottom:1px solid var(--m-border);font-size:14px;line-height:1.45}
 /* In einem Projekt: oben das Haus und was gilt, links, worauf es beruht, rechts die Ergebnisse. Am Telefon steht dieselbe Folge untereinander. */
-.vs-projekt{grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:0 56px}
+.vs-projekt{grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:0 56px}
 .vs-projekt>.vs-das-haus{grid-column:1/-1;padding-bottom:18px;margin-bottom:22px;border-bottom:1px solid var(--m-border)}
 .vs-projekt>:is(.vs-oben,.vs-folgt){grid-column:2;min-width:0}
-.vs-projekt>.vs-grund{grid-column:1;grid-row:2/4;min-width:0}
+.vs-projekt>.vs-grund{grid-column:1;grid-row:2/5;min-width:0}
 .vs-pruef .vs-das-haus h2{font-size:21px;line-height:1.3;letter-spacing:-.014em;font-weight:650}
 .vs-das-haus p{margin:4px 0 0;font-size:15.5px;line-height:1.5;color:var(--m-ink-soft)}
 .vs-haeuser{display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:10px}
@@ -421,7 +421,6 @@ ul.vs-fragen{margin:12px 0 4px}
 .vs-ergaenzen{display:block;padding-top:12px;border-top:1px solid var(--m-border)}
 .vs-stand{margin:14px 0 0;font-size:13.5px;line-height:1.5}
 .vs-stand .vs-link{font-size:13.5px}
-.vs-projekt .vs-druckfuss .vs-link{margin-left:12px;font-size:inherit}
 /* Was das Projekt selbst dazu sagt, unter dem Ergebnis */
 .vs-ist>.vs-notiz,.vs-fest .vs-notiz{margin:7px 0 0;padding-left:12px;border-left:2px solid var(--m-border-strong);font-size:14.5px;line-height:1.5;color:var(--m-ink)}
 .vs-fest .vs-notiz{margin-top:0}
@@ -430,6 +429,71 @@ ul.vs-fragen{margin:12px 0 4px}
 .vs-notiz.ist-frage>i{color:var(--m-attention)}
 .vs-quelle{display:block;font-size:13px;color:var(--m-ink-faint);overflow-wrap:anywhere}
 .vs-quelle .vs-link{font-size:13px}
+/* Was das Baurecht für dieses Haus heißt (baurecht-seite.js): Punkte, die man antippt, Bereiche, die man aufklappt */
+.br-satz{max-width:62ch;margin:10px 0 0;font-size:17px;line-height:1.5;font-weight:600}
+.br-jetzt{margin-top:28px}
+.br-teil{margin-top:34px}
+:is(.br-jetzt,.br-teil)>h3{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
+.br-liste{list-style:none;margin:0;padding:0;border-top:1px solid var(--m-border)}
+.br-punkt{border-bottom:1px solid var(--m-border)}
+.br-kopf{position:relative;display:block;box-sizing:border-box;width:100%;min-height:44px;padding:13px 30px 13px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.br-kopf>b{font-size:16.5px;line-height:1.4;font-weight:650}
+.br-kopf>span{display:block;max-width:68ch;margin-top:3px;font-size:16px;line-height:1.5}
+.br-kopf>em{display:block;max-width:68ch;margin-top:5px;font-style:normal;font-size:15px;line-height:1.5;color:var(--m-ink-soft)}
+:is(.br-kopf,.br-gruppe>summary,.br-grund>summary)::after{content:'';position:absolute;right:5px;top:21px;width:7px;height:7px;border-right:1.6px solid var(--m-link);border-bottom:1.6px solid var(--m-link);transform:rotate(45deg) translate(-2px,-2px)}
+.br-grund>summary::after{top:14px}
+:is(.br-kopf[aria-expanded=true],.br-gruppe[open]>summary,.br-grund[open]>summary)::after{transform:rotate(225deg) translate(-2px,-2px)}
+.br-kopf:hover>b{color:var(--m-link)}
+.br-kopf:focus-visible,.br-gruppe>summary:focus-visible,.br-grund>summary:focus-visible{outline:2px solid var(--m-link);outline-offset:2px;border-radius:4px}
+.ist-offen>.br-kopf>.vs-zeichen,.vs-zeichen.ist-achtung{background:var(--m-attention-soft);color:var(--m-attention)}
+.ist-schlecht>.br-kopf>.vs-zeichen,.vs-zeichen.ist-schlecht{background:var(--m-error-soft);color:var(--m-error)}
+.ist-gut>.br-kopf>.vs-zeichen{background:var(--m-success-soft);color:var(--m-success)}
+.br-innen{display:grid;gap:12px;justify-items:start;padding:0 0 18px}
+.br-innen>p{max-width:68ch;margin:0;font-size:15px;line-height:1.5;color:var(--m-ink-soft)}
+.br-innen>.vs-beleg{width:100%}
+.br-wo{display:flex;flex-wrap:wrap;gap:4px 18px}
+.br-wo .vs-link{font-size:14.5px}
+.br-wo .vs-link[aria-expanded=true]{font-weight:600}
+.br-tun{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.vs .br-tun .btn{min-height:38px}
+.br-tun .vs-link{font-size:15px;min-height:38px}
+.br-mehr{min-height:44px;font-size:15.5px}
+.br-fragen>.vs-link{min-height:36px;margin-top:8px;font-size:14.5px}
+.vs .br-antwort{max-width:460px}
+.vs .br-antwort input{flex:1;min-width:0;width:auto}
+.br-gruppe{border-bottom:1px solid var(--m-border)}
+.br-teil>h3+.br-gruppe{border-top:1px solid var(--m-border)}
+.br-gruppe>summary{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;align-items:center;min-height:50px;box-sizing:border-box;padding:10px 30px 10px 0;list-style:none;cursor:pointer}
+.br-gruppe>summary::-webkit-details-marker,.br-grund>summary::-webkit-details-marker{display:none}
+.br-name>b{margin-right:10px;font-size:16.5px;line-height:1.4;font-weight:600}
+.br-name .vs-zeichen{margin-left:0;white-space:nowrap}
+.br-zahl{font-size:15px;color:var(--m-ink-faint);font-variant-numeric:tabular-nums}
+.br-gruppe>summary:hover b{color:var(--m-link)}
+.br-gruppe>div{padding:0 0 18px}
+.br-gruppe .br-liste{border-top:0}
+.br-gruppe .br-punkt:last-child{border-bottom:0}
+.br-innen>.vs-notiz{margin:0;padding-left:12px;border-left:2px solid var(--m-border-strong);color:var(--m-ink)}
+.br-innen>.vs-notiz.ist-frage{border-left-color:var(--m-attention)}
+.br-teil+.br-gruppe{margin-top:34px;border-top:1px solid var(--m-border)}
+.br-messen .vs-messen:first-child{margin-top:4px}
+.br-grund>summary{position:relative;display:flex;gap:10px;align-items:baseline;min-height:34px;padding:6px 30px 6px 0;list-style:none;cursor:pointer;font-size:15.5px;line-height:1.45}
+.br-grund>summary>b{font-weight:500}
+.br-grund>summary>span{margin-left:auto;font-size:14px;color:var(--m-ink-faint);font-variant-numeric:tabular-nums}
+.br-grund>summary:hover>b{color:var(--m-link)}
+.br-grund ul{margin:2px 0 12px;padding:0 0 0 14px;border-left:2px solid var(--m-border-strong);list-style:none}
+.br-grund li{padding:4px 30px 4px 0;font-size:14.5px;line-height:1.5;color:var(--m-ink-soft)}
+.br-grund li small{font-size:13px;color:var(--m-ink-faint)}
+.br-lauf{margin-top:16px}
+.br-lauf p{margin:0;font-size:15px;line-height:1.5;color:var(--m-ink-soft)}
+.br-lauf p span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.br-lauf progress{-webkit-appearance:none;appearance:none;display:block;width:100%;height:4px;margin-top:8px;border:0;border-radius:2px;overflow:hidden;background:var(--m-fill);color:var(--m-ink-soft)}
+.br-lauf progress::-webkit-progress-bar{background:var(--m-fill)}
+.br-lauf progress::-webkit-progress-value{background:var(--m-ink-soft)}
+.br-lauf progress::-moz-progress-bar{background:var(--m-ink-soft)}
+.vs-projekt>.br-fuss{grid-column:2;min-width:0}
+.br-links{display:flex;flex-wrap:wrap;gap:0 22px;margin:4px 0 0}
+.br-links .vs-link{min-height:36px;font-size:14.5px}
+.br-bilanz{margin:26px 0 0;font-size:14px;line-height:1.5;color:var(--m-ink-soft)}
 /* Über den Sätzen eines Themas: was an diesem Haus gilt */
 .vs-amhaus{margin:16px 0 4px;padding:13px 18px 5px;border-radius:14px;background:var(--m-fill)}
 .vs-amhaus>header{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;justify-content:space-between}
@@ -491,8 +555,9 @@ ul.vs-fragen{margin:12px 0 4px}
 @media (max-width:900px){
   .vs-pruef{grid-template-columns:minmax(0,1fr);gap:26px}
   .vs-projekt{grid-template-rows:none;gap:0}
-  .vs-projekt>:is(.vs-oben,.vs-grund,.vs-folgt){grid-column:1;grid-row:auto}
-  .vs-projekt>.vs-grund{margin-top:26px}
+  .vs-projekt>:is(.vs-oben,.vs-grund,.vs-folgt,.br-fuss){grid-column:1;grid-row:auto}
+  /* Am Telefon zuerst, was gilt; worauf es beruht, steht darunter. */
+  .vs-projekt>.vs-folgt{order:1}.vs-projekt>.vs-grund{order:2;margin-top:34px}.vs-projekt>.br-fuss{order:3}
   .vs-angaben{position:static;max-height:none;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;margin:0;padding:0}
   .vs-angaben>:is(.vs-studie,.vs-herkunft,.vs-worte,.vs-selten,.vs-ende,[data-feld=plan]),.vs-angaben>.vs-feld:has(small){grid-column:1/-1}
   :is(.vs-erg,.vs-amhaus)>ul>li{grid-template-columns:150px minmax(0,1fr) 150px}.vs-mess>summary{grid-template-columns:150px minmax(0,1fr) 20px}
@@ -515,14 +580,14 @@ ul.vs-fragen{margin:12px 0 4px}
   .vs-pruef .vs-das-haus h2{font-size:20px}.vs-projekt>.vs-das-haus{padding-bottom:14px;margin-bottom:16px}
   .vs-klasse{font-size:26px}
   .vs-wahl button{min-height:44px;border-radius:22px}
-  /* Im Reiter steht der Name schon darüber, und nachgeschlagen wird unter «Themen» */
-  .im-reiter .vs[data-sicht=pruefen] .vs-kopf{display:none}
 }
+/* Im Reiter eines Projekts steht der Name schon darüber, und die Seite beginnt mit dem Haus; nachgeschlagen wird unter «Alle Vorschriften». */
+.im-reiter .vs[data-sicht=pruefen] :is(.vs-kopf,.vs-wege,.vs-leiste:has(>.vs-lage:empty)){display:none}
 /* Gedruckt: die Angaben als Satz statt des Formulars; von Nachmessen und Fristen nur, was ausgerechnet ist */
 @media print{
   .vs-nurdruck{display:block;margin:6px 0 0;font-size:14.5px;color:var(--m-ink-soft)}
-  .vs-angaben,.vs-phase,.vs-sprung,.vs-arten,[data-drucken],[data-vp],.vs-fragen,.vs-ergaenzen,.vs-fakt>div,.vs-fakt>summary::after,.vs-stand,.vs-amhaus>header button,.vs-mess:not([open]),.vs-mess-felder,.vs-mess>summary::after,.vs-messen:not(:has(.vs-mess[open])){display:none!important}
+  .vs-angaben,.vs-phase,.br-tun,.br-lauf,.br-mehr,.br-messen:not([open]),.br-links,.br-kopf::after,.br-gruppe>summary::after,.vs-sprung,.vs-arten,[data-drucken],[data-vp],.vs-fragen,.vs-ergaenzen,.vs-fakt>div,.vs-fakt>summary::after,.vs-stand,.vs-amhaus>header button,.vs-mess:not([open]),.vs-mess-felder,.vs-mess>summary::after,.vs-messen:not(:has(.vs-mess[open])){display:none!important}
   .vs-pruef{display:block}
-  .vs-erg,.vs-amhaus,.vs-zahl,.vs-mess{break-inside:avoid}
+  .vs-erg,.vs-amhaus,.vs-zahl,.vs-mess,.br-punkt{break-inside:avoid}
   .vs-amhaus,.vs-fehlt,.vs-mess-erg{padding-inline:0;background:none}
 }

@@ -18,19 +18,39 @@ Fehlt eine Angabe, wählt man sie hier. Das ändert nur die eigene Ansicht, nich
 
 ## Baurecht im Projekt
 
-In Work hat jedes Projekt den Abschnitt **Baurecht**. Er beginnt mit dem Haus: was es ist, wo es steht, in welcher Leistungsphase es ist und was daraus folgt, von der Gebäudeklasse bis zum Aufzug. Das Office liest dazu die Pläne, das Projektwissen, die Entscheidungen und die Machbarkeit. Neue Unterlagen liest es von selbst.
+In Work hat jedes Projekt den Abschnitt **Baurecht**. Das Office liest das Haus aus den Unterlagen und danach jede Regel, die in diesem Land für das Haus gelten kann. Die Seite zeigt das Ergebnis, von oben nach unten:
 
-- **Worauf das beruht** nennt jede Angabe mit ihrer Unterlage. Aufgeklappt stehen das Zitat, die Rechnung und der Weg zum Plan.
+- **Das Haus:** was es ist, wo es steht, in welcher Leistungsphase es ist, dazu Gebäudeklasse, Sonderbau und Verfahren. Ein Satz sagt, wovon der Entwurf gerade am meisten abhängt.
+- **Eine Frage**, wenn etwas in keiner Unterlage steht. Zuerst kommt die, von der am meisten abhängt; **Später** zeigt die nächste. Die Antwort gilt für das ganze Team.
+- **Jetzt klären:** was den Unterlagen widerspricht oder offen ist und in dieser Phase entschieden werden muss, mit dem nächsten Schritt und der zuständigen Planung.
+- **Das gilt für dieses Haus:** alles Übrige nach Bereichen, von den Rettungswegen bis zur Genehmigung.
+- **Später:** was erst im Bauantrag, in der Ausführungsplanung oder auf der Baustelle zählt.
+- **Nur, wenn es dazu kommt:** was erst mit einer Bedingung gilt, etwa wenn das Gerüst auf dem Nachbargrundstück steht.
+- **Betrifft dieses Haus nicht:** zugeklappt, nach Gründen geordnet.
+
+Ein Punkt sagt, was eine Regel für dieses Haus heißt. Aufgeklappt stehen der Beleg aus dem Plan und die Fundstellen mit ihrem Wortlaut. **Erledigt** und **Trifft nicht zu** nehmen ihn für alle aus der Liste, unten lässt er sich wieder öffnen. **Als Aufgabe in den Planner** legt eine Karte mit dem nächsten Schritt an.
+
+| Zeichen | Bedeutung |
+|---|---|
+| Widerspruch | Ein Plan oder eine Festlegung sagt etwas anderes als die Regel. |
+| Offen | Die Regel gilt, der Entwurf hat noch nichts dazu entschieden. |
+| Eingehalten | Ein Plan zeigt es; das Zitat steht dabei. |
+| ohne | Die Regel gilt, die Unterlagen sagen dazu nichts. |
+| neu | In den letzten sieben Tagen hinzugekommen oder anders als vorher. |
+
+Neue Unterlagen, andere Angaben und neue Fassungen eines Gesetzes liest das Office von selbst und prüft nur, was davon abhängt. Beim ersten Mal dauert es einige Minuten; die Seite kann dabei geschlossen werden. Findet das Office für eine Aussage keinen Beleg, steht dort der allgemeine Satz der Regel.
+
+## Worauf das Ergebnis beruht
+
+- **Jede Angabe** zum Haus steht mit ihrer Unterlage da. Aufgeklappt folgen das Zitat, die Rechnung und der Weg zum Plan.
 - **Aus dem Modell:** Liegt im Reiter «Modell» ein Stand, kommen Höhen, Geschosse und Flächen gemessen von dort.
-- **Berichtigen:** Ein Wert lässt sich dort ändern oder ergänzen. Er gilt sofort für das ganze Team und geht Unterlage und Modell vor. **Eintrag entfernen** nimmt ihn zurück.
-- **Fragen** stehen nur da, wenn etwas in keiner Unterlage steht und das Ergebnis davon abhängt. Ein Tipp beantwortet sie; fragt das Office nach einem Raum, stehen die Räume aus den Plänen zur Auswahl. Was die Räume schon beantworten, fragt es nicht: Haben sie zusammen mehr als 400 m², steht fest, dass es nicht Gebäudeklasse 1 oder 2 ist.
+- **Berichtigen:** Ein Wert lässt sich ändern oder ergänzen. Er gilt sofort für das ganze Team und geht Unterlage und Modell vor. **Eintrag entfernen** nimmt ihn zurück. Dort stehen auch die Antworten auf Fragen.
 - **Knapp an einer Grenze:** Liegen nur Zentimeter zwischen zwei Gebäudeklassen, steht oben, was auf der anderen Seite gälte.
 - **Im Projekt entschieden, angenommen oder offen:** Was Protokolle, Angebote und Pläne selbst zum Baurecht sagen, steht beim passenden Ergebnis. Folgt aus den Maßen etwas anderes, sagt es die Zeile.
 - Bei mehreren Häusern steht zuerst das höchste da; oben wechselt man.
-- **In dieser Phase außerdem** führt zu den Themen, die in der Leistungsphase dazukommen.
-- **Mit anderen Maßen durchspielen** öffnet das Formular mit den Werten des Projekts. Es ändert daran nichts, bis man sie übernimmt.
+- **Mit anderen Maßen durchspielen** öffnet das Formular mit den Werten des Projekts. Es ändert daran nichts, bis man sie übernimmt. **Alle Vorschriften** führt zu Themen, Gesetzen, Ländern und Urteilen.
 
-Eine Angabe aus einer Unterlage ist so gut wie diese. Vor dem Bauantrag gehört jede geprüft.
+Das Ergebnis ist so gut wie die Unterlagen. Vor dem Bauantrag gehört jede Angabe und jeder Punkt geprüft.
 
 ## Am Haus prüfen
 
@@ -47,7 +67,7 @@ Gerechnet wird für Bayern, Baden-Württemberg, Nordrhein-Westfalen, Hessen, Ber
 
 ## Nachmessen und Fristen
 
-Unter dem Ergebnis stehen einzelne Maße: Aufenthaltsraum, Fenster als Rettungsweg, Weg bis zum Treppenraum, Geländer, Abstandsfläche einer Wand, Feuerwehrzufahrt, Stellplatz und Fahrgasse, Garage an der Grenze. Zugeklappt steht die Regel des Landes da. Aufgeklappt sagt sie zu den eingetragenen Maßen «eingehalten» oder «nicht eingehalten» und nennt, was mindestens nötig ist. Bei der Abstandsfläche zählt das Dach vor einem Giebel anders als über der Traufe; dafür steht **Giebelseite**.
+Unter dem Ergebnis, im Projekt zugeklappt, stehen einzelne Maße: Aufenthaltsraum, Fenster als Rettungsweg, Weg bis zum Treppenraum, Geländer, Abstandsfläche einer Wand, Feuerwehrzufahrt, Stellplatz und Fahrgasse, Garage an der Grenze. Zugeklappt steht die Regel des Landes da. Aufgeklappt sagt sie zu den eingetragenen Maßen «eingehalten» oder «nicht eingehalten» und nennt, was mindestens nötig ist. Bei der Abstandsfläche zählt das Dach vor einem Giebel anders als über der Traufe; dafür steht **Giebelseite**.
 
 **Fristen** rechnet ab einem Tag:
 

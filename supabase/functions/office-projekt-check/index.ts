@@ -21,6 +21,7 @@ import "../_office/baurecht-kern.js";
 import {MODELL, VERSION, checkLauf} from "../_office/projekt-check.mjs";
 import {MODELL as HAUS_MODELL} from "../_office/haus-lesen.mjs";
 import {rufeModell} from "../_office/haus-modell.mjs";
+import {probieren} from "../_office/baurecht-pruefen.mjs";
 import {verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
 
 // Vergleich in gleicher Zeit, damit die Antwortzeit nichts über das Geheimnis verrät.
@@ -73,6 +74,14 @@ Deno.serve(async req => {
   const baurecht = {module: {B: g.TBA_BAURECHT, K: g.TBA_VORSCHRIFTEN, L: g.TBA_VORSCHRIFTEN_LAENDER, P: g.TBA_VORSCHRIFTEN_PRUEFEN}, rufe: haus.rufe};
   const lauf = () => checkLauf({sb, C: g.TBA_PROJEKT_CHECK, A: g.TBA_PROJEKTANGABEN, R: g.TBA_KOSTEN_RECHNEN, E: g.TBA_KOSTEN_ENTSCHEIDUNGEN, planung: g.TBATerminplanPlanning, vergabe: g.TBA_VERGABE, V: g.TBA_VORSCHRIFTEN, rufe, haus, baurecht, probe: body?.probe === true},
     {projekt: typeof body?.projekt === "string" ? body.projekt : null, eilig: body?.eilig === true});
+  // Einen anderen Auftrag für das Baurecht am wirklichen Haus versuchen: {probe:true, projekt, baurecht:{paket, anweisung, aufwand}}. Abgelegt wird nichts.
+  if (body?.probe === true && body?.baurecht?.paket) {
+    try {
+      const {data: p} = await sb.from("office_projects").select("id,number,name").eq("id", String(body.projekt || "")).maybeSingle();
+      if (!p) return antwort(404, {error: "project_not_found"});
+      return antwort(200, await probieren(sb, p, baurecht.module, {...body.baurecht, rufe: baurecht.rufe}));
+    } catch (e) { return antwort(500, {error: String((e as Error)?.message || e).slice(0, 200)}); }
+  }
   if (body?.probe === true || body?.warten === true) {
     try { return antwort(200, await lauf()); } catch (e) { console.error("projekt_check_fehler", String((e as Error)?.message || e).slice(0, 200)); return antwort(500, {error: "projekt_check_failed"}); }
   }

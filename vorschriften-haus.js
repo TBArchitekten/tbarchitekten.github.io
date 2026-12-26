@@ -204,7 +204,7 @@ async function geaendert(e){
   return t.dataset.m!==undefined;
 }
 async function klick(b){
-  const d=b.dataset;if(d.vp)return void await projekt?.klick(b);
+  const d=b.dataset;if(d.vp||d.br)return void await projekt?.klick(b);
   if(d.beleg){const li=b.closest('[data-erg]'),id=li.dataset.erg,k=id+'|'+d.beleg;h.auf.has(k)?h.auf.delete(k):h.auf.add(k);li.outerHTML=zeilen.get(id)();{const wo=$('[data-ergebnisse]');if(wo)wo.dataset.stand=stand()}[...root.querySelectorAll('[data-erg="'+CSS.escape(id)+'"] [data-beleg]')].find(x=>x.dataset.beleg===d.beleg)?.focus();return true}
   if(d.feldHin){const f=$('#vsH-'+d.feldHin),zu=f?.closest('details');if(zu)zu.open=true;f?.focus({preventScroll:true});f?.scrollIntoView({block:'center',behavior:'smooth'});return true}
   if(d.leeren!==undefined){h.werte={};h.unklar=[];h.mess={};h.frist={};neu();$('#vsH-hoehe')?.focus();return true}
@@ -217,10 +217,12 @@ async function klick(b){
 async function speichere(b){
   const l=abweichend(),w=h.werte;if(!l.length||!projekt)return;b.disabled=true;await projekt.uebernehmen(Object.fromEntries(l.map(k=>[k,w[k]])));
 }
-/* Zu einem Thema: das Ergebnis oder die Messung dazu, aufgeklappt */
+/* Zu einem Thema: was an diesem Haus dazu gilt, sonst die Messung oder Frist, aufgeklappt */
 function springe(thema){
   if(!thema)return;const m=P.MESSEN.find(d=>d.thema===thema)||P.FRISTEN.find(d=>d.thema===thema),r=P.angaben(h.werte).hoehe!==null?P.pruefen(h.werte,lage()).ergebnisse.find(e=>e.thema===thema):null;
-  const e=r?$('[data-erg="'+r.id+'"]'):m?$('[data-mess="'+m.id+'"],[data-frist="'+m.id+'"]'):null;if(!e)return;if(e.tagName==='DETAILS')e.open=true;else h.gemeint=r.id;e.classList.add('ist-gemeint');requestAnimationFrame(()=>e.scrollIntoView({block:'center'}));
+  const e=r&&$('[data-erg="'+r.id+'"]')||h.pid&&projekt?.zeige(thema)||m&&$('[data-mess="'+m.id+'"],[data-frist="'+m.id+'"]');if(!e)return;
+  for(let d=e.closest('details');d;d=d.parentElement?.closest('details')){d.open=true;if(d.dataset.brAuf)projekt?.auf(d.dataset.brAuf)}
+  h.gemeint=e.dataset.erg||e.dataset.brPunkt||'';e.classList.add('ist-gemeint');requestAnimationFrame(()=>e.scrollIntoView({block:'center'}));
 }
 const THEMEN=new Set([...P.MESSEN,...P.FRISTEN].map(d=>d.thema).concat('gebaeudeklasse sonderbau rettungsweg treppe treppenraum flur tragwerk aufzug barrierefrei wohnung aufenthalt gruen stellplatz garage verfahren nachweise'.split(' ')));
 
@@ -248,6 +250,6 @@ async function zahlen(){
   };
   return '<p class="vs-dazu">'+wahr(P.anzahl,'Zahl','Zahlen')+' aus Bauordnungen und Verordnungen, jede Nacht mit dem Wortlaut verglichen. Ein Kürzel öffnet die Stelle: '+laender.map(l=>'<b>'+l+'</b>\u00a0'+esc(NAMEN[l]).replace(/ /g,'\u00a0')).join(', ')+'.'+(laender.includes(st.land)?'':' '+esc(NAMEN[st.land])+(st.kopf.has(K.BAUORDNUNG[st.land])?' ist nicht dabei: Die Zahlen dieser Bauordnung fehlen noch, ihr Wortlaut ist da.':' ist nicht dabei: Diese Bauordnung hat das Office nicht im Wortlaut.'))+'</p><nav class="vs-arten vs-sprung" aria-label="Gruppen">'+g.map(x=>'<button type="button" data-sprung="'+x.gruppe+'">'+esc(x.name)+'</button>').join('')+'</nav>'+g.map(x=>'<section class="vs-zahlen" id="z-'+x.gruppe+'"><h3>'+esc(x.name)+'</h3>'+x.zeilen.map(reihe).join('')+'</section>').join('');
 }
-const projekt=window.TBA_VORSCHRIFTEN_PROJEKT?.({...o,h,wieder,zeile,fest,lage,unten,phasenTeil,hinweise,ergebnisListe:liste,kann,stand,klasse:()=>o.klasse(klasse()),durchspielen:()=>o.geh({pruefen:P.alsText(h.werte)||'neu'})})||null;
+const projekt=window.TBA_VORSCHRIFTEN_PROJEKT?.({...o,h,wieder,zeile,ort,fest,lage,unten,hinweise,kann,stand,klasse:()=>o.klasse(klasse()),durchspielen:()=>o.geh({pruefen:P.alsText(h.werte)||'neu'})})||null;
 return {nimm,kann,seite,zahlen,laden,zumThema,eingabe,geaendert,klick,springe,klasse,THEMEN,absenden:f=>projekt?.absenden(f),werte:()=>h.werte,text:()=>h.pid&&projekt?'':P.alsText(h.werte)};
 };

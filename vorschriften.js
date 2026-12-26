@@ -452,7 +452,7 @@ root.addEventListener('change',async e=>{
 root.addEventListener('click',e=>{
   // Verweise im Text sind Links: Mit Strg oder der mittleren Taste öffnen sie ein neues Fenster.
   const b=e.target.closest('button,a.vs-verweis');if(!b||b.tagName==='A'&&(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey))return;if(b.tagName==='A')e.preventDefault();const d=b.dataset,x=sicht();
-  if(d.vp||d.beleg||d.leeren!==undefined||d.drucken!==undefined||d.insProjekt!==undefined||d.hausTag!==undefined||d.feldHin)return void haus.klick(b);
+  if(d.vp||d.br||d.beleg||d.leeren!==undefined||d.drucken!==undefined||d.insProjekt!==undefined||d.hausTag!==undefined||d.feldHin)return void haus.klick(b);
   if(d.pruefen!==undefined)return geh({pruefen:d.pruefen||haus.text()||'1'});if(d.pruefenZu)return geh({pruefen:haus.text()||'1',zu:d.pruefenZu});
   if(d.sprung)return void document.getElementById('z-'+d.sprung)?.scrollIntoView({block:'start'});
   if(d.thema)return geh({themen:d.thema});

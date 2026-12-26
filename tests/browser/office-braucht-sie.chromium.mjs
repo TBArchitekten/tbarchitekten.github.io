@@ -58,7 +58,7 @@ test('«Haus» im Panorama öffnet den Abschnitt Baurecht: die Vorschriften des 
   try{
     const haus=page.locator('.bs-haus');assert.equal(await haus.innerText(),'4 Geschosse · 8 Wohnungen · oberster Fußboden 9,80 m');await haus.click();
     const rahmen=page.locator('[data-work-tool-pane=baurecht] iframe');await rahmen.waitFor({timeout:15000});assert.match(await rahmen.getAttribute('src'),new RegExp('vorschriften\\.html\\?projekt='+P+'&pruefen=1$'));
-    const innen=page.frameLocator('[data-work-tool-pane=baurecht] iframe');await innen.locator('.vs-kopf h1').waitFor({timeout:15000});assert.equal(await innen.locator('.vs-kopf h1').innerText(),'Baurecht');assert.equal(await innen.locator('[data-projekt]').count(),0);assert.equal(await innen.locator('.pb-back').count(),0);await foto('baurecht-reiter');
+    const innen=page.frameLocator('[data-work-tool-pane=baurecht] iframe');await innen.locator('header h2').first().waitFor({timeout:15000});for(const w of ['.vs-kopf','.vs-wege'])assert.equal(await innen.locator(w).isVisible(),false,'im Reiter ohne die Navigation des Werkzeugs: '+w);assert.equal(await innen.locator('[data-projekt]').count(),0);assert.equal(await innen.locator('.pb-back').count(),0);await foto('baurecht-reiter');
     assert.equal(await page.locator('.work-tabs [data-work-view=baurecht]').evaluate(b=>b.classList.contains('active')),true);assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
