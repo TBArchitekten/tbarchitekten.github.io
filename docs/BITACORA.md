@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein besser gelesener Text kann eine Zahl abhängen, die an seinem alten Wortlaut hing. Der Auszug für die Tests blieb beim alten Stand, deshalb fiel es erst in der Datenbank auf (`ohne_halt`). Wer am Leser etwas ändert, vergleicht danach die Anker mit dem Text in der Datenbank.
 - Pendiente / limitaciones: die 14 übrigen Listen (Hessen, Berlin, Niedersachsen und Rheinland-Pfalz sind geladen, noch nicht gelesen); Zahlen für acht Länder; die Muster-Verwaltungsvorschrift 2026/1.
 - Nachtrag: PR #489 wurde am 26.12.2026 um 19:28 zusammengeführt, die neun Funktionen um 19:30 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 46 Dateien sind gleich dem Repo. Danach hat `office-vorschriften` 46 Texte gelesen; alle 166 Regelwerke stehen mit Text in der Datenbank.
-- PR: (siehe Merge)
+- PR: #490
 
 ---
 
