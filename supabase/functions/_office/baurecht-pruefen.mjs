@@ -163,13 +163,13 @@ export async function gesamtPruefen(sb, projekt, m, { haus = '', neu = false, ru
   return unterSperre(sb, projekt.id, l.haus, GESAMT, alt, B.VERSION, jetzt, async () => {
     const g = R.sammle(st.pakete.map(p => st.abgelegt.get(p.id))), leer = !g.punkte.length && !g.fragen.length;
     const json = leer ? {} : await geduldig(rufe, warte, uhr)({ aufgabe: 'gesamt', projekt: projekt.id, anweisung: R.ANWEISUNG_GESAMT, eingabe: R.eingabeGesamt(g, kopfVon(projekt, l, heute)), schema: R.SCHEMA_GESAMT, aufwand: 'medium', laenge: 14000, frist: GRENZEN.frist }); if (!json) return { status: 'ohne_ki' };
-    const zeile = { spur: st.gesamt.spur, ergebnis: { v: 1, ...R.pruefeGesamt(json, g, umfeldVon(R, l)) }, version: B.VERSION, fehler: null, versuche: 0, geprueft_am: jetzt, laeuft_seit: null }; await lege(sb, projekt.id, l.haus, GESAMT, zeile); return { status: 'geprueft', zeile: { haus: l.haus, paket: GESAMT, ...zeile } };
+    const zeile = { spur: st.gesamt.spur, ergebnis: { v: 1, ...R.pruefeGesamt(json, g, umfeldVon(R, l), l.ergebnisse) }, version: B.VERSION, fehler: null, versuche: 0, geprueft_am: jetzt, laeuft_seit: null }; await lege(sb, projekt.id, l.haus, GESAMT, zeile); return { status: 'geprueft', zeile: { haus: l.haus, paket: GESAMT, ...zeile } };
   });
 }
 /** Einen anderen Auftrag am wirklichen Haus versuchen; abgelegt wird nichts. paket: ein Paket oder «gesamt» → {paket, regeln, ergebnis, roh} */
 export async function probieren(sb, projekt, m, { paket, haus = '', anweisung = '', aufwand = '', rufe, heute = heuteBerlin(), uhr = () => Date.now() }) {
   const st = await stand(sb, projekt, m, { haus, heute, ablegen: false }), R = werk(m); if (st.fehlt) return { fehlt: st.fehlt };
-  if (paket === GESAMT) { const g = R.sammle(st.pakete.map(p => st.abgelegt.get(p.id)).filter(Boolean)), json = await rufe({ aufgabe: 'gesamt', projekt: projekt.id, anweisung: anweisung || R.ANWEISUNG_GESAMT, eingabe: R.eingabeGesamt(g, kopfVon(projekt, st.lage, heute)), schema: R.SCHEMA_GESAMT, aufwand: aufwand || 'medium', laenge: 14000, frist: GRENZEN.frist }); return { paket, punkte: g.punkte.length, fragen: g.fragen.length, ergebnis: json && R.pruefeGesamt(json, g, umfeldVon(R, st.lage)), roh: json }; }
+  if (paket === GESAMT) { const g = R.sammle(st.pakete.map(p => st.abgelegt.get(p.id)).filter(Boolean)), json = await rufe({ aufgabe: 'gesamt', projekt: projekt.id, anweisung: anweisung || R.ANWEISUNG_GESAMT, eingabe: R.eingabeGesamt(g, kopfVon(projekt, st.lage, heute)), schema: R.SCHEMA_GESAMT, aufwand: aufwand || 'medium', laenge: 14000, frist: GRENZEN.frist }); return { paket, punkte: g.punkte.length, fragen: g.fragen.length, ergebnis: json && R.pruefeGesamt(json, g, umfeldVon(R, st.lage), st.lage.ergebnisse), roh: json }; }
   const voll = st.lage.katalog.pakete.find(x => x.id === paket); if (!voll) return { unbekannt: paket }; const g = await lies(sb, projekt, m, { voll, st, rufe, heute, uhr, auftrag: { anweisung, aufwand } }); return g ? { paket, regeln: voll.regeln.map(r => [r.n, r.ref]), ergebnis: { ...g.e, stellen: belegte(g.e, g.stellen) }, roh: g.roh } : { ohne_ki: true };
 }
 

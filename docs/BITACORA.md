@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Baurecht im Projekt: genauer gelesen, und was gegen eine Festlegung spricht, steht zuerst · Claude
+- Qué cambió y por qué: Nach dem ersten vollständigen Durchgang an einem wirklichen Haus (506 Regeln, 57 Punkte, 8 Fragen) an vier Stellen nachgeschärft (`baurecht-3`).
+  - **Rechnung gegen Festlegung:** Legt das Projekt fest, dass eine Verordnung nicht gilt, und die Flächen sprechen dagegen, ist das der erste Eintrag unter «Jetzt klären», mit der Stelle im Gesetz.
+  - **Was fast jedes Haus hat** (Leitungen durch Wände, Schächte, mehrere Firmen auf der Baustelle), gilt sicher und ist keine Bedingung mehr.
+  - **Der Bestand gehört dazu:** Steht das Haus auf oder an etwas Bestehendem, gelten dessen Regeln dort.
+  - **Gilt eine ganze Verordnung nur vielleicht,** stehen alle ihre Regeln unter der einen Frage, die das entscheidet.
+  - «Nur, wenn es dazu kommt» ist nach Bereichen geordnet.
+- Archivos: `supabase/functions/_office/baurecht-{kern.js,regeln.mjs,pruefen.mjs}`, `baurecht-kern.js`, `baurecht-seite.js`, `vorschriften.css`, `docs/technik/VORSCHRIFTEN.md`, Tests.
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-baurecht-ai office-projekt-check`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo se probó: `tests/office-baurecht-pruefen.test.mjs` (25), `tests/browser/office-baurecht-regeln.chromium.mjs` (10, auch mit der Technik von Safari).
+- Aprendizaje: Ein Auftrag an ein Modell lässt sich erst an einem ganzen Haus beurteilen; an einem einzelnen Bereich sah alles schon gut aus.
+- Quedó pendiente o sin probar: der Assistent und «Braucht Sie» kennen das Ergebnis noch nicht.
+- Nachtrag: PR #492 wurde am 26.12.2026 um 22:17 zusammengeführt; `office-baurecht-ai` und `office-projekt-check` sind ausgeliefert (401 ohne Anmeldung), 26 Dateien live gleich. Danach hat das Office ein wirkliches Projekt ganz gelesen: 16 Bereiche, zuletzt der Blick über alles, ohne Fehler, zusammen etwa 0,60 $.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-26 · Baurecht im Projekt: Die Seite sagt, was jetzt zu klären ist, was gilt und was das Haus nicht betrifft · Claude
 - Qué cambió y por qué: Die Regeln liest das Office seit heute Abend selbst; jetzt zeigt der Reiter das Ergebnis statt einer Liste von Themen.
   - **Von oben nach unten:** das Haus und wovon der Entwurf gerade am meisten abhängt; eine einzige Frage, die mit der größten Wirkung zuerst; «Jetzt klären» mit dem nächsten Schritt und dem, der ihn tut; zugeklappt die Bereiche, was später kommt, was nur unter einer Bedingung gilt und was das Haus nicht betrifft, mit dem Grund.

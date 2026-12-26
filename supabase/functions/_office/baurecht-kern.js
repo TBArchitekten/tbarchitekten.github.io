@@ -8,7 +8,7 @@
 (function(root,factory){if(typeof module!=='undefined'&&module.exports)module.exports=factory(require('./vorschriften-kern.js'));else root.TBA_BAURECHT=factory(root.TBA_VORSCHRIFTEN)})(typeof globalThis!=='undefined'?globalThis:this,function(K){
 'use strict';
 // Liest das Office genauer als zuvor, steigt die Nummer: Dann geht es jedes Haus noch einmal durch.
-const VERSION='baurecht-2';
+const VERSION='baurecht-3';
 const s=v=>v===null||v===undefined?'':String(v),norm=t=>s(t).toLowerCase().replace(/\s+/gu,' ').trim();
 
 // ---------- Pakete ----------
@@ -40,8 +40,10 @@ function ansicht({pakete=[],gesamt=null,entscheide=new Map(),phase='LPH3',vorab=
   let alle=pakete.flatMap(p=>(p.ergebnis?.punkte||[]).map(x=>({...x,paket:stamm(p.paket),belege:(x.b||[]).map(y=>({z:y.z,q:p.ergebnis.stellen?.[y.s]||null}))})));
   // Was der letzte Blick zusammengefasst hat: dieselbe Sache aus mehreren Bereichen einmal, das Wichtigste zuerst; was sich von selbst ergibt, ist nicht mehr offen.
   const da=new Map(alle.map(x=>[x.r[0],x]));for(const k of gesamt?.einfach||[]){const x=da.get(k);if(x?.st==='offen'){x.st='beachten';delete x.sch}}
-  (gesamt?.klaeren||[]).forEach((e,i)=>{const l=(e.p||[]).map(k=>da.get(k)).filter(x=>x&&alle.includes(x));if(!l.length)return;
-    const x={...l[0],r:vereine(l.flatMap(y=>y.r)),t:e.t,h:e.h,...(e.sch?{sch:e.sch}:{}),wer:e.wer||l[0].wer,st:l.some(y=>y.st==='widerspricht')?'widerspricht':'offen',ph:PHASEN[Math.min(...l.map(y=>PHASEN.indexOf(y.ph)))],g:'hoch',vorn:i,belege:l.flatMap(y=>y.belege).filter((y,n,a)=>a.findIndex(z=>z.z===y.z)===n).slice(0,4)};
+  (gesamt?.klaeren||[]).forEach((e,i)=>{const l=(e.p||[]).map(k=>da.get(k)).filter(x=>x&&alle.includes(x)),aus=e.e?['rechnung/'+e.e]:[];if(!l.length&&!aus.length)return;
+    // Nur aus der Rechnung: Das Projekt geht von etwas aus, dem sie entgegensteht. Der Schlüssel «rechnung/…» hält fest, was jemand dazu entscheidet.
+    if(!l.length){alle.push({r:aus,e:e.e,t:e.t,h:e.h,...(e.sch?{sch:e.sch}:{}),wer:e.wer||'buero',st:e.st||'offen',ph:'LPH3',g:'hoch',vorn:i,paket:'rettung',belege:[]});return}
+    const x={...l[0],r:vereine([...l.flatMap(y=>y.r),...aus]),...(e.e?{e:e.e}:{}),t:e.t,h:e.h,...(e.sch?{sch:e.sch}:{}),wer:e.wer||l[0].wer,st:e.st||(l.some(y=>y.st==='widerspricht')?'widerspricht':'offen'),ph:PHASEN[Math.min(...l.map(y=>PHASEN.indexOf(y.ph)))],g:'hoch',vorn:i,belege:l.flatMap(y=>y.belege).filter((y,n,a)=>a.findIndex(z=>z.z===y.z)===n).slice(0,4)};
     if(l.length>1)delete x.w;alle=alle.filter(y=>!l.includes(y));alle.push(x)});
   // Entschieden ist ein Punkt, wenn es alle seine Regeln sind. Zeigen die Unterlagen danach das Gegenteil, ist er wieder offen.
   const fest=r=>{const e=entscheide.get(r);return ['erledigt','nicht'].includes(e?.stand)?e:null},wie=x=>{const l=x.r.map(fest);if(!l.length||!l.every(Boolean))return '';if(l.every(e=>e.stand==='nicht'))return 'nicht';return x.st==='widerspricht'&&l.some(e=>e.stand==='erledigt'&&e.bei!=='widerspricht')?'':'erledigt'};
@@ -56,7 +58,7 @@ function ansicht({pakete=[],gesamt=null,entscheide=new Map(),phase='LPH3',vorab=
   (gesamt?.fragen||[]).forEach((e,i)=>{const l=(e.q||[]).map(k=>fk.get(k)).filter(x=>x&&!weg.has(x));if(!l.length)return;for(const x of l)weg.add(x);frage({...l[0],...e,r:vereine(l.flatMap(x=>x.r)),...(l.some(x=>x.ges)?{ges:1}:{})},e.wv?[e.wv]:[],i)});
   for(const k of gesamt?.neben||[]){const x=fk.get(k);if(x&&!weg.has(x)){weg.add(x);bedingt.push({r:x.r,t:x.f,h:x.wv?'Davon hängt ab: '+x.wv.replace(/[.]?$/u,'.'):'',st:'beachten',ph:'LPH3',g:'niedrig',wer:'buero',paket:x.paket,belege:[]})}}
   for(const x of roh)if(!weg.has(x))frage(x,x.wv?[x.wv]:[],99);
-  const zaehle=l=>l.reduce((n,x)=>n+x.r.length,0),gilt=zaehle(alle)+pakete.reduce((n,p)=>n+zaehle(p.ergebnis?.gerechnet||[]),0),fraglich=zaehle([...fragen.values()]),anBedingung=zaehle(bedingt)+zaehle(erledigt.filter(x=>bed.some(y=>y.r===x.r))),betrifftNicht=[...nicht.values()].reduce((n,l)=>n+l.length,0);
+  const zaehle=l=>l.reduce((n,x)=>n+x.r.filter(r=>!r.startsWith('rechnung/')).length,0),gilt=zaehle(alle)+pakete.reduce((n,p)=>n+zaehle(p.ergebnis?.gerechnet||[]),0),fraglich=zaehle([...fragen.values()]),anBedingung=zaehle(bedingt)+zaehle(erledigt.filter(x=>bed.some(y=>y.r===x.r))),betrifftNicht=[...nicht.values()].reduce((n,l)=>n+l.length,0);
   return {satz:s(gesamt?.satz),jetzt,fragen:[...fragen.values()].sort((a,b)=>a.vorn-b.vorn||b.r.length-a.r.length||reihe.get(a.paket)-reihe.get(b.paket)),gruppen:nach(rest.filter(dran)),spaeter:PHASEN.slice(hier+1).map(ph=>({phase:ph,punkte:rest.filter(x=>x.ph===ph).sort(ordne)})).filter(x=>x.punkte.length),
     bedingt:bedingt.sort((a,b)=>reihe.get(a.paket)-reihe.get(b.paket)),erledigt,nicht:[...nicht].map(([grund,refs])=>({grund,refs})).sort((a,b)=>b.refs.length-a.refs.length),zahlen:{alle:Math.max(anzahl,gilt+fraglich+anBedingung+betrifftNicht),gilt,fraglich,bedingt:anBedingung,nicht:betrifftNicht}};
 }
