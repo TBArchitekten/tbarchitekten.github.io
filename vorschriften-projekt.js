@@ -26,6 +26,7 @@ const ANGABE={
   bauhoehe:{name:'Höhe der ganzen Anlage',wert:n=>meter(n),e:'m'},
   garage:{name:'Garage, Nutzfläche',wert:qm,e:'m²'},
   gastraum:{name:'Gasträume zusammen',wert:qm,e:'m²',frage:'Wie groß sind die Gasträume zusammen?',steht:'in den Grundrissen'},
+  saal:{name:'Größter Raum für Veranstaltungen',wert:qm,e:'m²',frage:'Wie groß ist der größte Raum, in dem Veranstaltungen stattfinden?',hilfe:'Auch ein Ausstellungsraum oder ein Café, wenn dort Veranstaltungen sind.',steht:'in den Grundrissen'},
   frei:{name:'Steht frei',wert:v=>v?'ja':'nein',wahl:[['ja','ja'],['nein','nein']],frage:'Steht das Haus nach allen Seiten frei?',steht:'im Lageplan'},
   weit:{name:'Entferntester Teil zur Straße',wert:n=>meter(n),e:'m'},
   plan:{name:'Bebauungsplan',wert:v=>({ja:'eingehalten',befreiung:'eingehalten mit Befreiung oder Ausnahme',nein:'nicht eingehalten, oder es gibt keinen'})[v]||s(v),wahl:P.PLAN,frage:'Hält der Entwurf den Bebauungsplan ein?'},
@@ -41,7 +42,7 @@ const mengeVon=k=>{const w=h.werte,n=w.mengen?.[k]??(k===(w.dazu||w.nutzung)?w.m
 // ---------- Woher ----------
 const herkunft=P.herkunft,ohneEndung=n=>s(n).replace(/\.[a-z]{3,4}$/i,'');
 /* Das Zitat und der Weg zum Dokument */
-const beleg=b=>!b||b.aus==='person'||b.aus==='studie'||!b.zitat&&!b.rechnung?'':'<div class="vs-beleg-zitat">'+(b.zitat?'<p>«'+esc(b.zitat)+'»</p>':'')+(b.rechnung?'<p>'+fest(b.rechnung)+'</p>':'')+(b.mindestens?'<p>Aus Nettoflächen: Die Brutto-Grundfläche ist größer.</p>':'')+(b.art==='dokument'&&b.id?'<button type="button" class="vs-link" data-vp="datei" data-wert="'+esc(b.id)+'" data-seite="'+esc(s(b.stelle).replace(/\D+/g,''))+'">'+esc(ohneEndung(b.name))+' öffnen</button>':'')+'</div>';
+const beleg=(b,k='')=>!b||b.aus==='person'||b.aus==='studie'||!b.zitat&&!b.rechnung?'':'<div class="vs-beleg-zitat">'+(b.zitat?'<p>«'+esc(b.zitat)+'»</p>':'')+(b.rechnung?'<p>'+fest(b.rechnung)+'</p>':'')+(b.mindestens&&ANGABE[k]?.wert===qm?'<p>Aus Nettoflächen: Die Brutto-Grundfläche ist größer.</p>':'')+(b.art==='dokument'&&b.id?'<button type="button" class="vs-link" data-vp="datei" data-wert="'+esc(b.id)+'" data-seite="'+esc(s(b.stelle).replace(/\D+/g,''))+'">'+esc(ohneEndung(b.name))+' öffnen</button>':'')+'</div>';
 
 // ---------- Eintragen ----------
 /* aendere: aus den Angaben dieses Hauses die neuen. Zuerst steht es auf der Seite, dann im Projekt; vorher sieht das Office nach, ob inzwischen jemand anderes etwas eingetragen hat. */
@@ -83,10 +84,11 @@ function kopf(){
 }
 const satzKlein=t=>{const x=s(t).replace(/\.$/,'');return /^(?:Ein|Eine|Mehr|Mit|Für)\b/.test(x)?x.charAt(0).toLowerCase()+x.slice(1):x};
 function antwort(r){
-  const e=Object.fromEntries(r.ergebnisse.map(x=>[x.id,x])),so=e.sonderbau,t=[];
+  const e=Object.fromEntries(r.ergebnisse.map(x=>[x.id,x])),so=e.sonderbau,vs=e.vstaettv,t=[];if(e.klasse?.knapp)t.push(s(e.klasse.knapp).replace(/\.$/,''));
   if(so?.stand==='ja'&&so.satz)t.push('Grund für den Sonderbau: '+satzKlein(so.satz));else if(so?.stand==='nein')t.push('Kein Sonderbau');else if(so)t.push('Ob es ein Sonderbau ist, steht noch nicht fest');
+  if(vs?.stand==='ja')t.push('Die Versammlungsstättenverordnung gilt');else if(vs?.stand==='offen')t.push('Ob die Versammlungsstättenverordnung gilt, steht noch nicht fest'+(vs.wert==='offen'?'':': '+vs.wert));
   if(e.verfahren&&e.verfahren.wert!=='offen')t.push(e.verfahren.wert);if(e.brandschutz?.stand==='ja')t.push('Der Brandschutznachweis '+e.brandschutz.wert);
-  if(e.leiter?.stand==='ja')t.push('Zweiter Rettungsweg: '+e.leiter.wert);if(e.aufzug?.stand==='ja')t.push('Ein Aufzug ist nötig');else if(e.aufzug?.stand==='nein')t.push('Kein Aufzug nötig');
+  if(e.leiter?.stand==='ja')t.push('Zweiter Rettungsweg: '+e.leiter.wert);if(e.aufzug?.stand==='ja')t.push(e.aufzug.wert==='nötig'?'Ein Aufzug ist nötig':'Für Besucher ist ein Aufzug oder eine Rampe nötig');else if(e.aufzug?.stand==='nein')t.push('Kein Aufzug nötig');
   return '<h3 class="vs-klasse">Gebäudeklasse '+P.klassenText(r.klasse)+(so?.stand==='ja'?', Sonderbau':'')+'</h3><p class="vs-fazit">'+esc(t.join('. '))+'.</p>'+hinweise(r);
 }
 const liestText=()=>h.gelesen?.am?'Das Office vergleicht gerade mit neuen Unterlagen …':'Das Office liest gerade die Unterlagen dieses Projekts. Das dauert etwa eine halbe Minute.';
@@ -108,12 +110,15 @@ const eingabe=(k,wert,titel)=>{
   return '<span class="vs-mass"><input id="'+id+'" data-vp-feld="'+k+'" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="'+esc(wert===null||wert===undefined?'':s(wert).replace('.',','))+'" aria-label="'+esc(titel)+'">'+(a.e?'<i>'+a.e+'</i>':'')+'</span>';
 };
 const knoepfe=(k,liste,jetzt='')=>'<div class="vs-wahl" role="group">'+liste.map(([x,n])=>'<button type="button" data-vp="wert" data-feld="'+k+'" data-wert="'+esc(x)+'"'+(jetzt!==''?' aria-pressed="'+(x===jetzt)+'"':'')+'>'+esc(n)+'</button>').join('')+'</div>';
+/* Fragt das Office nach einem Raum, stehen die Räume da, die es aus den Plänen kennt: Ein Tipp genügt. */
+const RAUM={saal:()=>true,gastraum:r=>/gast|caf[eé]|restaurant|bistro|kantine|bar(?!\p{L})/iu.test(r.name),'mengen.buero':r=>/büro|office/i.test(r.name)};
+const raumWahl=k=>{const l=(h.quelle.raeume||[]).filter(r=>r.flaeche>0&&RAUM[k]?.(r)).sort((a,b)=>b.flaeche-a.flaeche).slice(0,6);return l.length?knoepfe(k,l.map(r=>[s(r.flaeche).replace('.',','),r.name+(r.geschoss&&!r.name.includes(r.geschoss)?', '+r.geschoss:'')+' · '+qm(r.flaeche)])):''};
 function eineFrage({k,fuer=[]}){
   if(k==='land')return '<li><b>In welchem Land steht das Haus?</b><div class="vs-feld"><select data-vp-land aria-label="Land"><option value="">Land wählen …</option>'+Object.entries(NAMEN).map(([x,n])=>'<option value="'+x+'">'+esc(n)+'</option>').join('')+'</select></div></li>';
   if(k==='nutzung')return '<li><b>Was wird gebaut?</b>'+knoepfe('nutzung',P.NUTZUNG.map(([x,n])=>[x,n]))+'</li>';
   const m=k.startsWith('mengen.')?FRAGE_MENGE[k.slice(7)]:null,a=m?{frage:m[0],steht:'in den Grundrissen'}:ANGABE[k];if(!a?.frage)return '';
   const wozu=[fuer.length?'Davon hängt ab: '+und(fuer.slice(0,3)):'',a.hilfe?a.hilfe.replace(/\.$/,''):'',a.steht&&!a.wahl?'Steht '+a.steht:''].filter(Boolean).join('. ');
-  return '<li><b>'+esc(a.frage)+'</b>'+(a.wahl?knoepfe(k,a.wahl):'<form class="vs-antwort" data-vp-form="'+k+'">'+eingabe(k,null,a.frage)+'<button type="submit" class="btn btn-secondary">Übernehmen</button></form>')+(wozu?'<small>'+esc(wozu)+'.</small>':'')+'</li>';
+  return '<li><b>'+esc(a.frage)+'</b>'+(a.wahl?knoepfe(k,a.wahl):raumWahl(k)+'<form class="vs-antwort" data-vp-form="'+k+'">'+eingabe(k,null,a.frage)+'<button type="submit" class="btn btn-secondary">Übernehmen</button></form>')+(wozu?'<small>'+esc(wozu)+'.</small>':'')+'</li>';
 }
 function fragenTeil(r){
   const x=fragen(r),t=x.map(eineFrage).filter(Boolean);if(!t.length)return '';const erst=r?.angaben.hoehe===null;
@@ -121,9 +126,10 @@ function fragenTeil(r){
 }
 
 // ---------- Worauf es beruht ----------
-const FOLGE=['hoehe','geschosse','wohnungen','einheiten','groesste','summe','geschoss','bruestung','bauhoehe','garage','gastraum','frei','weit','plan','gebiet','gross','tag'];
-function fakt(k,name,wert,b,innen){
-  return '<details class="vs-fakt" data-fakt="'+k+'"><summary><span class="vs-was">'+esc(name)+'</span><b>'+(b?.mindestens?'mehr als ':'')+fest(wert)+'</b><small>'+esc(herkunft(b))+(b?.hinweis?'. '+esc(b.hinweis.replace(/\.$/,''))+'.':'')+'</small></summary><div>'+innen+'</div></details>';
+const FOLGE=['hoehe','geschosse','wohnungen','einheiten','groesste','summe','geschoss','bruestung','bauhoehe','garage','gastraum','saal','frei','weit','plan','gebiet','gross','tag'];
+/* vorn: «mehr als» bei Flächen aus Nettomaßen, «mindestens» bei allem anderen, was nur als Untergrenze dasteht */
+function fakt(k,name,wert,b,innen,vorn=b?.mindestens?'mehr als ':''){
+  return '<details class="vs-fakt" data-fakt="'+k+'"><summary><span class="vs-was">'+esc(name)+'</span><b>'+vorn+fest(wert)+'</b><small>'+esc(herkunft(b))+(b?.hinweis?'. '+esc(b.hinweis.replace(/\.$/,''))+'.':'')+'</small></summary><div>'+innen+'</div></details>';
 }
 const zurueck=(k,b)=>b?.aus==='person'?'<button type="button" class="vs-link" data-vp="zurueck" data-feld="'+k+'">Eintrag entfernen</button>':'';
 function nutzungsFakt(){
@@ -134,9 +140,10 @@ function nutzungsFakt(){
 }
 function grund(){
   // Ein Haus mit einer einzigen Einheit hat eine Fläche, nicht drei.
-  const w=h.werte,B=h.quelle.belege,eine=w.einheiten===1&&w.groesste!==undefined,da=FOLGE.filter(k=>w[k]!==undefined&&w[k]!==''&&!(k==='summe'&&w.groesste===w.summe)&&!(k==='einheiten'&&eine)),fehlt=FOLGE.filter(k=>!da.includes(k)&&!(k==='gross'&&st.land!=='BY')&&k!=='summe');
-  const innen=k=>beleg(B[k])+(ANGABE[k].wahl?knoepfe(k,ANGABE[k].wahl,w[k]===true?'ja':w[k]===false?'nein':s(w[k])):'<label class="vs-feld"><span>Berichtigen</span>'+eingabe(k,w[k],ANGABE[k].name)+'</label>')+(ANGABE[k].hilfe?'<small>'+esc(ANGABE[k].hilfe)+'</small>':'')+zurueck(k,B[k]);
-  const zeilen=nutzungsFakt()+da.map(k=>fakt(k,k==='groesste'&&eine?'Fläche':ANGABE[k].name,ANGABE[k].wert(w[k])+(k==='groesste'&&eine?', eine Nutzungseinheit':''),B[k],innen(k))).join('');
+  const nur=h.quelle.nur||{},w={...Object.fromEntries(Object.entries(nur).map(([k,x])=>[k,x.wert])),...h.werte},B={...Object.fromEntries(Object.entries(nur).map(([k,x])=>[k,x.beleg])),...h.quelle.belege},eine=w.einheiten===1&&w.groesste!==undefined;
+  const da=FOLGE.filter(k=>w[k]!==undefined&&w[k]!==''&&!(k==='summe'&&w.groesste===w.summe)&&!(k==='einheiten'&&eine)),u=nutzungen(),passt=k=>k==='gastraum'?u.includes('gast'):k==='saal'?u.some(x=>['versammlung','ausstellung','gast','schule'].includes(x)):k==='gross'?st.land==='BY':true,fehlt=FOLGE.filter(k=>!da.includes(k)&&k!=='summe'&&passt(k));
+  const innen=k=>beleg(B[k],k)+(ANGABE[k].wahl?knoepfe(k,ANGABE[k].wahl,w[k]===true?'ja':w[k]===false?'nein':s(w[k])):'<label class="vs-feld"><span>Berichtigen</span>'+eingabe(k,w[k],ANGABE[k].name)+'</label>')+(ANGABE[k].hilfe?'<small>'+esc(ANGABE[k].hilfe)+'</small>':'')+zurueck(k,B[k]);
+  const zeilen=nutzungsFakt()+da.map(k=>fakt(k,k==='groesste'&&eine?'Fläche':ANGABE[k].name,ANGABE[k].wert(w[k])+(k==='groesste'&&eine?', eine Nutzungseinheit':''),B[k],innen(k),!B[k]?.mindestens?'':ANGABE[k].wert===qm?'mehr als ':'mindestens ')).join('');
   // Beim ersten Lesen steht oben schon, was gerade geschieht.
   if(!zeilen&&l.liest)return '';
   return (zeilen?'<h3>Worauf das beruht</h3>'+zeilen:'')+'<label class="vs-ergaenzen"><span class="sr">Etwas ergänzen</span><select data-vp-ergaenzen><option value="">Etwas ergänzen …</option>'+(nutzungen().length?'':'<option value="nutzung">Nutzung</option>')+fehlt.map(k=>'<option value="'+k+'">'+esc(ANGABE[k].name)+'</option>').join('')+'</select></label><div data-vp-neu></div>'+standZeile();
@@ -148,12 +155,15 @@ function standZeile(){
 }
 
 // ---------- Was das Projekt selbst schon sagt ----------
-const ZU={gebaeudeklasse:['klasse'],sonderbau:['sonderbau'],versammlung:['sonderbau'],verfahren:['verfahren'],statik:['statik'],brandschutz:['brandschutz'],rettungsweg:['leiter','weg'],aufzug:['aufzug'],barrierefrei:['oeffentlich','barriere'],stellplatz:['stellplatz']};
+const ZU={gebaeudeklasse:['klasse'],sonderbau:['sonderbau'],versammlung:['vstaettv','sonderbau'],verfahren:['verfahren'],statik:['statik'],brandschutz:['brandschutz'],rettungsweg:['leiter','weg'],aufzug:['aufzug'],barrierefrei:['oeffentlich','barriere'],stellplatz:['stellplatz']};
 const STAND_WORT={entschieden:'Im Projekt entschieden',angenommen:'Im Projekt angenommen',offen:'Im Projekt offen'};
 const quelleKurz=b=>b?'<span class="vs-quelle">'+esc(herkunft(b))+(b.art==='dokument'&&b.id?' <button type="button" class="vs-link" data-vp="datei" data-wert="'+esc(b.id)+'" data-seite="'+esc(s(b.stelle).replace(/\D+/g,''))+'">öffnen</button>':'')+'</span>':'';
-/* Nennt das Projekt eine andere Gebäudeklasse, als aus den Maßen folgt, steht das daneben. */
-const anders=(x,r)=>{const k=x.thema==='gebaeudeklasse'?K.klasseAus(x.satz):0;return !!k&&!!r?.klasse&&(k<r.klasse.von||k>r.klasse.bis)};
-const notiz=(x,r)=>'<p class="vs-notiz'+(x.stand==='offen'||anders(x,r)?' ist-frage':'')+'"><i>'+STAND_WORT[x.stand]+':</i> '+esc(x.satz)+(anders(x,r)?' <b>Aus den Maßen folgt etwas anderes.</b>':'')+quelleKurz(x.beleg)+'</p>';
+/* Nennt das Projekt eine andere Gebäudeklasse, als aus den Maßen folgt, oder schließt es eine Verordnung aus, die danach gelten kann, steht das daneben. */
+const anders=(x,r)=>{
+  if(x.thema==='versammlung')return /versammlungsst/i.test(x.satz)&&/(?<!\p{L})nicht(?!\p{L})|(?<!\p{L})keine?(?!\p{L})/iu.test(x.satz)&&['ja','offen'].includes(r?.ergebnisse?.find(e=>e.id==='vstaettv')?.stand)?'Aus den Maßen folgt das nicht.':'';
+  const k=x.thema==='gebaeudeklasse'?K.klasseAus(x.satz):0;return k&&r?.klasse&&(k<r.klasse.von||k>r.klasse.bis)?'Aus den Maßen folgt etwas anderes.':'';
+};
+const notiz=(x,r)=>'<p class="vs-notiz'+(x.stand==='offen'||anders(x,r)?' ist-frage':'')+'"><i>'+STAND_WORT[x.stand]+':</i> '+esc(x.satz)+(anders(x,r)?' <b>'+anders(x,r)+'</b>':'')+quelleKurz(x.beleg)+'</p>';
 function mitNotizen(r){
   const da=new Set(r.ergebnisse.map(e=>e.id)),je={},rest=[];for(const x of h.quelle.projekt){const id=(ZU[x.thema]||[]).find(k=>da.has(k));if(id)(je[id]||=[]).push(x);else rest.push(x)}
   return {je,rest};

@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Baurecht denkt mit: Versammlungsstätten, Aufzug für Besucher, knapp an der Grenze, Räume zur Auswahl · Claude
+- Qué cambió y por qué: Mit den ersten echten Lesungen angesehen, wie ein Architekt es täte. Gelesen war richtig, gefolgert noch nicht alles.
+  - **Ein Fehler:** Für ein Haus mit Besuchern im Obergeschoss stand «Kein Aufzug nötig», weil nur die Höhe zählte. Räume für Besucher müssen barrierefrei erreichbar sein (in Bayern Art. 48 Abs. 2 BayBO); jetzt steht dort «nötig für Besucher».
+  - **Versammlungsstättenverordnung** (Bayern, Nordrhein-Westfalen, Brandenburg, Sachsen: die Länder, deren Wortlaut das Office hat): ab wann sie gilt, wie sie Besucher zählt, was sie von tragenden Bauteilen verlangt. In Bayern folgt die Zahl aus der Fläche, «höchstens 200 Besucher» genügt dort nicht; das Café zählt mit, wenn die Rettungswege gemeinsam sind. Schließt das Projekt die Verordnung aus und folgt das aus den Maßen nicht, steht beides nebeneinander.
+  - **Knapp an der Grenze:** Entscheiden Zentimeter über die Gebäudeklasse, steht oben, was auf der anderen Seite gälte.
+  - **Weniger Fragen:** Hat ein Geschoss deutlich mehr als 400 m², ist die Gebäudeklasse auch ohne die Zahl der Einheiten klar. Fragt das Office nach einem Raum, stehen die Räume aus den Plänen zur Auswahl.
+  - **Genauer gelesen** (`haus-lesen-2`): die Summe einer Flächenliste, eine Villa als eine Wohnung, die Phase aus dem, woran gearbeitet wird; aus den Unterlagen nur, was zum Baurecht gehört. Untergrenzen stehen da («mindestens 3»), gerechnet wird damit nicht. Mit der neuen Fassung liest das Office jedes Haus einmal neu.
+  - In einem Test standen zwei wirkliche Adressen; sie sind ersetzt, und ein Test achtet darauf.
+- Archivos: `vorschriften-{werte,pruefen,haus,projekt}.js`, `supabase/functions/_office/{haus-lesen,projekt-check}.mjs`, die Kopien, Seiten mit neuer Fassung der Skripte, `docs/`, Tests, Wortlaut im Testauszug (`vorschriften-zahlen.json`: § 1 und die Bauteile von vier Verordnungen).
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-baurecht-ai office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-pruefen.test.mjs` (Verordnung in vier Ländern, Aufzug in acht, Grenzen), `tests/office-baurecht-haus.test.mjs` (Summen, Räume, Untergrenzen, Neulesen), `tests/browser/office-baurecht-projekt.chromium.mjs`.
+- Aprendizaje: Eine richtige Zahl ist noch keine richtige Antwort. Erst wer das Ergebnis am wirklichen Haus liest, sieht, dass der zweite Grund für einen Aufzug fehlt.
+- Pendiente / limitaciones: Ob Räume gemeinsame Rettungswege haben, liest das Office nicht aus der Zeichnung. Die Verordnungen der übrigen Länder kommen mit ihrem Wortlaut.
+- Nachtrag: PR #482 wurde am 26.12.2026 um 11:54 zusammengeführt, die neun Funktionen um 11:55 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 29 Dateien sind gleich dem Repo. Um 11:56 bis 11:59 hat das Office drei Projekte gelesen, jedes in weniger als einer Minute; Nutzung, Ort, Land, Phase und Maße stimmen mit den Unterlagen überein.
+- PR: #483
+
+---
+
 ### 2026-12-26 · Baurecht kennt das Projekt: das Haus aus den Unterlagen gelesen · Claude
 - Qué cambió y por qué: Der Reiter «Baurecht» vom Vormittag war ein Formular: Er fragte nach Nutzung, Höhe und Geschossen, obwohl Pläne, Protokolle und Kostenberechnung im Projekt liegen, und nahm Bayern an, statt es aus der Adresse zu wissen. Rückmeldung von Edgar Martínez, 10:58: «así como está es como un formulario y no como un sistema inteligente».
   - **Der Reiter beginnt mit der Antwort:** was für ein Haus es ist, wo es steht, in welcher Phase, darunter Gebäudeklasse, Sonderbau, Verfahren, Brandschutznachweis, Aufzug. Kein Formular mehr. Gefragt wird nur, was in keiner Unterlage steht und am Ergebnis etwas ändert, mit einem Tipp zu beantworten.

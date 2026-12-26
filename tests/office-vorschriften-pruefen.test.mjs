@@ -57,7 +57,41 @@ test('Gebäudeklasse: an den Grenzen, über Geschoss und Einheit, und offen, sol
   const r=pruefe({hoehe:9,geschosse:3,wohnungen:4});assert.equal(r.gk,'4 oder 5');assert.equal(r.e.klasse.stand,'offen');assert.deepEqual(r.e.klasse.fehlt,['groesste']);assert.match(r.e.klasse.satz,/größte/);
   // Nur Bayern lässt die große Einheit teilen.
   assert.match(pruefe({nutzung:'buero',hoehe:10,einheiten:2,groesste:600}).e.klasse.satz,/Gebäudeklasse 4, wenn die Einheit in Teile bis 400 m² mit eigenen Rettungswegen getrennt ist/);assert.doesNotMatch(pruefe({nutzung:'buero',hoehe:10,einheiten:2,groesste:600},'NW').e.klasse.satz,/Teile/);
-  assert.match(pruefe({...HAUS,hoehe:7.2}).e.klasse.satz,/0,20 m über der Grenze von 7 m/);
+  // Wenige Zentimeter an einer Grenze: Es steht da, was auf der anderen Seite gälte; wo sich dort nichts ändert, nicht.
+  const kn=(a,l)=>pruefe(a,l).e.klasse.knapp;assert.equal(kn({...HAUS,hoehe:7.2}),'0,20 m über der Grenze von 7 m; bis 7 m wäre es Klasse 3. Das Gelände im Mittel genau bestimmen.');assert.equal(kn({hoehe:7.1,wohnungen:1,summe:900},'BW'),'0,10 m über der Grenze von 7 m; bis 7 m wäre es Klasse 3. Das Gelände im Mittel genau bestimmen.');
+  assert.equal(kn({hoehe:6.9,wohnungen:1,summe:900},'BW'),'Nur 0,10 m unter der Grenze von 7 m, darüber wäre es Klasse 5: Das Gelände im Mittel genau bestimmen.');assert.equal(kn({...HAUS,hoehe:9.8}),undefined);assert.equal(kn({hoehe:13.1,wohnungen:9,groesste:600}),undefined,'in beiden Fällen Klasse 5');
+  // Ein Geschoss, das deutlich mehr als 400 m² hat, sagt es auch ohne die Zahl der Einheiten; knapp darüber nicht: Treppen und Technik gehören zu keiner.
+  const gr=pruefe({nutzung:'ausstellung',hoehe:3.5,geschosse:2,geschoss:537});assert.equal(gr.gk,'3');assert.match(gr.e.klasse.satz,/^Oberster Fußboden 3,50 m über dem Gelände, ein Geschoss mit 537 m²\. Eine oder zwei Einheiten hätten zusammen mehr als 400 m²; mehr als zwei sind nie Klasse 1 oder 2\.$/);
+  assert.equal(k({nutzung:'buero',hoehe:3.5,geschoss:450}),'1 bis 3');assert.equal(k({nutzung:'buero',geschoss:537}),'3 bis 5');assert.doesNotMatch(pruefe({nutzung:'buero',hoehe:3.5,einheiten:4,geschoss:537}).e.klasse.satz,/Geschoss mit/);
+});
+
+test('Die Versammlungsstättenverordnung: In Bayern zählt die Fläche, anderswo die Zahl in den Bauvorlagen; der Gastraum zählt mit, und wo sie gilt, gelten ihre Bauteile',()=>{
+  const v=(a,l='BY')=>pruefe({nutzung:'ausstellung',nutzungen:['versammlung'],hoehe:3.5,geschosse:2,geschoss:537,...a},l).e,x=(a,l)=>{const e=v(a,l).vstaettv;return e&&[e.stand,e.wert]};
+  // Höchstens 200 Besucher eingeladen: In Bayern genügt das nicht, in Sachsen, Brandenburg und Nordrhein-Westfalen schon.
+  assert.deepEqual(x({mengen:{versammlung:200}}),['offen','die Raumgröße entscheidet']);assert.deepEqual(v({mengen:{versammlung:200}}).vstaettv.fehlt,['saal']);assert.match(v({mengen:{versammlung:200}}).vstaettv.satz,/^Geplant sind höchstens 200 Besucher\. Hier zählt aber die Fläche: an Tischen ein Besucher je m², in Reihen und im Stehen zwei\. Ab mehr als 200 m² gilt sie, mit Stuhlreihen schon ab 100 m²\. Dann müssen tragende Bauteile feuerbeständig sein\.$/);
+  for(const l of ['SN','BB','NW'])assert.deepEqual(x({mengen:{versammlung:200}},l),['nein','gilt nicht'],l);assert.match(v({mengen:{versammlung:200}},'SN').vstaettv.satz,/das muss in den Bauvorlagen stehen/);
+  for(const l of ['BY','SN'])assert.deepEqual(x({mengen:{versammlung:201}},l),['ja','gilt'],l);
+  // Der Raum ist bekannt: an Tischen, in Reihen, gar nicht
+  assert.deepEqual([x({saal:435}),x({saal:130}),x({saal:100}),x({saal:80,mengen:{versammlung:60}})],[['ja','gilt'],['offen','gilt mit Stuhlreihen'],['nein','gilt nicht'],['nein','gilt nicht']]);assert.match(v({saal:435,mengen:{versammlung:200}}).vstaettv.satz,/an Tischen 435 Besucher, in Reihen 870\. .*Dass höchstens 200 erwartet werden, ändert daran nichts/);
+  assert.deepEqual(x({saal:435,mengen:{versammlung:180}},'SN'),['nein','gilt nicht'],'dort steht die Zahl in den Bauvorlagen');
+  // Mit dem Café zusammen über 200, wenn beide gemeinsame Rettungswege haben
+  assert.deepEqual(x({saal:80,nutzungen:['versammlung','gast'],gastraum:96}),['offen','die Rettungswege entscheiden']);assert.match(v({saal:80,nutzungen:['versammlung','gast'],gastraum:96}).vstaettv.satz,/fasst höchstens 160 Besucher\. Mit dem Gastraum \(96 Besucher\) zusammen sind es mehr als 200: Haben beide gemeinsame Rettungswege, gilt sie trotzdem\./);
+  assert.deepEqual(x({mengen:{versammlung:150,gast:48}},'SN'),['nein','gilt nicht']);
+  // Ein Museum ohne Veranstaltungen ist ausgenommen, eine große Gaststätte nicht, ein Wohnhaus betrifft es nicht.
+  assert.deepEqual(x({nutzungen:[]}),['nein','gilt nicht für die Ausstellung']);assert.ok(v({nutzungen:[]}).vstaettv.z.some(z=>z.s==='1'&&z.a==='3'));assert.deepEqual(x({nutzung:'gast',nutzungen:[],gastraum:240}),['ja','gilt']);assert.deepEqual(x({nutzung:'gast',nutzungen:[],mengen:{gast:70}}),['nein','gilt nicht']);
+  assert.equal(pruefe(HAUS).e.vstaettv,undefined);assert.equal(x({mengen:{versammlung:300}},'BW'),undefined,'dieses Land hat das Office nicht im Wortlaut');
+  // Gilt sie, sind die Bauteile die ihren, auch wenn das Haus Klasse 3 ist; eingeschossig genügt feuerhemmend.
+  const e=v({saal:435});assert.deepEqual([e.tragwerk.wert,e.keller.wert,e.treppenraum.wert],['feuerbeständig','feuerbeständig','eigener Treppenraum']);assert.equal(e.tragwerk.satz,'Weil die Versammlungsstättenverordnung gilt.');assert.ok(e.tragwerk.z.some(z=>z.v==='by-vstaettv'&&z.s==='4'));assert.equal(v({saal:80}).tragwerk.wert,'feuerhemmend');
+  assert.equal(v({saal:435,hoehe:0,geschosse:1}).tragwerk.wert,'feuerhemmend');assert.match(v({saal:435,hoehe:0,geschosse:1}).vstaettv.satz,/Dann müssen tragende Bauteile feuerhemmend sein\.$/);
+  // In Worten
+  assert.equal(P.ausWorten('Museum, Veranstaltungsraum 180 m², oberster Fußboden 3,50 m').werte.saal,180);assert.match(P.inWorten({nutzung:'ausstellung',saal:180}),/größter Raum für Veranstaltungen 180 m²/);
+});
+
+test('Aufzug: Wo Besucher ins Obergeschoss kommen, verlangt ihn nicht die Höhe, sondern der Zugang ohne Stufen',()=>{
+  for(const l of W.LAENDER){const e=pruefe({nutzung:'ausstellung',hoehe:3.5,geschosse:2},l).e.aufzug;assert.deepEqual([e.stand,e.wert],['ja','nötig für Besucher'],l);assert.match(e.satz,/Räume für Besucher müssen aber barrierefrei erreichbar sein/,l);assert.ok(e.z.length===2,l)}
+  assert.match(pruefe({nutzung:'ausstellung',hoehe:3.5,geschosse:2}).e.aufzug.satz,/^Die Bauordnung verlangt ihn erst über 13 m\. /);assert.match(pruefe({nutzung:'gast',hoehe:3.5,geschosse:2},'NW').e.aufzug.satz,/^Die Bauordnung verlangt ihn erst bei mehr als drei\. /);
+  // Der Laden nur im Erdgeschoss, ein Büro, ein Wohnhaus: Es bleibt bei der Höhe. Über 13 m ist er ohnehin nötig.
+  assert.equal(wert({nutzung:'wohnen',nutzungen:['laden'],unten:['laden'],mengen:{laden:80},hoehe:6,geschosse:3,wohnungen:4},'BY','aufzug'),'nicht nötig');assert.equal(wert({nutzung:'buero',hoehe:6,geschosse:3},'BY','aufzug'),'nicht nötig');assert.equal(wert({nutzung:'laden',hoehe:14,geschosse:5},'BY','aufzug'),'nötig');assert.equal(wert({nutzung:'laden',hoehe:0,geschosse:1},'BY','aufzug'),undefined);
 });
 
 test('Dasselbe Haus in acht Ländern: Verfahren, Nachweise, Aufzug, barrierefreie Wohnungen, Spielplatz',()=>{
@@ -105,7 +139,7 @@ test('Ausnahmen, die im Satz daneben stehen: kleinere Sonderbauten, Gaststätten
 test('Hessen: bis zum Rohfußboden gemessen, Nachweisberechtigte, Freistellung auch im Innenbereich, Gasträume nach Fläche, die Abstandsfläche abgerundet',()=>{
   const h=(a,x)=>pruefe({...HAUS,...a},'HE',x).e;
   // Klasse 4 zählt je Geschoss wie in Nordrhein-Westfalen; an der Grenze steht, dass der rohe Boden zählt (§ 2 Abs. 4 HBO).
-  assert.match(h({hoehe:7.1}).klasse.satz,/0,10 m über der Grenze von 7 m\. Gemessen wird bis zum Rohfußboden/);assert.doesNotMatch(h({}).klasse.satz,/Rohfußboden/);assert.equal(pruefe({...HAUS,groesste:600},'HE').gk,'4 oder 5');
+  assert.match(h({hoehe:7.1}).klasse.satz,/0,10 m über der Grenze von 7 m; bis 7 m wäre es Klasse 3\. Das Gelände im Mittel genau bestimmen\. Gemessen wird bis zum Rohfußboden/);assert.doesNotMatch(h({}).klasse.satz,/Rohfußboden/);assert.equal(pruefe({...HAUS,groesste:600},'HE').gk,'4 oder 5');
   // § 68 HBO: Prüfsachverständige bescheinigen, Nachweisberechtigte erstellen; bei Sonderbauten prüft das Amt.
   assert.deepEqual([h({}).statik.wert,h({}).brandschutz.wert],['durch Prüfsachverständige bescheinigt','durch Nachweisberechtigte erstellt']);assert.deepEqual([h({hoehe:6.5}).statik.wert,h({hoehe:6.5}).brandschutz.wert],['durch Nachweisberechtigte erstellt','wird nicht geprüft']);
   assert.equal(h({hoehe:6.5,garage:300}).brandschutz.wert,'durch Nachweisberechtigte erstellt','Mittelgarage');assert.equal(h({hoehe:6.5,garage:1200}).brandschutz.wert,'durch Prüfsachverständige bescheinigt','Großgarage');assert.equal(h({hoehe:14,geschosse:5}).brandschutz.wert,'durch Prüfsachverständige bescheinigt');
