@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein Modell, das «fraglich» sagen darf, fragt. Es braucht einen anderen Platz für das Unwahrscheinliche, und jemanden, der alle Fragen zusammen sieht.
 - Quedó pendiente o sin probar: der Assistent und «Braucht Sie» kennen das Ergebnis noch nicht.
 - Nachtrag: PR #491 wurde am 26.12.2026 um 21:08 zusammengeführt, danach ist die Migration `office_baurecht` angewendet (beide Tabellen mit Zugriffsregeln, ohne Anmeldung liest niemand) und `office-baurecht-ai` und `office-projekt-check` sind ausgeliefert (401 ohne Anmeldung). Ein erster Lauf hat acht Bereiche eines wirklichen Projekts gelesen, 20 bis 60 Sekunden je Bereich, zusammen etwa 0,40 $.
-- PR: (siehe Merge)
+- PR: #492
 
 ---
 
