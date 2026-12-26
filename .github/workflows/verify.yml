@@ -13,6 +13,7 @@ on:
       - 'tests/sql/office-skizzen-*.sql'
       - 'tests/sql/office-aufbauten-*.sql'
       - 'tests/sql/office-vorschriften-*.sql'
+      - 'tests/sql/office-baurecht-*.sql'
       - 'tests/sql/office-work-*.sql'
       - 'tests/sql/office-produkt*.sql'
       - 'tests/sql/office-projektdokumente-*.sql'
@@ -413,6 +414,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-vorschriften-acceptance.sql
+      - name: Verify the building law of a house (results and decisions for the project team, one package once, a stale lock gives way, nobody deletes)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-baurecht-acceptance.sql
       - name: Verify no generated fixtures persist in the ephemeral database
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)

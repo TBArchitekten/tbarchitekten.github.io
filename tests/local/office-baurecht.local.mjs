@@ -7,6 +7,7 @@ import { projektFuer, projektStand } from '../../supabase/functions/_office/werk
 import { vorschriftenLesen } from '../../supabase/functions/_office/vorschriften-lesen.mjs';
 import { SCHLUESSEL, hausLesen, speichern, stellen } from '../../supabase/functions/_office/haus-lesen.mjs';
 import { checkLauf } from '../../supabase/functions/_office/projekt-check.mjs';
+import * as BP from '../../supabase/functions/_office/baurecht-pruefen.mjs';
 const require = createRequire(import.meta.url), env = umgebung(), dienst = sitzung(env, 'dienst'), A = 'a1000000-0000-4000-8000-0000000000a1', FREMD = 'f9000000-0000-4000-8000-0000000000f9';
 const K = require('../../supabase/functions/_office/vorschriften-kern.js'), L = require('../../supabase/functions/_office/vorschriften-laender.js');require('../../supabase/functions/_office/vorschriften-werte.js');const P = require('../../supabase/functions/_office/vorschriften-pruefen.js');
 const C = require('../../projekt-check-kern.js'), An = require('../../projektangaben-kern.js'), planung = require('../../terminplan-planning.js');
@@ -56,6 +57,25 @@ await pruefe('Alle zehn Minuten: Der Dienst liest nach, was neu ist, ein Projekt
   // Zuerst liest der Projekt-Check selbst den neuen Text; das Haus kommt im nächsten Lauf dran.
   const erst = await lauf(5);assert.deepEqual(erst.fehler, []);const b = erst.haus ? erst : await lauf(15);assert.deepEqual(b.fehler, []);assert.equal(b.haus?.status, 'gelesen', JSON.stringify([erst, b]));const z = await wert(dienst);assert.equal(z.verlauf.length, 1);assert.equal(z.wert.haeuser[0].werte.hoehe, 9.3);
   assert.equal(muss(await dienst.from('office_projekt_angaben').select('wert').eq('project_id', p.id).eq('schluessel', 'haus'))[0].wert.hoehe, 14);assert.equal((await lauf(25)).haus, undefined, 'nichts Neues');
+});
+await pruefe('Das Baurecht des Hauses: Das Team prüft ein Paket mit seiner Sitzung und hakt ab, der Dienst macht den Rest; wer nicht dazugehört, sieht und schreibt nichts', async () => {
+  const module = { B: require('../../baurecht-kern.js'), K, L, P }, B = module.B; let zuletzt = null;
+  const rufe = async a => { zuletzt = a; const l = [...a.eingabe.matchAll(/<regel nr="(\d+)"/g)].map(m => Number(m[1])), x = [...a.eingabe.matchAll(/<stelle nr="(\d+)"[^>]*>\n([^]*?)\n<\/stelle>/g)].find(m => /8 Wohnungen/.test(m[2])); return { punkte: [{ regeln: l.slice(0, 1), titel: 'Wohnungen', heisst: 'Das Haus hat acht Wohnungen.', warum: '', stand: 'widerspricht', belege: [{ stelle: Number(x[1]), zitat: '8 Wohnungen' }], schritt: 'Im Grundriss klären', wer: 'buero', phase: 'LPH3', gewicht: 'hoch' }], gerechnet: [], fraglich: [], nicht: l.length > 1 ? [{ regeln: l.slice(1), grund: 'Betrifft das Haus nicht' }] : [] }; };
+  const s1 = await BP.stand(mitglied, p, module, { heute: '2026-12-28', offen: true });assert.equal(s1.fehlt, '');assert.ok(s1.pakete.length >= 8 && s1.pakete.every(x => x.status === 'fehlt'), JSON.stringify(s1.pakete));assert.ok(s1.anzahl > 100, String(s1.anzahl));
+  const paket = s1.pakete[0].id, r = await BP.paketPruefen(mitglied, p, module, { paket, rufe, heute: '2026-12-28' });assert.equal(r.status, 'geprueft');assert.match(zuletzt.eingabe, /<haus>\nWohnhaus mit acht Wohnungen/);
+  const zeile = muss(await mitglied.from('office_baurecht').select('*').eq('project_id', p.id).eq('paket', paket))[0];assert.deepEqual([zeile.created_by, zeile.laeuft_seit, zeile.version, zeile.ergebnis.punkte[0].st], [A, null, B.VERSION, 'widerspricht']);assert.equal(Object.values(zeile.ergebnis.stellen)[0].art, 'dokument');
+  assert.equal((await BP.paketPruefen(mitglied, p, module, { paket, rufe: async () => assert.fail('schon geprüft'), heute: '2026-12-28' })).status, 'aktuell');
+  // Die Sperre: Ist sie jung, liest niemand dasselbe zugleich; ist sie alt, geht es weiter.
+  muss(await dienst.from('office_baurecht').update({ laeuft_seit: new Date().toISOString() }).eq('project_id', p.id).eq('paket', paket).select('paket'));assert.equal((await BP.paketPruefen(mitglied, p, module, { paket, neu: true, rufe: async () => assert.fail('gesperrt'), heute: '2026-12-28' })).status, 'laeuft');
+  muss(await dienst.from('office_baurecht').update({ laeuft_seit: new Date(Date.now() - 6e5).toISOString() }).eq('project_id', p.id).eq('paket', paket).select('paket'));assert.equal((await BP.paketPruefen(mitglied, p, module, { paket, neu: true, rufe, heute: '2026-12-28' })).status, 'geprueft');
+  // Abhaken und wieder öffnen; niemand löscht
+  const regel = zeile.ergebnis.punkte[0].r[0], haken = (sb, stand) => sb.from('office_baurecht_entscheide').upsert([{ project_id: p.id, haus: '', regel, stand, bei: 'widerspricht' }], { onConflict: 'project_id,haus,regel' }).select('stand');
+  assert.equal(muss(await haken(mitglied, 'erledigt'))[0].stand, 'erledigt');assert.equal(muss(await haken(mitglied, 'offen'))[0].stand, 'offen');assert.ok((await mitglied.from('office_baurecht_entscheide').delete().eq('project_id', p.id)).error);
+  assert.equal(muss(await fremd.from('office_baurecht').select('paket').eq('project_id', p.id)).length, 0);assert.ok((await haken(fremd, 'erledigt')).error);assert.equal((await BP.stand(fremd, p, module, { heute: '2026-12-28', ablegen: false })).fehlt, 'land');
+  // Der Dienst liest die übrigen, vier je Lauf, bis nichts mehr offen ist.
+  const jetzt = n => new Date(Date.now() + n * 60000).toISOString();let l, n = 0;while ((l = await BP.nachpruefen(dienst, [p], module, { rufe, heute: '2026-12-28', jetzt: jetzt(n * 10) })) && n++ < 9) assert.deepEqual(l.fehler, [], JSON.stringify(l));
+  const alle = muss(await dienst.from('office_baurecht').select('paket,geprueft_am,created_by').eq('project_id', p.id));assert.equal(alle.filter(x => x.paket !== 'vorab' && x.geprueft_am).length, s1.pakete.length);assert.ok(alle.some(x => x.created_by === null));
+  muss(await dienst.from('office_baurecht').delete().eq('project_id', p.id).select('paket'));muss(await dienst.from('office_baurecht_entscheide').delete().eq('project_id', p.id).select('regel'));
 });
 // Was hier steht, bleibt für die folgenden Prüfungen nicht liegen: Projekt 9913 hatte vorher kein Haus.
 muss(await dienst.from('office_projekt_angaben').update({ wert: {} }).eq('project_id', p.id).in('schluessel', ['haus', 'haus_modell', SCHLUESSEL]).select('schluessel'));

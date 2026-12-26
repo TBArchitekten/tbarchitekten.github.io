@@ -17,6 +17,7 @@ import "../_office/vorschriften-kern.js";
 import "../_office/vorschriften-laender.js";
 import "../_office/vorschriften-werte.js";
 import "../_office/vorschriften-pruefen.js";
+import "../_office/baurecht-kern.js";
 import {MODELL, VERSION, checkLauf} from "../_office/projekt-check.mjs";
 import {MODELL as HAUS_MODELL} from "../_office/haus-lesen.mjs";
 import {rufeModell} from "../_office/haus-modell.mjs";
@@ -68,7 +69,9 @@ Deno.serve(async req => {
   // deno-lint-ignore no-explicit-any
   const haus = {P: g.TBA_VORSCHRIFTEN_PRUEFEN, landAus: g.TBA_VORSCHRIFTEN_LAENDER?.landAus, rufe: async (a: any) => schluessel ? await rufeModell(a, {schluessel, modell: HAUS_MODELL,
     verbrauch: (payload: unknown) => verbrauchSchreiben(sb, {funktion: "baurecht", modell: HAUS_MODELL, payload, projectId: a.projekt, details: {aufgabe: String(a.aufgabe)}})}) : null};
-  const lauf = () => checkLauf({sb, C: g.TBA_PROJEKT_CHECK, A: g.TBA_PROJEKTANGABEN, R: g.TBA_KOSTEN_RECHNEN, E: g.TBA_KOSTEN_ENTSCHEIDUNGEN, planung: g.TBATerminplanPlanning, vergabe: g.TBA_VERGABE, V: g.TBA_VORSCHRIFTEN, rufe, haus, probe: body?.probe === true},
+  // Und geht das Baurecht dieses Hauses durch, Paket für Paket (baurecht-pruefen.mjs): dasselbe wie beim Öffnen des Reiters.
+  const baurecht = {module: {B: g.TBA_BAURECHT, K: g.TBA_VORSCHRIFTEN, L: g.TBA_VORSCHRIFTEN_LAENDER, P: g.TBA_VORSCHRIFTEN_PRUEFEN}, rufe: haus.rufe};
+  const lauf = () => checkLauf({sb, C: g.TBA_PROJEKT_CHECK, A: g.TBA_PROJEKTANGABEN, R: g.TBA_KOSTEN_RECHNEN, E: g.TBA_KOSTEN_ENTSCHEIDUNGEN, planung: g.TBATerminplanPlanning, vergabe: g.TBA_VERGABE, V: g.TBA_VORSCHRIFTEN, rufe, haus, baurecht, probe: body?.probe === true},
     {projekt: typeof body?.projekt === "string" ? body.projekt : null, eilig: body?.eilig === true});
   if (body?.probe === true || body?.warten === true) {
     try { return antwort(200, await lauf()); } catch (e) { console.error("projekt_check_fehler", String((e as Error)?.message || e).slice(0, 200)); return antwort(500, {error: "projekt_check_failed"}); }

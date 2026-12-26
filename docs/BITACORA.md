@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Baurecht: Das Office geht die Regeln eines Hauses selbst durch (Server, noch ohne Seite) · Claude
+- Qué cambió y por qué: Im Reiter «Baurecht» stand nach dem Ergebnis eine Liste von Themen, die man selbst lesen musste. Gari: «pensé que la idea era que el mismo Office las lea y sabiendo de lo que trata el proyecto que diga lo que es necesario saber».
+  - **Jede Regel genau einmal:** Das Office nimmt alle geprüften Sätze der Themen für Land und Bund, dazu die Artikel der Bauordnung ohne eigenen Satz und, wenn sie gelten kann, die ganze Versammlungsstättenverordnung, und ordnet jede ein: gilt (eingehalten, widerspricht, offen, beachten), hängt an einer Angabe, betrifft das Haus nicht (mit Grund). Vergisst das Modell eine, steht sie mit ihrem Satz da.
+  - **Belegt:** Zahlen kommen nur aus Regel, Paragraf oder Unterlage, Zitate stehen wörtlich in ihrer Stelle; sonst erscheint der Satz des Themas. Was ohne KI gerechnet ist, bleibt davor.
+  - **Erst suchen, dann fragen:** Fehlt eine Angabe, durchsucht das Office alle Texte des Projekts mit den passenden Worten, bevor es fragt.
+  - **Im Voraus:** alle zehn Minuten im Hintergrund, ein Projekt und höchstens vier Pakete je Lauf; neu gelesen wird nur, was an der Änderung hängt.
+- Archivos: neu `baurecht-kern.js`, `supabase/functions/_office/baurecht-{kern.js,regeln.mjs,pruefen.mjs}`; `supabase/functions/_office/{projekt-check,haus-modell}.mjs`, `supabase/functions/{office-baurecht-ai,office-projekt-check}/index.ts`, `docs/technik/VORSCHRIFTEN.md` («Das Baurecht durchgehen»), `docs/ESTADO.md`, Tests.
+- Base de datos: Migration `20261226200000_office_baurecht.sql` (zwei neue Tabellen, `office_baurecht` und `office_baurecht_entscheide`, RLS wie bei den Angaben zum Projekt; nichts Vorhandenes ändert sich) — aplicada en Supabase: todavía no.
+- Deploy de funciones: `office-baurecht-ai office-projekt-check`, nach Zusammenführen und Migration; noch nicht geschehen.
+- Cómo se probó: `tests/office-baurecht-pruefen.test.mjs` (neu, 20 Tests), `tests/sql/office-baurecht-acceptance.sql` (neu: Team, Mitglied ohne Team, Admin, Dienst, Sperre), `tests/local/office-baurecht.local.mjs` gegen das echte Schema. Alles mit erfundenen Projekten und einem Modell als Funktion; mit dem wirklichen Modell noch nicht.
+- Quedó pendiente o sin probar: die Seite dazu; ob die Antworten des Modells gut genug sind, zeigt der erste Lauf an einem wirklichen Projekt.
+- Nachtrag: PR #490 wurde am 26.12.2026 um 20:32 zusammengeführt, danach sind die neun Funktionen ausgeliefert (jede antwortet ohne Anmeldung mit 401); 37 Dateien sind gleich dem Repo. `office-vorschriften` hat die zehn neuen und drei berichtigten Texte und die Bauordnung von Nordrhein-Westfalen gelesen, kein Satz ist ohne Halt; 176 Regelwerke stehen mit Text in der Datenbank.
+- PR: #491
+
+---
+
 ### 2026-12-26 · Vorschriften: Baden-Württemberg mit seinen Technischen Baubestimmungen und sechs eigenen Richtlinien; drei Gesetze mehr · Claude
 - Qué cambió y por qué: Für Projekte in Baden-Württemberg stand bei Brandschutz, Leitungen, Lüftung, Holzbau und Feuerwehrflächen nur «in der VwV TB». Das Land hat eigene Fassungen.
   - **Neu im Wortlaut:** die VwV TB vom 10.12.2025 (in Kraft seit 12.01.2026), die Leitungsanlagen-, Lüftungsanlagen-, Holzbau-, Industriebau- und Systemböden-Richtlinie des Landes (November 2025) und die Verwaltungsvorschrift über Feuerwehrflächen vom 07.11.2025, mit Tabellen und 44 Zeichnungen; aus Mecklenburg-Vorpommern die Garagenverordnung und das Wohnformen- und Teilhabegesetz, das zum 01.01.2026 das Einrichtungenqualitätsgesetz ersetzt hat; aus Sachsen-Anhalt das Nachbarschaftsgesetz. Zusammen 176 Regelwerke statt 166.

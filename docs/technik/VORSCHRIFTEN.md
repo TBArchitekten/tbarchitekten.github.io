@@ -78,6 +78,25 @@ Was eine Richtlinie gilt, sagt `rolle` in `vorschriften-laender.js`: In Bayern n
 
 **Wann gelesen wird:** `spur` ist ein Abdruck aller Stellen; vom Projektwissen zählen nur die Zahlen, weil das Office die Seiten jede Nacht neu schreibt. Beim Öffnen des Reiters fragt die Seite `office-baurecht-ai` (Sitzung der Person, RLS); ist der Abdruck derselbe, antwortet sie ohne KI. Alle zehn Minuten sieht `office-projekt-check` nach (`hausNachlesen`): höchstens ein Projekt je Lauf, nach drei Minuten ohne neue Datei; was scheitert, kommt nach 55 Minuten wieder, höchstens dreimal. Wer am Lesen etwas verbessert, erhöht `VERSION` in `haus-lesen.mjs`: Dann liest das Office jedes Haus einmal neu. Der Verbrauch steht unter «Baurecht».
 
+## Das Baurecht durchgehen
+
+Ein Haus zu kennen genügt nicht: Das Office liest auch die Regeln und sagt, was sie für dieses Haus heißen. Drei Dateien:
+
+- `supabase/functions/_office/baurecht-regeln.mjs`: Katalog, Auftrag an das Modell, Prüfung der Antwort. Rein.
+- `supabase/functions/_office/baurecht-pruefen.mjs`: Laden, Suchen, Aufruf, Ablage.
+- `baurecht-kern.js` (Kopie in `_office/`, vom Test verglichen): Pakete und Ansicht, gemeinsam für Seite und Server.
+
+1. **Katalog** (`katalog`): jeder Satz der Themen für das Land und den Bund, außer Vertrag und Vergabe, dazu ganze Paragrafen ohne eigenen Satz: die übrigen Artikel der Bauordnung und, wenn sie gilt oder gelten kann, die Versammlungsstättenverordnung. Was die Gebäudeklasse, eine fehlende Nutzung oder der Tag ausschließt, fällt vorher weg und behält seinen Grund (`vorab`). Bis zur LPH 4 zählt schon, was in den nächsten 31 Tagen in Kraft tritt. Jede Regel hat einen Namen, der bleibt: `thema/vorschrift:paragraf/absatz`, bei mehreren Sätzen zur selben Stelle mit einer Nummer.
+2. **Pakete** (`PAKETE`): elf Bereiche in der Reihenfolge der Arbeit; wird einer für einen Zug zu lang, teilt ihn `teileAuf` («technik-2»). Ein Thema bleibt zusammen.
+3. **Aufruf**: je Paket einer. Vorn steht, was für alle gleich ist (Haus, Ergebnisse von `vorschriften-pruefen.js`, Festgehaltenes, Antworten, Stellen aus `haus-lesen.mjs`), dann eine gezielte Suche mit den Worten der Themen (`sucheStellen`), dann die Regeln und der Wortlaut ihrer Paragrafen. Das Modell ordnet jede Regel genau einmal ein: `punkte` (gilt; Stand `eingehalten`, `widerspricht`, `offen`, `beachten`), `gerechnet` (sagt schon ein Ergebnis), `fraglich` (hängt an einer Angabe), `nicht` (mit Grund).
+4. **Prüfung** (`pruefe`): Jede Zahl eines Satzes muss in Regel, Paragraf, Haus oder Stelle stehen, jedes Zitat wörtlich in seiner Stelle; «eingehalten» und «widerspricht» gibt es nur mit Zitat. Was das nicht besteht, ersetzt der Satz des Themas. Eine Regel, die in der Antwort fehlt, erscheint mit ihrem Satz (`roh`): Verschwinden kann keine.
+5. **Fragen**: Bevor das Office fragt, sucht es mit den Worten, die das Modell zur Frage nennt, in allen Texten des Projekts und legt nur die fraglichen Regeln noch einmal vor (`nachlesen`). Erst was danach offen ist, steht als Frage da.
+6. **Ablage**: `office_baurecht`, eine Zeile je Projekt, Haus und Paket, dazu `vorab` mit Zahl der Regeln, Ausgeschlossenem und dem Zeitpunkt, zu dem wieder etwas fällig ist (`dran`). `office_baurecht_entscheide` hält fest, was das Team dazu sagt; der Entscheid hängt an der Regel und überlebt jedes neue Lesen. Zeigen die Unterlagen danach das Gegenteil, ist der Punkt wieder offen (`bei`).
+
+**Wann neu gelesen wird** (`stand`): `spur` hat zwei Hälften. Die erste gehört zu Regeln, Wortlaut und Maßen, an denen das Paket hängt (`haengtAn`): anders heißt sofort. Die zweite gehört zu den Stellen, in denen seine Worte vorkommen: anders heißt nach 72 Stunden, wenn jemand die Seite öffnet nach zwei. Beschreibt das Office dasselbe Haus nach einer neuen Lesung mit anderen Worten, bleibt alles stehen.
+
+**Wer liest:** im Hintergrund `office-projekt-check` (`nachpruefen`: alle zehn Minuten, wenn sonst nichts zu tun war, ein Projekt und höchstens vier Pakete je Lauf; ohne Neues genügen vier Abfragen), beim Öffnen `office-baurecht-ai` (`stand`, `pruefen`) mit der Sitzung der Person. `laeuft_seit` verhindert, dass zwei dasselbe Paket lesen. Ein Paket kostet 25 000 bis 35 000 Token hinein. Wer am Auftrag oder an der Prüfung etwas Wesentliches verbessert, erhöht `VERSION` in `baurecht-kern.js`: Dann liest das Office jedes Haus noch einmal ganz.
+
 ## Teile
 
 - `vorschriften.html`, `vorschriften.js`, `vorschriften.css`: die Seite. Liest `office_vorschriften` und `office_vorschrift_teile` selbst, schreibt nichts; Land und Gebäudeklasse, die jemand hier wählt, merkt sich nur das Gerät.

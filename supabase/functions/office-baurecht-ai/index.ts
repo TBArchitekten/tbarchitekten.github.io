@@ -2,6 +2,9 @@
 // Unterlagen des Projekts etwas geändert hat; nur dann liest die KI sie neu (../_office/haus-lesen.mjs) und das Ergebnis steht in den Angaben zum Projekt
 // («haus_gelesen»). Wie die anderen Assistenten: Anmeldung und Mitgliedschaft prüfen, alles mit der Sitzung der Person lesen und schreiben (RLS: Wer nicht im
 // Projektteam ist, bekommt nichts und schreibt nichts), jede Anfrage vor dem bezahlten Aufruf zählen.
+//   lesen    das Haus aus den Unterlagen             stand    welche Pakete des Baurechts es für dieses Haus gibt und welche nicht mehr stimmen (ohne KI)
+//   pruefen  ein Paket: jede seiner Regeln am Haus einordnen (../_office/baurecht-pruefen.mjs). Meist ist das im Hintergrund schon geschehen
+//            (office-projekt-check); hier geschieht es, wenn jemand die Seite öffnet und etwas noch fehlt.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import "../_office/vorschriften-themen.js";
 import "../_office/vorschriften-verweis.js";
@@ -9,8 +12,10 @@ import "../_office/vorschriften-kern.js";
 import "../_office/vorschriften-laender.js";
 import "../_office/vorschriften-werte.js";
 import "../_office/vorschriften-pruefen.js";
+import "../_office/baurecht-kern.js";
 import {MODELL,SCHLUESSEL,VERSION,hausLesen,speichern} from "../_office/haus-lesen.mjs";
 import {rufeModell} from "../_office/haus-modell.mjs";
+import {paketPruefen,stand} from "../_office/baurecht-pruefen.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
@@ -32,7 +37,7 @@ Deno.serve(async req=>{
   // deno-lint-ignore no-explicit-any
   let input:any;
   try{const raw=await req.text();if(raw.length>4000)return respond(413,{error:"request_too_large"});input=JSON.parse(raw)}catch{return respond(400,{error:"invalid_json"})}
-  if(!["status","lesen"].includes(input?.action))return respond(400,{error:"invalid_request"});
+  if(!["status","lesen","stand","pruefen"].includes(input?.action))return respond(400,{error:"invalid_request"});
   const {data:member,error:memberError}=await sb.from("office_members").select("is_active").eq("user_id",auth.user.id).eq("is_active",true).maybeSingle();
   if(memberError||!member)return respond(403,{error:"not_an_office_member"});
   const secret=Deno.env.get("TBA_OFFICE_OPENAI_API_KEY")||"";
@@ -52,7 +57,17 @@ Deno.serve(async req=>{
     if(allowed!==true)throw new Error("ai_request_not_allowed");
     return await rufeModell(a,{schluessel:secret,modell:MODELL,verbrauch:(payload:unknown)=>verbrauchSchreiben(dienstFuer(createClient),{funktion:"baurecht",modell:MODELL,payload,projectId:pid,details:{aufgabe:String(a.aufgabe)}})});
   };
+  const module={B:g.TBA_BAURECHT,K:g.TBA_VORSCHRIFTEN,L:g.TBA_VORSCHRIFTEN_LAENDER,P:g.TBA_VORSCHRIFTEN_PRUEFEN},haus=String(input.haus||"").slice(0,80);
   try{
+    if(input.action==="stand"){
+      const r=await stand(sb,projekt,module,{haus,offen:true});
+      return respond(200,{version:module.B.VERSION,authority:"none",fehlt:r.fehlt,haus:r.haus,vorab:r.vorab||null,offen:r.pakete.filter((p:{status:string})=>p.status!=="aktuell").map((p:{id:string,status:string,ruht:boolean})=>({id:p.id,status:p.status,ruht:p.ruht}))});
+    }
+    if(input.action==="pruefen"){
+      const paket=String(input.paket||"");if(!/^[a-z]{3,20}(-[2-9])?$/.test(paket))return respond(400,{error:"invalid_request"});
+      const r=await paketPruefen(sb,projekt,module,{paket,haus,rufe});
+      return respond(200,{version:module.B.VERSION,authority:"none",status:r.status,zeile:r.zeile||null});
+    }
     const r=await hausLesen(sb,projekt,{rufe,alt:da?.wert||null,neu:input.neu===true,heute:new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Berlin"}),P:g.TBA_VORSCHRIFTEN_PRUEFEN,landAus:g.TBA_VORSCHRIFTEN_LAENDER?.landAus});
     let gespeichert=true;
     // Gelesen ist gelesen: Scheitert nur das Speichern, sieht die Person das Ergebnis trotzdem.

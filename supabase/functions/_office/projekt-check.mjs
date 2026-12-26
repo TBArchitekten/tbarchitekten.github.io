@@ -8,6 +8,7 @@
 import { bereinigen, istPrivat, tagBerlin } from './wissen-pflege.mjs';
 import { alle } from './alle.mjs';
 import { hausLesen, speichern as hausSpeichern, SCHLUESSEL as HAUS_SCHLUESSEL, VERSION as HAUS_VERSION } from './haus-lesen.mjs';
+import { nachpruefen } from './baurecht-pruefen.mjs';
 
 export const VERSION = 'projekt-check-4';
 export const MODELL = 'gpt-6.1-terra';
@@ -387,8 +388,14 @@ export async function checkLauf(c, { projekt = null, eilig = false } = {}) {
   }
   // Am Tag, wenn sonst nichts zu tun war: das Haus eines Projekts mit neuen Unterlagen für «Baurecht» lesen.
   if (eilig && c.haus && !bericht.projekte.length) await hausNachlesen(projekte.filter(p => !projekt || p.id === projekt), { ...c, heute, jetzt }, bericht).catch(e => bericht.fehler.push({ projekt: '', fehler: s(e?.message || e).slice(0, 200) }));
+  // Ist auch das Haus auf dem Stand, geht das Office sein Baurecht durch: So ist die Arbeit getan, bevor jemand den Reiter öffnet.
+  if (eilig && c.baurecht && !bericht.projekte.length && !bericht.haus) {
+    const r = await nachpruefen(sb, projekte.filter(p => !projekt || p.id === projekt), c.baurecht.module, { rufe: c.baurecht.rufe, warte: c.baurecht.warte, heute, jetzt, probe: !!c.probe }).catch(e => { bericht.fehler.push({ projekt: '', fehler: 'baurecht ' + s(e?.message || e).slice(0, 180) }); return null; });
+    if (r) { bericht.baurecht = r; for (const f of r.fehler || []) bericht.fehler.push({ projekt: r.projekt, fehler: 'baurecht ' + f }); }
+  }
   // Nachts wird gelesen, tagsüber gemeldet.
-  const ki = bericht.fehler.find(f => KI_FEHLT.test(f.fehler));
-  if (ki && eilig && !c.probe) await kiMelden(sb, ki.fehler, heute, jetzt).catch(e => bericht.fehler.push({ projekt: '', fehler: s(e?.message || e).slice(0, 200) }));
+  const ki = bericht.fehler.map(f => ({ grund: f.fehler.replace(/^(?:haus|baurecht) /, ''), neben: /^(?:haus|baurecht) /.test(f.fehler) }))
+    .find(x => KI_FEHLT.test(x.grund) && !(x.neben && /^modell_429/.test(x.grund) && !/quota|billing|credit|balance/.test(x.grund)));   // zu viele Anfragen auf einmal gehen vorbei
+  if (ki && eilig && !c.probe) await kiMelden(sb, ki.grund, heute, jetzt).catch(e => bericht.fehler.push({ projekt: '', fehler: s(e?.message || e).slice(0, 200) }));
   return bericht;
 }
