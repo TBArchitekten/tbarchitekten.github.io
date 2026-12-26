@@ -78,14 +78,18 @@ test('Berichtigen: Ein Wert gilt sofort und für alle, gespeichert ist nur er; e
 });
 
 test('Fragt es nach einem Raum, stehen die Räume aus den Plänen da; was das Projekt entschieden hat und was aus den Maßen folgt, steht nebeneinander',async()=>{
-  const saal=structuredClone(MUSEUM),x=saal.haeuser[0];delete x.werte.saal;delete x.belege.saal;delete x.werte.mengen.gast;x.werte.gastraum=96;x.belege.gastraum={s:1,z:'Café 96,00 m2'};x.belege.geschosse.m=1;x.raeume=[{n:'Café',q:96,g:'EG',s:1},{n:'Ausstellung I',q:410.2,g:'OG',s:1},{n:'Saal OG',q:88.4,g:'OG',s:1}];
-  saal.projekt=[{thema:'versammlung',satz:'Die Versammlungsstättenverordnung ist nicht anzuwenden.',stand:'entschieden',s:5,z:'wird nicht angewendet'}];
+  const saal=structuredClone(MUSEUM),x=saal.haeuser[0];delete x.werte.saal;delete x.belege.saal;delete x.werte.mengen.gast;x.werte.gastraum=96;x.belege.gastraum={s:1,z:'Café 96,00 m2'};x.belege.geschosse.m=1;x.raeume=[{n:'Café',q:96,g:'EG',s:1},{n:'Ausstellung I',q:410.2,g:'OG',s:1},{n:'Saal OG',q:88.4,g:'OG',s:1},{n:'Küche und Ausgabe',q:52,g:'EG',s:1}];
+  // Wie viele Einheiten es sind und wie groß, steht nirgends; die Räume genügen.
+  for(const k of ['summe','groesste','einheiten']){delete x.werte[k];delete x.belege[k]}
+  saal.projekt=[{thema:'versammlung',satz:'Die Versammlungsstättenverordnung ist nicht anzuwenden.',stand:'entschieden',s:5,z:'wird nicht angewendet'},...['Das Nachbarhaus steht unter Denkmalschutz.','Das Amt für Denkmalpflege ist noch nicht gefragt.'].map(satz=>({thema:'denkmal',satz,stand:'offen',s:5,z:'Denkmal'}))];
   const s=await seite(grund([ORT,angabe('haus_gelesen',saal)]),{viewport:{width:390,height:844},reiter:true}),{f}=s;
   try{
     await s.klasse(/^Gebäudeklasse 3, Sonderbau$/);assert.match(glatt(await f.locator('.vs-fazit').innerText()),/Ob die Versammlungsstättenverordnung gilt, steht noch nicht fest: die Raumgröße entscheidet\./);assert.equal(glatt(await f.locator('.vs-fragen b').innerText()),'Wie groß ist der größte Raum, in dem Veranstaltungen stattfinden?');
     assert.deepEqual((await f.locator('.vs-fragen .vs-wahl button').allInnerTexts()).map(glatt),['Ausstellung I, OG · 410,2 m²','Café, EG · 96 m²','Saal OG · 88,4 m²']);assert.equal(await s.breit(),0);await s.foto('baurecht-raum');
     const v=s.erg('vstaettv');assert.match(glatt(await v.innerText()),/Hier zählt aber die Fläche: an Tischen ein Besucher je m², in Reihen und im Stehen zwei\./);assert.match(glatt(await v.innerText()),/Im Projekt entschieden: Die Versammlungsstättenverordnung ist nicht anzuwenden\. Aus den Maßen folgt das nicht\. Projektwissen, Festlegungen der Bauherrschaft/);
-    // Eine Untergrenze steht da, gerechnet wird damit nicht.
+    assert.match(glatt(await s.erg('klasse').innerText()),/^Gebäudeklasse 3 Oberster Fußboden 3,60 m über dem Gelände, zusammen mehr als 646 m²\./);assert.match(glatt(await s.fakt('summe').locator('summary').innerText()),/^Alle Einheiten zusammen mehr als 646,6 m² .*Zusammengezählt sind vier Räume aus den Grundrissen, Netto\.$/);
+    assert.match(glatt(await f.locator('.vs-erg.vs-fest').innerText()),/^Im Projekt außerdem festgehalten Denkmalschutz Im Projekt offen: Das Nachbarhaus .* Im Projekt offen: Das Amt für Denkmalpflege /);assert.equal(await f.locator('.vs-erg.vs-fest .vs-was').count(),1);
+    // Eine Untergrenze unter der Schwelle steht da, gerechnet wird damit nicht.
     assert.match(glatt(await s.fakt('geschosse').locator('summary').innerText()),/^Oberirdische Geschosse mindestens 2 /);
     await f.locator('.vs-fragen .vs-wahl button',{hasText:'Ausstellung I'}).click();await f.locator('.vs-fragen').waitFor({state:'detached'});assert.deepEqual(await s.eigen(),{saal:410.2});assert.equal(await v.locator('b').first().innerText(),'gilt');assert.match(glatt(await f.locator('.vs-fazit').innerText()),/Die Versammlungsstättenverordnung gilt\./);
     assert.match(glatt(await s.erg('tragwerk').innerText()),/feuerbeständig Weil die Versammlungsstättenverordnung gilt\./);await v.locator('[data-beleg]').nth(1).click();await v.locator('.vs-beleg',{hasText:'Die Anzahl der Besucher ist wie folgt zu bemessen'}).waitFor();
