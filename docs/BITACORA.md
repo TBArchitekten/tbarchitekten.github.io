@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Bei einer Decke ist die Dicke die Höhe des Körpers, nicht seine kürzere Seite im Grundriss: Sonst hielt das Office jeden Fußbodenaufbau für eine Rohdecke. Gefunden hat es der Test, der dieselben Bauteile mit und ohne Klassifizierung zählt.
 - Pendiente / limitaciones: noch an keinem Modell des Büros geprüft. Flächen nach DIN 277 aus den BGF-Körpern, Modell in Pages und Fragen des Assistenten an einzelne Bauteile kommen später.
 - Nachtrag: PR #486 wurde am 26.12.2026 um 15:26 zusammengeführt, die neun Funktionen um 15:28 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 42 Dateien sind gleich dem Repo. Danach hat `office-vorschriften` die 16 neuen und 3 berichtigten Texte gelesen; alle 144 Regelwerke stehen mit Text und ohne Fehler in der Datenbank.
-- PR: (siehe Merge)
+- PR: #487
 
 ---
 
