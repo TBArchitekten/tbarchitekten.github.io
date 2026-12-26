@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Was in den Unterlagen steht, beantwortet oft mehr als die Frage, unter der es gelesen wurde.
 - Pendiente / limitaciones: Räume, deren Geschoss nicht dasteht, zählen nicht mit.
 - Nachtrag: PR #483 wurde am 26.12.2026 um 12:37 zusammengeführt, die neun Funktionen um 12:39 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 22 Dateien sind gleich dem Repo. Um 12:39 bis 12:41 hat das Office drei Projekte mit der neuen Fassung gelesen: Räume mit Geschoss und Fläche, die Villa als eine Wohnung mit der Summe ihrer Geschosse, die Phase der Studie; alles stimmt mit den Unterlagen überein.
-- PR: (siehe Merge)
+- PR: #484
 
 ---
 
