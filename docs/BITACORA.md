@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Beim Zusammensetzen ist nicht das Lesen schwer, sondern das Schweigen: Fünf Gesetze sahen fertig aus und hatten an einer Stelle den falschen Satz. Gefunden haben es erst die Fragen «Gibt es den Satz, auf den hier verwiesen wird?» und «Hat dieselbe Änderung die Stelle schon einmal angefasst?».
 - Pendiente / limitaciones: Die Zahlen für Hamburg, Niedersachsen und Thüringen; die übrigen Länder und Verordnungen; neue Änderungen bemerkt noch keine Wache (Baden-Württemberg ist durchgesehen bis 23.12.2026, acht Hefte fehlen im Archiv des Landtags).
 - Nachtrag: PR #484 wurde am 26.12.2026 um 13:01 zusammengeführt, die neun Funktionen um 13:02 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 20 Dateien sind gleich dem Repo. Im echten Projekt steht jetzt die Gebäudeklasse, und offen ist nur noch eine Frage.
-- PR: (siehe Merge)
+- PR: #485
 
 ---
 
