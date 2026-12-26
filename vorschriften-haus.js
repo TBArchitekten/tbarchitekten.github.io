@@ -1,8 +1,8 @@
 /* TBA Office · Vorschriften, die Ansichten «Prüfen» und «Zahlen» (25.12.2026, Claude). Prüfen: links die Angaben zum Haus, rechts, was daraus folgt, jede
-   Aussage mit ihrer Fundstelle; darunter einzelne Maße und Fristen. Die Angaben kommen aus dem Projekt (office_projekt_angaben, Schlüssel «haus») oder aus
-   seiner Machbarkeit (state.masse) und lassen sich hier ändern; ins Projekt kommt nur, was jemand dort speichert. Zahlen: dieselben Regeln in allen Ländern,
-   deren Bauordnung das Office im Wortlaut hat. Gerechnet wird in vorschriften-pruefen.js, die Zahlen stehen in vorschriften-werte.js.
-     ?pruefen=1 | hoehe:9.8,wohnungen:8,plan:ja     &zu=aufzug  springt zu einem Thema     ?laender=zahlen */
+   Aussage mit ihrer Fundstelle; darunter einzelne Maße und Fristen. In einem Projekt steht dort zuerst, was das Office über das Haus schon weiß
+   (vorschriften-projekt.js); mit genannten Maßen (?pruefen=hoehe:…) bleibt es das Formular zum Durchspielen. Zahlen: dieselben Regeln in allen Ländern, deren
+   Bauordnung das Office im Wortlaut hat. Gerechnet wird in vorschriften-pruefen.js, die Zahlen stehen in vorschriften-werte.js.
+     ?pruefen=1 | neu | hoehe:9.8,wohnungen:8,plan:ja     &zu=aufzug  springt zu einem Thema     ?laender=zahlen */
 window.TBA_VORSCHRIFTEN_HAUS=function(o){
 'use strict';
 const {st,sb,K,L,P,root,esc,s,hole,heute,merk,merke,NAMEN,wortlaut,wahr}=o,$=q=>root.querySelector(q);
@@ -13,22 +13,23 @@ const BEDARF=[['summe','Alle Einheiten zusammen','zahl','Ohne Keller.'],['frei',
 const SELTEN=[['dazu','Außerdem im Haus','wahl'],['geschoss','Größtes Geschoss','zahl'],['garage','Garage, Nutzfläche','zahl'],['weit','Entferntester Teil des Hauses zur Straße','zahl'],['gebiet','Baugebiet','wahl'],['gross','Gemeinde über 250 000 Einwohner','jn'],['bauhoehe','Höhe der ganzen Anlage','zahl'],['tag','Tag des Bauantrags','tag']];
 const NAMEN_FELD=new Map([...IMMER,...BEDARF,...SELTEN].map(f=>[f[0],f]));
 const WAHL={nutzung:P.NUTZUNG,plan:[['','noch offen'],...P.PLAN],dazu:[['','nichts weiter'],...P.NUTZUNG.filter(([k])=>P.MENGE[k]&&k!=='versammlung')],gebiet:P.GEBIETE};
-const h={pid:null,werte:{},studie:null,gespeichert:null,fundstelle:'',haus:0,mess:{},frist:{},auf:new Set(),unklar:[],mehr:{},phase:''};
+const h={pid:null,werte:{},studie:null,eigen:{},gelesen:null,quelle:null,wahl:null,haus:0,mess:{},frist:{},auf:new Set(),unklar:[],mehr:{},phase:'',gemeint:''};
 
 // ---------- Woher die Angaben kommen ----------
-const sauber=w=>{const a={};for(const [k] of P.FELDER){const v=w?.[k];if(v===undefined||v===null||v==='')continue;a[k]=v}if(/^\d{4}-\d{2}-\d{2}$/.test(s(w?.tag)))a.tag=w.tag;return a};
+const sauber=w=>{const a={};for(const [k] of P.FELDER){const v=w?.[k];if(v===undefined||v===null||v==='')continue;a[k]=v}if(/^\d{4}-\d{2}-\d{2}$/.test(s(w?.tag)))a.tag=w.tag;for(const k of ['nutzungen','mengen','unten'])if(w?.[k])a[k]=w[k];return a};
 const studienName=()=>{const n=s(h.studie?.masse?.name).trim();return !n?'Machbarkeit':/^machbarkeit/i.test(n)?n:'Machbarkeit «'+n+'»'};
 const gleich=(a,b)=>{const x=P.angaben(a||{}),y=P.angaben(b||{});return P.FELDER.every(([k])=>x[k]===y[k])};
 const ausStudie=i=>h.studie?sauber(P.ausStudie(h.studie.masse,i)):{};
-const ausProjekt=()=>h.pid?sauber(P.ausProjekt(h.mehr)):{};
-/* angabe: die Zeile «haus» des Projekts; studie: {id, titel, masse} der jüngsten Machbarkeit; mehr: {aufgabe, baurecht, phase} aus den anderen Angaben und dem
-   Terminplan. Zuerst das Projekt, dann die Studie, dann dieses Gerät, zuletzt, was die anderen Angaben zum Projekt schon sagen. */
+/* angabe: die Zeile «haus» des Projekts (was jemand eingetragen hat); studie: {id, titel, masse} der jüngsten Machbarkeit; mehr: {gelesen, ort, aufgabe, baurecht,
+   phase} aus den anderen Angaben und dem Terminplan. Wie sie zusammenkommen, steht in P.vomProjekt. Ohne Projekt zählt, was dieses Gerät sich gemerkt hat. */
 function nimm(pid,angabe,studie,mehr={}){
-  h.mehr=mehr||{};h.phase=s(h.mehr.phase);
-  h.pid=pid||null;h.studie=studie?.masse?.haeuser?.length?studie:null;h.haus=P.strengstes(studie?.masse);h.gespeichert=angabe?.wert?sauber(angabe.wert):null;h.fundstelle=s(angabe?.fundstelle);h.mess={};h.frist={};h.unklar=[];h.auf.clear();
-  const geraet=sauber((pid?merk().je?.[pid]?.haus:merk().haus)||{});zeilen.clear();h.werte=h.gespeichert||(h.studie?ausStudie(h.haus):null)||(Object.keys(geraet).length?geraet:ausProjekt());
+  Object.assign(h,{mehr:mehr||{},phase:s(mehr?.phase),pid:pid||null,studie:studie?.masse?.haeuser?.length?studie:null,eigen:angabe?.wert||{},gelesen:mehr?.gelesen||null,wahl:null,quelle:null,haus:P.strengstes(studie?.masse),mess:{},frist:{},unklar:[]});h.auf.clear();zeilen.clear();
+  if(!pid){h.werte=sauber(merk().haus||{});return}
+  // Welches von mehreren Häusern dieses Gerät zuletzt gezeigt hat
+  const name=s(merk().je?.[pid]?.gewaehlt);wieder();if(name){const i=h.quelle.haeuser.findIndex(x=>x.name===name);if(i>=0&&i!==h.quelle.i){h.wahl=i;wieder()}}
 }
-const merkeHier=()=>merke(h.pid?{je:{...merk().je,[h.pid]:{...merk().je?.[h.pid],haus:h.werte}}}:{haus:h.werte});
+const wieder=()=>{h.quelle=P.vomProjekt({haus:h.eigen,gelesen:h.gelesen,studie:h.studie,aufgabe:h.mehr.aufgabe,baurecht:h.mehr.baurecht},h.wahl);h.haus=h.quelle.i;h.werte={...h.quelle.werte}};
+const merkeHier=()=>{if(!h.pid)merke({haus:h.werte})};
 const lage=()=>({land:st.land,tag:h.werte.tag||heute(),heute:heute(),teile:st.teile,koepfe:st.kopf,angaben:h.werte});
 const kann=()=>P.LAENDER.includes(st.land)&&st.kopf.has(K.BAUORDNUNG[st.land]);
 /* Die Gebäudeklasse, wenn sie nach den Angaben feststeht */
@@ -45,7 +46,7 @@ const zeilen=new Map();
 const fest=x=>esc(x).replace(/(\d) (?=\d{3}(?!\d))/g,'$1\u00a0').replace(/(\d) (?=(?:m²|m|cm|%|H|°)(?![A-Za-zÄÖÜäöüß]))/g,'$1\u00a0');
 function zeile(e,id){
   zeilen.set(id,()=>zeile(e,id));const l=vereint(e.z),auf=k=>h.auf.has(id+'|'+k);
-  return '<li class="'+STAND[e.stand][0]+'" data-erg="'+esc(id)+'">'+(e.name?'<span class="vs-was">'+esc(e.name)+'</span>':'')+(e.wert||e.satz?'<div class="vs-ist">'+(e.wert?'<b>'+fest(e.wert)+'</b>':'')+(STAND[e.stand][1]&&e.wert!==STAND[e.stand][1]?'<i class="vs-zeichen">'+STAND[e.stand][1]+'</i>':'')+(e.satz?'<p>'+fest(e.satz)+'</p>':'')+'</div>':'')+
+  return '<li class="'+STAND[e.stand][0]+(h.gemeint&&h.gemeint===id?' ist-gemeint':'')+'" data-erg="'+esc(id)+'">'+(e.name?'<span class="vs-was">'+esc(e.name)+'</span>':'')+(e.wert||e.satz?'<div class="vs-ist">'+(e.wert?'<b>'+fest(e.wert)+'</b>':'')+(STAND[e.stand][1]&&e.wert!==STAND[e.stand][1]?'<i class="vs-zeichen">'+STAND[e.stand][1]+'</i>':'')+(e.satz?'<p>'+fest(e.satz)+'</p>':'')+(e.notiz||'')+'</div>':'')+
     '<span class="vs-wo">'+l.map(([k,z])=>'<button type="button" class="vs-link" data-beleg="'+esc(k)+'" aria-expanded="'+auf(k)+'">'+esc(ort(z))+'</button>').join('')+'</span>'+l.filter(([k])=>auf(k)).map(([,z])=>'<div class="vs-beleg">'+wortlaut(z)+'</div>').join('')+'</li>';
 }
 
@@ -67,13 +68,15 @@ const feld=([k,name,art,hilfe])=>{
 };
 /* Oben, woher die Maße kommen, wenn das Projekt eine Machbarkeit hat; unten, was mit ihnen geschieht. */
 function studie(){
-  const l=h.studie?.masse?.haeuser||[];if(!l.length){const p=ausProjekt();return !h.gespeichert&&Object.keys(p).length&&gleich(h.werte,p)?'<p class="meta vs-herkunft" data-feld="studie">Aus den Angaben zum Projekt: '+esc(P.inWorten(p)||'Wohnen')+'.</p>':''}const da=gleich(h.werte,ausStudie(h.haus)),name=(x,i)=>esc(s(x.name)||'Haus '+(i+1));
+  const l=h.studie?.masse?.haeuser||[];if(!l.length)return '';const da=gleich(h.werte,ausStudie(h.haus)),name=(x,i)=>esc(s(x.name)||'Haus '+(i+1));
   return '<label class="vs-studie" data-feld="studie"><span>Maße aus: '+esc(studienName())+'</span>'+(l.length===1&&da?'<b>'+name(l[0],0)+'</b>':'<select data-studie>'+(da?'':'<option value="">Maße übernehmen …</option>')+l.map((x,i)=>'<option value="'+i+'"'+(da&&i===h.haus?' selected':'')+'>'+name(x,i)+'</option>').join('')+'</select>')+'</label>';
 }
 function ende(){
-  if(!Object.keys(h.werte).length)return h.gespeichert?'<div class="vs-ende" data-feld="ende"><button type="button" class="vs-link" data-zurueckholen>Angaben des Projekts zurückholen</button></div>':'';const da=h.gespeichert&&gleich(h.werte,h.gespeichert);
-  return '<div class="vs-ende" data-feld="ende">'+(!h.pid?'':da?'<p class="meta">Im Projekt gespeichert'+(h.fundstelle?', aus: '+esc(h.fundstelle):'')+'. Damit rechnen auch die Assistenten.</p>':'<button type="button" class="btn btn-primary" data-ins-projekt>Im Projekt speichern</button>')+'<button type="button" class="vs-link" data-leeren>Angaben löschen</button></div>';
+  const weg=Object.keys(h.werte).length?'<button type="button" class="vs-link" data-leeren>Angaben löschen</button>':'';if(!h.pid)return weg?'<div class="vs-ende" data-feld="ende">'+weg+'</div>':'';
+  return '<div class="vs-ende" data-feld="ende"><p class="meta">Das ändert am Projekt nichts.</p>'+(abweichend().length?'<button type="button" class="btn btn-secondary" data-ins-projekt>Ins Projekt übernehmen</button>':'')+'<button type="button" class="vs-link" data-pruefen="1">Zurück zum Haus</button>'+weg+'</div>';
 }
+/* Was hier anders steht als im Projekt */
+const abweichend=()=>{const a=P.angaben(h.werte),b=P.angaben(h.quelle?.werte||{});return [...P.FELDER.map(([k])=>k),'tag'].filter(k=>h.werte[k]!==undefined&&h.werte[k]!==''&&(k==='tag'?h.werte.tag!==h.quelle?.werte.tag:a[k]!==b[k]))};
 /* Dasselbe in Worten, geschrieben oder diktiert. Darunter steht beim Tippen, was erkannt ist; mit der Eingabetaste kommt es in die Felder.
    Das Feld bleibt immer stehen: Verschwände es, rutschten die anderen unter dem Klick weg. */
 const WORTE='Geschrieben oder diktiert, zum Beispiel: 4 Geschosse, 8 Wohnungen, oberster Fußboden 9,60 m.',erkannt=r=>Object.keys(r.werte).length?(P.inWorten(r.werte)||'Wohnen')+'.'+(r.unklar.length?' '+r.unklar.join(' '):''):r.unklar.join(' ');
@@ -108,19 +111,24 @@ const FRAGT_MENGE=a=>!!P.zaehlt(a.dazu||a.nutzung,P.buch(lage())),ZAHL=['','Eine
 const fehlt=r=>{const l=fehlend(r);return !l.length?'':'<section class="vs-fehlt"><h3>'+(ZAHL[l.length]||l.length)+(l.length===1?' Angabe fehlt':' Angaben fehlen')+(r.angaben.hoehe===null?'':' noch')+'</h3><ul>'+l.map(x=>'<li><button type="button" class="vs-link" data-feld-hin="'+x.k+'">'+esc(x.name)+'</button><span>'+esc('für '+undListe(x.fuer.slice(0,3))+(x.steht?'; steht '+x.steht:''))+'</span></li>').join('')+'</ul></section>'};
 /* Die Themen der Leistungsphase, die oben nicht schon als Ergebnis stehen: Der Wortlaut dazu ist einen Klick entfernt. */
 function phasenTeil(r){
-  if(!h.pid)return '';const p=K.PHASEN.find(([k])=>k===h.phase)||K.PHASEN[1],da=new Set(r.ergebnisse.map(e=>e.thema)),l=p[2].split(' ').map(id=>K.THEMA.get(id)).filter(t=>t&&!da.has(t.id)&&o.betrifft(t));
+  if(!h.pid)return '';const p=K.PHASEN.find(([k])=>k===h.phase)||K.PHASEN[1],da=new Set((r?.ergebnisse||[]).map(e=>e.thema)),l=p[2].split(' ').map(id=>K.THEMA.get(id)).filter(t=>t&&!da.has(t.id)&&o.betrifft(t));
   return '<section class="vs-phase"><h3><label for="vsH-phase">In dieser Phase außerdem</label><select id="vsH-phase" data-phase>'+K.PHASEN.map(([k,n])=>'<option value="'+k+'"'+(k===p[0]?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></h3>'+
     (l.length?'<ul>'+l.map(t=>'<li><button type="button" data-thema="'+t.id+'">'+esc(t.name)+'</button></li>').join('')+'</ul>':'<p class="vs-dazu">Alles steht schon oben.</p>')+'</section>';
 }
+/* Was am Rand steht: ein anderes Ergebnis im Projektstartvermerk, eine spätere Fassung, ein geänderter Wortlaut */
+function hinweise(r,x=lage(),dann=P.bald(h.werte,x,r)){
+  return (st.gkProjekt&&r.klasse&&r.klasse.von===r.klasse.bis&&st.gkProjekt!==r.klasse.von?'<p class="vs-wechsel">Im Projektstartvermerk steht Gebäudeklasse '+st.gkProjekt+'.</p>':'')+
+      (x.tag!==x.heute?'<p class="vs-wechsel"><b>Bauantrag am '+K.datum(x.tag)+':</b> Gerechnet wird mit der Fassung, die dann gilt. <button type="button" class="vs-link" data-haus-tag="">Für heute rechnen</button></p>':'')+
+      (dann?'<p class="vs-wechsel"><b>Ab '+K.datum(dann.ab)+' anders:</b> '+dann.anders.map(e=>esc(e.name)+': '+fest(e.wert)).join('; ')+'. <button type="button" class="vs-link" data-haus-tag="'+dann.ab+'">Damit rechnen</button></p>':'')+
+      (r.geaendert.length?'<p class="vs-wechsel"><b>Geändert:</b> '+esc(r.geaendert.join(', '))+'. Der Wortlaut ist neu; damit rechnet das Office erst wieder, wenn die Zahl geprüft ist.</p>':'');
+}
+const liste=r=>P.GRUPPEN.map(([g,n])=>{const l=r.ergebnisse.filter(e=>e.gruppe===g);return l.length?'<section class="vs-erg"><h3>'+esc(n)+'</h3><ul>'+l.map(e=>zeile(e,e.id)).join('')+'</ul></section>':''}).join('');
 function ergebnisse(){
   const x=lage(),r=P.pruefen(h.werte,x),a=r.angaben,dann=a.hoehe===null?null:P.bald(h.werte,x,r);let t='';
   if(a.hoehe===null)t='<h2>Am Haus prüfen</h2><p class="vs-fazit">Mit der Höhe des obersten Fußbodens beginnt es. Aus ihr, den Wohnungen und dem Bebauungsplan folgen Gebäudeklasse, Verfahren, Nachweise, Rettungswege, Aufzug und Barrierefreiheit.</p>'+fehlt(r);
   else{
-    t='<h2>Gebäudeklasse '+P.klassenText(r.klasse)+'</h2><p class="vs-fazit">'+esc(fazit(r))+'</p><p class="vs-nurdruck">'+esc(NAMEN[st.land]+'. '+P.inWorten(h.werte))+'.</p>'+(st.gkProjekt&&r.klasse.von===r.klasse.bis&&st.gkProjekt!==r.klasse.von?'<p class="vs-wechsel">Im Projektstartvermerk steht Gebäudeklasse '+st.gkProjekt+'.</p>':'')+
-      (x.tag!==x.heute?'<p class="vs-wechsel"><b>Bauantrag am '+K.datum(x.tag)+':</b> Gerechnet wird mit der Fassung, die dann gilt. <button type="button" class="vs-link" data-haus-tag="">Für heute rechnen</button></p>':'')+
-      (dann?'<p class="vs-wechsel"><b>Ab '+K.datum(dann.ab)+' anders:</b> '+dann.anders.map(e=>esc(e.name)+': '+fest(e.wert)).join('; ')+'. <button type="button" class="vs-link" data-haus-tag="'+dann.ab+'">Damit rechnen</button></p>':'')+
-      (r.geaendert.length?'<p class="vs-wechsel"><b>Geändert:</b> '+esc(r.geaendert.join(', '))+'. Der Wortlaut ist neu; damit rechnet das Office erst wieder, wenn die Zahl geprüft ist.</p>':'')+
-      fehlt(r)+P.GRUPPEN.map(([g,n])=>{const l=r.ergebnisse.filter(e=>e.gruppe===g);return l.length?'<section class="vs-erg"><h3>'+esc(n)+'</h3><ul>'+l.map(e=>zeile(e,e.id)).join('')+'</ul></section>':''}).join('');
+    t='<h2>Gebäudeklasse '+P.klassenText(r.klasse)+'</h2><p class="vs-fazit">'+esc(fazit(r))+'</p><p class="vs-nurdruck">'+esc(NAMEN[st.land]+'. '+P.inWorten(h.werte))+'.</p>'+hinweise(r,x,dann)+
+      fehlt(r)+liste(r);
   }
   return {r,html:t+phasenTeil(r)};
 }
@@ -142,8 +150,9 @@ function unten(){
   return (m?'<section class="vs-messen"><h3>Nachmessen</h3>'+m+'</section>':'')+'<section class="vs-messen"><h3>Fristen</h3>'+f+'<p class="vs-dazu">Fällt das Ende auf ein Wochenende oder einen Feiertag, zählt der nächste Werktag. Feiertage, die nur in einem Teil des Landes gelten, rechnet das Office nicht mit.</p></section>';
 }
 async function seite(x){
+  h.gemeint='';if(h.pid&&projekt&&(!x.wert||x.wert==='1')){wieder();return projekt.seite()}
   if(x.wert&&x.wert!=='1'){const w=P.angabenRoh(P.ausText(x.wert)),r=Object.keys(w).length?{werte:w,hinweise:[]}:P.ausWorten(x.wert);if(Object.keys(r.werte).length){h.werte=sauber(r.werte);h.unklar=r.hinweise}}
-  if(!kann())return '<article class="vs-pruef"><h2>Am Haus prüfen</h2><p class="vs-fazit">Für '+esc(NAMEN[st.land])+' hat das Office die Bauordnung nicht im Wortlaut, deshalb rechnet es dort nicht.</p><p class="vs-dazu">Gerechnet wird in '+esc(P.LAENDER.map(l=>NAMEN[l]).join(', '))+'. Das Land lässt sich oben wählen.</p></article>';
+  if(!kann())return '<article class="vs-pruef"><h2>Am Haus prüfen</h2><p class="vs-fazit">Für '+esc(NAMEN[st.land])+' hat das Office die Bauordnung nicht im Wortlaut, deshalb rechnet es dort nicht.</p><p class="vs-dazu">Gerechnet wird in '+esc(P.LAENDER.map(l=>NAMEN[l]).join(', '))+'.'+(h.pid?'':' Das Land lässt sich oben wählen.')+'</p></article>';
   await hole(P.gebraucht([st.land]));const {r,html}=ergebnisse(),v=st.kopf.get(K.BAUORDNUNG[st.land]);
   return '<article class="vs-pruef"><form class="vs-angaben" data-angaben autocomplete="off">'+formular(r)+'</form><div class="vs-folgt"><div data-ergebnisse data-stand="'+esc(stand())+'" aria-live="polite">'+html+'</div><div data-unten>'+unten()+'</div><p class="vs-dazu vs-druckfuss">'+esc(K.fassungLang(v))+'. Für den Entwurf; verbindlich ist der Wortlaut. Bebauungsplan und Satzungen der Gemeinde stehen hier nicht. <button type="button" class="vs-link" data-drucken>Drucken</button></p></div></article>';
 }
@@ -161,11 +170,11 @@ function abgleich(alt,neu){
 }
 const stand=()=>JSON.stringify([st.land,h.werte,h.phase,[...h.auf].sort()]);
 function neu({form=true}={}){
-  const wo=$('[data-ergebnisse]');if(!wo)return;const {r,html}=ergebnisse(),k=stand(),gleich=wo.dataset.stand===k;merkeHier();
+  const wo=$('[data-ergebnisse]');if(!wo)return;if(!$('[data-angaben]'))return void projekt?.zeichne();const {r,html}=ergebnisse(),k=stand(),gleich=wo.dataset.stand===k;merkeHier();
   // Steht rechts schon, was gilt, bleibt es stehen: Sonst ginge der Klick verloren, mit dem jemand das Feld verlässt.
   if(!gleich){wo.innerHTML=html;wo.dataset.stand=k}const un=$('[data-unten]');if(!gleich&&!un.contains(document.activeElement)){const auf=new Set([...un.querySelectorAll('details[open]')].map(d=>d.dataset.mess||d.dataset.frist));un.innerHTML=unten();for(const d of un.querySelectorAll('details'))if(auf.has(d.dataset.mess||d.dataset.frist))d.open=true}
   if(form){const x=document.createElement('form');x.innerHTML=formular(r);abgleich($('[data-angaben]'),x)}
-  o.klasse(klasse());history.replaceState(null,'',location.pathname+o.adresse({pruefen:P.alsText(h.werte)||'1'}));
+  if(!h.pid)o.klasse(klasse());history.replaceState(null,'',location.pathname+o.adresse({pruefen:P.alsText(h.werte)||(h.pid?'neu':'1')}));
 }
 // Welcher Hinweis aus «In Worten» sich erledigt, sobald jemand das Feld ausfüllt
 const FLAECHE=/Welche Fläche|Fläche des größten|Brutto-Grundfläche/,ERLEDIGT={hoehe:/Fußboden/,geschosse:/Geschosse, auch|zählt als Geschoss|Es zählt mit/,wohnungen:/Zahl aller Wohnungen/,plan:/Befreiung/,groesste:FLAECHE,summe:FLAECHE,geschoss:FLAECHE,garage:/Garage/,menge:/Betten|Verkaufsfläche/};
@@ -186,7 +195,7 @@ function eingabe(e){
   return false;
 }
 async function geaendert(e){
-  const t=e.target;
+  const t=e.target;if(projekt?.geaendert(t))return true;
   if(t.dataset.worte!==undefined){if(t.value.trim())ausWorten(t);return true}
   if(t.dataset.haus){einloesen();setze(t.dataset.haus,t.value.trim());neu();return true}
   if(t.dataset.phase!==undefined){h.phase=t.value;neu({form:false});$('[data-phase]')?.focus();return true}
@@ -194,34 +203,31 @@ async function geaendert(e){
   return t.dataset.m!==undefined;
 }
 async function klick(b){
-  const d=b.dataset;
+  const d=b.dataset;if(d.vp)return void await projekt?.klick(b);
   if(d.beleg){const li=b.closest('[data-erg]'),id=li.dataset.erg,k=id+'|'+d.beleg;h.auf.has(k)?h.auf.delete(k):h.auf.add(k);li.outerHTML=zeilen.get(id)();{const wo=$('[data-ergebnisse]');if(wo)wo.dataset.stand=stand()}[...root.querySelectorAll('[data-erg="'+CSS.escape(id)+'"] [data-beleg]')].find(x=>x.dataset.beleg===d.beleg)?.focus();return true}
   if(d.feldHin){const f=$('#vsH-'+d.feldHin),zu=f?.closest('details');if(zu)zu.open=true;f?.focus({preventScroll:true});f?.scrollIntoView({block:'center',behavior:'smooth'});return true}
   if(d.leeren!==undefined){h.werte={};h.unklar=[];h.mess={};h.frist={};neu();$('#vsH-hoehe')?.focus();return true}
   if(d.hausTag!==undefined){h.werte=sauber({...h.werte,tag:d.hausTag});neu();$('[data-ergebnisse] h2')?.scrollIntoView({block:'nearest'});return true}
-  if(d.zurueckholen!==undefined){h.werte=h.gespeichert;neu();return true}
   if(d.drucken!==undefined){window.print();return true}
   if(d.insProjekt!==undefined){await speichere(b);return true}
   return false;
 }
+/* Was beim Durchspielen anders eingetragen ist als im Projekt, kommt dorthin; alles andere bleibt, woher es ist. */
 async function speichere(b){
-  b.disabled=true;const aus=h.studie&&gleich(h.werte,ausStudie(h.haus)),fund=aus?studienName()+(h.studie.masse.haeuser.length>1?', '+(s(h.studie.masse.haeuser[h.haus].name)||'Haus '+(h.haus+1)):''):null,wert=sauber(h.werte);
-  const r=await sb.from('office_projekt_angaben').upsert([{project_id:h.pid,schluessel:'haus',wert,stand:'angegeben',quelle:aus?'abgeleitet':'person',fundstelle:fund}],{onConflict:'project_id,schluessel'}).select('wert,fundstelle');
-  if(r.error||!r.data?.length){b.disabled=false;console.warn('Haus',r.error?.message);return o.melde('Nicht gespeichert. Das kann nur, wer im Projektteam ist.')}
-  h.gespeichert=wert;h.fundstelle=s(fund);neu();o.melde('Im Projekt gespeichert.');
+  const l=abweichend(),w=h.werte;if(!l.length||!projekt)return;b.disabled=true;await projekt.uebernehmen(Object.fromEntries(l.map(k=>[k,w[k]])));
 }
 /* Zu einem Thema: das Ergebnis oder die Messung dazu, aufgeklappt */
 function springe(thema){
   if(!thema)return;const m=P.MESSEN.find(d=>d.thema===thema)||P.FRISTEN.find(d=>d.thema===thema),r=P.angaben(h.werte).hoehe!==null?P.pruefen(h.werte,lage()).ergebnisse.find(e=>e.thema===thema):null;
-  const e=r?$('[data-erg="'+r.id+'"]'):m?$('[data-mess="'+m.id+'"],[data-frist="'+m.id+'"]'):null;if(!e)return;if(e.tagName==='DETAILS')e.open=true;e.classList.add('ist-gemeint');requestAnimationFrame(()=>e.scrollIntoView({block:'center'}));
+  const e=r?$('[data-erg="'+r.id+'"]'):m?$('[data-mess="'+m.id+'"],[data-frist="'+m.id+'"]'):null;if(!e)return;if(e.tagName==='DETAILS')e.open=true;else h.gemeint=r.id;e.classList.add('ist-gemeint');requestAnimationFrame(()=>e.scrollIntoView({block:'center'}));
 }
 const THEMEN=new Set([...P.MESSEN,...P.FRISTEN].map(d=>d.thema).concat('gebaeudeklasse sonderbau rettungsweg treppe treppenraum flur tragwerk aufzug barrierefrei wohnung aufenthalt gruen stellplatz garage verfahren nachweise'.split(' ')));
 
 /* Über den Sätzen eines Themas: was davon an diesem Haus gilt, wenn seine Maße bekannt sind. laden: vorher, damit gerechnet werden kann. */
 const hatMasse=()=>kann()&&P.angaben(h.werte).hoehe!==null,laden=async()=>{if(hatMasse())await hole(P.gebraucht([st.land]))};
 function zumThema(thema){
-  if(!hatMasse())return '';const l=P.pruefen(h.werte,lage()).ergebnisse.filter(e=>e.thema===thema);if(!l.length)return '';
-  return '<section class="vs-amhaus"><header><h3>'+(h.pid?'An diesem Haus':'Mit Ihren Maßen')+'</h3><button type="button" class="vs-link" data-pruefen-zu="'+esc(thema)+'">Alles prüfen</button></header><ul>'+l.map(e=>zeile(e,'t-'+thema+'-'+e.id)).join('')+'</ul></section>';
+  const r=hatMasse()?P.pruefen(h.werte,lage()):null,l=(r?.ergebnisse||[]).filter(e=>e.thema===thema),fest=h.pid?projekt?.zuThema(thema,r)||'':'';if(!l.length&&!fest)return '';
+  return '<section class="vs-amhaus"><header><h3>'+(h.pid?'An diesem Haus':'Mit Ihren Maßen')+'</h3><button type="button" class="vs-link" data-pruefen-zu="'+esc(thema)+'">'+(h.pid?'Das ganze Haus':'Alles prüfen')+'</button></header>'+(l.length?'<ul>'+l.map(e=>zeile(e,'t-'+thema+'-'+e.id)).join('')+'</ul>':'')+(fest?'<div class="vs-fest">'+fest+'</div>':'')+'</section>';
 }
 
 // ---------- Zahlen: dieselbe Regel in allen Ländern ----------
@@ -241,5 +247,6 @@ async function zahlen(){
   };
   return '<p class="vs-dazu">'+wahr(P.anzahl,'Zahl','Zahlen')+' aus Bauordnungen und Verordnungen, jede Nacht mit dem Wortlaut verglichen. Ein Kürzel öffnet die Stelle: '+laender.map(l=>'<b>'+l+'</b>\u00a0'+esc(NAMEN[l]).replace(/ /g,'\u00a0')).join(', ')+'.'+(laender.includes(st.land)?'':' '+esc(NAMEN[st.land])+' ist nicht dabei: Diese Bauordnung hat das Office nicht im Wortlaut.')+'</p><nav class="vs-arten vs-sprung" aria-label="Gruppen">'+g.map(x=>'<button type="button" data-sprung="'+x.gruppe+'">'+esc(x.name)+'</button>').join('')+'</nav>'+g.map(x=>'<section class="vs-zahlen" id="z-'+x.gruppe+'"><h3>'+esc(x.name)+'</h3>'+x.zeilen.map(reihe).join('')+'</section>').join('');
 }
-return {nimm,kann,seite,zahlen,laden,zumThema,eingabe,geaendert,klick,springe,klasse,THEMEN,werte:()=>h.werte,text:()=>P.alsText(h.werte)};
+const projekt=window.TBA_VORSCHRIFTEN_PROJEKT?.({...o,h,wieder,zeile,fest,lage,unten,phasenTeil,hinweise,ergebnisListe:liste,kann,stand,klasse:()=>o.klasse(klasse()),durchspielen:()=>o.geh({pruefen:P.alsText(h.werte)||'neu'})})||null;
+return {nimm,kann,seite,zahlen,laden,zumThema,eingabe,geaendert,klick,springe,klasse,THEMEN,absenden:f=>projekt?.absenden(f),werte:()=>h.werte,text:()=>h.pid&&projekt?'':P.alsText(h.werte)};
 };

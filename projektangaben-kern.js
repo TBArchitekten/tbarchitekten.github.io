@@ -65,10 +65,13 @@ const FRAGEN=[
     text:w=>s(w?.satz).trim()}
 ];
 const FRAGE=new Map(FRAGEN.map(f=>[f.key,f]));
-/* Die Maße des Hauses, mit denen «Baurecht» rechnet (Schlüssel «haus», keine Frage vom Projektbeginn; die Felder kennt vorschriften-pruefen.js), kurz fürs Panorama. */
-const HAUS_NUTZUNG={buero:'Büro',gewerbe:'Gewerbe',laden:'Laden',gast:'Gaststätte',beherbergung:'Hotel',kita:'Kindertagesstätte',schule:'Schule',versammlung:'Versammlungsstätte'};
-const hausText=w=>{const n=(k,e,p)=>Number(w?.[k])>0?Number(w[k])+' '+(Number(w[k])===1?e:p):'',h=w?.hoehe,z=h!==undefined&&h!==null&&s(h)!==''&&Number.isFinite(Number(s(h).replace(',','.')))?'oberster Fußboden '+Number(s(h).replace(',','.')).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' m':'';
-  return [HAUS_NUTZUNG[w?.nutzung]||'',n('geschosse','Geschoss','Geschosse'),n('wohnungen','Wohnung','Wohnungen'),z].filter(Boolean).join(' · ')};
+/* Das Haus, mit dem «Baurecht» rechnet, kurz fürs Panorama: was das Office in den Unterlagen gelesen hat (Schlüssel «haus_gelesen»), darüber, was jemand
+   eingetragen hat («haus»). Keine Frage vom Projektbeginn; die Felder kennt vorschriften-pruefen.js, dort kommen beide genauer zusammen (vomProjekt). */
+const HAUS_NUTZUNG={buero:'Büro',gewerbe:'Gewerbe',laden:'Laden',gast:'Gaststätte',beherbergung:'Hotel',kita:'Kindertagesstätte',schule:'Schule',versammlung:'Versammlungsstätte',ausstellung:'Museum, Ausstellung'};
+const hausText=(eigen,gelesen=null)=>{
+  const l=(Array.isArray(gelesen?.haeuser)?gelesen.haeuser:[]).filter(x=>x?.werte),haupt=l.reduce((b,x)=>!b||(x.werte.hoehe??-1)>(b.werte.hoehe??-1)?x:b,null),w={...haupt?.werte,...(eigen||{})};
+  const n=(k,e,p)=>Number(w[k])>0?Number(w[k])+' '+(Number(w[k])===1?e:p):'',h=w.hoehe,z=h!==undefined&&h!==null&&s(h)!==''&&Number.isFinite(Number(s(h).replace(',','.')))?'oberster Fußboden '+Number(s(h).replace(',','.')).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' m':'';
+  return [s(haupt?.kurz)||HAUS_NUTZUNG[w.nutzung]||'',l.length>1?l.length+' Häuser':'',n('geschosse','Geschoss','Geschosse'),n('wohnungen','Wohnung','Wohnungen'),z].filter(Boolean).join(' · ')};
 const text=(key,wert)=>{const f=FRAGE.get(key);return f&&wert?f.text(wert):''};
 const wertVon=(angaben,key)=>angaben?.[key]?.wert??null;
 

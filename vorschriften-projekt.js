@@ -1,0 +1,233 @@
+/* TBA Office · «Baurecht» in einem Projekt (26.12.2026, Claude, auf Wunsch von Edgar Martínez). Wer hineingeht, sieht, was gilt, und wird nicht gefragt, was in
+   den Unterlagen steht: oben das Haus, wo es steht und in welcher Phase es ist, dann das Ergebnis, dann höchstens die Fragen, die daran etwas ändern und
+   nirgends beantwortet sind, dann jede Angabe mit dem Dokument, aus dem sie stammt. Gelesen wird in der Funktion office-baurecht-ai, sobald sich an den
+   Unterlagen etwas geändert hat; gerechnet wird hier wie auf der Seite «Prüfen» (vorschriften-pruefen.js, vomProjekt). Was jemand berichtigt, steht für das
+   ganze Team unter «haus» in den Angaben zum Projekt und geht jeder Lesung vor.
+   window.TBA_VORSCHRIFTEN_PROJEKT(o): o kommt aus vorschriften-haus.js. */
+window.TBA_VORSCHRIFTEN_PROJEKT=function(o){
+'use strict';
+const {h,wieder,st,sb,K,P,root,esc,s,hole,merk,merke,NAMEN,melde,fest,lage,unten,phasenTeil,hinweise,ergebnisListe,kann,stand}=o,$=q=>root.querySelector(q);
+const l={liest:false,fehler:'',am:0,neu:[]};
+const de=(n,k=2)=>Number(n).toLocaleString('de-DE',{maximumFractionDigits:k,useGrouping:'always'}).replace(/\.(?=\d{3}(?!\d))/g,'\u00a0'),meter=n=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' m',qm=n=>de(n)+' m²',wahl=(liste,v)=>liste.find(x=>x[0]===v)?.[1]||s(v),und=x=>x.length<2?x[0]||'':x.slice(0,-1).join(', ')+' und '+x[x.length-1];
+const nutzung=k=>wahl(P.NUTZUNG,k);
+
+// ---------- Die Angaben ----------
+/* Jede Angabe: Name, wie sie dasteht, wie man danach fragt, wo man sie findet. Fehlt die Frage, ergänzt man sie nur von sich aus. */
+const HOEHE='Das höchste Geschoss, in dem ein Aufenthaltsraum möglich ist; das Gelände im Mittel.';
+const ANGABE={
+  hoehe:{name:'Oberster Fußboden',wert:n=>meter(n)+' über dem Gelände',e:'m',frage:'Wie hoch liegt der oberste Fußboden über dem Gelände?',hilfe:HOEHE,steht:'im Schnitt'},
+  geschosse:{name:'Oberirdische Geschosse',wert:n=>de(n),frage:'Wie viele oberirdische Geschosse hat das Haus?',hilfe:'Mit Dach- und Staffelgeschoss.',steht:'im Schnitt'},
+  wohnungen:{name:'Wohnungen',wert:n=>de(n),frage:'Wie viele Wohnungen hat das Haus?',steht:'in den Grundrissen'},
+  einheiten:{name:'Nutzungseinheiten',wert:n=>de(n),frage:'Wie viele Nutzungseinheiten hat das Haus?',hilfe:'Räume, die zusammen genutzt werden und abgeschlossen sind: eine Wohnung, eine Praxis, ein Büro.',steht:'in den Grundrissen'},
+  groesste:{name:'Größte Einheit',wert:qm,e:'m²',frage:'Wie groß ist die größte Nutzungseinheit?',hilfe:'Brutto-Grundfläche, ohne Keller.',steht:'in der Flächenberechnung'},
+  summe:{name:'Alle Einheiten zusammen',wert:qm,e:'m²',frage:'Wie groß sind alle Nutzungseinheiten zusammen?',hilfe:'Brutto-Grundfläche, ohne Keller.',steht:'in der Flächenberechnung'},
+  geschoss:{name:'Größtes Geschoss',wert:qm,e:'m²',frage:'Wie groß ist das größte Geschoss?',hilfe:'Brutto-Grundfläche.',steht:'in der Flächenberechnung'},
+  bruestung:{name:'Oberste Brüstung',wert:n=>meter(n)+' über dem Gelände',e:'m',frage:'Wie hoch liegt die oberste Brüstung über dem Gelände?',hilfe:'Das Fenster im obersten Geschoss, an das die Feuerwehr eine Leiter stellt.',steht:'in den Ansichten'},
+  bauhoehe:{name:'Höhe der ganzen Anlage',wert:n=>meter(n),e:'m'},
+  garage:{name:'Garage, Nutzfläche',wert:qm,e:'m²'},
+  gastraum:{name:'Gasträume zusammen',wert:qm,e:'m²',frage:'Wie groß sind die Gasträume zusammen?',steht:'in den Grundrissen'},
+  frei:{name:'Steht frei',wert:v=>v?'ja':'nein',wahl:[['ja','ja'],['nein','nein']],frage:'Steht das Haus nach allen Seiten frei?',steht:'im Lageplan'},
+  weit:{name:'Entferntester Teil zur Straße',wert:n=>meter(n),e:'m'},
+  plan:{name:'Bebauungsplan',wert:v=>({ja:'eingehalten',befreiung:'eingehalten mit Befreiung oder Ausnahme',nein:'nicht eingehalten, oder es gibt keinen'})[v]||s(v),wahl:P.PLAN,frage:'Hält der Entwurf den Bebauungsplan ein?'},
+  gebiet:{name:'Baugebiet',wert:v=>wahl(P.GEBIETE,v),wahl:P.GEBIETE.filter(x=>x[0])},
+  gross:{name:'Gemeinde über 250 000 Einwohner',wert:v=>v?'ja':'nein',wahl:[['ja','ja'],['nein','nein']]},
+  tag:{name:'Tag des Bauantrags',wert:v=>K.datum(v),tag:true}
+};
+const FRAGE_MENGE={buero:['Wie groß ist der größte Büroraum?','m²'],laden:['Wie groß ist die Verkaufsfläche?','m²'],gast:['Wie viele Gastplätze sind vorgesehen?',''],beherbergung:['Wie viele Betten sind vorgesehen?',''],kita:['Wie viele Kinder werden betreut?',''],versammlung:['Für wie viele Personen ist der größte Raum bestimmt?',''],ausstellung:['Für wie viele Personen ist der größte Raum gleichzeitig bestimmt?','']};
+const MENGE_TEXT={buero:n=>'größter Raum '+qm(n),laden:n=>qm(n)+' Verkaufsfläche',gast:n=>de(n,0)+' Gastplätze',beherbergung:n=>de(n,0)+' Betten',kita:n=>de(n,0)+' Kinder',versammlung:n=>'bis '+de(n,0)+' Personen',ausstellung:n=>'bis '+de(n,0)+' Personen in einem Raum'};
+const nutzungen=()=>{const w=h.werte;return [...new Set([w.nutzung||'',...(w.nutzungen||[]),w.dazu||''])].filter(Boolean)};
+const mengeVon=k=>{const w=h.werte,n=w.mengen?.[k]??(k===(w.dazu||w.nutzung)?w.menge:undefined);return n===undefined||n===null||n===''?null:Number(n)};
+
+// ---------- Woher ----------
+const herkunft=P.herkunft,ohneEndung=n=>s(n).replace(/\.[a-z]{3,4}$/i,'');
+/* Das Zitat und der Weg zum Dokument */
+const beleg=b=>!b||b.aus==='person'||b.aus==='studie'||!b.zitat&&!b.rechnung?'':'<div class="vs-beleg-zitat">'+(b.zitat?'<p>«'+esc(b.zitat)+'»</p>':'')+(b.rechnung?'<p>'+fest(b.rechnung)+'</p>':'')+(b.mindestens?'<p>Aus Nettoflächen: Die Brutto-Grundfläche ist größer.</p>':'')+(b.art==='dokument'&&b.id?'<button type="button" class="vs-link" data-vp="datei" data-wert="'+esc(b.id)+'" data-seite="'+esc(s(b.stelle).replace(/\D+/g,''))+'">'+esc(ohneEndung(b.name))+' öffnen</button>':'')+'</div>';
+
+// ---------- Eintragen ----------
+/* aendere: aus den Angaben dieses Hauses die neuen. Zuerst steht es auf der Seite, dann im Projekt; vorher sieht das Office nach, ob inzwischen jemand anderes etwas eingetragen hat. */
+async function schreibe(aendere,ok='Gespeichert, für das ganze Team.'){
+  const pid=h.pid,q=h.quelle,mehrere=q.haeuser.length>1,alt=h.eigen,einsetzen=roh=>{
+    const w=structuredClone(roh||{}),name=q.name,flach=!mehrere||q.i===q.vorgabe&&!w.je?.[name],ziel=flach?w:{...(w.je?.[name]||{})},neu=aendere({...ziel});
+    if(flach)return mehrere||!w.je?neu:{...neu,je:w.je};
+    // Was für alle Häuser gilt, steht oben, nicht beim einzelnen.
+    const oben={...w};for(const k of P.GEMEINSAM){delete oben[k];if(neu[k]!==undefined){oben[k]=neu[k];delete neu[k]}else if(w[k]!==undefined&&!(k in ziel))oben[k]=w[k]}return {...oben,je:{...w.je,[name]:neu}};
+  };
+  h.eigen=einsetzen(alt);wieder();zeichne();
+  try{
+    const da=await sb.from('office_projekt_angaben').select('wert').eq('project_id',pid).eq('schluessel','haus').maybeSingle();if(da.error)throw da.error;
+    const wert=einsetzen(da.data?.wert),r=await sb.from('office_projekt_angaben').upsert([{project_id:pid,schluessel:'haus',wert,stand:'angegeben',quelle:'person',fundstelle:null}],{onConflict:'project_id,schluessel'}).select('wert');
+    if(r.error||!r.data?.length)throw r.error||Error('keine Zeile');if(h.pid!==pid)return;h.eigen=r.data[0].wert||wert;wieder();o.klasse();melde(ok);
+  }catch(e){console.warn('Haus',e?.message);if(h.pid!==pid)return;h.eigen=alt;wieder();zeichne();melde('Nicht gespeichert. Das kann nur, wer im Projektteam ist.')}
+}
+const wertAus=(k,v)=>{const a=ANGABE[k];if(k==='frei'||k==='gross')return v===''?null:v==='ja';if(a?.wahl||a?.tag)return v===''?null:v;const n=P.zahl(v);return n===null||P.angaben({[k]:n})[k]===null?undefined:n};
+function trage(k,v){
+  const w=k.startsWith('mengen.')?(v===''?null:P.zahl(v)):wertAus(k,s(v).trim());if(w===undefined||k.startsWith('mengen.')&&v!==''&&(w===null||w<0))return melde('Das ist keine Zahl, mit der sich rechnen lässt.');
+  return schreibe(x=>{
+    if(k.startsWith('mengen.')){const a=k.slice(7),m={...x.mengen};if(w===null)delete m[a];else m[a]=w;const y={...x,mengen:m};if(!Object.keys(m).length)delete y.mengen;return y}
+    const y={...x};if(w===null)delete y[k];else y[k]=w;return y});
+}
+const setzeNutzung=(erste,weitere)=>schreibe(x=>({...x,nutzung:erste,nutzungen:weitere.filter(k=>k!==erste)}));
+async function setzeLand(land){
+  const pid=h.pid;st.land=land;st.landFest=true;await hole(P.gebraucht([land]));zeichne();o.klasse();
+  const da=await sb.from('office_projekt_angaben').select('wert').eq('project_id',pid).eq('schluessel','ort').maybeSingle(),r=da.error?da:await sb.from('office_projekt_angaben').upsert([{project_id:pid,schluessel:'ort',wert:{...(da.data?.wert||{}),land},stand:'angegeben',quelle:'person'}],{onConflict:'project_id,schluessel'}).select('wert');
+  melde(r.error||!r.data?'Nicht gespeichert. Das kann nur, wer im Projektteam ist.':'Gespeichert, für das ganze Team.');
+}
+
+// ---------- Oben: das Haus und das Ergebnis ----------
+const MASSNAHME={neubau:'Neubau',umbau:'Umbau',erweiterung:'Erweiterung',aufstockung:'Aufstockung',sanierung:'Sanierung',bestand:'Bauen im Bestand'};
+function kopf(){
+  const q=h.quelle,adresse=s(h.mehr.ort?.adresse||h.gelesen?.ort?.adresse).trim(),ph=K.PHASEN.find(([k])=>k===h.phase),u=nutzungen(),was=q.kurz||(u.length?und(u.map(nutzung)):'')||st.projekt?.name||'Dieses Haus';
+  const art=MASSNAHME[q.massnahme||h.mehr.aufgabe?.massnahme]||'',wo=[adresse,st.landFest?NAMEN[st.land]:''].filter(Boolean).join(', ');
+  return '<header class="vs-das-haus">'+(q.haeuser.length>1?'<nav class="vs-haeuser" aria-label="Häuser">'+q.haeuser.map((x,i)=>'<button type="button" data-vp="haus" data-wert="'+i+'" aria-pressed="'+(i===q.i)+'">'+esc(x.name)+'</button>').join('')+'</nav>':'')+
+    '<h2>'+esc(was)+'</h2><p>'+[art,wo].filter(Boolean).map(esc).join(' · ')+(ph?(art||wo?'<br>':'')+esc(ph[1]):'')+'</p></header>';
+}
+const satzKlein=t=>{const x=s(t).replace(/\.$/,'');return /^(?:Ein|Eine|Mehr|Mit|Für)\b/.test(x)?x.charAt(0).toLowerCase()+x.slice(1):x};
+function antwort(r){
+  const e=Object.fromEntries(r.ergebnisse.map(x=>[x.id,x])),so=e.sonderbau,t=[];
+  if(so?.stand==='ja'&&so.satz)t.push('Grund für den Sonderbau: '+satzKlein(so.satz));else if(so?.stand==='nein')t.push('Kein Sonderbau');else if(so)t.push('Ob es ein Sonderbau ist, steht noch nicht fest');
+  if(e.verfahren&&e.verfahren.wert!=='offen')t.push(e.verfahren.wert);if(e.brandschutz?.stand==='ja')t.push('Der Brandschutznachweis '+e.brandschutz.wert);
+  if(e.leiter?.stand==='ja')t.push('Zweiter Rettungsweg: '+e.leiter.wert);if(e.aufzug?.stand==='ja')t.push('Ein Aufzug ist nötig');else if(e.aufzug?.stand==='nein')t.push('Kein Aufzug nötig');
+  return '<h3 class="vs-klasse">Gebäudeklasse '+P.klassenText(r.klasse)+(so?.stand==='ja'?', Sonderbau':'')+'</h3><p class="vs-fazit">'+esc(t.join('. '))+'.</p>'+hinweise(r);
+}
+const liestText=()=>h.gelesen?.am?'Das Office vergleicht gerade mit neuen Unterlagen …':'Das Office liest gerade die Unterlagen dieses Projekts. Das dauert etwa eine halbe Minute.';
+
+// ---------- Was noch fehlt ----------
+function fragen(r){
+  const a=r?.angaben,liste=[];if(!st.landFest)liste.push({k:'land'});
+  if(r){
+    if(a.hoehe===null){
+      if(!nutzungen().length)liste.push({k:'nutzung'});
+      for(const k of ['hoehe','geschosse',...((h.werte.nutzung||'wohnen')==='wohnen'?['wohnungen']:[]),'plan'])if(h.werte[k]===undefined)liste.push({k});
+    }else for(const k of [...new Set(r.ergebnisse.flatMap(e=>e.fehlt))])liste.push({k:k==='menge'?'mengen.'+(h.werte.dazu||h.werte.nutzung||''):k.replace(/^menge\./,'mengen.'),fuer:[...new Set(r.ergebnisse.filter(e=>e.fehlt.includes(k)).map(e=>e.name))]});
+  }
+  return liste;
+}
+const eingabe=(k,wert,titel)=>{
+  const a=k.startsWith('mengen.')?{e:P.MENGE[k.slice(7)]?.[1]||FRAGE_MENGE[k.slice(7)]?.[1]||''}:ANGABE[k],id='vsP-'+k.replace('.','-');
+  if(a.tag)return '<input id="'+id+'" type="date" data-vp-feld="'+k+'" value="'+esc(s(wert))+'" aria-label="'+esc(titel)+'">';
+  return '<span class="vs-mass"><input id="'+id+'" data-vp-feld="'+k+'" inputmode="decimal" autocomplete="off" enterkeyhint="done" value="'+esc(wert===null||wert===undefined?'':s(wert).replace('.',','))+'" aria-label="'+esc(titel)+'">'+(a.e?'<i>'+a.e+'</i>':'')+'</span>';
+};
+const knoepfe=(k,liste,jetzt='')=>'<div class="vs-wahl" role="group">'+liste.map(([x,n])=>'<button type="button" data-vp="wert" data-feld="'+k+'" data-wert="'+esc(x)+'"'+(jetzt!==''?' aria-pressed="'+(x===jetzt)+'"':'')+'>'+esc(n)+'</button>').join('')+'</div>';
+function eineFrage({k,fuer=[]}){
+  if(k==='land')return '<li><b>In welchem Land steht das Haus?</b><div class="vs-feld"><select data-vp-land aria-label="Land"><option value="">Land wählen …</option>'+Object.entries(NAMEN).map(([x,n])=>'<option value="'+x+'">'+esc(n)+'</option>').join('')+'</select></div></li>';
+  if(k==='nutzung')return '<li><b>Was wird gebaut?</b>'+knoepfe('nutzung',P.NUTZUNG.map(([x,n])=>[x,n]))+'</li>';
+  const m=k.startsWith('mengen.')?FRAGE_MENGE[k.slice(7)]:null,a=m?{frage:m[0],steht:'in den Grundrissen'}:ANGABE[k];if(!a?.frage)return '';
+  const wozu=[fuer.length?'Davon hängt ab: '+und(fuer.slice(0,3)):'',a.hilfe?a.hilfe.replace(/\.$/,''):'',a.steht&&!a.wahl?'Steht '+a.steht:''].filter(Boolean).join('. ');
+  return '<li><b>'+esc(a.frage)+'</b>'+(a.wahl?knoepfe(k,a.wahl):'<form class="vs-antwort" data-vp-form="'+k+'">'+eingabe(k,null,a.frage)+'<button type="submit" class="btn btn-secondary">Übernehmen</button></form>')+(wozu?'<small>'+esc(wozu)+'.</small>':'')+'</li>';
+}
+function fragenTeil(r){
+  const x=fragen(r),t=x.map(eineFrage).filter(Boolean);if(!t.length)return '';const erst=r?.angaben.hoehe===null;
+  return '<section class="vs-fragen"><h3>'+(erst?h.gelesen?.am?'Das steht in keiner Unterlage':'Damit beginnt es':t.length===1?'Eine Frage bleibt':'Diese Fragen bleiben')+'</h3><ul>'+t.join('')+'</ul></section>';
+}
+
+// ---------- Worauf es beruht ----------
+const FOLGE=['hoehe','geschosse','wohnungen','einheiten','groesste','summe','geschoss','bruestung','bauhoehe','garage','gastraum','frei','weit','plan','gebiet','gross','tag'];
+function fakt(k,name,wert,b,innen){
+  return '<details class="vs-fakt" data-fakt="'+k+'"><summary><span class="vs-was">'+esc(name)+'</span><b>'+(b?.mindestens?'mehr als ':'')+fest(wert)+'</b><small>'+esc(herkunft(b))+(b?.hinweis?'. '+esc(b.hinweis.replace(/\.$/,''))+'.':'')+'</small></summary><div>'+innen+'</div></details>';
+}
+const zurueck=(k,b)=>b?.aus==='person'?'<button type="button" class="vs-link" data-vp="zurueck" data-feld="'+k+'">Eintrag entfernen</button>':'';
+function nutzungsFakt(){
+  const u=nutzungen(),q=h.quelle,B=q.belege;if(!u.length)return '';
+  const eigen=k=>s(q.namen[k]),name=k=>eigen(k)||nutzung(k),text=u.map(k=>{const n=mengeVon(k);return name(k)+(n===null?'':' ('+MENGE_TEXT[k]?.(n)+')')}).join(', '),frei=P.NUTZUNG.filter(([k])=>!u.includes(k)&&(k!=='wohnen'||!u.length));
+  const je=u.map((k,i)=>{const b=B['mengen.'+k]||B['nutzung.'+k]||(i===0?B.nutzung:null),m=P.MENGE[k];return '<div class="vs-nutz"><p><b>'+esc(name(k))+'</b>'+(eigen(k)&&!nutzung(k).toLowerCase().includes(eigen(k).toLowerCase())?' <span>'+esc(nutzung(k))+'</span>':'')+(u.length>1?' <button type="button" class="vs-link" data-vp="ohne" data-wert="'+k+'">Entfernen</button>':'')+'</p>'+(m?'<label class="vs-feld"><span>'+esc(m[0])+'</span>'+eingabe('mengen.'+k,mengeVon(k),name(k)+', '+m[0])+'</label>':'')+beleg(b)+'</div>'}).join('');
+  return fakt('nutzung','Nutzung',text,B.nutzung||{aus:'angabe'},je+'<label class="vs-feld"><span>Weitere Nutzung</span><select data-vp-dazu><option value="">wählen …</option>'+frei.map(([k,n])=>'<option value="'+k+'">'+esc(n)+'</option>').join('')+'</select></label>'+zurueck('nutzung',B.nutzung));
+}
+function grund(){
+  // Ein Haus mit einer einzigen Einheit hat eine Fläche, nicht drei.
+  const w=h.werte,B=h.quelle.belege,eine=w.einheiten===1&&w.groesste!==undefined,da=FOLGE.filter(k=>w[k]!==undefined&&w[k]!==''&&!(k==='summe'&&w.groesste===w.summe)&&!(k==='einheiten'&&eine)),fehlt=FOLGE.filter(k=>!da.includes(k)&&!(k==='gross'&&st.land!=='BY')&&k!=='summe');
+  const innen=k=>beleg(B[k])+(ANGABE[k].wahl?knoepfe(k,ANGABE[k].wahl,w[k]===true?'ja':w[k]===false?'nein':s(w[k])):'<label class="vs-feld"><span>Berichtigen</span>'+eingabe(k,w[k],ANGABE[k].name)+'</label>')+(ANGABE[k].hilfe?'<small>'+esc(ANGABE[k].hilfe)+'</small>':'')+zurueck(k,B[k]);
+  const zeilen=nutzungsFakt()+da.map(k=>fakt(k,k==='groesste'&&eine?'Fläche':ANGABE[k].name,ANGABE[k].wert(w[k])+(k==='groesste'&&eine?', eine Nutzungseinheit':''),B[k],innen(k))).join('');
+  // Beim ersten Lesen steht oben schon, was gerade geschieht.
+  if(!zeilen&&l.liest)return '';
+  return (zeilen?'<h3>Worauf das beruht</h3>'+zeilen:'')+'<label class="vs-ergaenzen"><span class="sr">Etwas ergänzen</span><select data-vp-ergaenzen><option value="">Etwas ergänzen …</option>'+(nutzungen().length?'':'<option value="nutzung">Nutzung</option>')+fehlt.map(k=>'<option value="'+k+'">'+esc(ANGABE[k].name)+'</option>').join('')+'</select></label><div data-vp-neu></div>'+standZeile();
+}
+const zeitpunkt=t=>{const d=new Date(t);return d.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric'})+', '+d.toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'})};
+function standZeile(){
+  const n=Object.keys(h.gelesen?.stellen||{}).length,t=l.liest?liestText():l.fehler?l.fehler:h.gelesen?.am?'Gelesen am '+zeitpunkt(h.gelesen.am)+(n?', belegt aus '+n+(n===1?' Stelle':' Stellen')+' der Unterlagen':'')+'.':'In diesem Projekt liegt noch nichts, was über das Haus Auskunft gibt. Sobald Pläne oder eine Baubeschreibung in den Dateien liegen, liest das Office sie.';
+  return '<p class="vs-stand meta" data-vp-stand role="status">'+esc(t)+(l.liest?'':' <button type="button" class="vs-link" data-vp="lesen">Neu lesen</button>')+'</p>';
+}
+
+// ---------- Was das Projekt selbst schon sagt ----------
+const ZU={gebaeudeklasse:['klasse'],sonderbau:['sonderbau'],versammlung:['sonderbau'],verfahren:['verfahren'],statik:['statik'],brandschutz:['brandschutz'],rettungsweg:['leiter','weg'],aufzug:['aufzug'],barrierefrei:['oeffentlich','barriere'],stellplatz:['stellplatz']};
+const STAND_WORT={entschieden:'Im Projekt entschieden',angenommen:'Im Projekt angenommen',offen:'Im Projekt offen'};
+const quelleKurz=b=>b?'<span class="vs-quelle">'+esc(herkunft(b))+(b.art==='dokument'&&b.id?' <button type="button" class="vs-link" data-vp="datei" data-wert="'+esc(b.id)+'" data-seite="'+esc(s(b.stelle).replace(/\D+/g,''))+'">öffnen</button>':'')+'</span>':'';
+/* Nennt das Projekt eine andere Gebäudeklasse, als aus den Maßen folgt, steht das daneben. */
+const anders=(x,r)=>{const k=x.thema==='gebaeudeklasse'?K.klasseAus(x.satz):0;return !!k&&!!r?.klasse&&(k<r.klasse.von||k>r.klasse.bis)};
+const notiz=(x,r)=>'<p class="vs-notiz'+(x.stand==='offen'||anders(x,r)?' ist-frage':'')+'"><i>'+STAND_WORT[x.stand]+':</i> '+esc(x.satz)+(anders(x,r)?' <b>Aus den Maßen folgt etwas anderes.</b>':'')+quelleKurz(x.beleg)+'</p>';
+function mitNotizen(r){
+  const da=new Set(r.ergebnisse.map(e=>e.id)),je={},rest=[];for(const x of h.quelle.projekt){const id=(ZU[x.thema]||[]).find(k=>da.has(k));if(id)(je[id]||=[]).push(x);else rest.push(x)}
+  return {je,rest};
+}
+const restTeil=(rest,r)=>rest.length?'<section class="vs-erg vs-fest"><h3>Im Projekt außerdem festgehalten</h3><ul>'+rest.map(x=>'<li><span class="vs-was">'+esc(P.SACHE[x.thema]?.[0]||'Außerdem')+'</span><div class="vs-ist">'+notiz(x,r)+'</div></li>').join('')+'</ul></section>':'';
+
+// ---------- Die Seite ----------
+function folgt(r){
+  if(!r)return '';const {je,rest}=mitNotizen(r);
+  const liste=r.angaben.hoehe===null?'':ergebnisListe({...r,ergebnisse:r.ergebnisse.map(e=>je[e.id]?{...e,notiz:je[e.id].map(x=>notiz(x,r)).join('')}:e)});
+  return liste+(liste?restTeil(rest,r):restTeil([...h.quelle.projekt],r))+phasenTeil(r);
+}
+function oben(r){
+  const leer=!r||r.angaben.hoehe===null;
+  return (l.neu.length?'<p class="vs-wechsel"><b>Neu gelesen.</b> Geändert hat sich: '+esc(und(l.neu))+'.</p>':'')+(leer?(l.liest&&!h.gelesen?.am?'<p class="vs-fazit vs-liest">'+esc(liestText())+'</p>':'<h3 class="vs-klasse">'+(st.landFest?'Gebäudeklasse noch offen':'Was gilt, sagt das Land')+'</h3>'+(st.landFest?'<p class="vs-fazit">Sie folgt aus der Höhe des obersten Fußbodens.</p>':'')):antwort(r))+(l.liest&&!h.gelesen?.am?'':fragenTeil(r));
+}
+const rechne=()=>st.landFest&&kann()?P.pruefen(h.werte,lage()):null;
+const ohneLand=()=>'<p class="vs-fazit">Für '+esc(NAMEN[st.land])+' hat das Office die Bauordnung nicht im Wortlaut, deshalb rechnet es dort nicht. Gerechnet wird in '+esc(P.LAENDER.map(x=>NAMEN[x]).join(', '))+'.</p>';
+async function seite(){
+  if(st.landFest&&kann())await hole(P.gebraucht([st.land]));const r=rechne(),v=st.kopf.get(K.BAUORDNUNG[st.land]);
+  setTimeout(()=>void lesen(),0);
+  return '<article class="vs-pruef vs-projekt">'+kopf()+'<div class="vs-oben" data-teil="oben" aria-live="polite">'+(st.landFest&&!kann()?ohneLand():oben(r))+'</div><section class="vs-grund" data-teil="grund">'+grund()+'</section><div class="vs-folgt"><div data-ergebnisse data-stand="'+esc(stand())+'">'+folgt(r)+'</div><div data-unten>'+(r?unten():'')+'</div>'+
+    '<p class="vs-dazu vs-druckfuss">'+(r&&v?esc(K.fassungLang(v))+'. ':'')+'Für den Entwurf; verbindlich ist der Wortlaut. <button type="button" class="vs-link" data-vp="durchspielen">Mit anderen Maßen durchspielen</button> <button type="button" class="vs-link" data-drucken>Drucken</button></p></div></article>';
+}
+/* Nach einer Änderung: alles neu, was davon abhängt. Aufgeklapptes bleibt offen, und wer gerade tippt, behält sein Feld. */
+function zeichne(){
+  const a=$('.vs-projekt');if(!a)return;const r=rechne(),auf=new Set([...a.querySelectorAll('.vs-fakt[open]')].map(d=>d.dataset.fakt)),fokus=document.activeElement,id=a.contains(fokus)?fokus.id:'',g=a.querySelector('[data-teil=grund]'),tippt=id&&g.contains(fokus)&&fokus.matches('input')?fokus.value:null;
+  a.querySelector('.vs-das-haus').outerHTML=kopf();a.querySelector('[data-teil=oben]').innerHTML=st.landFest&&!kann()?ohneLand():oben(r);g.innerHTML=grund();for(const d of g.querySelectorAll('.vs-fakt'))if(auf.has(d.dataset.fakt))d.open=true;
+  const e=a.querySelector('[data-ergebnisse]');e.innerHTML=folgt(r);e.dataset.stand=stand();const u=a.querySelector('[data-unten]');if(r&&!u.contains(document.activeElement)){const offen=new Set([...u.querySelectorAll('details[open]')].map(d=>d.dataset.mess||d.dataset.frist));u.innerHTML=unten();for(const d of u.querySelectorAll('details'))if(offen.has(d.dataset.mess||d.dataset.frist))d.open=true}
+  if(id){const f=root.querySelector('#'+CSS.escape(id));if(f){if(tippt!==null)f.value=tippt;f.focus({preventScroll:true})}}
+}
+const nurStand=()=>{const e=$('[data-vp-stand]');if(e)e.outerHTML=standZeile()};
+
+// ---------- Lesen ----------
+const RUHE=5*60000;
+async function lesen({neu=false}={}){
+  const pid=h.pid;if(!pid||l.liest||!neu&&l.pid===pid&&Date.now()-l.am<RUHE)return;
+  const vorher=rechne(),erst=!h.gelesen?.am;Object.assign(l,{liest:true,fehler:'',pid,neu:[]});if(erst)zeichne();else nurStand();let da=false;
+  try{
+    const {data,error}=await sb.functions.invoke('office-baurecht-ai',{body:{action:'lesen',project_id:pid,...(neu?{neu:true}:{})}});if(error)throw error;l.am=Date.now();if(h.pid!==pid)return;
+    if(data?.gelesen&&['gelesen','nichts'].includes(data.status)){h.gelesen=data.gelesen;da=true;o.gelesen?.(data.gelesen)}else if(data?.status==='ohne_ki')l.fehler='Das Lesen der Unterlagen ist noch nicht eingerichtet.';
+  }catch(e){console.warn('Baurecht lesen',e?.message);l.fehler='Die Unterlagen ließen sich gerade nicht lesen.';l.am=Date.now()}
+  finally{l.liest=false}
+  if(h.pid!==pid||!$('.vs-projekt'))return;
+  if(da){wieder();if(st.landFest&&kann())await hole(P.gebraucht([st.land]));const r=rechne();if(!erst&&vorher&&r){const war=new Map(vorher.ergebnisse.map(e=>[e.id,e]));l.neu=r.ergebnisse.filter(e=>{const x=war.get(e.id);return !x||x.wert!==e.wert}).map(e=>e.name).slice(0,5)}o.klasse()}
+  // Wer von einem Thema kommt, steht auch nach dem ersten Lesen bei seiner Zeile.
+  if(da||erst){zeichne();if(erst&&h.gemeint)root.querySelector('[data-erg="'+CSS.escape(h.gemeint)+'"]')?.scrollIntoView({block:'center'})}else nurStand();
+}
+async function oeffne(id,seite){
+  const w=window.open('','_blank'),f=(await sb.from('minds_work_files').select('name,storage_path').eq('id',id).maybeSingle()).data,u=f?.storage_path?(await sb.storage.from('minds-work').createSignedUrl(f.storage_path,600)).data?.signedUrl:'';
+  if(!u){w?.close();return melde('Das Dokument lässt sich nicht öffnen.')}const z=u+(/\.pdf$/i.test(f.name)&&seite?'#page='+seite:'');if(w)w.location=z;else location.assign(z);
+}
+
+// ---------- Eingaben ----------
+async function klick(b){
+  const d=b.dataset;
+  if(d.vp==='wert')return void(d.feld==='nutzung'?setzeNutzung(d.wert,nutzungen()):trage(d.feld,d.wert));
+  if(d.vp==='zurueck')return void schreibe(x=>{const y={...x};delete y[d.feld];if(d.feld==='nutzung')delete y.nutzungen;return y},'Eintrag entfernt.');
+  if(d.vp==='ohne'){const u=nutzungen().filter(k=>k!==d.wert);return void setzeNutzung(u[0],u.slice(1))}
+  if(d.vp==='haus'){h.wahl=Number(d.wert);merke({je:{...merk().je,[h.pid]:{...merk().je?.[h.pid],gewaehlt:h.quelle.haeuser[h.wahl]?.name||''}}});wieder();zeichne();o.klasse();return}
+  if(d.vp==='lesen')return void lesen({neu:true});
+  if(d.vp==='datei')return void oeffne(d.wert,d.seite);
+  if(d.vp==='durchspielen')return void o.durchspielen();
+}
+function geaendert(t){
+  if(t.dataset.vpLand!==undefined){if(t.value)void setzeLand(t.value);return true}
+  if(t.dataset.vpDazu!==undefined){if(t.value){const u=nutzungen();void setzeNutzung(u[0]||t.value,[...u.slice(1),t.value])}return true}
+  if(t.dataset.vpErgaenzen!==undefined){const k=t.value;t.value='';const wo=$('[data-vp-neu]');if(k&&wo){wo.innerHTML='<ul class="vs-fragen">'+(k==='nutzung'?eineFrage({k}):'<li><b>'+esc(ANGABE[k].name)+'</b>'+(ANGABE[k].wahl?knoepfe(k,ANGABE[k].wahl):ANGABE[k].tag?eingabe(k,'',ANGABE[k].name):'<form class="vs-antwort" data-vp-form="'+k+'">'+eingabe(k,null,ANGABE[k].name)+'<button type="submit" class="btn btn-secondary">Übernehmen</button></form>')+(ANGABE[k].hilfe?'<small>'+esc(ANGABE[k].hilfe)+'</small>':'')+'</li>')+'</ul>';wo.querySelector('input,button')?.focus()}return true}
+  if(t.dataset.vpFeld){if(!t.closest('[data-vp-form]'))void trage(t.dataset.vpFeld,t.value);return true}
+  return false;
+}
+const uebernehmen=async neu=>{wieder();await schreibe(x=>({...x,...neu}));o.geh({pruefen:'1'})};
+function absenden(f){const t=f.querySelector('input');if(!t.value.trim())return t.focus();t.blur();void trage(f.dataset.vpForm,t.value)}
+/* Auf der Seite eines Themas: was dieses Projekt dazu festhält */
+const zuThema=(thema,r)=>(h.quelle?.projekt||[]).filter(x=>P.zurSache(x.thema,thema)).map(x=>notiz(x,r||{})).join('');
+return {seite,klick,geaendert,absenden,uebernehmen,zeichne,lesen,zuThema};
+};

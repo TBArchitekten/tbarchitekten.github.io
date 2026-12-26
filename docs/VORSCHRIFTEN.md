@@ -12,26 +12,31 @@ Die Themen stehen in der Reihenfolge der Arbeit: Grundstück und Planungsrecht, 
 
 ## Projekt, Land und Gebäudeklasse
 
-Oben stehen Projekt, Land und Gebäudeklasse. Das Land kommt aus den Angaben zum Projekt, die Gebäudeklasse aus dem Projektstartvermerk oder der Machbarkeit. Die Seite zeigt nur, was dafür gilt; Sätze für andere Gebäudeklassen lassen sich einblenden.
+Oben stehen Projekt, Land und Gebäudeklasse. Das Land kommt aus der Adresse des Projekts, die Gebäudeklasse aus dem Projektstartvermerk oder aus dem Haus selbst. Die Seite zeigt nur, was dafür gilt; Sätze für andere Gebäudeklassen lassen sich einblenden.
 
 Fehlt eine Angabe, wählt man sie hier. Das ändert nur die eigene Ansicht, nicht das Projekt.
 
 ## Baurecht im Projekt
 
-In Work hat jedes Projekt den Abschnitt **Baurecht**, gleich in welcher Leistungsphase es steht. Er öffnet dieselbe Seite für dieses Projekt, gleich beim **Prüfen**. Eine Machbarkeit braucht es dafür nicht. Im Panorama steht das Haus unter «Angaben zum Projekt»; der Klick darauf führt hierher.
+In Work hat jedes Projekt den Abschnitt **Baurecht**. Er beginnt mit dem Haus: was es ist, wo es steht, in welcher Leistungsphase es ist und was daraus folgt, von der Gebäudeklasse bis zum Aufzug. Das Office liest dazu die Pläne, das Projektwissen, die Entscheidungen und die Machbarkeit. Kommen neue Unterlagen dazu, liest es sie von selbst.
 
-- **Es fehlt noch:** Der Kasten unter dem Ergebnis nennt jede Angabe, von der noch etwas abhängt, wofür sie gebraucht wird und wo sie steht: im Schnitt, in den Grundrissen, im Lageplan. Der Klick führt ins Feld. Zum Anfangen genügt die Höhe des obersten Fußbodens.
-- Was in den Angaben zum Projekt schon steht, ist ausgefüllt: Nutzung, Zahl der Wohnungen, kein Bebauungsplan.
-- **In dieser Phase außerdem** führt zu den Themen, die in der Leistungsphase dazukommen, in der Ausführungsplanung etwa Leitungen und Schächte, Umwehrungen, Trennwände. Die Phase kommt aus dem Terminplan und lässt sich dort wechseln.
+- **Worauf das beruht** nennt jede Angabe mit ihrer Unterlage. Aufgeklappt stehen das Zitat, die Rechnung und der Weg zum Plan.
+- **Berichtigen:** Ein Wert lässt sich dort ändern oder ergänzen. Er gilt sofort für das ganze Team und geht der Unterlage vor. **Eintrag entfernen** nimmt ihn zurück.
+- **Fragen** stehen nur da, wenn etwas in keiner Unterlage steht und das Ergebnis davon abhängt. Ein Tipp beantwortet sie.
+- **Im Projekt entschieden, angenommen oder offen:** Was Protokolle, Angebote und Pläne selbst zum Baurecht sagen, steht beim passenden Ergebnis. Folgt aus den Maßen etwas anderes, sagt es die Zeile.
+- Bei mehreren Häusern steht zuerst das höchste da; oben wechselt man.
+- **In dieser Phase außerdem** führt zu den Themen, die in der Leistungsphase dazukommen.
+- **Mit anderen Maßen durchspielen** öffnet das Formular mit den Werten des Projekts. Es ändert daran nichts, bis man sie übernimmt.
+
+Eine Angabe aus einer Unterlage ist so gut wie diese. Vor dem Bauantrag gehört jede geprüft.
 
 ## Am Haus prüfen
 
-**Prüfen** sagt, was aus den Maßen eines Hauses folgt. Links stehen die Angaben: der oberste Fußboden über dem Gelände, Geschosse, Wohnungen, die größte Einheit, der Bebauungsplan. Rechts steht das Ergebnis: Gebäudeklasse, Sonderbau, Verfahren, Nachweise, zweiter Rettungsweg, Bauteile, Aufzug, barrierefreie Wohnungen, Spielplatz, Stellplätze. Jede Zeile nennt ihren Grund und die Fundstelle, ein Klick öffnet den Wortlaut.
+**Prüfen** sagt, was aus den Maßen eines Hauses folgt, auch ohne Projekt. Links stehen die Angaben: der oberste Fußboden über dem Gelände, Geschosse, Wohnungen, die größte Einheit, der Bebauungsplan. Rechts steht das Ergebnis: Gebäudeklasse, Sonderbau, Verfahren, Nachweise, zweiter Rettungsweg, Bauteile, Aufzug, barrierefreie Wohnungen, Spielplatz, Stellplätze. Jede Zeile nennt ihren Grund und die Fundstelle, ein Klick öffnet den Wortlaut.
 
 - **In Worten** nimmt dieselben Angaben als Satz, getippt oder diktiert: «4 Geschosse, 8 Wohnungen, oberster Fußboden 9,60 m», auch wie im Plan: «EG + 2 OG + DG, OKFF DG 9,60». Die Eingabetaste füllt die Felder. Was zwei Dinge heißen kann («Höhe 9,80 m») oder nicht zählt («220 m²» ohne Namen), nennt die Zeile darunter und sagt, was gebraucht wird.
-- Hat das Projekt eine Machbarkeit, kommen die Maße von dort. Bei mehreren Häusern steht zuerst das mit der höchsten Gebäudeklasse da.
 - **Offen** heißt: Das Ergebnis hängt von einer Angabe ab oder von einer Entscheidung des Bauamts. Die Zeile sagt, wovon. In Nordrhein-Westfalen gilt das für Häuser mit besonderer Nutzung: Eine Liste der kleineren Sonderbauten nennt das Gesetz dort nicht.
-- **Im Projekt speichern** gibt die Maße dem ganzen Team und den Assistenten. Danach steht über jedem Thema, was davon **an diesem Haus** gilt.
+- Über jedem Thema steht, was davon **an diesem Haus** gilt.
 - Entscheidet das Gesetz ab einem bekannten Tag anders über dieses Haus, steht es unter der Überschrift: «Ab 01.01.2027 anders». **Damit rechnen** zeigt alles nach der neuen Fassung. Dasselbe tut der Tag des Bauantrags unter «Weitere Angaben».
 - **Drucken** gibt das Ergebnis mit den Fundstellen aus.
 
@@ -51,7 +56,7 @@ Wochenenden und Feiertage des Landes sind berücksichtigt. Feiertage, die nur in
 
 ## Gesetze und Länder
 
-Oben führen fünf Wege hinein: **Themen**, **Prüfen**, **Gesetze**, **Länder** und **Urteile**.
+Oben führen fünf Wege hinein: **Themen**, **Prüfen**, **Gesetze**, **Länder** und **Urteile**. In einem Projekt steht statt «Prüfen» zuerst das **Haus**.
 
 - **Gesetze** listet nach Fach, was im Wortlaut da ist, für das gewählte Land und den Bund; dazu die technischen Richtlinien, die VOB und die DSGVO.
 - **Länder** beginnt mit den **Zahlen**: eine Zeile je Regel, etwa «Aufzug nötig» oder «Fenster als Rettungsweg», und jedes Land an seiner Stelle. Ein Kürzel öffnet den Wortlaut. Das Land des Projekts steht zuerst. Was ab einem bekannten Tag gilt, steht mit diesem Tag darunter. Die Worte sind genau zu nehmen: «ab» schließt die Zahl ein, «über» nicht; «soll» und «in der Regel» stehen, wo auch das Gesetz «soll» schreibt.
@@ -96,7 +101,7 @@ Eine Entscheidung gilt für ihren Fall, und manche ist noch nicht rechtskräftig
 
 ## Suchen
 
-Das Feld nimmt Themen, Wörter und Fundstellen: «Treppe», «Geländer», «§ 34 BauGB», «Art. 6 BayBO», «M-LAR 4.1». Alltagswörter führen zum Wort des Gesetzes: Zu «Geländer» findet die Seite die Umwehrung, zu «Fluchtweg» den Rettungsweg. Auch ein Gesetz («Denkmalschutzgesetz») oder ein Land («Hessen») genügt. «Was ändert sich 2027?» oder «Novelle BauGB» führt zu den beschlossenen Änderungen. Wer ein Haus beschreibt («5 Geschosse, 12 Wohnungen, oberster Fußboden 13,40 m») oder fragt «Was gilt für unser Haus?», kommt mit einem Klick zu **Prüfen**.
+Das Feld nimmt Themen, Wörter und Fundstellen: «Treppe», «Geländer», «§ 34 BauGB», «Art. 6 BayBO», «M-LAR 4.1». Alltagswörter führen zum Wort des Gesetzes: Zu «Geländer» findet die Seite die Umwehrung, zu «Fluchtweg» den Rettungsweg. Auch ein Gesetz («Denkmalschutzgesetz») oder ein Land («Hessen») genügt. «Was ändert sich 2027?» oder «Novelle BauGB» führt zu den beschlossenen Änderungen. Wer ein Haus beschreibt («5 Geschosse, 12 Wohnungen, oberster Fußboden 13,40 m») oder fragt «Was gilt für unser Haus?», kommt mit einem Klick dorthin.
 
 ## Fassungen und Änderungen
 
@@ -134,7 +139,7 @@ Nennt das Office eine Fundstelle, etwa «Art. 6 Abs. 5 BayBO» oder «Nr. 4.1.3 
 
 Der Assistent schlägt eine Regel hier nach, statt sie aus dem Gedächtnis zu sagen: «Wie lang darf der Fluchtweg sein?», «Was sagt Art. 32 BayBO?», «Welcher Abstand gilt zwischen Leitungen nach der M-LAR?», «Was ändert sich zum Jahreswechsel bei Solaranlagen?», «Was ist neu im BauGB?», «Was sagt der VGH zu Abstandsflächen?». Er nimmt Land und Gebäudeklasse des Projekts, antwortet mit der Regel und ihrer Fundstelle und sagt dazu, was das Office nicht hat. In Ländern ohne geprüfte Sätze liest er den Paragrafen selbst. Zu einer Änderung nennt er den bisherigen und den neuen Satz.
 
-Kennt das Office die Maße des Hauses, antwortet er für dieses Haus: «Braucht unser Haus einen Aufzug?», «Was gilt für unser Haus?». Für ein anderes nennt die Frage die Maße selbst: «Braucht ein Haus mit fünf Geschossen und zwölf Wohnungen einen Aufzug?», «Was gilt für ein Hotel mit 45 Betten, vier Geschossen, oberster Fußboden 11 m?». Was an der Beschreibung noch offen ist, fragt er nach. Mit einem Tag in der Frage rechnet er Fristen aus: «Bis wann muss das Amt entscheiden, wenn wir am 11.01.2027 einreichen?».
+In einem Projekt antwortet er für dieses Haus und nennt, aus welcher Unterlage eine Angabe stammt: «Braucht unser Haus einen Aufzug?», «Was gilt für unser Haus?». Für ein anderes nennt die Frage die Maße selbst: «Braucht ein Haus mit fünf Geschossen und zwölf Wohnungen einen Aufzug?», «Was gilt für ein Hotel mit 45 Betten, vier Geschossen, oberster Fußboden 11 m?». Was an der Beschreibung noch offen ist, fragt er nach. Mit einem Tag in der Frage rechnet er Fristen aus: «Bis wann muss das Amt entscheiden, wenn wir am 11.01.2027 einreichen?».
 
 Die Assistenten im Terminplan, in der Kostenberechnung und in den Listen des Projekts schlagen genauso nach: «Wie lange darf die Genehmigung dauern?», «Welche Grundleistungen hat die LPH 5?».
 

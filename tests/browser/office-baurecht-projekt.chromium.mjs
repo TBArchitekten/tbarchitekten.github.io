@@ -1,0 +1,122 @@
+// Chromium: «Baurecht» in einem Projekt (26.12.2026). Das Haus steht schon da, mit der Unterlage zu jeder Angabe; gefragt wird nur, was nirgends steht und am
+// Ergebnis etwas ändert. Erfundene Projekte; der Wortlaut ist ein Auszug des amtlichen (fixtures/vorschriften-zahlen.json). Supabase und die Funktion, die liest,
+// sind im Speicher nachgebaut: kein Netz, keine Produktion, kein Modell. FOTOS=<Ordner> für Bilder.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const root=fileURLToPath(new URL('../../',import.meta.url)),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.png':'image/png'};
+const server=http.createServer((req,res)=>{
+  const file=path.join(root,decodeURIComponent(req.url.split('?')[0]));if(!file.startsWith(root)){res.writeHead(403);res.end();return}
+  fs.readFile(file,(e,b)=>{if(e){res.writeHead(404);res.end();return}res.writeHead(200,{'content-type':types[path.extname(file)]||'application/octet-stream'});res.end(b)});
+}).listen(0);
+const browser=await chromium.launch({headless:true});
+test.after(async()=>{await browser.close();server.close()});
+const FOTOS=process.env.FOTOS,ICH='11111111-1111-4111-8111-111111111111',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const TEXTE=JSON.parse(fs.readFileSync(new URL('./fixtures/vorschriften-zahlen.json',import.meta.url),'utf8'));
+const STELLEN={1:{art:'dokument',id:'f1',name:'GR_EG_001 Grundriss EG.pdf',stelle:'Seite 1',am:'2026-12-01'},3:{art:'dokument',id:'f3',name:'SN_AA_001 Schnitt A-A.pdf',stelle:'Seite 2',am:'2026-12-01'},4:{art:'dokument',id:'f4',name:'Nachweis Nettofläche.pdf',stelle:'Seite 1',am:'2026-12-01'},5:{art:'wissen',id:'w5',name:'Projektwissen · Festlegungen der Bauherrschaft',am:'2026-12-10'}};
+/* Ein kleines Museum am Hang */
+const MUSEUM={version:'haus-lesen-1',am:'2026-12-28T07:40:00Z',aus:31,spur:'x',haeuser:[{name:'Haus am Hang',kurz:'Ausstellungsgebäude mit Café und Laden',massnahme:'neubau',werte:{nutzung:'ausstellung',nutzungen:['ausstellung','gast','laden','buero','versammlung'],mengen:{gast:48,versammlung:180,buero:41.5},unten:['gast','laden'],hoehe:3.6,geschosse:2,summe:1480,groesste:1480,einheiten:1},
+  belege:{hoehe:{s:3,z:'OK FFB OG +523,40',r:'523,40 − 519,80 = 3,60',h:'Das Gelände ist nicht beschriftet; gerechnet ist ab dem Erdgeschoss'},summe:{s:4,z:'Netto-Raumfläche gesamt 1.480,0 m²',m:1},groesste:{s:4,z:'Netto-Raumfläche gesamt 1.480,0 m²',m:1},geschosse:{s:3,z:'EG OG'},einheiten:{s:1,z:'Haus am Hang'},'nutzung.ausstellung':{s:1,z:'Ausstellung I 410,2 m2'},'mengen.gast':{s:5,z:'Café mit 48 Plätzen'},'mengen.versammlung':{s:5,z:'Veranstaltungen mit höchstens 180 Besuchern'},'mengen.buero':{s:1,z:'Büro 41,50 m2'}},namen:{ausstellung:'Ausstellung',gast:'Café',laden:'Laden',buero:'Büro',versammlung:'Veranstaltungen'}}],
+  projekt:[{thema:'sonderbau',satz:'Ob das Gebäude als Sonderbau einzustufen ist, klärt das Brandschutzkonzept.',stand:'offen',s:5,z:'klärt das Brandschutzkonzept'},{thema:'gebaeudeklasse',satz:'Das Brandschutzangebot nimmt Gebäudeklasse 4 an.',stand:'angenommen',s:5,z:'Annahme Gebäudeklasse 4'},{thema:'denkmal',satz:'Das Nachbarhaus steht unter Denkmalschutz.',stand:'offen',s:5,z:'steht unter Denkmalschutz'}],
+  ort:{adresse:'Seestraße 12, 82319 Starnberg',land:'BY',s:1,z:'82319 Starnberg'},phase:{lph:'LPH2',s:1,z:'LPH 2'},stellen:STELLEN};
+/* Zwei Wohnhäuser; ob der Bebauungsplan eingehalten ist, steht nirgends. */
+const WOHNEN={version:'haus-lesen-1',am:'2026-12-28T07:40:00Z',aus:12,spur:'y',haeuser:[{name:'Haus A',kurz:'Wohnhaus mit vier Wohnungen',werte:{nutzung:'wohnen',hoehe:6.2,geschosse:3,wohnungen:4,groesste:180},belege:{hoehe:{s:3,z:'+6,20'},wohnungen:{s:1,z:'4 WE'},geschosse:{s:3,z:'2. OG'},groesste:{s:1,z:'180 m²'}}},{name:'Haus B',kurz:'Wohnhaus mit acht Wohnungen',massnahme:'neubau',werte:{nutzung:'wohnen',hoehe:9.1,geschosse:4,wohnungen:8,groesste:150},belege:{hoehe:{s:3,z:'+9,10'},wohnungen:{s:1,z:'8 WE'},geschosse:{s:3,z:'3. OG'},groesste:{s:1,z:'150 m²'}}}],projekt:[],stellen:{1:STELLEN[1],3:STELLEN[3]}};
+const angabe=(schluessel,wert)=>({project_id:P,schluessel,wert}),grund=(angaben,mehr={})=>({office_members:[{user_id:ICH,display_name:'Anna Beispiel',role:'member',is_active:true}],office_projects:[{id:P,number:'2701',name:'Haus am Hang',status:'aktiv'}],office_projekt_angaben:angaben,office_projektdokumente:[],office_projektdokument_zeilen:[],office_machbarkeiten:[],minds_work_files:[{id:'f3',name:'SN_AA_001 Schnitt A-A.pdf',storage_path:'plaene/schnitt.pdf'}],
+  office_terminplan_instances:[{id:'t1',project_id:P,phase:'LPH3',is_archived:false,updated_at:'2026-11-20T10:00:00Z',state:{project:{}}}],
+  office_vorschriften:TEXTE.map(({teile,...v})=>({...v,angekuendigt:[],fassungen:[],teile_anzahl:teile.length,geprueft_am:'2026-12-28T04:10:00Z',fehler:null})),office_vorschrift_teile:TEXTE.flatMap(v=>v.teile.map((t,i)=>({vorschrift_id:v.id,...t,reihenfolge:i+1,gilt_ab:null,gilt_bis:null}))),...mehr});
+const ORT=angabe('ort',{adresse:'Seestraße 12, 82319 Starnberg'});
+/* antwort: was die Funktion beim Öffnen sagt; reiter: im Rahmen, wie im Projekt */
+async function seite(db,{antwort={status:'aktuell'},viewport={width:1280,height:900},reiter=false,adresse='&pruefen=1',warte=30}={}){
+  const ctx=await browser.newContext({viewport,hasTouch:viewport.width<500,timezoneId:'Europe/Berlin'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));await page.clock.install({time:new Date('2026-12-28T09:00:00+01:00')});await page.clock.resume();
+  await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
+  await page.addInitScript(([d,a,w])=>{window.__geoeffnet=[];addEventListener('DOMContentLoaded',()=>{const st=window.MINDS_SUPABASE?.storage;if(!st)return;const von=st.from;st.from=e=>({...von(e),createSignedUrl:async p=>{window.__geoeffnet.push(p);return {data:{signedUrl:location.origin+'/shared/'+p},error:null}}})});window.__db0=d;window.__fehlt0=[];window.__fakeRpc={office_vorschriften_suchen:async()=>({data:[],error:null})};window.__ki=[];window.__antwort=a;window.__fakeFn={'office-baurecht-ai':async b=>{window.__ki.push(b);await new Promise(r=>setTimeout(r,w));return window.__antwort?.fehler?{data:null,error:{message:window.__antwort.fehler}}:{data:window.__antwort,error:null}}}},[db,antwort,warte]);
+  const url='http://localhost:'+server.address().port+'/vorschriften.html?projekt='+P+adresse;let f=page;
+  if(reiter){await page.route('**/rahmen.html',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0"><iframe name="t" src="'+url.replace(/&/g,'&amp;')+'" style="border:0;width:100vw;height:100vh;display:block"></iframe>'}));await page.goto(url.replace(/vorschriften.*/,'rahmen.html'));f=page.frames().find(x=>x.name()==='t')}else await page.goto(url);
+  await f.locator('.vs-inhalt h2').first().waitFor({state:'attached'});const eigen=async()=>(await f.evaluate(()=>window.__db.office_projekt_angaben)).find(a=>a.schluessel==='haus')?.wert;
+  return {ctx,page,f,fehler,eigen,klasse:t=>f.locator('.vs-klasse',{hasText:t}).waitFor(),fakt:k=>f.locator('[data-fakt="'+k+'"]'),erg:id=>f.locator('[data-erg="'+id+'"]'),ki:()=>f.evaluate(()=>window.__ki),melde:t=>f.locator('[data-melde]',{hasText:t}).waitFor(),foto:n=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),fullPage:!reiter}):null,breit:()=>f.evaluate(()=>document.documentElement.scrollWidth-innerWidth)};
+}
+const glatt=t=>t.replace(/\s+/g,' ').trim();
+
+test('Wer hineingeht, sieht das Haus, den Ort, das Land, die Phase und was gilt; gefragt wird nichts, was in den Unterlagen steht',async()=>{
+  const s=await seite(grund([ORT,angabe('haus_gelesen',MUSEUM)])),{f}=s;
+  try{
+    assert.equal(glatt(await f.locator('.vs-das-haus').innerText()),'Ausstellungsgebäude mit Café und Laden Neubau · Seestraße 12, 82319 Starnberg, Bayern LPH 3 · Entwurfsplanung','die Phase des Terminplans geht vor');
+    await s.klasse(/^Gebäudeklasse 3, Sonderbau$/);assert.equal(glatt(await f.locator('.vs-fazit').innerText()),'Grund für den Sonderbau: ein Raum für mehr als 100 Personen. Baugenehmigungsverfahren. Der Brandschutznachweis wird geprüft oder bescheinigt. Kein Aufzug nötig.');
+    assert.equal(await f.locator('.vs-fragen').count(),0);assert.equal(await f.locator('[data-angaben]').count(),0,'kein Formular');assert.equal(await f.locator('.vs-wege [aria-current]').innerText(),'Haus');
+    // Jede Angabe mit ihrer Unterlage; aufgeklappt das Zitat, die Rechnung und der Weg zum Plan
+    assert.deepEqual(await f.locator('.vs-fakt>summary>.vs-was').allInnerTexts(),['Nutzung','Oberster Fußboden','Oberirdische Geschosse','Fläche']);assert.equal(glatt(await s.fakt('nutzung').locator('b').first().innerText()),'Ausstellung, Café (48 Gastplätze), Laden, Büro (größter Raum 41,5 m²), Veranstaltungen (bis 180 Personen)');
+    assert.equal(glatt(await s.fakt('groesste').locator('summary').innerText()),'Fläche mehr als 1 480 m², eine Nutzungseinheit Nachweis Nettofläche, Seite 1');const h=s.fakt('hoehe');assert.match(glatt(await h.locator('summary').innerText()),/^Oberster Fußboden 3,60 m über dem Gelände SN_AA_001 Schnitt A-A, Seite 2\. Das Gelände ist nicht beschriftet; gerechnet ist ab dem Erdgeschoss\.$/);await h.locator('summary').click();assert.match(glatt(await h.locator('.vs-beleg-zitat').innerText()),/^«OK FFB OG \+523,40» 523,40 − 519,80 = 3,60 SN_AA_001 Schnitt A-A öffnen$/);
+    const [neu]=await Promise.all([s.ctx.waitForEvent('page'),h.locator('[data-vp=datei]').click()]);await neu.waitForEvent('framenavigated',{timeout:4000}).catch(()=>{});assert.deepEqual(await f.evaluate(()=>window.__geoeffnet),['plaene/schnitt.pdf']);await neu.close();
+    // Was das Projekt selbst dazu sagt, steht beim Ergebnis; widerspricht es den Maßen, steht auch das da.
+    assert.match(glatt(await s.erg('sonderbau').innerText()),/Im Projekt offen: Ob das Gebäude als Sonderbau einzustufen ist, klärt das Brandschutzkonzept\. Projektwissen, Festlegungen der Bauherrschaft/);assert.match(glatt(await s.erg('klasse').innerText()),/Im Projekt angenommen: Das Brandschutzangebot nimmt Gebäudeklasse 4 an\. Aus den Maßen folgt etwas anderes\./);assert.match(glatt(await f.locator('.vs-erg.vs-fest').innerText()),/^Im Projekt außerdem festgehalten Denkmalschutz Im Projekt offen: Das Nachbarhaus steht unter Denkmalschutz\./);
+    // Beim Öffnen sieht das Office einmal nach; hat sich nichts geändert, steht nur da, wann es gelesen hat.
+    await f.locator('[data-vp-stand]',{hasText:'Gelesen am 28.12.2026, 08:40, belegt aus 4 Stellen der Unterlagen.'}).waitFor();assert.deepEqual(await s.ki(),[{action:'lesen',project_id:P}]);await f.locator('.vs-wege [data-start]').click();await f.locator('.vs-gruppen').waitFor();await f.locator('.vs-wege [data-pruefen]').click();await s.klasse(/Sonderbau/);assert.equal((await s.ki()).length,1);
+    assert.equal(await f.locator('.vs-phase select').inputValue(),'LPH3');assert.ok((await f.locator('.vs-phase li').count())>5);await s.foto('baurecht-haus');
+    // Auf der Seite eines Themas steht es auch.
+    await f.locator('.vs-wege [data-start]').click();await f.locator('.vs-gruppen [data-thema=denkmal]').click();assert.match(glatt(await f.locator('.vs-amhaus').innerText()),/^An diesem Haus Das ganze Haus Im Projekt offen: Das Nachbarhaus steht unter Denkmalschutz\./);await f.locator('.vs-amhaus [data-pruefen-zu]').click();await s.klasse(/Sonderbau/);assert.deepEqual(s.fehler,[]);
+  }finally{await s.ctx.close()}
+});
+
+test('Berichtigen: Ein Wert gilt sofort und für alle, gespeichert ist nur er; entfernt, gilt wieder die Unterlage; eine Nutzung kommt dazu oder fällt weg',async()=>{
+  const s=await seite(grund([ORT,angabe('haus_gelesen',MUSEUM)])),{f}=s;
+  try{
+    await s.klasse(/Sonderbau/);const h=s.fakt('hoehe');await h.locator('summary').click();await h.locator('input').fill('7,4');await h.locator('input').press('Enter');await s.klasse(/^Gebäudeklasse 5, Sonderbau$/);await s.melde('Gespeichert, für das ganze Team.');
+    assert.deepEqual(await s.eigen(),{hoehe:7.4});assert.match(glatt(await h.locator('summary').innerText()),/7,40 m über dem Gelände im Büro eingetragen$/);assert.equal(await h.evaluate(d=>d.open),true,'bleibt offen');await h.getByRole('button',{name:'Eintrag entfernen'}).click();await s.klasse(/^Gebäudeklasse 3, Sonderbau$/);await s.melde('Eintrag entfernt.');assert.deepEqual(await s.eigen(),{});
+    // Unsinn wird nicht gespeichert.
+    await h.locator('input').fill('hoch');await h.locator('input').press('Tab');await s.melde('Das ist keine Zahl');assert.deepEqual(await s.eigen(),{});
+    // Weniger Leute im Saal, kein Museum mehr: Der Sonderbau fällt weg, und das Office fragt erst dann nach der Verkaufsfläche.
+    const n=s.fakt('nutzung');await n.locator('summary').click();await n.locator('[id="vsP-mengen-versammlung"]').fill('90');await n.locator('[id="vsP-mengen-versammlung"]').press('Enter');await f.locator('.vs-fragen').waitFor();assert.match(glatt(await f.locator('.vs-fragen').innerText()),/Für wie viele Personen ist der größte Raum gleichzeitig bestimmt\?/);assert.deepEqual(await s.eigen(),{mengen:{versammlung:90}});
+    await n.locator('[data-vp=ohne][data-wert=laden]').click();await f.waitForFunction(()=>!/Laden/.test(document.querySelector('[data-fakt=nutzung] b').innerText));assert.deepEqual((await s.eigen()).nutzungen,['gast','buero','versammlung']);const frage=f.locator('.vs-fragen form');await frage.locator('input').fill('60');await frage.getByRole('button',{name:'Übernehmen'}).click();await s.klasse(/^Gebäudeklasse 3$/);assert.equal((await s.eigen()).mengen.ausstellung,60);assert.deepEqual(await f.locator('.vs-fragen li>b').allInnerTexts(),['Hält der Entwurf den Bebauungsplan ein?'],'kein Sonderbau mehr: Jetzt hängt das Verfahren am Plan');
+    await n.locator('[data-vp-dazu]').selectOption('kita');await f.waitForFunction(()=>/Kinder/.test(document.querySelector('.vs-fragen')?.innerText||''));await s.foto('baurecht-frage');
+    // Etwas ergänzen, wonach niemand fragt
+    await f.locator('[data-vp-ergaenzen]').selectOption('garage');await f.locator('[data-vp-neu] input').fill('320');await f.locator('[data-vp-neu] input').press('Enter');await s.fakt('garage').waitFor();assert.equal((await s.eigen()).garage,320);assert.deepEqual(s.fehler,[]);
+  }finally{await s.ctx.close()}
+});
+
+test('Eine Frage bleibt, ein Tipp beantwortet sie; bei mehreren Häusern steht das höchste da, und jedes behält seine eigenen Werte',async()=>{
+  const s=await seite(grund([ORT,angabe('haus_gelesen',WOHNEN)]),{viewport:{width:390,height:844},reiter:true}),{f}=s;
+  try{
+    await s.klasse(/^Gebäudeklasse 4$/);assert.equal(await f.locator('.vs-haeuser [aria-pressed=true]').innerText(),'Haus B');assert.equal(await f.locator('.vs-kopf').isVisible(),false,'im Reiter steht der Name schon darüber');assert.equal(await f.locator('[data-lage]').innerText(),'','das Land steht fest');
+    assert.equal(glatt(await f.locator('.vs-fragen h3').innerText()),'Eine Frage bleibt');assert.match(glatt(await f.locator('.vs-fragen li').innerText()),/^Hält der Entwurf den Bebauungsplan ein\? ja, ohne Befreiung ja, mit Befreiung oder Ausnahme nein, oder es gibt keinen Davon hängt ab: Verfahren/);assert.equal(await s.breit(),0);await s.foto('baurecht-telefon-frage');
+    await f.locator('.vs-wahl button').first().click();await f.locator('.vs-fragen').waitFor({state:'detached'});assert.equal(await s.erg('verfahren').locator('b').first().innerText(),'Genehmigungsfreistellung möglich');assert.deepEqual(await s.eigen(),{plan:'ja'});
+    await f.locator('.vs-haeuser button',{hasText:'Haus A'}).click();await s.klasse(/^Gebäudeklasse 3$/);assert.equal(glatt(await f.locator('.vs-das-haus h2').innerText()),'Wohnhaus mit vier Wohnungen');const w=s.fakt('wohnungen');await w.locator('summary').click();await w.locator('input').fill('5');await w.locator('input').press('Enter');await s.melde('Gespeichert');
+    assert.deepEqual(await s.eigen(),{plan:'ja',je:{'Haus A':{wohnungen:5}}});await f.locator('.vs-haeuser button',{hasText:'Haus B'}).click();await s.klasse(/^Gebäudeklasse 4$/);assert.match(glatt(await s.fakt('wohnungen').locator('summary').innerText()),/^Wohnungen 8 /);
+    // Dieses Gerät merkt sich, welches Haus zuletzt da stand.
+    await f.locator('.vs-haeuser button',{hasText:'Haus A'}).click();await s.klasse(/^Gebäudeklasse 3$/);assert.equal(await f.evaluate(p=>JSON.parse(localStorage.getItem('tba-office-vorschriften-v1')).je[p].gewaehlt,P),'Haus A');assert.deepEqual(s.fehler,[]);
+  }finally{await s.ctx.close()}
+});
+
+test('Beim ersten Mal liest das Office gerade und sagt es; danach steht das Ergebnis da. Neue Unterlagen ändern es, und die Seite sagt, was',async()=>{
+  const s=await seite(grund([ORT]),{antwort:{status:'gelesen',gelesen:MUSEUM,stellen:31},warte:700}),{f}=s;
+  try{
+    await f.locator('.vs-liest',{hasText:'Das Office liest gerade die Unterlagen dieses Projekts.'}).waitFor();assert.equal(await f.locator('.vs-fragen').count(),0,'solange gelesen wird, fragt niemand');assert.match(glatt(await f.locator('.vs-das-haus').innerText()),/^Haus am Hang Seestraße 12, 82319 Starnberg, Bayern LPH 3/);await s.foto('baurecht-liest');await s.klasse(/^Gebäudeklasse 3, Sonderbau$/);
+    const neu=structuredClone(MUSEUM);neu.am='2026-12-28T08:10:00Z';neu.haeuser[0].werte.hoehe=7.9;await f.evaluate(n=>{window.__antwort={status:'gelesen',gelesen:n,stellen:33}},neu);await f.locator('[data-vp=lesen]').click();await s.klasse(/^Gebäudeklasse 5, Sonderbau$/);assert.match(glatt(await f.locator('.vs-oben>.vs-wechsel').innerText()),/^Neu gelesen\. Geändert hat sich: Gebäudeklasse, /);assert.equal((await s.ki()).at(-1).neu,true);
+    await f.evaluate(()=>{window.__antwort={fehler:'weg'}});await f.locator('[data-vp=lesen]').click();await f.locator('[data-vp-stand]',{hasText:'Die Unterlagen ließen sich gerade nicht lesen.'}).waitFor();await s.klasse(/^Gebäudeklasse 5, Sonderbau$/);assert.deepEqual(s.fehler,[]);
+  }finally{await s.ctx.close()}
+});
+
+test('Ohne Unterlagen beginnt es mit wenigen Fragen; ohne Land fragt es zuerst danach, statt eines anzunehmen',async()=>{
+  const s=await seite(grund([]),{antwort:{status:'leer',gelesen:null,stellen:0},viewport:{width:390,height:844}}),{f}=s;
+  try{
+    await f.locator('.vs-klasse',{hasText:'Was gilt, sagt das Land'}).waitFor();await f.locator('[data-vp-land]').waitFor();assert.equal(await f.locator('.vs-erg').count(),0,'nichts gilt, bevor das Land feststeht');assert.match(glatt(await f.locator('[data-vp-stand]').innerText()),/^In diesem Projekt liegt noch nichts, was über das Haus Auskunft gibt\./);
+    await f.locator('[data-vp-land]').selectOption('BY');await f.locator('.vs-klasse',{hasText:'Gebäudeklasse noch offen'}).waitFor();assert.deepEqual((await f.evaluate(()=>window.__db.office_projekt_angaben)).find(a=>a.schluessel==='ort').wert,{land:'BY'});
+    assert.deepEqual(await f.locator('.vs-fragen li>b').allInnerTexts(),['Was wird gebaut?','Wie hoch liegt der oberste Fußboden über dem Gelände?','Wie viele oberirdische Geschosse hat das Haus?','Wie viele Wohnungen hat das Haus?','Hält der Entwurf den Bebauungsplan ein?']);assert.equal(await s.breit(),0);await s.foto('baurecht-leer');
+    await f.locator('.vs-wahl [data-wert=wohnen]').click();await f.waitForFunction(()=>!/Was wird gebaut/.test(document.querySelector('.vs-fragen').innerText));const eins=f.locator('[data-vp-form=hoehe]');await eins.locator('input').fill('9,8');await eins.getByRole('button').click();await s.klasse(/^Gebäudeklasse 4 oder 5$/);assert.match(glatt(await f.locator('.vs-fragen').innerText()),/Wie groß ist die größte Nutzungseinheit\?/);assert.deepEqual(await s.eigen(),{nutzung:'wohnen',nutzungen:[],hoehe:9.8});assert.deepEqual(s.fehler,[]);
+  }finally{await s.ctx.close()}
+  // Ein Land ohne Wortlaut: Das Haus steht da, gerechnet wird nicht.
+  const n=await seite(grund([angabe('ort',{adresse:'Am Deich 3, 26121 Oldenburg'}),angabe('haus_gelesen',MUSEUM)]));try{await n.f.locator('.vs-oben',{hasText:'Für Niedersachsen hat das Office die Bauordnung nicht im Wortlaut'}).waitFor();assert.equal(await n.f.locator('.vs-fakt').count(),4);assert.deepEqual(n.fehler,[])}finally{await n.ctx.close()}
+});
+
+test('Wer nicht im Projektteam ist, ändert nichts und erfährt es; gedruckt steht da, was gilt und worauf es beruht',async()=>{
+  const s=await seite(grund([ORT,angabe('haus_gelesen',MUSEUM)])),{f,page}=s;
+  try{
+    await s.klasse(/Sonderbau/);await f.evaluate(()=>{const sb=window.MINDS_SUPABASE,von=sb.from.bind(sb);sb.from=t=>{const q=von(t);if(t==='office_projekt_angaben')q.upsert=()=>({select:async()=>({data:null,error:{message:'row-level security'}})});return q}});
+    const h=s.fakt('hoehe');await h.locator('summary').click();await h.locator('input').fill('7,4');await h.locator('input').press('Enter');await s.melde('Nicht gespeichert. Das kann nur, wer im Projektteam ist.');await s.klasse(/^Gebäudeklasse 3, Sonderbau$/);assert.match(glatt(await h.locator('summary').innerText()),/3,60 m/);
+    await page.emulateMedia({media:'print'});for(const x of ['.vs-ergaenzen','[data-vp-stand]','.vs-phase','[data-fakt=hoehe]>div'])assert.equal(await f.locator(x).first().isVisible(),false,x);assert.equal(await f.locator('[data-fakt=hoehe] summary').isVisible(),true);await s.foto('baurecht-druck');assert.deepEqual(s.fehler,[]);
+  }finally{await s.ctx.close()}
+  for(const width of [390,360]){const t=await seite(grund([ORT,angabe('haus_gelesen',MUSEUM)]),{viewport:{width,height:844},reiter:true});try{await t.klasse(/Sonderbau/);for(const k of ['nutzung','hoehe','groesste'])await t.fakt(k).locator('summary').click();assert.equal(await t.breit(),0);const y=await t.f.locator('.vs-wege button').evaluateAll(l=>l.map(e=>Math.round(e.getBoundingClientRect().top)));assert.equal(new Set(y).size,1);await t.foto('baurecht-telefon-'+width);assert.deepEqual(t.fehler,[])}finally{await t.ctx.close()}}
+});

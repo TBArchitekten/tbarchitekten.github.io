@@ -367,6 +367,69 @@
 .vs-phase li button{min-height:34px;padding:0 13px;border:1px solid var(--m-border-strong);border-radius:17px;background:var(--m-surface);color:var(--m-link);font:500 14.5px/1.3 inherit;font-family:inherit;cursor:pointer}
 .vs-phase li button:hover{background:var(--m-fill)}
 .vs-herkunft{margin:0;padding-bottom:12px;border-bottom:1px solid var(--m-border);font-size:14px;line-height:1.45}
+/* In einem Projekt: oben das Haus und was gilt, links, worauf es beruht, rechts die Ergebnisse. Am Telefon steht dieselbe Folge untereinander. */
+.vs-projekt{grid-template-columns:300px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:0 56px}
+.vs-projekt>.vs-das-haus{grid-column:1/-1;padding-bottom:18px;margin-bottom:22px;border-bottom:1px solid var(--m-border)}
+.vs-projekt>:is(.vs-oben,.vs-folgt){grid-column:2;min-width:0}
+.vs-projekt>.vs-grund{grid-column:1;grid-row:2/4;min-width:0}
+.vs-pruef .vs-das-haus h2{font-size:21px;line-height:1.3;letter-spacing:-.014em;font-weight:650}
+.vs-das-haus p{margin:4px 0 0;font-size:15.5px;line-height:1.5;color:var(--m-ink-soft)}
+.vs-haeuser{display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:10px}
+.vs-haeuser button{min-height:34px;padding:0;border:0;border-bottom:2px solid transparent;background:none;font:inherit;font-size:15px;color:var(--m-link);cursor:pointer}
+.vs-haeuser button[aria-pressed=true]{color:var(--m-ink);font-weight:650;border-bottom-color:var(--m-ink)}
+.vs-klasse{margin:0;font-size:29px;line-height:1.18;letter-spacing:-.028em;font-weight:690}
+.vs-liest{color:var(--m-ink-soft)}
+/* Was nirgends steht */
+section.vs-fragen{margin-top:20px;padding:15px 18px 16px;border-radius:14px;background:var(--m-fill)}
+.vs-fragen h3{margin:0 0 10px;font-size:14px;font-weight:600;color:var(--m-ink-soft)}
+:is(section.vs-fragen>ul,ul.vs-fragen){list-style:none;display:grid;gap:18px;margin:0;padding:0}
+ul.vs-fragen{margin:12px 0 4px}
+.vs-fragen li{display:grid;gap:8px;justify-items:start}
+.vs-fragen li>b{font-size:16.5px;line-height:1.4;font-weight:600}
+.vs-fragen small,.vs-fakt small,.vs-fakt>div>small{font-size:13.5px;line-height:1.45;color:var(--m-ink-soft)}
+.vs-wahl{display:flex;flex-wrap:wrap;gap:8px}
+.vs-wahl button{min-height:40px;padding:0 15px;border:1px solid var(--m-border-strong);border-radius:20px;background:var(--m-paper);color:var(--m-link);font:500 15px/1.3 inherit;font-family:inherit;cursor:pointer}
+.vs-wahl button:hover{border-color:var(--m-link)}
+.vs-wahl button[aria-pressed=true]{border-color:var(--m-ink);color:var(--m-ink);font-weight:600}
+.vs-antwort{display:flex;gap:8px;align-items:center;width:100%;max-width:340px}
+.vs-antwort .vs-mass{flex:1}
+.vs .vs-antwort .btn{min-height:42px}
+.vs :is(.vs-antwort,.vs-grund,.vs-fragen) :is(input,select){-webkit-appearance:none;appearance:none;box-sizing:border-box;width:100%;min-height:42px;padding:0 12px;border:1px solid var(--m-border-strong);border-radius:10px;background-color:var(--m-paper);color:inherit;font:inherit;font-size:16px}
+.vs :is(.vs-antwort,.vs-grund,.vs-fragen) .vs-mass input{padding-right:46px;font-variant-numeric:tabular-nums}
+.vs :is(.vs-grund,.vs-fragen) select{padding-right:32px;color:var(--m-link);background-image:linear-gradient(45deg,transparent 50%,var(--m-link) 50%),linear-gradient(135deg,var(--m-link) 50%,transparent 50%);background-position:calc(100% - 17px) 18px,calc(100% - 12px) 18px;background-size:5px 5px;background-repeat:no-repeat}
+.vs :is(.vs-antwort,.vs-grund,.vs-fragen) :is(input,select):focus{outline:2px solid var(--m-link);outline-offset:1px}
+/* Worauf es beruht: jede Angabe mit ihrer Unterlage; aufgeklappt stehen das Zitat und das Feld zum Berichtigen */
+.vs-grund>h3{margin:0 0 6px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
+.vs-fakt{border-top:1px solid var(--m-border)}
+.vs-fakt>summary{display:grid;grid-template-columns:minmax(0,1fr) 14px;gap:0 12px;padding:9px 0;list-style:none;cursor:pointer}
+.vs-fakt>summary::-webkit-details-marker{display:none}
+.vs-fakt>summary::after{content:'';grid-column:2;grid-row:1/4;align-self:center;justify-self:center;width:7px;height:7px;border-right:1.6px solid var(--m-link);border-bottom:1.6px solid var(--m-link);transform:rotate(45deg) translate(-2px,-2px)}
+.vs-fakt[open]>summary::after{transform:rotate(225deg)}
+.vs-fakt>summary>*{grid-column:1;min-width:0}
+.vs-fakt>summary .vs-was{font-size:14px;line-height:1.4;color:var(--m-ink-soft)}
+.vs-fakt>summary>b{font-size:16.5px;line-height:1.35;font-weight:600}
+.vs-fakt>summary>small{font-size:13px;color:var(--m-ink-faint);overflow-wrap:anywhere}
+.vs-fakt>div{display:grid;gap:10px;justify-items:start;padding:2px 0 16px}
+.vs-fakt>div>.vs-feld{width:100%}
+.vs-beleg-zitat{display:grid;gap:4px;justify-items:start;padding-left:12px;border-left:2px solid var(--m-border-strong);font-size:14.5px;line-height:1.5}
+.vs-beleg-zitat p{margin:0;overflow-wrap:anywhere}
+.vs-beleg-zitat .vs-link{font-size:14px;text-align:left}
+.vs-nutz{display:grid;gap:8px;width:100%;padding-bottom:12px;border-bottom:1px solid var(--m-border)}
+.vs-nutz>p{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;margin:0;font-size:15.5px}
+.vs-nutz>p span{font-size:14px;color:var(--m-ink-soft)}
+.vs-nutz>p .vs-link{margin-left:auto;font-size:14px}
+.vs-ergaenzen{display:block;padding-top:12px;border-top:1px solid var(--m-border)}
+.vs-stand{margin:14px 0 0;font-size:13.5px;line-height:1.5}
+.vs-stand .vs-link{font-size:13.5px}
+.vs-projekt .vs-druckfuss .vs-link{margin-left:12px;font-size:inherit}
+/* Was das Projekt selbst dazu sagt, unter dem Ergebnis */
+.vs-ist>.vs-notiz,.vs-fest .vs-notiz{margin:7px 0 0;padding-left:12px;border-left:2px solid var(--m-border-strong);font-size:14.5px;line-height:1.5;color:var(--m-ink)}
+.vs-fest .vs-notiz{margin-top:0}
+.vs-notiz>i{font-style:normal;font-weight:600}
+.vs-notiz.ist-frage{border-left-color:var(--m-attention)}
+.vs-notiz.ist-frage>i{color:var(--m-attention)}
+.vs-quelle{display:block;font-size:13px;color:var(--m-ink-faint);overflow-wrap:anywhere}
+.vs-quelle .vs-link{font-size:13px}
 /* Über den Sätzen eines Themas: was an diesem Haus gilt */
 .vs-amhaus{margin:16px 0 4px;padding:13px 18px 5px;border-radius:14px;background:var(--m-fill)}
 .vs-amhaus>header{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;justify-content:space-between}
@@ -427,6 +490,9 @@
 .vs-zahl .vs-beleg>b{display:block;margin-top:10px;font-size:14px;font-weight:600}
 @media (max-width:900px){
   .vs-pruef{grid-template-columns:minmax(0,1fr);gap:26px}
+  .vs-projekt{grid-template-rows:none;gap:0}
+  .vs-projekt>:is(.vs-oben,.vs-grund,.vs-folgt){grid-column:1;grid-row:auto}
+  .vs-projekt>.vs-grund{margin-top:26px}
   .vs-angaben{position:static;max-height:none;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;margin:0;padding:0}
   .vs-angaben>:is(.vs-studie,.vs-herkunft,.vs-worte,.vs-selten,.vs-ende,[data-feld=plan]),.vs-angaben>.vs-feld:has(small){grid-column:1/-1}
   :is(.vs-erg,.vs-amhaus)>ul>li{grid-template-columns:150px minmax(0,1fr) 150px}.vs-mess>summary{grid-template-columns:150px minmax(0,1fr) 20px}
@@ -446,11 +512,16 @@
   .vs-zahl>ul{gap:8px}.vs-zahl>ul>li{grid-template-columns:minmax(0,1fr);gap:0}
   .vs-zahl .laender{grid-template-columns:repeat(8,1fr)}.vs-zahl .laender>*{min-height:32px;min-width:40px;text-align:left;font-size:15px}
   .vs-pruef h2{font-size:25px}
+  .vs-pruef .vs-das-haus h2{font-size:20px}.vs-projekt>.vs-das-haus{padding-bottom:14px;margin-bottom:16px}
+  .vs-klasse{font-size:26px}
+  .vs-wahl button{min-height:44px;border-radius:22px}
+  /* Im Reiter steht der Name schon darüber, und nachgeschlagen wird unter «Themen» */
+  .im-reiter .vs[data-sicht=pruefen] .vs-kopf{display:none}
 }
 /* Gedruckt: die Angaben als Satz statt des Formulars; von Nachmessen und Fristen nur, was ausgerechnet ist */
 @media print{
   .vs-nurdruck{display:block;margin:6px 0 0;font-size:14.5px;color:var(--m-ink-soft)}
-  .vs-angaben,.vs-phase,.vs-sprung,.vs-arten,[data-drucken],.vs-amhaus>header button,.vs-mess:not([open]),.vs-mess-felder,.vs-mess>summary::after,.vs-messen:not(:has(.vs-mess[open])){display:none!important}
+  .vs-angaben,.vs-phase,.vs-sprung,.vs-arten,[data-drucken],[data-vp],.vs-fragen,.vs-ergaenzen,.vs-fakt>div,.vs-fakt>summary::after,.vs-stand,.vs-amhaus>header button,.vs-mess:not([open]),.vs-mess-felder,.vs-mess>summary::after,.vs-messen:not(:has(.vs-mess[open])){display:none!important}
   .vs-pruef{display:block}
   .vs-erg,.vs-amhaus,.vs-zahl,.vs-mess{break-inside:avoid}
   .vs-amhaus,.vs-fehlt,.vs-mess-erg{padding-inline:0;background:none}
