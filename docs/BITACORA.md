@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine richtige Zahl ist noch keine richtige Antwort. Erst wer das Ergebnis am wirklichen Haus liest, sieht, dass der zweite Grund für einen Aufzug fehlt.
 - Pendiente / limitaciones: Ob Räume gemeinsame Rettungswege haben, liest das Office nicht aus der Zeichnung. Die Verordnungen der übrigen Länder kommen mit ihrem Wortlaut.
 - Nachtrag: PR #482 wurde am 26.12.2026 um 11:54 zusammengeführt, die neun Funktionen um 11:55 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 29 Dateien sind gleich dem Repo. Um 11:56 bis 11:59 hat das Office drei Projekte gelesen, jedes in weniger als einer Minute; Nutzung, Ort, Land, Phase und Maße stimmen mit den Unterlagen überein.
-- PR: (siehe Merge)
+- PR: #483
 
 ---
 
