@@ -241,7 +241,9 @@ BILDTITEL = re.compile(r'^(Bild|Abbildung|Abb\.|Prinzipskizze|Skizze) ?[A-Z]? ?\
 def bilder(seite, l, dok):
     """Zeichnungen einer Seite mit ihrer Legende: die eingebetteten Bilder und die kleine Schrift daneben. → [{kasten, titel}]; die Zeilen darin fallen aus dem Text."""
     fest = dok.get('bilder_fest', {}).get(seite.page_number)
-    if fest: return [{'kasten': k, 'titel': t, 'zeilen': [z for z in l if k[1] - 2 <= z.oben and z.unten <= k[3] + 2 or BILDTITEL.match(z.text) and re.sub(r'\W', '', z.text) in re.sub(r'\W', '', t)]} for k, t in fest]
+    if fest:  # der Titel einer gezeichneten Abbildung steht darüber, manchmal in zwei oder drei Zeilen: Was davon im Titel steht, fällt aus dem Text
+        w = lambda x: re.sub(r'\W', '', x)
+        return [{'kasten': k, 'titel': t, 'fest': True, 'zeilen': [z for z in l if k[1] - 2 <= z.oben and z.unten <= k[3] + 2 or w(z.text) in w(t) and (BILDTITEL.match(z.text) or len(w(z.text)) > 12 and k[1] - 60 < z.oben < k[1])]} for k, t in fest]
     k = [[b['x0'], b['top'], b['x1'], b['bottom']] for b in seite.images if b['width'] > 24 and b['height'] > 18 and not (b['width'] > .95 * seite.width and b['height'] > .9 * seite.height)]
     if not dok.get('bilder') or not any((b[2] - b[0]) * (b[3] - b[1]) > 5000 for b in k): return []
     k.sort(key=lambda b: b[1]); gruppen = []
@@ -268,6 +270,17 @@ def bilder(seite, l, dok):
     return r
 
 
+def beschriftung(z):
+    """Was in einer Zeichnung zu lesen ist, als Satz für alle, die sie nicht sehen: ohne den Titel und ohne die einzelnen Buchstaben, die nur auf ein Feld zeigen."""
+    w = lambda x: re.sub(r'\W', '', x); l = [y for y in z['zeilen'] if not BILDTITEL.match(y.text) and not (len(y.text) > 14 and y.oben < z['kasten'][1] + 20 and w(y.text) in w(z['titel']))]; r = []
+    while l:  # Ein getrenntes Wort geht in der Zeile weiter, die genau darunter steht, nicht in der nächsten Beschriftung daneben.
+        y = l.pop(0); t = y.text
+        while re.search(r'[a-zäöüß]-$', t) and (n := next((x for x in l if re.match(r'(?!und |oder |bzw|sowie )[a-zäöüß]', x.text) and -1 < x.oben - y.unten < 1.3 * y.g and min(abs(x.x0 - y.x0), abs(x.x1 - y.x1), abs(x.x0 + x.x1 - y.x0 - y.x1) / 2) < 5), None)): t = t[:-1] + n.text; l.remove(n); y = n
+        r.append(t)
+    t = ' '.join(r)
+    return re.sub(r'(?<!\S)(?:[A-Za-z] ){2,}|(?<=- )V |(?<!\S)V (?=[A-ZÄÖÜ][a-zäöüß])', '', t) if z.get('fest') else t
+
+
 def t_fort(l, t, dok):
     """Der Titel eines Bildes und seine Fortsetzung in der nächsten Zeile."""
     i = l.index(t); r = [t]
@@ -279,6 +292,10 @@ def folge(pdf, dok, bericht):
     seiten = []
     for nr, s in enumerate(pdf.pages, 1):
         if nr in dok.get('ohne_seiten', ()): bericht['weg'] += [f'S. {nr}: {z.text}' for z in zeilen(s.chars, nr)]; continue
+        if nr in dok.get('zweispaltig', {}):  # erst die linke Spalte, dann die rechte, auf denselben Rand gerückt
+            mitte, rechte = dok['zweispaltig'][nr]; oben = [c for c in s.chars if c['bottom'] < dok.get('kopf_bis', 60)]
+            bericht['weg'] += [f'S. {nr}: {z.text}' for z in zeilen(oben, nr)]; seiten.append((nr, s, zeilen([c for c in s.chars if c['x0'] < mitte and c not in oben], nr), []))
+            seiten.append((nr, s, zeilen([{**c, 'x0': c['x0'] - rechte + dok['links'], 'x1': c['x1'] - rechte + dok['links']} for c in s.chars if c['x0'] >= mitte and c not in oben], nr), [])); continue
         tab = [t for t in tabellen(s, nr) if not dok.get('ohne_tabellen')]; fest = [k for k, _ in dok.get('bilder_fest', {}).get(nr, ())]
         tab = [t for t in tab if not any(k[0] < (t['kasten'][0] + t['kasten'][2]) / 2 < k[2] and k[1] < (t['kasten'][1] + t['kasten'][3]) / 2 < k[3] for k in fest)]  # steht dort als Bild
         drin = lambda c: any(t['kasten'][0] - 1 <= (c['x0'] + c['x1']) / 2 <= t['kasten'][2] + 1 and t['kasten'][1] - 1 <= (c['top'] + c['bottom']) / 2 <= t['kasten'][3] + 1 for t in tab)
@@ -308,7 +325,7 @@ def folge(pdf, dok, bericht):
         while i and bleibt[i - 1].g <= haupt - .9 and not (tab and bleibt[i - 1].oben < max(t['kasten'][3] for t in tab)): i -= 1
         bild = [t for t in tab if 'titel' in t]; tab = [t for t in tab if 'titel' not in t]
         fuss = bleibt[i:]
-        note = r'(?:([⁰¹²³⁴-⁹]+)[⁾)]?|⟨(\d+)⟩|(\d{1,2})[)]?(?= )|(\*+)' + (r'|([ᵃᵇᶜᵈᵉᶠᵍʰⁱʲ])(?= )' if ABC else r'|(\b\B)') + r') ?'
+        note = r'(?:([⁰¹²³⁴-⁹]+)[⁾)]?|⟨(\d+)⟩|(\d{1,2})[)]?(?= )|(\*+)[)]?' + (r'|([ᵃᵇᶜᵈᵉᶠᵍʰⁱʲ])(?= )' if ABC else r'|(\b\B)') + r') ?'
         while fuss and not re.match(r'([⁰¹²³⁴-⁹]+[⁾)]?|⟨\d+⟩|\d{1,2}[)]?|\*+' + (r'|[ᵃᵇᶜᵈᵉᶠᵍʰⁱʲ](?= )' if ABC else '') + r') ?', fuss[0].text): i += 1; fuss = bleibt[i:]
         for z in fuss:
             m = re.match(note, z.text)
@@ -459,15 +476,21 @@ def nummern(l, dok, bericht):
             m = an.match(z.text); titel = [m[3]] if m[3] else []
             while j < bis and l[j][0] == 'z' and l[j][1].fett and l[j][1].seite == z.seite and len(titel) < 5: titel.append(l[j][1].text); j += 1
             teile.append({'schluessel': m[1].lower() + ('-' + m[2].lower() if m[2] else ''), 'nr': m[1] + (' ' + m[2] if m[2] else ''), 'titel': verbinde(titel), 'gliederung': [], 'zeilen': l[j:bis], 'stufe': 0})
+    # Was vor der ersten Nummer steht und mehr ist als Titel und Verzeichnis, ist ein Stück für sich.
+    if dok.get('vorspann_ab') and (i := next((i for i, x in enumerate(l[:grenzen[0]]) if x[0] == 'z' and re.match(dok['vorspann_ab'], x[1].text)), None)) is not None:
+        j = next((j for j in range(i + 1, grenzen[0]) if l[j][0] == 'z' and re.match(r'Inhalts?(?:übersicht|verzeichnis)?:?$', l[j][1].text)), grenzen[0])
+        teile.insert(0, {'schluessel': 'vorbemerkung', 'nr': 'Vorbemerkung', 'titel': '', 'gliederung': [], 'zeilen': l[i + 1:j], 'stufe': 0})
     bericht['vorspann'] = [x[1].text for x in l[:grenzen[0]] if x[0] == 'z']
     return teile
 
 
 def baubestimmungen(l, dok, bericht):
     """Die Technischen Baubestimmungen: Teile A bis D mit Tabellen, dahinter ihre Anlagen, am Schluss die Anhänge."""
-    kap = re.compile(r'^([A-D]) ?(\d+(?:\.\d+)*)\.? +(\S.*)$'); anlage = re.compile(r'^Anlage ([A-D]) ?(\d[\d.]*/\d+(?: ?Bay)?)\b[: ]*(.*)$'); anhang = re.compile(r'^Anhang (\d+)$'); innen = re.compile(r'^(\d{1,2}(?:\.\d{1,2}){0,3})\.? +(\S.*)$'); innenanlage = re.compile(r'^Anlage (\d+)\b[: ]*(.*)$', re.I)
+    kap = re.compile(r'^([A-D]) ?(\d+(?:\.\d+)*)\.? +(\S.*)$'); anlage = re.compile(r'^Anlage ([A-D]) ?(\d[\d.]*/(?:BW ?)?\d+(?: ?Bay)?)\b[: ]*(.*)$'); anhang = re.compile(r'^Anhang (\d+)$'); innen = re.compile(r'^(\d{1,2}(?:\.\d{1,2}){0,3})\.? +(\S.*)$'); innenanlage = re.compile(r'^Anlage (\d+)\b[: ]*(.*)$', re.I)
     teile = []; name = {}; buch = {}; akt = None; art = ''; an = None; i = 0; letzte = ''; inhalt = False
     schl = lambda t: re.sub(r'-+', '-', re.sub(r'[^a-z0-9]+', '-', t.lower())).strip('-')
+    for x, z in l:
+        if x == 'z' and z.seite == dok.get('fett_auch', (0, ''))[0] and re.match(dok['fett_auch'][1], z.text): z.fett = True  # eine Überschrift, die mager gesetzt ist
 
     def neu(nr, titel, glied, ab=None):
         nonlocal akt
@@ -483,7 +506,7 @@ def baubestimmungen(l, dok, bericht):
         return r, j
     while i < len(l):
         a, z = l[i]
-        if a == 'z' and z.fett and z.g > 11.5:
+        if a == 'z' and z.fett and z.g > 11.5 and not (art == 'teil' and kap.match(z.text)):
             m = anhang.match(z.text); titel, j = [], i + 1
             while j < len(l) and l[j][0] == 'z' and l[j][1].g > 11.5 and l[j][1].seite == z.seite: titel.append(l[j][1].text); j += 1
             if m:
@@ -498,13 +521,15 @@ def baubestimmungen(l, dok, bericht):
             if 'neu' in buch: buch[b] = 'Teil ' + b + ' · ' + buch.pop('neu')
             titel = verbinde([m[3]] + r); name[b + ' ' + n] = b + ' ' + n + ' · ' + titel; neu(b + ' ' + n, titel, ([buch[b]] if b in buch else []) + oben(b, n)); art = 'teil'; i = j; continue
         if a == 'z' and z.fett and art != 'anhang' and (m := anlage.match(z.text)):
-            r, j = fortsetzung(i + 1, z, 3.2); b, n = m[1], m[2].replace(' ', ''); titel = verbinde(([m[3]] if m[3] else []) + r)
+            r, j = fortsetzung(i + 1, z, 3.2); b, n = m[1], m[2].replace(' ', ''); titel = verbinde(([m[3]] if m[3] and not re.fullmatch(r'\*+\)', m[3]) else []) + r)
             neu('Anlage ' + b + ' ' + n, titel, ([buch[b]] if b in buch else []) + oben(b, n.split('/')[0])[:2] + ['Anlagen']); i = j; continue
         if a == 'z' and art == 'anhang' and z.fett and (m := innen.match(z.text)) and m[1].count('.') <= dok.get('tiefe_anhang', 1) and folgt_nummer(letzte, m[1]):
             r, j = fortsetzung(i + 1, z); letzte = m[1]; titel = verbinde([m[2]] + r); name[f'Anhang {an}, {m[1]}'] = m[1] + ' · ' + titel
             glied = [name['Anhang ' + an]] + ([name[f"Anhang {an}, {m[1].split('.')[0]}"]] if '.' in m[1] and f"Anhang {an}, {m[1].split('.')[0]}" in name else []); neu(f'Anhang {an}, {m[1]}', titel, glied); i = j; continue
         if a == 'z' and art == 'anhang' and z.fett and (m := innenanlage.match(z.text)):
             r, j = fortsetzung(i + 1, z, 3.2); letzte = ''; neu(f'Anhang {an}, Anlage {m[1]}', verbinde(([m[2]] if m[2] else []) + r), [name['Anhang ' + an]]); i = j; continue
+        if a == 'z' and not z.fett and art == 'teil' and z.oben < 60 and z.text in ('Inkrafttreten, Außerkrafttreten', 'Bezugsquellennachweis'): bericht['weg'].append(f'S. {z.seite}: {z.text}'); i += 1; continue  # Kopfzeile der letzten Seite
+        if a == 'z' and z.fett and art != 'anhang' and (m := re.match(r'^([EF])\s+(Bezugsquellennachweis|Inkrafttreten, Außerkrafttreten)$', z.text)): neu('Teil ' + m[1], m[2], []); art = 'teil'; i += 1; continue
         if a == 't' and art == 'teil':
             # Eine Tabelle der Teile A bis D: Jede fette Zeile mit Nummer beginnt einen eigenen Abschnitt.
             k = kopfzeilen(z); kopf = z['zeilen'][:k]; stueck = None; hier = []
@@ -563,7 +588,7 @@ def knoten(l, dok, noten, unter=''):
             continue
         if a == 'b':
             if akt is None: absatz('')
-            stapel = []; dok['abbildungen'].append(z); akt[2].append(['b', z.setdefault('name', f"{dok['name']}-{len(dok['abbildungen'])}"), z['titel'], ' '.join(y.text for y in z['zeilen'] if not BILDTITEL.match(y.text))]); offen = None; vor = None; continue
+            stapel = []; dok['abbildungen'].append(z); akt[2].append(['b', z.setdefault('name', f"{dok['name']}-{len(dok['abbildungen'])}"), z['titel'], beschriftung(z)]); offen = None; vor = None; continue
         if a == 't':
             kopfzahl = z.get('kopf', kopfzeilen(z)); flach = z['zeilen']
             if akt is None: absatz('')
@@ -581,7 +606,7 @@ def knoten(l, dok, noten, unter=''):
                 neu(r, akt[2])
             else: offen = None
             continue
-        if re.fullmatch(r'[-–] ?(entfällt|aufgehoben) ?[-–]', t):  # kein Punkt einer Liste
+        if re.fullmatch(r'[-–] ?(entfällt|aufgehoben|gestrichen in der .+) ?[-–]', t):  # kein Punkt einer Liste
             if akt is None: absatz('')
             neu('– ' + t.strip('-– ') + ' –', akt[2]); vor = z; continue
         gleich = vor is not None and vor.seite == z.seite; luecke = z.oben - vor.unten if gleich else None
@@ -791,6 +816,22 @@ def flaechen(teil):
     return um
 
 
+def flaechen_bw(nr, titel, alt, tabelle=False):
+    """VwV Feuerwehrflächen: Die Bilder sind gescannt, darunter steht ihr Titel. Die Tabelle steht neben Bild 1 und kommt in Zeilen an."""
+    def um(inhalt):
+        for a in inhalt:
+            i = next((i for i, k in enumerate(a[2]) if k[0] == 'p' and k[1].startswith(f'Bild {nr}: ')), None)
+            if i is None: continue
+            neu = [['b', f'bw-feuerwehr-{nr}', titel, alt]]; ab = i
+            if tabelle:
+                ab = next(j for j, k in enumerate(a[2]) if k[1].startswith('Außenradius der Kurve (m)')); t = ' '.join(k[1] for k in a[2][ab:i]).removeprefix('Außenradius der Kurve (m) Breite mind. (m) ')
+                z = re.findall(r'((?:über )?[\d,]+(?: bis \d+)?) (\d,\d)(?: |$)', t); assert len(z) == 6 and ' '.join(' '.join(x) for x in z) == t, t
+                neu.append(['t', [[['Außenradius der Kurve (m)', 1, 1], ['Breite mindestens (m)', 1, 1]]], [[[x, 1, 1], [y, 1, 1]] for x, y in z]])
+            a[2][ab:i + 1] = neu; return inhalt
+        sys.exit(f'VwV Feuerwehrflächen: Bild {nr} nicht gefunden')
+    return um
+
+
 def anlage_he(l, dok):
     """Anlage zu § 63 HBO: Abschnitte I bis IV, darunter 1, 1.1, 1.10.1. Eine Nummer steht am linken Rand; eine fette Zeile ist die Überschrift ihrer Nummer."""
     wurzel = ['l', []]; pfad = [(0, wurzel)]; absatz = vorbehalt = None
@@ -935,6 +976,48 @@ def industrie_6_2(inhalt):
     sys.exit('Industriebaurichtlinie: Tabelle 2 nicht gefunden')
 
 
+def industrie_bw(inhalt):
+    """Dieselbe Tabelle in Baden-Württemberg; in Fußnote 3 beginnt eine Zeile mit der Ziffer «2» und sah aus wie die nächste Fußnote."""
+    inhalt = industrie_6_2(inhalt)
+    for a in inhalt:
+        for i, k in enumerate(a[2]):
+            if k[0] == 'f' and k[1].endswith('§ 27c Absatz 2 Nr.'): assert a[2][i + 1][1].startswith('² LBO eine'); k[1] += ' 2' + a[2].pop(i + 1)[1][1:]; return inhalt
+    sys.exit('Industriebaurichtlinie BW: Fußnote 3 nicht gefunden')
+
+
+def bezuege_bw(inhalt):
+    """Wie die Anhänge des Musters in Baden-Württemberg zu lesen sind: eine Tabelle in zwei Hälften, deren Zeilen wie Fußnoten aussehen. Sie wird gesetzt und geprüft."""
+    paare = [('MBO', 'LBO'), ('§ 3 MBO', '§ 3 Absatz 1 LBO'), ('§ 16a MBO', '§ 16a LBO'), ('§ 17 MBO', '§ 17 LBO'), ('§ 26 Abs. 1 Satz 2 MBO', '§ 26 Absatz 1 Satz 2 LBO'), ('§ 28 Abs. 3 Satz 1 MBO', '§ 27a Absatz 3 Satz 1 und 2 LBO'),
+        ('§ 28 Abs. 3 Satz 1 Halbsatz 2 MBO', '§ 27a Absatz 3 Satz 2 LBO'), ('§ 28 Abs. 4 in Verbindung mit Abs. 5 MBO', '§ 27a Absatz 4 in Verbindung mit Absatz 5 LBO'), ('§ 30 Abs. 7 MBO', '§ 27c Absatz 8 LBO'), ('§ 30 Abs. 7 Satz 1 MBO', '§ 27c Absatz 8 Satz 1 LBO'),
+        ('§ 32 Abs. 2 MBO', '§ 27e Absatz 2 LBO'), ('§ 35 Abs. 5 MBO', '§ 28a Absatz 5 LBO'), ('', ''), ('§ 36 Abs. 6 MBO', '§ 28b Absatz 7 LBO'), ('§ 39 Abs. 2 MBO', '§ 29 Absatz 4 LBO'), ('§ 39 Abs. 2 Satz 2 MBO', '§ 29 Absatz 4 Satz 2 LBO'),
+        ('§ 39 Abs. 3 Satz 1 MBO', '§ 29 Absatz 5 Satz 1 LBO'), ('Muster-Verkaufsstättenverordnung', 'Verkaufsstättenverordnung (VkVO)'), ('Muster-Verwaltungsvorschrift Technische Baubestimmungen (MVV TB)', 'Verwaltungsvorschrift Technische Baubestimmungen (VwV TB)')]
+    k = inhalt[-1][2]; i = next(i for i, x in enumerate(k) if x[0] == 'f' and x[1].startswith('* Diese technischen Regeln')); alt = k[i:]; hinweis = re.search(r'Hinweis: (Ein Brandschutznachweis.*)$', next(x[1] for x in alt if 'Hinweis: ' in x[1]))[1]
+    worte = lambda t: Counter(re.findall(r'\w+', t.replace('Absattz', 'Absatz').replace('verordnung verordnung', 'verordnung verordnung')))
+    da = worte(' '.join(re.sub(r'^[⁰¹²³⁴-⁹]+ ', '', x[1]) for x in alt[1:]).replace('Hinweis: ' + hinweis, '').replace('Muster-Verkaufsstätten- Verkaufsstättenverordnung verordnung', 'Muster-Verkaufsstättenverordnung Verkaufsstättenverordnung').replace(' 13', ' '))
+    if da != worte(' '.join(a + ' ' + b for a, b in paare)): raise SystemExit(f'Bezüge: {da - worte(" ".join(a + " " + b for a, b in paare))} {worte(" ".join(a + " " + b for a, b in paare)) - da}')
+    k[i:] = [['p', '*) ' + alt[0][1][2:].replace(' Zeile Muster-Vorschrift Landes-Vorschrift', '')], ['t', [[['Zeile', 1, 1], ['Muster-Vorschrift', 1, 1], ['Landes-Vorschrift', 1, 1]]], [[[str(n), 1, 1], [a, 1, 1], [b, 1, 1]] for n, (a, b) in enumerate(paare, 1)]], ['p', 'Hinweis: ' + hinweis]]
+    return inhalt
+
+
+def schachtloesung(inhalt):
+    """Unter den Bildern 6.3.1 bis 6.3.3 steht eine Tabelle; im Muster zerreißt sie. Sie wird gesetzt und Wort für Wort an dem geprüft, was auf der Seite steht."""
+    p = lambda *l: '\n'.join('▪ ' + x for x in l); klasse = 'F30/F60/F90 oder L30/L60/L90'; q350 = 'Querschnitt maximal 350 cm²'; nb = 'aus nichtbrennbaren Baustoffen'
+    zeilen = [['Schacht:', p(klasse, 'Querschnitt maximal 1000 cm²'), p(klasse, 'Querschnitt maximal 1000 cm²'), p(klasse, 'Querschnitt beliebig, auch > 1000 cm²', 'Mörtelverguss des freien Schachtquerschnitts mindestens 100 mm dick')],
+        ['Hauptleitung:', 'Schacht = Hauptleitung', p('Querschnitt ohne Begrenzung, unter Beachtung des zulässigen Schachtquerschnittes,', 'Stahlblech'), p('Querschnitt maximal 1000 cm²,', 'Stahlblech')],
+        ['Absperrvorrichtung:', p('Im Wesentlichen ' + nb + ',', q350), p('Im Wesentlichen ' + nb + ',', q350), p('brennbare Baustoffe auch für wesentliche Teile der Absperrvorrichtung zulässig,', q350)],
+        ['Anschlussleitung:', '----', p(nb), p(nb)], ['Weitere Installationen', p('nicht zulässig'), p('nicht zulässig'), p('nur ' + nb + ' und', 'nur für nichtbrennbare Medien')]]
+    neu = ['t', [[['', 1, 1]] + [[f'Bild 6.3.{n}', 1, 1] for n in (1, 2, 3)]], [[[z, 1, 1] for z in r] for r in zeilen]]
+    i = next(i for i, x in enumerate(inhalt[0][2]) if x[0] == 'b' and 'Bild 6.3.1' in x[2]); weg = inhalt[0][2][i + 1:]
+    def worte(k):
+        for x in k:
+            if isinstance(x, list): yield from worte(x)
+            elif isinstance(x, str) and len(x) > 1: yield from re.findall(r'[A-Za-zÄÖÜäöüß]{2,}|\d+', x.replace('Absperrvorrichtung', 'Absperr vorrichtung').replace('Schachtquerschnittes', 'Schachtquerschnitts'))
+    da, soll = Counter(worte(weg)), Counter(worte(neu[2]))
+    if da != soll: raise SystemExit(f'Bild 6.3: {da - soll} {soll - da}')
+    inhalt[0][2][i + 1:] = [neu]
+    return inhalt
+
+
 def zusammen(teile, dok):
     r = []; tief = dok.get('tiefe', 1)
     for i, t in enumerate(teile):
@@ -1041,12 +1124,13 @@ def gehe(l, n):
 
 
 ARGE = 'Bauministerkonferenz (is-argebau.de, Mustervorschriften, Bauaufsicht)'
+MLW = 'Ministerium für Landesentwicklung und Wohnen Baden-Württemberg (mlw.baden-wuerttemberg.de)'
 HVVTB = {'giltAb': '2025-11-20', 'quelle': 'Hessisches Ministerium für Wirtschaft, Energie, Verkehr, Wohnen und ländlichen Raum, H-VV TB, Einführungserlass vom 10. November 2025'}
 # art: 'paragraf' §§, 'nummer' Richtlinie mit 1, 2.1, 'tb' Technische Baubestimmungen. fett: Schriften ohne sprechenden Namen, die fett sind; mager: Überschriften sind
 # nicht fett; bilder: wo der Titel einer Zeichnung steht; dann: ein Anhang mit eigener Zählung.
 DOKUMENTE = {
     'by-baytb': {'art': 'tb', 'ohne_seiten': (1, 2, 3), 'kopf_bis': 52, 'lesung': 1, 'giltAb': '2025-11-20', 'stand': 'Ausgabe November 2025 (BayMBl. 2025 Nr. 480)', 'quelle': 'BAYERN.RECHT, BayVV_2132_3_B_15282'},
-    'by-hhr': {'art': 'nummer', 'vorspann_ab': r'^Vorbemerkung$', 'giltAb': '2015-10-01', 'stand': 'Fassung März 2015 (AllMBl. 2015 S. 274)', 'quelle': 'BAYERN.RECHT, BayVwV306092'},
+    'by-hhr': {'art': 'nummer', 'lesung': 1, 'vorspann_ab': r'^Vorbemerkung$', 'giltAb': '2015-10-01', 'stand': 'Fassung März 2015 (AllMBl. 2015 S. 274)', 'quelle': 'BAYERN.RECHT, BayVwV306092'},
     'mv-lbauo': {'art': 'paragraf', 'anziehen': [('2', 'Gebäude mit einer Höhe bis zu 7 m und nicht mehr als zwei'), ('2', 'sonstige Gebäude mit einer Höhe bis zu 7 m'), ('2', 'Gebäude mit einer Höhe bis zu 13 m'), ('2', 'sonstige Gebäude einschließlich unterirdischer'), ('32', 'Solaranlagen, die mit maximal 30 cm Höhe')], 'absetzen': [('26', 'Baustoffe, die nicht mindestens normalentflammbar'), ('63', 'ausgenommen Sonderbauten, prüft die')], 'aendern': {'38': umwehrung_mv, '86': klima_mv,
         '59': noten_mv('Beschlossen ist ein Absatz 4: Die §§ 42a und 42b des Landesverwaltungsverfahrensgesetzes finden auf dieses Gesetz keine Anwendung (Artikel 15 des Gesetzes vom 8. Juli 2026, GVOBl. M-V S. 719). Er gilt erst mit einem Bundesgesetz, frühestens ab dem 1. Juli 2027.', '3'),
         '72': noten_mv('Beschlossen ist, dass statt der Schriftform auch die elektronische Form nach § 3b des Landesverwaltungsverfahrensgesetzes genügt (Artikel 15 des Gesetzes vom 8. Juli 2026, GVOBl. M-V S. 719). Das gilt erst mit einem Bundesgesetz, frühestens ab dem 1. Juli 2027.', '3')},
@@ -1061,15 +1145,39 @@ DOKUMENTE = {
     'he-hhhr': {'art': 'nummer', **HVVTB, 'stand': 'Anhang HE 12 der H-VV TB vom 10. November 2025 (StAnz. S. 1280)'},
     # Bauvorlagenerlass Hessen: Anlage 2, Seiten 7–35 der Datei (qpdf); Anlage 1 zählt nur die Vordrucke auf.
     'he-bverl': {'art': 'nummer', 'absetzen': [('1', 'Für einen Vorbescheid sind diejenigen Bauvorlagen')], 'aendern': {'1': bverl_1, '2': bverl_2, '25': bverl_25}, 'giltAb': '', 'stand': 'vom 4. August 2026, Anlage 2', 'quelle': 'Hessisches Ministerium für Wirtschaft, Energie, Verkehr, Wohnen und ländlichen Raum'},
+    'bw-vwvtb': {'art': 'tb', 'fett_auch': (156, r'D 3 Technische Dokumentation'), 'aendern': {'teil-e': bezuege_bw}, 'zweispaltig': {n: (300, 312) for n in range(157, 164)}, 'giltAb': '2026-01-12', 'stand': 'vom 10. Dezember 2025 (GABl. 2025 Nr. 12 S. 1182)', 'quelle': MLW},
+    'bw-holzbaurl': {'art': 'nummer', 'bilder': 'unten', 'bilder_fest': {7: [((66, 172, 530, 413), 'Tabelle 1'), ((66, 493, 530, 734), 'Tabelle 2')], 8: [((66, 443, 530, 662), 'Tabelle 3')], 9: [((66, 87, 530, 310), 'Tabelle 4'), ((66, 523, 530, 732), 'Tabelle 5')],
+        17: [((66, 77, 540, 545), 'Tabelle 6')], 22: [((66, 570, 530, 690), 'Tabelle A 1.4.1')], 23: [((66, 213, 530, 433), 'Tabelle A 1.4.2'), ((66, 480, 530, 728), 'Tabelle A 1.4.3')],
+        25: [((66, 228, 530, 312), 'Prinzipskizze A 2.1: Darstellung Fußbodenaufbau – Zuweisung d₁/d₂ (Horizontalschnitt)'), ((66, 394, 540, 735), 'Tabelle A 2.1')], 27: [((66, 85, 530, 529), 'Tabelle A 3.1')]}, 'dann': [{'ab': r'^A 1 +Nachweis', 'vor': 'A ', 'wurzel': 'Anhänge'}], 'stand': 'Fassung November 2025', 'quelle': MLW},
+    'bw-lar': {'art': 'nummer', 'stand': 'Fassung November 2025', 'quelle': MLW},
+    # Die Zeichnungen der LüAR sind Linien, keine Bilder: Ausschnitt und Titel von Hand.
+    'bw-luear': {'art': 'nummer', 'bilder': 'oben', 'bilder_fest': {14: [((66, 168, 552, 580), 'Bild 1.1: Schottlösung Brandschutzklappen an den Durchdringungsstellen der feuerwiderstandsfähigen Decken')],
+        15: [((66, 92, 552, 432), 'Bild 1.2: Schachtlösung Brandschutzklappen an den Durchdringungsstellen der feuerwiderstandsfähigen Schachtwände')],
+        16: [((66, 100, 600, 382), 'Bild 1.3: Lüftungsanlagen mit getrennten Haupt- und getrennten Außenluft- oder Fortluftleitungen ohne Absperrvorrichtungen'), ((66, 465, 600, 782), 'Bild 1.4: Lüftungsanlagen mit getrennten Hauptleitungen und gemeinsamer Außenluft- oder Fortluftleitung mit Rauchschutzklappe')],
+        17: [((60, 400, 552, 635), 'Bild 2.1: Schottlösung')], 18: [((60, 85, 560, 330), 'Bild 2.2: Schachtlösung')], 19: [((66, 150, 560, 620), 'Bild 3.1: notwendiger Flur unbelüftet')], 20: [((66, 84, 600, 694), 'Bild 3.2: notwendiger Flur belüftet')],
+        21: [((66, 140, 590, 690), 'Abluftanlagen mit Leitungen und Ventilatoren aus brennbaren Baustoffen ohne Absperrvorrichtungen')],
+        22: [((66, 128, 552, 330), 'Bild 5.1: Begrenzung der Krafteinleitung mit Leitungsverziehung'), ((66, 360, 552, 592), 'Bild 5.2: Begrenzung der Krafteinleitung mit Bogen')],
+        23: [((66, 120, 552, 460), 'Bild 6.1: Lüftungsanlagen zur Be- und Entlüftung von Wohnungen bzw. abgeschlossene Nutzungseinheiten max. 200 m²'), ((66, 575, 552, 705), 'Bild 6.2: Beispiel für Schottlösung für Lüftungsanlagen nach DIN 18017-3:2022-05 maximaler Anschlussquerschnitt der Absperrvorrichtungen: 350 cm²')],
+        24: [((66, 84, 680, 280), 'Bild 6.3.1 Bild 6.3.2 Bild 6.3.3')]}, 'dann': [{'ab': r'^Schematische Darstellungen$', 'name_nr': 'Darstellung ', 'wurzel': 'Schematische Darstellungen'}], 'aendern': {'darstellung-6': schachtloesung}, 'stand': 'Fassung November 2025', 'quelle': MLW},
+    'bw-indbaurl': {'art': 'nummer', 'aendern': {'6-2': industrie_bw}, 'stand': 'Fassung November 2025', 'quelle': MLW},
+    'bw-sysboer': {'art': 'nummer', 'stand': 'Fassung November 2025', 'quelle': MLW},
+    'bw-feuerwehr': {'art': 'nummer', 'vorspann_ab': r'^I\.$', 'schnitte': {'1': (3, (60, 375, 322, 605)), '2': (5, (60, 462, 500, 650)), '3': (7, (60, 72, 450, 246))}, 'aendern': {
+        '3-1': flaechen_bw('1', 'Bild 1: Kurven in Zu- und Durchfahrten', 'Kurve: Außenradius 10,50 m, Breite mindestens 5 m; davor und dahinter mindestens 11 m Übergangsbereich auf 3 m Breite; Fahrspuren je mindestens 1,10 m, Zwischenraum 0,80 m', True),
+        '4-2': flaechen_bw('2', 'Bild 2: Aufstellflächen entlang der Außenwand bzw. rechtwinklig zur Außenwand', 'Entlang der Außenwand: mindestens 5 m breit, 8 m über die letzte Anleiterstelle hinaus, Abstand mindestens 3 m bis höchstens 9 m, ab Brüstungshöhe 18 m bis höchstens 6 m. Rechtwinklig: mindestens 5 m breit und 11 m lang, Abstand höchstens 1 m, seitlich höchstens 9 m bzw. 6 m bis zur entferntesten Stelle'),
+        '5': flaechen_bw('3', 'Bild 3: Bewegungsflächen', 'Bewegungsflächen mindestens 7 m x 12 m, neben der Zufahrt mit Übergangsbereichen von mindestens 4 m oder an ihrem Ende')},
+        'berichtigt': [('6-1', 'herzustelle#n', 'herzustellen')], 'giltAb': '2026-01-12', 'stand': 'vom 7. November 2025 (Az. MLW21-26-11/5)', 'quelle': MLW},
+    'be-vvtb': {'art': 'tb', 'stand': 'vom 29. April 2026', 'quelle': 'Berlin'},
+    'he-vvtb': {'art': 'tb', 'stand': 'vom 10. November 2025', 'quelle': 'Hessen'},
+    'ni-vvtb': {'art': 'tb', 'stand': 'Fassung November 2025', 'quelle': 'Niedersachsen'},
     'bund-mvvtb': {'art': 'tb', 'kopf_bis': 60, 'lesung': 1, 'stand': 'Ausgabe 2025/1 vom 20. Mai 2025, mit Druckfehlerberichtigung vom 29. Juli 2025', 'quelle': ARGE},
     'bund-mrflfw': {'art': 'nummer', 'ohne_seiten': (4, 5, 6, 7, 8), 'aendern': {'3': flaechen('3'), '9': flaechen('9'), '10': flaechen('10'), '13': flaechen('13')},
         'schnitte': {'1': (6, (64, 325, 545, 655)), '2': (7, (147, 50, 556, 378)), '3': (7, (147, 408, 490, 655)), '4': (8, (120, 155, 540, 372))}, 'stand': 'Fassung Februar 2007, zuletzt geändert Oktober 2009', 'quelle': ARGE},
     'bund-mlar': {'art': 'nummer', 'stand': 'Fassung vom 10. Februar 2015, zuletzt geändert am 24. April 2026', 'quelle': ARGE},
-    'bund-mluear': {'art': 'nummer', 'lesung': 1, 'bilder': 'oben', 'bilder_fest': {24: [((66, 170, 532, 672), 'Bild 3.1: notwendiger Flur unbelüftet')], 25: [((66, 97, 532, 770), 'Bild 3.2: notwendiger Flur belüftet')],
+    'bund-mluear': {'art': 'nummer', 'lesung': 2, 'aendern': {'darstellung-6': schachtloesung}, 'bilder': 'oben', 'bilder_fest': {24: [((66, 170, 532, 672), 'Bild 3.1: notwendiger Flur unbelüftet')], 25: [((66, 97, 532, 770), 'Bild 3.2: notwendiger Flur belüftet')],
         26: [((66, 130, 532, 666), 'Abluftanlagen mit Leitungen und Ventilatoren aus brennbaren Baustoffen ohne Absperrvorrichtungen')]}, 'dann': [{'ab': r'^Schematische Darstellungen$', 'name_nr': 'Darstellung ', 'wurzel': 'Schematische Darstellungen'}], 'stand': 'Fassung vom 29. September 2005, zuletzt geändert am 3. September 2020', 'quelle': ARGE},
     'bund-msysboer': {'art': 'nummer', 'stand': 'Fassung September 2005', 'quelle': ARGE},
     # Die Tabellen der Holzbaurichtlinie haben graue Felder statt Linien und Schemaskizzen in den Zellen: Sie stehen als Bild da.
-    'bund-mholzbaurl': {'art': 'nummer', 'bilder': 'unten', 'bilder_fest': {9: [((66, 108, 530, 330), 'Tabelle 1'), ((66, 401, 530, 624), 'Tabelle 2')], 10: [((66, 411, 530, 624), 'Tabelle 3')], 11: [((66, 98, 530, 312), 'Tabelle 4'), ((66, 490, 530, 685), 'Tabelle 5')],
+    'bund-mholzbaurl': {'art': 'nummer', 'lesung': 1, 'berichtigt': [('7-2', 'Brands perre', 'Brandsperre')], 'bilder': 'unten', 'bilder_fest': {9: [((66, 108, 530, 330), 'Tabelle 1'), ((66, 401, 530, 624), 'Tabelle 2')], 10: [((66, 411, 530, 624), 'Tabelle 3')], 11: [((66, 98, 530, 312), 'Tabelle 4'), ((66, 490, 530, 685), 'Tabelle 5')],
         18: [((66, 90, 530, 633), 'Tabelle 6')], 23: [((66, 415, 530, 517), 'Tabelle A 1.4.1')], 24: [((66, 88, 530, 244), 'Tabelle A 1.4.2'), ((66, 356, 530, 525), 'Tabelle A 1.4.3')],
         26: [((66, 213, 491, 298), 'Prinzipskizze A 2.1: Darstellung Fußbodenaufbau – Zuweisung d₁/d₂ (Horizontalschnitt)'), ((66, 372, 530, 675), 'Tabelle A 2.1')], 28: [((66, 90, 530, 401), 'Tabelle A 3.1')]}, 'dann': [{'ab': r'^A 1 +Nachweis', 'vor': 'A ', 'wurzel': 'Anhänge'}], 'stand': 'Fassung vom 24. September 2024', 'quelle': ARGE},
     'bund-mindbaurl': {'art': 'nummer', 'aendern': {'6-2': industrie_6_2}, 'stand': 'Fassung Mai 2019', 'quelle': ARGE},

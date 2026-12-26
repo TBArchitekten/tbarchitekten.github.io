@@ -15,7 +15,7 @@ test('Jeder Satz hat eine Fundstelle, die es gibt, mindestens einen Anker und li
   assert.ok(T.THEMEN.length>=55&&alle.length>=450);assert.equal(new Set(T.THEMEN.map(t=>t.id)).size,T.THEMEN.length);const g=new Set(T.GRUPPEN.map(x=>x[0])),ids=new Set(LISTE.map(v=>v.id));
   for(const t of T.THEMEN){assert.match(t.id,/^[a-z]{3,20}$/);assert.ok(g.has(t.gruppe),t.id);assert.ok(t.name.length<44&&t.worte.length>10,t.id);assert.ok(t.bund||t.by||t.bw,t.id);assert.deepEqual(Object.keys(t).filter(k=>!['id','gruppe','name','worte','alle','bund','by','bw','normen','verweis'].includes(k)),[],t.id)}
   for(const {t,l,z,i} of alle){
-    const wo=t.id+' '+l+' '+i;assert.ok(z.v&&z.s,wo+': Fundstelle');assert.ok(ids.has(z.v),wo+': '+z.v+' steht nicht in quellen.mjs');assert.ok(z.v.startsWith(l.toLowerCase()+'-')||l==='BY'&&(K.REGELWERK.has(z.v)&&z.v.startsWith('bund-')),wo+': im Land nur sein eigenes Recht und die Richtlinien, die es einführt');
+    const wo=t.id+' '+l+' '+i;assert.ok(z.v&&z.s,wo+': Fundstelle');assert.ok(ids.has(z.v),wo+': '+z.v+' steht nicht in quellen.mjs');assert.ok(z.v.startsWith(l.toLowerCase()+'-')||l!=='BUND'&&K.REGELWERK.has(z.v)&&z.v.startsWith('bund-'),wo+': im Land nur sein eigenes Recht und die Richtlinien, die es einführt');
     assert.ok(z.anker.length>=1&&z.anker.every(a=>a.trim().length>=4&&a.length<140),wo+': Anker');assert.match(z.satz,/^[A-ZÄÖÜ0-9«].*[.]$/,wo+': '+z.satz);assert.ok(z.satz.length<=290,wo+': '+z.satz.length+' Zeichen');assert.doesNotMatch(z.satz,/\b(du|dein|dich|ihr müsst)\b|\s\s|;;|\.\./i,wo);
   }
   // Normen nennt das Office nur beim Namen: kein Maß aus ihnen, weil ihr Text nicht frei ist.
@@ -25,12 +25,15 @@ test('Jeder Satz hat eine Fundstelle, die es gibt, mindestens einen Anker und li
 test('Richtlinien, BayTB, VOB und DSGVO: Jeder Anker steht im Text, der hier liegt',()=>{
   const da=new Map(VORSCHRIFTEN.filter(v=>v.art==='ablage').flatMap(v=>JSON.parse(lies('vorschriften-texte/'+v.quelle)).teile.map(t=>[v.id+' '+t.schluessel,t]))),ids=new Set(VORSCHRIFTEN.filter(v=>v.art==='ablage').map(v=>v.id)),l=alle.filter(x=>ids.has(x.z.v));assert.ok(l.length>=110,String(l.length));
   for(const {t,z,l:land} of l){assert.ok(da.has(z.v+' '+z.s),t.id+': '+z.v+' '+z.s);assert.equal(K.pruefe(z,da,'2026-12-25'),'gilt',t.id+' '+land+': '+z.satz)}
-  // Ein Satz aus einer Richtlinie steht nur bei dem Land, das sie einführt
-  assert.ok(alle.filter(x=>x.l==='BW').every(x=>x.z.v==='bw-lbo'));
+  // Baden-Württemberg hat eigene Fassungen: Aus dem Muster steht dort nur, was seine VwV TB unverändert übernimmt.
+  assert.deepEqual([...new Set(alle.filter(x=>x.l==='BW'&&x.z.v.startsWith('bund-')).map(x=>x.z.v))].sort(),['bund-mlueftung','bund-mvvtb']);
+  for(const v of ['bw-lar','bw-luear','bw-holzbaurl','bw-indbaurl','bw-feuerwehr','bw-vwvtb'])assert.ok(alle.some(x=>x.l==='BW'&&x.z.v===v),v);
+  // Was das Muster zu Nr. 1 der Holzbaurichtlinie sagt (höchstens 400 m²), gilt dort nicht.
+  assert.ok(!K.zeilen('holzbau','BW').some(z=>/400 m²/.test(z.satz)));assert.ok(K.zeilen('holzbau','BY').some(z=>/400 m²/.test(z.satz)));
 });
 
 test('Baden-Württemberg: Jeder Anker steht im geltenden Absatz der LBO',()=>{
-  const l=alle.filter(x=>x.l==='BW');assert.ok(l.length>150);
+  const l=alle.filter(x=>x.l==='BW'&&x.z.v==='bw-lbo');assert.ok(l.length>150);
   for(const {t,z,i} of l)assert.equal(K.pruefe(z,bw,'2026-12-25'),'gilt',t.id+' BW '+i+': '+z.satz+' ('+z.s+'/'+z.a+')');
 });
 
@@ -130,7 +133,8 @@ test('Ein langer Absatz zeigt nur die Stelle, die den Satz trägt; ein kurzer bl
   const z=K.zeilen('verfahrensfrei','BW')[0],k=K.absatz(bw.get('bw-lbo anhang-1'),''),x=K.ausschnitt(k,z.anker),t=K.text(x);assert.ok(t.length<K.text(k).length/8,t.length+' von '+K.text(k).length);for(const a of z.anker)assert.ok(t.replace(/\s+/g,' ').includes(a),a);assert.match(K.html(x),/vs-luecke/);
   const kurz=K.absatz(by.get('by-baybo 36'),'2');assert.equal(K.ausschnitt(kurz,['ausreichend hoch']),kurz);
   // Der Ausschnitt verliert nie seinen Anker, bei keinem Satz.
-  for(const {t:th,z:y} of alle.filter(q=>q.l==='BW')){const g=K.absatz(bw.get(y.v+' '+y.s),y.a),a=K.text(K.ausschnitt(g,y.anker)).replace(/\s+/g,' ');for(const q of y.anker)assert.ok(a.includes(q),th.id+': '+q)}
+  const da=new Map([...bw,...VORSCHRIFTEN.filter(v=>v.art==='ablage').flatMap(v=>JSON.parse(lies('vorschriften-texte/'+v.quelle)).teile.map(t=>[v.id+' '+t.schluessel,t]))]);
+  for(const {t:th,z:y} of alle.filter(q=>q.l==='BW')){const g=K.absatz(da.get(y.v+' '+y.s),y.a),a=K.text(K.ausschnitt(g,y.anker)).replace(/\s+/g,' ');for(const q of y.anker)assert.ok(a.includes(q),th.id+': '+q)}
 });
 
 test('Zwei Fassungen: Neues, Weggefallenes, und bei ganz anderem Text beide für sich',()=>{

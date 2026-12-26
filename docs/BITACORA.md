@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Vorschriften: Baden-Württemberg mit seinen Technischen Baubestimmungen und sechs eigenen Richtlinien; drei Gesetze mehr · Claude
+- Qué cambió y por qué: Für Projekte in Baden-Württemberg stand bei Brandschutz, Leitungen, Lüftung, Holzbau und Feuerwehrflächen nur «in der VwV TB». Das Land hat eigene Fassungen.
+  - **Neu im Wortlaut:** die VwV TB vom 10.12.2025 (in Kraft seit 12.01.2026), die Leitungsanlagen-, Lüftungsanlagen-, Holzbau-, Industriebau- und Systemböden-Richtlinie des Landes (November 2025) und die Verwaltungsvorschrift über Feuerwehrflächen vom 07.11.2025, mit Tabellen und 44 Zeichnungen; aus Mecklenburg-Vorpommern die Garagenverordnung und das Wohnformen- und Teilhabegesetz, das zum 01.01.2026 das Einrichtungenqualitätsgesetz ersetzt hat; aus Sachsen-Anhalt das Nachbarschaftsgesetz. Zusammen 176 Regelwerke statt 166.
+  - **Die Themen zeigen dort den Text des Landes, nicht das Muster:** 60 Sätze mehr für Baden-Württemberg, jeder mit Anker. Zwei Unterschiede zählen beim Entwerfen: Eine Aufstellfläche ist 5 m breit (im Muster 3,50 m), und im Holzbau gibt es keine Grenze von 400 m² je Einheit.
+  - Über jeder Richtlinie steht, unter welcher Nummer das Land sie einführt oder welche eigene Fassung gilt; «LAR» meint in Baden-Württemberg die des Landes, «M-LAR» immer das Muster.
+  - **Berichtigt:** In Nordrhein-Westfalen rechnete «Prüfen» die Garage an der Grenze seit heute Abend nicht mehr: Der Text schreibt jetzt m³ statt m3, der Anker noch nicht. In der Muster-Lüftungsanlagen-Richtlinie war die Tabelle unter Bild 6.3 zerrissen; die Hochhausrichtlinie Bayerns hat ihre Vorbemerkung zurück.
+  - Mit nur einem Link stehen noch 29 Vorschriften da, außerdem die Listen der Technischen Baubestimmungen von 14 Ländern.
+- Archivos: `vorschriften-texte/` (10 neue, 3 berichtigt), `vorschriften-bilder/bw-*.png`, `scripts/vorschriften/{aus_pdf,laender,laender_mv,laender_st}.py`, `vorschriften-{kern,laender,themen,verweis,werte}.js`, `supabase/functions/office-vorschriften/quellen.mjs`, `supabase/functions/_office/vorschriften-*`, Seiten mit neuer Fassung der Skripte, `docs/`, Tests.
+- Base de datos: keine Migration. Die Texte liest `office-vorschriften` nach der Auslieferung; noch nicht geschehen.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-{richtlinien,themen,bauordnungen}.test.mjs`; in einem Projekt in Baden-Württemberg das Thema «Zufahrt, Erschließung, Feuerwehr» öffnen.
+- Aprendizaje: Ein besser gelesener Text kann eine Zahl abhängen, die an seinem alten Wortlaut hing. Der Auszug für die Tests blieb beim alten Stand, deshalb fiel es erst in der Datenbank auf (`ohne_halt`). Wer am Leser etwas ändert, vergleicht danach die Anker mit dem Text in der Datenbank.
+- Pendiente / limitaciones: die 14 übrigen Listen (Hessen, Berlin, Niedersachsen und Rheinland-Pfalz sind geladen, noch nicht gelesen); Zahlen für acht Länder; die Muster-Verwaltungsvorschrift 2026/1.
+- Nachtrag: PR #489 wurde am 26.12.2026 um 19:28 zusammengeführt, die neun Funktionen um 19:30 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 46 Dateien sind gleich dem Repo. Danach hat `office-vorschriften` 46 Texte gelesen; alle 166 Regelwerke stehen mit Text in der Datenbank.
+- PR: #490
+
+---
+
 ### 2026-12-26 · Vorschriften: alle sechzehn Bauordnungen im Wortlaut; jede mit einer zweiten Abschrift verglichen · Claude
 - Qué cambió y por qué: Vier Länder hatten nur einen Link zu ihrer Bauordnung: Bremen, Saarland, Sachsen-Anhalt und Schleswig-Holstein. Ihre Portale lassen Maschinen nicht lesen.
   - **Neu im Wortlaut:** Bremen (Fassung vom 29.05.2024, dazu die Novelle vom August 2026: 35 Paragrafen gelten ab 01.01.2027 anders, zwei ab 14.01.2027) und Schleswig-Holstein (Fassung vom 05.07.2024), beide aus den Drucksachen ihrer Parlamente, mit dem Plenarprotokoll als Beleg; Saarland (Bauordnung, Bauvorlagen, Versammlungsstätten, Hochhäuser) aus den Ausgaben seiner Ingenieurkammer; Sachsen-Anhalt (Stand 01.08.2026) aus einer nicht amtlichen Abschrift, weil es keine freie amtliche gibt. Was sich dort seit der amtlichen Ausgabe von 2019 nicht geändert hat, muss Wort für Wort gleich sein, sonst schreibt das Programm nichts. Woher ein Text kommt, steht über dem Gesetz. Zusammen 166 Regelwerke statt 159.

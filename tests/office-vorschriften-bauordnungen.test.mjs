@@ -28,6 +28,14 @@ test('Bremen, Kiel, Saarbrücken, Magdeburg: Stichproben aus dem Gesetz, und was
   for(const v of ['hb-bremlbo','sh-lbo','sl-lbo','st-bauo']){const g=ausAblage(roh(v),HEUTE);assert.ok(g.teile.length>=90,v);for(const t of ['Begriffe','Abstandsflächen, Abstände','Brandwände','Umwehrungen','Barrierefreies Bauen','Genehmigungsfreistellung'])assert.ok(g.teile.some(x=>x.titel===t),v+' '+t)}
 });
 
+test('Mecklenburg-Vorpommern und Sachsen-Anhalt: Garagen, Wohnen mit Pflege und Nachbarrecht stehen ganz da',()=>{
+  const zahl=v=>roh(v).teile.length;assert.deepEqual(['mv-garvo','mv-wotg','st-nbg'].map(zahl),[25,25,45]);
+  assert.match(text('mv-garvo','5'),/90/);assert.equal(roh('mv-wotg').giltAb,'2026-01-01');assert.match(text('mv-wotg','25'),/\S/);
+  assert.match(text('st-nbg','34'),/^a\) bis zu 1,50 Meter Höhe 0,50 Meter$/m);assert.match(text('st-nbg','32'),/mehr als 1 000 Euro/);assert.match(text('st-nbg','45'),/^Dieses Gesetz tritt am 1\. Januar 1998 in Kraft\.$/);
+  // Die Broschüre trennt Silben mit einem Leerzeichen; keine davon bleibt stehen.
+  assert.doesNotMatch(JSON.stringify(roh('st-nbg')),/leist en|Grunds tücken|"[a-zä] [a-zä]{2,}/);
+});
+
 test('In keinem Text steht, was nicht zum Gesetz gehört: Fußnoten der Seite, Platzhalter eines Entwurfs, Marken einer Abschrift',()=>{
   for(const v of IDS){const d=roh(v),s=JSON.stringify([d.teile,d.kuenftig||[]]);assert.doesNotMatch(s,/"\*+\)? ?Die Verpflichtungen aus der Richtlinie|\[Datum des Inkraft|\[einsetzen|"⟨\d⟩Ab dem \d+\. \S+ 20\d\d wird|© juris/,v)}
   // Rheinland-Pfalz 2021: Eine Anweisung nannte mehrere Paragrafen; jeder hat das neue Wort.
