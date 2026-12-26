@@ -436,7 +436,7 @@ ul.vs-fragen{margin:12px 0 4px}
 :is(.br-jetzt,.br-teil)>h3{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--m-ink-faint)}
 .br-liste{list-style:none;margin:0;padding:0;border-top:1px solid var(--m-border)}
 .br-punkt{border-bottom:1px solid var(--m-border)}
-.br-kopf{position:relative;display:block;width:100%;padding:13px 30px 13px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.br-kopf{position:relative;display:block;box-sizing:border-box;width:100%;min-height:44px;padding:13px 30px 13px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .br-kopf>b{font-size:16.5px;line-height:1.4;font-weight:650}
 .br-kopf>span{display:block;max-width:68ch;margin-top:3px;font-size:16px;line-height:1.5}
 .br-kopf>em{display:block;max-width:68ch;margin-top:5px;font-style:normal;font-size:15px;line-height:1.5;color:var(--m-ink-soft)}
