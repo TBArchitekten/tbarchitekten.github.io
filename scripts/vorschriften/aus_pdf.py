@@ -90,6 +90,9 @@ def zeilen(zeichen, seite, haupt=None):
     return r
 
 
+ENG = False
+
+
 def zeile(zeichen, seite):
     z = sorted(zeichen, key=lambda c: c['x0']); sicht = [c for c in z if c['text'].strip()]
     if not sicht: return None
@@ -125,6 +128,9 @@ def zeile(zeichen, seite):
     if luecke is not None:
         n = next((c for c in z[luecke:] if c['text'].strip()), None)
         if n: r.ab = n['x0']
+    if ENG and MARKE.match(text):  # Im Gesetzblatt steht zwischen «1.» und dem Text oft kein Leerzeichen, nur ein Abstand.
+        for c, n in zip(sicht, sicht[1:]):
+            if n['x0'] - c['x1'] > max(.9, .19 * g): r.ab = min(r.ab, n['x0']) if r.ab > r.x0 else n['x0']; break
     r.roh = sum(1 for c in sicht if c['text'].isalnum()); return r
 
 
@@ -147,6 +153,7 @@ def verbinde(l):
             if w in ('und', 'oder', 'bzw', 'sowie', 'beziehungsweise', 'als', 'noch', 'bis', 'und/oder'): t += ' ' + x
             elif x[:1].islower() and not re.search(r'\d-$', t) and not echt(t, w): t = t[:-1] + x
             else: t += x
+        elif re.search(r'[\wäöüß]/$', t) and re.match(r'\w', x): t += x  # «2006/42/» «EG»
         else: t += ' ' + x
     return re.sub(r'(⟨\d+⟩) +', r'\1', re.sub(r' +([,;:.])(?=\s|$)', r'\1', re.sub(r' +', ' ', t))).strip()
 
@@ -561,7 +568,7 @@ def knoten(l, dok, noten, unter=''):
         if u and unter == '*' and (re.match(r'^\d+\.( |$)', t) or z.ab - z.x0 < 9 or vor is not None and vor.seite == z.seite and z.oben - vor.unten < dok['zeile'] + 2 and vor.x1 > rechts - 40): u = None
         if u and z.x0 <= links + 14 and (folgt_nummer(letzte, u[1]) or unter == '*' and letzte and u[1].startswith(letzte.split('.')[0] + '.')):
             letzte = u[1]; absatz(u[1]); vor = z; neu(u[2], akt[2]); continue
-        if m and (vor is None or z.x0 <= links + 14):
+        if m and (vor is None or z.x0 <= links + dok.get('einzug', 14)):
             absatz(m[1]); vor = z
             r = m[2]
             if r:
@@ -589,7 +596,7 @@ def knoten(l, dok, noten, unter=''):
             s = stapel[-1]
             if s.get('leer'): s['leer'] = False; s['ab'] = z.x0; neu(t, s['punkt'][1]); vor = z; continue
             if z.x0 > s['x'] + 4: s['haengt'] = True
-            if z.x0 < s['x'] + 3 and (frisch or not voll or s.get('haengt')):  # zurück am linken Rand: die Aufzählung ist zu Ende
+            if z.x0 < s['x'] + 3 and (frisch or not voll or s.get('haengt') or dok.get('haengend') and s['ab'] > s['x'] + 6):  # zurück am linken Rand: die Aufzählung ist zu Ende
                 while stapel and z.x0 < stapel[-1]['ab'] - 4: stapel.pop()
                 neu(t, stapel[-1]['punkt'][1] if stapel else akt[2]); vor = z; continue
             if frisch:

@@ -7,13 +7,16 @@
 const {verweise,finde}=V;
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eins=t=>s(t).replace(/\s+/g,' ').trim(),datum=i=>/^\d{4}-\d{2}-\d{2}/.test(s(i))?s(i).slice(8,10)+'.'+s(i).slice(5,7)+'.'+s(i).slice(0,4):'';
-const FELD={BUND:'bund',BY:'by',BW:'bw'},LAND_NAME={BUND:'Bund',BY:'Bayern',BW:'Baden-Württemberg',NW:'Nordrhein-Westfalen',BB:'Brandenburg',SN:'Sachsen',MV:'Mecklenburg-Vorpommern'};
+const FELD={BUND:'bund',BY:'by',BW:'bw'};
 // Die Liste der Gesetze nach Sachen (office_vorschriften.gruppe, quellen.mjs)
 const FACH=Object.freeze([['planung','Planungsrecht'],['bauordnung','Bauordnung und Verfahren'],['sonderbau','Sonderbauten'],['technik','Technische Baubestimmungen und Richtlinien'],['energie','Energie'],['pflege','Wohnen mit Pflege'],['nachbar','Nachbarrecht'],['denkmal','Denkmalschutz'],['umwelt','Natur, Wasser, Boden, Straßen'],['wohnen','Wohnfläche und Eigentum'],['arbeit','Arbeitsstätten und Baustelle'],['vertrag','Vertrag, Honorar, Datenschutz'],['vergabe','Vergabe und VOB'],['muster','Muster der Bauministerkonferenz']]);
 /* Richtlinien und Technische Baubestimmungen zählen «Nr. 5.2.1» statt §; in der Datenbank steht bei ihnen «§». kopf(v): der Kopf mit der richtigen Einheit. */
 const REGELWERK=new Set(V.GESETZE.filter(l=>l.einheit==='Nr.').map(l=>l.id)),kopf=v=>v&&REGELWERK.has(v.id)?{...v,einheit:'Nr.'}:v;
+/* Vom Office zusammengesetzt, weil das Portal des Landes Maschinen ausschließt (scripts/vorschriften/laender.py): die Fassung im Gesetzblatt und jede spätere
+   Änderung. Beim Denkmalschutz ist der Anfang bei fünf Ländern eine Textsammlung von 2023. */
+const GESETZBLATT='bw-lbovvo bw-gavo bw-vstaettvo bw-vkvo bw-nrg hh-hbauo hh-garvo hh-vstaettvo hh-bevo hh-vkvo hh-wbg hh-dschg ni-nbauo th-thuerbo'.split(' '),SAMMLUNG='bw-dschg be-dschg mv-dschg ni-dschg th-dschg'.split(' ');
 // Aus dem amtlichen PDF gelesen (quellen.mjs, art 'ablage'): einmal in der Woche, nicht jede Nacht mit der Quelle verglichen
-const ABLAGE=new Set([...REGELWERK,...'bund-dsgvo bund-voba bund-vobb mv-lbauo he-hbo be-bauobln bund-mbo bund-mbauvorlv bund-mgarvo bund-mvstaettvo bund-mvkvo bund-mfeuv bund-meltbauvo'.split(' ')]);
+const ABLAGE=new Set([...REGELWERK,...GESETZBLATT,...SAMMLUNG,...'bund-dsgvo bund-voba bund-vobb mv-lbauo he-hbo he-dschg be-bauobln bw-tpqg hh-bauvorlvo rp-dschg bund-mbo bund-mbauvorlv bund-mgarvo bund-mvstaettvo bund-mvkvo bund-mfeuv bund-meltbauvo'.split(' ')]);
 // Eine Richtlinie der Bauministerkonferenz, die jedes Land mit seinen Technischen Baubestimmungen einführt; und ob ein Thema auf eine zurückgreift
 const richtlinie=v=>REGELWERK.has(v)&&s(v).startsWith('bund-'),mitRichtlinie=t=>(t.by||[]).some(z=>richtlinie(s(z[0]).split(':')[0]));
 const stueckName=(v,mehrere=false)=>v?.einheit==='Art.'?'Artikel':v?.einheit==='Nr.'?mehrere?'Abschnitte':'Abschnitt':mehrere?'Paragrafen':'Paragraf';
@@ -118,7 +121,12 @@ function fassung(v,teil=null){
 const EBENE='(?:Teil|Hauptteil|Kapitel|Abschnitt|Unterabschnitt|Titel|Untertitel|Buch)',ABSCHNITT=new RegExp('^((?:[A-ZÄÖÜ][a-zäöüß]{2,12}t(?:er|e|es)|[IVX]+\\.|\\d+[a-z]?\\.) '+EBENE+'|'+EBENE+' (?:[IVX]+|\\d+)[a-z]?)[.:]? +(?=[^\\s·])');
 const abschnitt=g=>s(g).replace(ABSCHNITT,'$1 · ');
 // Woher der Text kommt, wenn es nicht das Portal oder das Gesetzblatt ist
-const HERKUNFT={'he-hbo':'aus der Broschüre des Ministeriums','be-bauobln':'aus der Gegenüberstellung der Senatsverwaltung, einer unverbindlichen Arbeitshilfe'};
+const HERKUNFT={'he-hbo':'aus der Broschüre des Ministeriums','be-bauobln':'aus der Gegenüberstellung der Senatsverwaltung, einer unverbindlichen Arbeitshilfe','rp-dschg':'aus der Ausgabe der Generaldirektion Kulturelles Erbe',
+  ...Object.fromEntries(GESETZBLATT.map(v=>[v,'vom Office aus dem Gesetzblatt zusammengestellt'])),...Object.fromEntries(SAMMLUNG.map(v=>[v,'vom Office aus einer Textsammlung von 2023 und dem Gesetzblatt zusammengestellt']))};
+// Ob spätere Änderungen erst ankommen, wenn sie jemand einarbeitet: Landesrecht, dessen Quelle das Office nicht jede Nacht liest
+const vonHand=v=>v?.id==='bw-lbo'||v?.land!=='BUND'&&ABLAGE.has(v?.id)&&!REGELWERK.has(v.id);
+/* Warum «Prüfen» in einem Land nicht rechnet. da: Die Bauordnung steht hier im Wortlaut, nur ihre Zahlen fehlen. */
+const ohneZahlen=(land,da)=>'Für '+land+(da?' steht die Bauordnung hier im Wortlaut, ihre Zahlen fehlen noch. Deshalb rechnet das Office dort nicht.':' hat das Office die Bauordnung nicht im Wortlaut, deshalb rechnet es dort nicht.');
 const fassungLang=v=>v?.id==='bw-lbo'?'Neufassung vom 16.03.2026. Spätere Änderungen trägt das Office hier nicht von selbst nach.':fassung(v)+(HERKUNFT[v?.id]?', '+HERKUNFT[v.id]:'');
 /* Seit wann der Text hier steht: Bayern nennt den Tag, beim Bund ist es der Tag, an dem das Office die letzte Änderung gelesen hat. Ganz ohne Tag: von früher. */
 const seit=v=>!v?'':s(v.gilt_ab)||(v.fassungen||[]).map(f=>s(f.ab)).sort().pop()||'0001-01-01';
@@ -382,5 +390,5 @@ const kuerzel=id=>V.GESETZE.find(l=>l.id===id)?.kuerzel||'';
 const namen=liste=>(Array.isArray(liste)?liste:s(liste).split(',')).map(x=>THEMA.get(x)).filter(Boolean);
 /* Welche Länder ein Projekt betreffen: das eigene und der Bund. Ein Land, dessen Wortlaut das Office nicht hat, gibt nur den Bund. */
 const laender=land=>[T.BAUORDNUNG[land]?land:null,'BUND'].filter(Boolean);
-return Object.freeze({falte,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,LAND_NAME,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,PHASEN:T.PHASEN,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fundstelle,fassung,fassungLang,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,aenderungen,wasSichAendert,amtlich,datum,themen,hatSache,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
+return Object.freeze({falte,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,PHASEN:T.PHASEN,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fundstelle,fassung,fassungLang,ohneZahlen,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,vonHand,aenderungen,wasSichAendert,amtlich,datum,themen,hatSache,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
 });

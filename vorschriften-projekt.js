@@ -6,7 +6,7 @@
    window.TBA_VORSCHRIFTEN_PROJEKT(o): o kommt aus vorschriften-haus.js. */
 window.TBA_VORSCHRIFTEN_PROJEKT=function(o){
 'use strict';
-const {h,wieder,st,sb,K,P,root,esc,s,hole,merk,merke,NAMEN,melde,fest,lage,unten,phasenTeil,hinweise,ergebnisListe,kann,stand}=o,$=q=>root.querySelector(q);
+const {h,wieder,st,sb,K,L,P,root,esc,s,hole,merk,merke,NAMEN,melde,fest,lage,unten,phasenTeil,hinweise,ergebnisListe,kann,stand}=o,$=q=>root.querySelector(q);
 const l={liest:false,fehler:'',am:0,neu:[]};
 const de=(n,k=2)=>Number(n).toLocaleString('de-DE',{maximumFractionDigits:k,useGrouping:'always'}).replace(/\.(?=\d{3}(?!\d))/g,'\u00a0'),meter=n=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' m',qm=n=>de(n)+' m²',wahl=(liste,v)=>liste.find(x=>x[0]===v)?.[1]||s(v),und=x=>x.length<2?x[0]||'':x.slice(0,-1).join(', ')+' und '+x[x.length-1];
 const nutzung=k=>wahl(P.NUTZUNG,k);
@@ -186,7 +186,7 @@ function oben(r){
   return (l.neu.length?'<p class="vs-wechsel"><b>Neu gelesen.</b> Geändert hat sich: '+esc(und(l.neu))+'.</p>':'')+(leer?(l.liest&&!h.gelesen?.am?'<p class="vs-fazit vs-liest">'+esc(liestText())+'</p>':'<h3 class="vs-klasse">'+(st.landFest?'Gebäudeklasse noch offen':'Was gilt, sagt das Land')+'</h3>'+(st.landFest?'<p class="vs-fazit">Sie folgt aus der Höhe des obersten Fußbodens.</p>':'')):antwort(r))+(l.liest&&!h.gelesen?.am?'':fragenTeil(r));
 }
 const rechne=()=>st.landFest&&kann()?P.pruefen(h.werte,lage()):null;
-const ohneLand=()=>'<p class="vs-fazit">Für '+esc(NAMEN[st.land])+' hat das Office die Bauordnung nicht im Wortlaut, deshalb rechnet es dort nicht. Gerechnet wird in '+esc(P.LAENDER.map(x=>NAMEN[x]).join(', '))+'.</p>';
+const ohneLand=()=>'<p class="vs-fazit">'+esc(K.ohneZahlen(L.wen(st.land),st.kopf.has(K.BAUORDNUNG[st.land])))+' Gerechnet wird in '+esc(P.LAENDER.map(x=>NAMEN[x]).join(', '))+'.</p>';
 async function seite(){
   if(st.landFest&&kann())await hole(P.gebraucht([st.land]));const r=rechne(),v=st.kopf.get(K.BAUORDNUNG[st.land]);
   setTimeout(()=>void lesen(),0);

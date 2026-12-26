@@ -129,7 +129,7 @@ test('Ohne Unterlagen beginnt es mit wenigen Fragen; ohne Land fragt es zuerst d
     await f.locator('.vs-wahl [data-wert=wohnen]').click();await f.waitForFunction(()=>!/Was wird gebaut/.test(document.querySelector('.vs-fragen').innerText));const eins=f.locator('[data-vp-form=hoehe]');await eins.locator('input').fill('9,8');await eins.getByRole('button').click();await s.klasse(/^Gebäudeklasse 4 oder 5$/);assert.match(glatt(await f.locator('.vs-fragen').innerText()),/Wie groß ist die größte Nutzungseinheit\?/);assert.deepEqual(await s.eigen(),{nutzung:'wohnen',nutzungen:[],hoehe:9.8});assert.deepEqual(s.fehler,[]);
   }finally{await s.ctx.close()}
   // Ein Land ohne Wortlaut: Das Haus steht da, gerechnet wird nicht.
-  const n=await seite(grund([angabe('ort',{adresse:'Am Deich 3, 26121 Oldenburg'}),angabe('haus_gelesen',MUSEUM)]));try{await n.f.locator('.vs-oben',{hasText:'Für Niedersachsen hat das Office die Bauordnung nicht im Wortlaut'}).waitFor();assert.equal(await n.f.locator('.vs-fakt').count(),5);assert.deepEqual(n.fehler,[])}finally{await n.ctx.close()}
+  const n=await seite(grund([angabe('ort',{adresse:'Musterweg 3, 66111 Saarbrücken'}),angabe('haus_gelesen',MUSEUM)]));try{await n.f.locator('.vs-oben',{hasText:'Für das Saarland hat das Office die Bauordnung nicht im Wortlaut'}).waitFor();assert.equal(await n.f.locator('.vs-fakt').count(),5);assert.deepEqual(n.fehler,[])}finally{await n.ctx.close()}
 });
 
 test('Wer nicht im Projektteam ist, ändert nichts und erfährt es; gedruckt steht da, was gilt und worauf es beruht',async()=>{

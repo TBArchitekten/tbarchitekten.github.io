@@ -27,6 +27,21 @@ test('Jeder Text der Ablage gehört zu einer Quelle, passt in die Datenbank und 
   assert.match(satz('bund-dsgvo','28'),/^\(1\) Erfolgt eine Verarbeitung im Auftrag/);assert.match(satz('mv-lbauo','6'),/0,4/);assert.match(satz('bund-mlar','4-1'),/^4\.1\.1 /m,'eine Nummer mit Punkt steht ohne Klammer');
 });
 
+test('Aus Gesetzblättern zusammengesetzt: Woher der Text kommt, steht über ihm; was verkündet ist und später gilt, trägt seinen Tag und kommt an ihm von selbst in den Text',()=>{
+  const lang=id=>K.fassungLang({...KOPF.get(id),gilt_ab:TEXTE.get(id).giltAb});
+  assert.equal(lang('bw-gavo'),'Fassung ab 28.06.2025, vom Office aus dem Gesetzblatt zusammengestellt');assert.equal(lang('mv-dschg'),'Fassung ab 31.12.2025, vom Office aus einer Textsammlung von 2023 und dem Gesetzblatt zusammengestellt');assert.equal(lang('rp-dschg'),'Fassung ab 31.12.2025, aus der Ausgabe der Generaldirektion Kulturelles Erbe');
+  for(const v of ABLAGE)if(v.land!=='BUND'&&v.land!=='BY')assert.ok(K.vonHand(KOPF.get(v.id)),v.id);for(const v of ['by-baybo','nw-bauo','bund-baugb','bund-mlar','by-hhr'])assert.ok(!K.vonHand(KOPF.get(v)),v);
+  assert.match(K.ohneZahlen('Hamburg',true),/^Für Hamburg steht die Bauordnung hier im Wortlaut, ihre Zahlen fehlen noch\./);assert.match(K.ohneZahlen('das Saarland',false),/^Für das Saarland hat das Office die Bauordnung nicht im Wortlaut/);
+  const teil=(schluessel,text)=>({schluessel,nr:'§ '+schluessel,titel:'Muster',inhalt:[['a','1',[['p',text]]]]}),d={giltAb:'2020-01-01',stand:'vom 1. Mai 2020 (GVBl. S. 1)',teile:[teil('1','Alt.'),teil('2','Bleibt.'),teil('3','Fällt weg.')],
+    kuenftig:[{ab:'2028-01-01',vom:'2026-07-06',fundstelle:'GVBl. S. 9',titel:'Zweites Gesetz',teile:[teil('2','Neu ab 2028.')]},{ab:'2027-01-20',vom:'2026-07-06',fundstelle:'GVBl. S. 9',titel:'Erstes Gesetz',stand:'geändert am 6. Juli 2026 (GVBl. S. 9)',teile:[teil('1','Neu.'),teil('2a','Dazu.')],weg:['3'],nach:{'2a':'2'}}]};
+  const am=t=>{const g=ausAblage(d,t);return [g.giltAb,g.teile.map(x=>x.schluessel+' '+x.volltext.replace(/^\(1\) /,'')),g.angekuendigt.map(x=>x.ab+' '+x.was)]};
+  assert.deepEqual(am('2027-01-19'),['2020-01-01',['1 Alt.','2 Bleibt.','3 Fällt weg.'],['2027-01-20 §§ 1, 2a und 3','2028-01-01 § 2']]);assert.deepEqual(am('2027-01-20'),['2027-01-20',['1 Neu.','2 Bleibt.','2a Dazu.'],['2028-01-01 § 2']]);assert.deepEqual(am('2028-02-01'),['2028-01-01',['1 Neu.','2 Neu ab 2028.','2a Dazu.'],[]]);
+  assert.equal(ausAblage(d,'2027-02-01').stand,'geändert am 6. Juli 2026 (GVBl. S. 9)');assert.throws(()=>ausAblage({...d,kuenftig:[{ab:'2027',teile:[]}]}),/ablage_kuenftig/);assert.throws(()=>ausAblage({...d,kuenftig:[{ab:'2027-01-01',teile:[teil('9','x')],nach:{'9':'8'}}]},'2027-01-02'),/ohne_platz/);
+  // Hessen, ab 1. Januar 2027: 26 Paragrafen anders, zwei dazu; die Seite sagt es über jedem von ihnen
+  const he=ausAblage(lies('vorschriften-texte/he-dschg.json'),'2026-12-26'),kopf={...KOPF.get('he-dschg'),angekuendigt:he.angekuendigt};assert.deepEqual(he.angekuendigt.map(x=>[x.ab,x.was]),[['2027-01-01','§§ 1 bis 12, 18 bis 23, 25, 26, 28, 29 und 31 bis 34']]);assert.match(K.wechselHtml(kopf,'2026-12-26','21'),/^<p class="vs-wechsel"><b>Ab 01\.01\.2027<\/b> gilt dieser Paragraf in neuer Fassung \(GVBl\. 2026 Nr\. 39 und Nr\. 77\)\.<\/p>$/);assert.equal(K.wechselHtml(kopf,'2026-12-26','24'),'');
+  const neu=ausAblage(lies('vorschriften-texte/he-dschg.json'),'2027-01-01');assert.equal(neu.teile.length,34);assert.equal(neu.teile.find(t=>t.schluessel==='6').titel,'Hessischer Landesdenkmalrat');assert.deepEqual(neu.angekuendigt,[]);
+});
+
 test('Jede Zeichnung ist da, und keine liegt herum',()=>{
   const da=new Set(fs.readdirSync(wo('vorschriften-bilder'))),gebraucht=new Set();let n=0;
   for(const [id,g] of TEXTE)for(const t of g.teile)for(const [,name,titel] of bilder(t.inhalt)){n++;assert.ok(da.has(name+'.png'),id+' '+t.nr+' '+name);gebraucht.add(name+'.png');assert.ok(name.startsWith(id+'-'));assert.equal(typeof titel,'string')}
@@ -70,9 +85,9 @@ test('Was sie im Land gilt, steht dabei: eingeführt in Bayern, die eigene Fassu
   const baytb=new Set(TEXTE.get('by-baytb').teile.map(t=>t.schluessel));for(const v of Object.keys(L.BAYTB)){const r=L.rolle(v,'BY',KOPF);assert.ok(KOPF.has(v),v);assert.ok(baytb.has(r.stelle.split(':')[1]),v);if(r.anlage)assert.ok(baytb.has(r.anlageStelle.split(':')[1]),v)}
   for(const v of VORSCHRIFTEN)if(v.gruppe==='muster')assert.ok(L.MUSTER[v.id]!==undefined,v.id);else assert.equal(L.MUSTER[v.id],undefined,v.id);assert.deepEqual(Object.keys(L.TB).sort(),Object.keys(L.NAMEN).sort());
   // Muster stehen dort in der Suche, wo die Vorschrift des Landes nicht im Wortlaut da ist
-  assert.deepEqual([...L.musterFuer('BY',KOPF)],[]);assert.ok(L.musterFuer('BW',KOPF).has('bund-mgarvo')&&!L.musterFuer('BW',KOPF).has('bund-mbo'));assert.ok(L.musterFuer('NI',KOPF).has('bund-mbo'));for(const l of ['HE','BE'])assert.ok(!L.musterFuer(l,KOPF).has('bund-mbo'),l);assert.ok(L.musterFuer('HE',KOPF).has('bund-mgarvo'));assert.ok(!L.musterFuer('NW',KOPF).has('bund-mhhr'));
+  assert.deepEqual([...L.musterFuer('BY',KOPF)],[]);for(const l of ['BW','HH'])assert.ok(!L.musterFuer(l,KOPF).has('bund-mgarvo'),l);assert.ok(L.musterFuer('BW',new Map([...KOPF].filter(([v])=>v!=='bw-gavo'))).has('bund-mgarvo'),'fehlt der Text, hilft das Muster');assert.ok(L.musterFuer('SL',KOPF).has('bund-mbo'));for(const l of ['HE','BE','NI','TH'])assert.ok(!L.musterFuer(l,KOPF).has('bund-mbo'),l);assert.ok(L.musterFuer('HE',KOPF).has('bund-mgarvo'));assert.ok(!L.musterFuer('NW',KOPF).has('bund-mhhr'));
   const m=L.musterFuer('BY',KOPF);assert.equal(K.hierher(KOPF.get('bund-mbo'),'BY',m),false);assert.equal(K.hierher(KOPF.get('bund-mlar'),'BY',m),true);assert.equal(K.hierher(KOPF.get('nw-bauo'),'BY',m),false);
-  assert.match(L.rolleHtml(L.rolle('bund-mluear','BY',KOPF),KOPF),/<button type="button" class="vs-link" data-stelle="by-baytb a-2-2-1">Nr\. A 2\.2\.1\.11 BayTB<\/button>/);assert.match(L.rolleHtml(L.rolle('bund-mgarvo','BW',KOPF),KOPF),/<a href="https:\/\/www\.landesrecht-bw\.de\/perma\?j=GaV_BW" target="_blank"/);
+  assert.match(L.rolleHtml(L.rolle('bund-mluear','BY',KOPF),KOPF),/<button type="button" class="vs-link" data-stelle="by-baytb a-2-2-1">Nr\. A 2\.2\.1\.11 BayTB<\/button>/);assert.match(L.rolleHtml(L.rolle('bund-mgarvo','BW',KOPF),KOPF),/<button type="button" class="vs-link" data-gesetz="bw-gavo">GaVO<\/button>/);assert.match(L.rolleHtml(L.rolle('bund-mgarvo','HE',KOPF),KOPF),/<a href="https:\/\/www\.rv\.hessenrecht\.hessen\.de\/perma\?j=GaV_HE_Inhaltsverzeichnis" target="_blank"/);
 });
 
 test('Im Wortlaut: eigene Zeichnungen, Nummern ohne Klammer, und eine Tabelle der BayTB öffnet die Richtlinie, die sie einführt',()=>{

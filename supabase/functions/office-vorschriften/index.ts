@@ -59,7 +59,7 @@ async function lies(v: any) {
     const md = await hole("https://raw.githubusercontent.com/Gesetze-fuer-KI/landesrecht-" + v.land.toLowerCase() + "/main/" + v.quelle, 8e6);
     return auswahl(ausMarkdown(new TextDecoder().decode(md), {land: v.land, heute: heuteHier()}), v.teil);
   }
-  if (v.art === "ablage") return ausAblage(JSON.parse(new TextDecoder().decode(await hole(ABLAGE + v.quelle, 12e6))));
+  if (v.art === "ablage") return ausAblage(JSON.parse(new TextDecoder().decode(await hole(ABLAGE + v.quelle, 12e6))), heuteHier());
   if (v.art === "revosax") return auswahl(ausRevosax(new TextDecoder().decode(await hole("https://www.revosax.sachsen.de/vorschrift/" + v.quelle, 8e6)), {heute: heuteHier()}), v.teil);
   // deno-lint-ignore no-explicit-any
   const teile = DATEIEN[v.quelle] as any[];
@@ -147,11 +147,13 @@ Deno.serve(async req => {
       const {error} = await sb.from("office_vorschriften").upsert(VORSCHRIFTEN.map(v => ({id: v.id, land: v.land, kuerzel: v.kuerzel, titel: v.titel, einheit: v.einheit, gruppe: v.gruppe, url: v.url, muster: v.muster, sortierung: v.sortierung})), {onConflict: "id"});
       if (error) throw new Error("koepfe: " + error.message);
     }
-    const {data: koepfe, error: lesefehler} = probe ? {data: [], error: null} : await sb.from("office_vorschriften").select("id,versucht_am");
+    const {data: koepfe, error: lesefehler} = probe ? {data: [], error: null} : await sb.from("office_vorschriften").select("id,versucht_am,angekuendigt");
     if (lesefehler) throw new Error("koepfe_lesen: " + lesefehler.message);
     const zuletzt = new Map((koepfe || []).map((k: {id: string; versucht_am: string | null}) => [k.id, k.versucht_am ? Date.parse(k.versucht_am) : 0]));
+    // Der Tag einer angekündigten Änderung ist da: Dann wartet auch ein Text aus der Ablage keine Woche.
+    const faellig = new Set((koepfe || []).filter((k: {versucht_am: string | null; angekuendigt: {ab?: string}[] | null}) => (k.angekuendigt || []).some(x => x.ab && x.ab <= heuteHier() && String(k.versucht_am || "").slice(0, 10) <= x.ab)).map((k: {id: string}) => k.id));
     const dran = nur ? VORSCHRIFTEN.filter(v => nur.includes(v.id))
-      : VORSCHRIFTEN.filter(v => (zuletzt.get(v.id) || 0) < Date.now() - (v.art === "ablage" ? WOCHE : RUHE)).sort((a, b) => (zuletzt.get(a.id) || 0) - (zuletzt.get(b.id) || 0) || a.sortierung - b.sortierung).slice(0, JE_LAUF);
+      : VORSCHRIFTEN.filter(v => (zuletzt.get(v.id) || 0) < Date.now() - (v.art === "ablage" && !faellig.has(v.id) ? WOCHE : RUHE)).sort((a, b) => (zuletzt.get(a.id) || 0) - (zuletzt.get(b.id) || 0) || a.sortierung - b.sortierung).slice(0, JE_LAUF);
     // deno-lint-ignore no-explicit-any
     const bericht: any[] = [];
     // deno-lint-ignore no-explicit-any
