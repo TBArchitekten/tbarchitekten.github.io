@@ -361,10 +361,26 @@ function fertig(v){
   for(const t of v.teile){t.titel=s(t.titel).replace(/\)(?=[A-ZÄÖÜ][a-zäöüß])/g,') ');t.volltext=volltext(t.inhalt,{saetze:false})}
   return v;
 }
-/* Ein Text aus der eigenen Ablage (vorschriften-texte/<id>.json, aus dem amtlichen PDF gelesen): {giltAb, stand, teile:[…]}. */
-export function ausAblage(d){
+/* Ein Text aus der eigenen Ablage (vorschriften-texte/<id>.json, aus dem amtlichen PDF gelesen): {giltAb, stand, teile:[…], kuenftig?}.
+   kuenftig: was schon verkündet ist und an einem späteren Tag gilt: [{ab, vom, fundstelle, titel, stand, teile: nur die geänderten, weg: Schlüssel, nach: {neu: davor}}].
+   Am Tag selbst steht es im Text, ohne dass jemand etwas tut; bis dahin sagt die Vorschrift, ab wann welche Paragrafen anders lauten. heute: JJJJ-MM-TT. */
+const PARA=/^\d+[a-z]?$/;
+function bereiche(schluessel){
+  const l=schluessel.filter(k=>PARA.test(k)),r=[];for(const k of l){const n=Number(k),v=r.at(-1);if(v&&Number.isInteger(n)&&n===v[1]+1)v[1]=n;else r.push([k,n])}
+  const w=r.map(([von,bis])=>String(bis)==='NaN'||String(bis)===von?von:Number(bis)===Number(von)+1?von+', '+bis:von+' bis '+bis),n=schluessel.length-l.length;
+  return [w.length?(l.length>1?'§§ ':'§ ')+(w.length>1&&!n?w.slice(0,-1).join(', ')+' und '+w.at(-1):w.join(', ')):'',n?n>1?'Anlagen':'eine Anlage':''].filter(Boolean).join(' und ');
+}
+export function ausAblage(d,heute=''){
   if(!Array.isArray(d?.teile))throw new Error('ablage_ohne_teile');
-  return fertig({giltAb:s(d.giltAb),stand:s(d.stand),angekuendigt:[],lesung:Number(d.lesung)||0,teile:d.teile.map(t=>({schluessel:t.schluessel,nr:t.nr,titel:t.titel,gliederung:t.gliederung||[],inhalt:t.inhalt}))});
+  let teile=[...d.teile],giltAb=s(d.giltAb),stand=s(d.stand);const angekuendigt=[];
+  for(const k of [...(Array.isArray(d.kuenftig)?d.kuenftig:[])].sort((a,b)=>s(a.ab).localeCompare(s(b.ab)))){
+    if(!Array.isArray(k.teile)||!/^\d{4}-\d{2}-\d{2}$/.test(s(k.ab)))throw new Error('ablage_kuenftig');
+    if(!heute||heute<k.ab){angekuendigt.push({titel:s(k.titel),vom:s(k.vom),fundstelle:s(k.fundstelle),ab:k.ab,was:bereiche([...k.teile.map(t=>t.schluessel),...(k.weg||[])])});continue}
+    const neu=new Map(k.teile.map(t=>[t.schluessel,t]));teile=teile.filter(t=>!(k.weg||[]).includes(t.schluessel)).map(t=>{const n=neu.get(t.schluessel);neu.delete(t.schluessel);return n||t});
+    for(const [x,t] of neu){const davor=s(k.nach?.[x]),i=davor?teile.findIndex(y=>y.schluessel===davor):-1;if(davor&&i<0)throw new Error('ablage_kuenftig_ohne_platz');teile.splice(i+1,0,t)}
+    giltAb=k.ab;if(k.stand)stand=s(k.stand);
+  }
+  return fertig({giltAb,stand,angekuendigt,lesung:Number(d.lesung)||0,teile:teile.map(t=>({schluessel:t.schluessel,nr:t.nr,titel:t.titel,gliederung:t.gliederung||[],inhalt:t.inhalt}))});
 }
 /* Was auf einer Seite steht, ohne Auszeichnung: um nachzusehen, ob dort noch dieselbe Ausgabe liegt (quellen.mjs, wache). Links bleiben stehen. */
 export function seitentext(html){

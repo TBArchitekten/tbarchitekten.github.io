@@ -79,7 +79,9 @@ test('Die Versammlungsstättenverordnung: In Bayern zählt die Fläche, anderswo
   assert.deepEqual(x({mengen:{versammlung:150,gast:48}},'SN'),['nein','gilt nicht']);
   // Ein Museum ohne Veranstaltungen ist ausgenommen, eine große Gaststätte nicht, ein Wohnhaus betrifft es nicht.
   assert.deepEqual(x({nutzungen:[]}),['nein','gilt nicht für die Ausstellung']);assert.ok(v({nutzungen:[]}).vstaettv.z.some(z=>z.s==='1'&&z.a==='3'));assert.deepEqual(x({nutzung:'gast',nutzungen:[],gastraum:240}),['ja','gilt']);assert.deepEqual(x({nutzung:'gast',nutzungen:[],mengen:{gast:70}}),['nein','gilt nicht']);
-  assert.equal(pruefe(HAUS).e.vstaettv,undefined);assert.equal(x({mengen:{versammlung:300}},'BW'),undefined,'dieses Land hat das Office nicht im Wortlaut');
+  assert.equal(pruefe(HAUS).e.vstaettv,undefined);assert.equal(x({mengen:{versammlung:300}},'HE'),undefined,'dieses Land hat das Office nicht im Wortlaut');
+  // Baden-Württemberg zählt wie Bayern nach der Fläche.
+  assert.deepEqual([x({mengen:{versammlung:200}},'BW'),x({saal:100},'BW'),x({saal:435},'BW')],[['offen','die Raumgröße entscheidet'],['nein','gilt nicht'],['ja','gilt']]);
   // Gilt sie, sind die Bauteile die ihren, auch wenn das Haus Klasse 3 ist; eingeschossig genügt feuerhemmend.
   const e=v({saal:435});assert.deepEqual([e.tragwerk.wert,e.keller.wert,e.treppenraum.wert],['feuerbeständig','feuerbeständig','eigener Treppenraum']);assert.equal(e.tragwerk.satz,'Weil die Versammlungsstättenverordnung gilt.');assert.ok(e.tragwerk.z.some(z=>z.v==='by-vstaettv'&&z.s==='4'));assert.equal(v({saal:80}).tragwerk.wert,'feuerhemmend');
   assert.equal(v({saal:435,hoehe:0,geschosse:1}).tragwerk.wert,'feuerhemmend');assert.match(v({saal:435,hoehe:0,geschosse:1}).vstaettv.satz,/Dann müssen tragende Bauteile feuerhemmend sein\.$/);
@@ -98,10 +100,21 @@ test('Dasselbe Haus in acht Ländern: Verfahren, Nachweise, Aufzug, barrierefrei
   const je=id=>P.LAENDER.map(l=>wert(HAUS,l,id));
   assert.deepEqual(je('verfahren'),['Genehmigungsfreistellung möglich','Kenntnisgabeverfahren möglich','Genehmigungsfreistellung möglich','Genehmigungsfreistellung möglich','Genehmigungsfreistellung möglich','Baugenehmigungsverfahren','Genehmigungsfreistellung möglich','Genehmigungsfreistellung möglich']);
   assert.deepEqual(je('aufzug'),['nicht nötig','nicht nötig','nötig','nicht nötig','nicht nötig','nicht nötig','nicht nötig','nötig']);assert.deepEqual(je('barriere'),['die eines Geschosses','so viel Fläche wie das Erdgeschoss','alle 8','mindestens 2 von 8','die eines Geschosses','die eines Geschosses','die eines Geschosses','die eines Geschosses']);
-  assert.deepEqual(je('brandschutz'),['wird nicht geprüft',undefined,'durch Prüfsachverständige bescheinigt','durch Nachweisberechtigte erstellt','wird geprüft','wird nicht geprüft','wird nicht geprüft','wird nicht geprüft']);assert.deepEqual(je('spiel'),['wenn die Gemeinde ihn verlangt','mindestens 30 m²','nötig',undefined,'mindestens 50 m²',undefined,'nötig','nötig']);
+  assert.deepEqual(je('brandschutz'),['wird nicht geprüft','gibt es hier nicht','durch Prüfsachverständige bescheinigt','durch Nachweisberechtigte erstellt','wird geprüft','wird nicht geprüft','wird nicht geprüft','wird nicht geprüft']);assert.deepEqual(je('spiel'),['wenn die Gemeinde ihn verlangt','mindestens 30 m²','nötig',undefined,'mindestens 50 m²',undefined,'nötig','nötig']);
   assert.deepEqual(je('leiter'),Array(8).fill('Drehleiter oder zweite Treppe'));assert.deepEqual(je('raum'),['2,40 m hoch','2,30 m hoch','2,40 m hoch','2,40 m hoch','2,40 m hoch','2,30 m hoch','2,40 m hoch','2,40 m hoch']);
   // Jede Aussage nennt ihre Stelle, und jede Stelle steht im Auszug.
   for(const l of P.LAENDER)for(const e of pruefe(HAUS,l).ergebnisse){assert.ok(e.z.length,l+' '+e.id);for(const z of e.z)assert.ok(da.teile.has(z.v+' '+z.s),l+' '+e.id+' '+z.v+' '+z.s);assert.ok(P.GRUPPEN.some(([g])=>g===e.gruppe)&&K.THEMA.has(e.thema),e.id)}
+});
+
+test('Baden-Württemberg: Den Standsicherheitsnachweis prüft bei Wohngebäuden bis Klasse 3 niemand, außer das Haus steht auf einer großen Garage; ein Brandschutznachweis kommt nicht vor',()=>{
+  const st=(a,l='BW')=>{const e=pruefe({hoehe:6,geschosse:2,plan:'ja',...a},l).e.statik;return [e.stand,e.wert]},villa={nutzung:'wohnen',wohnungen:1,groesste:340,frei:true};
+  assert.deepEqual(st(villa),['nein','wird nicht geprüft']);assert.match(pruefe({...villa,hoehe:6,geschosse:2},'BW').e.statik.satz,/^Wohngebäude der Klassen 1 bis 3\. Bei mehr als einem Untergeschoss, .* Ingenieurkammer\.$/);
+  assert.deepEqual(st({...villa,garage:232}),['offen','wird geprüft, wenn die Garage unter dem Haus liegt']);assert.deepEqual(st({...villa,garage:180}),['nein','wird nicht geprüft']);assert.deepEqual(st({...villa,hoehe:9}),['ja','wird geprüft']);
+  // Ein Büro bis 250 m² Grundfläche auch nicht; eine Schule immer
+  assert.deepEqual([st({nutzung:'buero',einheiten:1,groesste:300,geschoss:240}),st({nutzung:'buero',einheiten:1,groesste:300,geschoss:260}),st({nutzung:'schule',einheiten:1,groesste:300,geschoss:200})].map(x=>x[1]),['wird nicht geprüft','wird geprüft','wird geprüft']);
+  assert.deepEqual(st({...villa,garage:232},'BY'),['nein','wird nicht geprüft'],'nur dort');assert.match(pruefe(HAUS,'BW').e.brandschutz.satz,/^Den Brandschutz prüft das Amt im Baugenehmigungsverfahren/);
+  // Die Garage: Größe, Rampe, Stellplatz
+  const g=pruefe({...HAUS,garage:232},'BW').e.garage;assert.deepEqual([g.wert,g.satz],['Mittelgarage','232 m² Nutzfläche. Rampe höchstens 15 %, 2,75 m breit.']);
 });
 
 test('Was am Verfahren hängt: Befreiung, Sonderbau, kein Plan; was fehlt, bleibt offen und wird nicht angenommen',()=>{
@@ -219,7 +232,7 @@ test('Fristen: Monate, Wochenenden und Feiertage des Landes; was ohne Bescheid g
 });
 
 test('Die Länder im Vergleich: gleiche Sätze fallen zusammen, fehlende Vorschriften sind genannt',()=>{
-  const g=P.vergleich({tag:HEUTE,...da}),z=new Map(g.flatMap(x=>x.zeilen).map(x=>[x.id,x]));assert.deepEqual(g.map(x=>x.gruppe),W.GRUPPEN.map(x=>x[0]));assert.equal(z.get('hochhaus').gleich,true);assert.equal(z.get('laden').gleich,false);assert.equal(z.get('laden').je.BW.satz,'über 400 m² Verkaufsfläche');assert.equal(z.get('statik').fehlt.BW,'LBOVVO');assert.deepEqual([z.get('beginn').je.BB.satz,z.get('beginn').je.BB.dann.ab,z.get('beginn').je.BB.dann.satz],['einem Monat, wenn das Amt es nicht untersagt','2027-01-01','sechs Wochen, wenn die Gemeinde kein Verfahren verlangt']);assert.equal(z.get('beginn').je.NW.dann,null);assert.deepEqual([Object.keys(z.get('innen').je).sort(),z.get('innen').kommt.BB.ab],[['BE','HE'],'2027-01-01'],'auch wo heute noch nichts steht');
+  const g=P.vergleich({tag:HEUTE,...da}),z=new Map(g.flatMap(x=>x.zeilen).map(x=>[x.id,x]));assert.deepEqual(g.map(x=>x.gruppe),W.GRUPPEN.map(x=>x[0]));assert.equal(z.get('hochhaus').gleich,true);assert.equal(z.get('laden').gleich,false);assert.equal(z.get('laden').je.BW.satz,'über 400 m² Verkaufsfläche');assert.equal(z.get('statik').fehlt.BW,undefined);assert.equal(z.get('vstaettv').fehlt.MV,'VStättVO M-V');assert.equal(z.get('gasse').je.BW.satz,z.get('gasse').je.SN.satz);assert.deepEqual([z.get('beginn').je.BB.satz,z.get('beginn').je.BB.dann.ab,z.get('beginn').je.BB.dann.satz],['einem Monat, wenn das Amt es nicht untersagt','2027-01-01','sechs Wochen, wenn die Gemeinde kein Verfahren verlangt']);assert.equal(z.get('beginn').je.NW.dann,null);assert.deepEqual([Object.keys(z.get('innen').je).sort(),z.get('innen').kommt.BB.ab],[['BE','HE'],'2027-01-01'],'auch wo heute noch nichts steht');
   assert.ok(P.saetze('aufzug','NW').some(x=>x.satz==='Aufzug nötig: über drei oberirdische Geschosse, nicht bei Ein- und Zweifamilienhäusern'&&x.v==='nw-bauo'&&x.s==='39'));assert.deepEqual(P.saetze('holzbau','NW'),[]);assert.equal(P.hatThema('aufzug'),true);assert.equal(P.hatThema('holzbau'),false);
 });
 

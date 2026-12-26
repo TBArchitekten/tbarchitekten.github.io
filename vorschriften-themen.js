@@ -807,7 +807,7 @@ const PHASEN=Object.freeze([['LPH2','LPH 1 und 2 · Vorplanung','zulaessig befre
   ['LPH8','LPH 8 · Objektüberwachung','baubeginn baustelle fertig bauvertrag abnahme']]);
 // Die Bauordnung, auf die sich eine Fundstelle ohne Vorschrift bezieht
 // Länder, deren Recht das Office im Wortlaut hat. Sätze gibt es für Bayern und Baden-Württemberg; für die anderen führt ein Thema zu ihren Paragrafen.
-const BAUORDNUNG=Object.freeze({BY:'by-baybo',BW:'bw-lbo',NW:'nw-bauo',BB:'bb-bbgbo',SN:'sn-saechsbo',MV:'mv-lbauo',HE:'he-hbo',BE:'be-bauobln'});
+const BAUORDNUNG=Object.freeze({BY:'by-baybo',BW:'bw-lbo',NW:'nw-bauo',BB:'bb-bbgbo',SN:'sn-saechsbo',MV:'mv-lbauo',HE:'he-hbo',BE:'be-bauobln',HH:'hh-hbauo',NI:'ni-nbauo',TH:'th-thuerbo'});
 // Wo die Vorschriften stehen, die das Office nicht im Wortlaut hat
 const PORTAL=Object.freeze({BY:['BAYERN.RECHT','https://www.gesetze-bayern.de/'],BW:['Landesrecht Baden-Württemberg','https://www.landesrecht-bw.de/'],NW:['RECHT.NRW','https://recht.nrw.de/'],BB:['BRAVORS','https://bravors.brandenburg.de/'],SN:['REVOSax','https://www.revosax.sachsen.de/'],sonst:['Landesrecht der Länder (Linksammlung der Justiz)','https://www.justiz.nrw/BS/gesetze_und_verordnungen/linksammlung']});
 /* Beschlossen, aber noch nicht in Kraft (geprüft an Gesetzblatt und Bundesgesetzblatt am 25.12.2026). Die Seite weist darauf hin, bis die neue Fassung da

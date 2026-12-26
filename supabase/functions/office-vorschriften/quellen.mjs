@@ -6,7 +6,7 @@
 //   art 'land'     Brandenburg und Nordrhein-Westfalen aus demselben Abzug, jede Nacht aus BRAVORS und RECHT.NRW
 //   art 'revosax'  Sachsen: die Seite des Portals selbst, https://www.revosax.sachsen.de/vorschrift/<quelle>
 //   art 'datei'    einmal aus dem Gesetzblatt gelesen (scripts/vorschriften), liegt neben dieser Datei
-//   art 'ablage'   aus dem amtlichen PDF gelesen (scripts/vorschriften/aus_pdf.py, aus_eu.py, aus_synopse_be.py): vorschriften-texte/<id>.json auf der Seite selbst. Einmal in der
+//   art 'ablage'   aus dem amtlichen PDF gelesen (scripts/vorschriften/aus_pdf.py, aus_eu.py, aus_synopse_be.py) oder aus Gesetzblättern zusammengesetzt (laender.py): vorschriften-texte/<id>.json auf der Seite selbst. Einmal in der
 //                  Woche wird nachgesehen, ob auf der amtlichen Seite noch dieselbe Ausgabe steht: wache ist ein Stück Text, das dort stehen muss.
 //                  seite: wo nachgesehen wird, wenn es nicht url ist, der Link für die Leute.
 //                  einheit: In der Datenbank steht bei Richtlinien «§»; dass sie «Nr. 5.2.1» zählen, weiß vorschriften-verweis.js.
@@ -26,6 +26,8 @@ const sn=(id,quelle,kuerzel,titel,gruppe)=>({id:'sn-'+id,land:'SN',kuerzel,titel
 const ablage=(id,kuerzel,titel,gruppe,x={})=>({id,land:id.split('-')[0].toUpperCase(),kuerzel,titel,einheit:'§',gruppe,art:'ablage',quelle:id+'.json',muster:'',...x});
 // Die Vorschriften und Richtlinien der Bauministerkonferenz stehen alle auf einer Seite; der Dateiname dort nennt die Ausgabe.
 export const ARGEBAU='https://www.is-argebau.de/verzeichnis.aspx?id=991&o=759O986O991';
+// Aus Gesetzblättern zusammengesetzt (scripts/vorschriften/laender.py): Das Portal dieser Länder schließt Maschinen aus. url ist der Weg für die Leute.
+const BW_P='https://www.landesrecht-bw.de/perma?j=',HH_B='https://www.hamburg.de/politik-und-verwaltung/behoerden/behoerde-fuer-stadtentwicklung-und-wohnen/themen/wohnen/bauen/wege-zur-baugenehmigung/start-bauordnungsrecht-1120124';
 const arge=(id,wache,kuerzel,titel,gruppe,x={})=>ablage('bund-'+id,kuerzel,titel,gruppe,{url:ARGEBAU,wache,...x});
 
 export const VORSCHRIFTEN=Object.freeze([
@@ -59,6 +61,13 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('by-baytb','BayTB','Bayerische Technische Baubestimmungen','technik',{url:'https://www.gesetze-bayern.de/Content/Document/BayVV_2132_3_B_15282',wache:'BayMBl. Nr. 480'}),
   {id:'bw-lbo',land:'BW',kuerzel:'LBO',titel:'Landesbauordnung für Baden-Württemberg',einheit:'§',gruppe:'bauordnung',art:'datei',quelle:'bw-lbo.json',url:'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/2026/GBl2026044.pdf',muster:'',
     giltAb:'2026-03-16',stand:'Neufassung vom 16. März 2026 (GBl. 2026 Nr. 44 vom 15. April 2026)'},
+  ablage('bw-lbovvo','LBOVVO','Verfahrensverordnung zur Landesbauordnung','bauordnung',{url:BW_P+'BauRVfV_BW'}),
+  ablage('bw-gavo','GaVO','Garagenverordnung','bauordnung',{url:BW_P+'GaV_BW'}),
+  ablage('bw-vstaettvo','VStättVO','Versammlungsstättenverordnung','sonderbau',{url:BW_P+'VSt%C3%A4ttV_BW'}),
+  ablage('bw-vkvo','VkVO','Verkaufsstättenverordnung','sonderbau',{url:BW_P+'VerkStV_BW'}),
+  ablage('bw-tpqg','TPQG','Teilhabe- und Pflegequalitätsgesetz','pflege',{url:'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/2026/GBl2026011.pdf'}),
+  ablage('bw-nrg','NRG','Nachbarrechtsgesetz','nachbar',{url:'https://www.landesrecht-bw.de/'}),
+  ablage('bw-dschg','DSchG','Denkmalschutzgesetz','denkmal',{url:'https://www.landesrecht-bw.de/'}),
   nw('bauo','32/nw-32203.md','BauO NRW','Landesbauordnung 2018','bauordnung'),
   nw('baupruefvo','27/nw-27719.md','BauPrüfVO','Verordnung über bautechnische Prüfungen (Bauvorlagen)','bauordnung'),
   nw('pruefvo','29/nw-29993.md','PrüfVO NRW','Prüfverordnung (technische Anlagen, wiederkehrende Prüfungen)','bauordnung'),
@@ -94,9 +103,26 @@ export const VORSCHRIFTEN=Object.freeze([
   sn('nrg',20110,'SächsNRG','Sächsisches Nachbarrechtsgesetz','nachbar'),
   sn('dschg',5198,'SächsDSchG','Sächsisches Denkmalschutzgesetz','denkmal'),
   ablage('mv-lbauo','LBauO M-V','Landesbauordnung Mecklenburg-Vorpommern','bauordnung',{url:'https://land-mv.de/aktuelles/publikationen-downloads/publikation/landesbauordnung-mecklenburg-vorpommern-lbauo-m-v',wache:'LBauO_2026.pdf'}),
+  ablage('mv-dschg','DSchG M-V','Denkmalschutzgesetz','denkmal',{url:'https://www.landesrecht-mv.de/'}),
   // Hessen: die Broschüre des Ministeriums. Berlin: die Gegenüberstellung der Obersten Bauaufsicht mit dem ganzen Gesetz (aus_synopse_be.py); amtlich ist das Portal.
   ablage('he-hbo','HBO','Hessische Bauordnung','bauordnung',{url:'https://www.rv.hessenrecht.hessen.de/perma?j=BauO_HE',seite:'https://wirtschaft.hessen.de/wohnen-und-bauen/baurecht-und-bautechnik',wache:'hbo_broschuere_stand_oktober_2025-baupaket_i.pdf'}),
+  ablage('he-dschg','HDSchG','Hessisches Denkmalschutzgesetz','denkmal',{url:'https://www.rv.hessenrecht.hessen.de/'}),
   ablage('be-bauobln','BauO Bln','Bauordnung für Berlin','bauordnung',{url:'https://gesetze.berlin.de/perma?j=BauO_BE',seite:'https://www.berlin.de/sen/stadt/service/rechtsvorschriften/bereich-bauen/bauaufsicht/gesetze/',wache:'vom 9. Juli 2026 (GVBl. S. 692)'}),
+  ablage('be-dschg','DSchG Bln','Denkmalschutzgesetz Berlin','denkmal',{url:'https://gesetze.berlin.de/bsbe/document/jlr-DSchGBE1995rahmen'}),
+  ablage('hh-hbauo','HBauO','Hamburgische Bauordnung','bauordnung',{url:'https://www.hamburg.de/resource/blob/1120174/a1f3778eb712e7a95605fbc6872df915/hamburgische-bauordnung-hbauo-2025-nichtamtliche-lesefassung-data.pdf'}),
+  ablage('hh-bauvorlvo','BauVorlVO','Bauvorlagenverordnung','bauordnung',{url:HH_B}),
+  ablage('hh-garvo','GarVO','Garagenverordnung','bauordnung',{url:'https://www.hamburg.de/resource/blob/1120164/1e03ac94b293b75a4224f6b81cec2291/garagenverordnung-garvo-nichtamtliche-lesefassung-data.pdf'}),
+  ablage('hh-vstaettvo','VStättVO','Versammlungsstättenverordnung','sonderbau',{url:HH_B}),
+  ablage('hh-bevo','BeVO','Beherbergungsstättenverordnung','sonderbau',{url:'https://www.hamburg.de/resource/blob/1120160/3900cb9682af0c19831a2a364a636c2d/beherbergungsstaettenverordnung-bevo-nicht-amtliche-lesefassung-data.pdf'}),
+  ablage('hh-vkvo','VkVO','Verkaufsstättenverordnung','sonderbau',{url:HH_B}),
+  ablage('hh-wbg','HmbWBG','Hamburgisches Wohn- und Betreuungsqualitätsgesetz','pflege',{url:'https://www.landesrecht-hamburg.de/'}),
+  ablage('hh-dschg','DSchG','Denkmalschutzgesetz','denkmal',{url:'https://www.landesrecht-hamburg.de/'}),
+  ablage('ni-nbauo','NBauO','Niedersächsische Bauordnung','bauordnung',{url:'https://voris.wolterskluwer-online.de/browse/document/cite/102e3c10-c202-3644-a645-fbdef33f301f'}),
+  ablage('ni-dschg','NDSchG','Niedersächsisches Denkmalschutzgesetz','denkmal',{url:'https://voris.wolterskluwer-online.de/'}),
+  ablage('th-thuerbo','ThürBO','Thüringer Bauordnung','bauordnung',{url:'https://landesrecht.thueringen.de/'}),
+  ablage('th-dschg','ThürDSchG','Thüringer Denkmalschutzgesetz','denkmal',{url:'https://landesrecht.thueringen.de/'}),
+  // Rheinland-Pfalz: Die Generaldirektion Kulturelles Erbe gibt die geltende Fassung heraus.
+  ablage('rp-dschg','DSchG','Denkmalschutzgesetz','denkmal',{url:'https://gdke.rlp.de/fileadmin/gdke/Wer_wir_sind/Landesdenkmalpflege/Denkmalschutzgesetz__DSchG_.pdf'}),
   arge('mrflfw','Fassung Februar 2007, geändert Oktober 2009','Feuerwehrflächen-RL','Muster-Richtlinien über Flächen für die Feuerwehr','technik'),
   arge('mlar','Fassung 10.02.2015 zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 24. April 2026','M-LAR','Muster-Leitungsanlagen-Richtlinie','technik'),
   arge('mluear','Stand: 29.09.2005, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 03. September 2020','M-LüAR','Muster-Lüftungsanlagen-Richtlinie','technik'),

@@ -82,18 +82,19 @@ test('Jedes Land hat zu jeder Sache einen Eintrag, der stimmt: im Wortlaut hier 
   assert.ok(mit>=35,String(mit));for(const [l,[n,u]] of Object.entries(L.PORTAL)){assert.ok(n);assert.match(u,/^https:\/\//,l)}
   // Fehlt der Wortlaut gerade, führt der Eintrag zum Portal; ein Teil einer Verordnung bleibt dieser Teil.
   assert.deepEqual(L.eintrag('NW','garagen'),{v:'nw-sbauvo',teil:'Teil 5'});assert.equal(L.eintrag('NW','garagen',new Set()).url,L.PORTAL.NW[1]);assert.deepEqual(L.eintrag('HB','garagen'),{v:'bund-mgarvo',teil:''},'Bremen wendet das Muster an');assert.equal(L.eintrag('BY','verkauf',new Set()).url,L.PORTAL.BY[1]);assert.equal(L.eintrag('SL','hochhaus'),null);
-  assert.deepEqual(L.geschwister('by-baybo',ids).laender.map(x=>x.land),['BW','BE','BB','HE','MV','NW','SN']);assert.equal(L.geschwister('by-gastellv',ids).laender.find(x=>x.land==='NW').teil,'Teil 5');assert.deepEqual(L.geschwister('bund-baugb',ids),{art:'',laender:[]});
+  assert.deepEqual(L.geschwister('by-baybo',ids).laender.map(x=>x.land),['BW','BE','BB','HH','HE','MV','NI','NW','SN','TH']);assert.equal(L.geschwister('by-gastellv',ids).laender.find(x=>x.land==='NW').teil,'Teil 5');assert.deepEqual(L.geschwister('bund-baugb',ids),{art:'',laender:[]});
   // Die Bauordnung, die ein Land in vorschriften-themen.js hat, ist dieselbe wie hier.
   for(const [l,v] of Object.entries(T.BAUORDNUNG))assert.equal(L.LAENDER[l].bauordnung,v);
 });
 
 test('Paragrafen zur selben Sache: die Tabelle, wo die Überschriften verschieden sind, sonst die Überschrift',()=>{
   const [land,...z]=L.PAARE,bw=new Set(LBO.map(t=>t.schluessel));for(const r of z){assert.equal(r.length,land.length);if(r[1])assert.ok(bw.has(r[1]),'§ '+r[1]+' LBO')}
-  // Jeder nur einmal, außer wo Bayern zwei Artikel hat und das Land einen: Dann führt der Rückweg zum Hauptartikel, der zuerst steht.
-  land.forEach((l,i)=>{const gesehen=new Map();for(const r of z)if(r[i]){if(gesehen.has(r[i]))assert.match(r[0],/^(61a|61b|62a|62b)$/,l+' '+r[i]+': jeder nur einmal');else gesehen.set(r[i],r)}});
-  for(const l of land.slice(2))assert.deepEqual([L.paar('BY','62b',l),L.paar(l,L.paar('BY','62b',l),'BY'),L.paar(l,L.paar('BY','61',l),'BY')],[L.paar('BY','62',l),'62','61'],l);
-  const HE=JSON.parse(lies('vorschriften-texte/he-hbo.json')).teile,BE=JSON.parse(lies('vorschriften-texte/be-bauobln.json')).teile;for(const [l,t] of [['HE',HE],['BE',BE]])for(const r of z){const k=r[land.indexOf(l)];if(k)assert.ok(t.some(x=>x.schluessel===k),l+' § '+k)}
-  assert.equal(L.paar('BY','36','BW'),'16');assert.equal(L.paar('NW','38','BY'),'36');assert.equal(L.paar('BY','8','BB'),'','gibt es dort nicht');assert.equal(L.paar('BY','32','NW'),undefined,'das sagt die Überschrift');assert.equal(L.paar('BY','36','HE'),'41');assert.equal(L.paar('BY','36','NI'),undefined);
+  // Jeder nur einmal, außer wo Bayern zwei Artikel hat und das Land einen (Niedersachsen fasst viel zusammen): Dann führt der Rückweg zum Hauptartikel, der zuerst steht.
+  land.forEach((l,i)=>{const gesehen=new Map();for(const r of z)if(r[i]){if(gesehen.has(r[i]))assert.match(r[0],/^(5|43|61|61a|61b|62a|62b|66a|69|74|75)$/,l+' '+r[i]+': jeder nur einmal');else gesehen.set(r[i],r)}});
+  // Niedersachsen regelt die Bauvorlageberechtigung bei den Entwurfsverfassenden.
+  assert.equal(L.paar('NI',L.paar('BY','61','NI'),'BY'),'51');for(const l of land.slice(2).filter(x=>x!=='NI'))assert.deepEqual([L.paar('BY','62b',l),L.paar(l,L.paar('BY','62b',l),'BY'),L.paar(l,L.paar('BY','61',l),'BY')],[L.paar('BY','62',l),'62','61'],l);
+  const HE=JSON.parse(lies('vorschriften-texte/he-hbo.json')).teile,BE=JSON.parse(lies('vorschriften-texte/be-bauobln.json')).teile,neu=['hh-hbauo','ni-nbauo','th-thuerbo'].map(v=>[v.slice(0,2).toUpperCase(),JSON.parse(lies('vorschriften-texte/'+v+'.json')).teile]);for(const [l,t] of [['HE',HE],['BE',BE],...neu])for(const r of z){const k=r[land.indexOf(l)];if(k)assert.ok(t.some(x=>x.schluessel===k),l+' § '+k)}
+  assert.equal(L.paar('BY','36','BW'),'16');assert.equal(L.paar('NW','38','BY'),'36');assert.equal(L.paar('BY','8','BB'),'','gibt es dort nicht');assert.equal(L.paar('BY','32','NW'),undefined,'das sagt die Überschrift');assert.equal(L.paar('BY','36','HE'),'41');assert.equal(L.paar('BY','36','NI'),'','die Umwehrung steht dort in einer Verordnung');assert.equal(L.paar('BY','6','NI'),'5');assert.equal(L.paar('NI','79','BY'),'76');assert.equal(L.paar('TH','33','BY'),undefined);
   const verz=[{schluessel:'34',titel:'Treppen',gliederung:['Teil 3']},{schluessel:'122',titel:'Begriffe und allgemeine Anforderungen',gliederung:['Teil 5 Garagen']},{schluessel:'2',titel:'Begriffe',gliederung:['Teil 1 Versammlungsstätten']}];
   assert.equal(K.verwandt('Treppen',verz)?.schluessel,'34');assert.equal(K.verwandt('Begriffe',verz,'Teil 5')?.schluessel,'122');assert.equal(K.verwandt('Aufzüge',verz)||null,null);
 });
@@ -132,11 +133,11 @@ test('Ein Land ohne eigene Sätze: Der Assistent bekommt die Paragrafen zum Them
   const g=await frag({frage:'Garage Stellplatz Breite',land:'NW'}),p=g.themen.flatMap(x=>x.paragrafen||[]);assert.ok(p.some(x=>x.stelle==='§ 125 SBauVO'));assert.ok(p.every(x=>x.wortlaut.length<=GRENZEN.auszug+2));
   assert.equal((await frag({frage:'§ 34 BauO NRW'})).wortlaut[0].titel,'Treppen');const a=(await frag({frage:'§ 61 BbgBO'})).wortlaut[0];assert.match(a.aenderung,/^Ab 01\.01\.2027 gilt eine neue Fassung \(GVBl\. I Nr\. 20 vom 29\.06\.2026\); ihr Wortlaut steht hier noch nicht\.$/);
   const n=await frag({frage:'Was ändert sich 2027?',land:'Brandenburg'});assert.ok(n.weitere_verkuendet.some(x=>x.gesetz==='BbgBO'&&x.gilt_ab==='01.01.2027'&&/§§ 59, 60/.test(x.betrifft)));
-  // Niedersachsen: weiter nur der Bund, mit dem Weg zum Portal des Landes
-  const h=await frag({frage:'Geländer',land:'Niedersachsen'});assert.match(h.land_hinweis,/voris/);assert.ok(!JSON.stringify(h).includes('BayBO'));
+  // Das Saarland: nur der Bund, mit dem Weg zum Portal des Landes
+  const h=await frag({frage:'Geländer',land:'Saarland'});assert.match(h.land_hinweis,/recht\.saarland/);assert.ok(!JSON.stringify(h).includes('BayBO'));
 });
 
 test('Die Kopien für den Server sind gleich, und Seite, Assistent und Connector laden die Länder',()=>{
   assert.equal(lies('supabase/functions/_office/vorschriften-laender.js'),lies('vorschriften-laender.js'));assert.match(lies('vorschriften.html'),/<script src="\.\/vorschriften-laender\.js\?v=\d+"><\/script>/);
-  for(const f of ['office-mcp','office-werkzeug-lesen'])assert.match(lies('supabase/functions/'+f+'/index.ts'),/import "\.\.\/_office\/vorschriften-laender\.js";/);assert.match(lies('supabase/functions/office-mcp/index.ts'),/Nordrhein-Westfalen, Brandenburg and Sachsen, the Bauordnung for Hessen, Berlin and Mecklenburg-Vorpommern/);
+  for(const f of ['office-mcp','office-werkzeug-lesen'])assert.match(lies('supabase/functions/'+f+'/index.ts'),/import "\.\.\/_office\/vorschriften-laender\.js";/);assert.match(lies('supabase/functions/office-mcp/index.ts'),/the Bauordnung of most Länder.*land_hinweis says what the Office does not have/);
 });

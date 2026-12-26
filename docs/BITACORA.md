@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Vorschriften: 23 Gesetze der Länder mehr, aus den Gesetzblättern zusammengesetzt · Claude
+- Qué cambió y por qué: Für zwölf Länder stand bei fast jeder Sache außer der Bauordnung nur der Name mit einem Link, weil ihre Portale Maschinen ausschließen. Ihre Gesetz- und Verordnungsblätter tun das nicht. Wer die erste Fassung hat und jede Änderung danach, hat das geltende Gesetz.
+  - **Neu im Wortlaut:** Baden-Württemberg (LBOVVO, GaVO, VStättVO, VkVO, TPQG, Nachbarrecht, Denkmalschutz), Hamburg (Bauordnung, Bauvorlagen, Garagen, Versammlungs-, Verkaufs- und Beherbergungsstätten, Wohnen mit Pflege, Denkmalschutz), die Bauordnungen und Denkmalschutzgesetze von Niedersachsen und Thüringen, der Denkmalschutz in Berlin, Hessen, Mecklenburg-Vorpommern und Rheinland-Pfalz. Zusammen 128 Regelwerke statt 105.
+  - **`scripts/vorschriften/laender.py`** liest die Blätter, auch die gescannten, und führt die Änderungen aus, wie sie dort stehen. Was es nicht eindeutig versteht, meldet es und schreibt nichts. `pruefe.py` sucht danach, was in einem Gesetz nicht vorkommen kann (Verweise auf Sätze, die es nicht gibt, gerissene Zeilen, doppelte Zählung).
+  - **Was später gilt:** Der neue Denkmalschutz in Hessen (01.01.2027) und die Änderungen in Thüringen (20.01.2027, 04.04.2028) stehen als Ankündigung da und kommen an ihrem Tag von selbst in den Text.
+  - **Zahlen für Baden-Württemberg:** Versammlungsstätten, Garagen, Rampen, Stellplätze und Nachweise rechnen jetzt mit. Bei Wohngebäuden bis Klasse 3 prüft dort niemand die Standsicherheit, außer das Haus steht auf einer Garage mit mehr als 200 m²; einen Brandschutznachweis gibt es nicht.
+  - Fundstellen, deren Kürzel mehrere Länder haben («VStättVO», «DSchG»), führen zum Land des Projekts, sonst zu dem, das der Text nennt; sonst bleiben sie Text.
+  - Über jedem dieser Gesetze steht, woher der Text kommt. Wo die Bauordnung da ist, ihre Zahlen aber noch nicht (Hamburg, Niedersachsen, Thüringen), sagt «Prüfen» genau das.
+- Archivos: `vorschriften-texte/` (23 neue), `scripts/vorschriften/`, `vorschriften-{kern,laender,themen,verweis,werte,pruefen,haus,projekt}.js`, `vorschriften.js`, `supabase/functions/office-vorschriften/`, `supabase/functions/_office/vorschriften-*`, `supabase/functions/office-mcp/index.ts`, Seiten mit neuer Fassung der Skripte, `docs/`, Tests.
+- Base de datos: keine Migration. Die Texte liest `office-vorschriften` nach der Auslieferung in die Datenbank; noch nicht geschehen.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-{richtlinien,laender,pruefen,lesen,antwort}.test.mjs`, `tests/browser/office-vorschriften*.chromium.mjs`; ein Gesetz neu zusammensetzen: `docs/technik/VORSCHRIFTEN.md`, «Aus Gesetzblättern».
+- Aprendizaje: Beim Zusammensetzen ist nicht das Lesen schwer, sondern das Schweigen: Fünf Gesetze sahen fertig aus und hatten an einer Stelle den falschen Satz. Gefunden haben es erst die Fragen «Gibt es den Satz, auf den hier verwiesen wird?» und «Hat dieselbe Änderung die Stelle schon einmal angefasst?».
+- Pendiente / limitaciones: Die Zahlen für Hamburg, Niedersachsen und Thüringen; die übrigen Länder und Verordnungen; neue Änderungen bemerkt noch keine Wache (Baden-Württemberg ist durchgesehen bis 23.12.2026, acht Hefte fehlen im Archiv des Landtags).
+- Nachtrag: PR #484 wurde am 26.12.2026 um 13:01 zusammengeführt, die neun Funktionen um 13:02 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 20 Dateien sind gleich dem Repo. Im echten Projekt steht jetzt die Gebäudeklasse, und offen ist nur noch eine Frage.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-26 · Baurecht: Die Räume aus den Grundrissen entscheiden mit · Claude
 - Qué cambió y por qué: Nach dem zweiten Lesen der echten Projekte blieb in einem Haus mit einem Ausstellungsraum über 400 m² die Frage nach den Nutzungseinheiten stehen, weil dort nur die Räume beschriftet sind, nicht die Fläche der Einheiten.
   - Fehlt die Fläche aller Einheiten, zählt das Office die Räume über der Erde zusammen. Mehr als 400 m² heißt: nie Gebäudeklasse 1 oder 2. Das steht als «mehr als …» da, mit dem Grundriss als Quelle; was jemand einträgt, geht vor.

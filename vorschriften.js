@@ -194,10 +194,10 @@ function nurDort(){
 }
 const ohneZusatz=v=>v.titel.replace(/ \(.*\)$/,''),gesetzZeile=v=>'<li><button type="button" data-gesetz="'+esc(v.id)+'"><b>'+esc(v.kuerzel).replace('Feuerwehrf','Feuerwehr&shy;f')+'</b><span>'+esc(ohneZusatz(v))+'</span></button></li>';
 const portal=(land=st.land)=>'<a href="'+esc(L.PORTAL[land][1])+'" target="_blank" rel="noopener">'+esc(L.PORTAL[land][0])+' ↗</a>';
-const anderesLand=()=>'Für '+esc(NAMEN[st.land])+' hat das Office nur das Bundesrecht und die Richtlinien: '+portal()+' lässt sich nicht automatisch lesen.';
+const anderesLand=()=>'Für '+esc(L.wen(st.land))+' hat das Office nur das Bundesrecht und die Richtlinien: '+portal()+' lässt sich nicht automatisch lesen.';
 function verglichen(l){
   const z=l.filter(v=>v.id!=='bw-lbo'&&!K.ABLAGE.has(v.id)&&v.geprueft_am).map(v=>v.geprueft_am).sort()[0];
-  return 'Amtliche Texte'+(z?', zuletzt am '+new Date(z).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric'})+' mit der Quelle verglichen':'')+'; Richtlinien, VOB und Datenschutz einmal in der Woche. Verbindlich ist die Verkündung.';
+  return 'Amtliche Texte'+(z?', zuletzt am '+new Date(z).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric'})+' mit der Quelle verglichen':'')+'; Richtlinien, VOB und Datenschutz einmal in der Woche.'+(l.some(K.vonHand)?' Neue Änderungen am Landesrecht trägt das Office hier nicht von selbst nach; die Fassung steht über jedem Gesetz.':'')+' Verbindlich ist die Verkündung.';
 }
 
 // ---------- Themen ----------
@@ -296,8 +296,8 @@ async function laenderseite({wert}){
     const e=L.eintrag(land,art[0],st.kopf),v=e?.v&&st.kopf.get(e.v),wahl=land===st.land?' class="ist-hier"':'';
     if(v)return '<li'+wahl+'><button type="button" data-gesetz="'+esc(v.id)+(e.teil?':'+esc(e.teil):'')+'"><span class="land">'+esc(NAMEN[land])+'</span><b>'+esc(v.kuerzel)+'</b><span>'+esc(v.id==='bund-bgb'?'Kein eigenes Gesetz; es gilt das BGB (§§ 903 bis 924)':v.land==='BUND'?'Das Land wendet das Muster an':(e.teil?e.teil+': ':'')+ohneZusatz(v))+'</span><small>'+esc(v.gilt_ab?'Fassung ab '+K.datum(v.gilt_ab):'')+'</small></button></li>';
     return '<li'+wahl+'>'+(e?.kuerzel?'<a href="'+esc(e.url)+'" target="_blank" rel="noopener"><span class="land">'+esc(NAMEN[land])+'</span><b>'+esc(e.kuerzel)+'</b><span>'+esc(e.titel)+'</span><small>'+esc(e.portal?L.PORTAL[land][0]:'amtliche Seite')+' ↗</small></a>':'<a href="'+esc(L.PORTAL[land][1])+'" target="_blank" rel="noopener"><span class="land">'+esc(NAMEN[land])+'</span><b></b><span>keine eigene Vorschrift bekannt</span><small>'+esc(L.PORTAL[land][0])+' ↗</small></a>')+'</li>'};
-  const mit=Object.keys(NAMEN).filter(l=>st.kopf.has(L.eintrag(l,art[0],st.kopf)?.v)).length;
-  return '<article class="vs-alle-laender"><h2>'+esc(art[1])+' der Länder</h2>'+laenderwahl(art[0])+'<ul class="vs-laender">'+Object.keys(NAMEN).map(zeile).join('')+'</ul><p class="vs-dazu">'+(mit?wahr(mit,'Land','Länder')+' im Wortlaut hier, regelmäßig mit der amtlichen Quelle verglichen. ':'')+'Die Portale der übrigen Länder lassen sich nicht automatisch lesen; dort führt der Name zur amtlichen Seite.</p></article>';
+  const da=Object.keys(NAMEN).map(l=>st.kopf.get(L.eintrag(l,art[0],st.kopf)?.v)).filter(Boolean),mit=da.length;
+  return '<article class="vs-alle-laender"><h2>'+esc(art[1])+' der Länder</h2>'+laenderwahl(art[0])+'<ul class="vs-laender">'+Object.keys(NAMEN).map(zeile).join('')+'</ul><p class="vs-dazu">'+(mit?wahr(mit,'Land','Länder')+' im Wortlaut hier, '+(da.some(K.vonHand)?'von der amtlichen Quelle oder aus dem Gesetzblatt; woher und in welcher Fassung, steht über dem Gesetz. ':'regelmäßig mit der amtlichen Quelle verglichen. '):'')+(mit<Object.keys(NAMEN).length?'In den übrigen führt der Name zur amtlichen Seite.':'')+'</p></article>';
 }
 
 // ---------- Urteile ----------

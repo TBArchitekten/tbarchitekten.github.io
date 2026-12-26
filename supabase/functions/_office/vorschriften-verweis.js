@@ -10,26 +10,32 @@ const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c
 const GESETZE=Object.freeze(Object.entries({BUND:{'§':'BauGB baugb,BauNVO baunvo,PlanZV planzv,ROG rog,VwGO vwgo,GModG gmodg,GEIG geig,BNatSchG bnatschg,WHG whg,BBodSchG bbodschg,BImSchG bimschg,UVPG uvpg,WoFlV woflv,WEG weg,ErbbauRG erbbaurg,ArbStättV arbstaettv,BaustellV baustellv,BGB bgb,HOAI hoai,VgV vgv,GWB gwb,VOB/A voba,VOB/B vobb,MBO mbo,MBauVorlV mbauvorlv,MGarVO mgarvo,MVStättVO mvstaettvo,MVkVO mvkvo,MFeuV mfeuv,M-EltBauVO meltbauvo','Art.':'DSGVO dsgvo',
     'Nr.':'Feuerwehrflächen-RL mrflfw,M-LAR mlar,M-LüAR mluear,M-SysBöR msysboer,M-HolzBauRL mholzbaurl,M-IndBauRL mindbaurl,Lüftungs-RL mlueftung,MVV TB mvvtb,MHHR mhhr,MSchulbauR mschulbaur,MWR mwr,M-DBA-RL mdba,Bauturbo-Erlass bauturbo'},
   BY:{'Art.':'BayBO baybo,BayVwVfG vwvfg,AGVwGO agvwgo,BayBGG bgg,PfleWoqG pflewoqg,AGBGB agbgb,BayDSchG dschg,BayNatSchG natschg,BayWG wg,BayStrWG strwg','§':'BauVorlV bauvorlv,PrüfVBau pruefvbau,SPrüfV sprfv,GaStellV gastellv,FeuV feuv,EltBauV eltbauv,VStättV vstaettv,BStättV bstaettv,VkV vkv,SchulbauV schulbauv,AVPfleWoqG avpflewoqg','Nr.':'BayTB baytb,HHR hhr'},
-  BW:{'§':'LBO lbo'},
+  BW:{'§':'LBO lbo,LBOVVO lbovvo,GaVO gavo,VStättVO vstaettvo,VkVO vkvo,TPQG tpqg,NRG nrg,DSchG dschg'},
   NW:{'§':'BauO NRW bauo,BauPrüfVO baupruefvo,PrüfVO NRW pruefvo,StellplatzVO NRW stellplatzvo,FeuVO NRW feuvo,SBauVO sbauvo,SAN-VO NRW sanvo,WTG DVO wtgdvo,WTG wtg,NachbG NRW nachbg,DSchG NRW dschg'},
   BB:{'§':'BbgBO bbgbo,BbgBauVorlV bauvorlv,BbgSGPrüfV sgpruefv,BbgGStV gstv,BbgFeuV feuv,BbgEltBauV eltbauv,BbgVStättV vstaettv,BbgVBauV vbauv,BbgBeBauV bebauv,BbgKPBauV kpbauv,BbgPBWoG pbwog,BbgNRG nrg,BbgDSchG dschg'},
   SN:{'§':'SächsBO saechsbo,DVOSächsBO dvosaechsbo,SächsTechPrüfVO techpruefvo,SächsGarStellplVO garstellplvo,SächsFeuVO feuvo,SächsVStättVO vstaettvo,SächsWTG wtg,SächsWTVO wtvo,SächsNRG nrg,SächsDSchG dschg'},
-  MV:{'§':'LBauO M-V lbauo'},HE:{'§':'HBO hbo'},BE:{'§':'BauO Bln bauobln'}})
+  MV:{'§':'LBauO M-V lbauo,DSchG M-V dschg'},HE:{'§':'HBO hbo,HDSchG dschg'},BE:{'§':'BauO Bln bauobln,DSchG Bln dschg'},
+  HH:{'§':'HBauO hbauo,BauVorlVO bauvorlvo,GarVO garvo,VStättVO vstaettvo,BeVO bevo,VkVO vkvo,HmbWBG wbg,DSchG dschg'},NI:{'§':'NBauO nbauo,NDSchG dschg'},TH:{'§':'ThürBO thuerbo,ThürDSchG dschg'},RP:{'§':'DSchG dschg'}})
   .flatMap(([land,je])=>Object.entries(je).flatMap(([einheit,l])=>l.split(',').map(x=>{const i=x.lastIndexOf(' ');return Object.freeze({id:land.toLowerCase()+'-'+x.slice(i+1),land,kuerzel:x.slice(0,i),einheit})}))));
 // Das längere Kürzel zuerst: «§ 5 WTG DVO» ist nicht das WTG.
 const NACH_LAENGE=[...GESETZE].sort((a,b)=>b.kuerzel.length-a.kuerzel.length),ALLE_KUERZEL=NACH_LAENGE.map(l=>l.kuerzel).join('|');
+/* Kürzel, die es in mehreren Ländern gibt: «§ 5 VStättVO» meint die Verordnung des eigenen Landes. Ist kein Land bekannt, zählt eines, das der Text selbst als
+   einziges nennt; sonst bleibt die Fundstelle Text. Nur «LBO» heißt dann Baden-Württemberg, außer dahinter steht ein anderes Land. */
+const VIELE=new Set('LBO,DSchG,VStättVO,VkVO,GarVO,GaVO,BauVorlVO,BeVO,NRG'.split(',')),LANDNAME=[['BW',/Baden-Württemberg/],['HH',/Hamburg/],['RP',/Rheinland-Pfalz/],['SL',/Saarland/],['SH',/Schleswig-Holstein/],['ST',/Sachsen-Anhalt/]];
+const landImText=t=>{const l=LANDNAME.filter(([,r])=>r.test(t));return l.length===1?l[0][0]:''},fuerLand=(liste,land)=>liste.filter(l=>!VIELE.has(l.kuerzel)||l.land===land);
 /* Verweise im Wortlaut: Stücke [Text] und [Text, {v, s, a}]. Das Gesetz steht gleich hinter der Stelle («§ 35 Abs. 1 Nr. 8 Buchst. b BauGB», «§§ 30, 33
    oder 34 des Baugesetzbuchs»); dazwischen stehen nur Absatz, Satz, Nummer und weitere Paragrafen. Steht dort ein Gesetz, das das Office nicht hat, bleibt
    der Verweis Text; steht keines da, ist es die eigene Vorschrift. */
-const ZWISCHEN=/^(?:[\s,()]|⟨\d+[a-z]?⟩|Abs(?:\.|atz|ätze)|S(?:atz|ätze)|Halbs(?:atz|\.)|Alt(?:ernative|\.)|Var(?:iante|\.)|N(?:r|rn|ummern?|o)\b\.?|Buchst(?:\.|aben?)|Doppelbuchst(?:\.|aben?)|Spalten?|Zeilen?|Teil|Anlagen?|Anhang|§§?|Art\.|Artikels?|\d+[a-z]*(?:\.\d+)*|ff?\.|[a-z]{1,2}\b|[IVX]+\b|und\b|oder\b|bis\b|sowie\b|jeweils\b|auch\b|EU\b|VS\b|in Verbindung mit|i\.\s?V\.\s?m\.|de[rsm]\b)+/;
-const FREMD=/^(?:[A-ZÄÖÜ][\wÄÖÜäöüß-]*(?:gesetz(?:es|buch(?:e?s)?)?|verordnung|ordnung|richtlinie|vertrags?)\b|[A-ZÄÖÜ][A-Za-zÄÖÜäöü]*(?:G|GB|VO|V|O)\b|Verordnung\b|Gesetz(?:es)?\b|Richtlinie\b|Vertrags?\b|Charta\b|[A-ZÄÖÜ][\wäöüß-]+(?:en|er|es)\s+[A-ZÄÖÜ][\wäöüß-]*(?:gesetz(?:es|buch(?:e?s)?)?|verordnung|ordnung|richtlinie)\b)/;
-const VOLL=[[/^Baugesetzbuch/,'bund-baugb'],[/^Baunutzungsverordnung/,'bund-baunvo'],[/^Bürgerlichen Gesetzbuch/,'bund-bgb'],[/^Bayerischen Bauordnung/,'by-baybo'],[/^Bundesnaturschutzgesetz/,'bund-bnatschg'],[/^Wasserhaushaltsgesetz/,'bund-whg'],[/^Bayerischen Verwaltungsverfahrensgesetz/,'by-vwvfg'],[/^Landesbauordnung 2018/,'nw-bauo'],[/^Landesbauordnung/,'bw-lbo'],[/^Brandenburgischen Bauordnung/,'bb-bbgbo'],[/^Sächsischen Bauordnung/,'sn-saechsbo'],[/^Hessischen Bauordnung/,'he-hbo'],[/^Bauordnung für Berlin/,'be-bauobln'],
+const ZWISCHEN=/^(?:[\s,()]|⟨\d+[a-z]?⟩|Abs(?:\.|atz|ätze)|S(?:atz|ätze)|Halbs(?:atz|\.)|Alt(?:ernative|\.)|Var(?:iante|\.)|N(?:r|rn|ummern?|o)\b\.?|Buchst(?:\.|aben?)|Doppelbuchst(?:\.|aben?)|Spalten?|Zeilen?|Teil|Anlagen?|Anhang|§§?|Art\.|Artikels?|\d+[a-z]*(?:\.\d+)*|ff?\.|[a-z]{1,2}\b|[IVX]+\b|und\b|oder\b|bis\b|sowie\b|jeweils\b|auch\b|EU\b|VS\b|in Verbindung mit|i\.\s?V\.\s?m\.|de[rsm]\b|(?:die|den)(?=\s§))+/;
+const FREMD=/^(?:[A-ZÄÖÜ][\wÄÖÜäöüß-]*(?:gesetz(?:es|buch(?:e?s)?)?|verordnung|ordnung|richtlinie|vertrags?)\b|[A-ZÄÖÜ][A-Za-zÄÖÜäöü-]*(?:G|GB|VO|V|O)\b|Verordnung\b|Gesetz(?:es)?\b|Richtlinie\b|Vertrags?\b|Charta\b|[a-z]+\.\s[A-ZÄÖÜ][\wäöüß-]*(?:gesetz|ordnung)|[A-ZÄÖÜ][\wäöüß]+(?:en|er|es)\s+(?:Buch(?:e?s)?|Gesetz(?:es)?|Verordnung)\b|[A-ZÄÖÜ][\wäöüß-]+(?:en|er|es)\s+[A-ZÄÖÜ][\wäöüß-]*(?:gesetz(?:es|buch(?:e?s)?)?|verordnung|ordnung|richtlinie)\b)/;
+const VOLL=[[/^Baugesetzbuch/,'bund-baugb'],[/^Baunutzungsverordnung/,'bund-baunvo'],[/^Bürgerlichen Gesetzbuch/,'bund-bgb'],[/^Bayerischen Bauordnung/,'by-baybo'],[/^Bundesnaturschutzgesetz/,'bund-bnatschg'],[/^Wasserhaushaltsgesetz/,'bund-whg'],[/^Bayerischen Verwaltungsverfahrensgesetz/,'by-vwvfg'],[/^Landesbauordnung 2018/,'nw-bauo'],[/^Landesbauordnung Mecklenburg-Vorpommern/,'mv-lbauo'],[/^Landesbauordnung/,{BW:'bw-lbo',MV:'mv-lbauo'}],[/^Brandenburgischen Bauordnung/,'bb-bbgbo'],[/^Sächsischen Bauordnung/,'sn-saechsbo'],[/^Hessischen Bauordnung/,'he-hbo'],[/^Bauordnung für Berlin/,'be-bauobln'],[/^Hamburgischen Bauordnung/,'hh-hbauo'],[/^Niedersächsischen Bauordnung(?! (?:vom \d+\. \S+ 19|in der bis))/,'ni-nbauo'],[/^Thüringer Bauordnung/,'th-thuerbo'],
+  [/^Garagenverordnung/,{BW:'bw-gavo',HH:'hh-garvo'}],[/^Versammlungsstättenverordnung/,{BY:'by-vstaettv',BW:'bw-vstaettvo',HH:'hh-vstaettvo'}],[/^Verkaufsstättenverordnung/,{BY:'by-vkv',BW:'bw-vkvo',HH:'hh-vkvo'}],[/^Bauvorlagenverordnung/,{BY:'by-bauvorlv',HH:'hh-bauvorlvo'}],
   [/^Raumordnungsgesetz/,'bund-rog'],[/^Verwaltungsgerichtsordnung/,'bund-vwgo'],[/^Bundes-Immissionsschutzgesetz/,'bund-bimschg'],[/^Bundes-Bodenschutzgesetz/,'bund-bbodschg'],[/^Gesetzes über die Umweltverträglichkeitsprüfung/,'bund-uvpg'],[/^Erbbaurechtsgesetz/,'bund-erbbaurg'],[/^Wohnungseigentumsgesetz/,'bund-weg'],[/^Gesetzes gegen Wettbewerbsbeschränkungen/,'bund-gwb'],[/^Musterbauordnung/,'bund-mbo'],[/^Datenschutz-Grundverordnung/,'bund-dsgvo']];
-function verweise(t,eigen,liste,hier=''){
-  t=s(t);const re=/(§§?|Art\.|Artikel)\s?(\d+[a-z]?)(?![\d/])(?:\s(EU|VS)\b)?(?:\s(?:Abs\.|Absatz)\s?(\d+[a-z]?))?/g,out=[],e=liste.find(l=>l.id===eigen);let ab=0;
+function verweise(t,eigen,liste,hier='',land=''){
+  t=s(t);{const e=liste.find(l=>l.id===eigen);if(e){land=e.land;liste=fuerLand(liste,land)}}const re=/(§§?|Art\.|Artikel)\s?(\d+[a-z]?)(?![\d/])(?:\s(EU|VS)\b)?(?:\s(?:Abs\.|Absatz)\s?(\d+[a-z]?))?/g,out=[],e=liste.find(l=>l.id===eigen);let ab=0;
   for(const m of t.matchAll(re)){
     const rest=t.slice(m.index+m[0].length,m.index+m[0].length+240),z=ZWISCHEN.exec(rest)?.[0]||'',danach=rest.slice(z.length);let v=null;
-    const k=liste.filter(l=>danach.startsWith(l.kuerzel)&&!/^[\wÄÖÜäöüß]/.test(danach.slice(l.kuerzel.length))).sort((a,b)=>b.kuerzel.length-a.kuerzel.length||(b.land===e?.land)-(a.land===e?.land))[0],voll=VOLL.find(([r])=>r.test(danach));
+    const k=liste.filter(l=>danach.startsWith(l.kuerzel)&&!/^[\wÄÖÜäöüß]/.test(danach.slice(l.kuerzel.length))).sort((a,b)=>b.kuerzel.length-a.kuerzel.length||(b.land===e?.land)-(a.land===e?.land))[0],voll=VOLL.map(([r,v])=>r.test(danach)?[r,typeof v==='string'?v:v[land||'BW']||'']:null).find(Boolean);
     if(k)v=(k.einheit==='Art.')===(m[1][0]==='A')&&k.einheit!=='Nr.'?k.id:null;else if(voll)v=liste.some(l=>l.id===voll[1])?voll[1]:null;else if(!FREMD.test(danach)&&e&&e.einheit!=='Nr.'&&(e.einheit==='Art.')===(m[1]!=='§'&&m[1]!=='§§'))v=eigen;
     // «§ 3a EU» gibt es nur in den Abschnitten 2 und 3 der VOB/A
     if(m[3])v=(k?.id==='bund-voba'||eigen==='bund-voba')&&liste.some(l=>l.id==='bund-voba')?'bund-voba':null;if(!v)continue;out.push([t.slice(ab,m.index)],[m[0],{v,s:m[2]+(m[3]?'-'+m[3].toLowerCase():''),a:m[4]||''}]);ab=m.index+m[0].length;
@@ -39,8 +45,8 @@ function verweise(t,eigen,liste,hier=''){
 /* Ein Gesetz und seine eigenen Anlagen: «nach Anlage 2», «Anlage 1 Nummer 1.2», «in der Anlage zu dieser Verordnung». Folgt ein anderes Gesetz («Anlage 1 zum
    Gesetz über die Umweltverträglichkeitsprüfung»), bleibt es Text. ANLAGEN: wie viele es gibt; 0: eine ohne Nummer. «Anlage» allein heißt oft das Bauwerk; es
    zählt nur in den Vorschriften mit einer einzigen Anlage und nur nach «nach», «gemäß», «in der». */
-const ANLAGEN=Object.freeze({anlage:{'bund-baugb':3,'bund-rog':3,'by-bauvorlv':2,'by-pruefvbau':3,'by-schulbauv':9,'by-avpflewoqg':4,'by-wg':3,'nw-sbauvo':2,'sn-dvosaechsbo':2,'bund-gmodg':11,'bund-bnatschg':2,'bund-whg':3,'bund-bimschg':2,'bund-uvpg':6,'bund-hoai':15,'bund-vgv':1,'bund-mbo':1,'bund-mbauvorlv':2,
-  'bund-planzv':0,'by-gastellv':0,'nw-stellplatzvo':0,'nw-wtgdvo':0,'bb-bbgbo':0,'bb-sgpruefv':0,'mv-lbauo':0,'he-hbo':0,'be-bauobln':0},anhang:{'bw-lbo':2,'bund-baustellv':2,'nw-pruefvo':0}});
+const ANLAGEN=Object.freeze({anlage:{'bund-baugb':3,'bund-rog':3,'by-bauvorlv':2,'by-pruefvbau':3,'by-schulbauv':9,'by-avpflewoqg':4,'by-wg':3,'nw-sbauvo':2,'sn-dvosaechsbo':2,'bund-gmodg':11,'bund-bnatschg':2,'bund-whg':3,'bund-bimschg':2,'bund-uvpg':6,'bund-hoai':15,'bund-vgv':1,'bund-mbo':1,'bund-mbauvorlv':2,'bw-vstaettvo':2,'hh-bauvorlvo':3,
+  'bund-planzv':0,'by-gastellv':0,'nw-stellplatzvo':0,'nw-wtgdvo':0,'bb-bbgbo':0,'bb-sgpruefv':0,'mv-lbauo':0,'he-hbo':0,'be-bauobln':0,'bw-lbovvo':0,'hh-hbauo':0,'hh-vstaettvo':0,'th-thuerbo':0},anhang:{'bw-lbo':2,'bund-baustellv':2,'nw-pruefvo':0,'bw-vkvo':0,'ni-nbauo':0}});
 const ANLAGE_NR=/(?<![\wÄÖÜäöüß-])(Anlagen?|Anhangs?)\s(\d{1,2}|[IVX]+)(?!,\d|[\w.]*\d|[a-z])/g,ANLAGE_OHNE=/(?<=\b(?:nach|gemäß|in|aus|siehe)\s(?:der\s|dem\s)?)(Anlage|Anhang)(?!\s(?:\d|[IVX]+\b|de[rs]\b))(?![\wäöüß])/g,
   ANDERSWO=/^(?:(?:,?\s(?:und|oder|bis)\s|,\s)(?:\d{1,2}|[IVX]+)\b|\s(?:Nummern?|Nr\.|Spalten?|Buchstaben?|Abschnitt|Teil|Satz|Absatz|Zeile|Tabelle)\s[\w.]+(?:\s(?:bis|und|oder|Buchstabe)\s[\w.]+)*)*\s(?:zu[rm]?|de[rs])\s(?!dies)(?:[\wäöüß.-]+\s){0,6}?[\wäöüßÄÖÜ.-]*(?:[Gg]esetz(?:es|buche?s?)?|[Vv]erordnung|[Oo]rdnung|[Rr]ichtlinie|[Vv]erzeichnis(?:ses)?|Anleitung)\b/;
 function eigeneAnlage(t,eigen,hier){
@@ -96,7 +102,7 @@ function finde(schluessel,x,a=''){
 /* Mit dem Gesetz vorn, wie in Anleitungen und Notizen: «BayBO Art. 62a, 62b», «VOB/A § 7 Abs. 2», «HOAI Anlage 10 LPH 3 a) und b); Anlage 14 LPH 3 c)».
    Das Gesetz gilt für jede Stelle der Reihe, auch hinter einer Klammer («BauGB § 30 (Bebauungsplan), § 34 (Innenbereich)»). Steht hinter einer Stelle ein
    anderes Gesetz, endet die Reihe davor. Eine Leistungsphase der HOAI ist ein Ziel für sich: a = 'lph3' oder 'lph3.ab'. */
-const VORN=[['Baugesetzbuch','bund-baugb'],['Baunutzungsverordnung','bund-baunvo'],['Bayerische Bauordnung','by-baybo'],['Bauvorlagenverordnung','by-bauvorlv'],['Musterbauordnung','bund-mbo']],IDS=new Map([...GESETZE.map(l=>[l.kuerzel,l]),...VORN.map(([n,id])=>[n,GESETZE.find(l=>l.id===id)])]);
+const VORN=[['Baugesetzbuch','bund-baugb'],['Baunutzungsverordnung','bund-baunvo'],['Bayerische Bauordnung','by-baybo'],['Bauvorlagenverordnung','by-bauvorlv'],['Musterbauordnung','bund-mbo']],VORN_ID=new Map(VORN),gesetzMit=(name,liste)=>liste.find(l=>l.kuerzel===name)||liste.find(l=>l.id===VORN_ID.get(name))||null;
 const GESETZ=NACH_LAENGE.map(l=>l.kuerzel).concat(VORN.map(x=>x[0])).join('|'),GRENZ='(?![\\wÄÖÜäöüß])',
   KOPF=new RegExp('(?<![\\wÄÖÜäöüß/-])('+GESETZ+')(?=[,:]?\\s(?:§|Art\\.|Artikel|Anlagen?\\s\\d))','g'),
   // Gehört das Gesetz zu einer Stelle davor («§ 34 BauGB, § 35 …»), führt es keine Reihe an.
@@ -125,7 +131,9 @@ const FOLGT=new RegExp('^\\s(?:de[rs]\\s|zu[rm]\\s)?(?:'+GESETZ+')'+GRENZ);
 function gesetzVorn(t,liste){
   const out=[];let ab=0;KOPF.lastIndex=0;
   for(let k;(k=KOPF.exec(t));){
-    const g=IDS.get(k[1]);if(!liste.some(l=>l.id===g.id)||DAVOR.test(t.slice(Math.max(0,k.index-80),k.index).replace(/\s$/,' ')))continue;
+    const g=gesetzMit(k[1],liste),vor=t.slice(Math.max(0,k.index-80),k.index).replace(/\s$/,' ');
+    // «BauGB § 34, BayBO Art. 62a»: Nach dem Komma beginnt das nächste Gesetz.
+    if(!g||DAVOR.test(vor)&&!(/[,;] $/.test(vor)&&!/^[,:]/.test(t.slice(k.index+k[0].length))))continue;
     let i=k.index+k[0].length;i+=/^[,:]?\s/.exec(t.slice(i))[0].length;let x=eineStelle(t,i,g,null),anfang=k.index,da=false;
     while(x){
       if(FOLGT.test(t.slice(x.ende,x.ende+40)))break;
@@ -141,21 +149,21 @@ const ANLAGE_VON=new RegExp('(Anlage|Anhang)(?:\\s(\\d{1,2})(?:\\.\\d+)?(?:,?\\s
 function anlageVon(t,liste){
   const out=[];let ab=0;
   for(const m of t.matchAll(ANLAGE_VON)){
-    const g=IDS.get(m[6]);if(!liste.some(l=>l.id===g.id)||m[4]&&g.id!=='bund-hoai')continue;const p=m[4]?m.index+m[0].indexOf(m[4],m[0].search(/LPH|Leistungsphase/))+1:0,l=p?buchstaben(t,p)[0]:'';
+    const g=gesetzMit(m[6],liste);if(!g||m[4]&&g.id!=='bund-hoai')continue;const p=m[4]?m.index+m[0].indexOf(m[4],m[0].search(/LPH|Leistungsphase/))+1:0,l=p?buchstaben(t,p)[0]:'';
     out.push([t.slice(ab,m.index)],[m[0],{v:g.id,s:m[1].toLowerCase()+(m[2]?'-'+m[2]:''),a:s(m[3])+(m[4]?'lph'+m[4]+(l?'.'+l:''):'')}]);ab=m.index+m[0].length;
   }
   out.push([t.slice(ab)]);return out.filter(x=>x[0]);
 }
-/* Fundstellen in fertigem HTML zu Links: nur in Text, nie in einem Tag, einem Link, einem Knopf oder Code. land: für «LBO», das es in mehreren Ländern gibt
-   (ohne Angabe: Baden-Württemberg, außer dahinter steht ein anderes Land); wo: der Weg zur Seite. Der Link nimmt den Namen des Gesetzes mit. */
+/* Fundstellen in fertigem HTML zu Links: nur in Text, nie in einem Tag, einem Link, einem Knopf oder Code. land: für Kürzel, die es in mehreren Ländern gibt (VIELE);
+   wo: der Weg zur Seite. Der Link nimmt den Namen des Gesetzes mit. */
 const FEST=/(<(a|button|code|pre|textarea|select)\b[\s\S]*?<\/\2>|<[^>]*>)/i,ANDERES=/^\s*\(?(?:Schleswig|Saarland|Rheinland|Bremen|Berlin|Brandenburg|Sachsen|Thüringen|Hessen|Hamburg|Niedersachsen|Nordrhein|Mecklenburg|S[HL]\b|RP\b|NRW\b)/;
 const NAME=new RegExp('^(?:\\s(?:Satz|Halbsatz|Nr\\.|Buchst\\.)\\s?[0-9a-z]+)*\\s(?:'+ALLE_KUERZEL+')(?![\\wÄÖÜäöüß])');
 const REIHE=new RegExp('(§§|Art\\.)\\s?(\\d+[a-z]?)((?:\\s?(?:,|und|oder|bis)\\s\\d+[a-z]?)+)(?=\\s(?:'+GESETZE.map(l=>l.kuerzel).join('|')+')(?![\\wÄÖÜäöüß]))','g');
 function verlinke(html,{land='',wo='./vorschriften.html'}={}){
-  html=s(html);if(!/§|Art\.|Artikel|Nr\.|Abschnitt|Anlage|Anhang/.test(html))return html;html=html.replace(/&nbsp;|&#160;/g,'\u00a0');const liste=land&&land!=='BW'?GESETZE.filter(l=>l.id!=='bw-lbo'):GESETZE,teile=html.split(FEST);let r='';
+  html=s(html);if(!/§|Art\.|Artikel|Nr\.|Abschnitt|Anlage|Anhang/.test(html))return html;html=html.replace(/&nbsp;|&#160;/g,'\u00a0');const hier=land||landImText(html),liste=fuerLand(GESETZE,hier).concat(hier?[]:GESETZE.filter(l=>l.id==='bw-lbo')),teile=html.split(FEST);let r='';
   for(let i=0;i<teile.length;i+=3){
     // «§§ 19, 20 BauNVO», «§§ 33 und 35 HOAI»: jede Zahl für sich
-    const l=gesetzVorn(teile[i],liste).flatMap(x=>x[1]?[x]:anlageVon(x[0],liste)).flatMap(x=>x[1]?[x]:verweise(x[0].replace(REIHE,(g,z,a,b)=>{const e=z==='§§'?'§ ':'Art. ';return e+a+b.replace(/\d+[a-z]?/g,q=>e+q)}),'',liste));
+    const l=gesetzVorn(teile[i],liste).flatMap(x=>x[1]?[x]:anlageVon(x[0],liste)).flatMap(x=>x[1]?[x]:verweise(x[0].replace(REIHE,(g,z,a,b)=>{const e=z==='§§'?'§ ':'Art. ';return e+a+b.replace(/\d+[a-z]?/g,q=>e+q)}),'',liste,'',hier));
     for(let n=0;n<l.length;n++){
       let [t,z]=l[n];const nach=s(l[n+1]?.[1]?'':l[n+1]?.[0]),name=z?NAME.exec(nach)?.[0]||'':'';
       if(!z||z.v==='bw-lbo'&&ANDERES.test(nach.slice(nach.indexOf('LBO')+3))){r+=t;continue}

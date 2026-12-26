@@ -64,7 +64,7 @@ Oben führen fünf Wege hinein: **Themen**, **Prüfen**, **Gesetze**, **Länder*
 - **Länder** beginnt mit den **Zahlen**: eine Zeile je Regel, etwa «Aufzug nötig» oder «Fenster als Rettungsweg», und jedes Land an seiner Stelle. Ein Kürzel öffnet den Wortlaut. Das Land des Projekts steht zuerst. Was ab einem bekannten Tag gilt, steht mit diesem Tag darunter. Die Worte sind genau zu nehmen: «ab» schließt die Zahl ein, «über» nicht; «soll» und «in der Regel» stehen, wo auch das Gesetz «soll» schreibt.
 - Daneben zeigt «Länder» eine Sache in allen sechzehn: Bauordnungen, Bauvorlagen, Garagen, Versammlungs-, Verkaufs- und Beherbergungsstätten, Hochhäuser, Schulen, Technische Baubestimmungen, Nachbarrecht, Denkmalschutz, Wohnen mit Pflege. Ein blauer Name öffnet den Text hier, ein Pfeil führt zur amtlichen Seite.
 
-Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. Für **Nordrhein-Westfalen, Hessen, Berlin, Brandenburg, Sachsen und Mecklenburg-Vorpommern** nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. In den übrigen Ländern nennt es die Richtlinien, mit dem Weg zum Landesrecht.
+Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. Für **Nordrhein-Westfalen, Hessen, Berlin, Brandenburg, Sachsen und Mecklenburg-Vorpommern** nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. In **Hamburg, Niedersachsen und Thüringen** nennt es die Paragrafen im Wortlaut, noch ohne Zahlen. In den übrigen Ländern nennt es die Richtlinien, mit dem Weg zum Landesrecht.
 
 ## Richtlinien und Technische Baubestimmungen
 
@@ -113,7 +113,7 @@ Jede Nacht vergleicht das Office die Texte mit der amtlichen Quelle und liest im
 - Steht ein Satz nicht mehr im geltenden Text, erscheint er nicht mehr; die Seite verweist dann auf den Artikel.
 - Was verkündet ist, aber erst später gilt, trägt sein Datum: «ab 01.01.2027»; was dann wegfällt, «bis 31.12.2026».
 - Was beschlossen, aber noch nicht verkündet ist, trägt «beschlossen»; der bisherige Satz daneben «gilt noch». Steht das Gesetz im Bundesgesetzblatt, tritt der Tag an ihre Stelle.
-- Ist ein Gesetz verkündet, das eine Vorschrift ändert, steht es auf ihrer Seite, bis der Wortlaut es enthält. In Brandenburg stehen auch der Tag und die Paragrafen dabei.
+- Ist ein Gesetz verkündet, das eine Vorschrift ändert, steht es auf ihrer Seite, bis der Wortlaut es enthält. In Brandenburg, Hessen und Thüringen stehen auch der Tag und die Paragrafen dabei.
 - Steht auf der amtlichen Seite eine neue Ausgabe einer Richtlinie, sagt es eine Zeile über ihrem Text.
 - Steht eine Änderung bevor, nennt sie eine Zeile oben. «Alle Änderungen» zeigt, was wechselt, Gesetz für Gesetz, alt und neu.
 - Wird ein Projekt gerade geplant und ist noch nichts genehmigt, steht die Änderung auch unter **Braucht Sie** (`docs/BRAUCHT-SIE.md`), mit festem Tag vier Wochen vorher.
@@ -150,8 +150,9 @@ Die Assistenten im Terminplan, in der Kostenberechnung und in den Listen des Pro
 - Die Sätze sind Kurzfassungen für den Entwurf. Für Antrag, Abweichung und Vertrag zählt der Wortlaut; verbindlich ist die Verkündung im Gesetzblatt.
 - Bebauungsplan und Satzungen der Gemeinde stehen hier nicht. Sie gehören in die Machbarkeit und auf den Desktop des Projekts.
 - «Prüfen» rechnet mit der Bauordnung des Landes. Was ein Sonderbau zusätzlich verlangt, was eine Satzung regelt und ob eine Abweichung möglich ist, entscheidet es nicht. Bei Giebeln, Gauben und Vorbauten misst die Machbarkeit die Abstandsflächen genauer.
-- Im Wortlaut da sind Bundesrecht, das Recht von Bayern, Nordrhein-Westfalen, Brandenburg und Sachsen und die Bauordnungen von Baden-Württemberg, Hessen, Berlin und Mecklenburg-Vorpommern. Für andere Länder führt ein Link zum Landesrecht.
+- Im Wortlaut da sind Bundesrecht, das Recht von Bayern, Baden-Württemberg, Nordrhein-Westfalen, Brandenburg, Sachsen und Hamburg, die Bauordnungen von Hessen, Berlin, Mecklenburg-Vorpommern, Niedersachsen und Thüringen und deren Denkmalschutzgesetze, dazu das von Rheinland-Pfalz. **Länder** zeigt es je Land. Wo ein Text fehlt, führt ein Link zum Landesrecht.
+- Einige Länder schließen Maschinen von ihrem Portal aus. Dort setzt das Office die geltende Fassung aus dem Gesetzblatt zusammen: die erste Fassung und jede Änderung danach. Über dem Gesetz steht dann «vom Office aus dem Gesetzblatt zusammengestellt». Den Absatz, auf den sich ein Antrag stützt, vorher auf der amtlichen Seite ansehen.
 - Hessen und Berlin stehen so da, wie Ministerium und Senatsverwaltung ihre Bauordnung zum Lesen herausgeben. Über dem Gesetz steht, woher der Text kommt.
-- Neue Ausgaben von Richtlinien, VOB und der Bauordnungen von Baden-Württemberg, Hessen, Berlin und Mecklenburg-Vorpommern kommen nicht von selbst in den Text; der Tag der Fassung steht über jedem.
+- Neue Ausgaben von Richtlinien und VOB und neue Änderungen am Landesrecht außerhalb von Bayern, Nordrhein-Westfalen, Brandenburg und Sachsen kommen nicht von selbst in den Text; der Tag der Fassung steht über jedem.
 - Eine Richtlinie gilt in der Fassung, die das Land eingeführt hat. Außerhalb Bayerns nennt die Liste der Technischen Baubestimmungen des Landes, welche das ist.
 - DIN-Normen und VOB/C stehen nur mit Namen da; ihr Text ist nicht frei.
