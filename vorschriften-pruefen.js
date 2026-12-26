@@ -21,7 +21,7 @@ const MENGE=Object.freeze({buero:['Größter Büroraum','m²'],laden:['Verkaufsf
 const GEBIETE=Object.freeze([['','nicht festgesetzt'],['WR','WR'],['WA','WA'],['WB','WB'],['MD','MD'],['MDW','MDW'],['MI','MI'],['MU','MU'],['MK','MK'],['GE','GE'],['GI','GI'],['SO','SO']]);
 const PLAN=Object.freeze([['ja','ja, ohne Befreiung'],['befreiung','ja, mit Befreiung oder Ausnahme'],['nein','nein, oder es gibt keinen']]);
 /* Jede Angabe: [Schlüssel, Art, kleinster, größter Wert]. Alles andere fällt weg. */
-const FELDER=Object.freeze([['hoehe','zahl',0,400],['geschosse','ganz',1,120],['einheiten','ganz',1,2000],['wohnungen','ganz',0,2000],['groesste','zahl',1,200000],['summe','zahl',1,900000],['geschoss','zahl',1,200000],['bauhoehe','zahl',0,500],['bruestung','zahl',0,400],['garage','zahl',0,200000],['menge','zahl',0,1e6],['gastraum','zahl',0,1e5],['weit','zahl',0,2000],
+const FELDER=Object.freeze([['hoehe','zahl',0,400],['geschosse','ganz',1,120],['einheiten','ganz',1,2000],['wohnungen','ganz',0,2000],['groesste','zahl',1,200000],['summe','zahl',1,900000],['geschoss','zahl',1,200000],['bauhoehe','zahl',0,500],['bruestung','zahl',0,400],['garage','zahl',0,200000],['menge','zahl',0,1e6],['gastraum','zahl',0,1e5],['saal','zahl',0,1e5],['weit','zahl',0,2000],
   ['frei','wahr'],['gross','wahr'],['nutzung','wahl',NUTZUNG.map(x=>x[0])],['dazu','wahl',Object.keys(MENGE)],['plan','wahl',PLAN.map(x=>x[0])],['gebiet','wahl',GEBIETE.map(x=>x[0])]]);
 function angaben(x){
   const a={};for(const [k,art,von,bis] of FELDER){const v=x?.[k];
@@ -44,7 +44,7 @@ function inWorten(x){
   const a=angaben(x),l=[],name=(liste,k)=>liste.find(y=>y[0]===k)?.[1]||'',z=(k,t)=>{if(a[k]!==null)l.push(t(a[k]))};if(a.nutzung!=='wohnen')l.push(name(NUTZUNG,a.nutzung));
   z('hoehe',n=>'oberster Fußboden '+m(n)+' über dem Gelände');z('geschosse',n=>anz(n,'Geschoss','Geschosse'));if(a.wohnungen)z('wohnungen',n=>anz(n,'Wohnung','Wohnungen'));if(a.einheiten!==null&&a.einheiten!==a.wohnungen)z('einheiten',n=>anz(n,'Nutzungseinheit','Nutzungseinheiten'));
   z('groesste',n=>'größte Einheit '+qm(n));z('summe',n=>'zusammen '+qm(n));if(a.dazu)l.push('dazu '+name(NUTZUNG,a.dazu));if(a.menge!==null&&MENGE[a.dazu||a.nutzung])l.push(MENGE[a.dazu||a.nutzung][0]+' '+de(a.menge,0)+(MENGE[a.dazu||a.nutzung][1]?' m²':''));for(const w of a.weitere)l.push('dazu '+name(NUTZUNG,w.art)+(w.menge!==null&&MENGE[w.art]?' ('+MENGE[w.art][0]+' '+de(w.menge,0)+(MENGE[w.art][1]?' m²':'')+')':''));if([a.nutzung,a.dazu,...a.weitere.map(w=>w.art)].includes('gast'))z('gastraum',n=>'Gasträume '+qm(n));
-  z('garage',n=>'Garage '+qm(n));z('bruestung',n=>'oberste Brüstung '+m(n));if(a.frei===true)l.push('steht frei');if(a.plan)l.push(a.plan==='nein'?'kein Bebauungsplan oder nicht eingehalten':'Bebauungsplan '+(a.plan==='ja'?'ohne':'mit')+' Befreiung eingehalten');if(a.gebiet)l.push('Baugebiet '+a.gebiet);
+  z('saal',n=>'größter Raum für Veranstaltungen '+qm(n));z('garage',n=>'Garage '+qm(n));z('bruestung',n=>'oberste Brüstung '+m(n));if(a.frei===true)l.push('steht frei');if(a.plan)l.push(a.plan==='nein'?'kein Bebauungsplan oder nicht eingehalten':'Bebauungsplan '+(a.plan==='ja'?'ohne':'mit')+' Befreiung eingehalten');if(a.gebiet)l.push('Baugebiet '+a.gebiet);
   return gross1(l.join(', '));
 }
 /* Die Maße einer Machbarkeit (state.masse, aus machbarkeit-projekt.js) als Angaben; ohne i das Haus mit der höchsten Klasse, bei gleicher das höchste. */
@@ -62,12 +62,13 @@ function ausProjekt({aufgabe,baurecht}={}){
 /* Was ein Projekt über sein Haus weiß, Feld für Feld und mit seiner Herkunft. Zuerst zählt, was jemand eingetragen hat (haus), dann, was das Office in den
    Unterlagen gelesen hat (gelesen, aus _office/haus-lesen.mjs), ohne Plan mit Höhen die Machbarkeit, zuletzt die anderen Angaben zum Projekt.
    Hat das Projekt mehrere Häuser, steht das Eingetragene je Haus unter haus.je[Name]; Bebauungsplan, Baugebiet, Gemeinde und Tag gelten für alle.
-   → {werte, belege: {feld: {aus, name, stelle, id, art, zitat, rechnung, hinweis, mindestens}}, haeuser: [{name, kurz}], i, name, kurz, massnahme, namen, projekt}
+   → {werte, belege: {feld: {aus, name, stelle, id, art, zitat, rechnung, hinweis, mindestens}}, nur: {feld: {wert, beleg}} (gelesen als «mindestens»: Damit wird nicht
+   gerechnet), haeuser: [{name, kurz}], i, name, kurz, massnahme, namen, raeume: [{name, flaeche, geschoss, beleg}], projekt}
    aus: 'person' | 'gelesen' | 'studie' | 'angabe'. Mengen heißen in belege «mengen.gast», Nutzungen «nutzung.gast». */
 const FLAECHEN=Object.freeze({groesste:400,summe:400,geschoss:400}),GEMEINSAM=Object.freeze(['plan','gebiet','gross','tag']);
 const eigene=(haus,name,mehrere,vorgabe)=>{const {je={},...flach}=haus&&typeof haus==='object'?haus:{};return !mehrere?{...flach,...(je[name]||{})}:{...(vorgabe?flach:Object.fromEntries(Object.entries(flach).filter(([k])=>GEMEINSAM.includes(k)))),...(je[name]||{})}};
 function vomProjekt({haus,gelesen,studie,aufgabe,baurecht}={},wahl=null){
-  const g=(Array.isArray(gelesen?.haeuser)?gelesen.haeuser:[]).filter(x=>x?.werte&&Object.keys(x.werte).length),st=studie?.masse?.haeuser||[],orte=gelesen?.stellen||{},werte={},belege={};
+  const g=(Array.isArray(gelesen?.haeuser)?gelesen.haeuser:[]).filter(x=>x?.werte&&Object.keys(x.werte).length),st=studie?.masse?.haeuser||[],orte=gelesen?.stellen||{},werte={},belege={},nur={};
   // Mit Höhen aus Plänen zählen die Pläne; sonst sind die Maße der Machbarkeit genauer als ein Satz darüber.
   const nimmStudie=st.length>0&&!g.some(x=>x.werte.hoehe!==undefined),liste=nimmStudie?st.map((x,j)=>({name:s(x.name)||'Haus '+(j+1),kurz:''})):g.map((x,j)=>({name:s(x.name)||'Haus '+(j+1),kurz:s(x.kurz)}));
   const vorgabe=nimmStudie?strengstes(studie.masse):g.reduce((b,x,j)=>(x.werte.hoehe??-1)>(g[b]?.werte.hoehe??-1)?j:b,0),i=Number.isInteger(wahl)&&wahl>=0&&wahl<liste.length?wahl:vorgabe;
@@ -76,7 +77,7 @@ function vomProjekt({haus,gelesen,studie,aufgabe,baurecht}={},wahl=null){
     for(const [k,v] of Object.entries(h.werte)){
       const b=h.belege?.[k];if(['nutzungen','mengen','unten'].includes(k)){werte[k]=v;continue}
       // Aus Nettoflächen gelesen: Der wahre Wert ist größer. Das hilft nur, wenn schon er über der Grenze liegt.
-      if(b?.m===1&&(!(k in FLAECHEN)||v<=FLAECHEN[k]))continue;werte[k]=v;if(k!=='nutzung')belege[k]=von(b);
+      if(b?.m===1&&(!(k in FLAECHEN)||v<=FLAECHEN[k])){nur[k]={wert:v,beleg:von(b)};continue}werte[k]=v;if(k!=='nutzung')belege[k]=von(b);
     }
     for(const k of Object.keys(h.belege||{}))if(/^(?:nutzung|mengen)\./.test(k))belege[k]=von(h.belege[k]);if(werte.nutzung)belege.nutzung=belege['nutzung.'+werte.nutzung]||null;
   }
@@ -88,12 +89,13 @@ function vomProjekt({haus,gelesen,studie,aufgabe,baurecht}={},wahl=null){
   }
   // Die Hauptnutzung steht nicht noch einmal unter den weiteren.
   if(werte.nutzungen){werte.nutzungen=werte.nutzungen.filter(k=>k!==(werte.nutzung||'wohnen'));if(!werte.nutzungen.length)delete werte.nutzungen}
-  return {werte,belege,haeuser:liste,i,vorgabe,name:liste[i]?.name||'',kurz:s(h?.kurz),massnahme:s(h?.massnahme),namen:h?.namen||{},projekt:(Array.isArray(gelesen?.projekt)?gelesen.projekt:[]).map(x=>({...x,beleg:von(x)}))};
+  for(const k of Object.keys(nur))if(werte[k]!==undefined)delete nur[k];
+  return {werte,belege,nur,haeuser:liste,i,vorgabe,name:liste[i]?.name||'',kurz:s(h?.kurz),massnahme:s(h?.massnahme),namen:h?.namen||{},raeume:(Array.isArray(h?.raeume)?h.raeume:[]).map(r=>({name:s(r.n),flaeche:Number(r.q),geschoss:s(r.g),beleg:von({s:r.s})})),projekt:(Array.isArray(gelesen?.projekt)?gelesen.projekt:[]).map(x=>({...x,beleg:von(x)}))};
 }
 /* Woher eine Angabe stammt, für Menschen: «SN_AA_001 Schnitt A-A, Seite 1», «Projektwissen, Festlegungen», «im Büro eingetragen» */
 const ohneEndung=n=>s(n).replace(/\.(?:pdf|docx?|xlsx?|pptx?|png|jpe?g|txt|eml|msg)$/i,'');
 function herkunft(b){
-  if(!b)return '';if(b.aus==='person')return 'im Büro eingetragen';if(b.aus==='angabe'||b.art==='angabe')return 'Angaben zum Projekt';if(b.aus==='studie'||b.art==='studie')return /^machbarkeit/i.test(s(b.name))?s(b.name):'Machbarkeit «'+s(b.name)+'»';
+  if(!b)return '';if(b.aus==='person')return 'im Büro eingetragen';if(b.aus==='angabe'||b.art==='angabe')return 'Angaben zum Projekt';if(b.art==='entscheidung')return 'Entscheidung'+(b.am?', Stand '+K.datum(b.am):'');if(b.aus==='studie'||b.art==='studie')return /^machbarkeit/i.test(s(b.name))?s(b.name):'Machbarkeit «'+s(b.name)+'»';
   return ohneEndung(b.name).replace(/^Projektwissen · /,'Projektwissen, ')+(b.stelle?', '+b.stelle:'');
 }
 /* Was das Projekt selbst zum Baurecht festhält (projekt aus der Lesung), und zu welchen Themen es gehört */
@@ -120,11 +122,11 @@ const ANZ='(?<![\\p{L}\\d.,])(\\d{1,4}|'+ZAHLEN_AB_2+')',AUCH_EIN='(?<![\\p{L}\\
 const IN_STUECK=[['geschosse',ANZ+'\\s*(?:oberirdische[rn]?\\s+)?(?:geschosse?n?|etagen|stockwerken?)'+ENDE],['geschosse',AUCH_EIN+'geschossig(?:e[mnrs]?)?'+ENDE],['wohnungen',ANZ+'\\s*(?:wohnungen|wohnung|wohneinheiten?|whg|we)'+ENDE],['wohnungen',AUCH_EIN+'familienhaus(?:es)?'+ENDE],['einheiten',ANZ+'\\s*(?:nutzungseinheiten?|einheiten|ne)'+ENDE]];
 // Die Worte zu einem Maß: [Feld, Einheit, Worte]. Was kein Feld ist (gf, wf, laden), wird genannt mit dem, was gebraucht wird.
 const IN_MASS=[['garage','m²','(?:tief|mittel|gro(?:ß|ss)|klein)?garagen?','(?:tief|mittel|gro(?:ß|ss)|klein)?garagen?(?:[^\\d,;]{0,12}?(?:bgf|fläche))?'],['groesste','m²','(?:größte|groesste)[rnms]?\\s+(?:wohnung|wohneinheit|nutzungseinheit|einheit|(?:we|ne)(?!\\p{L}))'],['summe','m²','bgf|brutto-?grundfläche|zusammen|insgesamt|gesamtfläche'],['geschoss','m²','(?<!brutto-?)grundfläche|größte[sn]?\\s+geschoss|(?:je|pro)\\s+geschoss'],['gf','m²','geschossfläche'],['wf','m²','(?:wohn|nutz|netto-?raum)fläche|(?:wfl?|nuf|nrf)(?!\\p{L})'],
-  ['gastraum','m²','gast(?:raum|räumen?)'],['verkauf','m²','verkaufsfläche'],['laden','m²','(?:laden|läden|supermarkt)(?!\\p{L})'],['bueroraum','m²','größte[rn]?\\s+büro(?:raum)?'],['bauhoehe','m','(?:first|gebäude|gesamt|bau)höhe|höhe der (?:ganzen )?anlage'],['bruestung','m','oberste[rn]?\\s+(?:fenster)?brüstung']]
+  ['gastraum','m²','gast(?:raum|räumen?)'],['saal','m²','(?:veranstaltungs|versammlungs|mehrzweck)(?:raum|räumen?|saal)|(?<!\\p{L})saal(?!\\p{L})'],['verkauf','m²','verkaufsfläche'],['laden','m²','(?:laden|läden|supermarkt)(?!\\p{L})'],['bueroraum','m²','größte[rn]?\\s+büro(?:raum)?'],['bauhoehe','m','(?:first|gebäude|gesamt|bau)höhe|höhe der (?:ganzen )?anlage'],['bruestung','m','oberste[rn]?\\s+(?:fenster)?brüstung']]
   .map(([k,e,wort,vorn=wort])=>[k,e,re('(?<!\\p{L})(?:'+vorn+')','giu'),re('^\\s*(?:(?:gro(?:ß|ss)e[rnms]?|in\\s+der|für(?:\\s+die)?|als|die|der)\\s+)?(?:'+wort+')')]);
 const IN_MENGE=[['gast',ANZ+'\\s*(?:gast|sitz)plätze'],['beherbergung',ANZ+'\\s*(?:gäste)?betten'],['kita',ANZ+'\\s*kindern?'+ENDE],['versammlung',ANZ+'\\s*(?:besucher|personen)']];
 const IN_NUTZUNG=[['wohnen','wohn(?:haus|gebäude|ung|en(?!\\p{L})|einheit)|familienhaus|(?<!\\p{L})(?:efh|mfh|zfh|dhh)(?!\\p{L})|doppelhaus|reihenhaus'],['kita','(?<!\\p{L})kita|kindergarten|kindertages'],['schule','(?<!\\p{L})schul(?:e|haus|gebäude)(?!\\p{L})'],['beherbergung','hotel|(?<!\\p{L})pension(?!\\p{L})|beherbergung'],['gast','gaststätte|gastr[aä]um|restaurant|wirtshaus|(?<!\\p{L})café'],['laden','(?<!\\p{L})(?:laden|läden|supermarkt)(?!\\p{L})|verkaufs(?:stätte|fläche)|einzelhandel'],
-  ['versammlung','versammlungsstätte|(?<!\\p{L})(?:konzert|veranstaltungs)saal'],['buero','(?<!\\p{L})büro|verwaltungsgebäude'],['gewerbe','(?<!\\p{L})(?:arzt)?praxis|werkstatt|gewerbe(?!gebiet)']].map(([k,x])=>[k,re(x)]);
+  ['versammlung','versammlungsstätte|(?<!\\p{L})(?:konzert|veranstaltungs)saal|(?:veranstaltungs|versammlungs)raum'],['buero','(?<!\\p{L})büro|verwaltungsgebäude'],['gewerbe','(?<!\\p{L})(?:arzt)?praxis|werkstatt|gewerbe(?!gebiet)']].map(([k,x])=>[k,re(x)]);
 const IN_GEBIET=[['WA','allgemeine[snm]? wohngebiet'],['WR','reine[snm]? wohngebiet'],['MDW','dörfliche[snm]? wohngebiet'],['MD','dorfgebiet'],['MI','mischgebiet'],['MU','urbane[snm]? gebiet'],['MK','kerngebiet'],['GE','gewerbegebiet'],['GI','industriegebiet']].map(([k,x])=>[k,re(x)]);
 // Diktiert: «neun Meter sechzig», «neun Komma sechs Meter»
 const ZEHNER={zwanzig:20,'dreißig':30,vierzig:40,'fünfzig':50,sechzig:60,siebzig:70,achtzig:80,neunzig:90},wortzahl=w=>{w=s(w).toLowerCase().replace('dreissig','dreißig');if(w==='eins')return 1;const h=/^(\p{L}*?)(tausend|hundert)(?:und)?(\p{L}*)$/u.exec(w);if(h){const v=h[1]?wortzahl(h[1]):1,r=h[3]?wortzahl(h[3]):0,f=h[2]==='tausend'?1000:100;return v===null||r===null||v>99||r>=f?null:v*f+r}if(IN_ZAHL[w]||ZEHNER[w])return IN_ZAHL[w]||ZEHNER[w];const z=/^(drei|vier|fünf|sech|sieb|acht|neun)zehn$/.exec(w),u=/^(ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)und(\p{L}+)$/u.exec(w);
@@ -296,11 +298,13 @@ function buch({land,tag,heute=tag,teile=null,koepfe=null}){
 }
 
 // ---------- Einordnung ----------
+const weit=(a,g)=>a.geschoss>g.einheit*1.25+EPS;
 /* Gebäudeklasse → {von, bis, fehlt}; von===bis: sicher. */
 function klasse(a,w){
   const g=w('klasse')?.zahlen;if(!g)return null;const h=a.hoehe,r=(von,bis,...fehlt)=>({von,bis,fehlt});
-  // Ohne die Höhe steht nur die Untergrenze: Mehr als zwei Einheiten oder 400 m² sind nie Klasse 1 oder 2.
-  const viel=a.einheiten>g.einheiten||a.groesste>g.einheit+EPS||a.summe>g.einheit+EPS;if(h===null)return r(viel?3:1,5,'hoehe');if(h>g.mittel+EPS)return r(5,5);
+  // Ohne die Höhe steht nur die Untergrenze: Mehr als zwei Einheiten oder 400 m² sind nie Klasse 1 oder 2. Ein Geschoss, das deutlich größer ist, sagt es auch:
+  // Entweder sind es mehr als zwei Einheiten, oder sie haben zusammen mehr als 400 m². Der Abstand ist für Treppen und Technik, die zu keiner Einheit gehören.
+  const viel=a.einheiten>g.einheiten||a.groesste>g.einheit+EPS||a.summe>g.einheit+EPS||weit(a,g);if(h===null)return r(viel?3:1,5,'hoehe');if(h>g.mittel+EPS)return r(5,5);
   if(h>g.klein+EPS){
     if(a.groesste!==null&&a.groesste<=g.einheit+EPS||a.summe!==null&&a.summe<=g.einheit+EPS||g.geschoss&&a.geschoss!==null&&a.geschoss<=g.einheit+EPS)return r(4,4);
     // Nordrhein-Westfalen zählt die Fläche einer Einheit in einem Geschoss: Eine über zwei Ebenen kann größer sein.
@@ -362,17 +366,48 @@ function verfahren(a,w,kl,so){
   if(a.plan==='ja'||a.plan==='befreiung'&&frei.befreiung){if(so.klein&&passt(einige))return {art:null,moeglich:'frei',klein:so.klein,fehlt:offen};if(so.ist===false&&passt(alle))return {art:'frei',fehlt:[]};if(passt(einige))return {art:null,moeglich:'frei',fehlt:offen}}
   if(so.ist===false&&dann(alle))return {art:'vereinfacht',fehlt:[],klein:so.klein,bescheid:a.plan==='nein'&&innen?.zahlen?.bescheid?innen:null};if(dann(einige))return {art:null,moeglich:'vereinfacht',fehlt:offen};return {art:'voll',fehlt:[]};
 }
+/* Gilt die Versammlungsstättenverordnung? → {stand, wert, satz, zellen, fehlt, klasse} oder null, wo es keine Räume für Besucher gibt oder das Office die
+   Verordnung des Landes nicht im Wortlaut hat. Es zählt der größte Raum für Veranstaltungen und danach alle Räume mit gemeinsamen Rettungswegen, auch der
+   Gastraum. Wo die Zahl der Besucher aus der Fläche folgt (fest), genügt es nicht, weniger einzuladen. */
+const BESUCHER=Object.freeze(['ausstellung','versammlung','gast','laden','beherbergung','schule','kita']);
+function versammlung(a,w){
+  const c=w('vstaettv'),z=c?.zahlen,cq=w('vszahl'),q=cq?.zahlen,b=w('vstragwerk'),bz=b?.zahlen,uebrige=w('vsklasse')?.zahlen,arten=[a.nutzung,a.dazu,...a.weitere.map(x=>x.art)],hat=k=>arten.includes(k);
+  if(!z||!q||!['versammlung','ausstellung','gast'].some(hat))return null;
+  const menge=k=>k===(a.dazu||a.nutzung)?a.menge:a.weitere.find(x=>x.art===k)?.menge??null,zahlen=['versammlung','ausstellung'].map(menge).filter(x=>x!==null),n=zahlen.length?Math.max(...zahlen):null;
+  const gr=z.besucher,rund=x=>Math.round(x-EPS),klasse=uebrige?uebrige.ebenerdig&&a.geschosse===1?uebrige.ebenerdig:uebrige.klasse:0,trag=bz?a.geschosse===1?bz.eben:bz.mehr:'',folge=trag?' Dann müssen tragende Bauteile '+trag+' sein.':'';
+  const r=(stand,wert,satz,mehr={})=>({stand,wert,satz:satz+(stand==='nein'?'':folge),zellen:[c,cq,...(stand==='nein'?[]:[b]),...(mehr.zellen||[])],fehlt:mehr.fehlt||[],klasse,trag});
+  const flaeche=x=>'an Tischen '+de(rund(x*q.tisch),0)+' Besucher, in Reihen '+de(rund(x*q.reihe),0),gast=a.gastraum!==null?rund(a.gastraum*q.tisch):hat('gast')?menge('gast'):null,saal=a.saal;
+  if(n===null&&saal===null&&!hat('versammlung')){
+    if(hat('ausstellung'))return r('nein','gilt nicht für die Ausstellung','Ausstellungsräume in Museen sind ausgenommen. Finden dort Veranstaltungen statt, zählt der Raum mit.',{zellen:[w('vsmuseum')]});
+    return gast===null?null:gast>gr?r('ja','gilt','Auch Gasträume zählen: '+(a.gastraum!==null?qm(a.gastraum)+' an Tischen sind ':'')+de(gast,0)+' Besucher, mehr als '+gr+'.'):r('nein','gilt nicht','Die Gasträume fassen '+de(gast,0)+' Besucher; sie gilt ab mehr als '+gr+'.');
+  }
+  // Der Raum allein
+  let e;const zaehltFlaeche=saal!==null&&(q.fest||n===null);
+  if(zaehltFlaeche){
+    const erwartet=q.fest&&n!==null&&n<=gr?' Dass höchstens '+de(n,0)+' erwartet werden, ändert daran nichts: Die Zahl folgt hier aus der Fläche.':'';
+    if(saal*q.tisch>gr+EPS)e=r('ja','gilt','Der größte Raum für Veranstaltungen hat '+qm(saal)+': '+flaeche(saal)+'. Die Grenze liegt bei '+gr+'.'+erwartet);
+    else if(saal*q.reihe>gr+EPS)e=r('offen','gilt mit Stuhlreihen','Der größte Raum für Veranstaltungen hat '+qm(saal)+': '+flaeche(saal)+'. Die Grenze liegt bei '+gr+'.'+erwartet);
+    else e=r('nein','gilt nicht','Der größte Raum für Veranstaltungen fasst höchstens '+de(rund(saal*q.reihe),0)+' Besucher; sie gilt ab mehr als '+gr+'.');
+  }else if(n>gr)e=r('ja','gilt','Ein Raum für '+de(n,0)+' Besucher. Die Grenze liegt bei '+gr+'.');
+  else if(q.fest)e=r('offen','die Raumgröße entscheidet',(n!==null?'Geplant sind höchstens '+de(n,0)+' Besucher. Hier zählt aber die Fläche':'Es zählt die Fläche')+': an Tischen ein Besucher je m², in Reihen und im Stehen zwei. Ab mehr als '+de(gr/q.tisch,0)+' m² gilt sie, mit Stuhlreihen schon ab '+de(gr/q.reihe,0)+' m².',{fehlt:['saal']});
+  else if(n===null)e=r('offen','offen',fehltSatz(['saal'],a),{fehlt:['saal']});
+  else e=r('nein','gilt nicht','Höchstens '+de(n,0)+' Besucher; das muss in den Bauvorlagen stehen. Sonst zählt die Fläche: an Tischen ein Besucher je m², in Reihen zwei.');
+  // Mit dem Gastraum zusammen
+  const eins=zaehltFlaeche?rund(saal*q.reihe):n;if(e.stand==='ja'||gast===null||eins===null||eins+gast<=gr)return e;
+  const zusammen='Mit dem Gastraum ('+de(gast,0)+' Besucher) zusammen sind es mehr als '+gr+': Haben beide gemeinsame Rettungswege, gilt sie auch deshalb.';
+  return e.stand==='offen'?{...e,satz:e.satz.replace(folge,'')+' '+zusammen+folge}:r('offen','die Rettungswege entscheiden',e.satz.replace(/; sie gilt ab mehr als \d+\.$/,'.')+' '+zusammen.replace('gilt sie auch deshalb','gilt sie trotzdem'));
+}
 /* Wonach eine Nutzung hier zählt: [Frage, Einheit], oder null, wo das Land keine Zahl nennt oder eine andere Angabe nimmt (alle Büroflächen, die Gasträume). */
 const ZEILE_ZU=Object.freeze({buero:'buero',laden:'laden',gast:'gast',beherbergung:'betten',kita:'kita',schule:'schule',versammlung:'versammlung',ausstellung:'versammlung',gewerbe:'gewerbebau'});
 const zaehlt=(art,w)=>{const z=w(ZEILE_ZU[art])?.zahlen;return !MENGE[art]||z&&(z.alle||z.immer||art==='gast'&&z.flaeche||art==='kita'&&!z.kinder)?null:MENGE[art]};
-const FRAGT=Object.freeze({hoehe:'die Höhe des obersten Fußbodens',groesste:'die Größe der größten Einheit',einheiten:'die Zahl der Nutzungseinheiten',summe:'die Fläche aller Einheiten',frei:'die Angabe, ob das Haus freisteht',plan:'die Angabe zum Bebauungsplan',geschosse:'die Zahl der Geschosse',wohnungen:'die Zahl der Wohnungen',geschoss:'die Fläche des größten Geschosses',gastraum:'die Fläche der Gasträume'});
+const FRAGT=Object.freeze({hoehe:'die Höhe des obersten Fußbodens',groesste:'die Größe der größten Einheit',einheiten:'die Zahl der Nutzungseinheiten',summe:'die Fläche aller Einheiten',frei:'die Angabe, ob das Haus freisteht',plan:'die Angabe zum Bebauungsplan',geschosse:'die Zahl der Geschosse',wohnungen:'die Zahl der Wohnungen',geschoss:'die Fläche des größten Geschosses',gastraum:'die Fläche der Gasträume',saal:'die Größe des größten Raums für Veranstaltungen'});
 const KLEIN='Auch kleinere Anlagen besonderer Nutzung sind Sonderbauten; eine Liste dafür nennt das Gesetz nicht.';
 const FRAGTMENGE=Object.freeze({buero:'die Größe des größten Büroraums',laden:'die Verkaufsfläche',gast:'die Zahl der Gastplätze',beherbergung:'die Zahl der Betten',kita:'die Zahl der Kinder',versammlung:'die Zahl der Besucher',ausstellung:'die Zahl der Personen im größten Raum'});
 const fehltSatz=(l,a={})=>{const q=[...new Set(l)].map(k=>k==='menge'?FRAGTMENGE[a.dazu||a.nutzung]||'die Zahl zur Nutzung':k.startsWith('menge.')?FRAGTMENGE[k.slice(6)]||'die Zahl zur Nutzung':FRAGT[k]||k);return q.length?(q.length>1?'Es fehlen ':'Es fehlt ')+und(q)+'.':''};
 
 /* Alles, was aus den Angaben folgt. → {klasse, sonderbau, verfahren, ergebnisse, geaendert:[Namen der Zeilen, deren Wortlaut sich geändert hat]} */
 function pruefen(x,o){
-  const a=angaben(x),alle=buch(o),anders=new Set(),w=id=>{const c=alle(id);if(c&&!c.zahlen)anders.add(c.name);return c},out=[],neu=(id,gruppe,name,stand,wert,satz,z,mehr={})=>{const l=z.filter(Boolean);out.push({id,gruppe,name,stand,wert,satz:s(satz),z:l.map(c=>c.z),thema:mehr.thema||l[0]?.thema||'',fehlt:mehr.fehlt||[]})};
+  const a=angaben(x),alle=buch(o),anders=new Set(),w=id=>{const c=alle(id);if(c&&!c.zahlen)anders.add(c.name);return c},out=[],neu=(id,gruppe,name,stand,wert,satz,z,mehr={})=>{const l=z.filter(Boolean);out.push({id,gruppe,name,stand,wert,satz:s(satz),z:l.map(c=>c.z),thema:mehr.thema||l[0]?.thema||'',fehlt:mehr.fehlt||[],...(mehr.knapp?{knapp:mehr.knapp}:{})})};
   const kc=w('klasse');if(!kc)return {klasse:null,sonderbau:null,verfahren:null,ergebnisse:[],geaendert:[],angaben:a};
   const kl=klasse(a,w),so=sonderbau(a,w),l=moeglich(kl),sicher=kl&&kl.von===kl.bis,wohnhaus=istWohnhaus(a),klein=l.every(k=>k<=2),gross=l.every(k=>k>=3),g=kc.zahlen||{};
   // ----- Einordnung
@@ -381,14 +416,21 @@ function pruefen(x,o){
   else{
     const teile=['Oberster Fußboden '+m(a.hoehe)+' über dem Gelände'];
     if(a.hoehe<=g.mittel+EPS&&a.hoehe>g.klein+EPS&&a.groesste!==null)teile.push('größte Einheit '+qm(a.groesste));else if(a.hoehe<=g.klein+EPS&&a.einheiten!==null)teile.push(anz(a.einheiten,'Einheit','Einheiten')+(a.summe!==null&&a.einheiten<=g.einheiten?' mit zusammen '+qm(a.summe):''));if(sicher&&kl.von<=2)teile.push(kl.von===1?'freistehend':'nicht freistehend');
+    // Nur das große Geschoss sagt, dass es nicht Klasse 1 oder 2 ist.
+    const nurGeschoss=sicher&&kl.von===3&&weit(a,g)&&klasse({...a,geschoss:null},w).von<3;if(nurGeschoss)teile.push('ein Geschoss mit '+qm(a.geschoss));
     const naechste=[g.klein,g.mittel].find(q=>Math.abs(a.hoehe-q)<=.3+EPS),d=naechste===undefined?0:Math.abs(naechste-a.hoehe);
-    const knapp=naechste===undefined?'':d<EPS?' Genau an der Grenze von '+naechste+' m: Das Gelände im Mittel genau bestimmen.':a.hoehe<naechste?' Nur '+m(d)+' unter der Grenze von '+naechste+' m: Das Gelände im Mittel genau bestimmen.':' '+m(d)+' über der Grenze von '+naechste+' m.';
+    // Wenige Zentimeter entscheiden über die Klasse und damit über Tragwerk, Treppenraum und Nachweis: Dann steht da, was auf der anderen Seite der Grenze gälte.
+    const drueben=naechste===undefined?null:klasse({...a,hoehe:a.hoehe>naechste+EPS?naechste:naechste+.01},w),andere=drueben&&klassenText(drueben)!==klassenText(kl)?klassenText(drueben):'',genau='Das Gelände im Mittel genau bestimmen.';
+    const knapp=naechste===undefined?'':d<EPS?' Genau an der Grenze von '+naechste+' m'+(andere?', darüber wäre es Klasse '+andere:'')+': '+genau:a.hoehe<naechste?' Nur '+m(d)+' unter der Grenze von '+naechste+' m'+(andere?', darüber wäre es Klasse '+andere:'')+': '+genau:' '+m(d)+' über der Grenze von '+naechste+' m'+(andere?'; bis '+naechste+' m wäre es Klasse '+andere+'. '+genau:'.');
     const teilbar=g.teile&&sicher&&kl.von===5&&a.hoehe<=g.mittel+EPS?' Gebäudeklasse 4, wenn die Einheit in Teile bis '+qm(g.einheit)+' mit eigenen Rettungswegen getrennt ist.':'',jeEbene=kl.fehlt.includes('geschoss');
     const roh=g.roh&&naechste!==undefined?' Gemessen wird bis zum Rohfußboden: Er liegt um den Bodenaufbau tiefer als der fertige.':'';
-    neu('klasse','einordnung','Gebäudeklasse',sicher?'ist':'offen',klassenText(kl),teile.join(', ')+'.'+teilbar+(sicher?'':jeEbene?' Gebäudeklasse 4, wenn keine Einheit in einem Geschoss mehr als '+qm(g.einheit)+' hat.':' '+fehltSatz(kl.fehlt,a))+knapp+roh,[kc],{fehlt:kl.fehlt});
+    neu('klasse','einordnung','Gebäudeklasse',sicher?'ist':'offen',klassenText(kl),teile.join(', ')+'.'+(nurGeschoss?' Eine oder zwei Einheiten hätten zusammen mehr als '+qm(g.einheit)+'; mehr als zwei sind nie Klasse 1 oder 2.':'')+teilbar+(sicher?'':jeEbene?' Gebäudeklasse 4, wenn keine Einheit in einem Geschoss mehr als '+qm(g.einheit)+' hat.':' '+fehltSatz(kl.fehlt,a))+knapp+roh,[kc],{fehlt:kl.fehlt,knapp:andere?knapp.trim():''});
   }
   {const z=so.gruende.length?so.gruende.map(x=>x[1]):[...so.zellen,so.offen?.[1],so.klein],nrw=w('kleinsonder'),raum=w('versammlung')?.zahlen,mehrere=[a.nutzung,a.dazu].includes('versammlung')&&raum?.besucher&&!so.gruende.length?' Mehrere Räume mit einem gemeinsamen Rettungsweg zählen zusammen: Sonderbau ab mehr als '+raum.besucher+' Besuchern.':'';
     neu('sonderbau','einordnung','Sonderbau',so.ist===true?'ja':so.ist===null||so.klein?'offen':'nein',so.ist===true?nrw?'großer Sonderbau':'ja':so.ist===null?'offen':so.klein?'kein großer':'nein',so.ist===true?gross1(und(so.gruende.map(x=>x[0])))+'.':so.ist===null?[so.offen?.[0],fehltSatz(so.fehlt,a)].filter(Boolean).join(' '):so.klein?KLEIN+mehrere:wohnhaus?'Wohngebäude bis '+(w('hochhaus')?.zahlen?.hoehe||22)+' m.':'Nach diesen Angaben. Die Liste der Vorschrift nennt weitere Fälle.'+mehrere,[...new Set(z.filter(Boolean))],{thema:'sonderbau',fehlt:so.fehlt})}
+  const vst=versammlung(a,w);if(vst)neu('vstaettv','einordnung','Versammlungsstättenverordnung',vst.stand,vst.wert,vst.satz,vst.zellen,{thema:'versammlung',fehlt:vst.fehlt});
+  // Gilt die Verordnung, richten sich die Bauteile nach ihr, nicht nach der Klasse des Hauses.
+  const lb=vst?.stand==='ja'&&vst.klasse?[vst.klasse]:l,wegenVst=lb!==l?'Weil die Versammlungsstättenverordnung gilt.':'';
   const vf=verfahren(a,w,kl,so),name=s(w('frei')?.zahlen?.name),beginn=w('beginn');
   if(vf){
     const start=beginn?.zahlen?' Baubeginn nach '+beginn.z.satz+'.':'',keine=(/ung$/.test(name)?'keine ':'kein ')+name,f=w('frei'),v=w('vereinfacht'),e=w('entscheidung');
@@ -419,9 +461,9 @@ function pruefen(x,o){
   if(weg?.zahlen)neu('weg','rettung','Weg bis zum Treppenraum','ist','höchstens '+weg.zahlen.weg+' m','Von jeder Stelle eines Aufenthaltsraums und des Kellers.',[weg]);
   if(fern?.zahlen&&a.weit!==null){const q=fern.zahlen,z=a.weit>q.weg+EPS;neu('fern','rettung','Entfernung zur Straße',z?'ja':'nein',z?'Zufahrt prüfen':'keine Zufahrt nötig',z?'Teile des Hauses liegen '+m(a.weit)+' von der Straße entfernt, mehr als '+q.weg+' m'+(q.bestand?' (auf bebauten Grundstücken '+q.bestand+' m)':'')+'. Ob die Feuerwehr Zufahrt und Bewegungsfläche braucht, sagt die Brandschutzdienststelle.':'Höchstens '+q.weg+' m.',[fern])}
   // ----- Bauteile
-  const jeKlasse=(id,ohne='')=>{const c=w(id),t=c?.zahlen?.klasse;if(!t)return;const werte=[...new Set(l.map(k=>s(t[k])))];neu(id,'bauteile',c.name,werte.length>1?'offen':werte[0]?'ja':'nein',werte.length>1?'je nach Klasse':werte[0]||ohne,werte.length>1?gross1(c.z.satz)+'.':'',[c])};
+  const jeKlasse=(id,ohne='')=>{const c=w(id),t=c?.zahlen?.klasse;if(!t)return;const werte=wegenVst&&id==='tragwerk'&&vst.trag?[vst.trag]:[...new Set(lb.map(k=>s(t[k])))];neu(id,'bauteile',c.name,werte.length>1?'offen':werte[0]?'ja':'nein',werte.length>1?'je nach Klasse':werte[0]||ohne,werte.length>1?gross1(c.z.satz)+'.':wegenVst,[c,wegenVst?w(id==='tragwerk'?'vstragwerk':'vsklasse'):null])};
   jeKlasse('tragwerk','ohne Anforderung');jeKlasse('keller');
-  {const c=w('treppenraum'),q=w('raumwand');if(c?.zahlen&&!einG){if(klein)neu('treppenraum','bauteile','Treppenraum','nein','kein eigener nötig','Gebäudeklasse 1 und 2.',[c]);else if(gross){const t=[...new Set(l.map(k=>s(q?.zahlen?.klasse?.[k])))];neu('treppenraum','bauteile','Treppenraum','ja','eigener Treppenraum',(t.length===1&&t[0]?'Wände '+t[0]+'. ':q?.zahlen?'Wände: '+q.z.satz+'. ':'')+'Nicht für zwei Geschosse einer Einheit bis 200 m², wenn jedes einen anderen Rettungsweg hat.',[c,q])}else neu('treppenraum','bauteile','Treppenraum','offen','ab Gebäudeklasse 3','',[c])}}
+  {const c=w('treppenraum'),q=w('raumwand');if(c?.zahlen&&!einG){if(klein&&!wegenVst)neu('treppenraum','bauteile','Treppenraum','nein','kein eigener nötig','Gebäudeklasse 1 und 2.',[c]);else if(gross||wegenVst){const t=[...new Set(lb.map(k=>s(q?.zahlen?.klasse?.[k])))];neu('treppenraum','bauteile','Treppenraum','ja','eigener Treppenraum',(t.length===1&&t[0]?'Wände '+t[0]+'. ':q?.zahlen?'Wände: '+q.z.satz+'. ':'')+'Nicht für zwei Geschosse einer Einheit bis 200 m², wenn jedes einen anderen Rettungsweg hat.',[c,q])}else neu('treppenraum','bauteile','Treppenraum','offen','ab Gebäudeklasse 3','',[c])}}
   {const c=w('treppe'),z=c?.zahlen;if(z?.breite&&!einG)neu('treppe','bauteile','Breite notwendiger Treppen','ja',wohnhaus&&klein?m(z.klein):wohnhaus&&!gross?m(z.klein)+' oder '+m(z.breite):m(z.breite),wohnhaus&&klein?'Wohngebäude der Klassen 1 und 2.':'In Wohnungen frei.',[c]);
     const f=w('flur');if(f?.zahlen?.breite&&!(wohnhaus&&klein))neu('flur','bauteile','Breite notwendiger Flure','ja',m(f.zahlen.breite),'Nicht in Wohnungen und in Einheiten bis 200 m².',[f])}
   {const c=w('handlauf'),z=c?.zahlen;if(z?.wohnungen&&a.wohnungen!==null&&!einG){const z1=a.wohnungen>z.wohnungen;if(z1)neu('handlauf','bauteile','Handlauf','offen','auf beiden Seiten','Wenn mehr als '+z.wohnungen+' Wohnungen nicht stufenlos erreichbar sind.',[c])}}
@@ -430,7 +472,10 @@ function pruefen(x,o){
       if(z.hoehe){if(a.hoehe===null)fehlt=['hoehe'];else{ja=a.hoehe>z.hoehe+EPS;satz=ja?'Oberster Fußboden über '+z.hoehe+' m.':'Oberster Fußboden '+m(a.hoehe)+'; nötig erst über '+z.hoehe+' m.'}}
       else if(a.geschosse===null)fehlt=['geschosse'];else{const zwei=z.ab&&istWohnhaus(a)&&a.wohnungen!==null&&a.wohnungen<z.ab;ja=a.geschosse>z.geschosse&&!zwei;satz=anz(a.geschosse,'oberirdisches Geschoss','oberirdische Geschosse')+(ja?'.':zwei&&a.geschosse>z.geschosse?', aber höchstens zwei Wohnungen.':'; nötig erst bei mehr als '+ZAHLWORT[z.geschosse]+'.')}
       if(ja){const lang=t?.zahlen&&(!t.zahlen.geschosse||a.geschosse>t.zahlen.geschosse);if(lang&&kb?.zahlen)satz+=' Einer nimmt eine Krankentrage auf: Kabine '+de(kb.zahlen.breite)+' × '+m(kb.zahlen.tiefe)+', Tür '+m(kb.zahlen.tuer)+'.';if(z.hinweis)satz+=' '+z.hinweis}
-      neu('aufzug','raeume','Aufzug',ja===null?'offen':ja?'ja':'nein',ja===null?'offen':ja?'nötig':'nicht nötig',ja===null?fehltSatz(fehlt):satz,ja?[c,t,kb]:[c],{fehlt})}}
+      // Die Höhe ist nicht der einzige Grund: Was für Besucher bestimmt ist, muss ohne Stufen erreichbar sein.
+      const oe=w('oeffentlich'),besuch=[a.nutzung,a.dazu,...a.weitere.map(x=>x.art)].filter(k=>BESUCHER.includes(k)&&!a.unten.includes(k));
+      if(ja!==true&&besuch.length&&oe?.zahlen&&a.geschosse!==1)neu('aufzug','raeume','Aufzug','ja','nötig für Besucher',(ja===false?satz.replace(/^.*; nötig erst/,'Die Bauordnung verlangt ihn erst')+' ':'')+'Räume für Besucher müssen aber barrierefrei erreichbar sein: Ein Obergeschoss braucht einen Aufzug oder eine Rampe.',[oe,c]);
+      else neu('aufzug','raeume','Aufzug',ja===null?'offen':ja?'ja':'nein',ja===null?'offen':ja?'nötig':'nicht nötig',ja===null?fehltSatz(fehlt):satz,ja?[c,t,kb]:[c],{fehlt})}}
   {const c=w('barriere'),z=c?.zahlen;if(z&&a.nutzung==='wohnen'){const n=a.wohnungen,auf=w('aufzug')?.zahlen,mitAufzug=auf?.hoehe?a.hoehe>auf.hoehe+EPS:auf?.geschosse?a.geschosse>auf.geschosse:false;
       if(z.klassen){const ja=l.every(k=>z.klassen.includes(k)),nein=l.every(k=>!z.klassen.includes(k));neu('barriere','raeume','Barrierefreie Wohnungen',ja?'ja':nein?'nein':'offen',ja?n>0?'alle '+n:'alle':nein?'nicht verlangt':'ab Gebäudeklasse 3',sicher?'Gebäudeklasse '+kl.von+'.':'',[c])}
       else if(n===null)neu('barriere','raeume','Barrierefreie Wohnungen','offen','offen',fehltSatz(['wohnungen']),[c],{fehlt:['wohnungen']});

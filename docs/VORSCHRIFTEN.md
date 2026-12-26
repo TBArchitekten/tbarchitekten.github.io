@@ -22,7 +22,8 @@ In Work hat jedes Projekt den Abschnitt **Baurecht**. Er beginnt mit dem Haus: w
 
 - **Worauf das beruht** nennt jede Angabe mit ihrer Unterlage. Aufgeklappt stehen das Zitat, die Rechnung und der Weg zum Plan.
 - **Berichtigen:** Ein Wert lässt sich dort ändern oder ergänzen. Er gilt sofort für das ganze Team und geht der Unterlage vor. **Eintrag entfernen** nimmt ihn zurück.
-- **Fragen** stehen nur da, wenn etwas in keiner Unterlage steht und das Ergebnis davon abhängt. Ein Tipp beantwortet sie.
+- **Fragen** stehen nur da, wenn etwas in keiner Unterlage steht und das Ergebnis davon abhängt. Ein Tipp beantwortet sie; fragt das Office nach einem Raum, stehen die Räume aus den Plänen zur Auswahl.
+- **Knapp an einer Grenze:** Liegen nur Zentimeter zwischen zwei Gebäudeklassen, steht oben, was auf der anderen Seite gälte.
 - **Im Projekt entschieden, angenommen oder offen:** Was Protokolle, Angebote und Pläne selbst zum Baurecht sagen, steht beim passenden Ergebnis. Folgt aus den Maßen etwas anderes, sagt es die Zeile.
 - Bei mehreren Häusern steht zuerst das höchste da; oben wechselt man.
 - **In dieser Phase außerdem** führt zu den Themen, die in der Leistungsphase dazukommen.
@@ -36,6 +37,7 @@ Eine Angabe aus einer Unterlage ist so gut wie diese. Vor dem Bauantrag gehört 
 
 - **In Worten** nimmt dieselben Angaben als Satz, getippt oder diktiert: «4 Geschosse, 8 Wohnungen, oberster Fußboden 9,60 m», auch wie im Plan: «EG + 2 OG + DG, OKFF DG 9,60». Die Eingabetaste füllt die Felder. Was zwei Dinge heißen kann («Höhe 9,80 m») oder nicht zählt («220 m²» ohne Namen), nennt die Zeile darunter und sagt, was gebraucht wird.
 - **Offen** heißt: Das Ergebnis hängt von einer Angabe ab oder von einer Entscheidung des Bauamts. Die Zeile sagt, wovon. In Nordrhein-Westfalen gilt das für Häuser mit besonderer Nutzung: Eine Liste der kleineren Sonderbauten nennt das Gesetz dort nicht.
+- **Versammlungsstättenverordnung:** Es zählt der größte Raum für Veranstaltungen, danach jeder mit gemeinsamen Rettungswegen, auch das Café. In Bayern folgt die Zahl der Besucher aus der Fläche.
 - Über jedem Thema steht, was davon **an diesem Haus** gilt.
 - Entscheidet das Gesetz ab einem bekannten Tag anders über dieses Haus, steht es unter der Überschrift: «Ab 01.01.2027 anders». **Damit rechnen** zeigt alles nach der neuen Fassung. Dasselbe tut der Tag des Bauantrags unter «Weitere Angaben».
 - **Drucken** gibt das Ergebnis mit den Fundstellen aus.

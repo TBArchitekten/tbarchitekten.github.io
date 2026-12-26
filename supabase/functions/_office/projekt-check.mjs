@@ -344,7 +344,9 @@ export async function hausNachlesen(projekte, c, bericht) {
       sb.from('office_projekt_angaben').select('wert,updated_at').eq('project_id', p.id).eq('schluessel', HAUS_SCHLUESSEL).limit(1)
     ]).then(l => l.map((r, i) => muss(r, ['neu', 'entscheidungen', 'haus'][i])?.[0] || null));
     const neu = Math.max(zeitVon(beleg?.created_at), zeitVon(wissen?.updated_at)), alt = zeile?.wert || null, am = zeitVon(zeile?.updated_at), nochmal = !!alt?.fehler && Number(alt.versuche || 0) < GRENZEN.versuche && zeitVon(jetzt) - am > PAUSE_MINUTEN * 60000;
-    if (!neu || am >= neu && !nochmal || zeitVon(jetzt) - neu < RUHE) continue;
+    // Liest das Office inzwischen genauer (neue Fassung), liest es jedes Haus noch einmal.
+    const genauer = !!alt && !alt.fehler && alt.version !== HAUS_VERSION;
+    if (!neu || am >= neu && !nochmal && !genauer || zeitVon(jetzt) - neu < RUHE) continue;
     try {
       const r = await hausLesen(sb, p, { ...haus, alt, heute, jetzt });bericht.haus = { projekt: p.number, status: r.status, stellen: r.stellen };
       if (probe) return;
