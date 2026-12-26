@@ -140,7 +140,7 @@ function binden(root,ctx){
 // «Angaben zum Projekt» im Panorama: was zählt, in wenigen Zeilen; die letzte öffnet «Baurecht» mit den Maßen des Hauses.
 function angabenPanel(m,pid){
   const a=m?.angaben||{},K=A();if(!K)return '';
-  const haus='<div><dt>Haus</dt><dd><a class="bs-haus" href="../vorschriften.html?projekt='+esc(pid)+'&amp;pruefen=1" data-work-open-tool="baurecht">'+esc(K.hausText(a.haus?.wert,a.haus_gelesen?.wert)||'Prüfen, was für das Haus gilt')+'</a></dd></div>';
+  const haus='<div><dt>Haus</dt><dd><a class="bs-haus" href="../vorschriften.html?projekt='+esc(pid)+'&amp;pruefen=1" data-work-open-tool="baurecht">'+esc(K.hausText(a.haus?.wert,a.haus_gelesen?.wert,a.haus_modell?.wert)||'Prüfen, was für das Haus gilt')+'</a></dd></div>';
   const zeilen=['auftraggeber','aufgabe','kostenvorgabe','baurecht','termine'].map(k=>[K.FRAGE.get(k),K.text(k,a[k]?.wert),a[k]]).filter(x=>x[1]),NAME={auftraggeber:'Auftraggeber',aufgabe:'Aufgabe',kostenvorgabe:'Kostenvorgabe',baurecht:'Baurecht',termine:'Termine'};
   return '<section class="cockpit-panel" aria-labelledby="cockpitAngaben"><div class="cockpit-head"><h2 id="cockpitAngaben">Angaben zum Projekt</h2><a class="cockpit-link" href="../projektbeginn.html?projekt='+esc(pid)+'">'+(zeilen.length?'Alle ansehen':'Ausfüllen')+'</a></div>'+
     (zeilen.length?'<dl class="bs-angaben">'+zeilen.map(([f,t,x])=>'<div><dt>'+NAME[f.key]+'</dt><dd>'+esc(t)+(x.stand==='angenommen'?' <em>angenommen</em>':'')+'</dd></div>').join('')+haus+'</dl>':'<p class="cockpit-empty">Auftraggeber, Kostenvorgabe, Baurecht: Zehn kurze Fragen, und das Office fragt gezielter.</p><dl class="bs-angaben">'+haus+'</dl>')+'</section>';

@@ -11,7 +11,7 @@ const shell=read('app/shell.js'),work=read('app/work.js'),index=read('app/index.
 
 test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigenem Platz für die Werkzeugseite',()=>{
   // Seit dem 27.11.2026 steht «Listen» (Klärungs- und Entscheidungsliste, Vorlagen, Abläufe) neben dem Planner. Seit dem 22.12.2026 folgen der Austausch und die Machbarkeit, seit dem 26.12.2026 dazwischen das Baurecht.
-  assert.match(shell,/<button data-work-view="planner">Planner<\/button>\s*<button data-work-view="listen" hidden>Listen<\/button>\s*<button data-work-view="austausch" hidden>Austausch<\/button>\s*<button data-work-view="baurecht" hidden>Baurecht<\/button>\s*<button data-work-view="machbarkeit" hidden>Machbarkeit<\/button>\s*<button data-work-view="terminplan" hidden>Terminplan<\/button>\s*<button data-work-view="kosten" hidden>Kostenberechnung<\/button>\s*<button data-work-view="kostenvergleich" hidden>Kostenvergleich<\/button>\s*<button data-work-view="vergabe" hidden>Vergabe<\/button>\s*<button data-work-view="controlling" hidden>Controlling<\/button>\s*<button data-work-view="hub" hidden>Pages<\/button>\s*<button data-work-view="mustermappe" hidden>Mustermappe<\/button>\s*<button data-work-view="produkte" hidden>Produkte<\/button>\s*<button data-work-view="hersteller" hidden>Hersteller<\/button>/);
+  assert.match(shell,/<button data-work-view="planner">Planner<\/button>\s*<button data-work-view="listen" hidden>Listen<\/button>\s*<button data-work-view="austausch" hidden>Austausch<\/button>\s*<button data-work-view="baurecht" hidden>Baurecht<\/button>\s*<button data-work-view="modell" hidden>Modell<\/button>\s*<button data-work-view="machbarkeit" hidden>Machbarkeit<\/button>\s*<button data-work-view="terminplan" hidden>Terminplan<\/button>\s*<button data-work-view="kosten" hidden>Kostenberechnung<\/button>\s*<button data-work-view="kostenvergleich" hidden>Kostenvergleich<\/button>\s*<button data-work-view="vergabe" hidden>Vergabe<\/button>\s*<button data-work-view="controlling" hidden>Controlling<\/button>\s*<button data-work-view="hub" hidden>Pages<\/button>\s*<button data-work-view="mustermappe" hidden>Mustermappe<\/button>\s*<button data-work-view="produkte" hidden>Produkte<\/button>\s*<button data-work-view="hersteller" hidden>Hersteller<\/button>/);
   assert.match(shell,/<div id="workBody" class="work-body">[^\n]*<\/div>\s*<div id="workToolHost" class="work-tool-host" hidden><\/div>/);
   assert.doesNotMatch(shell+work,/data-work-tool="|openProjectTool|work-tool-menu/,'kein Menü mehr, das Work verlässt');
   assert.match(work,/:isToolView\(view\)\?renderTool\(view\)/);
@@ -52,7 +52,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office125','shell.js?v=office99','office-projects.js?v=office92','work-polish.css?v=11','work-buckets.css?v=6'])
+  for(const v of ['work.js?v=office126','shell.js?v=office100','office-projects.js?v=office92','work-polish.css?v=11','work-buckets.css?v=6'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 
@@ -69,7 +69,7 @@ test('Werkzeugseiten im Rahmen: ohne Rücksprung, nie die App im Rahmen, Revisio
   assert.match(kb,/if\(IM_REITER\)\{fehler\('Bitte in TBA Office neu anmelden\.'\);return\}/);
   assert.match(kb,/if\(IM_REITER\)dialog\.addEventListener\('close',\(\)=>\{if\(!angelegt\)window\.parent\.postMessage\(\{tbaOfficeTool:'abgebrochen'\},location\.origin\)\},\{once:true\}\)/);
   assert.match(kbHtml,/kostenberechnung\.css\?v=office20/);
-  assert.match(kbHtml,/kostenberechnung\.js\?v=office32/);
+  assert.match(kbHtml,/kostenberechnung\.js\?v=office33/);
 });
 
 test('Im Rahmen leiht die Seite die Brücke der App (die App nimmt nur den Hauptrahmen an)',()=>{

@@ -18,10 +18,11 @@ Fehlt eine Angabe, wählt man sie hier. Das ändert nur die eigene Ansicht, nich
 
 ## Baurecht im Projekt
 
-In Work hat jedes Projekt den Abschnitt **Baurecht**. Er beginnt mit dem Haus: was es ist, wo es steht, in welcher Leistungsphase es ist und was daraus folgt, von der Gebäudeklasse bis zum Aufzug. Das Office liest dazu die Pläne, das Projektwissen, die Entscheidungen und die Machbarkeit. Kommen neue Unterlagen dazu, liest es sie von selbst.
+In Work hat jedes Projekt den Abschnitt **Baurecht**. Er beginnt mit dem Haus: was es ist, wo es steht, in welcher Leistungsphase es ist und was daraus folgt, von der Gebäudeklasse bis zum Aufzug. Das Office liest dazu die Pläne, das Projektwissen, die Entscheidungen und die Machbarkeit. Neue Unterlagen liest es von selbst.
 
 - **Worauf das beruht** nennt jede Angabe mit ihrer Unterlage. Aufgeklappt stehen das Zitat, die Rechnung und der Weg zum Plan.
-- **Berichtigen:** Ein Wert lässt sich dort ändern oder ergänzen. Er gilt sofort für das ganze Team und geht der Unterlage vor. **Eintrag entfernen** nimmt ihn zurück.
+- **Aus dem Modell:** Liegt im Reiter «Modell» ein Stand, kommen Höhen, Geschosse und Flächen gemessen von dort.
+- **Berichtigen:** Ein Wert lässt sich dort ändern oder ergänzen. Er gilt sofort für das ganze Team und geht Unterlage und Modell vor. **Eintrag entfernen** nimmt ihn zurück.
 - **Fragen** stehen nur da, wenn etwas in keiner Unterlage steht und das Ergebnis davon abhängt. Ein Tipp beantwortet sie; fragt das Office nach einem Raum, stehen die Räume aus den Plänen zur Auswahl. Was die Räume schon beantworten, fragt es nicht: Haben sie zusammen mehr als 400 m², steht fest, dass es nicht Gebäudeklasse 1 oder 2 ist.
 - **Knapp an einer Grenze:** Liegen nur Zentimeter zwischen zwei Gebäudeklassen, steht oben, was auf der anderen Seite gälte.
 - **Im Projekt entschieden, angenommen oder offen:** Was Protokolle, Angebote und Pläne selbst zum Baurecht sagen, steht beim passenden Ergebnis. Folgt aus den Maßen etwas anderes, sagt es die Zeile.

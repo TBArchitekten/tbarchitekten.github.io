@@ -40,9 +40,12 @@ const nutzungen=()=>{const w=h.werte;return [...new Set([w.nutzung||'',...(w.nut
 const mengeVon=k=>{const w=h.werte,n=w.mengen?.[k]??(k===(w.dazu||w.nutzung)?w.menge:undefined);return n===undefined||n===null||n===''?null:Number(n)};
 
 // ---------- Woher ----------
-const herkunft=P.herkunft,ohneEndung=n=>s(n).replace(/\.[a-z]{3,4}$/i,'');
+const herkunft=P.herkunft,ohneEndung=n=>s(n).replace(/\.[a-z]{3,6}$/i,'');
+// Wie dieselbe Angabe im Reiter «Modell» heißt
+const MASS={einheiten:'wohnungen',groesste:'oberirdisch'},IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
+const oeffneModell=mass=>{if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'modell',mass},location.origin);else location.href='./modell.html?'+new URLSearchParams({projekt:h.pid,mass})};
 /* Das Zitat und der Weg zum Dokument */
-const beleg=(b,k='')=>!b||b.aus==='person'||b.aus==='studie'||!b.zitat&&!b.rechnung?'':'<div class="vs-beleg-zitat">'+(b.zitat?'<p>«'+esc(b.zitat)+'»</p>':'')+(b.rechnung?'<p>'+fest(b.rechnung)+'</p>':'')+(b.mindestens&&ANGABE[k]?.wert===qm?'<p>Aus Nettoflächen: Die Brutto-Grundfläche ist größer.</p>':'')+(b.art==='dokument'&&b.id?'<button type="button" class="vs-link" data-vp="datei" data-wert="'+esc(b.id)+'" data-seite="'+esc(s(b.stelle).replace(/\D+/g,''))+'">'+esc(ohneEndung(b.name))+' öffnen</button>':'')+'</div>';
+const beleg=(b,k='')=>!b||b.aus==='person'||b.aus==='studie'||!b.zitat&&!b.rechnung?'':'<div class="vs-beleg-zitat">'+(b.zitat?'<p>«'+esc(b.zitat)+'»</p>':'')+(b.rechnung?'<p>'+fest(b.rechnung)+'</p>':'')+(b.mindestens&&ANGABE[k]?.wert===qm?'<p>Aus Nettoflächen: Die Brutto-Grundfläche ist größer.</p>':'')+(b.art==='dokument'&&b.id?'<button type="button" class="vs-link" data-vp="datei" data-wert="'+esc(b.id)+'" data-seite="'+esc(s(b.stelle).replace(/\D+/g,''))+'">'+esc(ohneEndung(b.name))+' öffnen</button>':'')+(b.aus==='modell'?'<button type="button" class="vs-link" data-vp="modell" data-wert="'+esc(MASS[k]||k)+'">Im Modell ansehen</button>':'')+'</div>';
 
 // ---------- Eintragen ----------
 /* aendere: aus den Angaben dieses Hauses die neuen. Zuerst steht es auf der Seite, dann im Projekt; vorher sieht das Office nach, ob inzwischen jemand anderes etwas eingetragen hat. */
@@ -149,9 +152,10 @@ function grund(){
   if(!zeilen&&l.liest)return '';
   return (zeilen?'<h3>Worauf das beruht</h3>'+zeilen:'')+'<label class="vs-ergaenzen"><span class="sr">Etwas ergänzen</span><select data-vp-ergaenzen><option value="">Etwas ergänzen …</option>'+(nutzungen().length?'':'<option value="nutzung">Nutzung</option>')+fehlt.map(k=>'<option value="'+k+'">'+esc(ANGABE[k].name)+'</option>').join('')+'</select></label><div data-vp-neu></div>'+standZeile();
 }
+const modellText=()=>{const m=h.modell;if(!m)return '';const am=/^\d{4}-\d\d-\d\d/.exec(s(m.geschrieben))?.[0];return h.quelle?.haeuser.length>1&&!s(m.haus)?' Welches Haus das Modell «'+ohneEndung(m.name)+'» zeigt, steht noch nicht fest.':' Die Maße kommen aus dem Modell «'+ohneEndung(m.name)+'»'+(am?', Stand '+K.datum(am):'')+'.'};
 const zeitpunkt=t=>{const d=new Date(t);return d.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric'})+', '+d.toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'})};
 function standZeile(){
-  const n=Object.keys(h.gelesen?.stellen||{}).length,t=l.liest?liestText():l.fehler?l.fehler:h.gelesen?.am?'Gelesen am '+zeitpunkt(h.gelesen.am)+(n?', belegt aus '+n+(n===1?' Stelle':' Stellen')+' der Unterlagen':'')+'.':'In diesem Projekt liegt noch nichts, was über das Haus Auskunft gibt. Sobald Pläne oder eine Baubeschreibung in den Dateien liegen, liest das Office sie.';
+  const n=Object.keys(h.gelesen?.stellen||{}).length,t=l.liest?liestText():l.fehler?l.fehler:h.gelesen?.am?'Gelesen am '+zeitpunkt(h.gelesen.am)+(n?', belegt aus '+n+(n===1?' Stelle':' Stellen')+' der Unterlagen':'')+'.'+modellText():h.modell?modellText().trim():'In diesem Projekt liegt noch nichts, was über das Haus Auskunft gibt. Sobald Pläne oder eine Baubeschreibung in den Dateien liegen, liest das Office sie.';
   return '<p class="vs-stand meta" data-vp-stand role="status">'+esc(t)+(l.liest?'':' <button type="button" class="vs-link" data-vp="lesen">Neu lesen</button>')+'</p>';
 }
 
@@ -231,6 +235,7 @@ async function klick(b){
   if(d.vp==='haus'){h.wahl=Number(d.wert);merke({je:{...merk().je,[h.pid]:{...merk().je?.[h.pid],gewaehlt:h.quelle.haeuser[h.wahl]?.name||''}}});wieder();zeichne();o.klasse();return}
   if(d.vp==='lesen')return void lesen({neu:true});
   if(d.vp==='datei')return void oeffne(d.wert,d.seite);
+  if(d.vp==='modell')return void oeffneModell(d.wert);
   if(d.vp==='durchspielen')return void o.durchspielen();
 }
 function geaendert(t){

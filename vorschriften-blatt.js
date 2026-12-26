@@ -6,6 +6,7 @@
      TBA_VORSCHRIFTEN_BLATT.verlinke(element)            macht die Fundstellen in seinem Text zu solchen Links; <script … data-verlinke="main"> tut es beim Laden.
                                                          Ein Link auf die amtliche Seite behält seine Adresse und öffnet mit einem Klick dasselbe Blatt.
      <script … data-verlinke-immer=".as-msg.ki">         dasselbe für jedes passende Stück, das eine Seite später zeichnet (Antworten der Assistenten)
+     await TBA_VORSCHRIFTEN_BLATT.zahlenVon(land)        die geltenden Zahlen eines Landes für Seiten, die selbst rechnen (Modell); land: Kürzel oder laender => Kürzel
      await TBA_VORSCHRIFTEN_BLATT.amHaus(masse)          was die Bauordnung zum Entwurf einer Machbarkeit sagt (masse: machbarkeit-projekt.js); null: Das Office hat die
                                                          Bauordnung dieses Landes nicht im Wortlaut */
 (()=>{
@@ -17,7 +18,7 @@ const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c
 // Die Verbindung zum Office, wie in jeder Seite, die eine hat; ohne Anmeldung liest niemand den Wortlaut (RLS).
 const VERBINDUNG=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js','office-config.js?v=1','shared/netz.js?v=1','shared/supabase-client.js?v=office7'];
 // Dazu, was nur zum Rechnen am Haus nötig ist, in der Fassung von vorschriften.html (Test)
-const ZAHLEN=['vorschriften-werte.js?v=5','vorschriften-pruefen.js?v=10'];
+const ZAHLEN=['vorschriften-werte.js?v=5','vorschriften-pruefen.js?v=11'];
 let bereit=null,koepfe=null,blatt=null,lauf=0,zahlen=null;const weg=[],teile=new Map();
 const skript=n=>document.querySelector('script[src*="'+n.split('?')[0]+'"]')?null:new Promise((ok,nein)=>{const e=document.createElement('script');e.src=adresse(n);e.async=false;e.onload=()=>ok();e.onerror=()=>{e.remove();nein(Error(n))};document.head.append(e)});
 const muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data};
@@ -32,16 +33,24 @@ function laden(){
   })().catch(e=>{bereit=null;throw e});
   return bereit;
 }
+async function rechnet(land){
+  await laden();await(zahlen||=Promise.all(ZAHLEN.map(skript)).catch(e=>{zahlen=null;throw e}));
+  const K=window.TBA_VORSCHRIFTEN,P=window.TBA_VORSCHRIFTEN_PRUEFEN,l=s(typeof land==='function'?land(window.TBA_VORSCHRIFTEN_LAENDER):land);if(!koepfe.has(K.BAUORDNUNG[l])||!P.LAENDER.includes(l))return null;
+  await Promise.all([...P.gebraucht([l])].map(async([v,x])=>{
+    const offen=[...x].filter(y=>!teile.has(v+' '+y));if(!offen.length||!koepfe.has(v))return;
+    const r=muss(await window.MINDS_SUPABASE.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,inhalt,gilt_ab').eq('vorschrift_id',v).is('gilt_bis',null).in('schluessel',offen))||[];for(const y of offen)teile.set(v+' '+y,r.find(t=>t.schluessel===y)||null)}));
+  return {K,P,land:l,ort:z=>[K.kurz(koepfe.get(z.v),teile.get(z.v+' '+z.s),z.a)+' '+koepfe.get(z.v).kuerzel,[z.v,z.s,z.a].filter(Boolean).join(':')]};
+}
+/* → {P, land, buch, w(id) → {zahlen, satz, stelle: [Text, Stelle]} oder null, wo das Land dazu nichts sagt} oder null, wenn das Office das Land nicht im Wortlaut hat */
+async function zahlenVon(land){
+  const r=await rechnet(land);if(!r)return null;const buch=r.P.buch({land:r.land,tag:heute(),heute:heute(),teile,koepfe});
+  return {P:r.P,land:r.land,buch,w:id=>{const c=buch(id);return c?.zahlen&&teile.get(c.z.v+' '+c.z.s)?{zahlen:c.zahlen,satz:c.z.satz,stelle:r.ort(c.z)}:null}};
+}
 /* Für das Haus mit der höchsten Klasse. Gibt {haus, adresse, klasse, ergebnisse, dann} wie vorschriften-pruefen.js; jede Zeile trägt dazu ihre Fundstellen als
    [Text, Stelle]; dann: was sich am nächsten Tag ändert, oder null. adresse: der Teil hinter «pruefen=», mit dem das Werkzeug dieselben Maße zeigt. */
 async function amHaus(masse){
-  const land=s(masse?.land);
-  await laden();await(zahlen||=Promise.all(ZAHLEN.map(skript)).catch(e=>{zahlen=null;throw e}));
-  const K=window.TBA_VORSCHRIFTEN,P=window.TBA_VORSCHRIFTEN_PRUEFEN;if(!koepfe.has(K.BAUORDNUNG[land])||!P.LAENDER.includes(land))return null;
-  await Promise.all([...P.gebraucht([land])].map(async([v,l])=>{
-    const offen=[...l].filter(x=>!teile.has(v+' '+x));if(!offen.length||!koepfe.has(v))return;
-    const r=muss(await window.MINDS_SUPABASE.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,inhalt,gilt_ab').eq('vorschrift_id',v).is('gilt_bis',null).in('schluessel',offen))||[];for(const x of offen)teile.set(v+' '+x,r.find(t=>t.schluessel===x)||null)}));
-  const i=P.strengstes(masse),angaben=P.ausStudie(masse,i),r=P.pruefen(angaben,{land,tag:heute(),heute:heute(),teile,koepfe}),dann=P.bald(angaben,{land,tag:heute(),heute:heute(),teile,koepfe},r),ort=z=>[K.kurz(koepfe.get(z.v),teile.get(z.v+' '+z.s),z.a)+' '+koepfe.get(z.v).kuerzel,[z.v,z.s,z.a].filter(Boolean).join(':')];
+  const x=await rechnet(masse?.land);if(!x)return null;const {P,land,ort}=x;
+  const i=P.strengstes(masse),angaben=P.ausStudie(masse,i),r=P.pruefen(angaben,{land,tag:heute(),heute:heute(),teile,koepfe}),dann=P.bald(angaben,{land,tag:heute(),heute:heute(),teile,koepfe},r);
   return {...r,dann,haus:i,adresse:P.alsText(angaben),ergebnisse:r.ergebnisse.map(x=>({...x,stellen:[...new Map(x.z.filter(z=>teile.get(z.v+' '+z.s)).map(z=>[[z.v,z.s,z.a].join(),ort(z)])).values()]}))};
 }
 function fenster(){
@@ -116,5 +125,5 @@ function beobachte(auswahl){
   for(const x of document.querySelectorAll(auswahl))verlinke(x);
 }
 const selbst=document.currentScript?.dataset||{};if(selbst.verlinke)verlinke(document.querySelector(selbst.verlinke));if(selbst.verlinkeImmer)beobachte(selbst.verlinkeImmer);
-window.TBA_VORSCHRIFTEN_BLATT=Object.freeze({oeffne,verlinke,amHaus,SKRIPTE,ZAHLEN,STIL});
+window.TBA_VORSCHRIFTEN_BLATT=Object.freeze({oeffne,verlinke,amHaus,zahlenVon,SKRIPTE,ZAHLEN,STIL});
 })();

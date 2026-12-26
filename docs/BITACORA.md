@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Modell: das Haus aus Archicad als IFC-Datei prüfen, messen und zählen · Claude
+- Qué cambió y por qué: Gewünscht war, ein IFC-Modell hochzuladen, daraus das Baurecht zu prüfen und zu finden, was falsch modelliert ist, nach der eigenen Anleitung für die Kostenberechnung.
+  - **Neuer Reiter «Modell»** in jedem Projekt, nach «Baurecht». Die Datei wird auf dem Gerät gelesen; das Haus steht in 3D da, mit Geschossen, Schnitt und den Eigenschaften jedes Bauteils.
+  - **Prüfen:** Bauteile ohne oder mit falscher Kostengruppe, ein Bauteiltyp mit zwei Aufbauten, Doppeltes, Decken, die sich überdecken, Wände, die knapp vor der Decke enden, falsches Geschoss, falsche Lage, vergessene Kopien, Räume; dazu lichte Höhe und Fensterfläche nach der Bauordnung des Landes. Ein Klick lässt die Bauteile leuchten. Die Liste geht als BCF-Datei zurück nach Archicad. «Ist so gewollt» gilt auch im nächsten Stand.
+  - **Baurecht:** Der oberste Fußboden über dem gemittelten Gelände, die Brüstung, Geschosse und Flächen sind gemessen, mit ihrem Beleg. Liegt der Stand im Projekt, rechnet «Baurecht» damit und fragt nur noch, was kein Modell weiß.
+  - **Mengen:** in den Spalten der Archicad-Auswertung. Die Kostenberechnung nimmt eine IFC-Datei oder den abgelegten Stand des Projekts; die Auswertung aus Archicad braucht es dafür nicht mehr.
+  - **Räume** im Grundriss und als Excel; **Stände** im Vergleich, mit dem Unterschied je Kostengruppe.
+  - Der Assistent liest Räume und Mengen des abgelegten Modells mit dem Stand des Projekts.
+- Archivos: `modell.{html,js,css}`, `modell-{3d,arbeiter,bcf,gestalt,kern,leser,masse}.js`, `ifc-lesen.js`, `kostenberechnung.js`, `vorschriften-{blatt,haus,projekt,pruefen}.js`, `vorschriften.js`, `projektangaben-kern.js`, `app/{work,shell,work-lens,office-werkzeug,braucht-sie}.js`, `supabase/functions/_office/{werkzeug-lesen,vorschriften-lesen}.mjs`, `docs/`, Tests.
+- Base de datos: keine Migration; zwei neue Schlüssel in `office_projekt_angaben` (`haus_modell`, `modell_gewollt`).
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-modell.test.mjs`, `tests/browser/office-modell.chromium.mjs`, `tests/browser/office-kostenberechnung.chromium.mjs` («Mengen aus dem Modell»). An neun freien Beispielmodellen gelesen, darunter vier aus Archicad; Rauminhalte bis 0,5 % an den Mengen von Archicad.
+- Aprendizaje: Bei einer Decke ist die Dicke die Höhe des Körpers, nicht seine kürzere Seite im Grundriss: Sonst hielt das Office jeden Fußbodenaufbau für eine Rohdecke. Gefunden hat es der Test, der dieselben Bauteile mit und ohne Klassifizierung zählt.
+- Pendiente / limitaciones: noch an keinem Modell des Büros geprüft. Flächen nach DIN 277 aus den BGF-Körpern, Modell in Pages und Fragen des Assistenten an einzelne Bauteile kommen später.
+- Nachtrag: PR #486 wurde am 26.12.2026 um 15:26 zusammengeführt, die neun Funktionen um 15:28 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 42 Dateien sind gleich dem Repo. Danach hat `office-vorschriften` die 16 neuen und 3 berichtigten Texte gelesen; alle 144 Regelwerke stehen mit Text und ohne Fehler in der Datenbank.
+- PR: #487
+
+---
+
 ### 2026-12-26 · Vorschriften: Rheinland-Pfalz, Thüringen und Niedersachsen, 16 Gesetze mehr; Verweise mit «in Verbindung mit» richtig · Claude
 - Qué cambió y por qué: Weiter mit den Ländern, für die bisher nur ein Link dastand.
   - **Neu im Wortlaut:** Rheinland-Pfalz (Landesbauordnung, Bauunterlagen, Garagen und Stellplätze, Versammlungs- und Verkaufsstätten, Wohnformen und Teilhabe), Thüringen (Bauvorlagen, Garagen, Verkaufsstätten, Nachbarrecht, Wohnen mit Pflege), Niedersachsen (Durchführungsverordnung zur Bauordnung, Bauvorlagen, Versammlungs- und Beherbergungsstätten, Wohnen mit Pflege). Zusammen 144 Regelwerke statt 128.

@@ -565,8 +565,8 @@ function duplicateGroups(rows){
 async function loadDuplicateGroups(){
   const session=await getSession();if(!session)return [];
   const {data,error}=await documentScope(sb.from('minds_work_files').select('id,user_id,folder_id,name,size_bytes,metadata,storage_path,created_at')).eq('user_id',session.user.id).order('created_at',{ascending:true}).limit(3000);
-  // Was an seinem Ort gebraucht wird, ist kein Duplikat: im Austausch (Ausgabe, Eingang, Gespräch), in Pages, in Leitidee, Machbarkeit und Skizzenbuch.
-  if(error)throw error;return duplicateGroups((data||[]).filter(f=>!['ausgabe','ausgegeben','eingang','eingegangen','besprechung','pages','leitidee','machbarkeit','skizzen'].some(k=>f.metadata?.[k])));
+  // Was an seinem Ort gebraucht wird, ist kein Duplikat: im Austausch (Ausgabe, Eingang, Gespräch), in Pages, in Leitidee, Machbarkeit, Skizzenbuch und Modell.
+  if(error)throw error;return duplicateGroups((data||[]).filter(f=>!['ausgabe','ausgegeben','eingang','eingegangen','besprechung','pages','leitidee','machbarkeit','skizzen','modell'].some(k=>f.metadata?.[k])));
 }
 async function duplicatesPanel(){
   let groups=[];try{groups=await loadDuplicateGroups()}catch{setStatus('Duplikate konnten nicht gesucht werden.');return}
@@ -719,7 +719,8 @@ async function uploadDorthin(was,ziel){
   setStatus([succeeded||!schon&&!zuGross.length&&!unlesbar.length||failed.length?dateien(succeeded)+' auf dem Desktop gespeichert'+(dort()?'':': '+ziel.name)+'.':'',schon?dateien(schon)+(schon===1?' war':' waren')+' schon da.':'',
     failed.length?'Nicht gespeichert: '+nenne(failed)+'. Bitte noch einmal hochladen.':'',zuGross.length?'Größer als 50 MB, das geht noch nicht: '+nenne(zuGross)+'.':'',unlesbar.length?'Nicht zu lesen: '+nenne(unlesbar)+'.':'',...hinweise].filter(Boolean).join(' '));
 }
-async function openFile(id){const f=files.find(x=>x.id===id);if(!f)return;const {data,error}=await sb.storage.from('minds-work').createSignedUrl(f.storage_path,900);if(error||!data?.signedUrl){setStatus('Die Datei konnte nicht geöffnet werden.');return}window.open(data.signedUrl,'_blank','noopener')}
+// Ein Modell aus Archicad zeigt der Reiter «Modell»; alles andere öffnet der Browser.
+async function openFile(id){const f=files.find(x=>x.id===id);if(!f)return;if(project?.id&&/\.ifc(?:zip)?$/i.test(f.name)){oeffneModell({datei:f.id});return}const {data,error}=await sb.storage.from('minds-work').createSignedUrl(f.storage_path,900);if(error||!data?.signedUrl){setStatus('Die Datei konnte nicht geöffnet werden.');return}window.open(data.signedUrl,'_blank','noopener')}
 async function loadPlanner(gilt=()=>true){
   const pid=project.id;
   let {data:b,error:be}=await sb.from('minds_work_buckets').select('id,name,description,terminplan_ref,sort_order,archived').eq('project_id',pid).eq('archived',false).order('sort_order').order('id');if(be)throw be;
@@ -821,6 +822,10 @@ const WORK_TOOLS={
  // des eigenen Hauses. In jedem Projekt, in jeder Phase.
  baurecht:{page:'../vorschriften.html',name:'Baurecht',single:true,
   src:pid=>'../vorschriften.html?'+new URLSearchParams({projekt:pid,pruefen:'1'})},
+ // Modell (Edgar Martínez, 26.12.2026: «trabajar más con un IFC Modell en Office»): das Haus aus Archicad, geprüft nach den Modellierregeln des Büros. Aus dem
+ // Desktop öffnet es mit der angetippten Datei, aus dem Baurecht mit dem Maß, um das es geht (modellZiel, einmal).
+ modell:{page:'../modell.html',name:'Modell',single:true,
+  src:pid=>{const p={projekt:pid};if(/^[0-9a-f-]{36}$/i.test(modellZiel?.datei||''))p.datei=modellZiel.datei;if(/^[a-z]{3,20}$/.test(modellZiel?.mass||''))p.mass=modellZiel.mass;modellZiel=null;return '../modell.html?'+new URLSearchParams(p)}},
  // Machbarkeit (Edgar Martínez, 22.12.2026: «que todo lo hagamos nosotros»): eine Seite je Projekt mit ihren Studien.
  machbarkeit:{page:'../machbarkeit.html',name:'Machbarkeit',single:true,
   src:pid=>'../machbarkeit.html?projekt='+encodeURIComponent(pid)},
@@ -869,7 +874,7 @@ async function loadVergaben(pid){
  if(error)return {data:null,error};
  return {data:(data||[]).map(r=>({id:r.id,phase:(r.ve?'VE '+r.ve+' · ':'')+(r.titel||'Vergabe'),updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
-let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null,pagesZiel=null,skizzenZiel=null,kostenZiel='';
+let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null,pagesZiel=null,skizzenZiel=null,modellZiel=null,kostenZiel='';
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // Abschnitte je Projekt (Gari, 25.11.2026): Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller braucht
 // nicht jedes Projekt (eine Machbarkeitsstudie etwa keinen davon). Das Projekt nimmt sie über «+» am Ende der Reiter
@@ -1016,6 +1021,7 @@ function reiterNeu(kind){
 function oeffneLeitidee(ziel=null){if(ziel){leitideeZiel=ziel;reiterNeu('leitidee')}void openToolTab('leitidee')}
 function oeffneAustausch(ziel=null){if(ziel){austauschZiel=ziel;reiterNeu('austausch')}void openToolTab('austausch')}
 function oeffneSkizzen(ziel=null){if(ziel){skizzenZiel=ziel;reiterNeu('skizzen')}void openToolTab('skizzen')}
+function oeffneModell(ziel=null){if(ziel){modellZiel=ziel;reiterNeu('modell')}void openToolTab('modell')}
 function oeffnePages(ziel=null){if(ziel){pagesZiel=ziel;reiterNeu('hub')}void openToolTab('hub')}
 async function openToolTab(kind,id=null){
  if(!isToolView(kind)||!project?.id)return;
@@ -1082,6 +1088,7 @@ function onToolOeffnen(e){
  if(e.data.kind==='listen'){if(project?.id)openListe(String(project.id),e.data.liste,id||'');return}
  if(e.data.kind==='pages'){oeffnePages(e.data.ansicht);return}
  if(e.data.kind==='skizzen'){oeffneSkizzen({skizze:e.data.skizze,marke:e.data.marke,datei:e.data.datei,plan:e.data.plan,lageplan:e.data.lageplan});return}
+ if(e.data.kind==='modell'){oeffneModell(e.data.mass?{mass:String(e.data.mass)}:null);return}
  if(e.data.kind==='austausch'){oeffneAustausch(e.data.dateien?.length?{dateien:String(e.data.dateien[0]),titel:String(e.data.titel||'')}:e.data.gespraech==='neu'?{gespraech:'neu'}:id?{zeile:id}:null);return}
  void openToolTab(e.data.kind,id);
 }
@@ -2180,7 +2187,7 @@ function openListe(key,liste,zeile=''){
    den Reitern: Ausgabe, Eingang, Gespräch oder Vorgang im Austausch, eine Mappe, der Ablauf der Listen. Ein ausgeblendeter Abschnitt kommt dazu. */
 function oeffneWerkzeug(key,kind,ziel=null){
  if(!key||!(isToolView(kind)||['desktop','knowledge','planner','overview'].includes(kind)))return;
- if(ziel){if(kind==='austausch')austauschZiel=ziel;else if(kind==='skizzen')skizzenZiel=ziel;else if(kind==='listen'&&ziel.ablauf)listenAblauf=ziel.ablauf;else if(ziel.id)rememberToolPick(String(key),kind,ziel.id)}
+ if(ziel){if(kind==='austausch')austauschZiel=ziel;else if(kind==='skizzen')skizzenZiel=ziel;else if(kind==='modell')modellZiel=ziel;else if(kind==='listen'&&ziel.ablauf)listenAblauf=ziel.ablauf;else if(ziel.id)rememberToolPick(String(key),kind,ziel.id)}
  const offen=ziel?$$('#workToolHost [data-work-tool-pane="'+kind+'"] iframe'):[],los=async()=>{
   // Ein Abschnitt, den das Projekt noch nicht hat, kommt dazu; auch in das, was hier schon gelesen ist, sonst öffnete statt des Werkzeugs das Panorama.
   if(OPTIONAL.has(kind)){try{const {data,error}=await sb.from('office_project_abschnitte').select('abschnitt').eq('project_id',key).eq('abschnitt',kind).limit(1);let da=!error&&!!data?.length;if(!error&&!da){const session=await getSession(),r=await sb.from('office_project_abschnitte').insert({project_id:key,abschnitt:kind,created_by:session?.user?.id});da=!r.error||r.error.code==='23505'}if(da)abschnitte.get(String(key))?.add(kind)}catch{}}

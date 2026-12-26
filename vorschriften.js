@@ -50,14 +50,14 @@ async function start(){
 async function nimmProjekt(id){
   st.projekt=st.projekte.find(p=>p.id===id)||null;st.landFest=false;st.gk=0;st.gkAus='';st.gkProjekt=0;if(!st.projekt)return haus?.nimm(null);
   const pid=st.projekt.id,leise=async q=>{try{const r=await q;return r.error?null:r.data}catch{return null}},m=merk();
-  const [an,dok,mb,tp]=await Promise.all([leise(sb.from('office_projekt_angaben').select('schluessel,wert,fundstelle').eq('project_id',pid).in('schluessel',['ort','haus','haus_gelesen','aufgabe','baurecht','phase'])),leise(sb.from('office_projektdokumente').select('id').eq('project_id',pid).eq('art','projektstartvermerk').limit(5)),
+  const [an,dok,mb,tp]=await Promise.all([leise(sb.from('office_projekt_angaben').select('schluessel,wert,fundstelle').eq('project_id',pid).in('schluessel',['ort','haus','haus_gelesen','haus_modell','aufgabe','baurecht','phase'])),leise(sb.from('office_projektdokumente').select('id').eq('project_id',pid).eq('art','projektstartvermerk').limit(5)),
     leise(sb.from('office_machbarkeiten').select('id,titel,ort:state->ort,belege:state->belege,masse:state->masse').eq('project_id',pid).eq('archiviert',false).order('updated_at',{ascending:false}).limit(1)),
     leise(sb.from('office_terminplan_instances').select('phase,updated_at,entwurf:state->project->entwurf').eq('project_id',pid).eq('is_archived',false).order('updated_at',{ascending:false}).limit(20))]);
   const angabe=k=>(an||[]).find(x=>x.schluessel===k)||null,ort=angabe('ort')?.wert,gelesen=angabe('haus_gelesen')?.wert||null;nimmLand(ort,gelesen,mb?.[0]?.ort,m.je?.[pid]?.land);
   if(dok?.length){const z=await leise(sb.from('office_projektdokument_zeilen').select('daten').in('dokument_id',dok.map(d=>d.id)).eq('daten->>code','P-GKL').limit(3));st.gk=(z||[]).map(x=>K.klasseAus(x.daten?.festlegung)).find(Boolean)||0;if(st.gk){st.gkAus='Projektstartvermerk';st.gkProjekt=st.gk}}
   // Die Phase, in der das Projekt steht: die des zuletzt geänderten Terminplans (ein Entwurf zählt nicht), sonst die, mit der es begonnen hat.
   const phase=phaseAus(s((tp||[]).find(p=>p.entwurf!==true&&phaseAus(p.phase))?.phase||gelesen?.phase?.lph||angabe('phase')?.wert?.beginn));
-  haus?.nimm(pid,angabe('haus'),mb?.[0]||null,{gelesen,ort,aufgabe:angabe('aufgabe')?.wert,baurecht:angabe('baurecht')?.wert,phase});if(!st.gk&&haus?.klasse()){st.gk=haus.klasse();st.gkAus='Haus'}
+  haus?.nimm(pid,angabe('haus'),mb?.[0]||null,{gelesen,modell:angabe('haus_modell')?.wert||null,ort,aufgabe:angabe('aufgabe')?.wert,baurecht:angabe('baurecht')?.wert,phase});if(!st.gk&&haus?.klasse()){st.gk=haus.klasse();st.gkAus='Haus'}
   if(!st.gk){st.gk=(Array.isArray(mb?.[0]?.belege)?mb[0].belege:[]).map(b=>K.klasseAus(b?.satz)).find(Boolean)||0;if(st.gk)st.gkAus='Machbarkeit'}
   if(m.je?.[pid]?.gk&&!st.gk)st.gk=m.je[pid].gk;
 }

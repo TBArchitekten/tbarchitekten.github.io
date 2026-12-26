@@ -157,6 +157,15 @@
       "worte": "Baurecht Gesetz Paragraf BayBO LBO BauGB BauNVO Brandschutz Abstandsflächen Rettungsweg Bauordnung HOAI Fassung"
     },
     {
+      "id": "modell",
+      "gruppe": "entwurf",
+      "name": "Modell",
+      "titel": "Modell: das Haus aus Archicad prüfen, messen und zählen",
+      "pfad": "docs/MODELL.md",
+      "kurz": "Eine IFC-Datei prüfen, am Modell messen, Mengen und Räume lesen, zwei Stände vergleichen.",
+      "worte": "IFC Archicad BIM BCF Issue Export Übersetzer Modellprüfung Modellierregeln Kostengruppen Räume Mengen 3D Stand Vergleich"
+    },
+    {
       "id": "leitidee",
       "gruppe": "entwurf",
       "name": "Leitidee und Notizbuch",
