@@ -111,7 +111,8 @@ const eingabe=(k,wert,titel)=>{
 };
 const knoepfe=(k,liste,jetzt='')=>'<div class="vs-wahl" role="group">'+liste.map(([x,n])=>'<button type="button" data-vp="wert" data-feld="'+k+'" data-wert="'+esc(x)+'"'+(jetzt!==''?' aria-pressed="'+(x===jetzt)+'"':'')+'>'+esc(n)+'</button>').join('')+'</div>';
 /* Fragt das Office nach einem Raum, stehen die Räume da, die es aus den Plänen kennt: Ein Tipp genügt. */
-const RAUM={saal:()=>true,gastraum:r=>/gast|caf[eé]|restaurant|bistro|kantine|bar(?!\p{L})/iu.test(r.name),'mengen.buero':r=>/büro|office/i.test(r.name)};
+const KEIN_SAAL=/ausgabe|küche|vorbereitung|lager|technik|büro|office|kasse|ticket|shop|laden|wc|toilette|garderobe|umkleide|dusche|flur|personal|putz|treppe|aufzug|garage|abstell|archiv|depot|anlieferung/i;
+const RAUM={saal:r=>!KEIN_SAAL.test(r.name),gastraum:r=>/gast|caf[eé]|restaurant|bistro|kantine|bar(?!\p{L})/iu.test(r.name),'mengen.buero':r=>/büro|office/i.test(r.name)};
 const raumWahl=k=>{const l=(h.quelle.raeume||[]).filter(r=>r.flaeche>0&&RAUM[k]?.(r)).sort((a,b)=>b.flaeche-a.flaeche).slice(0,6);return l.length?knoepfe(k,l.map(r=>[s(r.flaeche).replace('.',','),r.name+(r.geschoss&&!r.name.includes(r.geschoss)?', '+r.geschoss:'')+' · '+qm(r.flaeche)])):''};
 function eineFrage({k,fuer=[]}){
   if(k==='land')return '<li><b>In welchem Land steht das Haus?</b><div class="vs-feld"><select data-vp-land aria-label="Land"><option value="">Land wählen …</option>'+Object.entries(NAMEN).map(([x,n])=>'<option value="'+x+'">'+esc(n)+'</option>').join('')+'</select></div></li>';
@@ -168,7 +169,11 @@ function mitNotizen(r){
   const da=new Set(r.ergebnisse.map(e=>e.id)),je={},rest=[];for(const x of h.quelle.projekt){const id=(ZU[x.thema]||[]).find(k=>da.has(k));if(id)(je[id]||=[]).push(x);else rest.push(x)}
   return {je,rest};
 }
-const restTeil=(rest,r)=>rest.length?'<section class="vs-erg vs-fest"><h3>Im Projekt außerdem festgehalten</h3><ul>'+rest.map(x=>'<li><span class="vs-was">'+esc(P.SACHE[x.thema]?.[0]||'Außerdem')+'</span><div class="vs-ist">'+notiz(x,r)+'</div></li>').join('')+'</ul></section>':'';
+// Ein Thema steht einmal da, mit allem, was dazu festgehalten ist.
+const restTeil=(rest,r)=>{
+  const je=new Map();for(const x of rest){const n=P.SACHE[x.thema]?.[0]||'Außerdem';je.set(n,[...(je.get(n)||[]),x])}
+  return je.size?'<section class="vs-erg vs-fest"><h3>Im Projekt außerdem festgehalten</h3><ul>'+[...je].map(([n,l])=>'<li><span class="vs-was">'+esc(n)+'</span><div class="vs-ist">'+l.map(x=>notiz(x,r)).join('')+'</div></li>').join('')+'</ul></section>':'';
+};
 
 // ---------- Die Seite ----------
 function folgt(r){
@@ -186,7 +191,7 @@ async function seite(){
   if(st.landFest&&kann())await hole(P.gebraucht([st.land]));const r=rechne(),v=st.kopf.get(K.BAUORDNUNG[st.land]);
   setTimeout(()=>void lesen(),0);
   return '<article class="vs-pruef vs-projekt">'+kopf()+'<div class="vs-oben" data-teil="oben" aria-live="polite">'+(st.landFest&&!kann()?ohneLand():oben(r))+'</div><section class="vs-grund" data-teil="grund">'+grund()+'</section><div class="vs-folgt"><div data-ergebnisse data-stand="'+esc(stand())+'">'+folgt(r)+'</div><div data-unten>'+(r?unten():'')+'</div>'+
-    '<p class="vs-dazu vs-druckfuss">'+(r&&v?esc(K.fassungLang(v))+'. ':'')+'Für den Entwurf; verbindlich ist der Wortlaut. <button type="button" class="vs-link" data-vp="durchspielen">Mit anderen Maßen durchspielen</button> <button type="button" class="vs-link" data-drucken>Drucken</button></p></div></article>';
+    '<p class="vs-dazu vs-druckfuss">'+(r&&v?esc(s(K.fassungLang(v)).replace(/\.$/,''))+'. ':'')+'Für den Entwurf; verbindlich ist der Wortlaut. <button type="button" class="vs-link" data-vp="durchspielen">Mit anderen Maßen durchspielen</button> <button type="button" class="vs-link" data-drucken>Drucken</button></p></div></article>';
 }
 /* Nach einer Änderung: alles neu, was davon abhängt. Aufgeklapptes bleibt offen, und wer gerade tippt, behält sein Feld. */
 function zeichne(){

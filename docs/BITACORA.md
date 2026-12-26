@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Baurecht: Die Räume aus den Grundrissen entscheiden mit · Claude
+- Qué cambió y por qué: Nach dem zweiten Lesen der echten Projekte blieb in einem Haus mit einem Ausstellungsraum über 400 m² die Frage nach den Nutzungseinheiten stehen, weil dort nur die Räume beschriftet sind, nicht die Fläche der Einheiten.
+  - Fehlt die Fläche aller Einheiten, zählt das Office die Räume über der Erde zusammen. Mehr als 400 m² heißt: nie Gebäudeklasse 1 oder 2. Das steht als «mehr als …» da, mit dem Grundriss als Quelle; was jemand einträgt, geht vor.
+  - Eine solche Untergrenze entscheidet nur, wenn sie über einer Schwelle liegt. Bleibt sie darunter (Bürogebäude, das erst ab einer Fläche Sonderbau ist), steht die Frage da statt eines falschen «nein».
+  - Fragt das Office nach dem größten Raum für Veranstaltungen, stehen Küche, Büro, Kasse und Technik nicht mehr zur Wahl.
+  - «Im Projekt außerdem festgehalten» nennt jedes Thema einmal; vorher stand «Bebauungsplan» fünfmal untereinander.
+- Archivos: `vorschriften-{pruefen,projekt,haus}.js`, `supabase/functions/_office/vorschriften-pruefen.js`, Seiten mit neuer Fassung der Skripte, `docs/`, Tests.
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-baurecht-ai office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-baurecht-haus.test.mjs` (Räume, Untergrenzen), `tests/browser/office-baurecht-projekt.chromium.mjs`.
+- Aprendizaje: Was in den Unterlagen steht, beantwortet oft mehr als die Frage, unter der es gelesen wurde.
+- Pendiente / limitaciones: Räume, deren Geschoss nicht dasteht, zählen nicht mit.
+- Nachtrag: PR #483 wurde am 26.12.2026 um 12:37 zusammengeführt, die neun Funktionen um 12:39 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 22 Dateien sind gleich dem Repo. Um 12:39 bis 12:41 hat das Office drei Projekte mit der neuen Fassung gelesen: Räume mit Geschoss und Fläche, die Villa als eine Wohnung mit der Summe ihrer Geschosse, die Phase der Studie; alles stimmt mit den Unterlagen überein.
+- PR: #484
+
+---
+
 ### 2026-12-26 · Baurecht denkt mit: Versammlungsstätten, Aufzug für Besucher, knapp an der Grenze, Räume zur Auswahl · Claude
 - Qué cambió y por qué: Mit den ersten echten Lesungen angesehen, wie ein Architekt es täte. Gelesen war richtig, gefolgert noch nicht alles.
   - **Ein Fehler:** Für ein Haus mit Besuchern im Obergeschoss stand «Kein Aufzug nötig», weil nur die Höhe zählte. Räume für Besucher müssen barrierefrei erreichbar sein (in Bayern Art. 48 Abs. 2 BayBO); jetzt steht dort «nötig für Besucher».

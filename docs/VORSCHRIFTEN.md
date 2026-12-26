@@ -22,7 +22,7 @@ In Work hat jedes Projekt den Abschnitt **Baurecht**. Er beginnt mit dem Haus: w
 
 - **Worauf das beruht** nennt jede Angabe mit ihrer Unterlage. Aufgeklappt stehen das Zitat, die Rechnung und der Weg zum Plan.
 - **Berichtigen:** Ein Wert lässt sich dort ändern oder ergänzen. Er gilt sofort für das ganze Team und geht der Unterlage vor. **Eintrag entfernen** nimmt ihn zurück.
-- **Fragen** stehen nur da, wenn etwas in keiner Unterlage steht und das Ergebnis davon abhängt. Ein Tipp beantwortet sie; fragt das Office nach einem Raum, stehen die Räume aus den Plänen zur Auswahl.
+- **Fragen** stehen nur da, wenn etwas in keiner Unterlage steht und das Ergebnis davon abhängt. Ein Tipp beantwortet sie; fragt das Office nach einem Raum, stehen die Räume aus den Plänen zur Auswahl. Was die Räume schon beantworten, fragt es nicht: Haben sie zusammen mehr als 400 m², steht fest, dass es nicht Gebäudeklasse 1 oder 2 ist.
 - **Knapp an einer Grenze:** Liegen nur Zentimeter zwischen zwei Gebäudeklassen, steht oben, was auf der anderen Seite gälte.
 - **Im Projekt entschieden, angenommen oder offen:** Was Protokolle, Angebote und Pläne selbst zum Baurecht sagen, steht beim passenden Ergebnis. Folgt aus den Maßen etwas anderes, sagt es die Zeile.
 - Bei mehreren Häusern steht zuerst das höchste da; oben wechselt man.
