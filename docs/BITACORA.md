@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Überschrift im Gesetzblatt ist gesperrt gedruckt: Aus «§ 64» wurde beim Lesen «§ 6», und die Bauvorlageberechtigung hätte die Bebauung der Grundstücke ersetzt. Seitdem muss der neue Text mit dem Paragrafen beginnen, den die Anweisung nennt.
 - Pendiente / limitaciones: Zahlen für Hamburg, Niedersachsen, Rheinland-Pfalz und Thüringen; in Niedersachsen Garagen, Verkaufsstätten und Nachbarrecht, in Rheinland-Pfalz das Nachbarrecht (die ersten Fassungen sind älter als die Gesetzblätter im Netz); die übrigen Länder.
 - Nachtrag: PR #485 wurde am 26.12.2026 um 14:33 zusammengeführt, die neun Funktionen um 14:34 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 50 Dateien sind gleich dem Repo. Um 14:35 bis 14:36 hat `office-vorschriften` die 23 Texte gelesen; alle 128 Regelwerke stehen mit Text und ohne Fehler in der Datenbank.
-- PR: (siehe Merge)
+- PR: #486
 
 ---
 
