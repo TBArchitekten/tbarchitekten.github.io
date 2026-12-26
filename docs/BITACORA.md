@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: `tests/office-baurecht-pruefen.test.mjs` (neu, 20 Tests), `tests/sql/office-baurecht-acceptance.sql` (neu: Team, Mitglied ohne Team, Admin, Dienst, Sperre), `tests/local/office-baurecht.local.mjs` gegen das echte Schema. Alles mit erfundenen Projekten und einem Modell als Funktion; mit dem wirklichen Modell noch nicht.
 - Quedó pendiente o sin probar: die Seite dazu; ob die Antworten des Modells gut genug sind, zeigt der erste Lauf an einem wirklichen Projekt.
 - Nachtrag: PR #490 wurde am 26.12.2026 um 20:32 zusammengeführt, danach sind die neun Funktionen ausgeliefert (jede antwortet ohne Anmeldung mit 401); 37 Dateien sind gleich dem Repo. `office-vorschriften` hat die zehn neuen und drei berichtigten Texte und die Bauordnung von Nordrhein-Westfalen gelesen, kein Satz ist ohne Halt; 176 Regelwerke stehen mit Text in der Datenbank.
-- PR: (siehe Merge)
+- PR: #491
 
 ---
 
