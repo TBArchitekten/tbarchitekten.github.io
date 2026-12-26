@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Das Verzeichnis der hessischen Gesetzblätter hörte bei Nr. 89 auf, weil der Sammler dort stehen blieb; drei Änderungen hätten gefehlt. Aufgefallen ist es am Merkblatt des Ministeriums, das zu jeder Vorschrift die letzte Änderung nennt. Eine zweite amtliche Liste prüft die erste.
 - Pendiente / limitaciones: das Nachbarrecht von Berlin (die Fassung von 1973 steht in keinem Blatt, das online ist); Bremen, Mecklenburg-Vorpommern, Niedersachsen (Garagen, Verkaufsstätten, Schulen, Nachbarrecht), Saarland, Sachsen-Anhalt und Schleswig-Holstein; Zahlen für Hamburg, Niedersachsen, Rheinland-Pfalz und Thüringen.
 - Nachtrag: PR #487 wurde am 26.12.2026 um 16:44 zusammengeführt, die neun Funktionen um 16:46 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 45 Dateien sind gleich dem Repo.
-- PR: (siehe Merge)
+- PR: #488
 
 ---
 
