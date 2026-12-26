@@ -86,6 +86,14 @@ def zeichen(t):
 
 
 def sauber(k): return [sauber(x) if isinstance(x, list) else zeichen(x) if isinstance(x, str) and len(x) > 6 else x for x in k]
+def anfang(g, pdf):
+    """Manche Broschüren setzen den ersten Buchstaben eines Punkts mit Abstand («d er Nachbar»): Ein Satz beginnt nie so."""
+    def um(k):
+        if isinstance(k, list): return [um(x) for x in k]
+        return re.sub(r'^([A-Za-zÄÖÜäöü]) (?=[a-zäöüß])', r'\1', k) if isinstance(k, str) else k
+    for t in g.teile: t['inhalt'] = um(t['inhalt'])
+
+
 def berichtigt(k, worte, da):
     """Silben, die das Blatt trennt («Denkma lerhalts»), und Druckfehler der Abschrift; jede Berichtigung steht in laender_<land>.py."""
     if isinstance(k, str):
@@ -125,7 +133,7 @@ def schreibe(kennung):
 
 
 for p in sorted(glob.glob(os.path.join(HIER, 'laender_*.py'))):
-    s = importlib.util.spec_from_file_location(os.path.basename(p)[:-3], p); m = importlib.util.module_from_spec(s); m.heft = heft; m.gesetz = gesetz; m.G = G; m.E = E; m.aus_text = aus_text; m.pdf = lambda h: os.path.join(PDF, h + '.pdf'); s.loader.exec_module(m)
+    s = importlib.util.spec_from_file_location(os.path.basename(p)[:-3], p); m = importlib.util.module_from_spec(s); m.heft = heft; m.gesetz = gesetz; m.G = G; m.E = E; m.anfang = anfang; m.aus_text = aus_text; m.pdf = lambda h: os.path.join(PDF, h + '.pdf'); s.loader.exec_module(m)
 
 if __name__ == '__main__':
     a = sys.argv[1:]

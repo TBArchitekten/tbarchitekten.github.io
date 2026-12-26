@@ -59,3 +59,9 @@ def ab_2027(g):
 gesetz('st-bauo', giltAb='2026-08-01', stand='in der Fassung vom 10. September 2013 (GVBl. LSA S. 440), zuletzt geändert durch Gesetz vom 17. Juni 2026 (GVBl. LSA S. 316)', quelle='nicht amtliche Abschrift (weise-software.de), geprüft an der amtlichen Ausgabe von 2019',
        stamm=dict(heft=heft('weise-lsa1', 'https://www.weise-software.de/lbo/lsa1.pdf'), spalten=1, seiten=(2, 59), kopf=60, fuss=50, fett=True, feste=(85.1, 539)), stamm_hand=berichtige, kuenftig_hand={'2027-01-20': ab_2027},
        verkuendet={'2027-01-20': dict(vom='', fundstelle='GVBl. LSA 2026', titel='Beschlossene Änderung der §§ 1 und 65')})
+
+heft('st-nachbar-broschuere', 'https://gemeinde-nordharz.de/wp-content/uploads/2021/04/Nachbarrecht.pdf')  # Broschüre des Ministeriums für Justiz, 18. Auflage, September 2020
+gesetz('st-nbg', giltAb='', stand='vom 13. November 1997 (GVBl. LSA S. 958), zuletzt geändert durch Artikel 6 des Gesetzes vom 18. Mai 2010 (GVBl. LSA S. 340)', quelle='Ministerium der Justiz des Landes Sachsen-Anhalt, Broschüre «Einigung am Gartenzaun», 18. Auflage, September 2020',
+    stamm=dict(heft='st-nachbar-broschuere', seiten=(25, 34), kopf=30, fuss=30, je_seite=lambda nr: (209, 44, 218, 157), gelesen={r'\s*[\ufffd\uf000-\uf8ff]\s*': ''}, ohne=(r'^\d{2}$',)), stamm_hand=anfang, aenderungen=[],
+    worte={'leist en;': 'leisten;', 'Gelände oberfläche': 'Geländeoberfläche', 'Ausüb ung': 'Ausübung', 'Lüftungslei tun gen': 'Lüftungsleitungen', 'Leist ung': 'Leistung', 'ersatzleist ung': 'ersatzleistung', 'mind estens': 'mindestens', 'der Ein wirkenden': 'der Einwirkenden', 'Grunds tücken': 'Grundstücken',
+        'unmit telbare': 'unmittelbare', 'entgeg enstehen': 'entgegenstehen', 'bisherig en': 'bisherigen', 'der Nachbar in,': 'der Nachbarin,', 'Abdekkungen': 'Abdeckungen', 'unmittelbare Besitzern genügt': 'unmittelbare Besitzerin genügt'})

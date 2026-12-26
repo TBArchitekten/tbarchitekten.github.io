@@ -29,6 +29,9 @@ export const ARGEBAU='https://www.is-argebau.de/verzeichnis.aspx?id=991&o=759O98
 // Aus Gesetzblättern zusammengesetzt (scripts/vorschriften/laender.py): Das Portal dieser Länder schließt Maschinen aus. url ist der Weg für die Leute.
 const BW_P='https://www.landesrecht-bw.de/perma?j=',HH_B='https://www.hamburg.de/politik-und-verwaltung/behoerden/behoerde-fuer-stadtentwicklung-und-wohnen/themen/wohnen/bauen/wege-zur-baugenehmigung/start-bauordnungsrecht-1120124';
 const sl=(id,kuerzel,titel,gruppe,wache)=>ablage('sl-'+id,kuerzel,titel,gruppe,{url:'https://recht.saarland.de/',seite:'https://www.ing-saarland.de/de/service/gesetze.php',wache});
+// Baden-Württemberg stellt seine Technischen Baubestimmungen und die eigenen Richtlinien dazu als PDF auf eine Seite; der Dateiname nennt die Ausgabe.
+const BW_TB='https://mlw.baden-wuerttemberg.de/de/bauen-wohnen/bautechnik-und-bauoekologie/technische-baubestimmungen',BW_D='https://mlw.baden-wuerttemberg.de/fileadmin/redaktion/m-mlw/intern/Dateien/03_Bauen-Wohnen/Baurecht/3_Verwaltungsvorschriften/VWV_TB/VwV_TB_2025_12/';
+const bwtb=(id,datei,kuerzel,titel)=>ablage('bw-'+id,kuerzel,titel,'technik',{url:BW_D+datei,seite:BW_TB,wache:datei});
 const HE_P='https://wirtschaft.hessen.de/',hvvtb=(id,kuerzel,titel,gruppe,x={})=>ablage('he-'+id,kuerzel,titel,gruppe,{url:HE_P+'sites/wirtschaft.hessen.de/files/2025-12/hessische_verwaltungsvorschrift_technische_baubestimmungen_h-vv_tb-stand_20-november_2025.pdf.pdf',seite:HE_P+'wohnen-und-bauen/baurecht-und-bautechnik',wache:'h-vv_tb-stand_20-november_2025.pdf',...x});
 const arge=(id,wache,kuerzel,titel,gruppe,x={})=>ablage('bund-'+id,kuerzel,titel,gruppe,{url:ARGEBAU,wache,...x});
 
@@ -67,6 +70,13 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('bw-gavo','GaVO','Garagenverordnung','bauordnung',{url:BW_P+'GaV_BW'}),
   ablage('bw-vstaettvo','VStättVO','Versammlungsstättenverordnung','sonderbau',{url:BW_P+'VSt%C3%A4ttV_BW'}),
   ablage('bw-vkvo','VkVO','Verkaufsstättenverordnung','sonderbau',{url:BW_P+'VerkStV_BW'}),
+  bwtb('vwvtb','_A2.1__VwV_TB_2025-2_vom_10._Dezember_2025.pdf','VwV TB','Verwaltungsvorschrift Technische Baubestimmungen'),
+  bwtb('feuerwehr','_A2.7__VwV_Feuerwehrfl%C3%A4chen_vom_7._November_2025.pdf','VwV Feuerwehrflächen','Verwaltungsvorschrift über Flächen für Rettungsgeräte der Feuerwehr auf Grundstücken und Zufahrten'),
+  bwtb('holzbaurl','_A2.2__HolzBauRL_2025-11.pdf','HolzBauRL','Holzbau-Richtlinie Baden-Württemberg (Bauteile und Außenwandbekleidungen in Holzbauweise)'),
+  bwtb('lar','_A2.3__LAR_2025-11.pdf','LAR','Leitungsanlagen-Richtlinie Baden-Württemberg'),
+  bwtb('luear','_A2.4__L%C3%BCAR_2025-11.pdf','LüAR','Lüftungsanlagen-Richtlinie Baden-Württemberg'),
+  bwtb('indbaurl','_A2.5__IndBauRL_2025-11.pdf','IndBauRL','Industriebau-Richtlinie Baden-Württemberg'),
+  bwtb('sysboer','_A2.6__SysB%C3%B6R_2025-11.pdf','SysBöR','Systemböden-Richtlinie Baden-Württemberg'),
   ablage('bw-tpqg','TPQG','Teilhabe- und Pflegequalitätsgesetz','pflege',{url:'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/2026/GBl2026011.pdf'}),
   ablage('bw-nrg','NRG','Nachbarrechtsgesetz','nachbar',{url:'https://www.landesrecht-bw.de/'}),
   ablage('bw-dschg','DSchG','Denkmalschutzgesetz','denkmal',{url:'https://www.landesrecht-bw.de/'}),
@@ -105,6 +115,8 @@ export const VORSCHRIFTEN=Object.freeze([
   sn('nrg',20110,'SächsNRG','Sächsisches Nachbarrechtsgesetz','nachbar'),
   sn('dschg',5198,'SächsDSchG','Sächsisches Denkmalschutzgesetz','denkmal'),
   ablage('mv-lbauo','LBauO M-V','Landesbauordnung Mecklenburg-Vorpommern','bauordnung',{url:'https://land-mv.de/aktuelles/publikationen-downloads/publikation/landesbauordnung-mecklenburg-vorpommern-lbauo-m-v',wache:'LBauO_2026.pdf'}),
+  ablage('mv-garvo','GarVO M-V','Garagenverordnung','bauordnung',{url:'https://land-mv.de/aktuelles/publikationen-downloads/publikation/garagenverordnung',wache:'BO_GaragenVO.pdf'}),
+  ablage('mv-wotg','WoTG M-V','Wohnformen- und Teilhabegesetz Mecklenburg-Vorpommern','pflege',{url:'https://www.landesrecht-mv.de/'}),
   ablage('mv-dschg','DSchG M-V','Denkmalschutzgesetz','denkmal',{url:'https://www.landesrecht-mv.de/'}),
   // Hessen: die Broschüre des Ministeriums. Berlin: die Gegenüberstellung der Obersten Bauaufsicht mit dem ganzen Gesetz (aus_synopse_be.py); amtlich ist das Portal.
   ablage('he-hbo','HBO','Hessische Bauordnung','bauordnung',{url:'https://www.rv.hessenrecht.hessen.de/perma?j=BauO_HE',seite:'https://wirtschaft.hessen.de/wohnen-und-bauen/baurecht-und-bautechnik',wache:'hbo_broschuere_stand_oktober_2025-baupaket_i.pdf'}),
@@ -155,6 +167,7 @@ export const VORSCHRIFTEN=Object.freeze([
   sl('vstaettvo','VStättVO','Versammlungsstättenverordnung','sonderbau','VStaettVO-vom-16_03_2022.pdf'),
   sl('hochhvo','HochhVO','Hochhausverordnung','sonderbau','HochhausVO-vom-16_03_2022.pdf'),
   ablage('st-bauo','BauO LSA','Bauordnung des Landes Sachsen-Anhalt','bauordnung',{url:'https://www.landesrecht.sachsen-anhalt.de/'}),
+  ablage('st-nbg','NbG','Nachbarschaftsgesetz Sachsen-Anhalt','nachbar',{url:'https://www.landesrecht.sachsen-anhalt.de/'}),
   ablage('rp-lbauo','LBauO','Landesbauordnung Rheinland-Pfalz','bauordnung',{url:'https://www.landesrecht.rlp.de/bsrp/document/jlr-NNLRP00005B3E'}),
   ablage('rp-bauuntpruefvo','BauuntPrüfVO','Landesverordnung über Bauunterlagen und die bautechnische Prüfung','bauordnung',{url:'https://www.landesrecht.rlp.de/bsrp/document/jlr-NNLRP00005B65'}),
   ablage('rp-garstellvo','GarStellVO','Garagen- und Stellplatzanlagenverordnung','bauordnung',{url:'https://www.landesrecht.rlp.de/bsrp/document/jlr-NNLRP00005BDE'}),

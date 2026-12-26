@@ -42,6 +42,22 @@ test('Aus Gesetzblättern zusammengesetzt: Woher der Text kommt, steht über ihm
   const neu=ausAblage(lies('vorschriften-texte/he-dschg.json'),'2027-01-01');assert.equal(neu.teile.length,34);assert.equal(neu.teile.find(t=>t.schluessel==='6').titel,'Hessischer Landesdenkmalrat');assert.deepEqual(neu.angekuendigt,[]);
 });
 
+test('Baden-Württemberg: die VwV TB und die sechs eigenen Richtlinien, mit ihren Tabellen, Zeichnungen und Verweisen',()=>{
+  const teil=(id,k)=>{const t=TEXTE.get(id).teile.find(t=>t.schluessel===k);assert.ok(t,id+' '+k);return t},satz=(id,k)=>volltext(teil(id,k).inhalt,{saetze:false}),zahl=id=>TEXTE.get(id).teile.length;
+  assert.deepEqual(['vwvtb','feuerwehr','holzbaurl','lar','luear','indbaurl','sysboer'].map(x=>zahl('bw-'+x)),[360,29,33,15,29,45,5]);for(const x of ['vwvtb','feuerwehr'])assert.equal(TEXTE.get('bw-'+x).giltAb,'2026-01-12');
+  // Teil A bis F: nichts aus dem Inhaltsverzeichnis, Gestrichenes heißt so, der Quellenteil hat zwei Spalten und eine Tabelle
+  const vv=TEXTE.get('bw-vwvtb').teile.map(t=>t.nr);assert.deepEqual(vv.filter(n=>/^Teil|D 3$/.test(n)),['Nr. D 3','Teil E','Teil F']);assert.equal(teil('bw-vwvtb','anlage-a-2-2-bw3').titel,'gestrichen in der VwV TB vom 10. Dezember 2025');
+  assert.match(satz('bw-vwvtb','teil-f'),/tritt am 12\. Januar 2026 in Kraft und am 11\. Januar 2030 außer Kraft/);assert.match(satz('bw-vwvtb','teil-e'),/9 \| § 30 Abs\. 7 MBO \| § 27c Absatz 8 LBO/);assert.doesNotMatch(satz('bw-vwvtb','teil-e'),/dibt\.de Bezugsquellennachweis|Inkrafttreten/);
+  assert.match(satz('bw-vwvtb','a-2-2-1'),/A 2\.2\.1\.8 \| Leitungsanlagen \| Richtlinie/);assert.match(satz('bw-vwvtb','anlage-a-2-2-bw2'),/keine spezifischen Größengrenzen für Nutzungseinheiten/);
+  assert.match(satz('bw-feuerwehr','4'),/mindestens 5 m breit, mindestens 11 m lang/);assert.match(satz('bw-feuerwehr','3-1'),/10,5 bis 12 \| 5,0/);assert.match(satz('bw-feuerwehr','vorbemerkung'),/^Der nach § 15 Absatz 3 LBO erforderliche/);
+  // Die Schachtlösung 6.3 steht in Baden-Württemberg wie im Muster als Tabelle mit einer Spalte je Bild
+  for(const id of ['bw-luear','bund-mluear']){const t=teil(id,'darstellung-6').inhalt[0][2].find(x=>x[0]==='t');assert.deepEqual(t[1][0].map(c=>c[0]),['','Bild 6.3.1','Bild 6.3.2','Bild 6.3.3'],id);assert.equal(t[2].length,5);assert.match(t[2][0][3][0],/Mörtelverguss des freien Schachtquerschnitts/)}
+  // Ein Name meint dort die Fassung des Landes, im Text wie in der Suche; «M-LAR» bleibt das Muster
+  const liste=[...KOPF.values()],h=K.html(teil('bw-vwvtb','a-2-2-1').inhalt,{eigen:'bw-vwvtb',hier:'a-2-2-1',liste});for(const v of ['bw-feuerwehr','bw-holzbaurl','bw-lar','bw-sysboer','bw-luear','bw-indbaurl'])assert.ok(h.includes('data-gesetz="'+v+'"'),v);assert.ok(!/data-gesetz="bund-m(?!lueftung)/.test(h));
+  const d=(q,l)=>K.direkt(q,liste,l)?.v[0];assert.deepEqual(['BW','BY'].map(l=>d('LAR 4.1.3',l)),['bw-lar','bund-mlar']);assert.deepEqual(['BW','BY'].map(l=>d('Leitungsanlagen-Richtlinie 3.5',l)),['bw-lar','bund-mlar']);assert.equal(d('M-LAR 4.1.3','BW'),'bund-mlar');assert.deepEqual(K.direkt('VwV TB Anlage A 2.2/BW2',liste,'BW'),{s:'anlage-a-2-2-bw2',a:'',v:['bw-vwvtb']});
+  assert.deepEqual(V.verweise('Anhang 6 der MVV TB und Abschnitt 4.3','bw-vwvtb',V.GESETZE,'anlage-a-2-2-bw2').filter(x=>x[1]).map(x=>x[1].v+':'+x[1].s),['bund-mvvtb:anhang-6','bw-holzbaurl:4-3']);
+});
+
 test('Jede Zeichnung ist da, und keine liegt herum',()=>{
   const da=new Set(fs.readdirSync(wo('vorschriften-bilder'))),gebraucht=new Set();let n=0;
   for(const [id,g] of TEXTE)for(const t of g.teile)for(const [,name,titel] of bilder(t.inhalt)){n++;assert.ok(da.has(name+'.png'),id+' '+t.nr+' '+name);gebraucht.add(name+'.png');assert.ok(name.startsWith(id+'-'));assert.equal(typeof titel,'string')}
@@ -51,7 +67,8 @@ test('Jede Zeichnung ist da, und keine liegt herum',()=>{
 test('Verweise in den Texten führen an eine Stelle, die es gibt',()=>{
   const schluessel=new Map([...TEXTE].map(([id,g])=>[id,g.teile.map(t=>t.schluessel)]));let alle=0,gut=0;const offen=[];
   for(const [id,g] of TEXTE)for(const t of g.teile)for(const x of texte(t.inhalt))for(const [w,z] of V.verweise(x,id,V.GESETZE,t.schluessel)){if(!z||!schluessel.has(z.v))continue;alle++;if(V.finde(schluessel.get(z.v),z.s,z.a))gut++;else offen.push(id+' '+t.nr+': '+w)}
-  assert.ok(alle>2500,String(alle));assert.ok(offen.length<=12,offen.join(' ¦ '));assert.ok(gut/alle>.995);
+  // Was übrig bleibt, steht so im amtlichen Text: Die VwV TB nennt dreimal einen Abschnitt 4.7 der HolzBauRL, die mit 4.4 endet.
+  assert.ok(alle>2500,String(alle));assert.ok(offen.length<=14,offen.join(' ¦ '));assert.ok(gut/alle>.995);
 });
 
 test('Das Gesetz steht auch hinter «in Verbindung mit»; ein Paragraf, der ein anderes Gesetz ändert, meint nicht das eigene; ein altes Gesetz ist nicht das geltende',()=>{
@@ -113,12 +130,12 @@ test('Gefunden wird sie, wie man sie nennt; zitiert mit ihrer Ausgabe',()=>{
 
 test('Was sie im Land gilt, steht dabei: eingeführt in Bayern, die eigene Fassung eines Landes, das Muster nirgends',()=>{
   const sagt=(v,l)=>L.rolleText(L.rolle(v,l,KOPF),KOPF);
-  assert.equal(sagt('bund-mluear','BY'),'In Bayern eingeführt mit Nr. A 2.2.1.11 BayTB, angepasst durch Anlage A 2.2.1.11/1Bay.');assert.match(sagt('bund-mlar','BY'),/Eingeführt ist die Fassung vom 03\.09\.2020\./);assert.equal(sagt('bund-mlar','BW'),'In Baden-Württemberg gilt die Fassung, die das Land mit seinen Technischen Baubestimmungen einführt: VwV TB (GABl. 2025 Nr. 12 S. 1182).');
-  assert.match(sagt('bund-mlar','SL'),/^Im Saarland gilt/);assert.equal(sagt('bund-mgarvo','BY'),'Ein Muster gilt in keinem Land unmittelbar. In Bayern gilt: GaStellV.');assert.match(sagt('bund-mgarvo','HB'),/^Bremen wendet dieses Muster an/);assert.equal(sagt('by-baybo','BY'),'');assert.equal(L.rolle('by-hhr','NW',KOPF),null);
+  assert.equal(sagt('bund-mluear','BY'),'In Bayern eingeführt mit Nr. A 2.2.1.11 BayTB, angepasst durch Anlage A 2.2.1.11/1Bay.');assert.match(sagt('bund-mlar','BY'),/Eingeführt ist die Fassung vom 03\.09\.2020\./);assert.equal(sagt('bund-mlar','BW'),'In Baden-Württemberg gilt die eigene Fassung des Landes: LAR, eingeführt mit Nr. A 2.2.1.8 VwV TB.');assert.equal(sagt('bw-holzbaurl','BY'),'In Baden-Württemberg eingeführt mit Nr. A 2.2.1.4 VwV TB, angepasst durch Anlage A 2.2/BW2.');assert.equal(sagt('bund-mlar','HE'),'In Hessen gilt die Fassung, die das Land mit seinen Technischen Baubestimmungen einführt: H-VV TB (StAnz. 2025 S. 1280).');
+  assert.match(sagt('bund-mlar','SL'),/^Im Saarland gilt/);assert.equal(sagt('bund-mgarvo','BY'),'Ein Muster gilt in keinem Land unmittelbar. In Bayern gilt: GaStellV.');assert.match(sagt('bund-mgarvo','HB'),/^Bremen wendet dieses Muster an/);assert.equal(sagt('by-baybo','BY'),'');assert.equal(sagt('by-hhr','NW'),'In Bayern eingeführt mit Nr. A 2.2.2.7 BayTB.');
   // Die Richtlinien, die ein Land als Anhang seiner Technischen Baubestimmungen einführt
   assert.equal(sagt('he-hvstaettr','HE'),'In Hessen eingeführt als Anhang HE 10 der H-VV TB (StAnz. 2025 S. 1280).');for(const v of Object.keys(L.ANHANG))assert.ok(KOPF.has(v)&&TEXTE.has(v),v);assert.equal(sagt('bund-mbevo','RP'),'Ein Muster gilt in keinem Land unmittelbar. In Rheinland-Pfalz gilt: Hinweise Beherbergung RP.');
-  // Was Bayern einführt, gibt es: die Nummer, die Anlage und der Text
-  const baytb=new Set(TEXTE.get('by-baytb').teile.map(t=>t.schluessel));for(const v of Object.keys(L.BAYTB)){const r=L.rolle(v,'BY',KOPF);assert.ok(KOPF.has(v),v);assert.ok(baytb.has(r.stelle.split(':')[1]),v);if(r.anlage)assert.ok(baytb.has(r.anlageStelle.split(':')[1]),v)}
+  // Was Bayern und Baden-Württemberg einführen, gibt es: die Nummer, die Anlage und der Text
+  for(const [land,ein] of Object.entries(L.EINGEFUEHRT)){const da=new Set(TEXTE.get(ein.tb).teile.map(t=>t.schluessel)),tabellen=volltext(TEXTE.get(ein.tb).teile.map(t=>t.inhalt).flat());for(const v of Object.keys(ein.je)){const r=L.rolle(v,land,KOPF);assert.ok(KOPF.has(v),v);assert.ok(da.has(r.stelle.split(':')[1]),v);assert.ok(tabellen.includes(r.nr),v+' '+r.nr);if(r.anlage)assert.ok(da.has(r.anlageStelle.split(':')[1]),v);if(r.v)assert.equal(L.rolle(r.v,land,KOPF).art,'eingefuehrt',v)}}
   for(const v of VORSCHRIFTEN)if(v.gruppe==='muster')assert.ok(L.MUSTER[v.id]!==undefined,v.id);else assert.equal(L.MUSTER[v.id],undefined,v.id);assert.deepEqual(Object.keys(L.TB).sort(),Object.keys(L.NAMEN).sort());
   // Muster stehen dort in der Suche, wo die Vorschrift des Landes nicht im Wortlaut da ist
   assert.deepEqual([...L.musterFuer('BY',KOPF)],[]);for(const l of ['BW','HH'])assert.ok(!L.musterFuer(l,KOPF).has('bund-mgarvo'),l);assert.ok(L.musterFuer('BW',new Map([...KOPF].filter(([v])=>v!=='bw-gavo'))).has('bund-mgarvo'),'fehlt der Text, hilft das Muster');assert.ok(L.musterFuer('SL',new Map([...KOPF].filter(([v])=>v!=='sl-lbo'))).has('bund-mbo'));for(const l of Object.keys(L.NAMEN))assert.ok(!L.musterFuer(l,KOPF).has('bund-mbo'),l);assert.ok(L.musterFuer('SL',KOPF).has('bund-mgarvo'));assert.ok(!L.musterFuer('NW',KOPF).has('bund-mhhr'));
