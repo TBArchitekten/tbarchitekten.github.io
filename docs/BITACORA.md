@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Vorschriften (16): Baurecht in jedem Projekt, mit dem, was noch fehlt · Claude
+- Qué cambió y por qué: «Prüfen» brauchte nie eine Machbarkeit, aber es stand nur unter den Werkzeugen, und nichts im Projekt führte hin. Wer mit der LPH 2 beginnt oder in der LPH 3 oder 5 steht, hat selten eine Machbarkeit und sah das Prüfen darum nicht.
+  - **Baurecht** ist jetzt ein Abschnitt jedes Projekts in Work, zwischen Austausch und Machbarkeit, immer da. Er öffnet die Vorschriften des Projekts gleich beim Prüfen; das Projekt steht dort fest. Im Panorama hat das Haus eine Zeile unter «Angaben zum Projekt», mit dem Weg dorthin.
+  - **Was fehlt, steht da:** welche Angabe, wofür, und in welchem Plan man sie findet; der Klick führt ins Feld. Vor der Höhe des obersten Fußbodens sind es die vier oder fünf, mit denen es beginnt, danach nur, wovon noch ein Ergebnis abhängt.
+  - **Schon ausgefüllt** ist, was die Angaben zum Projekt sagen: Nutzung, Zahl der Wohnungen (Einfamilienhaus und Villa: eine), kein Bebauungsplan. Höhen und Flächen übernimmt die Seite von dort nicht; sie sind anders gemessen.
+  - **In dieser Phase außerdem:** die Themen der Leistungsphase, die nicht schon als Ergebnis dastehen, aus den Karten des Planners. Die Phase kommt aus dem Terminplan.
+  - Behoben: Wer eine Zahl tippte und innerhalb von 180 ms ein anderes Feld änderte, verlor die Zahl.
+- Archivos: `app/{shell,work,work-lens,braucht-sie}.js`, `app/braucht-sie.css`, `vorschriften{,-haus,-pruefen,-themen,-kern}.js`, `vorschriften.css`, `projektangaben-kern.js` und die Kopien, Seiten mit neuer Fassung der Skripte, `docs/`, Tests.
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai` (gleiche Kopien; an den Antworten ändert sich nichts), nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-projekt.test.mjs` (Themen je Phase = Karten, Vorgaben, Panorama, Reiter), `tests/browser/office-vorschriften-pruefen.chromium.mjs` (was fehlt, Vorgaben, Phase, Telefon), `tests/browser/office-braucht-sie.chromium.mjs` (vom Panorama in den Reiter).
+- Aprendizaje: Ein Werkzeug, das niemand im Projekt findet, wirkt, als hinge es an dem, wo man es zuerst gesehen hat. Erst der Ort, dann die Funktion.
+- Pendiente / limitaciones: Die Maße trägt noch jemand ein; aus Plänen und aus einem Modell liest das Office sie noch nicht.
+- Nachtrag: PR #480 wurde am 25.12.2026 um 21:14 zusammengeführt, die acht Funktionen um 21:16 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 21 Dateien sind gleich dem Repo, zwei Beschreibungen eines Hauses sind über den Connector geprüft.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-25 · Vorschriften (15): ein Haus beschreiben, wie man spricht und wie es im Plan steht · Claude
 - Qué cambió y por qué: Eine Frage nach einem kleinen Bürohaus über den Connector zeigte, dass «Geschossfläche 180 m²», «eine Einheit 150 m²» und «Fußboden 0,20 m» stillschweigend liegen blieben. Rund hundertfünfzig Beschreibungen, durchprobiert, führten zu den Regeln hier. Schlimmer war, was am Stück diktiert, also ohne Kommas, geschah: «oberste Brüstung 4,87 m OKFF oberstes Geschoss 7,36 m» ergab die falsche Höhe.
   - **Neu gelesen, von links nach rechts:** Jede Zahl gehört zu dem Wort davor («Garage 45 m²») oder, steht dort keines, zu dem dahinter («45 m² Garage»), jedes Wort zu einer Zahl, und was schon ein eigenes Wort hat («Traufhöhe 9,20 m»), nimmt sich kein fremdes. Kommas braucht es nicht mehr.

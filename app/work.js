@@ -817,6 +817,10 @@ const WORK_TOOLS={
  // Datei als Unterlage, aus der Leitidee mit einer Skizze (skizzenZiel, einmal). Zum Zeichnen nimmt die Seite sich das ganze Fenster.
  skizzen:{page:'../skizzenbuch.html',name:'Skizzenbuch',single:true,
   src:pid=>{const p={projekt:pid};for(const k of ['datei','skizze','lageplan'])if(/^[0-9a-f-]{36}$/i.test(skizzenZiel?.[k]||''))p[k]=skizzenZiel[k];if(/^[a-z0-9]{4,40}$/i.test(skizzenZiel?.marke||''))p.marke=skizzenZiel.marke;if(/^[\w .·\/-]{2,80}$/.test(skizzenZiel?.plan||''))p.plan=skizzenZiel.plan;skizzenZiel=null;return '../skizzenbuch.html?'+new URLSearchParams(p)}},
+ // Baurecht (Edgar Martínez, 26.12.2026: «integrar la sección de Prüfen no solo en Machbarkeitstudie»): die Vorschriften des Projekts, gleich beim Prüfen
+ // des eigenen Hauses. In jedem Projekt, in jeder Phase.
+ baurecht:{page:'../vorschriften.html',name:'Baurecht',single:true,
+  src:pid=>'../vorschriften.html?'+new URLSearchParams({projekt:pid,pruefen:'1'})},
  // Machbarkeit (Edgar Martínez, 22.12.2026: «que todo lo hagamos nosotros»): eine Seite je Projekt mit ihren Studien.
  machbarkeit:{page:'../machbarkeit.html',name:'Machbarkeit',single:true,
   src:pid=>'../machbarkeit.html?projekt='+encodeURIComponent(pid)},

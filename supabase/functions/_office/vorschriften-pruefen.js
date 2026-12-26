@@ -48,6 +48,12 @@ function ausStudie(m,i=strengstes(m)){
   const x=m?.haeuser?.[i];if(!x)return {};const a={nutzung:'wohnen',plan:m.plan,gebiet:m.gebiet,gross:m.gross===true?true:'',frei:x.frei};for(const k of ['hoehe','geschosse','wohnungen','groesste','summe','geschoss','bauhoehe'])a[k]=x[k];
   return Object.fromEntries(Object.entries(a).filter(([,v])=>v!==undefined&&v!==null&&v!==''));
 }
+/* Was die anderen Angaben zum Projekt über das Haus sagen (office_projekt_angaben: «Was wird gebaut?», «Was gilt am Grundstück?»). Ein Einfamilienhaus hat eine
+   Wohnung, ohne Bebauungsplan ist keiner eingehalten; Flächen und Höhen stehen dort nicht so, wie die Bauordnung sie misst. */
+function ausProjekt({aufgabe,baurecht}={}){
+  const a={},n=s(aufgabe?.nutzung),e=Number(aufgabe?.einheiten),wohnen=['villa','efh','mfh'].includes(n);if(wohnen||n==='buero')a.nutzung=wohnen?'wohnen':n;
+  if(wohnen){if(e>=1)a.wohnungen=Math.round(e);else if(n!=='mfh')a.wohnungen=1}if(['34','35'].includes(s(baurecht?.art)))a.plan='nein';return a;
+}
 // Für die Adresse: «hoehe:9.8,wohnungen:8,plan:ja» und zurück
 const alsText=x=>{const a=angaben(x);return FELDER.map(([k])=>[k,x?.[k]===undefined||x?.[k]===null||x?.[k]===''?null:a[k]]).filter(([k,v])=>v!==null&&v!==''&&!(k==='nutzung'&&v==='wohnen')).map(([k,v])=>k+':'+(v===true?'ja':v===false?'nein':v)).join(',')};
 const ausText=t=>Object.fromEntries(s(t).split(',').map(p=>{const i=p.indexOf(':');return [p.slice(0,i).trim(),p.slice(i+1).trim()]}).filter(([k,v])=>FELDER.some(f=>f[0]===k)&&v));
@@ -518,5 +524,5 @@ const zitat=(z,kopf,teil=null)=>K.zitat(kopf,teil||{nr:(kopf?.einheit||'§')+' '
 // Aus der Adresse gelesen, nur mit Werten, die es gibt; Zahlen als Zahl, ja und nein als Wahrheit
 const angabenRoh=x=>{const a=angaben(x);return Object.fromEntries(FELDER.map(([k])=>[k,x?.[k]===undefined?null:a[k]]).filter(([,v])=>v!==null&&v!==''))};
 const anzahl=W.WERTE.reduce((n,w)=>n+Object.keys(w.je).length,0);
-return Object.freeze({zaehlt,inWorten,hatThema,angabenRoh,strengstes,ausStudie,anzahl,saetze,NUTZUNG,MENGE,GEBIETE,PLAN,FELDER,LAENDER,GRUPPEN:W.GRUPPEN,MESSEN,FRISTEN,FEST,angaben,alsText,ausText,ausWorten,fragtAllgemein,meintHaus,eigeneThemen,genug,zahl,zellen,alleZellen,gebraucht,buch,klasse,klassenText,sonderbau,verfahren,pruefen,bald,messen,regelVon,fristen,vergleich,spielflaeche,feiertage,werktag,plusMonate,zitat});
+return Object.freeze({zaehlt,inWorten,hatThema,angabenRoh,strengstes,ausStudie,ausProjekt,anzahl,saetze,NUTZUNG,MENGE,GEBIETE,PLAN,FELDER,LAENDER,GRUPPEN:W.GRUPPEN,MESSEN,FRISTEN,FEST,angaben,alsText,ausText,ausWorten,fragtAllgemein,meintHaus,eigeneThemen,genug,zahl,zellen,alleZellen,gebraucht,buch,klasse,klassenText,sonderbau,verfahren,pruefen,bald,messen,regelVon,fristen,vergleich,spielflaeche,feiertage,werktag,plusMonate,zitat});
 });

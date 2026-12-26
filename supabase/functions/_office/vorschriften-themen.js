@@ -797,6 +797,14 @@ const THEMEN=[
   by:[['sprfv:2/1','In Sonderbauten, Mittel- und Großgaragen prüfen Sachverständige Lüftung, Rauchabzug, Löschanlagen, Brandmeldung und Sicherheitsstrom.','Lüftungsanlagen','Rauchabzugsanlagen','Brandmelde- und Alarmierungsanlagen','Sicherheitsstromversorgungen'],
     ['sprfv:2/2','Vor der ersten Inbetriebnahme, nach wesentlichen Änderungen und alle drei Jahre.','vor der ersten Inbetriebnahme','innerhalb einer Frist von drei Jahren']]}
 ];
+/* Was in einer Leistungsphase zu klären ist: die Themen ihrer Karten im Planner (karten-zuordnung.js; tests/office-vorschriften-projekt.test.mjs hält beides gleich),
+   in der Reihenfolge der Arbeit. Für die LPH 4 und 8 gibt es keine Karten; ihre Themen stehen hier von Hand. */
+const PHASEN=Object.freeze([['LPH2','LPH 1 und 2 · Vorplanung','zulaessig befreiung mass vollgeschoss abstand zufahrt gruen stellplatz denkmal natur hochwasser gebaeudeklasse rettungsweg treppe lueftung aufenthalt barrierefrei wohnflaeche energie solar laden verfahren abweichung architektenvertrag'],
+  ['LPH3','LPH 3 · Entwurfsplanung','mass abstand zufahrt gruen stellplatz gebaeudeklasse sonderbau rettungsweg treppe tragwerk aussenwand holzbau dach umwehrung lueftung aufenthalt barrierefrei wohnflaeche schall energie solar verfahren bauvorlagen nachweise abweichung nachbarn fristen ortsrecht baustelle'],
+  ['LPH4','LPH 4 · Genehmigungsplanung','verfahren verfahrensfrei bauvorlagen nachweise entwurfsverfasser abweichung nachbarn fristen ortsrecht stellplatz'],
+  ['LPH5','LPH 5 · Ausführungsplanung','rettungsweg treppe treppenraum flur aussenwand trennwand dach umwehrung leitungen lueftung barrierefrei energie nachweise baubeginn'],
+  ['LPH6','LPH 6 und 7 · Vergabe','bauvertrag vob abnahme vergabe ausschreibung'],
+  ['LPH8','LPH 8 · Objektüberwachung','baubeginn baustelle fertig bauvertrag abnahme']]);
 // Die Bauordnung, auf die sich eine Fundstelle ohne Vorschrift bezieht
 // Länder, deren Recht das Office im Wortlaut hat. Sätze gibt es für Bayern und Baden-Württemberg; für die anderen führt ein Thema zu ihren Paragrafen.
 const BAUORDNUNG=Object.freeze({BY:'by-baybo',BW:'bw-lbo',NW:'nw-bauo',BB:'bb-bbgbo',SN:'sn-saechsbo',MV:'mv-lbauo',HE:'he-hbo',BE:'be-bauobln'});
@@ -820,5 +828,5 @@ const WECHSEL=Object.freeze([
     artikel:['1','1a','2','2a','3','4','4a','4b','4c','4d','5','6','6a','9','9a','10','10a','11','12','13','13a','16','18','22','24','25','26','27','27a','28','28a','28b','33','34','35','37','37a','44','58','58a','64','85','87','88','99','108','129','133','135','135a','135d','135e','136','139','143','144','145','146','150','154','162','165','172','174','175','175a','176a','177','178','192','193','201a','205','209','212a','213','214','215','215a','216a','233','234','235','236','237','238','239','242','243','244','245','245a','245b','245c','245d','245e','245f','246','246a','246c','246d','246e','248','249','249c','anlage-1','anlage-2','anlage-3']},
   {v:'bund-baunvo',id:'staedtebau-2026',name:'die BauNVO',ab:'?',beschlossen:'2026-12-18',nach:1,anlass:'Neues Städtebaurecht',worum:'Vollgeschoss in allen Ländern gleich, Gründächer bei der GRZ, Praxen und Ärztehäuser, Verkaufsflächen',titel:'Gesetz zur Modernisierung des Städtebau- und Raumordnungsrechts',fundstelle:'BR-Drs. 737/26',url:'https://dserver.bundestag.de/brd/2026/0737-26.pdf',themen:['vollgeschoss','mass','nutzung','verkauf'],tag:'Für Bebauungspläne, deren Entwurf schon veröffentlicht war, gilt weiter die bisherige BauNVO.',
     artikel:['1','2','3','4a','5','5a','6','6a','7','8','9','11','12','13','13a','14','15','16','17','19','19a','20','20a','25h']}]);
-return Object.freeze({GRUPPEN,THEMEN:Object.freeze(THEMEN.map(t=>Object.freeze(t))),BAUORDNUNG,PORTAL,WECHSEL});
+return Object.freeze({GRUPPEN,THEMEN:Object.freeze(THEMEN.map(t=>Object.freeze(t))),BAUORDNUNG,PORTAL,WECHSEL,PHASEN});
 });

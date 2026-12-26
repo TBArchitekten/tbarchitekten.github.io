@@ -32,6 +32,26 @@ async function seite(adresse,{db=grund,viewport={width:1280,height:900}}={}){
   return {ctx,page,fehler,erg,wert:id=>erg(id).locator('.vs-ist>b').innerText(),titel:()=>page.locator('.vs-folgt h2').innerText(),ueber:h=>page.locator('.vs-folgt h2',{hasText:h}).waitFor(),foto:n=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),fullPage:true}):null,breit:()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),db:t=>page.evaluate(t=>window.__db[t],t),adresse:()=>new URL(page.url()).searchParams.get('pruefen')};
 }
 
+test('Im Projekt: Was fehlt, steht mit seinem Ort da und führt ins Feld; was die Angaben zum Projekt sagen, ist schon ausgefüllt; dazu die Themen der Phase',async()=>{
+  const db={...grund,office_projekt_angaben:[...grund.office_projekt_angaben,{project_id:P,schluessel:'aufgabe',wert:{massnahme:'neubau',nutzung:'mfh',einheiten:8}},{project_id:P,schluessel:'baurecht',wert:{art:'bplan'}},{project_id:P,schluessel:'phase',wert:{beginn:'LPH2'}}],
+    office_terminplan_instances:[{id:'t1',project_id:P,phase:'LPH3',is_archived:false,updated_at:'2026-11-20T10:00:00Z',state:{project:{}}},{id:'t2',project_id:P,phase:'LPH5',is_archived:false,updated_at:'2026-12-20T10:00:00Z',state:{project:{}}},{id:'t3',project_id:P,phase:'LPH6',is_archived:false,updated_at:'2026-12-21T10:00:00Z',state:{project:{entwurf:true}}}]};
+  const s=await seite('?projekt='+P+'&pruefen=1',{db}),{page,ueber}=s,fehlt=page.locator('.vs-fehlt'),namen=()=>fehlt.locator('button').allInnerTexts();
+  try{
+    await ueber('Am Haus prüfen');assert.equal(await page.locator('[data-haus=wohnungen]').inputValue(),'8');assert.match(await page.locator('.vs-herkunft').innerText(),/^Aus den Angaben zum Projekt: 8\sWohnungen\.$/);
+    assert.match(await fehlt.locator('h3').innerText(),/^Vier Angaben fehlen$/);assert.deepEqual(await namen(),['Oberster Fußboden über dem Gelände','Oberirdische Geschosse','Größte Einheit','Bebauungsplan eingehalten']);assert.match(await fehlt.innerText(),/für Gebäudeklasse, Rettungswege und Aufzug; steht im Schnitt/);await s.foto('projekt-leer');
+    // Ein Klick führt ins Feld; mit der Höhe bleibt, wovon noch etwas abhängt.
+    await fehlt.locator('button').first().click();assert.equal(await page.evaluate(()=>document.activeElement.dataset.haus),'hoehe');await page.keyboard.type('9,8');await page.keyboard.press('Tab');await ueber('Gebäudeklasse 4 oder 5');
+    assert.match(await fehlt.locator('h3').innerText(),/^Zwei Angaben fehlen noch$/);assert.deepEqual(await namen(),['Größte Einheit','Bebauungsplan eingehalten']);await s.foto('projekt-hoehe');
+    await page.locator('[data-haus=groesste]').fill('140');await page.locator('[data-haus=plan]').selectOption('ja');await ueber(/^Gebäudeklasse 4$/);await fehlt.waitFor({state:'detached'});
+    // Die Phase kommt aus dem zuletzt geänderten Terminplan, ein Entwurf zählt nicht; was oben schon als Ergebnis steht, wiederholt die Liste nicht.
+    const phase=page.locator('[data-phase]'),themen=()=>page.locator('.vs-phase li').allInnerTexts();assert.equal(await phase.inputValue(),'LPH5');assert.ok((await themen()).includes('Leitungen und Schächte'));assert.ok(!(await themen()).some(t=>/^Treppe/.test(t)));
+    await phase.selectOption('LPH4');await page.waitForFunction(()=>/Bauvorlagen/.test(document.querySelector('.vs-phase')?.innerText||''));assert.equal(await page.evaluate(()=>document.activeElement.id),'vsH-phase');
+    await page.locator('.vs-phase [data-thema=bauvorlagen]').click();await page.locator('.vs-thema h2',{hasText:'Bauvorlagen'}).waitFor();assert.deepEqual(s.fehler,[]);
+  }finally{await s.ctx.close()}
+  // Auf dem Telefon steht der Ort unter der Angabe; nichts ragt hinaus.
+  const t=await seite('?projekt='+P+'&pruefen=1',{db,viewport:{width:390,height:844}});try{await t.page.locator('.vs-fehlt').waitFor();assert.equal(await t.breit(),0);await t.foto('projekt-telefon')}finally{await t.ctx.close()}
+});
+
 test('Prüfen: aus wenigen Angaben folgt, was gilt; die Tabulatortaste führt durchs Formular, eine Stelle öffnet ihren Wortlaut, ein anderes Land urteilt anders',async()=>{
   const s=await seite('?projekt='+P),{page,erg,wert,titel,ueber}=s;
   try{
