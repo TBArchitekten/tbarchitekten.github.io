@@ -89,6 +89,9 @@ test('Eine Richtlinie zählt anders als ein Gesetz: Nummern, Anlagen, Anhänge, 
   const v=(t,e='',h='')=>V.verweise(t,e,V.GESETZE,h).filter(x=>x[1]).map(x=>x[0]+' → '+[x[1].v,x[1].s,x[1].a].join(':'));
   assert.deepEqual(v('gilt nicht für Abschnitt 5.1.1 und 6.4.4; § 40 Abs. 2 MBO','bund-mluear'),['Abschnitt 5.1.1 → bund-mluear:5-1:5.1.1','6.4.4 → bund-mluear:6-4:6.4.4','§ 40 Abs. 2 → bund-mbo:40:2']);
   assert.deepEqual(v('nach DIN 4102-4:2016-05, Abschnitt 11.2.6.3, Satz 1 Nr. 2 und Nr. 6.1 TA Lärm','bund-mluear'),[],'Normen und Aufzählungen bleiben Text');
+  // Eine Reihe gehört dem, der hinter ihr steht; «Anlage 3 Nr. 3.2» zählt eine Anlage, die nicht hier steht.
+  for(const x of ['vgl. auch Ziffern 4.1, 4.2 AVV Baulärm','siehe Hinweis in Anlage 3 Nr. 3.2 zur Checkliste','im Sinne der Nummern 18.7, 18.8 der Anlage 1 UVPG'])assert.deepEqual(v(x,'he-bverl'),[],x);
+  assert.deepEqual(K.finde(['1','2','7'],'7-4'),{s:'7',a:'7.4'},'Nr. 7.4 ist ein Absatz von Nr. 7');
   assert.deepEqual(v('Anlage A 2.2.1.1/1Bay (s. Anhang 4), Anhang 14, Abschnitt 6, lfd. Nr. A 2.2.1.4','by-baytb','a-2-2-1'),['Anlage A 2.2.1.1/1Bay → by-baytb:anlage-a-2-2-1-1-1bay:','Anhang 4 → by-baytb:anhang-4:','Anhang 14, Abschnitt 6 → by-baytb:anhang-14-6:','lfd. Nr. A 2.2.1.4 → by-baytb:a-2-2-1-4:']);
   assert.deepEqual(v('Nr. 3.2.1 Satz 2 wird wie folgt gefasst','by-baytb','anlage-a-2-2-1-8-1bay'),['Nr. 3.2.1 → bund-mlar:3-2:3.2.1'],'Eine Anlage spricht von der Regel, die sie einführt');
   assert.deepEqual(v('§ 3a EU Absatz 2 VOB/A, § 13 Abs. 4 VOB/B, Art. 28 DSGVO, §§ 293 ff. BGB, §§ 232b bis 233a StGB'),['§ 3a EU Absatz 2 → bund-voba:3a-eu:2','§ 13 Abs. 4 → bund-vobb:13:4','Art. 28 → bund-dsgvo:28:','§§ 293 → bund-bgb:293:']);

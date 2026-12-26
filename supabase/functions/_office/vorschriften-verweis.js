@@ -68,8 +68,8 @@ function eigeneAnlage(t,eigen,hier){
 /* Verweise einer Richtlinie auf sich selbst: «Abschnitt 5.2.1», «Nr. 4.2.5», «Abschnitte 3.1.2 bis 3.5.6». Eine Anlage der Technischen Baubestimmungen spricht mit
    «Zu Abschnitt 4.2» von der Regel, die sie einführt (ANLAGE_ZU); hat das Office deren Text nicht, bleibt es Text. In einem Anhang ist es dessen eigene Nummer. */
 const ANLAGE_ZU=Object.freeze({'by-baytb':{'anlage-a-2-2-1-1-1bay':'bund-mrflfw','anlage-a-2-2-1-4-1bay':'bund-mholzbaurl','anlage-a-2-2-1-8-1bay':'bund-mlar','anlage-a-2-2-1-9-1bay':'bund-msysboer','anlage-a-2-2-1-11-1bay':'bund-mluear','anlage-a-2-2-1-15-1bay':'bund-mindbaurl'}});
-const ZAHL='\\d{1,2}(?:\\.\\d{1,2}){0,4}(?![\\d/:]|\\.\\d)',WORT='(?:Abschnitte?n?|Kapitel|lfd\\. ?Nrn?\\.|Nrn?\\.|Nummern?|Ziffern?)',NORM=/(?:\b(?:DIN|EN|ISO|VDE|VDI|ETA|EAD|ETAG|Eurocode)\b|Norm)[^.;()„“]{0,80}$/,GEHOERT=/^\s?(?:de[rs]|von|in|aus|zu)?\s?(?:DIN|EN|Norm|VDI|VDE|Eurocode|TA|Anlage|UVPG)\b/;
-const INNEN=new RegExp('Anlagen?\\s([A-D] ?\\d+(?:\\.\\d+)*/\\d+ ?(?:Bay)?)(?![\\w/])|Anhang\\s(\\d{1,2})(?![\\d.])(?:,? (?:Abschnitt|Nr\\.|Ziffer) ('+ZAHL+'))?|('+WORT+')\\s((?:[A-D] ?)?'+ZAHL+')','g'),MEHR=new RegExp('(,? (?:und|oder|bis|sowie) |, )((?:[A-D] ?)?'+ZAHL+')','y');
+const ZAHL='\\d{1,2}(?:\\.\\d{1,2}){0,4}(?![\\d/:]|\\.\\d)',WORT='(?:Abschnitte?n?|Kapitel|lfd\\. ?Nrn?\\.|Nrn?\\.|Nummern?|Ziffern?)',NORM=/(?:\b(?:DIN|EN|ISO|VDE|VDI|ETA|EAD|ETAG|Eurocode)\b|Norm)[^.;()„“]{0,80}$/,GEHOERT=/^\s?(?:de[rs]|von|in|aus|zu)?\s?(?:DIN|EN|Norm|VDI|VDE|Eurocode|TA|AVV|Anlage|UVPG)\b/;
+const INNEN=new RegExp('Anlagen?\\s([A-D] ?\\d+(?:\\.\\d+)*/\\d+ ?(?:Bay)?)(?![\\w/])|Anhang\\s(\\d{1,2})(?![\\d.])(?:,? (?:Abschnitt|Nr\\.|Ziffer) ('+ZAHL+'))?|('+WORT+')\\s((?:[A-D] ?)?'+ZAHL+')','g'),MEHR=new RegExp('(,? (?:und|oder|bis|sowie) |, )((?:[A-D] ?)?'+ZAHL+')','y'),WEITERE=new RegExp('^(?:(?:,? (?:und|oder|bis|sowie) |, )(?:[A-D] ?)?'+ZAHL+')+');
 const alsSchluessel=x=>s(x).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 // «Nr. 5.2.1 M-LüAR», «Abschnitt 4.3 der M-LAR», «Anlage A 4.2/3Bay BayTB», «Anhang 6 Nr. 4 BayTB»: der Name des Regelwerks gehört zum Verweis.
 const REGELWERK=GESETZE.filter(l=>l.einheit==='Nr.').sort((a,b)=>b.kuerzel.length-a.kuerzel.length),AUSSEN=new RegExp('(?:'+WORT+'\\s((?:[A-D] ?)?'+ZAHL+')|Anlage\\s([A-D] ?\\d+(?:\\.\\d+)*/\\d+ ?(?:Bay)?)|Anhang\\s(\\d{1,2})(?:\\sNr\\.\\s('+ZAHL+'))?)\\s(?:de[rs] |zu den |zur )?('+REGELWERK.map(l=>l.kuerzel).join('|')+')(?![\\wÄÖÜäöüß-])','g');
@@ -91,7 +91,8 @@ function innen(t,eigen,hier,liste){
     if(NORM.test(t.slice(Math.max(0,m.index-100),m.index)))continue;
     // «Satz 1 Nr. 2» zählt eine Aufzählung; eine Nummer der Richtlinie hat einen Punkt.
     if(m[4]&&/^N/.test(m[4])&&!m[5].includes('.')&&!/^[A-D]/.test(m[5]))continue;
-    if(m[4]&&GEHOERT.test(t.slice(INNEN.lastIndex)))continue;
+    // «Anlage 3 Nr. 3.2» zählt die Anlage. «Ziffern 4.1, 4.2 AVV Baulärm»: Wem die Reihe gehört, steht hinter ihrem Ende.
+    if(m[4]&&(/\bAnlage \d{1,2},? $/.test(t.slice(0,m.index))||GEHOERT.test(t.slice(INNEN.lastIndex).replace(WEITERE,''))))continue;
     const z=m[1]?tb?{v:eigen,s:'anlage-'+alsSchluessel(m[1]),a:''}:null:m[2]?tb?{v:eigen,s:'anhang-'+m[2]+(m[3]?'-'+alsSchluessel(m[3]):''),a:''}:eigen==='bund-mholzbaurl'?{v:eigen,s:'a-'+m[2],a:''}:eigen==='bund-mindbaurl'?{v:eigen,s:'anhang-'+m[2],a:''}:null:nummer(m[5]);
     if(!z)continue;out.push([t.slice(ab,m.index)],[m[0],z]);ab=INNEN.lastIndex;
     if(m[4]){MEHR.lastIndex=ab;for(let w;(w=MEHR.exec(t));){const y=nummer(w[2]);if(!y)break;out.push([w[1]],[w[2],y]);ab=MEHR.lastIndex}INNEN.lastIndex=ab}
