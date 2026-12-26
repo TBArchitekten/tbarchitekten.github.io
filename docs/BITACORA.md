@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Vorschriften: Technische Baubestimmungen von sechs weiteren Ländern und die neue Ausgabe des Musters im Wortlaut · Claude
+- Qué cambió y por qué: Von den Texten, die bisher nur als Link da waren, stehen elf mehr im Wortlaut (vorher 43 Links, jetzt 34, davon acht Listen der Technischen Baubestimmungen).
+  - **Technische Baubestimmungen:** Berlin, Hessen und Niedersachsen ganz, Niedersachsen mit eigener Holzbaurichtlinie; Brandenburg, Rheinland-Pfalz und Sachsen mit dem, was sie am Muster ändern.
+  - **MVV TB 2026/1:** Das Deutsche Institut für Bautechnik hat sie am 18.12.2026 bekannt gemacht. Sie kommt aus seiner digitalen Ausgabe, mit Tabellen, Formeln und Zeichnungen. Fünf Länder übernehmen eine neue Ausgabe nach einer Frist von selbst; über jeder Richtlinie steht der Tag.
+  - **Berlin:** Nachbarrechtsgesetz. **Bremen:** Denkmalschutzgesetz und das Wohn- und Betreuungsgesetz von 2022; der alte Eintrag meinte noch das von 2017.
+  - **Über einer Richtlinie** nennt der Satz jetzt auch für Berlin, Hessen und Niedersachsen Nummer, Anlage und Anhang. In der Tabelle eines Landes öffnet ein Kürzel nur die Verordnung dieses Landes; «FeuV» in Hessen hätte die bayerische geöffnet.
+  - Berichtigt: Hamburg hat seine Liste am 02.01.2026 neu bekannt gemacht.
+- Archivos: elf Dateien in `vorschriften-texte/`, Zeichnungen, `vorschriften-{laender,kern,verweis}.js` mit Kopien, `supabase/functions/office-vorschriften/{quellen.mjs,lesen.mjs,index.ts}`, `scripts/vorschriften/` (neu `aus_mvvtb.py`, `laender_bb.py`), Anleitung, Technik, ESTADO, Tests.
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo se probó: `tests/office-vorschriften-*.test.mjs`: 12.856 Verweise in allen Texten führen an ihre Stelle, zwölf stehen im amtlichen Text selbst falsch; jede eingeführte Richtlinie steht in der Tabelle ihres Landes; Browser `office-vorschriften*`, die sieben Prüfungen mit dem echten Schema.
+- Aprendizaje: Eine Tabelle, die im PDF über Seiten läuft, verliert leise eine Zeile. Gefunden hat es erst die Frage, ob jede eingeführte Richtlinie in ihrer Tabelle steht.
+- Quedó pendiente o sin probar: 26 Gesetze und Verordnungen und acht Listen, vor allem aus Schleswig-Holstein, Sachsen-Anhalt, Mecklenburg-Vorpommern und dem Saarland; die Zahlen für acht Länder.
+- Nachtrag: PR #494 wurde am 26.12.2026 um 23:15 zusammengeführt; die acht Funktionen sind ausgeliefert (401 ohne Anmeldung), 16 Dateien live gleich. Danach las das Office ein zweites wirkliches Projekt ganz, in Baden-Württemberg: 13 Bereiche und der letzte Blick, 374 Regeln, ohne Fehler; vier Dinge jetzt zu klären, vier Fragen.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-26 · Baurecht: Der Assistent antwortet mit dem Ergebnis, und ein Widerspruch steht in «Braucht Sie» · Claude
 - Qué cambió y por qué: Seit heute Abend geht das Office die Regeln für ein Haus selbst durch. Das Ergebnis stand nur im Reiter «Baurecht»; jetzt nutzen es auch die anderen Stellen.
   - **Assistent und Connector:** Auf «Was gilt für unser Haus?» kommt, was zu klären ist, was fehlt und was gilt, statt der Liste aller Regeln; zu einem Thema nur dessen Punkte, mit Beleg und Fundstelle. Bei anderen Maßen oder einem anderen Land bleibt es beim allgemeinen Recht.

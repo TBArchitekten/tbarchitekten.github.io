@@ -73,6 +73,13 @@ test('Sachsen: Seiten des Freistaats mit Gliederung, Sätzen, Aufzählungen und 
   assert.match(JSON.stringify(t.inhalt),/⟨1⟩Ein Haus hat bis 400 m². ⟨2⟩Für Höfe/);assert.deepEqual(t.inhalt[1][2].find(x=>x[0]==='l')[1].map(x=>x[0]),['1.','2.']);assert.doesNotMatch(t.volltext,/⟨|Dresden/);
   assert.equal(ausRevosax(revosax('<section title="§ 1 A" data-level="1"><p>Text.</p></section>'),{heute:'2026-12-01'}).giltAb,'');assert.throws(()=>ausRevosax('<html>Wartung</html>'),/kein_revosax/);assert.throws(()=>ausRevosax(revosax('<p>leer</p>')),/ohne_paragrafen/);
 });
+test('Sachsen: Eine Verwaltungsvorschrift zählt Abschnitte statt Paragrafen, und jede römische Nummer ihrer Anlage wird ein eigener Teil',()=>{
+  const seite=revosax(`<section title="I. Muster" data-level="1"><h3>I. Muster</h3><dl><dt>1.</dt><dd><p>Das Muster gilt.</p></dd></dl></section><section title="II. Inkrafttreten" data-level="1"><h3>II. Inkrafttreten</h3><p>Sie tritt am Tag danach in Kraft.</p><p>Dresden, den 1. Mai 2020</p><p>Der Staatsminister</p></section>
+    <section title="Anlage 1" data-level="1"><h4>Anlage 1</h4><h5>Abweichungen</h5><dl><dt>I.</dt><dd><p>Teil A wird geändert:</p><p>Neu ist Nummer 3.</p></dd><dt>II.</dt><dd><p>Anhang 14 entfällt.</p></dd></dl></section>`),v=ausRevosax(seite,{heute:'2026-12-25',nummern:true});
+  assert.deepEqual(v.teile.map(t=>[t.schluessel,t.nr,t.titel]),[['i','Abschnitt I','Muster'],['ii','Abschnitt II','Inkrafttreten'],['anlage-1-i','Anlage 1 I','Teil A wird geändert'],['anlage-1-ii','Anlage 1 II','']]);
+  assert.match(v.teile[2].gliederung.at(-1),/^Anlage 1 Abweichungen/);assert.match(v.teile[2].volltext,/Neu ist Nummer 3\./);assert.match(v.teile[3].volltext,/Anhang 14 entfällt/);assert.doesNotMatch(v.teile[1].volltext,/Dresden|Staatsminister/);
+  assert.throws(()=>ausRevosax(revosax('<section title="I. Muster" data-level="1"><p>Text.</p></section>')),/ohne_paragrafen/,'ohne nummern bleibt eine römische Nummer Gliederung');
+});
 
 test('Jedes Land hat zu jeder Sache einen Eintrag, der stimmt: im Wortlaut hier oder mit der amtlichen Seite',()=>{
   const ids=new Set(VORSCHRIFTEN.map(v=>v.id));assert.equal(Object.keys(L.NAMEN).length,16);assert.deepEqual(Object.keys(L.LAENDER).sort(),Object.keys(L.NAMEN).sort());assert.deepEqual(Object.keys(L.PORTAL).sort(),Object.keys(L.NAMEN).sort());

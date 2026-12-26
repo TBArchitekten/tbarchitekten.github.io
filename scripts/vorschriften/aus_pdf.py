@@ -748,7 +748,7 @@ ARIAL = {**{g: chr(g + 29) for g in range(3, 98)}, 98: 'Ä', 103: 'Ö', 104: 'Ü
 
 
 ARIAL2 = {0: '□', 145: 'Ø', 148: '≤', 149: '≥', 161: 'ø', 194: '·', 305: 'σ', 545: 'ρ', 302: 'α', 304: 'ε', 507: 'Δ', 533: 'β', 534: 'γ', 536: 'η', 541: 'μ', 590: 'Φ'}  # am Blatt abgelesen (Nds. MBl. 2025 Nr. 550)
-SYMBOL = {3: ' ', 14: '+', 39: 'Δ', 72: 'ε', 74: 'γ', 80: 'μ', 85: 'ρ', 92: 'ψ', 116: '≥', 120: '·', 135: '∅'}
+SYMBOL_GLYPHEN = {3: ' ', 14: '+', 39: 'Δ', 72: 'ε', 74: 'γ', 80: 'μ', 85: 'ρ', 92: 'ψ', 116: '≥', 120: '·', 135: '∅'}
 
 
 def mit_zeichen(datei):
@@ -763,7 +763,7 @@ def mit_zeichen(datei):
                 name = str(f.get('/BaseFont', ''))
                 if '/ToUnicode' in f and not re.search(rb'1 beginbfrange\s*<0000><0000><0e00>\s*endbfrange', f['/ToUnicode'].read_bytes()): continue  # eine Tabelle ohne Zeichen ist keine
                 if str(f.get('/Subtype')) == '/Type0':  # Niedersachsen: zwei Bytes je Zeichen, die Nummer der Glyphe
-                    tafel = next((x for k, x in (('Arial', ARIAL | ARIAL2), ('Symbol', SYMBOL), ('Wingdings', {3: ' ', 132: '■'}), ('Cambria', {2019: 'λ'})) if k in name), None)
+                    tafel = next((x for k, x in (('Arial', ARIAL | ARIAL2), ('Symbol', SYMBOL_GLYPHEN), ('Wingdings', {3: ' ', 132: '■'}), ('Cambria', {2019: 'λ'})) if k in name), None)
                     if tafel: f['/ToUnicode'] = p.make_stream(('/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CMapName /X def /CMapType 2 def 1 begincodespacerange <0000> <FFFF> endcodespacerange ' + ' '.join(f'1 beginbfchar <{g:04X}> <{ord(c):04X}> endbfchar' for g, c in sorted(tafel.items())) + ' endcmap CMapName currentdict /CMap defineresource pop end end').encode())
                     continue
                 if 'Arial' not in name: continue
@@ -1224,6 +1224,47 @@ def gehe(l, n):
             for p in x[1]: gehe(p[1], n)
 
 
+def abteilen(teile, von, anfang, schluessel, nr, titel=''):
+    """Eine Anlage, deren Überschrift als Absatz ankam: Was ab «anfang» folgt, wird ein eigener Teil gleich dahinter."""
+    def trenne(k):
+        for j, x in enumerate(k):
+            if x[0] == 'p' and x[1].startswith(anfang):
+                rest = x[1][len(anfang):].strip(); return k[:j], ([['p', rest]] if rest else []) + k[j + 1:]
+            if x[0] == 'a' and (r := trenne(x[2])): return k[:j] + ([['a', x[1], r[0]]] if r[0] else []), r[1] + k[j + 1:]
+            if x[0] == 'l':
+                for m, (z, inhalt) in enumerate(x[1]):
+                    if r := trenne(inhalt):
+                        davor = x[1][:m] + ([[z, r[0]]] if r[0] else []); danach = x[1][m + 1:]
+                        return k[:j] + ([['l', davor]] if davor else []), r[1] + ([['l', danach]] if danach else []) + k[j + 1:]
+    i = next(i for i, t in enumerate(teile) if t['schluessel'] == von); r = trenne(teile[i]['inhalt'])
+    if not r: raise SystemExit(f'{von}: «{anfang}» steht dort nicht')
+    neu = []
+    for x in r[1]:
+        if x[0] == 'a': neu.append(x)
+        elif neu and neu[-1][1] == '': neu[-1][2].append(x)
+        else: neu.append(['a', '', [x]])
+    teile[i]['inhalt'] = r[0]; teile.insert(i + 1, {**teile[i], 'schluessel': schluessel, 'nr': nr, 'titel': titel, 'inhalt': neu})
+
+
+def be_nachlesen(teile):
+    TITEL = 'Technische Dokumentation nach § 86a Abs. 2 Nr. 6 BauO Bln'; abteilen(teile, 'd-2-2-6', 'D 3 ' + TITEL, 'd-3', 'D 3', TITEL)
+    d3 = next(t for t in teile if t['schluessel'] == 'd-3'); d3['gliederung'] = d3['gliederung'][:1]
+
+
+def he_nachlesen(teile):
+    he_tabelle_a22(teile); je = {t['schluessel']: t for t in teile}; p = lambda x: ['p', x]
+    # Fett gesetzte Anlagen kommen als Überschrift an
+    t = je['anlage-a-2-2-1-15-1']; t['inhalt'] = [['a', '', [p(t['titel'])] + (t['inhalt'][0][2] if t['inhalt'] else [])]] + t['inhalt'][1:]; t['titel'] = ''
+    t = je['anlage-a-2-2-2-2-1']; vor, erster = t['titel'].split(' zu beachten: • '); weiter = t['inhalt'][0][2]; liste = weiter[1]
+    if not weiter[0][1].startswith('Nutzungsänderungen darstellen') or liste[0] != 'l': raise SystemExit('Anlage A2.2.2.2/1 in Hessen steht anders da')
+    t['titel'] = ''; weiter[:2] = [p(vor + ' zu beachten:'), ['l', [['•', [p(erster + ' ' + weiter[0][1])]]] + [['•', x[1]] for x in liste[1]]]]
+    abteilen(teile, 'anlage-a-1-2-4-11', 'Anlage A 1.2.4.1/1', 'anlage-a-1-2-4-1-1', 'Anlage A 1.2.4.1/1'); abteilen(teile, 'anlage-a-2-2-1-3-1', 'Anlage A 2.2.1.4/1', 'anlage-a-2-2-1-4-1', 'Anlage A 2.2.1.4/1')
+    abteilen(teile, 'anlage-a-2-2-2-2-1', 'Anlage A 2.2.2.12/1 Zu Fliegende Bauten', 'anlage-a-2-2-2-12-1', 'Anlage A 2.2.2.12/1', 'Zu Fliegende Bauten')
+    # Anlage B 4.2/4 hängt am Ende einer Fußnote; davor steht das Titelblatt von Teil C.
+    i = next(i for i, t in enumerate(teile) if t['schluessel'] == 'anlage-b-4-2-3'); k = teile[i]['inhalt'][-1][2]; f = next(x for x in k if x[0] == 'f' and ' Anlage B 4.2/4 ' in x[1]); f[1], rest = f[1].split(' Anlage B 4.2/4 ')
+    k[:] = [x for x in k if not (x[0] == 'p' and x[1].startswith('C 1 Allgemeines C 2 '))]; teile.insert(i + 1, {**teile[i], 'schluessel': 'anlage-b-4-2-4', 'nr': 'Anlage B 4.2/4', 'titel': '', 'inhalt': [['a', '', [p(rest)]]]})
+
+
 def he_tabelle_a22(teile):
     """Hessen führt die Tabelle zu A 2.2 über drei Seiten und wiederholt auf jeder die Überschrift: Die Zeilen gehören zu A 2.2.1, ab «A 2.2.2» zu einer eigenen Nummer.
     Die Zeile zu den Leitungsanlagen steht am Seitenende ohne untere Linie und kommt deshalb als Text an."""
@@ -1291,8 +1332,8 @@ DOKUMENTE = {
         ('anlage-a-1-2-4-1-1', '(Meridianλ λ beulen)', '(Meridianbeulen)'), ('a-2-2-1', '1996-063)', '1996-06³⁾'), ('a-2-2-1', 'Leitungsanlagen-Richtlinie\n– LAR', 'Leitungsanlagen-Richtlinie – LAR'), ('a-2-2-1', '– Holz-BauRL', '– HolzBauRL'),
         ('anlage-a-1-2-4-1-1', 'γM¹', 'γ_M1', 2), ('anlage-a-1-2-1-4', '2 Anzusetzende Schneelast: s_k = 5,5 KN/m.', 'Anzusetzende Schneelast: s_k = 5,5 KN/m².')],
         'ohne_seiten': (1, 2, 3), 'giltAb': '2025-11-21', 'stand': 'Fassung November 2025, Runderlass vom 20. November 2025 (Nds. MBl. 2025 Nr. 550)', 'quelle': 'Niedersächsisches Ministerialblatt (mw.niedersachsen.de)'},
-    'be-vvtb': {'art': 'tb', 'anhang_abc': True, 'kopf_bis': 56, 'ohne_seiten': (1, 2, 3, 8, 185), 'giltAb': '2026-05-16', 'stand': 'vom 29. April 2026 (ABl. S. 1210)', 'quelle': 'Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen (berlin.de)'},
-    'he-vvtb': {'art': 'tb', 'durchgestrichen': True, 'nach': he_tabelle_a22, 'bilder_fest': {
+    'be-vvtb': {'art': 'tb', 'nach': be_nachlesen, 'ersetzen': [('\uf06cv', 'ℓv'), (r'EI 90 \(i\uf06co\)', 'EI 90 (i→o)'), (r'EI 90-ef \(i\uf06co\)', 'EI 90-ef (i←o)'), ('\uf074', '⧫')], 'anhang_abc': True, 'kopf_bis': 56, 'ohne_seiten': (1, 2, 3, 8, 185), 'giltAb': '2026-05-16', 'stand': 'vom 29. April 2026 (ABl. S. 1210)', 'quelle': 'Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen (berlin.de)'},
+    'he-vvtb': {'art': 'tb', 'durchgestrichen': True, 'nach': he_nachlesen, 'bilder_fest': {
         195: [((70, 116, 320, 273), 'Bild 1'), ((70, 339, 285, 531), 'Bild 2'), ((70, 606, 375, 747), 'Bild 3')], 196: [((70, 71, 280, 261), 'Bild 4'), ((70, 319, 395, 478), 'Bild 5')], 197: [((69, 106, 500, 313), 'Bild 6')], 280: [((70, 64, 542, 261), 'Abbildung 1: Beispiel einer Gruppeneinteilung')], 330: [((68, 333, 541, 524), 'Abb. 1: Statische Modelle')],
         332: [((62, 70, 250, 218), 'Abb. 2: Bezeichnungen')], 407: [((69, 351, 176, 540), 'Bild 1: Kennzeichnung')], 426: [((69, 62, 547, 705), 'Tabelle zu Kurven, Bild 1')], 427: [((69, 62, 547, 706), 'Bilder zu Zufahrten und Aufstellflächen')], 428: [((69, 62, 547, 705), 'Bilder zu Aufstellflächen')], 459: [((60, 205, 545, 600), 'Bild 1.1: Schottlösung')],
         460: [((60, 62, 545, 790), 'Bild 1.2: Schachtlösung')], 461: [((60, 62, 545, 790), 'Bild 1.3')], 463: [((60, 185, 545, 745), 'Bilder 2.1 und 2.2: Brandschutz im Dachraum')], 464: [((60, 110, 545, 790), 'Bild 3.1: Leitungsführung durch raumabschließende Bauteile')], 465: [((60, 62, 545, 790), 'Bild 3.2: notwendiger Flur')],
