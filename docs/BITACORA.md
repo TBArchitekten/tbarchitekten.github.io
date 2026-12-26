@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Vorschriften: Hessen, Berlin und Rheinland-Pfalz, 15 Texte mehr; «Prüfen» kennt Garagen und Versammlungsstätten in Hessen · Claude
+- Qué cambió y por qué: Weiter mit den Ländern, für die bisher nur ein Link dastand.
+  - **Neu im Wortlaut:** Hessen (Garagenverordnung, Pflegegesetz, Nachbarrecht, Bauvorlagenerlass vom 04.08.2026, dazu die Richtlinien für Versammlungs-, Verkaufs- und Beherbergungsstätten, Hochhäuser und Schulen aus den Anhängen HE 8 bis HE 12 der H-VV TB), Berlin (Bauvorlagen, Betriebs-Verordnung, Wohnteilhabegesetz), Rheinland-Pfalz (Nachbarrecht mit dem Überbau durch Wärmedämmung vom 22.12.2025, Hinweise zu Beherbergungsstätten), das Muster für Beherbergungsstätten. Zusammen 159 Regelwerke statt 144.
+  - Mit nur einem Link stehen noch 38 Vorschriften da, außerdem die Listen der Technischen Baubestimmungen von 15 Ländern; deren Muster ist im Wortlaut da.
+  - **«Prüfen» und «Zahlen» in Hessen:** Größe der Garage, Rampe, Stellplatz, Fahrgasse und ob die Versammlungsstättenrichtlinie gilt, mit ihren Bauteilen.
+  - **Berichtigt:** die Tabelle der Toiletten im Muster für Versammlungsstätten, ein ganzer Abschnitt im Thüringer Nachbarrecht, der gefehlt hat, und drei Texte, an denen noch die Unterschriften hingen.
+  - Verweise in einer Richtlinie auf die Nummer eines anderen Regelwerks («Ziffern 4.1, 4.2 AVV Baulärm», «Anlage 3 Nr. 3.2») bleiben Text.
+- Archivos: `vorschriften-texte/` (15 neue, 5 berichtigt), `vorschriften-bilder/be-bauvorlv-{1,2}.png`, `scripts/vorschriften/`, `vorschriften-{haus,kern,laender,projekt,pruefen,verweis,werte}.js`, `supabase/functions/office-vorschriften/quellen.mjs`, `supabase/functions/_office/vorschriften-*`, Seiten mit neuer Fassung der Skripte, `docs/`, Tests.
+- Base de datos: keine Migration. Die Texte liest `office-vorschriften` nach der Auslieferung in die Datenbank; noch nicht geschehen.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-{richtlinien,lesen,pruefen}.test.mjs`; ein Gesetz neu zusammensetzen: `docs/technik/VORSCHRIFTEN.md`, «Aus Gesetzblättern».
+- Aprendizaje: Das Verzeichnis der hessischen Gesetzblätter hörte bei Nr. 89 auf, weil der Sammler dort stehen blieb; drei Änderungen hätten gefehlt. Aufgefallen ist es am Merkblatt des Ministeriums, das zu jeder Vorschrift die letzte Änderung nennt. Eine zweite amtliche Liste prüft die erste.
+- Pendiente / limitaciones: das Nachbarrecht von Berlin (die Fassung von 1973 steht in keinem Blatt, das online ist); Bremen, Mecklenburg-Vorpommern, Niedersachsen (Garagen, Verkaufsstätten, Schulen, Nachbarrecht), Saarland, Sachsen-Anhalt und Schleswig-Holstein; Zahlen für Hamburg, Niedersachsen, Rheinland-Pfalz und Thüringen.
+- Nachtrag: PR #487 wurde am 26.12.2026 um 16:44 zusammengeführt, die neun Funktionen um 16:46 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 45 Dateien sind gleich dem Repo.
+- PR: #488
+
+---
+
 ### 2026-12-26 · Modell: das Haus aus Archicad als IFC-Datei prüfen, messen und zählen · Claude
 - Qué cambió y por qué: Gewünscht war, ein IFC-Modell hochzuladen, daraus das Baurecht zu prüfen und zu finden, was falsch modelliert ist, nach der eigenen Anleitung für die Kostenberechnung.
   - **Neuer Reiter «Modell»** in jedem Projekt, nach «Baurecht». Die Datei wird auf dem Gerät gelesen; das Haus steht in 3D da, mit Geschossen, Schnitt und den Eigenschaften jedes Bauteils.

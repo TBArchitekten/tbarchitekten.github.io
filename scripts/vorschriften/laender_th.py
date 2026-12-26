@@ -90,7 +90,7 @@ gesetz('th-wtg', giltAb='2024-07-19', stand='vom 10. Juni 2014 (GVBl. S. 161), z
     stamm=dict(heft='th-2014-005-52867', seiten=(5, 17), ab=r'^Vom 10\. Juni 2014$', bis=r'^Erfurt, den 10\. Juni 2014', **K),
     aenderungen=[dict(titel='06.06.2018 Artikel 32', heft='th-2018-006-67333', seiten=(40, 41), ab=r'^Artikel 32$', bis=r'^Artikel 33$', hand={'': verarbeiten}, **KG),
         dict(titel='02.07.2024 Artikel 54', heft='th-2024-009-98016', seiten=(16, 16), ab=r'^Artikel 54$', bis=r'^Artikel 55$', **KG)])
-gesetz('th-nrg', giltAb='2016-03-31', stand='vom 22. Dezember 1992 (GVBl. S. 599), zuletzt geändert durch Gesetz vom 8. März 2016 (GVBl. S. 149)', quelle=Q,
+gesetz('th-nrg', lesung=1, giltAb='2016-03-31', stand='vom 22. Dezember 1992 (GVBl. S. 599), zuletzt geändert durch Gesetz vom 8. März 2016 (GVBl. S. 149)', quelle=Q,
     stamm=dict(heft='th-1992-031-7426', seiten=(1, 10), ab=r'^Vom 22\. Dezember 1992$', bis=r'^Erfurt, den 22\. Dezember 1992', **K),
     aenderungen=[dict(titel='09.03.2006 Artikel 1', heft='th-2006-005-26818', seiten=(1, 3), ab=r'^Artikel 1$', bis=r'^Artikel 2$', hand={'1': lambda g: None, '7': abgasanlagen, '4.b.bb': lambda g: g.ersetze('10/3', 'Rohbauabnahme', 'Fertigstellung des Rohbaus')}, **KG),
         dict(titel='09.09.2010 Artikel 11', heft='th-2010-010-38739', seiten=(8, 9), ab=r'^Änderung des Thüringer Nachbarrechtsgesetzes$', bis=r'^Artikel 12$', **KG),

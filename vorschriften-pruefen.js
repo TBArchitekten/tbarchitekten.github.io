@@ -444,9 +444,9 @@ function pruefen(x,o){
   }
   {const z=so.gruende.length?so.gruende.map(x=>x[1]):[...so.zellen,so.offen?.[1],so.klein],nrw=w('kleinsonder'),raum=w('versammlung')?.zahlen,mehrere=[a.nutzung,a.dazu].includes('versammlung')&&raum?.besucher&&!so.gruende.length?' Mehrere Räume mit einem gemeinsamen Rettungsweg zählen zusammen: Sonderbau ab mehr als '+raum.besucher+' Besuchern.':'';
     neu('sonderbau','einordnung','Sonderbau',so.ist===true?'ja':so.ist===null||so.klein?'offen':'nein',so.ist===true?nrw?'großer Sonderbau':'ja':so.ist===null?'offen':so.klein?'kein großer':'nein',so.ist===true?gross1(und(so.gruende.map(x=>x[0])))+'.':so.ist===null?[so.offen?.[0],fehltSatz(so.fehlt,a)].filter(Boolean).join(' '):so.klein?KLEIN+mehrere:wohnhaus?'Wohngebäude bis '+(w('hochhaus')?.zahlen?.hoehe||22)+' m.':'Nach diesen Angaben. Die Liste der Vorschrift nennt weitere Fälle.'+mehrere,[...new Set(z.filter(Boolean))],{thema:'sonderbau',fehlt:so.fehlt})}
-  const vst=versammlung(a,w);if(vst)neu('vstaettv','einordnung','Versammlungsstättenverordnung',vst.stand,vst.wert,vst.satz,vst.zellen,{thema:'versammlung',fehlt:vst.fehlt});
+  const vst=versammlung(a,w),vstName=w('vstaettv')?.zahlen?.richtlinie?'Versammlungsstättenrichtlinie':'Versammlungsstättenverordnung';if(vst)neu('vstaettv','einordnung',vstName,vst.stand,vst.wert,vst.satz,vst.zellen,{thema:'versammlung',fehlt:vst.fehlt});
   // Gilt die Verordnung, richten sich die Bauteile nach ihr, nicht nach der Klasse des Hauses.
-  const lb=vst?.stand==='ja'&&vst.klasse?[vst.klasse]:l,wegenVst=lb!==l?'Weil die Versammlungsstättenverordnung gilt.':'';
+  const lb=vst?.stand==='ja'&&vst.klasse?[vst.klasse]:l,wegenVst=lb!==l?'Weil die '+vstName+' gilt.':'';
   const vf=verfahren(a,w,kl,so),name=s(w('frei')?.zahlen?.name),beginn=w('beginn');
   if(vf){
     const start=beginn?.zahlen?' Baubeginn nach '+beginn.z.satz+'.':'',keine=(/ung$/.test(name)?'keine ':'kein ')+name,f=w('frei'),v=w('vereinfacht'),e=w('entscheidung');

@@ -16,7 +16,7 @@ test('Jeder Text der Ablage gehört zu einer Quelle, passt in die Datenbank und 
   assert.deepEqual(fs.readdirSync(wo('vorschriften-texte')).sort(),ABLAGE.map(v=>v.quelle).sort());assert.ok(ABLAGE.length>=26);
   assert.deepEqual([...K.ABLAGE].sort(),ABLAGE.map(v=>v.id).sort());
   for(const [id,g] of TEXTE){
-    assert.ok(g.stand.length>10&&g.stand.length<=600,id);assert.match(g.giltAb,/^(\d{4}-\d{2}-\d{2})?$/);assert.ok(g.teile.length>=5,id);assert.equal(new Set(g.teile.map(t=>t.schluessel)).size,g.teile.length,id);
+    assert.ok(g.stand.length>10&&g.stand.length<=600,id);assert.match(g.giltAb,/^(\d{4}-\d{2}-\d{2})?$/);assert.ok(g.teile.length>=(id==='rp-beherbergung'?3:5),id);assert.equal(new Set(g.teile.map(t=>t.schluessel)).size,g.teile.length,id);
     for(const t of g.teile){assert.match(t.schluessel,/^[a-z0-9][a-z0-9-]{0,40}$/,id);assert.ok(t.nr.length>=1&&t.nr.length<=80,id+' '+t.nr);assert.ok(t.titel.length<=1200,id+' '+t.nr);assert.ok(Array.isArray(t.gliederung)&&Array.isArray(t.inhalt));assert.ok(JSON.stringify(t.inhalt).length<900000);
       const l=[...texte(t.inhalt)].join('\n');assert.doesNotMatch(l+t.titel,/[\ue000-\uf8ff]|\(cid:/,id+' '+t.nr);assert.doesNotMatch(l,/\n\s*Seite \d+ von \d+\s*\n/,id+' '+t.nr);
       assert.ok(t.inhalt.length||!/^(§|Art)/.test(t.nr)||/aufgehoben|weggefallen/.test(t.titel)||t.titel,id+' '+t.nr)}
@@ -63,14 +63,35 @@ test('Das Gesetz steht auch hinter «in Verbindung mit»; ein Paragraf, der ein 
   assert.deepEqual(v('§ 9 DVO-NBauO, § 5 NBauO, § 7 ThürVStVO, § 4 GarStellVO'),['§ 9 → ni-dvonbauo:9:','§ 5 → ni-nbauo:5:','§ 7 → th-vkvo:7:','§ 4 → rp-garstellvo:4:']);
 });
 
-test('Kein Paragraf hat den Anfang einer Anlage verschluckt',()=>{
-  for(const [id,g] of TEXTE)for(const t of g.teile)if(/^(?:§|Art)/.test(t.nr))for(const x of texte(t.inhalt))assert.doesNotMatch(x,/(?:Anlage|Anhang)(?: \d+)? ?\(zu (?:den )?§/,id+' '+t.nr);
+test('Kein Paragraf hat den Anfang einer Anlage, eine Unterschrift oder den nächsten Artikel verschluckt',()=>{
+  for(const [id,g] of TEXTE)for(const t of g.teile)if(/^(?:§|Art)/.test(t.nr))for(const x of texte(t.inhalt)){assert.doesNotMatch(x,/(?:Anlage|Anhang)(?: \d+)? ?\(zu (?:den )?§/,id+' '+t.nr);assert.doesNotMatch(x,/wird hiermit (?:verkündet|ausgefertigt)|verfassungsmäßigen Rechte der Landesregierung|^Artikel \d+\S? ?\)?$/,id+' '+t.nr)}
+});
+
+test('Hessen, Berlin und Rheinland-Pfalz: Jede spätere Änderung steht drin, die Richtlinien sind die des Landes',()=>{
+  const teil=(id,k)=>{const t=TEXTE.get(id).teile.find(t=>t.schluessel===k);assert.ok(t,id+' '+k);return t},satz=(id,k)=>volltext(teil(id,k).inhalt,{saetze:false}),absaetze=(id,k)=>teil(id,k).inhalt.map(a=>a[1]);
+  // Garagenverordnung und Pflegegesetz von Hessen tragen auch, was 2025 und im Dezember 2026 dazukam
+  assert.match(satz('he-gav','7'),/brauchen Wände, Pfeiler, Stützen und Decken nach Abs\. 1 und 2/);assert.match(satz('he-gav','1'),/gilt nicht für Stellplatzanlagen und Mittel- und Großgaragen/);assert.match(satz('he-hgbp','24'),/^Dieses Gesetz tritt am Tag nach der Verkündung in Kraft\. Es tritt mit Ablauf des 31\. Dezember 2027 außer Kraft\.$/);
+  assert.equal(TEXTE.get('he-hgbp').teile.length,24);assert.deepEqual([absaetze('he-hgbp','5'),absaetze('he-hgbp','11')],[['1','2','3','4','5','6','7'],['1','2','3','4']]);assert.deepEqual(teil('he-hgbp','14').gliederung,['Dritter Teil Prüfung, Mängel']);
+  // Die Fassung, die Hessen eingeführt hat, ist nicht die des Musters: 30 Gastbetten statt 12, Schulen nach dem Stand von 2009
+  assert.match(satz('he-hber','1'),/mehr als 30 Gastbetten/);assert.match(satz('bund-mbevo','1'),/mehr als 12 Gastbetten/);assert.match(satz('he-mschulbaur','2-2'),/ᵍ siehe § 33 Abs\. 2 Nr\. 2 HBO/);assert.equal(teil('he-hvkr','30').titel,'Prüfungen');assert.match(satz('he-bverl','1'),/Freiflächenplan \|  \| 2x ¹⁾ \| 4x \| 4x \| 4x/);
+  for(const id of ['he-hvstaettr','bund-mvstaettvo'])assert.match(satz(id,'12'),/über 1 000 je weitere 100 \| 0,9 \| 0,3 \| 0,6/,id);
+  // Berlin: ganze Abschnitte kamen 2010 dazu, § 15 und § 47 wurden später neu gefasst
+  assert.equal(TEXTE.get('be-betrvo').teile.length,53);assert.deepEqual(teil('be-betrvo','45').gliederung,['Teil IV Gebäudebezogene Betriebsvorschriften','Abschnitt 6 Industriebauten']);assert.deepEqual([absaetze('be-betrvo','15'),absaetze('be-betrvo','48')],[['1','2','3','4','5'],['1','2']]);assert.match(satz('be-betrvo','47'),/mehr als 2 000 m² und für Industriebauten mit einer erhöhten Gefährdung/);
+  assert.match(satz('be-bauvorlv','anlage-1'),/Nach § 22a Absatz 4 des Berliner Wassergesetzes/);assert.equal(teil('be-bauvorlv','14').titel,'Ausführungsgenehmigung für Fliegende Bauten, Typengenehmigung');assert.ok(!absaetze('be-wtg','16').includes('7'));
+  // Rheinland-Pfalz: der Überbau durch Wärmedämmung vom Dezember 2025, dahinter zählen die Abschnitte eins weiter
+  assert.match(satz('rp-lnrg','16a'),/bis zu 0,25 m durch eine Wärmedämmung/);assert.deepEqual([teil('rp-lnrg','17').gliederung[0].split(' ')[0],teil('rp-lnrg','34').gliederung[0],teil('rp-lnrg','56').gliederung[0]],['Fünfter','Achter Abschnitt Fenster- und Lichtrecht','Vierzehnter Abschnitt Schlussbestimmungen']);assert.match(satz('rp-lnrg','35'),/einen Mindestabstand von 2 m zur Grenze/);
+  assert.match(satz('rp-beherbergung','zu-7'),/dicht schließende Abschlüsse ausreichend/);
+  const v=(t,e='',h='')=>V.verweise(t,e,V.GESETZE,h).filter(x=>x[1]).map(x=>x[0]+' → '+[x[1].v,x[1].s,x[1].a].join(':'));
+  assert.deepEqual(v('§ 5 GaV, § 2 H-VStättR, § 14 HGBP, § 47 BetrVO, § 3 BauVorlV Bln, § 7 MBeVO, § 34 LNRG'),['§ 5 → he-gav:5:','§ 2 → he-hvstaettr:2:','§ 14 → he-hgbp:14:','§ 47 → be-betrvo:47:','§ 3 → be-bauvorlv:3:','§ 7 → bund-mbevo:7:','§ 34 → rp-lnrg:34:']);assert.deepEqual(v('§ 3 BauVorlV'),['§ 3 → by-bauvorlv:3:']);
 });
 
 test('Eine Richtlinie zählt anders als ein Gesetz: Nummern, Anlagen, Anhänge, und der Name des Regelwerks',()=>{
   const v=(t,e='',h='')=>V.verweise(t,e,V.GESETZE,h).filter(x=>x[1]).map(x=>x[0]+' → '+[x[1].v,x[1].s,x[1].a].join(':'));
   assert.deepEqual(v('gilt nicht für Abschnitt 5.1.1 und 6.4.4; § 40 Abs. 2 MBO','bund-mluear'),['Abschnitt 5.1.1 → bund-mluear:5-1:5.1.1','6.4.4 → bund-mluear:6-4:6.4.4','§ 40 Abs. 2 → bund-mbo:40:2']);
   assert.deepEqual(v('nach DIN 4102-4:2016-05, Abschnitt 11.2.6.3, Satz 1 Nr. 2 und Nr. 6.1 TA Lärm','bund-mluear'),[],'Normen und Aufzählungen bleiben Text');
+  // Eine Reihe gehört dem, der hinter ihr steht; «Anlage 3 Nr. 3.2» zählt eine Anlage, die nicht hier steht.
+  for(const x of ['vgl. auch Ziffern 4.1, 4.2 AVV Baulärm','siehe Hinweis in Anlage 3 Nr. 3.2 zur Checkliste','im Sinne der Nummern 18.7, 18.8 der Anlage 1 UVPG'])assert.deepEqual(v(x,'he-bverl'),[],x);
+  assert.deepEqual(K.finde(['1','2','7'],'7-4'),{s:'7',a:'7.4'},'Nr. 7.4 ist ein Absatz von Nr. 7');
   assert.deepEqual(v('Anlage A 2.2.1.1/1Bay (s. Anhang 4), Anhang 14, Abschnitt 6, lfd. Nr. A 2.2.1.4','by-baytb','a-2-2-1'),['Anlage A 2.2.1.1/1Bay → by-baytb:anlage-a-2-2-1-1-1bay:','Anhang 4 → by-baytb:anhang-4:','Anhang 14, Abschnitt 6 → by-baytb:anhang-14-6:','lfd. Nr. A 2.2.1.4 → by-baytb:a-2-2-1-4:']);
   assert.deepEqual(v('Nr. 3.2.1 Satz 2 wird wie folgt gefasst','by-baytb','anlage-a-2-2-1-8-1bay'),['Nr. 3.2.1 → bund-mlar:3-2:3.2.1'],'Eine Anlage spricht von der Regel, die sie einführt');
   assert.deepEqual(v('§ 3a EU Absatz 2 VOB/A, § 13 Abs. 4 VOB/B, Art. 28 DSGVO, §§ 293 ff. BGB, §§ 232b bis 233a StGB'),['§ 3a EU Absatz 2 → bund-voba:3a-eu:2','§ 13 Abs. 4 → bund-vobb:13:4','Art. 28 → bund-dsgvo:28:','§§ 293 → bund-bgb:293:']);
@@ -94,13 +115,15 @@ test('Was sie im Land gilt, steht dabei: eingeführt in Bayern, die eigene Fassu
   const sagt=(v,l)=>L.rolleText(L.rolle(v,l,KOPF),KOPF);
   assert.equal(sagt('bund-mluear','BY'),'In Bayern eingeführt mit Nr. A 2.2.1.11 BayTB, angepasst durch Anlage A 2.2.1.11/1Bay.');assert.match(sagt('bund-mlar','BY'),/Eingeführt ist die Fassung vom 03\.09\.2020\./);assert.equal(sagt('bund-mlar','BW'),'In Baden-Württemberg gilt die Fassung, die das Land mit seinen Technischen Baubestimmungen einführt: VwV TB (GABl. 2025 Nr. 12 S. 1182).');
   assert.match(sagt('bund-mlar','SL'),/^Im Saarland gilt/);assert.equal(sagt('bund-mgarvo','BY'),'Ein Muster gilt in keinem Land unmittelbar. In Bayern gilt: GaStellV.');assert.match(sagt('bund-mgarvo','HB'),/^Bremen wendet dieses Muster an/);assert.equal(sagt('by-baybo','BY'),'');assert.equal(L.rolle('by-hhr','NW',KOPF),null);
+  // Die Richtlinien, die ein Land als Anhang seiner Technischen Baubestimmungen einführt
+  assert.equal(sagt('he-hvstaettr','HE'),'In Hessen eingeführt als Anhang HE 10 der H-VV TB (StAnz. 2025 S. 1280).');for(const v of Object.keys(L.ANHANG))assert.ok(KOPF.has(v)&&TEXTE.has(v),v);assert.equal(sagt('bund-mbevo','RP'),'Ein Muster gilt in keinem Land unmittelbar. In Rheinland-Pfalz gilt: Hinweise Beherbergung RP.');
   // Was Bayern einführt, gibt es: die Nummer, die Anlage und der Text
   const baytb=new Set(TEXTE.get('by-baytb').teile.map(t=>t.schluessel));for(const v of Object.keys(L.BAYTB)){const r=L.rolle(v,'BY',KOPF);assert.ok(KOPF.has(v),v);assert.ok(baytb.has(r.stelle.split(':')[1]),v);if(r.anlage)assert.ok(baytb.has(r.anlageStelle.split(':')[1]),v)}
   for(const v of VORSCHRIFTEN)if(v.gruppe==='muster')assert.ok(L.MUSTER[v.id]!==undefined,v.id);else assert.equal(L.MUSTER[v.id],undefined,v.id);assert.deepEqual(Object.keys(L.TB).sort(),Object.keys(L.NAMEN).sort());
   // Muster stehen dort in der Suche, wo die Vorschrift des Landes nicht im Wortlaut da ist
-  assert.deepEqual([...L.musterFuer('BY',KOPF)],[]);for(const l of ['BW','HH'])assert.ok(!L.musterFuer(l,KOPF).has('bund-mgarvo'),l);assert.ok(L.musterFuer('BW',new Map([...KOPF].filter(([v])=>v!=='bw-gavo'))).has('bund-mgarvo'),'fehlt der Text, hilft das Muster');assert.ok(L.musterFuer('SL',KOPF).has('bund-mbo'));for(const l of ['HE','BE','NI','TH'])assert.ok(!L.musterFuer(l,KOPF).has('bund-mbo'),l);assert.ok(L.musterFuer('HE',KOPF).has('bund-mgarvo'));assert.ok(!L.musterFuer('NW',KOPF).has('bund-mhhr'));
+  assert.deepEqual([...L.musterFuer('BY',KOPF)],[]);for(const l of ['BW','HH'])assert.ok(!L.musterFuer(l,KOPF).has('bund-mgarvo'),l);assert.ok(L.musterFuer('BW',new Map([...KOPF].filter(([v])=>v!=='bw-gavo'))).has('bund-mgarvo'),'fehlt der Text, hilft das Muster');assert.ok(L.musterFuer('SL',KOPF).has('bund-mbo'));for(const l of ['HE','BE','NI','TH'])assert.ok(!L.musterFuer(l,KOPF).has('bund-mbo'),l);assert.ok(L.musterFuer('SL',KOPF).has('bund-mgarvo'));assert.ok(!L.musterFuer('NW',KOPF).has('bund-mhhr'));
   const m=L.musterFuer('BY',KOPF);assert.equal(K.hierher(KOPF.get('bund-mbo'),'BY',m),false);assert.equal(K.hierher(KOPF.get('bund-mlar'),'BY',m),true);assert.equal(K.hierher(KOPF.get('nw-bauo'),'BY',m),false);
-  assert.match(L.rolleHtml(L.rolle('bund-mluear','BY',KOPF),KOPF),/<button type="button" class="vs-link" data-stelle="by-baytb a-2-2-1">Nr\. A 2\.2\.1\.11 BayTB<\/button>/);assert.match(L.rolleHtml(L.rolle('bund-mgarvo','BW',KOPF),KOPF),/<button type="button" class="vs-link" data-gesetz="bw-gavo">GaVO<\/button>/);assert.match(L.rolleHtml(L.rolle('bund-mgarvo','HE',KOPF),KOPF),/<a href="https:\/\/www\.rv\.hessenrecht\.hessen\.de\/perma\?j=GaV_HE_Inhaltsverzeichnis" target="_blank"/);
+  assert.match(L.rolleHtml(L.rolle('bund-mluear','BY',KOPF),KOPF),/<button type="button" class="vs-link" data-stelle="by-baytb a-2-2-1">Nr\. A 2\.2\.1\.11 BayTB<\/button>/);assert.match(L.rolleHtml(L.rolle('bund-mgarvo','BW',KOPF),KOPF),/<button type="button" class="vs-link" data-gesetz="bw-gavo">GaVO<\/button>/);assert.match(L.rolleHtml(L.rolle('bund-mvvtb','HE',KOPF),KOPF),/<a href="https:\/\/wirtschaft\.hessen\.de\/[^"]+" target="_blank"/);
 });
 
 test('Im Wortlaut: eigene Zeichnungen, Nummern ohne Klammer, und eine Tabelle der BayTB öffnet die Richtlinie, die sie einführt',()=>{
@@ -124,5 +147,5 @@ test('Assistent und Connector bekommen die Richtlinie im Wortlaut, mit dem Satz,
   const r=(await frag({frage:'Nr. 4.1.2 M-LAR',land:'BY'})).wortlaut[0];assert.equal(r.stelle,'Nr. 4.1.2 M-LAR');assert.match(r.wortlaut,/^4\.1\.2 Die Leitungen müssen/);assert.match(r.gilt,/^In Bayern eingeführt mit Nr\. A 2\.2\.1\.8 BayTB/);assert.match(r.seite,/stelle=bund-mlar:4-1:4\.1\.2$/);
   // Eine Nummer ohne eigenen Abschnitt, eine Zeichnung, eine neue Ausgabe
   assert.equal((await frag({frage:'BayTB A 2.2.1.8'})).wortlaut[0].stelle,'Nr. A 2.2.1 BayTB');assert.match((await frag({frage:'Feuerwehrflächen 9'})).wortlaut[0].wortlaut,/\[Bild: Bild 2/);assert.match((await frag({frage:'SysBöR 3'})).wortlaut[0].gilt,/neue Ausgabe; der Text hier ist noch die bisherige/);
-  await frag({frage:'Rampe',land:'BY'});assert.ok(!rufe.at(-1).p_vorschriften.includes('bund-mbo')&&rufe.at(-1).p_vorschriften.includes('bund-mlar'));await frag({frage:'Rampe',land:'Hessen'});assert.ok(rufe.at(-1).p_vorschriften.includes('bund-mgarvo'));await frag({frage:'Rampe im Muster',land:'BY'});assert.ok(rufe.at(-1).p_vorschriften.includes('bund-mbo'));
+  await frag({frage:'Rampe',land:'BY'});assert.ok(!rufe.at(-1).p_vorschriften.includes('bund-mbo')&&rufe.at(-1).p_vorschriften.includes('bund-mlar'));await frag({frage:'Rampe',land:'Saarland'});assert.ok(rufe.at(-1).p_vorschriften.includes('bund-mgarvo'));await frag({frage:'Rampe im Muster',land:'BY'});assert.ok(rufe.at(-1).p_vorschriften.includes('bund-mbo'));
 });

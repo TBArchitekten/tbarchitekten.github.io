@@ -90,13 +90,23 @@ def berichtigt(k, worte, da):
             if a in k: da.add(a); k = k.replace(a, b)
         return k
     return [berichtigt(x, worte, da) for x in k] if isinstance(k, list) else {a: berichtigt(b, worte, da) for a, b in k.items()} if isinstance(k, dict) else k
+UNTERSCHRIFT = re.compile(r'^(?:[A-ZÄÖÜ][a-zäöüß]+(?: \w\. ?\w\. ?\w\.)?, den \d|Das vorstehende Gesetz wird|Die verfassungsmäßigen Rechte|Der (?:Regierende Bürgermeister|\w+ische Ministerpräsident)\b|Artikel \d)')
+def ohne_unterschrift(teile):
+    """Hinter dem letzten Paragrafen stehen Ort, Tag und Namen, manchmal schon der nächste Artikel: Das gehört nicht zum Gesetz."""
+    for t in [t for t in teile if t['nr'].startswith('§')][-1:]:
+        for a in t['inhalt'][-1:]:
+            i = next((i for i, k in enumerate(a[2]) if i and k[0] == 'p' and UNTERSCHRIFT.match(k[1])), None)
+            if i is not None: del a[2][i:]
+    return teile
+
+
 def form(teile): return [{'schluessel': t['schluessel'], 'nr': t['nr'], 'titel': re.sub(r'(?<=[a-zäöüß)])\.$', '', zeichen(t['titel'])), 'gliederung': [zeichen(x) for x in t['gliederung']], 'inhalt': sauber(t['inhalt'])} for t in teile]
 
 
 def schreibe(kennung):
     k = GESETZE[kennung]; g, kuenftig, offen = baue(kennung)
     if offen: raise SystemExit(f'{kennung}: {len(offen)} offen, nichts geschrieben' + ''.join('\n   ' + str(x)[:420] for x in offen if 'Zitat endet' in str(x) or 'Ende nicht' in str(x) or x[0] == 'Stammfassung'))
-    d = {'giltAb': k['giltAb'], 'stand': k['stand'], 'quelle': k['quelle'], **({'lesung': k['lesung']} if k.get('lesung') else {}), 'teile': form(g.teile)}
+    d = {'giltAb': k['giltAb'], 'stand': k['stand'], 'quelle': k['quelle'], **({'lesung': k['lesung']} if k.get('lesung') else {}), 'teile': form(ohne_unterschrift(g.teile))}
     alt = d['teile']; r = []
     for tag, s in kuenftig:  # später: nur, was sich ändert
         neu = form(s.teile); da = {t['schluessel']: t for t in alt}; anders = [t for t in neu if da.get(t['schluessel']) != t]; weg = [t['schluessel'] for t in alt if t['schluessel'] not in {x['schluessel'] for x in neu}]

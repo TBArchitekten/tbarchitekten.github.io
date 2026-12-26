@@ -89,7 +89,7 @@ const satzKlein=t=>{const x=s(t).replace(/\.$/,'');return /^(?:Ein|Eine|Mehr|Mit
 function antwort(r){
   const e=Object.fromEntries(r.ergebnisse.map(x=>[x.id,x])),so=e.sonderbau,vs=e.vstaettv,t=[];if(e.klasse?.knapp)t.push(s(e.klasse.knapp).replace(/\.$/,''));
   if(so?.stand==='ja'&&so.satz)t.push('Grund für den Sonderbau: '+satzKlein(so.satz));else if(so?.stand==='nein')t.push('Kein Sonderbau');else if(so)t.push('Ob es ein Sonderbau ist, steht noch nicht fest');
-  if(vs?.stand==='ja')t.push('Die Versammlungsstättenverordnung gilt');else if(vs?.stand==='offen')t.push('Ob die Versammlungsstättenverordnung gilt, steht noch nicht fest'+(vs.wert==='offen'?'':': '+vs.wert));
+  if(vs?.stand==='ja')t.push('Die '+vs.name+' gilt');else if(vs?.stand==='offen')t.push('Ob die '+vs.name+' gilt, steht noch nicht fest'+(vs.wert==='offen'?'':': '+vs.wert));
   if(e.verfahren&&e.verfahren.wert!=='offen')t.push(e.verfahren.wert);if(e.brandschutz?.stand==='ja')t.push('Der Brandschutznachweis '+e.brandschutz.wert);
   if(e.leiter?.stand==='ja')t.push('Zweiter Rettungsweg: '+e.leiter.wert);if(e.aufzug?.stand==='ja')t.push(e.aufzug.wert==='nötig'?'Ein Aufzug ist nötig':'Für Besucher ist ein Aufzug oder eine Rampe nötig');else if(e.aufzug?.stand==='nein')t.push('Kein Aufzug nötig');
   return '<h3 class="vs-klasse">Gebäudeklasse '+P.klassenText(r.klasse)+(so?.stand==='ja'?', Sonderbau':'')+'</h3><p class="vs-fazit">'+esc(t.join('. '))+'.</p>'+hinweise(r);
