@@ -23,12 +23,12 @@ const ausStudie=i=>h.studie?sauber(P.ausStudie(h.studie.masse,i)):{};
 /* angabe: die Zeile «haus» des Projekts (was jemand eingetragen hat); studie: {id, titel, masse} der jüngsten Machbarkeit; mehr: {gelesen, ort, aufgabe, baurecht,
    phase} aus den anderen Angaben und dem Terminplan. Wie sie zusammenkommen, steht in P.vomProjekt. Ohne Projekt zählt, was dieses Gerät sich gemerkt hat. */
 function nimm(pid,angabe,studie,mehr={}){
-  Object.assign(h,{mehr:mehr||{},phase:s(mehr?.phase),pid:pid||null,studie:studie?.masse?.haeuser?.length?studie:null,eigen:angabe?.wert||{},gelesen:mehr?.gelesen||null,wahl:null,quelle:null,haus:P.strengstes(studie?.masse),mess:{},frist:{},unklar:[]});h.auf.clear();zeilen.clear();
+  Object.assign(h,{mehr:mehr||{},modell:mehr?.modell||null,phase:s(mehr?.phase),pid:pid||null,studie:studie?.masse?.haeuser?.length?studie:null,eigen:angabe?.wert||{},gelesen:mehr?.gelesen||null,wahl:null,quelle:null,haus:P.strengstes(studie?.masse),mess:{},frist:{},unklar:[]});h.auf.clear();zeilen.clear();
   if(!pid){h.werte=sauber(merk().haus||{});return}
   // Welches von mehreren Häusern dieses Gerät zuletzt gezeigt hat
   const name=s(merk().je?.[pid]?.gewaehlt);wieder();if(name){const i=h.quelle.haeuser.findIndex(x=>x.name===name);if(i>=0&&i!==h.quelle.i){h.wahl=i;wieder()}}
 }
-const wieder=()=>{h.quelle=P.vomProjekt({haus:h.eigen,gelesen:h.gelesen,studie:h.studie,aufgabe:h.mehr.aufgabe,baurecht:h.mehr.baurecht},h.wahl);h.haus=h.quelle.i;h.werte={...h.quelle.werte}};
+const wieder=()=>{h.quelle=P.vomProjekt({haus:h.eigen,modell:h.modell,gelesen:h.gelesen,studie:h.studie,aufgabe:h.mehr.aufgabe,baurecht:h.mehr.baurecht},h.wahl);h.haus=h.quelle.i;h.werte={...h.quelle.werte}};
 const merkeHier=()=>{if(!h.pid)merke({haus:h.werte})};
 const lage=()=>({land:st.land,tag:h.werte.tag||heute(),heute:heute(),teile:st.teile,koepfe:st.kopf,angaben:h.werte});
 const kann=()=>P.LAENDER.includes(st.land)&&st.kopf.has(K.BAUORDNUNG[st.land]);

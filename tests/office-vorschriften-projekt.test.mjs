@@ -28,12 +28,12 @@ test('Panorama: das Haus in einer Zeile, sonst der Weg zum Prüfen; keine Frage 
   assert.equal(A.hausText({hoehe:9.8,geschosse:4,wohnungen:8}),'4 Geschosse · 8 Wohnungen · oberster Fußboden 9,80 m');assert.equal(A.hausText({nutzung:'buero',geschosse:1,hoehe:'0,3'}),'Büro · 1 Geschoss · oberster Fußboden 0,30 m');assert.equal(A.hausText(null),'');assert.equal(A.hausText({}),'');
   for(const [k] of P.NUTZUNG)if(k!=='wohnen')assert.ok(A.hausText({nutzung:k}),'ohne Namen: '+k);
   assert.equal(A.FRAGEN.length,10);assert.ok(!A.FRAGE.has('haus'));
-  assert.match(lies('app/braucht-sie.js'),/pruefen=1" data-work-open-tool="baurecht">'\+esc\(K\.hausText\(a\.haus\?\.wert,a\.haus_gelesen\?\.wert\)\|\|'Prüfen, was für das Haus gilt'\)/);
+  assert.match(lies('app/braucht-sie.js'),/pruefen=1" data-work-open-tool="baurecht">'\+esc\(K\.hausText\(a\.haus\?\.wert,a\.haus_gelesen\?\.wert,a\.haus_modell\?\.wert\)\|\|'Prüfen, was für das Haus gilt'\)/);
 });
 
-test('«Baurecht» steht in jedem Projekt, zwischen Austausch und Machbarkeit, und lässt sich nicht ausblenden',()=>{
+test('«Baurecht» steht in jedem Projekt, nach dem Austausch und vor dem Modell, und lässt sich nicht ausblenden',()=>{
   const work=lies('app/work.js'),shell=lies('app/shell.js');
-  assert.match(shell,/<button data-work-view="austausch" hidden>Austausch<\/button>\s*<button data-work-view="baurecht" hidden>Baurecht<\/button>\s*<button data-work-view="machbarkeit" hidden>/);
+  assert.match(shell,/<button data-work-view="austausch" hidden>Austausch<\/button>\s*<button data-work-view="baurecht" hidden>Baurecht<\/button>\s*<button data-work-view="modell" hidden>Modell<\/button>\s*<button data-work-view="machbarkeit" hidden>/);
   assert.match(work,/baurecht:\{page:'\.\.\/vorschriften\.html',name:'Baurecht',single:true,\n\s*src:pid=>'\.\.\/vorschriften\.html\?'\+new URLSearchParams\(\{projekt:pid,pruefen:'1'\}\)\}/);
   assert.doesNotMatch(/const OPTIONALE_ABSCHNITTE=\[[\s\S]*?\];/.exec(work)[0],/baurecht/);assert.match(lies('app/work-lens.js'),/baurecht:svg\(/);
 });

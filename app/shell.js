@@ -252,6 +252,7 @@ document.body.innerHTML = `
           <button data-work-view="listen" hidden>Listen</button>
           <button data-work-view="austausch" hidden>Austausch</button>
           <button data-work-view="baurecht" hidden>Baurecht</button>
+          <button data-work-view="modell" hidden>Modell</button>
           <button data-work-view="machbarkeit" hidden>Machbarkeit</button>
           <button data-work-view="terminplan" hidden>Terminplan</button>
           <button data-work-view="kosten" hidden>Kostenberechnung</button>

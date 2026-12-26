@@ -31,7 +31,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, das eigene Skizzenbuch, di
 
 **Immer da:**
 - Panorama, Leitidee, Skizzenbuch, Wissen, Desktop, Planner;
-- Listen, Austausch, Controlling, Pages, Threads.
+- Listen, Austausch, Baurecht, Modell, Controlling, Pages, Threads.
 
 **Über «+»** nimmt ein Projekt die Werkzeuge auf, die es braucht: Terminplan, Kostenberechnung, Kostenvergleich, Vergabe, Machbarkeit, Mustermappe, Produkte, Hersteller. Die Wahl gilt für das ganze Team. Ausblenden löscht nichts; «+» holt den Reiter zurück.
 
@@ -55,6 +55,10 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, das eigene Skizzenbuch, di
 **Machbarkeit**: Adresse und, wenn vorhanden, Bebauungsplan genügen. Das Office holt Kataster, Nachbarhäuser und Gelände, liest die Festsetzungen und rechnet Varianten mit Kosten, Honorar, Flächen und Terminen. Korrigiert wird danach, im Modell oder in Zahlen. Von dort gehen Fragen an die Gemeinde in die Klärungsliste, Fachplaner in den Fachplanerbedarf und die Karten der LPH 1 und 2 in den Planner. Abstandsflächen rechnet es nach der Bauordnung jedes der sechzehn Länder.
 
 **Vorschriften**: was an einer Stelle des Hauses gilt, nach Themen in der Reihenfolge der Arbeit, für das Land und die Gebäudeklasse des Projekts. Jeder Satz führt zu seiner Stelle im amtlichen Wortlaut, den das Office jede Nacht mit der Quelle vergleicht; ändert sich ein Artikel, zeigt es alt und neu. **Prüfen** sagt aus den Maßen des Hauses oder der Machbarkeit, was für dieses Haus gilt: Gebäudeklasse, Verfahren, Nachweise, Rettungswege, Aufzug, Barrierefreiheit, dazu einzelne Maße und Fristen; **Länder** stellt die Zahlen der Bauordnungen nebeneinander. In den Karten des Planners steht dafür eine Zeile, wo ein Gesetz entscheidet, und eine mit der Grundlage der Aufgabe, etwa der Grundleistung der HOAI. Machbarkeit, Projektwissen, Karten, Anleitungen und die Antworten der Assistenten verlinken jede Fundstelle; auch die Assistenten im Terminplan, in der Kostenberechnung und in den Listen schlagen dort nach. Eine neue Fassung meldet «Braucht Sie», solange geplant wird. Im Wortlaut da sind Bundesrecht, HOAI und VOB, Bayern mit den Technischen Baubestimmungen, die Richtlinien aller Länder und das Recht einiger weiterer; DIN und VOB/C nur mit Namen.
+
+## Das Modell aus Archicad
+
+**Modell**: das Haus als IFC-Datei. Das Office zeigt es in 3D, prüft es nach den Modellierregeln des Büros und gibt die Befunde als Liste nach Archicad zurück; es misst den obersten Fußboden, Geschosse und Flächen für das Baurecht, liest Räume und Mengen und vergleicht zwei Stände. Gelesen wird auf dem eigenen Gerät; ins Projekt kommt ein Stand erst mit «Im Projekt ablegen».
 
 ## Austausch: ausgeben, annehmen, besprechen
 
@@ -175,7 +179,7 @@ Im Projektwissen selbst stehen nur Beschlüsse der Projektleitung zur eigenen Pl
 
 **Kostenberechnung**
 - DIN 276 bis zur 3. Ebene, aus der Muster-Kostenberechnung.
-- Mengen aus Archicad; von jeder Menge geht es zurück bis zum Bauteil im Modell, und der nächste Import sagt, welche Bauteile neu, entfallen oder geändert sind.
+- Mengen aus Archicad, aus der Auswertung oder gleich aus dem Modell; von jeder Menge geht es zurück bis zum Bauteil im Modell, und der nächste Import sagt, welche Bauteile neu, entfallen oder geändert sind.
 - Kennwerte mit Herkunft und Baupreisindex (Reihe des Statistischen Bundesamts; neue Quartale kommen vierteljährlich dazu).
 - Gewerke nach dem Katalog des Büros.
 - Ein Assistent hilft beim Rechnen und schreibt nur, was man übernimmt.
@@ -368,7 +372,7 @@ Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
 - Listen und Entscheidungsliste.
 - Meilensteine der Terminpläne (45 Tage) von selbst.
 - Auf Nachfrage oder bevor er etwas vorschlägt, den Inhalt der Werkzeuge eines Projekts, so wie die Person sie sieht:
-  - Terminplan: alle Vorgänge mit PSP, Dauer, Status, Verantwortlichen und Vorgängern; ein Vergabeterminplan im Entwurf ist als Entwurf erkennbar; dazu Angaben zum Projekt, «Braucht Sie», Leitidee, Machbarkeit und was hinausging, ankam und besprochen wurde;
+  - Terminplan: alle Vorgänge mit PSP, Dauer, Status, Verantwortlichen und Vorgängern; ein Vergabeterminplan im Entwurf ist als Entwurf erkennbar; dazu Angaben zum Projekt, «Braucht Sie», Leitidee, Machbarkeit, Räume und Mengen des abgelegten Modells und was hinausging, ankam und besprochen wurde;
   - Kostenberechnung: Summe, Kostengruppen, was fehlt, die Positionen einer Kostengruppe;
   - Kostenvergleich: Bieter, Summen, Rang;
   - Vergabe: LV mit Kostenkontrolle, Angebote mit Rang wie im Preisspiegel, Wahlpositionen (was sie kosten, wer dann vorn liegt), Termine, Vorschlag;

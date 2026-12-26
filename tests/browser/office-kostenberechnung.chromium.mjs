@@ -11,6 +11,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
+import {haus,kennung} from '../fixtures/ifc-haus.mjs';
+
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const fake=fs.readFileSync(new URL('./fixtures/fake-supabase-kosten.js',import.meta.url),'utf8');
 const exportDatei=fileURLToPath(new URL('../fixtures/kosten-archicad-beispiel.xlsx',import.meta.url));
@@ -931,6 +933,22 @@ test('Stände: festhalten, abgeben, wieder öffnen und sehen, was sich seitdem g
     await page.selectOption('[data-ks-stand]',v.id);await gespeichert(page);
     assert.deepEqual(Object.fromEntries(Object.entries((await stand(page)).state.kostenschaetzung).filter(([,x])=>x)),{'300':'222000.00','400':'60000.00'});
     assert.deepEqual(fehler,[],'Fehler auf der Seite');
+  }finally{await ctx.close()}
+});
+
+test('Mengen aus dem Modell: Eine IFC-Datei braucht keine Auswertung mehr; der abgelegte Stand des Projekts steht zur Wahl, und der nächste sagt, was anders ist',async()=>{
+  const {ctx,page,fehler}=await oeffne(),datei=o=>({name:'Haus am Hang.ifc',mimeType:'application/octet-stream',buffer:Buffer.from(haus(o).ifc)}),glatt=async l=>(await l.textContent()).replace(/\s+/g,' ');
+  const paket=n=>{for(const o of [path.join(root,'node_modules'),...(process.env.NODE_PATH||'').split(path.delimiter)])if(o&&fs.existsSync(path.join(o,n)))return path.join(o,n);throw Error('fehlt: '+n)};
+  await ctx.route(/cdn\.jsdelivr\.net\/npm\/web-ifc/,r=>{const f=/web-ifc@[\d.]+\/(.*)$/.exec(new URL(r.request().url()).pathname)[1];return r.fulfill({contentType:f.endsWith('.wasm')?'application/wasm':'text/javascript',headers:{'access-control-allow-origin':'*'},body:fs.readFileSync(path.join(paket('web-ifc'),f))})});
+  try{
+    await anlegen(page);await gespeichert(page);const v=page.locator('#kbVorschau');
+    await page.click('.kb-actions [data-act="import"]');await page.setInputFiles('#kbDatei',datei({fehler:true}));await v.locator('table').waitFor();assert.match(await glatt(v),/1 Bauteil hat im Modell keine Kostengruppe\. Die Zuordnung folgt der Tabelle des Büros; bitte ansehen\./);
+    // Eine andere Datei im selben Fenster ersetzt die erste.
+    await page.setInputFiles('#kbDatei',datei({}));await v.locator('.meta',{hasText:/^31 Zeilen gelesen, 11 Gruppen\.$/}).waitFor();assert.doesNotMatch(await glatt(v),/keine Kostengruppe/);assert.match(await glatt(v),/331AW-01Ziegel 36,5165,2 m²neu/);assert.equal(await page.inputValue('#kbModellstand'),'Modell vom 20.12.2026');
+    await page.click('#kbUebernehmen');await page.locator('.pos[data-id="ac:AW-01:331"]').waitFor();await gespeichert(page);const [i]=await page.evaluate(()=>window.__fake.db.office_kosten_importe);assert.equal(i.zeilen.length,31);assert.equal(i.zeilen[0][2],kennung(101));
+    // Der Stand, der im Reiter «Modell» liegt
+    await page.evaluate(t=>{const p=window.__fake.db.office_kosten_instances[0].project_id;window.__fake.db.minds_work_files=[{id:'f2',project_id:p,name:'Haus am Hang.ifc',storage_path:'m/2',created_at:'2027-01-15T12:00:00Z',metadata:{modell:true,geschrieben:'2027-01-15T11:05:00'}}];window.MINDS_SUPABASE.storage={from:()=>({download:async()=>({data:new Blob([t]),error:null})})}},haus({stand:2}).ifc);
+    await page.click('.kb-actions [data-act="import"]');await page.locator('#kbModelle button',{hasText:'Modell des Projekts, 15.01.2027'}).click();await v.locator('table').waitFor();const zeile=await glatt(v.locator('tr',{hasText:'AW-01'}));assert.match(zeile,/−0,8\d? m²/);assert.match(zeile,/1 geändert/);assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
 

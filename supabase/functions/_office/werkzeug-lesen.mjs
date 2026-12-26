@@ -37,6 +37,15 @@ function muss(res, was) {
   return res?.data;
 }
 
+/** Das Modell des Projekts, wie es zuletzt abgelegt wurde (Schlüssel «haus_modell», aus der Seite «Modell»): Räume und Mengen in Worten. Gemessen, nicht gelesen. */
+export function modellLesen(w) {
+  if (!w?.id) return null;const m = (x, k = 1) => Number(x).toLocaleString('de-DE', { minimumFractionDigits: k, maximumFractionDigits: k }), liste = x => Array.isArray(x) ? x : [];
+  return kompakt({ datei: s(w.name, 160), stand: tag(w.geschrieben) || tag(w.gemessen), bauteile: Number(w.zahlen?.bauteile) || 0,
+    raeume: liste(w.raeume).slice(0, 80).map(r => s([r?.nr, r?.n].filter(Boolean).join(' '), 80) + (r?.g ? ' (' + s(r.g, 40) + ')' : '') + (r?.q > 0 ? ', ' + m(r.q) + ' m²' : '') + (r?.h > 0 ? ', ' + m(r.h, 2) + ' m hoch' : '')),
+    mengen: liste(w.mengen).slice(0, 60).map(x => 'KG ' + s(x?.kg, 8) + ' ' + s([x?.art, x?.typ].filter(Boolean).join(' '), 80) + ': ' + (Number(x?.n) || 0) + ' Stück' + (x?.f > 0 ? ', ' + m(x.f) + ' m²' : '') + (x?.l > 0 ? ', ' + m(x.l) + ' m' : '') + (x?.v > 0 ? ', ' + m(x.v) + ' m³' : '')),
+    hinweis: w.zahlen?.fehler > 0 ? 'Im Modell sind ' + Number(w.zahlen.fehler) + ' Fehler offen, die Mengen verfälschen können; sie stehen im Reiter «Modell».' : '' });
+}
+
 // ---------- Was das Projekt gerade braucht (22.12.2026): Angaben, offene Fragen, Leitidee ----------
 // Steht beim Terminplan dabei, weil jede Planung davon ausgeht. Fehlt eine Tabelle oder das Recht, fehlt nur dieser Teil.
 export async function projektStand(sb, projekt, { suche = '' } = {}) {
@@ -53,9 +62,9 @@ export async function projektStand(sb, projekt, { suche = '' } = {}) {
     lies(sb.from('office_besprechungen').select(GESPRAECH).eq('project_id', projekt).order('datum', { ascending: false }).limit(20))
   ]);
   // Das Haus in Worten, wie es «Baurecht» kennt, wenn die Funktion das Prüfen geladen hat (vorschriften-pruefen.js)
-  const P = globalThis.TBA_VORSCHRIFTEN_PRUEFEN, je = Object.fromEntries(an.map(a => [a.schluessel, a.wert])), haus = P && (je.haus || je.haus_gelesen) ? kompakt(P.inKuerze(P.vomProjekt({ haus: je.haus, gelesen: je.haus_gelesen, aufgabe: je.aufgabe, baurecht: je.baurecht }))) : null;
+  const P = globalThis.TBA_VORSCHRIFTEN_PRUEFEN, je = Object.fromEntries(an.map(a => [a.schluessel, a.wert])), haus = P && (je.haus || je.haus_gelesen || je.haus_modell) ? kompakt(P.inKuerze(P.vomProjekt({ haus: je.haus, modell: je.haus_modell, gelesen: je.haus_gelesen, aufgabe: je.aufgabe, baurecht: je.baurecht }))) : null, modell = modellLesen(je.haus_modell);
   return kompakt({
-    angaben: { ...Object.fromEntries(an.filter(a => a.stand !== 'offen' && a.schluessel !== 'haus_gelesen' && !(P && a.schluessel === 'haus')).map(a => [a.schluessel, kompakt({ ...a.wert, stand: a.stand === 'angenommen' ? 'angenommen' : '', fundstelle: s(a.fundstelle, 160) })])), haus },
+    angaben: { ...Object.fromEntries(an.filter(a => a.stand !== 'offen' && !['haus_gelesen', 'haus_modell', 'modell_gewollt'].includes(a.schluessel) && !(P && a.schluessel === 'haus')).map(a => [a.schluessel, kompakt({ ...a.wert, stand: a.stand === 'angenommen' ? 'angenommen' : '', fundstelle: s(a.fundstelle, 160) })])), haus, ...(modell ? { modell } : {}) },
     braucht_sie: fr.map(f => kompakt({ frage: s(f.titel, 240), dazu: s([f.text, f.warum].filter(Boolean).join(' '), 400), bis: tag(f.faellig) })),
     leitidee: li[0] ? kompakt({ satz: s(li[0].satz, 600), saetze: (li[0].saetze || []).map(x => s([x?.text, x?.wo && '(zu sehen: ' + x.wo + ')'].filter(Boolean).join(' '), 480)).filter(Boolean),
       zuletzt_geprueft: pr[0] ? kompakt({ am: tag(pr[0].created_at), anlass: s(pr[0].anlass, 160), antworten: (pr[0].antworten || []).map(a => s([a?.text, { ja: 'ist da', schwaecher: 'ist schwächer geworden', nein: 'ist nicht mehr da' }[a?.ist], a?.notiz].filter(Boolean).join(' · '), 500)) }) : null,
