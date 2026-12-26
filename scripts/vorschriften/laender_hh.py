@@ -60,8 +60,12 @@ def hand_bauvorlvo(g, pdf):
     """§ 7 Absatz 3: Nummer 4 beginnt im Blatt mitten in der Zeile der Nummer 3. Anlage 1 ist ein Bild (Zeichen und Farben, S. 659)."""
     l = next(x[1] for x in next(a for a in g.teil('7')['inhalt'] if a[1] == '3')[2] if x[0] == 'l'); i = next(i for i, x in enumerate(l) if x[0] == '3.'); vor, nach = l[i][1][0][1].split(' 4. die vorhandenen', 1)
     l[i][1][0][1] = vor; l.insert(i + 1, ['4.', [['p', 'die vorhandenen' + nach]]])
+    # Der Kopf der Anlage 1 und ihr einziger Satz stehen im Blatt unter § 17, ohne eigene Überschrift.
+    k = g.teil('17')['inhalt'][0][2]; rest = k[0][1].split(' Zeichen und Farben für Bauvorlagen Anlage 1 (zu', 1)
+    if len(rest) != 2 or 'Farbe Grün nicht zu verwenden' not in str(k[1:]): raise SystemExit('§ 17: ' + str(k)[-300:])
+    k[:] = [['p', rest[0]]]
     j = next(i for i, x in enumerate(g.teile) if x['schluessel'] == 'anlage-2')
-    g.teile.insert(j, {'schluessel': 'anlage-1', 'nr': 'Anlage 1', 'titel': 'Zeichen und Farben für Bauvorlagen (zu § 7 Absatz 5, § 8 Absatz 3 und § 10 Absatz 5)', 'gliederung': [], 'inhalt': [['a', '', [['f', 'Die Zeichen und Farben stehen als Bild im HmbGVBl. 2025 S. 659.']]]]})
+    g.teile.insert(j, {'schluessel': 'anlage-1', 'nr': 'Anlage 1', 'titel': 'Zeichen und Farben für Bauvorlagen (zu § 7 Absatz 5, § 8 Absatz 3 und § 10 Absatz 5)', 'gliederung': [], 'inhalt': [['a', '', [['p', 'In Bauvorlagen ist die Farbe Grün nicht zu verwenden. Dies gilt nicht, sofern die Verwendung zur Darstellung des Bauvorhabens erforderlich ist.'], ['f', 'Die Zeichen und Farben stehen als Bild im HmbGVBl. 2025 S. 659.']]]]})
     anlagen_bauvorlvo(g)
 
 

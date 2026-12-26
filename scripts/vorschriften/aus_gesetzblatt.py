@@ -39,15 +39,29 @@ def nah_dran(l, links):
     return sum(1 for x in l if x.x0 < links - 6) <= max(1, .06 * len(l))
 
 
+def leerzeichen(cs):
+    """Manche Hefte schreiben das Leerzeichen als Zeichen 7 und setzen dasselbe an jede mögliche Trennstelle; dort beginnt der nächste Buchstabe an derselben Stelle."""
+    if not any(c['text'] == '\x07' for c in cs): return cs
+    r = []
+    for i, c in enumerate(cs):
+        if c['text'] == '\x07':
+            n = cs[i + 1] if i + 1 < len(cs) else None
+            if n is None or abs(n['top'] - c['top']) > 2 or n['x0'] - c['x0'] < 1.2: continue
+            c = dict(c, text=' ')
+        r.append(c)
+    return r
+
+
 def teile_seite(s, nr, dok):
     """Seite → Liste von Spalten: [(zeichen, x_von, x_bis)] in Lesereihenfolge."""
-    h = s.height; oben, unten = dok['kopf'], h - dok['fuss']
-    z = [c for c in s.chars if oben <= c['top'] and c['bottom'] <= unten and c.get('upright', True)]
+    h = s.height; oben, unten = dok['kopf'], h - dok['fuss']; alle = leerzeichen(s.chars)
+    z = [c for c in alle if oben <= c['top'] and c['bottom'] <= unten and c.get('upright', True) and c['x0'] < (dok.get('bis_x') or 1e4)]  # bis_x: von einer Gegenüberstellung nur die linke Spalte
     rand = {}
-    for c in s.chars:
+    for c in alle:
         if c['text'].strip() and (c['top'] < oben or c['bottom'] > unten) and c.get('upright', True) and c['size'] > 4: rand.setdefault((round(c['bottom'] / 2), dok['spalten'] == 2 and (c['x0'] + c['x1']) / 2 >= (dok.get('mitte_x') or s.width / 2)), []).append(c)
     dok.setdefault('rand', []).extend((nr, ''.join(c['text'] for c in sorted(l, key=lambda c: c['x0']))) for l in rand.values())
     if dok['spalten'] == 1: return [(z, 0, s.width)]
+    if nr in (dok.get('einspaltig') or {}): y = dok['einspaltig'][nr]; m = s.width / 2; r = [c for c in z if c['bottom'] > y]; return [x for x in (([c for c in z if c['bottom'] <= y], None, None), ([c for c in r if c['x1'] <= m], 0, m), ([c for c in r if c['x1'] > m], m, s.width)) if x[0]]  # bis zu dieser Höhe eine Spalte in der Mitte
     m = dok.get('mitte_x') or s.width / 2; reihen = {}
     for c in z:
         if c['text'].strip() and c['size'] > 1: reihen.setdefault(round(c['bottom'] / 2), []).append(c)
@@ -57,6 +71,7 @@ def teile_seite(s, nr, dok):
         li = [c for c in l if (c['x0'] + c['x1']) / 2 < m]; re_ = [c for c in l if (c['x0'] + c['x1']) / 2 >= m]
         if li and re_ and min(c['x0'] for c in re_) - max(c['x1'] for c in li) < 2 * dok['steg']: hoehen.append((min(c['top'] for c in l), max(c['bottom'] for c in l)))
     hoehen.sort()
+    if len(reihen) >= 5 and len(hoehen) >= .6 * len(reihen): return [(z, None, None)]  # eine einzige Spalte in der Mitte, wie auf der letzten Seite eines Gesetzes
     for a, b in hoehen:
         if baender and a <= baender[-1][1] + 2: baender[-1][1] = max(b, baender[-1][1])
         else: baender.append([a, b])
@@ -77,8 +92,8 @@ def abgeschnitten(dok):
     return [(s, t) for s, t in l if len(re.sub(r'[^a-zäöüß]', '', t)) > 3 and not KOPFZEILE.search(t) and n[form(t)] < 2]
 
 
-def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, steg=3, einheit='§', mitte_x=None, ohne=(), titel=None, nur_g=None, tabellen=False, zeichen=None, anhang=True, erster='1', zuerst=0, letzte=None, mittig=4.5, klein=0, schnitt=None, feste=None, fett=False, bild=False, gelesen=None, einschub=None, je_seite=None):
-    dok = {'spalten': spalten, 'schnitt': schnitt, 'fett': fett, 'einzug': 14 if spalten == 2 else 24, 'mittig': mittig, 'kopf': kopf, 'fuss': fuss, 'steg': steg, 'mitte_x': mitte_x, 'abbildungen': [], 'name': os.path.basename(datei)}; bericht = {'weg': [], 'hinweis': []}
+def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, steg=3, einheit='§', mitte_x=None, ohne=(), titel=None, nur_g=None, tabellen=False, zeichen=None, anhang=True, erster='1', zuerst=0, letzte=None, mittig=4.5, klein=0, schnitt=None, feste=None, fett=False, bild=False, gelesen=None, einschub=None, je_seite=None, einspaltig=None, bis_x=None):
+    dok = {'spalten': spalten, 'einspaltig': einspaltig, 'bis_x': bis_x, 'schnitt': schnitt, 'fett': fett, 'einzug': 14 if spalten == 2 else 24, 'mittig': mittig, 'kopf': kopf, 'fuss': fuss, 'steg': steg, 'mitte_x': mitte_x, 'abbildungen': [], 'name': os.path.basename(datei)}; bericht = {'weg': [], 'hinweis': []}
     P.FETT.clear(); P.MIT_STRICH.clear(); P.ENG = True; spaltenliste = []
     with pdfplumber.open(datei) as pdf:
         von, bis_s = seiten or (1, len(pdf.pages)); g = Counter()
@@ -109,6 +124,7 @@ def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, ste
         if klein: fuer = lambda x: x.g >= klein and not re.match(r'^[—–_]{5,}$', x.text); bericht['weg'] += [x.text for x in l if not fuer(x)]; l = [x for x in l if fuer(x)]  # Fußnoten
         if not l: continue
         for x in l: x.text = glatt(x.text)
+        for x in l: x.text = re.sub(r'^(Teil|Abschnitt|Unterabschnitt|Kapitel)(?=\d+\b)', r'\1 ', re.sub(r'^T ?e ?i ?l (?=\d+\b)', 'Teil ', x.text))  # «T e i l 7», «Abschnitt4»
         for x in l:  # Was die Texterkennung in einer ganzen Zeile falsch las: {Muster: richtig}
             for q, r in (gelesen or {}).items():  # (Spalte, Muster): nur in der soundsovielten Spalte, die gelesen wird
                 if isinstance(q, tuple) and q[0] != v: continue
@@ -123,6 +139,11 @@ def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, ste
     weite = [round((r - min(x.x0 for x in l)) * 2) / 2 for _, breit, li, r, l in alle if not breit and len(l) > 6]
     w = (feste if isinstance(feste[0], (int, float)) else feste[0])[1] - (feste if isinstance(feste[0], (int, float)) else feste[0])[0] if feste else je_seite(seiten[0])[3] if je_seite else max(weite, key=lambda x: (sum(1 for y in weite if abs(y - x) <= 1), x)) if weite else 240  # feste: Flattersatz, der Rand ist gemessen
     dok['links'] = RAND; dok['rechts'] = RAND + w; dok['mitte'] = RAND + w / 2; folge = []
+    # Die letzte Seite eines Gesetzes hat oft eine einzige Spalte in der Mitte: so breit wie die anderen, nur nicht am Steg geteilt.
+    for e in alle:
+        if e[1] and len(e[4]) >= 5:
+            li, re_ = raender(e[4], None)
+            if abs(re_ - li - w) < 8: e[1:4] = [False, li, re_]
     # Blocksatz: Der rechte Rand ist sicher, der linke nicht (in einer langen Aufzählung beginnt fast jede Zeile weiter innen). Also von rechts messen.
     sicher = [(n2, r) for n2, b2, li, r, l2 in alle if not b2 and sum(1 for x in l2 if abs(x.x1 - r) < 1.2) >= 4]
     for nr, breit, links, rechts, l in alle:
@@ -334,6 +355,8 @@ def gliedern(l, dok, bericht, einheit, fest, anhang, erster, letzte=None):
         # Eine Überschrift, die eine ganze Zeile füllt, steht nicht in der Mitte; zwischen «§ 12» und «(1)» steht aber nichts anderes.
         if not t and j + 1 < b and not re.match(r'^\(\d', l[j].text) and re.match(r'^\(1\)', l[j + 1].text): t.append(l[j].text); j += 1
         titel = P.verbinde(t); titel = fest.get(sch, titel)
+        # Gesperrt gedruckte Überschriften verlieren die Lücken zwischen den Wörtern («Änderungder Landesverordnung»); im Verzeichnis stehen sie richtig.
+        if soll and re.sub(r'\W', '', titel).lower() == soll and verz[sch].count(' ') > titel.count(' '): titel = verz[sch]
         if soll and re.sub(r'\W', '', titel).lower() != soll: bericht['hinweis'].append(f'{nr}: Überschrift «{titel}», im Verzeichnis «{verz[sch]}»')
         # Überschriften der Teile stehen am Ende des Stücks, vor dem nächsten Paragrafen
         e = b; oben = []

@@ -87,6 +87,9 @@ def pruefe(d):
                 if int(m[1]) > hoechster and not re.search(r'§§? ?[\d ,a-z]*(?:und|bis|oder|,)? ?$', p[max(0, m.start() - 20):m.start()]) and not FREMD.match(p[m.end():]) and not re.search(r'(?:gesetz|ordnung|buch)\w* ?\(?$', p[max(0, m.start() - 30):m.start()]): r.append((nr, f'§ {m[1]} gibt es hier nicht: …{p[max(0, m.start() - 40):m.end() + 60]}'))
             for m in re.finditer(r'\b([A-Za-zÄÖÜäöüß]{2,}) \1\b', p):
                 if m[1] not in ('die', 'der', 'das', 'sie', 'Die'): r.append((nr, f'doppelt: …{p[max(0, m.start() - 40):m.end() + 40]}'))
+            # Der Kopf einer Anlage («Anlage 1 (zu § 7 Abs. 5)») gehört nicht in einen Paragrafen.
+            m = re.search(r'(?:Anlage|Anhang)(?: \d+)? ?\(zu (?:den )?§', p) if re.match(r'^(?:§|Art)', nr) else None
+            if m: r.append((nr, f'Kopf einer Anlage im Text: …{p[max(0, m.start() - 60):m.end() + 40]}'))
         for x, y in risse(t['inhalt']): r.append((nr, f'Zeile gerissen: …{x[-50:]} ¶ {y[:50]}…'))
         if '' in a and len(a) > 1: r.append((nr, 'Absatz ohne Nummer neben ' + ','.join(a)))
         if not t['inhalt'] and not re.search(r'frei|aufgehoben|weggefallen|gestrichen|entfallen|entfällt|gegenstandslos|\(Inkraft|änderung', t['titel'], re.I): r.append((nr, 'leer: ' + t['titel'][:80]))

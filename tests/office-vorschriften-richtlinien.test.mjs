@@ -54,6 +54,19 @@ test('Verweise in den Texten führen an eine Stelle, die es gibt',()=>{
   assert.ok(alle>2500,String(alle));assert.ok(offen.length<=12,offen.join(' ¦ '));assert.ok(gut/alle>.995);
 });
 
+test('Das Gesetz steht auch hinter «in Verbindung mit»; ein Paragraf, der ein anderes Gesetz ändert, meint nicht das eigene; ein altes Gesetz ist nicht das geltende',()=>{
+  const v=(t,e='',h='')=>V.verweise(t,e,V.GESETZE,h).filter(x=>x[1]).map(x=>x[0]+' → '+[x[1].v,x[1].s,x[1].a].join(':'));
+  assert.deepEqual(v('Vorhaben nach § 35 Abs. 1 Nr. 5 in Verbindung mit § 249 des Baugesetzbuchs','th-thuerbo','2'),['§ 35 Abs. 1 → bund-baugb:35:1','§ 249 → bund-baugb:249:']);
+  assert.deepEqual(v('eine Vereinbarung nach § 75 Abs. 3 in Verbindung mit § 76 Abs. 1 des Zwölften Buchs des Sozialgesetzbuchs','ni-nuwg','7'),[]);
+  assert.deepEqual(v('In § 46 Satz 2 wird der Verweis ersetzt','rp-vkvo','34'),[]);assert.deepEqual(v('Nummer 3 gilt für Anlagen nach § 26 Abs. 1','rp-vkvo','32'),['§ 26 Abs. 1 → rp-vkvo:26:1']);
+  assert.deepEqual(v('§ 95 Abs. 6 Nr. 1 bis 3 der Landesbauordnung für Rheinland-Pfalz vom 27. Februar 1974 (GVBl. S. 53)','rp-lbauo','64'),[]);assert.deepEqual(v('§ 88 Abs. 1 der Landesbauordnung Rheinland-Pfalz vom 24. November 1998 (GVBl. S. 365)','rp-garstellvo','27'),['§ 88 Abs. 1 → rp-lbauo:88:1']);
+  assert.deepEqual(v('§ 9 DVO-NBauO, § 5 NBauO, § 7 ThürVStVO, § 4 GarStellVO'),['§ 9 → ni-dvonbauo:9:','§ 5 → ni-nbauo:5:','§ 7 → th-vkvo:7:','§ 4 → rp-garstellvo:4:']);
+});
+
+test('Kein Paragraf hat den Anfang einer Anlage verschluckt',()=>{
+  for(const [id,g] of TEXTE)for(const t of g.teile)if(/^(?:§|Art)/.test(t.nr))for(const x of texte(t.inhalt))assert.doesNotMatch(x,/(?:Anlage|Anhang)(?: \d+)? ?\(zu (?:den )?§/,id+' '+t.nr);
+});
+
 test('Eine Richtlinie zählt anders als ein Gesetz: Nummern, Anlagen, Anhänge, und der Name des Regelwerks',()=>{
   const v=(t,e='',h='')=>V.verweise(t,e,V.GESETZE,h).filter(x=>x[1]).map(x=>x[0]+' → '+[x[1].v,x[1].s,x[1].a].join(':'));
   assert.deepEqual(v('gilt nicht für Abschnitt 5.1.1 und 6.4.4; § 40 Abs. 2 MBO','bund-mluear'),['Abschnitt 5.1.1 → bund-mluear:5-1:5.1.1','6.4.4 → bund-mluear:6-4:6.4.4','§ 40 Abs. 2 → bund-mbo:40:2']);

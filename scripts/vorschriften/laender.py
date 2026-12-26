@@ -65,6 +65,8 @@ def baue(kennung, still=False):
 def verschluckt(a):
     """Fehlt am Rand einer Seite das schließende Anführungszeichen, steht der Rest des Gesetzes im neuen Text: Anweisungen haben dort nichts zu suchen."""
     r = [(a.pfad, 'FEHLT Zitat endet nicht: ' + q.text()[-160:]) for q in a.zitate if re.search(r'(?:wird|werden) (?:wie folgt|folgende[rs]?|durch (?:das Wort|die Wörter|die Angabe)|die Wörter|das Wort|aufgehoben|gestrichen)\b', q.text())]
+    # Eine Nummer mitten im Satz: Dort beginnt eine Anweisung, die sonst niemand ausführt.
+    if re.search(r'(?:^|[\s.;⟧])(?:([a-z])\1{0,2}\)|\d{1,2}\.)(?=[A-ZÄÖÜ§])(?!(?:' + E.MONATE + r')\b)', a.text): r.append((a.pfad, 'FEHLT eine Nummer mitten im Satz: ' + a.text[:300]))
     for x in a.kinder: r += verschluckt(x)
     return r
 
@@ -75,6 +77,7 @@ def pfade(a):
 
 def zeichen(t):
     """Im Blatt steht das untere halbe Anführungszeichen oft als Komma: ,substanziell‘ → ‚substanziell‘; und «Abs.2» ohne Abstand."""
+    t = re.sub(r'(?<![A-Za-z])((?:[A-Za-zÄÖÜäöüß]*)[Ff][li]) (?=[a-zäöüß]{2})', r'\1', t)  # «Verkehrsfl ächen»: Die Ligatur trennt das Wort.
     t = re.sub(r'\b(Abs|Nrn?|Art|Buchst|S)\.(?=\d)', r'\1. ', t); t = re.sub(r'\bBuchst\.(?=[a-z]\b)', 'Buchst. ', t); t = re.sub(r'(?<=\d\.)(?=(?:' + E.MONATE + r')\b)', ' ', t)
     return re.sub(r'(?<![\w.)]),(?=[A-Za-zÄÖÜäöü][^,‘‚]{1,90}‘)', '‚', t)
 

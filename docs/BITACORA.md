@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Vorschriften: Rheinland-Pfalz, Thüringen und Niedersachsen, 16 Gesetze mehr; Verweise mit «in Verbindung mit» richtig · Claude
+- Qué cambió y por qué: Weiter mit den Ländern, für die bisher nur ein Link dastand.
+  - **Neu im Wortlaut:** Rheinland-Pfalz (Landesbauordnung, Bauunterlagen, Garagen und Stellplätze, Versammlungs- und Verkaufsstätten, Wohnformen und Teilhabe), Thüringen (Bauvorlagen, Garagen, Verkaufsstätten, Nachbarrecht, Wohnen mit Pflege), Niedersachsen (Durchführungsverordnung zur Bauordnung, Bauvorlagen, Versammlungs- und Beherbergungsstätten, Wohnen mit Pflege). Zusammen 144 Regelwerke statt 128.
+  - **Rheinland-Pfalz:** Der Anfang der Landesbauordnung ist die Gegenüberstellung, die das Ministerium 2021 zur Novelle herausgab; ihre linke Spalte ist das ganze Gesetz. Dazu kamen sechs Änderungen, zuletzt die vom 19.11.2025. Ihre Paragrafen sind denen der anderen Länder zugeordnet, die Themen führen hin.
+  - **Ein Fehler, den es schon gab:** «§ 35 Abs. 1 Nr. 7 in Verbindung mit § 249 BauGB» führte zum § 35 des eigenen Gesetzes, nicht des BauGB. Jetzt zählt das Gesetz am Ende der ganzen Kette; betroffen waren gut zwanzig Stellen in den Texten der Ablage, dazu die in Bundes- und Landesgesetzen, die das Office aus dem Netz liest.
+  - **Noch einer:** In der Bauvorlagenverordnung von Hamburg hing der Satz aus Anlage 1 am § 17. Eine neue Prüfung sucht in allen Texten nach dem Anfang einer Anlage in einem Paragrafen.
+  - Paragrafen, die ein anderes Gesetz ändern, verlinken nicht mehr auf das eigene.
+  - **Machbarkeit:** Zeichnet die Seite neu, während jemand eine Zahl tippt, bleibt die Zahl stehen und gilt beim Verlassen des Feldes. Vorher ging sie verloren, wenn die Umgebung in diesem Augenblick eintraf.
+- Archivos: `vorschriften-texte/` (16 neue, 4 berichtigt), `scripts/vorschriften/`, `vorschriften-{kern,laender,themen,verweis}.js`, `supabase/functions/office-vorschriften/quellen.mjs`, `supabase/functions/_office/vorschriften-*`, `machbarkeit.js`, Seiten mit neuer Fassung der Skripte, `docs/`, Tests.
+- Base de datos: keine Migration. Die Texte liest `office-vorschriften` nach der Auslieferung in die Datenbank; noch nicht geschehen.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-{richtlinien,laender,lesen}.test.mjs`, `tests/browser/office-machbarkeit.chromium.mjs` («Gauben und Balkone»); ein Gesetz neu zusammensetzen: `docs/technik/VORSCHRIFTEN.md`, «Aus Gesetzblättern».
+- Aprendizaje: Eine Überschrift im Gesetzblatt ist gesperrt gedruckt: Aus «§ 64» wurde beim Lesen «§ 6», und die Bauvorlageberechtigung hätte die Bebauung der Grundstücke ersetzt. Seitdem muss der neue Text mit dem Paragrafen beginnen, den die Anweisung nennt.
+- Pendiente / limitaciones: Zahlen für Hamburg, Niedersachsen, Rheinland-Pfalz und Thüringen; in Niedersachsen Garagen, Verkaufsstätten und Nachbarrecht, in Rheinland-Pfalz das Nachbarrecht (die ersten Fassungen sind älter als die Gesetzblätter im Netz); die übrigen Länder.
+- Nachtrag: PR #485 wurde am 26.12.2026 um 14:33 zusammengeführt, die neun Funktionen um 14:34 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 50 Dateien sind gleich dem Repo. Um 14:35 bis 14:36 hat `office-vorschriften` die 23 Texte gelesen; alle 128 Regelwerke stehen mit Text und ohne Fehler in der Datenbank.
+- PR: #486
+
+---
+
 ### 2026-12-26 · Vorschriften: 23 Gesetze der Länder mehr, aus den Gesetzblättern zusammengesetzt · Claude
 - Qué cambió y por qué: Für zwölf Länder stand bei fast jeder Sache außer der Bauordnung nur der Name mit einem Link, weil ihre Portale Maschinen ausschließen. Ihre Gesetz- und Verordnungsblätter tun das nicht. Wer die erste Fassung hat und jede Änderung danach, hat das geltende Gesetz.
   - **Neu im Wortlaut:** Baden-Württemberg (LBOVVO, GaVO, VStättVO, VkVO, TPQG, Nachbarrecht, Denkmalschutz), Hamburg (Bauordnung, Bauvorlagen, Garagen, Versammlungs-, Verkaufs- und Beherbergungsstätten, Wohnen mit Pflege, Denkmalschutz), die Bauordnungen und Denkmalschutzgesetze von Niedersachsen und Thüringen, der Denkmalschutz in Berlin, Hessen, Mecklenburg-Vorpommern und Rheinland-Pfalz. Zusammen 128 Regelwerke statt 105.
