@@ -79,10 +79,10 @@ test('Jedes Land hat zu jeder Sache einen Eintrag, der stimmt: im Wortlaut hier 
   for(const art of ['bauordnung','nachbar','denkmal','pflege'])for(const l of Object.keys(L.NAMEN))assert.ok(L.eintrag(l,art),l+' '+art);
   let mit=0;for(const [l,a] of Object.entries(L.LAENDER))for(const [art,x] of Object.entries(a)){
     assert.ok(L.ARTEN.some(([k])=>k===art),art);if(typeof x==='string'){mit++;const v=x.split('#')[0];assert.ok(ids.has(v),x);assert.ok(v.startsWith(l.toLowerCase()+'-')||v==='bund-bgb'||l==='HB'&&L.MUSTER[v]===art,x)}else{assert.ok(x[0]&&x[1],l+' '+art);if(x[2])assert.match(x[2],/^https:\/\//);assert.doesNotMatch(x[0]+x[1],/\b(DIN|VDI)\b/)}}
-  assert.ok(mit>=35,String(mit));for(const [l,[n,u]] of Object.entries(L.PORTAL)){assert.ok(n);assert.match(u,/^https:\/\//,l)}
+  assert.ok(mit>=110,String(mit));for(const [l,[n,u]] of Object.entries(L.PORTAL)){assert.ok(n);assert.match(u,/^https:\/\//,l)}
   // Fehlt der Wortlaut gerade, führt der Eintrag zum Portal; ein Teil einer Verordnung bleibt dieser Teil.
-  assert.deepEqual(L.eintrag('NW','garagen'),{v:'nw-sbauvo',teil:'Teil 5'});assert.equal(L.eintrag('NW','garagen',new Set()).url,L.PORTAL.NW[1]);assert.deepEqual(L.eintrag('HB','garagen'),{v:'bund-mgarvo',teil:''},'Bremen wendet das Muster an');assert.equal(L.eintrag('BY','verkauf',new Set()).url,L.PORTAL.BY[1]);assert.equal(L.eintrag('SL','hochhaus'),null);
-  assert.deepEqual(L.geschwister('by-baybo',ids).laender.map(x=>x.land),['BW','BE','BB','HH','HE','MV','NI','NW','RP','SN','TH']);assert.equal(L.geschwister('by-gastellv',ids).laender.find(x=>x.land==='NW').teil,'Teil 5');assert.deepEqual(L.geschwister('bund-baugb',ids),{art:'',laender:[]});
+  assert.deepEqual(L.eintrag('NW','garagen'),{v:'nw-sbauvo',teil:'Teil 5'});assert.equal(L.eintrag('NW','garagen',new Set()).url,L.PORTAL.NW[1]);assert.deepEqual(L.eintrag('HB','garagen'),{v:'bund-mgarvo',teil:''},'Bremen wendet das Muster an');assert.equal(L.eintrag('BY','verkauf',new Set()).url,L.PORTAL.BY[1]);assert.deepEqual(L.eintrag('SL','hochhaus'),{v:'sl-hochhvo',teil:''});assert.equal(L.eintrag('SN','hochhaus'),null);
+  assert.deepEqual(L.geschwister('by-baybo',ids).laender.map(x=>x.land),['BW','BE','BB','HB','HH','HE','MV','NI','NW','RP','SL','SN','ST','SH','TH'],'alle sechzehn Bauordnungen stehen im Wortlaut da');assert.equal(L.geschwister('by-gastellv',ids).laender.find(x=>x.land==='NW').teil,'Teil 5');assert.deepEqual(L.geschwister('bund-baugb',ids),{art:'',laender:[]});
   // Die Bauordnung, die ein Land in vorschriften-themen.js hat, ist dieselbe wie hier.
   for(const [l,v] of Object.entries(T.BAUORDNUNG))assert.equal(L.LAENDER[l].bauordnung,v);
 });
@@ -134,7 +134,7 @@ test('Ein Land ohne eigene Sätze: Der Assistent bekommt die Paragrafen zum Them
   const g=await frag({frage:'Garage Stellplatz Breite',land:'NW'}),p=g.themen.flatMap(x=>x.paragrafen||[]);assert.ok(p.some(x=>x.stelle==='§ 125 SBauVO'));assert.ok(p.every(x=>x.wortlaut.length<=GRENZEN.auszug+2));
   assert.equal((await frag({frage:'§ 34 BauO NRW'})).wortlaut[0].titel,'Treppen');const a=(await frag({frage:'§ 61 BbgBO'})).wortlaut[0];assert.match(a.aenderung,/^Ab 01\.01\.2027 gilt eine neue Fassung \(GVBl\. I Nr\. 20 vom 29\.06\.2026\); ihr Wortlaut steht hier noch nicht\.$/);
   const n=await frag({frage:'Was ändert sich 2027?',land:'Brandenburg'});assert.ok(n.weitere_verkuendet.some(x=>x.gesetz==='BbgBO'&&x.gilt_ab==='01.01.2027'&&/§§ 59, 60/.test(x.betrifft)));
-  // Das Saarland: nur der Bund, mit dem Weg zum Portal des Landes
+  // Fehlen die Texte eines Landes (hier das Saarland): nur der Bund, mit dem Weg zu seinem Portal
   const h=await frag({frage:'Geländer',land:'Saarland'});assert.match(h.land_hinweis,/recht\.saarland/);assert.ok(!JSON.stringify(h).includes('BayBO'));
 });
 

@@ -45,6 +45,6 @@ gesetz('he-hgbp', giltAb='2026-12-15', stand='vom 7. März 2012 (GVBl. S. 34), z
         dict(titel='14.12.2026 Artikel 1', heft='he-gvbl-2026-105', seiten=(1, 1), ab=r'^Artikel 1', bis=r'^Artikel 2', gelesen={r'(BGB|GVB)I\.?': r'\1l.', r'(?<=[\w).])"': '“'}, **E1)],
     worte={'Betrei berin': 'Betreiberin', 'Ein richtungsplatzes': 'Einrichtungsplatzes', 'Ein - richtung': 'Einrichtung', 'Arznei - mitteln': 'Arzneimitteln', 'Verständi gung': 'Verständigung', 'Dokumenta tion': 'Dokumentation', 'Zusam - menarbeit': 'Zusammenarbeit'})
 
-gesetz('he-nachbrg', giltAb='2022-10-01', stand='vom 24. September 1962 (GVBl. I S. 417), zuletzt geändert durch Artikel 2 des Gesetzes vom 22. September 2022 (GVBl. S. 460)', quelle='Hessisches Ministerium der Justiz, Broschüre «Nachbarrecht», Januar 2023',
+gesetz('he-nachbrg', giltAb='2022-10-01', absetzen=[('10a', 'Die Duldungspflicht nach Satz 1 erstreckt')], stand='vom 24. September 1962 (GVBl. I S. 417), zuletzt geändert durch Artikel 2 des Gesetzes vom 22. September 2022 (GVBl. S. 460)', quelle='Hessisches Ministerium der Justiz, Broschüre «Nachbarrecht», Januar 2023',
     stamm=dict(heft='he-nachbar-broschuere', seiten=(15, 21), buchseiten=True, kopf=40, fuss=20, fett=True, je_seite=lambda nr: (209.76, 44, 214, 160) if nr == int(nr) else (209.76, 50, 220, 160)),
     worte={'Be treten': 'Betreten', 'ge ringeren': 'geringeren', 'bee inträchtigt': 'beeinträchtigt'})

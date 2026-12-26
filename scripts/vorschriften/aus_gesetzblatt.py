@@ -43,6 +43,65 @@ class Haelfte:
 def haelften(s): return [Haelfte(s, 0), Haelfte(s, 1)]
 
 
+class MitZahlen:
+    """Eine Seite, auf der die Ziffern der Aufzählung kleine Bilder sind: Was sie zeigen, ist am Blatt abgelesen («3 4 1 2», von oben nach unten)."""
+    def __init__(self, s, zahlen):
+        bilder = sorted((b for b in s.images if b['height'] < 14), key=lambda b: b['top']); n = zahlen.split()
+        if len(bilder) != len(n): raise SystemExit(f'S. {s.page_number}: {len(bilder)} Ziffern als Bild, {len(n)} abgelesen')
+        self.height = s.height; self.width = s.width; self.lines, self.rects, self.curves, self.edges = s.lines, s.rects, s.curves, s.edges; self.chars = list(s.chars)
+        for b, z in zip(bilder, n):
+            y = (b['top'] + b['bottom']) / 2; nah = min((c for c in s.chars if c['top'] - 3 <= y <= c['bottom'] + 3), key=lambda c: abs((c['top'] + c['bottom']) / 2 - y) + abs(c['x0'] - b['x1']) / 1000); w = (b['x1'] - b['x0']) / (len(z) + 1)
+            self.chars += [dict(nah, text=x, x0=b['x0'] + i * w, x1=b['x0'] + (i + 1) * w) for i, x in enumerate(z + '.')]
+
+
+UNVERAENDERT = re.compile(r'^„?((?:\(\d+[a-z]?\)|\d+[a-z]?\.|([a-z])\2{0,2}\)|[a-z]{1,2}\)))? ?unverändert$')
+class Eine:
+    """Eine Seite der Gegenüberstellung, wie sie beschlossen ist: eine Spalte."""
+    def __init__(self, s, chars): self.height = s.height; self.width = s.width; self.lines = self.rects = self.curves = self.edges = []; self.chars = chars
+
+
+def gegenueber(seiten, links, rechts, kopf, fuss, bericht, klein=0):
+    """Beschlussempfehlung in zwei Spalten: links der Entwurf, rechts, was der Ausschuss vorschlägt und der Landtag beschließt. Rechts steht der ganze neue Text oder
+    «(3) unverändert»; dann gilt links dieselbe Zeile der Tabelle, bis rechts wieder etwas steht. → je Seite nur die beschlossene Spalte, am Rand der rechten."""
+    r = []; von_links = False; marke = None; grenze = rechts - 4
+    def text_aus(l): return re.sub(r'\s+', ' ', ''.join(c['text'] for c in sorted(l, key=lambda c: (round(c['bottom'] / 3), c['x0'])))).strip()
+    for s in seiten:
+        z = [c for c in s.chars if c['top'] >= kopf and c['bottom'] <= s.height - fuss]; reihen = {}
+        for c in z:
+            if c['text'].strip(): reihen.setdefault(round(c['bottom'] / 2), []).append(c)
+        fussnoten = [(min(c['top'] for c in l) - 3, max(c['bottom'] for c in l) + 1) for l in reihen.values() if len(l) > 6 and all(c['size'] < klein for c in l)]  # über beide Spalten gedruckt; kein neuer Punkt der Tabelle
+        z = [c for c in z if not (c['size'] < klein and any(a <= c['top'] and c['bottom'] <= b for a, b in fussnoten))]; li = [c for c in z if (c['x0'] + c['x1']) / 2 < grenze]; re_ = [c for c in z if (c['x0'] + c['x1']) / 2 >= grenze]; zeilen_ = {}
+        for c in re_:
+            if c['text'].strip(): zeilen_.setdefault(round(c['bottom'] / 3), []).append(c)
+        # Zeilen, die auf zwei Rasterplätze fallen, wieder zusammen
+        l = []
+        for k in sorted(zeilen_):
+            if l and min(c['top'] for c in zeilen_[k]) < max(c['bottom'] for c in l[-1]) - 4: l[-1] += zeilen_[k]
+            else: l.append(list(zeilen_[k]))
+        aus = []; weg = set(); y = kopf; stuecke_ = []; marke = None  # oben auf der Seite geht der Punkt der vorigen weiter
+        for x in l:
+            oben = min(c['top'] for c in x) - 2.5; stuecke_.append((y, oben, von_links, marke)); y = oben; text = re.sub(r'\s+', ' ', ''.join(c['text'] if i == 0 or c['x0'] - v['x1'] < 2 else ' ' + c['text'] for i, (c, v) in enumerate(zip(*(lambda q: (q, [None] + q[:-1]))(sorted(x, key=lambda c: c['x0'])))))).strip()
+            m = UNVERAENDERT.match(text); von_links = bool(m); marke = m[1] if m else None
+            if text == '(entfällt)': weg |= {id(c) for c in x}; continue  # Der Punkt links daneben ist gestrichen.
+            if 'unverändert' in text and not m: bericht['hinweis'].append(f'S. {s.page_number}: «{text}» bleibt stehen')
+        stuecke_.append((y, 1e4, von_links, marke))
+        # Steht rechts eine Strecke lang nichts und links geht der Text weiter, ist der Entwurf dort länger als der Beschluss, oder es fehlt etwas: nennen.
+        for a, b, links_, _ in stuecke_:
+            if links_: continue
+            rechts_unten = max((c['bottom'] for c in re_ if a <= c['top'] + 1 < b and c['text'].strip()), default=a); rest = [c for c in li if c['top'] > rechts_unten + 1 and c['top'] + 1 < b and c['text'].strip()]
+            if len(rest) > 3: bericht.setdefault('links_uebergangen', []).append((s.page_number, text_aus(rest)[:160]))
+        for a, b, links_, mk in stuecke_:
+            if links_:
+                q = [c for c in li if a <= c['top'] + 1 < b]
+                if mk and q:  # Zählt rechts anders als links, gilt die rechte Nummer.
+                    e = min(c['bottom'] for c in q if c['text'].strip()) if any(c['text'].strip() for c in q) else 0; erste = re.sub(r'\s+', ' ', ''.join(c['text'] for c in sorted((c for c in q if abs(c['bottom'] - e) < 3), key=lambda c: c['x0']))).strip()
+                    if not erste.replace(' ', '').startswith(mk.replace(' ', '')) and a == next((x[0] for x in stuecke_ if x[2] and x[3] == mk), None): bericht['hinweis'].append(f'S. {s.page_number}: rechts {mk} unverändert, links «{erste[:50]}»')
+                aus += [dict(c, x0=c['x0'] + rechts - links, x1=c['x1'] + rechts - links) for c in q]
+            else: aus += [c for c in re_ if a <= c['top'] + 1 < b and id(c) not in weg]
+        r.append(Eine(s, aus + [c for c in s.chars if c['top'] < kopf or c['bottom'] > s.height - fuss]))  # was am Rand wegfällt, nennt «rand»
+    return r
+
+
 def nah_dran(l, links):
     """Passt dieser linke Rand? Keine Zeile beginnt deutlich davor."""
     return sum(1 for x in l if x.x0 < links - 6) <= max(1, .06 * len(l))
@@ -101,16 +160,20 @@ def abgeschnitten(dok):
     return [(s, t) for s, t in l if len(re.sub(r'[^a-zäöüß]', '', t)) > 3 and not KOPFZEILE.search(t) and n[form(t)] < 2]
 
 
-def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, steg=3, einheit='§', mitte_x=None, ohne=(), titel=None, nur_g=None, tabellen=False, zeichen=None, anhang=True, erster='1', zuerst=0, letzte=None, mittig=4.5, klein=0, schnitt=None, feste=None, fett=False, bild=False, gelesen=None, einschub=None, je_seite=None, einspaltig=None, bis_x=None, buchseiten=False):
-    dok = {'spalten': spalten, 'einspaltig': einspaltig, 'bis_x': bis_x, 'schnitt': schnitt, 'fett': fett, 'einzug': 14 if spalten == 2 else 24, 'mittig': mittig, 'kopf': kopf, 'fuss': fuss, 'steg': steg, 'mitte_x': mitte_x, 'abbildungen': [], 'name': os.path.basename(datei)}; bericht = {'weg': [], 'hinweis': []}
+def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, steg=3, einheit='§', mitte_x=None, ohne=(), titel=None, nur_g=None, tabellen=False, zeichen=None, anhang=True, erster='1', zuerst=0, letzte=None, mittig=4.5, klein=0, schnitt=None, feste=None, fett=False, bild=False, gelesen=None, einschub=None, je_seite=None, einspaltig=None, bis_x=None, buchseiten=False, bildzahlen=None, einzug=None, versetzt=0, seitenmitte=False, synopse=None):
+    dok = {'spalten': spalten, 'einspaltig': einspaltig, 'bis_x': bis_x, 'schnitt': schnitt, 'fett': fett, 'einzug': einzug or (14 if spalten == 2 else 24), 'versetzt': versetzt, 'seitenmitte': seitenmitte, 'mittig': mittig, 'kopf': kopf, 'fuss': fuss, 'steg': steg, 'mitte_x': mitte_x, 'abbildungen': [], 'name': os.path.basename(datei)}; bericht = {'weg': [], 'hinweis': []}
     P.FETT.clear(); P.MIT_STRICH.clear(); P.ENG = True; spaltenliste = []
     with pdfplumber.open(datei) as pdf:
         von, bis_s = seiten or (1, len(pdf.pages)); g = Counter()
         # Manche Hefte schreiben jeden Bindestrich als weiches Trennzeichen («Baden\xadWürttemberg»), auch den am Zeilenende.
         strich = Counter(c['text'] for s in pdf.pages[von - 1:bis_s] for c in s.chars if c['text'] in '-\xad'); weich = strich['\xad'] > 5 * strich['-'] + 5 or buchseiten and strich['\xad'] > strich['-']
+        beschlossen = gegenueber(pdf.pages[von - 1:bis_s], kopf=kopf, fuss=fuss, bericht=bericht, klein=klein, **synopse) if synopse else None
+        dok['nur_entwurf'] = bericht.get('links_uebergangen', [])
         for nr, s in ((nr + i / 2 if i else nr, x) for nr in range(von, bis_s + 1) for i, x in enumerate(haelften(pdf.pages[nr - 1]) if buchseiten else [pdf.pages[nr - 1]])):  # rechte Buchseite: 15.5
             if je_seite: dok['mitte_x'] = je_seite(nr)[0]  # Broschüre: gerade und ungerade Seiten haben andere Ränder → (Mitte, linker Rand der Spalten, Breite)
             if bild: s = Bildseite(datei, nr, s, spalten); dok['mitte_x'] = s.mitte
+            if bildzahlen and nr in bildzahlen: s = MitZahlen(s, bildzahlen[nr])
+            if synopse: s = beschlossen[nr - von]
             for z, a, b in teile_seite(s, nr, dok):
                 if weich: z = [dict(c, text='-') if c['text'] == '\xad' else c for c in z]
                 if zeichen: z = [dict(c, text=zeichen(c)) for c in z]
@@ -120,14 +183,15 @@ def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, ste
             tab = P.tabellen(s, nr) if tabellen else []
             if tab: spaltenliste.append((nr, tab, 'tabelle'))
         dok['g'] = g.most_common(1)[0][0]
-    alle = []; v = 0; abstand = Counter(); breiten = Counter()
+    alle = []; v = 0; abstand = Counter(); breiten = Counter(); fuss_ab = (None, 0)
     for nr, z, a in spaltenliste:
         if a == 'tabelle': continue
         v += 1; l = P.zeilen(z, v, dok['g'])
         if not l: continue
         bericht['weg'] += [x.text for x in l if ZEILENKOPF.match(x.text)]; l = [x for x in l if not ZEILENKOPF.match(x.text)]
-        i = next((i for i, x in enumerate(l) if x.g < dok['g'] - .6 and re.match(r'^\*+\) ?\S', x.text)), None)  # Fußnote am Fuß der Spalte
-        if i is not None and all(x.g < dok['g'] - .6 for x in l[i:]): bericht['weg'] += [x.text for x in l[i:]]; l = l[:i]
+        i = next((i for i, x in enumerate(l) if x.g < dok['g'] - .6 and (re.match(r'^\*+(?:\) ?\S| [A-ZÄÖÜ][a-zäöü])', x.text) or re.match(r'^\*+\)?$', x.text) and i + 1 < len(l) and l[i + 1].g < dok['g'] - .6 and re.match(r'[A-ZÄÖÜ][a-zäöü]', l[i + 1].text))), None)  # Fußnote am Fuß der Spalte oder der Seite: «*) …», «* Die Verpflichtungen …»
+        if i is not None and all(x.g < dok['g'] - .6 for x in l[i:]): fuss_ab = (nr, l[i].oben); bericht['weg'] += [x.text for x in l[i:]]; l = l[:i]
+        elif fuss_ab[0] == nr and l and all(x.g < dok['g'] - .6 and x.oben > fuss_ab[1] - 2 for x in l): bericht['weg'] += [x.text for x in l]; l = []  # die Fortsetzung in einem eigenen Stück
         if not l: continue
         if klein: fuer = lambda x: x.g >= klein and not re.match(r'^[—–_]{5,}$', x.text); bericht['weg'] += [x.text for x in l if not fuer(x)]; l = [x for x in l if fuer(x)]  # Fußnoten
         if not l: continue
@@ -137,6 +201,8 @@ def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, ste
             for q, r in (gelesen or {}).items():  # (Spalte, Muster): nur in der soundsovielten Spalte, die gelesen wird
                 if isinstance(q, tuple) and q[0] != v: continue
                 x.text = re.sub(q[1] if isinstance(q, tuple) else q, r, x.text)
+        l = [x for x in l if x.text]  # zu '' gelesen: Die Zeile steht schon in der davor.
+        if not l: continue
         for x in l: P.MIT_STRICH.update(w.lower() for w in re.findall(r'(?<![\w-])[A-Za-zäöüÄÖÜß]{3,}-[a-zäöüß]{3,}(?![\w-])', x.text))
         voll = [x for x in l if abs(x.g - dok['g']) < 1.1]
         links, rechts = raender(voll or l, None)
@@ -219,7 +285,7 @@ def marken(l):
     def geht(i, r):
         a = m[i][1]; k = i + r
         while 0 <= k < len(l) and not re.match(r'\(\d+[a-z]?\)', l[k].text):
-            if m[k] and P.art_von(m[k][1]) == P.art_von(a) and (abs(l[k].x0 - l[i].x0) < 5 or len(a) != len(m[k][1]) and abs(l[k].x0 - l[i].x0) < 9): return folgt(a, m[k][1]) if r > 0 else folgt(m[k][1], a)
+            if m[k] and P.art_von(m[k][1]) == P.art_von(a) and (abs(l[k].x0 - l[i].x0) < 5 or (len(a) != len(m[k][1]) or gleich_danach(*((a, m[k][1]) if r > 0 else (m[k][1], a)))) and abs(l[k].x0 - l[i].x0) < 9): return folgt(a, m[k][1]) if r > 0 else folgt(m[k][1], a)
             k += r
         return False
     for i, z in enumerate(l):
@@ -229,6 +295,10 @@ def marken(l):
         elif re.match(r'(1|1a|a|aa)[.)]', a): echt = geht(i, 1) or ende(i) and not re.search(r'\b(Nr|Abs|Buchst|Art|S)\.$', l[i - 1].text if i else '')
         else: echt = geht(i, -1)
         if not echt: z.text = SPERRE + z.text
+
+
+def gleich_danach(a, b):
+    x, y = a.rstrip('.)'), b.rstrip('.)'); return x.isdigit() and y.isdigit() and int(y) == int(x) + 1 or len(x) == len(y) == 1 and x.isalpha() and y.isalpha() and ord(y) == ord(x) + 1
 
 
 def folgt(a, b):
@@ -342,11 +412,14 @@ def gliedern(l, dok, bericht, einheit, fest, anhang, erster, letzte=None):
         if m: z.text = m[1].capitalize() + ' ' + m[2].capitalize()
     kopf = re.compile(r'^' + re.escape(einheit) + r' ?(\d+ ?[a-z]?)(?:\s+(.*))?$'); an = re.compile(r'^(Anlage|Anhang)(?: ([\dIVX]+[a-z]?))?\s*(?:\(zu .*\)|zu .*)?$')
     wert = lambda n: int(re.match(r'\d+', n)[0]) * 100 + (ord(n[-1]) - 96 if n[-1].isalpha() else 0)
-    kand = [(i, m[1].replace(' ', ''), m[2] or '') for i, z in enumerate(l) for m in [kopf.match(z.text)] if m and (in_mitte(z, dok) and (not m[2] or z.x0 > dok['links'] + 25 or z.fett) or dok.get('fett') and z.fett and z.x0 < dok['links'] + 3)]
+    kand = [(i, m[1].replace(' ', ''), m[2] or '') for i, z in enumerate(l) for m in [kopf.match(z.text)] if m and (not m[2] and abs((z.x0 + z.x1) / 2 - dok['mitte']) < dok['versetzt'] or in_mitte(z, dok) and (not m[2] or z.x0 > dok['links'] + 25 or z.fett) or dok.get('fett') and z.x0 < dok['links'] + 3 and (z.fett or m[2] in ('(aufgehoben)', '(weggefallen)') or not m[2] and i + 1 < len(l) and l[i + 1].fett))]
     start = [k for k, x in enumerate(kand) if x[1] == erster]
     if not start: raise SystemExit(f'kein {einheit} {erster} gefunden: {[x[1] for x in kand][:10]}')
     # Das Inhaltsverzeichnis: Nummer und Überschrift, links am Rand
     verz = {}; wege = {}; weg = []; i = 0; erste_zeile = kand[start[0]][0]
+    # Wo im Verzeichnis die zweite Zeile einer Überschrift beginnt; sie kann zufällig auch in der Mitte stehen.
+    haengt = Counter(round(y.x0) for x, y in zip(l[:erste_zeile], l[1:erste_zeile]) if kopf.match(x.text) and not kopf.match(y.text) and not GLIED.match(y.text) and y.x0 > dok['links'] + 12).most_common(1)
+    haengt = haengt[0][0] if haengt and haengt[0][1] > 3 else -99
     while i < erste_zeile:
         if GLIED.match(l[i].text):  # «Erster Teil», darunter eine oder mehrere Zeilen, bis der erste Paragraf oder die nächste Überschrift kommt
             s = [l[i].text]; k = i + 1
@@ -356,7 +429,7 @@ def gliedern(l, dok, bericht, einheit, fest, anhang, erster, letzte=None):
         m = re.match(r'^' + re.escape(einheit) + r' ?(\d+ ?[a-z]?)\s+(\S.*)$', l[i].text)
         if m:
             s = [m[2]]; k = i + 1
-            while k < erste_zeile and l[k].x0 > dok['links'] + 12 and not kopf.match(l[k].text) and not GLIED.match(l[k].text) and (not in_mitte(l[k], dok) or re.search(r'(,|-|\b(?:und|oder|sowie|von|der|des|für|zur|zum|bei|an))$', s[-1])) and len(s) < 5: s.append(l[k].text); k += 1
+            while k < erste_zeile and l[k].x0 > dok['links'] + 12 and not kopf.match(l[k].text) and not GLIED.match(l[k].text) and (not in_mitte(l[k], dok) or abs(l[k].x0 - haengt) < 2 or re.search(r'(,|-|\b(?:und|oder|sowie|von|der|des|für|zur|zum|bei|an))$', s[-1])) and len(s) < 5: s.append(l[k].text); k += 1
             verz[m[1].replace(' ', '')] = re.sub(r'(?: ?\.){2,} ?\d*$', '', P.verbinde(s)); wege[m[1].replace(' ', '')] = list(weg); i = k
         else: i += 1
     kette = []; letzter = -1

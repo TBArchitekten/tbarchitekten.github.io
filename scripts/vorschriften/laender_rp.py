@@ -35,6 +35,9 @@ VON_2021 = {'7.b': tausche(('30/8', 'feuerbeständigen, selbstschließenden', 'f
     '16': tausche(('53/3', 'des Ausstellungsdatums und des Aktenzeichens', 'des Ausstellungsdatums, des Aktenzeichens sowie des Namens, der Anschrift und der Rufnummer der Bauherrin oder des Bauherrn')),
     '18.a': tausche(('62/1', 'Antennenanlagen, einschließlich der Masten bis zu 10 m Höhe und', 'Antennenanlagen, einschließlich der Masten bis zu 10 m Höhe, auf Gebäuden gemessen ab dem Schnittpunkt der Anlage mit der Dachhaut, und')),
     '28.a': tausche(('87/1', 'Verbrennungsmotore und', 'Verbrennungsmotoren und')),
+    '30.a': tausche(('2/2', 'freistehende landwirtschaftliche Betriebsgebäude', 'freistehende land- oder forstwirtschaftliche Betriebsgebäude'), ('30/2', 'angebauten landwirtschaftlichen Betriebsgebäuden', 'angebauten land- oder forstwirtschaftlichen Betriebsgebäuden'),
+        ('30/2', 'dem landwirtschaftlichen Betriebsteil', 'dem land- oder forstwirtschaftlichen Betriebsteil'), ('31/1', 'dem landwirtschaftlichen Betriebsteil', 'dem land- oder forstwirtschaftlichen Betriebsteil'),
+        ('31/2', 'von landwirtschaftlichen Betriebsgebäuden', 'von land- oder forstwirtschaftlichen Betriebsgebäuden'), ('66/1', 'landwirtschaftliche Betriebsgebäude', 'land- oder forstwirtschaftliche Betriebsgebäude')),
     '30.c': tausche(('55/1', 'schriftlich mitzuteilen', 'in Textform mitzuteilen'), ('55/5', 'schriftlich mitzuteilen', 'in Textform mitzuteilen'), ('66/5', 'des Datums ihrer Feststellung schriftlich', 'des Datums ihrer Feststellung in Textform'), ('67/2', 'schriftlich mit', 'in Textform mit'),
         ('68/2', 'schriftlich oder zur Niederschrift', 'in Textform oder zur Niederschrift'), ('77/1', 'schriftlich mitgeteilt', 'in Textform mitgeteilt')),
     '31.a': tausche(('9/2', 'ist schriftlich zu beantragen', 'ist zu beantragen'), ('63/1', 'Bauherrn schriftlich bei', 'Bauherrn bei'), ('69/2', 'Abweichung schriftlich zu', 'Abweichung zu')),
@@ -123,7 +126,15 @@ gesetz('rp-vstaettvo', giltAb='2025-02-08', stand='vom 13. März 2018 (GVBl. S. 
     aenderungen=[dict(titel='15.11.2018 Artikel 1', heft='rp-2018-017', seiten=(2, 3), ab=r'^Artikel 1$', bis=r'^Artikel 2$'),
         dict(titel='21.01.2025 § 34', heft='rp-2025-002', seiten=(8, 8), ab=r'^Versammlungsstättenverordnung$', bis=r'^§ 3 ?5$')])
 
+def ohne_fussnote(g, pdf):
+    """Unter § 1 steht die Fußnote der Seite: «* Die Verpflichtungen aus der Richtlinie (EU) 2015/1535 … sind beachtet worden.»"""
+    k = g.teil('1')['inhalt'][-1][2]
+    if not k[-1][1].startswith('* Die Verpflichtungen aus der Richtlinie'): raise SystemExit('rp-vkvo § 1: keine Fußnote')
+    k.pop()
+
+
 gesetz('rp-vkvo', giltAb='2025-02-08', stand='vom 21. Januar 2025 (GVBl. S. 5)', quelle=Q,
+    stamm_hand=ohne_fussnote,
     stamm=dict(heft='rp-2025-002', seiten=(1, 8), ab=r'^Vom 21\. Januar 2025$', bis=r'^Mainz, den', gelesen={r'^§ (\d) (\d)$': r'§ \1\2'}), aenderungen=[])
 
 def behinderungen(g):
@@ -144,7 +155,7 @@ VON_2016 = {'4.a': tausche(('4/2', ', wobei die für die Verlobung und die Ehe g
     '14.b.bb': tausche(('14/2', 'Interesse an einer Beratung haben und', 'Interesse an einer Beratung zu den sich nach diesem Gesetz und den aufgrund dieses Gesetzes erlassenen Rechtsverordnungen ergebenden Rechten und Pflichten haben.')),
     '15.a.aa': tausche(('15/1', 'eine dem allgemein anerkannten Stand fachlicher Erkenntnisse entsprechende Qualität des Wohnens', 'die Umsetzung der Ziele des § 1 sowie eine dem allgemein anerkannten Stand fachlicher Erkenntnisse entsprechende Qualität des Wohnens')),
     '29': teil_acht, '32': behinderungen}
-gesetz('rp-lwtg', giltAb='2019-01-01', stand='vom 22. Dezember 2009 (GVBl. S. 399), zuletzt geändert durch Artikel 17 des Gesetzes vom 19. Dezember 2018 (GVBl. S. 448)', quelle=Q,
+gesetz('rp-lwtg', giltAb='2019-01-01', absetzen=[('4', 'Satz 1 Nr. 4 findet keine Anwendung')], stand='vom 22. Dezember 2009 (GVBl. S. 399), zuletzt geändert durch Artikel 17 des Gesetzes vom 19. Dezember 2018 (GVBl. S. 448)', quelle=Q,
     stamm=dict(heft='rp-2009-020', seiten=(1, 14), ab=r'^Vom 22\. ?Dezember ?2009$', bis=r'^Mainz, ?den'),
     aenderungen=[dict(titel='16.02.2016 Artikel 1', heft='rp-2016-003', seiten=(1, 9), ab=r'^Artikel 1$', bis=r'^Artikel 2$', hand=VON_2016),
         dict(titel='19.12.2018', heft='rp-2018-018', seiten=(45, 46), ab=r'^Artikel 17$', bis=r'^Artikel 18$', hand={'2.c': tausche(('30/4', 'zulässig; für die Einwilligung gelten die Bestimmungen des § 5 Abs. 2 bis 4 LDSG entsprechend. Eine', 'zulässig. Eine'))})])
@@ -171,7 +182,7 @@ def siebter(g, pdf):
     for n in ('34', '35', '36'): g.teil(n)['gliederung'] = ['Siebenter Abschnitt Fenster- und Lichtrecht']
 
 
-gesetz('rp-lnrg', giltAb='2025-12-30', stand='vom 15. Juni 1970 (GVBl. S. 198), zuletzt geändert durch Artikel 1 des Gesetzes vom 22. Dezember 2025 (GVBl. S. 733)', quelle='Ministerium der Justiz Rheinland-Pfalz, Broschüre «Nachbarrecht» (Fassung 2003); Gesetz- und Verordnungsblatt für das Land Rheinland-Pfalz 2025 Nr. 28',
+gesetz('rp-lnrg', giltAb='2025-12-30', absetzen=[('17', 'Sie können die Berechtigten darauf verweisen')], stand='vom 15. Juni 1970 (GVBl. S. 198), zuletzt geändert durch Artikel 1 des Gesetzes vom 22. Dezember 2025 (GVBl. S. 733)', quelle='Ministerium der Justiz Rheinland-Pfalz, Broschüre «Nachbarrecht» (Fassung 2003); Gesetz- und Verordnungsblatt für das Land Rheinland-Pfalz 2025 Nr. 28',
     stamm=dict(heft='rp-nachbar-broschuere', seiten=(18, 36), spalten=1, kopf=30, fuss=26, bis=r'^Auszug aus dem Ersten Landesgesetz', je_seite=lambda nr: (0, 54 if nr % 2 else 49, None, 325), gelesen={r'^1\) Der Anspruch auf Beseitigung von': '(1) Der Anspruch auf Beseitigung von'}), stamm_hand=siebter,
     aenderungen=[dict(titel='22.12.2025', heft='rp-2025-028', seiten=(28, 28), ab=r'^Artikel 1$', bis=r'^Artikel 2$', hand={'2': abschnitte_plus_eins}, gelesen={r'§ 1 6 a': '§ 16a', r'§ 1 6 b': '§ 16b', r'^H a u p t p f l i c h t e n$': 'Hauptpflichten',
         r'^A n z e i g e p f l i c h t ?, S c h a d e n s e r s a t z u n d$': 'Anzeigepflicht, Schadensersatz und', r'^E n t s c h ä d i g u n g$': 'Entschädigung'})],

@@ -1,0 +1,70 @@
+// Alle sechzehn Bauordnungen im Wortlaut (26.12.2026): jede ist da, sagt, woher ihr Text kommt, und ihre Aufzählungen sind so gebaut wie im Gesetz.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {createRequire} from 'node:module';
+import {VORSCHRIFTEN} from '../supabase/functions/office-vorschriften/quellen.mjs';
+import {ausAblage,ausMarkdown,buchstaben,listen,volltext} from '../supabase/functions/office-vorschriften/lesen.mjs';
+const require=createRequire(import.meta.url),K=require('../vorschriften-kern.js'),V=require('../vorschriften-verweis.js'),L=require('../vorschriften-laender.js'),wo=n=>new URL('../'+n,import.meta.url),roh=v=>JSON.parse(fs.readFileSync(wo('vorschriften-texte/'+v+'.json'),'utf8'));
+const IDS=VORSCHRIFTEN.filter(v=>v.art==='ablage').map(v=>v.id),HEUTE='2026-12-26',text=(v,s,tag=HEUTE)=>volltext(ausAblage(roh(v),tag).teile.find(t=>t.schluessel===s).inhalt,{saetze:false});
+const ORDNUNG=Object.fromEntries(Object.entries(L.LAENDER).map(([l,a])=>[l,a.bauordnung]));
+
+test('Jedes Land hat seine Bauordnung im Wortlaut; wo der Text nicht vom Portal des Landes kommt, steht dabei, woher',()=>{
+  const alle=new Map(VORSCHRIFTEN.map(v=>[v.id,v]));assert.equal(Object.keys(ORDNUNG).length,16);
+  for(const [land,v] of Object.entries(ORDNUNG)){assert.equal(typeof v,'string',land);assert.equal(alle.get(v)?.land,land);assert.equal(alle.get(v).gruppe,'bauordnung');assert.ok(V.GESETZE.some(g=>g.id===v),v)}
+  const lang=v=>K.fassungLang({...K.kopf({...alle.get(v),stand:roh(v).stand,gilt_ab:roh(v).giltAb||null}),gilt_ab:roh(v).giltAb});
+  assert.match(lang('hb-bremlbo'),/vom Office aus den Drucksachen der Bürgerschaft zusammengestellt$/);assert.match(lang('sh-lbo'),/vom Office aus den Drucksachen des Landtags zusammengestellt$/);
+  for(const v of ['sl-lbo','sl-bauvorlvo','sl-vstaettvo','sl-hochhvo'])assert.match(lang(v),/aus der Ausgabe der Ingenieurkammer des Saarlandes$/);
+  assert.equal(lang('st-bauo'),'Fassung ab 01.08.2026, aus einer nicht amtlichen Abschrift, geprüft an der amtlichen Ausgabe von 2019');
+});
+
+test('Bremen, Kiel, Saarbrücken, Magdeburg: Stichproben aus dem Gesetz, und was später gilt',()=>{
+  assert.match(text('hb-bremlbo','30'),/^1\. als Gebäudeabschlusswand, wenn[\s\S]*^2\. als Gebäudeabschlusswand bei aneinandergebauten Gebäuden/m);
+  // Ab Januar 2027 zählt § 30 Abs. 2 nur noch vier Fälle, und ein Paragraf kommt dazu.
+  assert.match(text('hb-bremlbo','30','2027-01-02'),/^\(2\) Brandwände sind erforderlich als\n1\. Gebäudeabschlusswand[\s\S]*?\n4\. [^\n]*\n\(3\)/m);assert.ok(!roh('hb-bremlbo').teile.some(t=>t.schluessel==='51a'));assert.ok(ausAblage(roh('hb-bremlbo'),'2027-01-02').teile.some(t=>t.schluessel==='51a'));
+  assert.match(text('sh-lbo','30'),/Gebäude, die vor dem 5\. Juli 2024 zulässigerweise errichtet wurden/);assert.match(text('sl-lbo','8'),/nicht mehr als 45° geneigt/);
+  assert.match(text('sl-vstaettvo','12'),/bis 100 \| 3 \| 1 \| 2/);
+  assert.match(text('st-bauo','1'),/Richtlinie 2006\/42\/EG/);assert.match(text('st-bauo','1','2027-01-20'),/Verordnung \(EU\) 2023\/1230[\s\S]*Abweichend von Satz 1 Nr\. 9 sind auf die dort genannten/);assert.match(text('st-bauo','65','2027-01-20'),/Anwendungsbereich der Verordnung \(EU\) 2023\/1230 unterliegen/);
+  for(const v of ['hb-bremlbo','sh-lbo','sl-lbo','st-bauo']){const g=ausAblage(roh(v),HEUTE);assert.ok(g.teile.length>=90,v);for(const t of ['Begriffe','Abstandsflächen, Abstände','Brandwände','Umwehrungen','Barrierefreies Bauen','Genehmigungsfreistellung'])assert.ok(g.teile.some(x=>x.titel===t),v+' '+t)}
+});
+
+test('In keinem Text steht, was nicht zum Gesetz gehört: Fußnoten der Seite, Platzhalter eines Entwurfs, Marken einer Abschrift',()=>{
+  for(const v of IDS){const d=roh(v),s=JSON.stringify([d.teile,d.kuenftig||[]]);assert.doesNotMatch(s,/"\*+\)? ?Die Verpflichtungen aus der Richtlinie|\[Datum des Inkraft|\[einsetzen|"⟨\d⟩Ab dem \d+\. \S+ 20\d\d wird|© juris/,v)}
+  // Rheinland-Pfalz 2021: Eine Anweisung nannte mehrere Paragrafen; jeder hat das neue Wort.
+  for(const s of ['30','31'])assert.match(text('rp-lbauo',s),/land- oder forstwirtschaftlich/,s);
+});
+
+/* Eine Aufzählung zählt weiter und beginnt nicht mitten in der Liste neu; das Schlusswort eines Punktes («abgewichen wird,») steht bei ihm. */
+const wert=z=>/^\d+\.$/.test(z)?parseInt(z,10):/^[a-z]\)$/.test(z)?z.charCodeAt(0)-96:0;
+const maengel=(k,ort,r=[])=>{k.forEach((x,i)=>{
+  if(x[0]==='a')maengel(x[2],ort+' ('+x[1]+')',r);
+  if(x[0]!=='l')return;
+  x[1].forEach(([z,n],j)=>{const vor=j?wert(x[1][j-1][0]):0;if(vor&&wert(z)&&wert(z)<=vor)r.push(ort+' '+x[1][j-1][0]+' → '+z);if(n[0]?.[0]==='p'&&/^a\) /.test(n[0][1])&&n[1]?.[0]==='l'&&n[1][1][0][0]==='b)')r.push(ort+' '+z+' a) im Text');maengel(n,ort+' '+z,r)});
+  const letzter=x[1].at(-1),dann=k[i+2];if(k[i+1]?.[0]==='p'&&dann?.[0]==='l'&&letzter[1].at(-1)?.[0]==='l'&&wert(letzter[0])&&wert(dann[1][0][0])===wert(letzter[0])+1)r.push(ort+' '+letzter[0]+' Schlusswort: '+k[i+1][1].slice(0,60));
+});return r};
+test('Aufzählungen sind gebaut wie im Gesetz: Sie zählen weiter, und was zu einem Punkt gehört, steht bei ihm',()=>{
+  // Regelwerke zählen in Tabellen und Anhängen anders; geprüft werden Gesetze und Verordnungen.
+  const r=[];for(const v of IDS){if(K.REGELWERK.has(v)||/^bund-(?:voba|dsgvo)$|^he-bverl$|beherbergung$/.test(v))continue;const d=roh(v);for(const [tag,l] of [['',d.teile],...(d.kuenftig||[]).map(x=>[x.ab+' ',x.teile])])for(const t of l)r.push(...maengel(t.inhalt,v+' '+tag+t.nr))}
+  assert.deepEqual(r,[]);
+  const klassen=ausAblage(roh('mv-lbauo'),HEUTE).teile.find(t=>t.schluessel==='2').inhalt.find(a=>a[1]==='3')[2].find(x=>x[0]==='l')[1];assert.deepEqual(klassen.map(([z,n])=>z+' '+n[0][1].slice(0,16)),[1,2,3,4,5].map(n=>n+'. Gebäudeklasse '+n+':'));assert.match(klassen[3][1][0][1],/bis zu 13 m/);
+});
+
+test('Nordrhein-Westfalen: Aus einzelnen Absätzen werden die Aufzählungen des Gesetzes, auch wenn Abstand oder Punkt fehlen',()=>{
+  const p=(...t)=>t.map(x=>['p',x]),kurz=k=>k.map(x=>x[0]==='l'?x[1].map(([z,n])=>[z,...kurz(n)]):x[1]);
+  assert.deepEqual(kurz(listen(p('Bauvorlageberechtigt ist, wer','1.die Berufsbezeichnung führen darf,','2. Mitglied ist oder','3. die Befähigung besitzt.','(Schluss)'))),['Bauvorlageberechtigt ist, wer',[['1.','die Berufsbezeichnung führen darf,'],['2.','Mitglied ist oder'],['3.','die Befähigung besitzt.']],'(Schluss)']);
+  assert.deepEqual(kurz(listen(p('nichtbrennbar sein in','1. notwendigen Treppenräumen,','2 Vorräumen von Treppenräumen,','3. Räumen ins Freie.'))),['nichtbrennbar sein in',[['1.','notwendigen Treppenräumen,'],['2.','Vorräumen von Treppenräumen,'],['3.','Räumen ins Freie.']]]);
+  // Das Schlusswort nach einer inneren Aufzählung gehört zu ihrem Punkt, eine abgerissene Zeile zu ihrem Satz.
+  assert.deepEqual(kurz(listen(p('Dies gilt, wenn','1. die Ausführung','a) von den Bauvorlagen','b) von den Unterlagen','abgewichen wird, oder','2. Bauprodukte verwendet werden.'))),['Dies gilt, wenn',[['1.','die Ausführung',[['a)','von den Bauvorlagen'],['b)','von den Unterlagen']],'abgewichen wird, oder'],['2.','Bauprodukte verwendet werden.']]]);
+  assert.deepEqual(kurz(listen(p('Zuständig sind','1. die Stadt am Fluss','für den ersten Bezirk','sowie','für die Kreise im Westen,','2. die Stadt am Berg','für den zweiten Bezirk.'))),['Zuständig sind',[['1.','die Stadt am Fluss für den ersten Bezirk sowie für die Kreise im Westen,'],['2.','die Stadt am Berg für den zweiten Bezirk.']]]);
+  // Ein Satz, der für alle Punkte davor gilt, bleibt außerhalb; Buchstaben können Nummern enthalten.
+  assert.deepEqual(kurz(listen(p('Dies gilt nicht, soweit','1. durch Umbau des Dachgeschosses oder','2. durch Aufstockung um zwei Geschosse','Wohnraum geschaffen wird, oder','3. der Aufzug nicht möglich ist.'))),['Dies gilt nicht, soweit',[['1.','durch Umbau des Dachgeschosses oder'],['2.','durch Aufstockung um zwei Geschosse']],'Wohnraum geschaffen wird, oder',[['3.','der Aufzug nicht möglich ist.']]]);
+  assert.deepEqual(kurz(listen(p('Freizuhalten ist','a) zum Wald','1. ein Streifen von 1 m und','2. ein weiterer von 2 m,','b) zum Weg ein Streifen von 1 m.'))),['Freizuhalten ist',[['a)','zum Wald',[['1.','ein Streifen von 1 m und'],['2.','ein weiterer von 2 m,']]],['b)','zum Weg ein Streifen von 1 m.']]]);
+  assert.deepEqual(kurz(listen(p('Die Frist endet am','1. Januar 2027.'))),['Die Frist endet am','1. Januar 2027.'],'ein Datum ist kein Punkt');
+});
+
+test('Brandenburg zählt in einer Nummer mit Buchstaben; Quadrat- und Kubikmeter stehen hochgestellt, auch wenn der Abzug sie flach schreibt',()=>{
+  const l=(...x)=>['l',x],i=(z,t,...k)=>[z,[['p',t],...k]];
+  assert.deepEqual(buchstaben([['a','1',[l(i('1.','eins',l(i('1.','x',l(i('1.','tief'))),i('2.','y'))),i('2.','zwei'))]]]),[['a','1',[l(i('1.','eins',l(i('a)','x',l(i('aa)','tief'))),i('b)','y'))),i('2.','zwei'))]]]);
+  assert.deepEqual(buchstaben([l(i('–','Strich',l(i('1.','bleibt'))))]),[l(i('–','Strich',l(i('1.','bleibt'))))]);
+  const v=ausMarkdown('---\ntitel: Muster\n---\n\n# Muster\n\n<!-- norm id="1" -->\n### § 1 Maß\n\n(1) Bis 30 m3 und 1 600 m2, nicht 3 m 2.\n');assert.match(v.teile[0].volltext,/Bis 30 m³ und 1 600 m², nicht 3 m 2\./);
+});

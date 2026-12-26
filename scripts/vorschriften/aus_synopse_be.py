@@ -12,6 +12,7 @@ from collections import Counter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pdfplumber
 from aus_pdf import MIT_STRICH, ZIEL, text_von, verbinde, zeige, zeilen
+from ordnen import absetzen, ordne
 
 STAND = 'vom 29. September 2005 (GVBl. S. 495), zuletzt geändert durch Artikel 1 und 5 des Gesetzes für einfaches Bauen vom 9. Juli 2026 (GVBl. S. 692)'
 QUELLE = 'Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen Berlin, Oberste Bauaufsicht: Synopse, unverbindliche Arbeitshilfe'
@@ -19,8 +20,29 @@ SPAETER = re.compile(r'^\(Fassung (?:der |des )?(.+?), die am (\d\d\.\d\d\.\d{4}
 GLIED = re.compile(r'^(?:Erster|Zweiter|Dritter|Vierter|Fünfter|Sechster|Siebter|Siebenter|Achter|Neunter|Zehnter) (Teil|Abschnitt)$')
 # Was in der Quelle offensichtlich verrutscht ist: ein Leerzeichen im Wort wird geschlossen, an der zweiten Stelle steht eine Fußnote; der Text bleibt.
 IM_WORT = {'raumab schließenden': 'raumabschließenden'}
-SO_IN_DER_QUELLE = {('69', '2'): 'So in der Quelle: Die «15» vor «Baugesetzbuchs» ist dort eine stehen gebliebene Seitenzahl, die eckige Klammer ein offener Platzhalter.'}
+# Einige Stellen der Synopse sind verrutscht (eine stehen gebliebene Seitenzahl, ein offener Platzhalter, Schreibfehler). Dort gilt das Gesetz- und Verordnungsblatt: 2026 S. 692, 2024 S. 614, 2023 S. 475.
+ABSETZEN = [('39', 'sein; Fahrschachtwände aus brennbaren Baustoffen'), ('26', 'entsprechen.')]  # Der Satz geht nach der Aufzählung weiter.
+NACH_DEM_GESETZBLATT = [
+    ('69', '2', 'des 15 Baugesetzbuchs in der Fassung vom 7. November 1999 (GVBl. S. 578), das zuletzt durch Gesetz vom [einsetzen: Ausfertigungsdatum und Fundstelle dieses Gesetzes] geändert worden ist',
+     'des Baugesetzbuchs in der Fassung der Bekanntmachung vom 7. November 1999 (GVBl. S. 578), das zuletzt durch Artikel 3 des Gesetzes vom 9. Juli 2026 (GVBl. S. 692) geändert worden ist'),
+    ('66', '', 'nach 65 Absatz 3 Nummer 1 gilt', 'nach § 65 Absatz 3 Nummer 1 gilt'),
+    ('66', '1', 'die Berechtigung zu Erstellung der bautechnischen Nachweise nur für die dort in den Buschstaben', 'die Berechtigung zur Erstellung der bautechnischen Nachweise nur für die dort in den Buchstaben'),
+    ('65b', 'titel', 'Antragstellerinnen und Antragstellerantragsteller', 'Antragstellerinnen und Antragsteller')]
 rein = lambda t: re.sub(r'[^A-Za-zÄÖÜäöüß0-9]', '', re.sub(r'⟨\d+⟩|[⁰¹²³⁴-⁹₀-₉]', '', t))
+
+
+def nach_dem_gesetzblatt(teile):
+    for par, absatz, alt, neu in NACH_DEM_GESETZBLATT:
+        t = next(t for t in teile if t['schluessel'] == par); n = 0
+        if absatz == 'titel': n = t['titel'].count(alt); t['titel'] = t['titel'].replace(alt, neu)
+        def geh(k):
+            nonlocal n
+            for i, x in enumerate(k):
+                if isinstance(x, list): geh(x)
+                elif isinstance(x, str) and alt in x: n += x.count(alt); k[i] = x.replace(alt, neu)
+        for a in t['inhalt']:
+            if not absatz or a[1] == absatz: geh(a[2])
+        if n != 1: raise SystemExit(f'§ {par}: «{alt[:60]}» steht {n}-mal da')
 
 
 def zellen(pdf):
@@ -131,9 +153,8 @@ def lies(datei):
     ist = Counter(rein(' '.join(' '.join([t['nr'], t['titel'], *[text_von(k) for k in t['inhalt']]]) for t in teile)))
     for g in dict.fromkeys(g for t in teile for g in t['gliederung']): ist.update(rein(g))
     fehlt = {c: soll[c] - ist[c] for c in soll if soll[c] > ist[c]}
-    for t in teile:  # erst nach dem Zählen: Diese Sätze stehen nicht in der Quelle
-        for a in t['inhalt']:
-            if note := SO_IN_DER_QUELLE.get((t['schluessel'], a[1])): a[2].append(['f', note])
+    nach_dem_gesetzblatt(teile)  # erst nach dem Zählen: Diese Wörter stehen nicht in der Synopse
+    absetzen(teile, ABSETZEN); [ordne(t['inhalt']) for t in teile]
     return teile, weg, hinweis, sum(soll.values()), fehlt
 
 
