@@ -14,9 +14,9 @@ const FACH=Object.freeze([['planung','Planungsrecht'],['bauordnung','Bauordnung 
 const REGELWERK=new Set(V.GESETZE.filter(l=>l.einheit==='Nr.').map(l=>l.id)),kopf=v=>v&&REGELWERK.has(v.id)?{...v,einheit:'Nr.'}:v;
 /* Vom Office zusammengesetzt, weil das Portal des Landes Maschinen ausschließt (scripts/vorschriften/laender.py): die Fassung im Gesetzblatt und jede spätere
    Änderung. Beim Denkmalschutz ist der Anfang bei fünf Ländern eine Textsammlung von 2023. */
-const GESETZBLATT='bw-lbovvo bw-gavo bw-vstaettvo bw-vkvo bw-nrg hh-hbauo hh-garvo hh-vstaettvo hh-bevo hh-vkvo hh-wbg hh-dschg ni-nbauo th-thuerbo'.split(' '),SAMMLUNG='bw-dschg be-dschg mv-dschg ni-dschg th-dschg'.split(' ');
+const GESETZBLATT='bw-lbovvo bw-gavo bw-vstaettvo bw-vkvo bw-nrg hh-hbauo hh-garvo hh-vstaettvo hh-bevo hh-vkvo hh-wbg hh-dschg ni-nbauo ni-dvonbauo ni-nbauvorlvo ni-nvstaettvo ni-nbestaettvo ni-nuwg th-thuerbo th-bauvorlvo th-garvo th-vkvo th-wtg th-nrg rp-garstellvo rp-vstaettvo rp-vkvo rp-lwtg'.split(' '),SAMMLUNG='bw-dschg be-dschg mv-dschg ni-dschg th-dschg'.split(' ');
 // Aus dem amtlichen PDF gelesen (quellen.mjs, art 'ablage'): einmal in der Woche, nicht jede Nacht mit der Quelle verglichen
-const ABLAGE=new Set([...REGELWERK,...GESETZBLATT,...SAMMLUNG,...'bund-dsgvo bund-voba bund-vobb mv-lbauo he-hbo he-dschg be-bauobln bw-tpqg hh-bauvorlvo rp-dschg bund-mbo bund-mbauvorlv bund-mgarvo bund-mvstaettvo bund-mvkvo bund-mfeuv bund-meltbauvo'.split(' ')]);
+const ABLAGE=new Set([...REGELWERK,...GESETZBLATT,...SAMMLUNG,...'bund-dsgvo bund-voba bund-vobb mv-lbauo he-hbo he-dschg be-bauobln bw-tpqg hh-bauvorlvo rp-dschg rp-lbauo rp-bauuntpruefvo bund-mbo bund-mbauvorlv bund-mgarvo bund-mvstaettvo bund-mvkvo bund-mfeuv bund-meltbauvo'.split(' ')]);
 // Eine Richtlinie der Bauministerkonferenz, die jedes Land mit seinen Technischen Baubestimmungen einführt; und ob ein Thema auf eine zurückgreift
 const richtlinie=v=>REGELWERK.has(v)&&s(v).startsWith('bund-'),mitRichtlinie=t=>(t.by||[]).some(z=>richtlinie(s(z[0]).split(':')[0]));
 const stueckName=(v,mehrere=false)=>v?.einheit==='Art.'?'Artikel':v?.einheit==='Nr.'?mehrere?'Abschnitte':'Abschnitt':mehrere?'Paragrafen':'Paragraf';
@@ -121,7 +121,7 @@ function fassung(v,teil=null){
 const EBENE='(?:Teil|Hauptteil|Kapitel|Abschnitt|Unterabschnitt|Titel|Untertitel|Buch)',ABSCHNITT=new RegExp('^((?:[A-ZÄÖÜ][a-zäöüß]{2,12}t(?:er|e|es)|[IVX]+\\.|\\d+[a-z]?\\.) '+EBENE+'|'+EBENE+' (?:[IVX]+|\\d+)[a-z]?)[.:]? +(?=[^\\s·])');
 const abschnitt=g=>s(g).replace(ABSCHNITT,'$1 · ');
 // Woher der Text kommt, wenn es nicht das Portal oder das Gesetzblatt ist
-const HERKUNFT={'he-hbo':'aus der Broschüre des Ministeriums','be-bauobln':'aus der Gegenüberstellung der Senatsverwaltung, einer unverbindlichen Arbeitshilfe','rp-dschg':'aus der Ausgabe der Generaldirektion Kulturelles Erbe',
+const HERKUNFT={'he-hbo':'aus der Broschüre des Ministeriums','be-bauobln':'aus der Gegenüberstellung der Senatsverwaltung, einer unverbindlichen Arbeitshilfe','rp-dschg':'aus der Ausgabe der Generaldirektion Kulturelles Erbe','rp-lbauo':'vom Office aus einer Gegenüberstellung des Ministeriums und dem Gesetzblatt zusammengestellt','rp-bauuntpruefvo':'vom Office aus einer Gegenüberstellung des Ministeriums und dem Gesetzblatt zusammengestellt',
   ...Object.fromEntries(GESETZBLATT.map(v=>[v,'vom Office aus dem Gesetzblatt zusammengestellt'])),...Object.fromEntries(SAMMLUNG.map(v=>[v,'vom Office aus einer Textsammlung von 2023 und dem Gesetzblatt zusammengestellt']))};
 // Ob spätere Änderungen erst ankommen, wenn sie jemand einarbeitet: Landesrecht, dessen Quelle das Office nicht jede Nacht liest
 const vonHand=v=>v?.id==='bw-lbo'||v?.land!=='BUND'&&ABLAGE.has(v?.id)&&!REGELWERK.has(v.id);

@@ -14,7 +14,9 @@ from aendern import Gesetz, texte, MARKE
 
 MONATE = 'Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember'
 KURZ = re.compile(r'(?:^|[\s(„"])(?:Abs|Nr|Nrn|Buchst|S|Art|Halbs|Doppelbuchst|Bek|Bekanntm|vgl|z|B|d|h|u|a|usw|bzw|ca|Dr|lfd|Anl|Anm|Ziff|gem|i|V|m|BGBl|GVBl|GBl|GVOBl|HmbGVBl|Nds|Schl|H|Amtsbl|ABl|EU|Bl|LSA|v|sog|evtl|ggf|inkl|einschl|mind|höchst|o|ä|Tz|St|Tsd|Mio)$')
-STUFE = (re.compile(r'^(\d{1,3}[a-z]?)\.(?:\s|$)'), re.compile(r'^([a-z])\)(?:\s|$)'), re.compile(r'^(([a-z])\2)\)(?:\s|$)'), re.compile(r'^(([a-z])\2\2)\)(?:\s|$)'))
+# Ältere Blätter setzen den Text ohne Abstand hinter die Nummer: «aa)Satz 1 wird aufgehoben», «15.Die Inhaltsübersicht».
+LUFT = r'(?:\s|$|(?=[A-ZÄÖÜ§„»"]))'
+STUFE = (re.compile(r'^(\d{1,3}[a-z]?)\.' + LUFT), re.compile(r'^([a-z])\)' + LUFT), re.compile(r'^(([a-z])\2)\)' + LUFT), re.compile(r'^(([a-z])\2\2)\)' + LUFT))
 DEZIMAL = re.compile(r'^(\d{1,3}(?:\.\d{1,2}){0,4})\.?\s')
 
 
@@ -83,7 +85,7 @@ def ordne(l, dezimal=False, gerade=False):
             else:
                 for s, r in enumerate(STUFE, 1):
                     m = r.match(t)
-                    if m and not re.match(r'^\d+\. (?:' + MONATE + r')\b', t):
+                    if m and not re.match(r'^\d+\. ?(?:' + MONATE + r')\b', t):
                         vor = letzte.get(s); marke = m[1]
                         if s == 1 and vor and int(re.match(r'\d+', marke)[0]) not in (int(re.match(r'\d+', vor)[0]), int(re.match(r'\d+', vor)[0]) + 1): break
                         stufe = s; rest = t[m.end():]; break
@@ -188,7 +190,7 @@ def grenzen(t):
             if KURZ.search(vor) and not re.search(r'(?:\d (?:m|H|h)|Buchst(?:\.|aben?) [a-z])$', vor): continue
             if re.search(r'\d$', vor) and re.match(r'\.\s+(?:' + MONATE + r')\b', t[i:]): continue
             if re.search(r'(?:^|\s)\d+$', vor) and re.match(r'\.\s+[a-zäöü]', t[i:]): continue
-            if re.search(r'\b[A-Z]$', vor): continue
+            if re.search(r'\b[A-Z]$', vor) or re.search(r'(?:^|\s)e$', vor) and re.match(r'\.\s+V\.', t[i:]): continue  # «Verbraucherzentrale Rheinland-Pfalz e. V.»
         r.append(m.end())
     return r
 
@@ -355,7 +357,9 @@ class Werk:
         if len(treffer) > 1 and ende: treffer = treffer[-1:] if not re.search(r'\w{2}', treffer[-1][0][1][treffer[-1][2]:]) else treffer  # «am Ende der Nummer 2 wird das Wort „und“ gestrichen»
         if len(treffer) > 1 and not alle: raise Fehlt(f'«{alt}» steht {len(treffer)}-mal am Ort {o}')
         for x, a, e in reversed(treffer):
-            t = x[1]; w = {'ersetzt': neu, 'nach': t[a:e] + ('' if neu[:1] in ',.;:)' else ' ') + neu, 'vor': neu + ('' if neu[-1:] in '(„' else ' ') + t[a:e]}[wie]
+            if wie == 'ersetzt' and re.match(r'[,;]', alt) and re.match(r'\w', neu) and a and x[1][a - 1] != ' ': neu_ = ' ' + neu  # «Abs. 2, 3 und 5» → «Abs. 2 bis 5»: Das Komma hing am Wort, das neue Wort nicht.
+            else: neu_ = neu
+            t = x[1]; w = {'ersetzt': neu_, 'nach': t[a:e] + ('' if neu[:1] in ',.;:)' else ' ') + neu, 'vor': neu + ('' if neu[-1:] in '(„' else ' ') + t[a:e]}[wie]
             x[1] = re.sub(r' {2,}', ' ', re.sub(r' ([.,;:])', r'\1', t[:a] + w + t[e:])).strip()
 
     def zeichen(self, o, alt, neu, am_ende=True):
@@ -395,7 +399,7 @@ class Titel(list):
 
 
 Q = r'⟦(\d+)⟧'
-WORT = r'(?:(?:das |dem |die |der |den |des |jeweils )*(?:Wort|Wörter|Worte|Wörtern|Worten|Angaben?|Zahl(?:en)?|Verweisung(?:en)?|Verweis|Verweise|Textstellen?|Klammerzusatz(?:es)?|Bezeichnung(?:en)?|Fundstelle|Satzzeichen|Kurzbezeichnung|Zitat|Text|Datumsangaben?|Datum|Satzteils?|Ausdruck|Ausdrücke|Abkürzung|Passus|Passage|Formulierung|Zeitangabe|Paragrafenangaben?|Paragraphenangaben?|Paragrafenbezeichnung|Gliederungsbezeichnung|Verweisungsangabe|Prozentangabe|Betrag|Beträge|Ziffer|Buchstabenfolge|Wortfolge|Wendung|Halbsatz))'
+WORT = r'(?:(?:das |dem |die |der |den |des |jeweils )*(?:Wort|Wörter|Worte|Wörtern|Worten|Angaben?|Zahl(?:en)?|Verweisung(?:en)?|Verweis|Verweise|Textstellen?|Klammerzusatz(?:es)?|Bezeichnung(?:en)?|Fundstelle|Satzzeichen|Kurzbezeichnung|Zitat|Text|Datumsangaben?|Datum|Jahreszahl(?:en)?|Satzteils?|Ausdruck|Ausdrücke|Abkürzung|Passus|Passage|Formulierung|Zeitangabe|Paragrafenangaben?|Paragraphenangaben?|Paragrafenbezeichnung|Gliederungsbezeichnung|Verweisungsangabe|Prozentangabe|Betrag|Beträge|Ziffer|Buchstabenfolge|Wortfolge|Wendung|Halbsatz))'
 ART = r'(Absatz|Absätzen?|Nummern?|Nrn?\.|Buchstaben?|Buchst\.|Doppelbuchstaben?|Satz|Sätzen?|§§?|Paragraf(?:en)?)'
 ZAHL = r'(\d+(?:\.\d+)*[a-z]?|[a-z]{1,2})'
 FASSUNG = r'(?:(?:erhält|erhalten)(?: die)? folgende Fassung|(?:wird|werden) wie folgt (?:neu )?gefasst|(?:wird|werden) durch (?:den |die |das )?folgenden?(?: neuen?)? ' + ART + r'(?: \d+[a-z]?(?: (?:bis|und) \d+[a-z]?)?)? ersetzt|lautet(?: wie folgt)?)'
@@ -487,6 +491,8 @@ def neu_gefasst(w, a, o, davor, q, bis=None):
     if o.get('titel'): w.teil(o)['titel'] = re.sub(r'^§ ?\d+ ?[a-z]? ', '', q.text()); return 'Überschrift neu'
     if re.match(r'^§§? ?\d', q.zeilen[0].text) and 'abs' not in o:
         neu = w.paragrafen(q); vor = None
+        # «§ 64 erhält folgende Fassung: „§ 6 4 …“»: Gesperrt gedruckt, würde daraus § 6.
+        if o.get('par') and neu and neu[0]['schluessel'] != re.sub(r'\s', '', o['par']): raise Fehlt(f"genannt ist § {o['par']}, der neue Text beginnt mit § {neu[0]['schluessel']}")
         for n in neu:
             k = next((x for x in g.teile if x['schluessel'] == n['schluessel']), None)
             if k: k['titel'] = n['titel'] or k['titel']; k['inhalt'] = n['inhalt']; vor = k; w.ersetzt.append(k); continue
@@ -644,9 +650,13 @@ def halbsatz_weg(w, o, n):
     del l[n - 1]; neu = '; '.join(l); x[1] = t[:a] + satz[:len(satz) - len(satz.lstrip())] + (neu[:1].upper() + neu[1:] if n == 1 else neu) + '.' + luft + t[e:]; return 'Halbsatz gestrichen'
 
 
+# «Der bisherige Absatz 8 wird Absatz 9 und wird wie folgt geändert»
+UND_WIRD = re.compile(r'^((?:(?:Der|Die|Das) )?(?:bisherigen? )?(?:Absatz|§|Nummer|Satz|Buchstabe) ?\w+ wird (?:zu |zum )?(?:Absatz|§|Nummer|Satz|Buchstabe) ?\w+) und wird wie folgt (geändert|gefasst)')
+
+
 def fuehre_aus(w, a, o, text):
     """Eine Anweisung ohne Unterpunkte. Gibt zurück, was geschah, oder wirft Fehlt."""
-    z = [q.text() for q in a.zitate]; t = re.sub(r' ([.,;:])', r'\1', re.sub(r'[\s‘’\'“”]+$', '', re.sub(r'\s+', ' ', text))).strip(); t = re.sub(r'((?:§|Abs\.|Absatz(?:es)?|Nummer|Nr\.) ?\d+) ([a-z])(?![a-zäöüß])', r'\1\2', t)
+    z = [q.text() for q in a.zitate]; t = re.sub(r' ([.,;:])', r'\1', re.sub(r'[\s‘’\'“”]+$', '', re.sub(r'\s+', ' ', text))).strip(); t = UND_WIRD.sub(r'\1 und wie folgt \2', t); t = re.sub(r'((?:§|Abs\.|Absatz(?:es)?|Nummer|Nr\.) ?\d+) ([a-z])(?![a-zäöüß])', r'\1\2', t)
     # «§ 3 Absatz 3 wird wie folgt geändert: Die Angabe «…» wird ersetzt durch die Angabe «…»» (Baden-Württemberg, 2025)
     m = re.match(r'^(?:In )?(§ .*?) (?:wird|werden) wie folgt geändert: ?((?:Die|Das) .*(?:wird|werden) ersetzt durch .*)$', t)
     if m:
@@ -679,7 +689,8 @@ def fuehre_aus(w, a, o, text):
     if m:
         if m[1] == 'Satz':
             k = w.absatz({x: y for x, y in o.items() if x != 'satz'})[2]; x = next(texte(k))
-            if not x[1].startswith('⟨'): x[1] = '⟨1⟩' + x[1]
+            # Nur, wo das Blatt die Sätze zählt; Rheinland-Pfalz zählt sie nicht.
+            if not x[1].startswith('⟨') and any('⟨2⟩' in y[1] for p_ in w.g.teile for q_ in p_['inhalt'] for y in texte(q_[2])): x[1] = '⟨1⟩' + x[1]
             n = dict(o, satz='1')
         else:
             t_ = w.teil(o)
@@ -858,6 +869,7 @@ def arbeite_ein(g, baum, dok, hand=None, ohne=(), einstieg=None, pruefe=True, or
     """Alle Anweisungen der Reihe nach. hand: {Nummer: Funktion(g)} für das, was das Programm nicht kann; ohne: Nummern, die nicht gelten (noch nicht in Kraft)."""
     w = Werk(g, dok); hand = hand or {}; protokoll = []; benutzt = set(); zweifach = []
     def gehe(a, o):
+        a.text = UND_WIRD.sub(r'\1 und wie folgt \2', a.text)
         if a.pfad in ohne: protokoll.append((a.pfad, 'noch nicht', repr(a)[:160])); benutzt.add(a.pfad); return
         if a.pfad in hand: hand[a.pfad](g, a) if hand[a.pfad].__code__.co_argcount == 2 else hand[a.pfad](g); protokoll.append((a.pfad, 'von Hand', repr(a)[:160])); benutzt.add(a.pfad); return
         t = re.sub(r'\s+', ' ', a.text); kopf = re.sub(Q, ' ', re.split(r'(?:[Ff]olgende[rsnm]?|wie folgt|⟦)', t)[0]) if a.kinder or a.zitate else t
