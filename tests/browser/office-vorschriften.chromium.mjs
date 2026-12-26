@@ -113,7 +113,8 @@ test('Urteile: zu einem Artikel erst auf Wunsch, mit Aktenzeichen und Link; eige
 });
 
 test('Lesen wie in einem Buch: links der Inhalt des Gesetzes, blättern mit den Pfeilen, Schriftgröße, nur der Text',async()=>{
-  const {ctx,page,fehler,titel,foto}=await seite('?stelle=bw-lbo:16');
+  const db=structuredClone(grund);db.office_vorschriften.push({...db.office_vorschriften.find(v=>v.id==='by-baybo'),id:'by-gastellv',kuerzel:'GaStellV',titel:'Garagen- und Stellplatzverordnung',einheit:'§',teile_anzahl:1});
+  const {ctx,page,fehler,titel,foto}=await seite('?stelle=bw-lbo:16',{db});
   try{
     const nav=page.locator('.vs-verz');await nav.locator('[aria-current]').waitFor();assert.match(await nav.locator('[aria-current]').innerText(),/^§\s16\s/);assert.equal(await nav.locator('[data-stelle]').count(),99);assert.equal(await nav.locator('select').inputValue(),'bw-lbo');
     await nav.locator('[data-filter]').fill('aufzug');assert.deepEqual(await nav.locator('[data-stelle]:visible small').allInnerTexts(),['§ 29']);assert.equal(await nav.locator('h3:visible').count(),1,'nur die Überschrift, unter der etwas steht');await nav.locator('[data-filter]').fill('quastenflosser');assert.ok(await nav.locator('.vs-leer').isVisible());await nav.locator('[data-filter]').fill('');assert.ok(!await nav.locator('.vs-leer').isVisible());
@@ -123,10 +124,10 @@ test('Lesen wie in einem Buch: links der Inhalt des Gesetzes, blättern mit den 
     // Ein anderes Gesetz, ohne den Weg zurück; seine Liste hat dasselbe Feld.
     await nav.locator('select').selectOption('bund-geig');await page.locator('.vs-liste-art').waitFor();assert.match(page.url(),/gesetz=bund-geig/);await page.goto(page.url().replace(/gesetz=.*/,'gesetz=bw-lbo'));await page.locator('.vs-filter').fill('17');assert.deepEqual(await page.locator('.vs-liste-art [data-stelle]:visible small').allInnerTexts(),['§ 17']);
     // Ein Land und ein Gesetz beim Namen
-    await page.locator('#vsFrage').fill('Saarland');await page.clock.runFor(400);await page.locator('[data-zum-land]').click();await page.locator('.vs-nur-dort').waitFor();assert.equal(await page.locator('[data-land]').inputValue(),'SL');assert.match(await page.locator('.vs-nur-dort a').first().innerText(),/^LBO\s+Landesbauordnung Saarland/);
+    await page.locator('#vsFrage').fill('Saarland');await page.clock.runFor(400);await page.locator('[data-zum-land]').click();await page.locator('.vs-nur-dort').waitFor();assert.equal(await page.locator('[data-land]').inputValue(),'SL');assert.match(await page.locator('.vs-nur-dort a').first().innerText(),/^GarVO\s+Garagenverordnung/);
     await page.locator('#vsFrage').fill('Baugesetzbuch');await page.clock.runFor(400);await page.locator('.vs-fund [data-gesetz="bund-baugb"]').waitFor();assert.equal(await page.locator('.vs-fund h3').first().innerText(),'Gesetze');
-    // Ein Gesetz, das jedes Land hat: dieselbe Sache in allen Ländern steht daneben.
-    await page.locator('#vsFrage').fill('Bauordnung');await page.clock.runFor(400);assert.match(await page.locator('.vs-fund li').first().innerText(),/^LBO\s+Landesbauordnung Saarland ↗$/);await page.locator('.vs-fund [data-laender="bauordnung"]').click();await page.locator('.vs-laender li').first().waitFor();assert.equal(await titel(),'Bauordnungen der Länder');assert.deepEqual(fehler,[]);
+    // Ein Gesetz, das jedes Land hat: Das des gewählten steht zuerst, auch wenn es hier nur ein Link ist, und dieselbe Sache in allen Ländern daneben.
+    await page.locator('#vsFrage').fill('GaStellV');await page.clock.runFor(400);assert.match(await page.locator('.vs-fund li').first().innerText(),/^GarVO\s+Garagenverordnung ↗$/);await page.locator('#vsFrage').fill('Bauordnung');await page.clock.runFor(400);await page.locator('.vs-fund [data-laender="bauordnung"]').click();await page.locator('.vs-laender li').first().waitFor();assert.equal(await titel(),'Bauordnungen der Länder');assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
 

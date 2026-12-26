@@ -13,7 +13,7 @@
 'use strict';
 const WURZEL=new URL('./',document.currentScript?.src||location.href),adresse=n=>new URL(n,WURZEL).href;
 // Reihenfolge und Fassungen wie in vorschriften.html (Test)
-const SKRIPTE=['vorschriften-themen.js?v=13','vorschriften-verweis.js?v=9','vorschriften-kern.js?v=17','vorschriften-laender.js?v=8'],STIL='vorschriften.css?v=13';
+const SKRIPTE=['vorschriften-themen.js?v=14','vorschriften-verweis.js?v=10','vorschriften-kern.js?v=18','vorschriften-laender.js?v=9'],STIL='vorschriften.css?v=13';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
 // Die Verbindung zum Office, wie in jeder Seite, die eine hat; ohne Anmeldung liest niemand den Wortlaut (RLS).
 const VERBINDUNG=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js','office-config.js?v=1','shared/netz.js?v=1','shared/supabase-client.js?v=office7'];

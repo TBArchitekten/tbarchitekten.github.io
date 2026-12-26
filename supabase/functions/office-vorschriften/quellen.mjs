@@ -28,6 +28,7 @@ const ablage=(id,kuerzel,titel,gruppe,x={})=>({id,land:id.split('-')[0].toUpperC
 export const ARGEBAU='https://www.is-argebau.de/verzeichnis.aspx?id=991&o=759O986O991';
 // Aus Gesetzblättern zusammengesetzt (scripts/vorschriften/laender.py): Das Portal dieser Länder schließt Maschinen aus. url ist der Weg für die Leute.
 const BW_P='https://www.landesrecht-bw.de/perma?j=',HH_B='https://www.hamburg.de/politik-und-verwaltung/behoerden/behoerde-fuer-stadtentwicklung-und-wohnen/themen/wohnen/bauen/wege-zur-baugenehmigung/start-bauordnungsrecht-1120124';
+const sl=(id,kuerzel,titel,gruppe,wache)=>ablage('sl-'+id,kuerzel,titel,gruppe,{url:'https://recht.saarland.de/',seite:'https://www.ing-saarland.de/de/service/gesetze.php',wache});
 const HE_P='https://wirtschaft.hessen.de/',hvvtb=(id,kuerzel,titel,gruppe,x={})=>ablage('he-'+id,kuerzel,titel,gruppe,{url:HE_P+'sites/wirtschaft.hessen.de/files/2025-12/hessische_verwaltungsvorschrift_technische_baubestimmungen_h-vv_tb-stand_20-november_2025.pdf.pdf',seite:HE_P+'wohnen-und-bauen/baurecht-und-bautechnik',wache:'h-vv_tb-stand_20-november_2025.pdf',...x});
 const arge=(id,wache,kuerzel,titel,gruppe,x={})=>ablage('bund-'+id,kuerzel,titel,gruppe,{url:ARGEBAU,wache,...x});
 
@@ -146,6 +147,14 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('th-nrg','ThürNRG','Thüringer Nachbarrechtsgesetz','nachbar',{url:'https://landesrecht.thueringen.de/'}),
   ablage('th-dschg','ThürDSchG','Thüringer Denkmalschutzgesetz','denkmal',{url:'https://landesrecht.thueringen.de/'}),
   // Rheinland-Pfalz: Landesbauordnung und Verordnung über Bauunterlagen beginnen mit der Gegenüberstellung des Ministeriums der Finanzen von 2021.
+  ablage('hb-bremlbo','BremLBO','Bremische Landesbauordnung','bauordnung',{url:'https://www.transparenz.bremen.de/'}),
+  ablage('sh-lbo','LBO','Landesbauordnung für das Land Schleswig-Holstein','bauordnung',{url:'https://www.gesetze-rechtsprechung.sh.juris.de/'}),
+  // Die Ingenieurkammer führt die bereinigten Fassungen; ihre Dateinamen nennen die letzte Änderung.
+  sl('lbo','LBO','Landesbauordnung Saarland','bauordnung','LBO_zuletzt-geaendert-durch-das-Gesetz-vom-27.-August-2025.pdf'),
+  sl('bauvorlvo','BauVorlVO','Bauvorlagenverordnung','bauordnung','Bauvorlagenverordnung-geaendert-am-16_02_2022.pdf'),
+  sl('vstaettvo','VStättVO','Versammlungsstättenverordnung','sonderbau','VStaettVO-vom-16_03_2022.pdf'),
+  sl('hochhvo','HochhVO','Hochhausverordnung','sonderbau','HochhausVO-vom-16_03_2022.pdf'),
+  ablage('st-bauo','BauO LSA','Bauordnung des Landes Sachsen-Anhalt','bauordnung',{url:'https://www.landesrecht.sachsen-anhalt.de/'}),
   ablage('rp-lbauo','LBauO','Landesbauordnung Rheinland-Pfalz','bauordnung',{url:'https://www.landesrecht.rlp.de/bsrp/document/jlr-NNLRP00005B3E'}),
   ablage('rp-bauuntpruefvo','BauuntPrüfVO','Landesverordnung über Bauunterlagen und die bautechnische Prüfung','bauordnung',{url:'https://www.landesrecht.rlp.de/bsrp/document/jlr-NNLRP00005B65'}),
   ablage('rp-garstellvo','GarStellVO','Garagen- und Stellplatzanlagenverordnung','bauordnung',{url:'https://www.landesrecht.rlp.de/bsrp/document/jlr-NNLRP00005BDE'}),

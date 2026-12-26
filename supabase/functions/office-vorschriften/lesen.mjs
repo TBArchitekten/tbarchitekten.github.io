@@ -9,7 +9,7 @@
 //   Text       reiner Text; ⟨2⟩ ist die amtliche Nummer eines Satzes, Hoch- und Tiefgestelltes sind Zeichen (m², CO₂).
 // Wer das Lesen verbessert, hebt LESUNG: Dann werden die Texte ersetzt, ohne dass eine neue Fassung entsteht. Für einen einzelnen Text der Ablage steht
 // dasselbe als lesung in seiner Datei (scripts/vorschriften/aus_pdf.py): Dann wird nur dieser ersetzt.
-export const LESUNG=6;
+export const LESUNG=7;
 
 const s=v=>v===null||v===undefined?'':String(v);
 const HOCH=Object.fromEntries([...'0123456789+-–−()nia¹²³'].map((c,i)=>[c,[...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾ⁿⁱᵃ¹²³'][i]]));
@@ -98,7 +98,7 @@ export function ausByrecht(xml,{heute=new Date().toISOString().slice(0,10)}={}){
 
 // ---------- Bund ----------
 const flach=t=>s(t).replace(/<br\s*\/?>/gi,'\n').replace(/\*\*\*\*/g,'').replace(/\*\(Abbildung, siehe Originalfassung\)\*/g,'[Abbildung]').replace(/!\[([^\]]*)\]\([^)]*\)/g,'').replace(/\[([^\]]+)\]\(<?https?:[^)]*\)/g,'$1').replace(/<(https?:[^>]+)>/g,'$1').replace(/(^|[^\\*])\*\*([^*\n]+)\*\*/g,'$1$2').replace(/(^|[^\\*\w])\*([^*\n]+)\*(?!\w)/g,'$1$2')
-  .replace(/_\(([^()]{1,12})\)/g,(g,x)=>tief(x)).replace(/\^\(([^()]{1,12})\)/g,(g,x)=>hoch(x)).replace(/<\/?(?:sup|sub|u|em|strong)>/g,'').replace(/\\([\\`*_{}\[\]()#+\-.!|<>~^])/g,'$1');
+  .replace(/_\(([^()]{1,12})\)/g,(g,x)=>tief(x)).replace(/\^\(([^()]{1,12})\)/g,(g,x)=>hoch(x)).replace(/<\/?(?:sup|sub|u|em|strong)>/g,'').replace(/(\d\s?[cdkm]?m)([23])(?![\w²³])/g,(g,x,z)=>x+hoch(z)).replace(/\\([\\`*_{}\[\]()#+\-.!|<>~^])/g,'$1');
 /* In Tabellen stehen Aufzählungen im Abzug ohne Abstand hintereinander («…Aufgabenstellungb)Festlegen», «–Bedarfsplanung–Bedarfsermittlung»):
    Die Buchstaben zählen in ihrer Reihenfolge, ein Strich vor einem Buchstaben beginnt einen Punkt. */
 function aufzaehlung(t){
@@ -156,24 +156,35 @@ function absaetze(k){
   }
   return r.filter(a=>a[2].length);
 }
-/* Nordrhein-Westfalen schreibt Aufzählungen als einzelne Absätze («1. …», «a) …», «aa) …»). Sie werden zu Listen, ineinander, solange die Zeichen weiterzählen. */
-const MONAT='Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember',ZEICHEN_AM_ANFANG=new RegExp('^(\\d+[a-z]?\\.|([a-z])\\2\\)|[a-z]\\))\\s+(?!(?:'+MONAT+')\\b)([\\s\\S]+)$');
-const stufeVon=z=>/^\d/.test(z)?1:/^([a-z])\1\)$/.test(z)?3:2,wert=z=>{const m=/^(\d+)([a-z]?)/.exec(z);return m?Number(m[1])*100+(m[2]?m[2].charCodeAt(0)-96:0):z.charCodeAt(0)};
+/* Nordrhein-Westfalen schreibt Aufzählungen als einzelne Absätze («1. …», «a) …», «aa) …»). Sie werden zu Listen, ineinander, solange die Zeichen weiterzählen.
+   Manchmal fehlt der Abstand («1.die Berufsbezeichnung») oder der Punkt («2 Vorräumen»). Ein Absatz ohne Zeichen gehört zu dem Punkt davor, wenn die
+   Aufzählung danach weiterzählt: als Schlusswort nach einer inneren Aufzählung («abgewichen wird, oder») oder als abgerissene Zeile. Sonst endet sie dort. */
+const MONAT='Januar|Februar|März|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember',ZEICHEN_AM_ANFANG=new RegExp('^(\\d+[a-z]?\\.|([a-z])\\2\\)|[a-z]\\))(?:\\s+|(?=[A-Za-zÄÖÜäöü„(]))(?!(?:'+MONAT+')\\b)([\\s\\S]+)$');
+const artVon=z=>/^\d/.test(z)?1:/^([a-z])\1\)$/.test(z)?3:2,wert=z=>{const m=/^(\d+)([a-z]?)/.exec(z);return m?Number(m[1])*100+(m[2]?m[2].charCodeAt(0)-96:0):z.charCodeAt(0)};
+const zaehltWeiter=(a,b)=>artVon(a)===artVon(b)&&(wert(b)===wert(a)+1||artVon(a)===1&&wert(b)===(Math.floor(wert(a)/100)+1)*100);
 export function listen(k){
-  const r=[],st=[];
-  for(const x of k){
-    const m=x[0]==='p'&&ZEICHEN_AM_ANFANG.exec(x[1]);
-    if(!m){
-      const letzter=st[st.length-1],text=letzter&&letzter.punkt[1][0]?.[1];
-      // «2. Gebäudeklasse 2:» und darunter, was sie ist
-      if(x[0]==='p'&&letzter&&letzter.punkt[1].length===1&&typeof text==='string'&&/:$/.test(text)){letzter.punkt[1].push(x);continue}
-      st.length=0;r.push(x);continue;
-    }
-    const s0=stufeVon(m[1]);while(st.length&&st[st.length-1].stufe>s0)st.pop();
-    let oben=st[st.length-1];if(oben&&oben.stufe===s0&&wert(m[1])<=wert(oben.punkt[0])){st.pop();oben=st[st.length-1]}
-    const punkt=[m[1],[['p',m[3]]]];
-    if(oben&&oben.stufe===s0){oben.liste[1].push(punkt);oben.punkt=punkt}
-    else{const liste=['l',[punkt]];(oben?oben.punkt[1]:r).push(liste);st.push({stufe:s0,liste,punkt})}
+  const r=[],st=[],zeichen=x=>x&&x[0]==='p'?ZEICHEN_AM_ANFANG.exec(x[1]):null,am=e=>e.punkt[1][e.punkt[1].length-1];
+  const weiter=i=>{for(let j=i+1;j<k.length;j++){const m=zeichen(k[j]);if(m)return st.findLastIndex(e=>zaehltWeiter(e.punkt[0],m[1]))}return -1};
+  const dazu=(x,i)=>{
+    const e=st[st.length-1];if(!e)return false;
+    const ende=am(e),text=ende[0]==='p'?ende[1]:'',offen=/[^.,;:]$/.test(text),anhaengen=()=>{if(x[0]==='p'&&offen)ende[1]+=' '+x[1];else e.punkt[1].push(x);e.eigen=true;return true};
+    // «2. Gebäudeklasse 2:» und darunter, was sie ist
+    if(x[0]==='p'&&e.punkt[1].length===1&&/:$/.test(text)){e.punkt[1].push(x);return true}
+    if(x[0]==='p'&&/^-[a-zäöü]/.test(x[1])&&offen){ende[1]+=' '+x[1];return true}
+    const t=weiter(i);
+    if(t>=0&&t<st.length-1){st.length=t+1;st[t].punkt[1].push(x);st[t].innen=st[t].punkt;return true}
+    if(e.innen===e.punkt&&t>=0)return anhaengen();
+    if(t<0)return !!e.eigen&&(x[0]!=='p'||offen)&&anhaengen();
+    return (x[0]!=='p'||/^(?:und|oder|sowie)$/.test(x[1])||offen&&(/^(?:und|oder|sowie) /.test(x[1])||e.liste[1].length===1||e.eigen))&&anhaengen();
+  };
+  for(let i=0;i<k.length;i++){
+    const x=k[i];let m=zeichen(x);
+    if(!m&&x[0]==='p'&&st.length){const z=/^(\d{1,2}) (?=[A-ZÄÖÜa-zäöü])([\s\S]+)$/.exec(x[1]);if(z&&zaehltWeiter(st[st.length-1].punkt[0],z[1]+'.'))m=[x[1],z[1]+'.','',z[2]]}
+    if(!m){if(!dazu(x,i)){st.length=0;r.push(x)}continue}
+    const art=artVon(m[1]),punkt=[m[1],[['p',m[3]]]],t=st.findIndex(e=>artVon(e.punkt[0])===art);
+    if(t>=0){st.length=t+1;if(wert(m[1])<=wert(st[t].punkt[0]))st.pop();else{st[t].liste[1].push(punkt);st[t].punkt=punkt;continue}}
+    else if(!/^(?:1\.|a\)|aa\))$/.test(m[1]))while(st.length&&artVon(st[st.length-1].punkt[0])>art)st.pop();
+    const liste=['l',[punkt]],oben=st[st.length-1];(oben?oben.punkt[1]:r).push(liste);st.push({liste,punkt});
   }
   return r;
 }
@@ -226,6 +237,15 @@ function abschnitte(k){
   const ohneStrich=x=>x[0]!=='l'?x:['l',x[1].map(([z,n])=>{const m=z==='–'&&ZAEHLT.exec(erste(n)),r=n.map(ohneStrich);return m?[m[1],[['p',erste(n).slice(m[0].length)],...r.slice(1)]]:[z,r]})];
   return l.map(([z,n])=>{const m=ABSCHNITT.exec(erste(n)),r=n.map(ohneStrich);return m?['a',m[1],[['p',erste(n).slice(m[0].length)],...r.slice(1)]]:['a','',[['l',[[z,r]]]]]});
 }
+/* BRAVORS zählt innerhalb einer Nummer mit Buchstaben («Nummer 1 Buchstabe a»); der Abzug schreibt auch dort «1.». */
+const ALPHABET='abcdefghijklmnopqrstuvwxyz';
+export function buchstaben(k,tiefe=0){
+  return k.map(x=>{
+    if(x[0]==='a')return [x[0],x[1],buchstaben(x[2])];if(x[0]!=='l')return x;
+    const zaehlt=x[1].every(([z],i)=>z===i+1+'.'),marke=i=>ALPHABET[i].repeat(tiefe)+')',um=tiefe>0&&zaehlt&&x[1].length<=26;
+    return ['l',x[1].map(([z,n],i)=>[um?marke(i):z,buchstaben(n,/^\d+\.$/.test(z)?tiefe+1:0)])];
+  });
+}
 export function ausMarkdown(md,{land='',heute=new Date().toISOString().slice(0,10)}={}){
   const t=s(md).replace(/\r/g,''),kopf=/^---\n([\s\S]*?)\n---\n/.exec(t);if(!kopf)throw Error('kein_kopf');
   const feld=k=>(new RegExp('^'+k+':\\s*(.*)$','m').exec(kopf[1])||[])[1]?.trim().replace(/^'(.*)'$/,'$1').replace(/^"(.*)"$/,'$1')||'';
@@ -253,7 +273,7 @@ export function ausMarkdown(md,{land='',heute=new Date().toISOString().slice(0,1
     if(an&&an.name){anlage={schluessel:an.name.toLowerCase()+(an.nr?'-'+an.nr.toLowerCase():''),nr:an.name+(an.nr?' '+an.nr:''),titel:'',zu:an.zu,gliederung:[],inhalt:[]};const k=bloecke(l.slice(an.nach,grenze));if(k.length)anlage.inhalt.push(['a','',k]);teile.push(anlage)}
     i=grenze;
   }
-  for(const x of teile)delete x.zu;
+  for(const x of teile){delete x.zu;if(land==='BB')x.inhalt=buchstaben(x.inhalt)}
   // Das Land nennt den ersten Tag dieser Fassung; ein späterer als heute ist noch nicht ihrer.
   return fertig({giltAb:/^\d{4}-\d{2}-\d{2}$/.test(ab)&&ab<=heute?ab:'',stand:feld('stand').replace(/\[(Nr\. ?\d+)\]/g,'$1').replace(/\bS\.(?=\d)/g,'S. '),bau:/^\d{8}/.test(bau)?bau.slice(0,4)+'-'+bau.slice(4,6)+'-'+bau.slice(6,8):'',angekuendigt:land==='BB'?hinweise(vorspann).filter(x=>x.ab>heute):[],teile});
 }

@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Vorschriften: alle sechzehn Bauordnungen im Wortlaut; jede mit einer zweiten Abschrift verglichen · Claude
+- Qué cambió y por qué: Vier Länder hatten nur einen Link zu ihrer Bauordnung: Bremen, Saarland, Sachsen-Anhalt und Schleswig-Holstein. Ihre Portale lassen Maschinen nicht lesen.
+  - **Neu im Wortlaut:** Bremen (Fassung vom 29.05.2024, dazu die Novelle vom August 2026: 35 Paragrafen gelten ab 01.01.2027 anders, zwei ab 14.01.2027) und Schleswig-Holstein (Fassung vom 05.07.2024), beide aus den Drucksachen ihrer Parlamente, mit dem Plenarprotokoll als Beleg; Saarland (Bauordnung, Bauvorlagen, Versammlungsstätten, Hochhäuser) aus den Ausgaben seiner Ingenieurkammer; Sachsen-Anhalt (Stand 01.08.2026) aus einer nicht amtlichen Abschrift, weil es keine freie amtliche gibt. Was sich dort seit der amtlichen Ausgabe von 2019 nicht geändert hat, muss Wort für Wort gleich sein, sonst schreibt das Programm nichts. Woher ein Text kommt, steht über dem Gesetz. Zusammen 166 Regelwerke statt 159.
+  - Mit nur einem Link stehen noch 32 Vorschriften da, außerdem die Listen der Technischen Baubestimmungen von 15 Ländern.
+  - **Berichtigt, nachdem alle sechzehn Bauordnungen mit einer unabhängigen Abschrift verglichen sind:** Rheinland-Pfalz (eine Anweisung von 2021 nannte mehrere Paragrafen, eingearbeitet war sie nur im ersten: §§ 30, 31, 66, 73 bis 76), einzelne Stellen in den Leseausgaben von Berlin (§§ 65b, 66, 69) und Hessen (§§ 64a, 73, Anlage), Mecklenburg-Vorpommern mit der Änderung vom Juli 2026 (§ 86) und der ab 14.01.2027 (§ 1), Fußnoten der Seite, die im Text standen.
+  - **Aufzählungen wie im Gesetz:** In Brandenburg zählt es innerhalb einer Nummer mit a), b); in Nordrhein-Westfalen waren Aufzählungen auseinandergerissen («1.die Berufsbezeichnung», «abgewichen wird»). In den übrigen Texten steht das Schlusswort eines Punktes jetzt bei ihm und der Satz danach hinter der Liste.
+  - Die Themen führen in den vier Ländern zu den richtigen Paragrafen (vier Spalten mehr in `PAARE`).
+- Archivos: `vorschriften-texte/` (7 neue, 15 berichtigt), `scripts/vorschriften/` (neu `ordnen.py`, `laender_{hb,sh,sl,st}.py`), `vorschriften-{kern,laender,verweis}.js`, `supabase/functions/office-vorschriften/{lesen,quellen}.mjs`, `supabase/functions/_office/vorschriften-*`, Seiten mit neuer Fassung der Skripte, `docs/`, Tests.
+- Base de datos: keine Migration. `LESUNG` steht auf 7: Der Lauf der Nacht liest alle Texte neu, ohne eine neue Fassung daraus zu machen; noch nicht geschehen.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-vorschriften-bauordnungen.test.mjs` (neu), `tests/office-vorschriften-{richtlinien,laender,lesen,antwort}.test.mjs`; ein Gesetz neu zusammensetzen: `docs/technik/VORSCHRIFTEN.md`, «Aus Gesetzblättern».
+- Aprendizaje: «ok» hieß bei einer Anweisung mit mehreren Orten nur, dass der erste geändert war. Das fällt keinem Blick auf den eigenen Text auf, nur einem Vergleich mit einer Quelle, die einen anderen Weg genommen hat. Seitdem bleibt eine solche Anweisung offen, bis jeder Ort geändert ist.
+- Pendiente / limitaciones: Zahlen für Hamburg und Thüringen, danach für Niedersachsen, Rheinland-Pfalz und die vier neuen; Verordnungen, Nachbarrecht und Denkmalschutz in Bremen, Mecklenburg-Vorpommern, Sachsen-Anhalt und Schleswig-Holstein, einzelne in Berlin, Niedersachsen und dem Saarland.
+- Nachtrag: PR #488 wurde am 26.12.2026 um 17:38 zusammengeführt, die neun Funktionen um 17:40 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 46 Dateien sind gleich dem Repo. Danach hat `office-vorschriften` die 15 neuen und 5 berichtigten Texte gelesen; alle 159 Regelwerke stehen mit Text und ohne Fehler in der Datenbank.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-26 · Vorschriften: Hessen, Berlin und Rheinland-Pfalz, 15 Texte mehr; «Prüfen» kennt Garagen und Versammlungsstätten in Hessen · Claude
 - Qué cambió y por qué: Weiter mit den Ländern, für die bisher nur ein Link dastand.
   - **Neu im Wortlaut:** Hessen (Garagenverordnung, Pflegegesetz, Nachbarrecht, Bauvorlagenerlass vom 04.08.2026, dazu die Richtlinien für Versammlungs-, Verkaufs- und Beherbergungsstätten, Hochhäuser und Schulen aus den Anhängen HE 8 bis HE 12 der H-VV TB), Berlin (Bauvorlagen, Betriebs-Verordnung, Wohnteilhabegesetz), Rheinland-Pfalz (Nachbarrecht mit dem Überbau durch Wärmedämmung vom 22.12.2025, Hinweise zu Beherbergungsstätten), das Muster für Beherbergungsstätten. Zusammen 159 Regelwerke statt 144.

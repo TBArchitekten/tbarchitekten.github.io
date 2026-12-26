@@ -75,7 +75,7 @@ def kriterien(g):
     g.teile.append(teil_anlage(3, 'Zeichen und Farben für Bauvorlagen', 'zu § 7 Abs. 5 und § 8 Abs. 4', [['p', 'Die Zeichen und Farben stehen im Gesetz- und Verordnungsblatt 2010, S. 133.']]))
 
 
-gesetz('th-garvo', giltAb='1995-05-12', stand='vom 28. März 1995 (GVBl. S. 185)', quelle=Q,
+gesetz('th-garvo', giltAb='1995-05-12', absetzen=[('6', 'Baustoffen bestehen. Bei Großgaragen dürfen Verkleidungen')], stand='vom 28. März 1995 (GVBl. S. 185)', quelle=Q,
     stamm=dict(heft='th-1995-009-11814', seiten=(1, 7), ab=r'^Vom 28\. März 1995$', bis=r'^Erfurt, den 28\. März 1995', **K))
 gesetz('th-vkvo', giltAb='1997-07-18', stand='vom 13. Juni 1997 (GVBl. S. 242)', quelle=Q,
     stamm=dict(heft='th-1997-013-15198', seiten=(2, 7), ab=r'^Vom 13\. Juni 1997$', bis=r'^Erfurt, den 13\. Juni 1997', **K))

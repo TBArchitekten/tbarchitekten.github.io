@@ -1,0 +1,72 @@
+"""Was zu einer Aufzählung gehört und was danach kommt. Ein Blatt zeigt es nur mit dem Einzug, und der trügt: Das Schlusswort eines Punktes («abgewichen wird,»)
+steht am Rand, der Satz nach der Liste («sein. Tragende Teile …») hängt am letzten Punkt. Was sicher ist, ordnet ordne() überall; einzelne Stellen nennt das Gesetz."""
+import re
+
+
+def folgt(a, b):
+    """Zählt b nach a weiter? 2. → 3., a) → b), aa) → bb)"""
+    a, b = a.rstrip('.)'), b.rstrip('.)')
+    if a.isdigit() and b.isdigit(): return int(b) == int(a) + 1
+    return a.isalpha() and b.isalpha() and len(a) == len(b) and len(set(a)) == len(set(b)) == 1 and ord(b[0]) == ord(a[0]) + 1
+
+
+def ordne(k):
+    for x in k:
+        if x[0] == 'a': ordne(x[2])
+        elif x[0] == 'l':
+            for _, n in x[1]:
+                # «2. a) …» und darunter b): a) ist der erste Punkt derselben Aufzählung
+                if len(n) > 1 and n[0][0] == 'p' and n[0][1].startswith('a) ') and n[1][0] == 'l' and n[1][1][0][0] == 'b)': n[1][1].insert(0, ['a)', [['p', n[0][1][3:]]]]); n.pop(0)
+                ordne(n)
+    i = 0
+    while i < len(k):
+        x = k[i]
+        if x[0] == 'l':
+            p = x[1]
+            # 1. 2. 3. und noch einmal 1.: zwei Aufzählungen, der letzte Absatz davor leitet die zweite ein
+            j = next((j for j in range(2, len(p)) if p[j][0].rstrip('.)') in ('1', 'a') and folgt(p[j - 2][0], p[j - 1][0]) and len(p[j - 1][1]) > 1 and p[j - 1][1][-1][0] == 'p'), None)
+            if j: k[i + 1:i + 1] = [p[j - 1][1].pop(), ['l', p[j:]]]; del p[j:]
+            # 2. a) … b) …, Schlusswort, 3.: Das Schlusswort gehört zu 2., und die Aufzählung geht weiter
+            elif i + 2 < len(k) and k[i + 1][0] == 'p' and k[i + 2][0] == 'l' and folgt(p[-1][0], k[i + 2][1][0][0]) and p[-1][1] and p[-1][1][-1][0] == 'l':
+                p[-1][1].append(k.pop(i + 1)); p += k.pop(i + 1)[1]; continue
+        i += 1
+    return k
+
+
+def _teil(teile, par): return next(t for t in teile if t['schluessel'] == par)
+
+
+def absetzen(teile, stellen, alle=True):
+    """(Paragraf, Anfang): Was so beginnt, steht am letzten Punkt einer Aufzählung und gehört dahinter. Jede Stelle genau einmal, sonst bricht es ab;
+    in einer späteren Fassung (alle=False) darf eine Stelle fehlen."""
+    for par, anfang in stellen:
+        n = 0
+        for a in _teil(teile, par)['inhalt']:
+            k = a[2]; i = 0
+            while i < len(k):
+                x = k[i]; i += 1
+                while x and x[0] == 'l':
+                    inhalt = x[1][-1][1]; p = next((p for p in inhalt if p[0] == 'p' and anfang in p[1]), None)
+                    if p:
+                        vor, _, nach = p[1].partition(anfang); n += 1; k.insert(i, ['p', anfang + nach]); p[1] = vor.strip()
+                        if not p[1]: inhalt.remove(p)
+                        break
+                    x = inhalt[-1] if inhalt else None
+        if n != 1 and (alle or n): raise SystemExit(f'{par}: «{anfang[:60]}» steht {n}-mal am Ende einer Aufzählung')
+    return teile
+
+
+def anziehen(teile, stellen):
+    """(Paragraf, Anfang): Der Absatz nach einer Aufzählung ist die Fortsetzung ihres letzten Punktes («2. Gebäudeklasse 2:» und darunter, was sie ist)."""
+    for par, anfang in stellen:
+        n = 0
+        for a in _teil(teile, par)['inhalt']:
+            k = a[2]; i = 1
+            while i < len(k):
+                if k[i][0] == 'p' and k[i][1].startswith(anfang) and k[i - 1][0] == 'l':
+                    n += 1; letzter = k[i - 1][1][-1]; letzter[1][-1][1] += ' ' + k.pop(i)[1]
+                    if i < len(k) and k[i][0] == 'l' and folgt(letzter[0], k[i][1][0][0]): k[i - 1][1] += k.pop(i)[1]
+                    continue
+                i += 1
+        if n != 1: raise SystemExit(f'{par}: «{anfang[:60]}» steht {n}-mal nach einer Aufzählung')
+    return teile

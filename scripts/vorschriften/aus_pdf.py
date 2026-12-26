@@ -10,6 +10,8 @@ Die Knoten sind die von supabase/functions/office-vorschriften/lesen.mjs."""
 import json, os, re, sys, unicodedata
 from collections import Counter
 import pdfplumber
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ordnen import absetzen, anziehen, ordne
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 ZIEL = os.environ.get('VORSCHRIFTEN_ZIEL') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'vorschriften-texte')
@@ -833,6 +835,29 @@ def hessen(k):
         for x in kinder: hessen(x)
 
 
+def noten_mv(text, absatz):
+    """Eine Fußnote am Ende eines Absatzes: beschlossen, aber noch ohne Tag des Inkrafttretens."""
+    def f(inhalt):
+        a = [a for a in inhalt if a[1] == absatz]
+        if len(a) != 1: raise SystemExit(f'Absatz {absatz} steht {len(a)}-mal da')
+        a[0][2].append(['f', text]); return inhalt
+    return f
+
+
+def klima_mv(inhalt):
+    """§ 86 Abs. 1 LBauO M-V: Der Satz aus Artikel 5 des Gesetzes vom 8. Juli 2026 (GVOBl. M-V S. 659, 668) steht noch nicht in der Ausgabe des Ministeriums."""
+    k = next(a for a in inhalt if a[1] == '1')[2]; i = next(i for i, x in enumerate(k) if x[0] == 'l' and x[1][-1][0] == '7.')
+    k.insert(i + 1, ['p', 'Anforderungen nach Satz 1 Nummer 1 und 7 sollen auch zur Erreichung von Klimaschutz- und Klimaanpassungszielen beitragen.']); return inhalt
+
+
+def ab_2027_mv(teile):
+    """Artikel 2 des Gesetzes vom 26. Mai 2026 (GVOBl. M-V S. 522): § 1 Abs. 1 Satz 3 ab dem 14. Januar 2027."""
+    t = next(t for t in teile if t['schluessel'] == '1'); t = json.loads(json.dumps({'schluessel': t['schluessel'], 'nr': benannt(t['nr']), 'titel': t['titel'], 'gliederung': t['gliederung'], 'inhalt': t['inhalt']})); k = t['inhalt'][0][2][0]; vor, nach = k[1].split(' Ferner gilt es für Windenergieanlagen oder Maschinen, soweit ')
+    if not nach.endswith('abgedeckt sind.'): raise SystemExit('§ 1: ' + nach)
+    k[1] = vor + ' Ferner gilt es für Windenergieanlagen oder Maschinen, soweit für sie die Konformität mit den Anforderungen der Verordnung (EU) 2023/1230 durch eine EU-Konformitätserklärung und ein CE-Zeichen nachgewiesen ist.'
+    return [{'ab': '2027-01-14', 'vom': '2026-05-26', 'fundstelle': 'GVOBl. M-V S. 522', 'titel': 'Gesetz vom 26. Mai 2026, Artikel 2', 'teile': [t]}]
+
+
 def umwehrung_mv(inhalt):
     """§ 38 Abs. 4 LBauO M-V: Die Höhen stehen in einer eigenen Spalte rechts, neben der ersten Zeile der Nummer; gelesen werden sie nach ihr."""
     def um(k):
@@ -941,9 +966,37 @@ def betreff(t):
     if not k[2]: t['inhalt'] = t['inhalt'][1:]
 
 
+def hbo_89(k):
+    """Zwei Fußnoten am Seitenfuß («Hebt auf FFN-Nr. …») stehen mitten in Nummer 7 und haben ein halbes Wort verschluckt."""
+    for a in k:
+        i = next((i for i, x in enumerate(a[2]) if x[0] == 'p' and x[1].startswith('⟨1⟩Hebt auf FFN-Nr. ')), None)
+        if i is None: continue
+        rest = re.sub(r'^⟨1⟩Hebt auf FFN-Nr\. 361-108 ⟨2⟩Hebt auf FFN-Nr\. 361-122 ', '', a[2][i][1]); vor = a[2][i - 1][1]
+        if not rest.startswith('führung und') or not vor[-1][1][-1][1].endswith(' sowie die'): raise SystemExit('§ 89: ' + rest[:60])
+        vor[-1][1][-1][1] += ' Durch' + rest; a[2].pop(i)
+        if i < len(a[2]) and a[2][i][0] == 'l' and int(re.match(r'\d+', a[2][i][1][0][0])[0]) == int(re.match(r'\d+', vor[-1][0])[0]) + 1: vor += a[2].pop(i)[1]
+        return k
+    raise SystemExit('§ 89: keine Fußnote gefunden')
+
+
+def berichtige(teile, liste):
+    """Wo die Ausgabe des Ministeriums vom Gesetz- und Verordnungsblatt abweicht, gilt das Blatt: (Paragraf, steht da, richtig). Jede Stelle genau einmal, sonst bricht es ab."""
+    for par, alt, neu in liste:
+        t = next(t for t in teile if t['schluessel'] == par); n = 0
+        def geh(k):
+            nonlocal n
+            for i, x in enumerate(k):
+                if isinstance(x, list): geh(x)
+                elif isinstance(x, str) and alt in x: n += x.count(alt); k[i] = x.replace(alt, neu)
+        titel = [t['titel']]; geh(titel); t['titel'] = titel[0]; geh(t['inhalt'])
+        if n != 1: raise SystemExit(f'{par}: «{alt[:60]}» steht {n}-mal da')
+
+
 def ausgabe(kennung, dok, teile):
     for t in teile: betreff(t)
-    return {'giltAb': dok.get('giltAb', ''), 'stand': dok.get('stand', ''), 'quelle': dok.get('quelle', ''), **({'lesung': dok['lesung']} if dok.get('lesung') else {}), 'teile': [{'schluessel': t['schluessel'], 'nr': benannt(t['nr']), 'titel': t['titel'], 'gliederung': t['gliederung'], 'inhalt': t['inhalt']} for t in teile]}
+    berichtige(teile, dok.get('berichtigt', ())); anziehen(teile, dok.get('anziehen', ())); absetzen(teile, dok.get('absetzen', ()))
+    for t in teile: ordne(t['inhalt'])
+    return {'giltAb': dok.get('giltAb', ''), 'stand': dok.get('stand', ''), 'quelle': dok.get('quelle', ''), **({'lesung': dok['lesung']} if dok.get('lesung') else {}), 'teile': [{'schluessel': t['schluessel'], 'nr': benannt(t['nr']), 'titel': t['titel'], 'gliederung': t['gliederung'], 'inhalt': t['inhalt']} for t in teile], **({'kuenftig': dok['kuenftig'](teile)} if dok.get('kuenftig') else {})}
 
 
 def zeichnungen(kennung, dok, datei, ordner):
@@ -994,8 +1047,12 @@ HVVTB = {'giltAb': '2025-11-20', 'quelle': 'Hessisches Ministerium für Wirtscha
 DOKUMENTE = {
     'by-baytb': {'art': 'tb', 'ohne_seiten': (1, 2, 3), 'kopf_bis': 52, 'lesung': 1, 'giltAb': '2025-11-20', 'stand': 'Ausgabe November 2025 (BayMBl. 2025 Nr. 480)', 'quelle': 'BAYERN.RECHT, BayVV_2132_3_B_15282'},
     'by-hhr': {'art': 'nummer', 'vorspann_ab': r'^Vorbemerkung$', 'giltAb': '2015-10-01', 'stand': 'Fassung März 2015 (AllMBl. 2015 S. 274)', 'quelle': 'BAYERN.RECHT, BayVwV306092'},
-    'mv-lbauo': {'art': 'paragraf', 'aendern': {'38': umwehrung_mv}, 'giltAb': '2026-06-12', 'stand': 'in der Fassung der Bekanntmachung vom 15. Oktober 2015 (GVOBl. M-V S. 344), zuletzt geändert durch Gesetz vom 26. Mai 2026 (GVOBl. M-V S. 522); Fassung vom 12. Juni 2026 bis 13. Januar 2027', 'quelle': 'Land Mecklenburg-Vorpommern (land-mv.de), Ausgabe des Ministeriums'},
-    'he-hbo': {'art': 'paragraf', 'ohne_unicode': True, 'schluss': r'^Herausgeber:$', 'gliedern': {'anlage': anlage_he}, 'glaetten': hessen, 'stand': 'vom 28. Mai 2018 (GVBl. S. 198), zuletzt geändert durch Gesetz vom 14. Oktober 2025 (GVBl. 2025 Nr. 66)', 'giltAb': '2025-10-14', 'quelle': 'Hessisches Ministerium für Wirtschaft, Energie, Verkehr, Wohnen und ländlichen Raum (wirtschaft.hessen.de), HBO-Broschüre'},
+    'mv-lbauo': {'art': 'paragraf', 'anziehen': [('2', 'Gebäude mit einer Höhe bis zu 7 m und nicht mehr als zwei'), ('2', 'sonstige Gebäude mit einer Höhe bis zu 7 m'), ('2', 'Gebäude mit einer Höhe bis zu 13 m'), ('2', 'sonstige Gebäude einschließlich unterirdischer'), ('32', 'Solaranlagen, die mit maximal 30 cm Höhe')], 'absetzen': [('26', 'Baustoffe, die nicht mindestens normalentflammbar'), ('63', 'ausgenommen Sonderbauten, prüft die')], 'aendern': {'38': umwehrung_mv, '86': klima_mv,
+        '59': noten_mv('Beschlossen ist ein Absatz 4: Die §§ 42a und 42b des Landesverwaltungsverfahrensgesetzes finden auf dieses Gesetz keine Anwendung (Artikel 15 des Gesetzes vom 8. Juli 2026, GVOBl. M-V S. 719). Er gilt erst mit einem Bundesgesetz, frühestens ab dem 1. Juli 2027.', '3'),
+        '72': noten_mv('Beschlossen ist, dass statt der Schriftform auch die elektronische Form nach § 3b des Landesverwaltungsverfahrensgesetzes genügt (Artikel 15 des Gesetzes vom 8. Juli 2026, GVOBl. M-V S. 719). Das gilt erst mit einem Bundesgesetz, frühestens ab dem 1. Juli 2027.', '3')},
+        'kuenftig': ab_2027_mv, 'giltAb': '2026-07-18', 'stand': 'in der Fassung der Bekanntmachung vom 15. Oktober 2015 (GVOBl. M-V S. 344), zuletzt geändert durch Artikel 5 des Gesetzes vom 8. Juli 2026 (GVOBl. M-V S. 659)', 'quelle': 'Land Mecklenburg-Vorpommern (land-mv.de), Ausgabe des Ministeriums; Gesetz- und Verordnungsblatt Nr. 16 und 20/2026'},
+    # GVBl. 2025 Nr. 66: «Erweiterte» (§ 64a), «rechtmäßig bestehender Gebäude» (§ 73 Abs. 1 Satz 2 Nr. 1) und «Radfahrer» (Anlage, Abschnitt I Nr. 1.10.1)
+    'he-hbo': {'lesung': 1, 'absetzen': [('67', 'sind auch Berufsangehörige, welche')], 'aendern': {'89': hbo_89}, 'berichtigt': [('anlage', 'bis 50 m3 Brutto', 'bis 50 m³ Brutto'), ('64a', 'Erweitere Genehmigungsfreistellung', 'Erweiterte Genehmigungsfreistellung'), ('73', 'die der Weiternutzung bestehender Gebäude dienen', 'die der Weiternutzung rechtmäßig bestehender Gebäude dienen'), ('anlage', 'für Wanderer und Radwanderer, wenn', 'für Wanderer und Radfahrer, wenn')], 'art': 'paragraf', 'ohne_unicode': True, 'schluss': r'^Herausgeber:$', 'gliedern': {'anlage': anlage_he}, 'glaetten': hessen, 'stand': 'vom 28. Mai 2018 (GVBl. S. 198), zuletzt geändert durch Gesetz vom 14. Oktober 2025 (GVBl. 2025 Nr. 66)', 'giltAb': '2025-10-14', 'quelle': 'Hessisches Ministerium für Wirtschaft, Energie, Verkehr, Wohnen und ländlichen Raum (wirtschaft.hessen.de), HBO-Broschüre'},
     # Die Richtlinien des Landes Hessen stehen als Anhänge in der H-VV TB; je Anhang ein Auszug der Seiten (qpdf): HE 8 474–479, HE 9 480–494, HE 10 495–523, HE 11 524–527, HE 12 528–540.
     'he-hber': {'art': 'paragraf', 'einzug': 26, 'noten_abc': True, 'aendern': {'12': rettungswegen}, **HVVTB, 'stand': 'Anhang HE 8 der H-VV TB vom 10. November 2025 (StAnz. S. 1280)'},
     'he-hvkr': {'art': 'paragraf', **HVVTB, 'stand': 'Anhang HE 9 der H-VV TB vom 10. November 2025 (StAnz. S. 1280)'},
@@ -1003,7 +1060,7 @@ DOKUMENTE = {
     'he-mschulbaur': {'art': 'nummer', 'noten_abc': True, **HVVTB, 'stand': 'Fassung April 2009, Anhang HE 11 der H-VV TB vom 10. November 2025 (StAnz. S. 1280)'},
     'he-hhhr': {'art': 'nummer', **HVVTB, 'stand': 'Anhang HE 12 der H-VV TB vom 10. November 2025 (StAnz. S. 1280)'},
     # Bauvorlagenerlass Hessen: Anlage 2, Seiten 7–35 der Datei (qpdf); Anlage 1 zählt nur die Vordrucke auf.
-    'he-bverl': {'art': 'nummer', 'aendern': {'1': bverl_1, '2': bverl_2, '25': bverl_25}, 'giltAb': '', 'stand': 'vom 4. August 2026, Anlage 2', 'quelle': 'Hessisches Ministerium für Wirtschaft, Energie, Verkehr, Wohnen und ländlichen Raum'},
+    'he-bverl': {'art': 'nummer', 'absetzen': [('1', 'Für einen Vorbescheid sind diejenigen Bauvorlagen')], 'aendern': {'1': bverl_1, '2': bverl_2, '25': bverl_25}, 'giltAb': '', 'stand': 'vom 4. August 2026, Anlage 2', 'quelle': 'Hessisches Ministerium für Wirtschaft, Energie, Verkehr, Wohnen und ländlichen Raum'},
     'bund-mvvtb': {'art': 'tb', 'kopf_bis': 60, 'lesung': 1, 'stand': 'Ausgabe 2025/1 vom 20. Mai 2025, mit Druckfehlerberichtigung vom 29. Juli 2025', 'quelle': ARGE},
     'bund-mrflfw': {'art': 'nummer', 'ohne_seiten': (4, 5, 6, 7, 8), 'aendern': {'3': flaechen('3'), '9': flaechen('9'), '10': flaechen('10'), '13': flaechen('13')},
         'schnitte': {'1': (6, (64, 325, 545, 655)), '2': (7, (147, 50, 556, 378)), '3': (7, (147, 408, 490, 655)), '4': (8, (120, 155, 540, 372))}, 'stand': 'Fassung Februar 2007, zuletzt geändert Oktober 2009', 'quelle': ARGE},
@@ -1021,7 +1078,7 @@ DOKUMENTE = {
     'bund-mlueftung': {'art': 'nummer', 'aendern': {'2-1': lueftung_2_1}, 'stand': 'Stand April 2009, zuletzt geändert am 1. Juli 2010', 'quelle': ARGE},
     'bund-mdba': {'art': 'nummer', 'bilder': 'beide', 'mager': True, 'stand': 'Stand 21. Oktober 2025', 'quelle': ARGE},
     'bund-mwr': {'art': 'nummer', 'stand': 'Fassung Mai 2012', 'quelle': ARGE},
-    'bund-mbo': {'art': 'paragraf', 'ohne_zeichen': ('23',), 'stand': 'Fassung November 2002, zuletzt geändert am 26./27. September 2024', 'quelle': ARGE},
+    'bund-mbo': {'art': 'paragraf', 'absetzen': [('34', 'sein. ⟨2⟩Tragende Teile von Außentreppen')], 'ohne_zeichen': ('23',), 'stand': 'Fassung November 2002, zuletzt geändert am 26./27. September 2024', 'quelle': ARGE},
     'bund-mbauvorlv': {'lesung': 1, 'art': 'paragraf', 'bilder': 'beide', 'bilder_fest': {10: [((60, 172, 530, 725), 'Zeichen und Farben für Bauvorlagen')]}, 'stand': 'Fassung Februar 2007, zuletzt geändert am 25. September 2020', 'quelle': ARGE},
     'bund-mgarvo': {'art': 'paragraf', 'stand': 'Fassung vom 14. Juli 2022, zuletzt geändert am 10. Dezember 2024', 'quelle': ARGE},
     'bund-mvstaettvo': {'lesung': 2, 'art': 'paragraf', 'aendern': {'12': toiletten}, 'stand': 'Fassung Juni 2005, zuletzt geändert Juli 2014', 'quelle': ARGE},

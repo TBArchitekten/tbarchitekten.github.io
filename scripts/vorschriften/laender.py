@@ -11,6 +11,7 @@ import copy, glob, importlib.util, json, os, re, sys
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import aus_gesetzblatt as G, einarbeiten as E
 from aendern import Gesetz, aus_text
+from ordnen import absetzen, ordne
 
 ZIEL = os.environ.get('VORSCHRIFTEN_ZIEL') or os.path.join(HIER, '..', '..', 'vorschriften-texte'); PDF = '.'
 GESETZE = {}; HEFTE = {}
@@ -28,7 +29,7 @@ def baue(kennung, still=False):
         l = dict(k['stamm']); teile, b = G.lies(os.path.join(PDF, l.pop('heft') + '.pdf'), **l)
     if b.get('fehlt'): offen.append(('Stammfassung', f"Buchstaben fehlen: {b['fehlt']}"))
     if not still: print(kennung, len(teile), 'Teile', b.get('zahl'), '|', '\n   '.join(x[:220] for x in b.get('hinweis', []) if 'Gliederung' not in x))
-    if not still: [print('      Rand Stammfassung', s, '|', x[:140]) for s, x in b.get('rand', [])]
+    if not still: [print('      Rand Stammfassung', s, '|', x[:140]) for s, x in b.get('rand', [])]; [print('      nur im Entwurf', s, '|', x) for s, x in b.get('links_uebergangen', [])]
     g = Gesetz(teile, kennung)
     if k.get('stamm_hand'): k['stamm_hand'](g, PDF)
     spaeter = {}
@@ -37,7 +38,7 @@ def baue(kennung, still=False):
         if davor: davor(g)
         if 'nur' in a: a['nur'](g); print('  ', titel, '· von Hand') if not still else None; continue
         kurz = a.pop('kurz', False); baum, dok = E.anweisungen(os.path.join(PDF, a.pop('heft') + '.pdf'), **a)
-        if not still: [print('      Rand', titel, s, '|', x[:140]) for s, x in G.abgeschnitten(dok)]
+        if not still: [print('      Rand', titel, s, '|', x[:140]) for s, x in G.abgeschnitten(dok)]; [print('      nur im Entwurf', titel, s, '|', x) for s, x in dok.get('nur_entwurf', [])]
         # Ein Heft hat mehr Seiten als «seiten», oder die Überschrift danach heißt anders: Dann fehlt der Schluss der Änderung.
         if dok.get('ohne_ende') and not bisschluss: offen.append((titel, ('', 'FEHLT Ende nicht gefunden: ' + dok['ohne_ende'], '')))
         if baum.offen is not None and baum.offen not in hand: offen.append((titel, (baum.offen, 'FEHLT Zitat endet nicht', '')))
@@ -58,7 +59,9 @@ def baue(kennung, still=False):
             p = E.arbeite_ein(stand, copy.deepcopy(baum), dok, {x: y for x, y in hand.items() if x in l}, ohne, einstieg, False, orte); f = [x for x in p if x[1].startswith('FEHLT')]
             if not still: print('   ab', tag, titel, '·', len(p) - len(f), 'von', len(p)); [print('      ✗', x[0], '|', x[1][:900], '|', x[2][:300]) for x in f]
             offen += [(tag + ' ' + titel, x) for x in f]
+        if d := E.doppelte(stand): offen.append((tag, ('–', 'FEHLT doppelt: ' + ', '.join(d), ''))); print('      ✗ doppelt', d)
         kuenftig.append((tag, stand))
+    for tag, f in sorted((k.get('kuenftig_hand') or {}).items()): stand = Gesetz(copy.deepcopy((kuenftig[-1][1] if kuenftig else g).teile), kennung); f(stand); kuenftig.append((tag, stand))  # was nur eine Fußnote nennt
     return g, kuenftig, offen
 
 
@@ -100,16 +103,17 @@ def ohne_unterschrift(teile):
     return teile
 
 
-def form(teile): return [{'schluessel': t['schluessel'], 'nr': t['nr'], 'titel': re.sub(r'(?<=[a-zäöüß)])\.$', '', zeichen(t['titel'])), 'gliederung': [zeichen(x) for x in t['gliederung']], 'inhalt': sauber(t['inhalt'])} for t in teile]
+def form(teile): return [{'schluessel': t['schluessel'], 'nr': t['nr'], 'titel': re.sub(r'(?<=[a-zäöüß)])\.$', '', zeichen(t['titel'])), 'gliederung': [zeichen(x) for x in t['gliederung']], 'inhalt': ordne(sauber(t['inhalt']))} for t in teile]
 
 
 def schreibe(kennung):
     k = GESETZE[kennung]; g, kuenftig, offen = baue(kennung)
     if offen: raise SystemExit(f'{kennung}: {len(offen)} offen, nichts geschrieben' + ''.join('\n   ' + str(x)[:420] for x in offen if 'Zitat endet' in str(x) or 'Ende nicht' in str(x) or x[0] == 'Stammfassung'))
+    absetzen(g.teile, k.get('absetzen', ()))
     d = {'giltAb': k['giltAb'], 'stand': k['stand'], 'quelle': k['quelle'], **({'lesung': k['lesung']} if k.get('lesung') else {}), 'teile': form(ohne_unterschrift(g.teile))}
     alt = d['teile']; r = []
     for tag, s in kuenftig:  # später: nur, was sich ändert
-        neu = form(s.teile); da = {t['schluessel']: t for t in alt}; anders = [t for t in neu if da.get(t['schluessel']) != t]; weg = [t['schluessel'] for t in alt if t['schluessel'] not in {x['schluessel'] for x in neu}]
+        absetzen(s.teile, k.get('absetzen', ()), False); neu = form(s.teile); da = {t['schluessel']: t for t in alt}; anders = [t for t in neu if da.get(t['schluessel']) != t]; weg = [t['schluessel'] for t in alt if t['schluessel'] not in {x['schluessel'] for x in neu}]
         nach = {t['schluessel']: neu[i - 1]['schluessel'] if i else '' for i, t in enumerate(neu) if t['schluessel'] not in da}
         wer = (k.get('verkuendet') or {}).get(tag)
         if not wer: raise SystemExit(f'{kennung}: verkuendet[{tag}] fehlt (vom, fundstelle, titel, stand)')

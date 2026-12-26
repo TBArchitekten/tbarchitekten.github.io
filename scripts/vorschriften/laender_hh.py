@@ -50,16 +50,14 @@ def anlage_vstaettvo(g, pdf):
 B = 'vom 3. Juni 2025 (HmbGVBl. S. 354, '; D = dict(kopf=84); D2 = dict(kopf=84, dezimal=True)
 gesetz('hh-garvo', giltAb='2026-01-01', stand=B + '361), geändert am 11. November 2025 (HmbGVBl. S. 653, 675)', quelle=Q, stamm=dict(heft='hh-2025-20', ab=r'^\(Garagenverordnung – GarVO\)$', bis=r'^Artikel 4$', **D), stamm_hand=tabelle_garvo,
     aenderungen=[dict(titel='Verordnung vom 11. November 2025, Artikel 6', heft='hh-2025-40', ab=r'^Änderung der Garagenverordnung$', bis=r'^Artikel 7$', **D2)])
-gesetz('hh-vkvo', giltAb='2026-01-01', stand=B + '368), geändert am 11. November 2025 (HmbGVBl. S. 653, 675)', quelle=Q, stamm=dict(heft='hh-2025-20', ab=r'^\(Verkaufsstättenverordnung – VkVO\)$', bis=r'^Artikel 5$', **D),
+gesetz('hh-vkvo', giltAb='2026-01-01', absetzen=[('16', 'Die Zuluftflächen müssen im unteren Raumdrittel in')], stand=B + '368), geändert am 11. November 2025 (HmbGVBl. S. 653, 675)', quelle=Q, stamm=dict(heft='hh-2025-20', ab=r'^\(Verkaufsstättenverordnung – VkVO\)$', bis=r'^Artikel 5$', **D),
     aenderungen=[dict(titel='Verordnung vom 11. November 2025, Artikel 7', heft='hh-2025-40', ab=r'^Änderung der Verkaufsstättenverordnung$', bis=r'^Artikel 8$', **D2)])
 gesetz('hh-vstaettvo', giltAb='2026-01-01', stand=B + '375), geändert am 19. August 2025', quelle=Q, stamm=dict(heft='hh-2025-20', ab=r'^\(Versammlungsstättenverordnung – VStättVO\)$', bis=r'^Artikel 6$', **D), stamm_hand=anlage_vstaettvo,
     aenderungen=[dict(titel='Verordnung vom 19. August 2025, Artikel 10', heft='hh-2025-29', ab=r'^Artikel 10$', bis=r'^Artikel 11$', danach=tabellen_toiletten, **D2)])
 gesetz('hh-bevo', giltAb='2026-01-01', stand='vom 5. August 2003 (HmbGVBl. S. 448), geändert am 3. Juni 2025 (HmbGVBl. S. 354)', quelle=Q, stamm=dict(heft='hh-2003-36', ab=r'^\(Beherbergungsstättenverordnung', bis=r'^Gegeben in der', **D),
     aenderungen=[dict(titel='Verordnung vom 3. Juni 2025, Artikel 6', heft='hh-2025-20', orte={'6.5': {'par': '9', 'abs': '3'}}, hand={'6.4.2': lambda g: g.ersetze('9/3', 'ausgeführt werden, bei der', 'ausgeführt sein, bei der')}, ab=r'^Änderung der Beherbergungsstättenverordnung$', bis=r'^Artikel 7$', **D2)])
 def hand_bauvorlvo(g, pdf):
-    """§ 7 Absatz 3: Nummer 4 beginnt im Blatt mitten in der Zeile der Nummer 3. Anlage 1 ist ein Bild (Zeichen und Farben, S. 659)."""
-    l = next(x[1] for x in next(a for a in g.teil('7')['inhalt'] if a[1] == '3')[2] if x[0] == 'l'); i = next(i for i, x in enumerate(l) if x[0] == '3.'); vor, nach = l[i][1][0][1].split(' 4. die vorhandenen', 1)
-    l[i][1][0][1] = vor; l.insert(i + 1, ['4.', [['p', 'die vorhandenen' + nach]]])
+    """Anlage 1 ist ein Bild (Zeichen und Farben, S. 659)."""
     # Der Kopf der Anlage 1 und ihr einziger Satz stehen im Blatt unter § 17, ohne eigene Überschrift.
     k = g.teil('17')['inhalt'][0][2]; rest = k[0][1].split(' Zeichen und Farben für Bauvorlagen Anlage 1 (zu', 1)
     if len(rest) != 2 or 'Farbe Grün nicht zu verwenden' not in str(k[1:]): raise SystemExit('§ 17: ' + str(k)[-300:])
