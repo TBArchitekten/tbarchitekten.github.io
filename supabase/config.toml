@@ -42,6 +42,10 @@ entrypoint = "./functions/office-skizzen-ai/index.ts"
 verify_jwt = true
 entrypoint = "./functions/office-besprechung-ai/index.ts"
 
+[functions.office-baurecht-ai]
+verify_jwt = true
+entrypoint = "./functions/office-baurecht-ai/index.ts"
+
 [functions.office-datei-lesen]
 verify_jwt = true
 entrypoint = "./functions/office-datei-lesen/index.ts"

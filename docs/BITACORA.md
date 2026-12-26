@@ -17,6 +17,27 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-26 · Baurecht kennt das Projekt: das Haus aus den Unterlagen gelesen · Claude
+- Qué cambió y por qué: Der Reiter «Baurecht» vom Vormittag war ein Formular: Er fragte nach Nutzung, Höhe und Geschossen, obwohl Pläne, Protokolle und Kostenberechnung im Projekt liegen, und nahm Bayern an, statt es aus der Adresse zu wissen. Rückmeldung von Edgar Martínez, 10:58: «así como está es como un formulario y no como un sistema inteligente».
+  - **Der Reiter beginnt mit der Antwort:** was für ein Haus es ist, wo es steht, in welcher Phase, darunter Gebäudeklasse, Sonderbau, Verfahren, Brandschutznachweis, Aufzug. Kein Formular mehr. Gefragt wird nur, was in keiner Unterlage steht und am Ergebnis etwas ändert, mit einem Tipp zu beantworten.
+  - **Gelesen wird aus den Unterlagen:** Pläne (jüngster Stand, ohne Achsen und Maßketten), Nachweise, Projektwissen, Entscheidungen, Machbarkeit. Jede Angabe hat ein wörtliches Zitat, das der Code in der Unterlage wiederfindet; Rechnungen («OK Fußboden minus Gelände») rechnet er nach. Was das nicht besteht, fällt weg. Eingeordnet wird danach ohne KI wie bisher.
+  - **Mit Herkunft und berichtigbar:** Zu jedem Wert stehen Dokument und Seite, aufgeklappt Zitat, Rechnung und der Weg zum Plan. Was jemand ändert, gilt sofort für das Team und geht der Unterlage vor; entfernt, gilt wieder die Unterlage.
+  - **Was das Projekt selbst sagt,** steht beim Ergebnis: entschieden, angenommen oder offen. Nennt ein Angebot eine andere Gebäudeklasse, als aus den Maßen folgt, steht das da.
+  - **Mehrere Nutzungen** in einem Haus (Ausstellung, Café, Büro, Saal) prüft das Office jede für sich; neu ist «Museum, Ausstellung». Mehrere Häuser haben je ihre Werte.
+  - **Das Land** kommt aus der Postleitzahl (alle 8 255, in zwei unabhängigen Verzeichnissen gleich); gilt eine in zwei Ländern oder steht keine da, fragt die Seite, statt Bayern anzunehmen.
+  - **Die Assistenten** antworten mit demselben Haus und nennen die Unterlage. Ohne dass jemand den Reiter öffnet, liest das Office nach, sobald neue Unterlagen da sind (alle zehn Minuten, ein Projekt je Lauf).
+  - Behoben: Hätte sich der Satz zu den Gebäudeklassen geändert, wäre die Seite stehen geblieben; jetzt steht «offen» da.
+- Archivos: neu `vorschriften-projekt.js`, `supabase/functions/_office/{haus-lesen,haus-modell}.mjs`, `supabase/functions/office-baurecht-ai/`; dazu `vorschriften{,-haus,-pruefen,-laender,-blatt}.js`, `vorschriften.{html,css}`, `projektangaben-kern.js`, `app/braucht-sie.js`, `office-uebersicht.js`, `_office/{projekt-check,vorschriften-lesen,werkzeug-lesen}.mjs`, `office-projekt-check/index.ts`, `config.toml`, die Kopien, Seiten mit neuer Fassung der Skripte, `docs/`, Tests.
+- Base de datos: keine Migration; gelesen steht es in `office_projekt_angaben` unter `haus_gelesen`.
+- Deploy de funciones: `office-baurecht-ai` (neu) und `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo verificarlo: `tests/office-baurecht-haus.test.mjs` (Stellen, Zitate, Rechnungen, Zusammenführen, Zehn-Minuten-Lauf), `tests/browser/office-baurecht-projekt.chromium.mjs` (Chromium und WebKit), `tests/local/office-baurecht.local.mjs` (echtes Schema und Rechte: Team, Fremder, Dienst).
+- Aprendizaje: Ein Formular, das richtig rechnet, fühlt sich trotzdem dumm an, wenn die Antworten schon im Projekt liegen. Erst nachsehen, dann fragen.
+- Pendiente / limitaciones: Aus Plänen zählt, was beschriftet ist; aus der Zeichnung selbst misst das Office nicht. Dafür kommt das Modell (IFC). Mit den echten Projekten ist das Lesen erst nach dem Ausliefern geprüft.
+- Nachtrag: PR #481 wurde am 26.12.2026 um 10:42 zusammengeführt, die acht Funktionen um 10:43 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 32 Dateien sind gleich dem Repo.
+- PR: #482
+
+---
+
 ### 2026-12-26 · Vorschriften (16): Baurecht in jedem Projekt, mit dem, was noch fehlt · Claude
 - Qué cambió y por qué: «Prüfen» brauchte nie eine Machbarkeit, aber es stand nur unter den Werkzeugen, und nichts im Projekt führte hin. Wer mit der LPH 2 beginnt oder in der LPH 3 oder 5 steht, hat selten eine Machbarkeit und sah das Prüfen darum nicht.
   - **Baurecht** ist jetzt ein Abschnitt jedes Projekts in Work, zwischen Austausch und Machbarkeit, immer da. Er öffnet die Vorschriften des Projekts gleich beim Prüfen; das Projekt steht dort fest. Im Panorama hat das Haus eine Zeile unter «Angaben zum Projekt», mit dem Weg dorthin.

@@ -28,7 +28,7 @@ test('Panorama: das Haus in einer Zeile, sonst der Weg zum Prüfen; keine Frage 
   assert.equal(A.hausText({hoehe:9.8,geschosse:4,wohnungen:8}),'4 Geschosse · 8 Wohnungen · oberster Fußboden 9,80 m');assert.equal(A.hausText({nutzung:'buero',geschosse:1,hoehe:'0,3'}),'Büro · 1 Geschoss · oberster Fußboden 0,30 m');assert.equal(A.hausText(null),'');assert.equal(A.hausText({}),'');
   for(const [k] of P.NUTZUNG)if(k!=='wohnen')assert.ok(A.hausText({nutzung:k}),'ohne Namen: '+k);
   assert.equal(A.FRAGEN.length,10);assert.ok(!A.FRAGE.has('haus'));
-  assert.match(lies('app/braucht-sie.js'),/pruefen=1" data-work-open-tool="baurecht">'\+esc\(K\.hausText\(a\.haus\?\.wert\)\|\|'Prüfen, was für das Haus gilt'\)/);
+  assert.match(lies('app/braucht-sie.js'),/pruefen=1" data-work-open-tool="baurecht">'\+esc\(K\.hausText\(a\.haus\?\.wert,a\.haus_gelesen\?\.wert\)\|\|'Prüfen, was für das Haus gilt'\)/);
 });
 
 test('«Baurecht» steht in jedem Projekt, zwischen Austausch und Machbarkeit, und lässt sich nicht ausblenden',()=>{

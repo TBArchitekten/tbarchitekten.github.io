@@ -7,6 +7,7 @@
 // in den Projekten, die denselben Vorgang noch vor sich haben. Ohne Netz und ohne Deno testbar: sb, Module und rufe(…) kommen herein.
 import { bereinigen, istPrivat, tagBerlin } from './wissen-pflege.mjs';
 import { alle } from './alle.mjs';
+import { hausLesen, speichern as hausSpeichern, SCHLUESSEL as HAUS_SCHLUESSEL, VERSION as HAUS_VERSION } from './haus-lesen.mjs';
 
 export const VERSION = 'projekt-check-4';
 export const MODELL = 'gpt-6.1-terra';
@@ -331,6 +332,33 @@ async function kiMelden(sb, grund, heute, jetzt) {
     ziel: 'today', dedupe: 'ki-ausfall:' + heute + ':' + a.user_id, gueltig_bis: new Date(zeitVon(jetzt) + 10 * 3600000).toISOString() }, { onConflict: 'dedupe', ignoreDuplicates: true }), 'mitteilung');
 }
 
+/* «Baurecht» kennt das Haus, bevor jemand den Reiter öffnet (haus-lesen.mjs): höchstens ein Projekt je Lauf, damit die Zeit reicht, und erst, wenn drei Minuten
+   lang nichts Neues kam: Wer zehn Pläne hochlädt, löst ein Lesen aus, nicht zehn. Wann zuletzt nachgesehen wurde, sagt updated_at der Angabe. */
+const RUHE = 3 * 60000;
+export async function hausNachlesen(projekte, c, bericht) {
+  const { sb, haus, heute, jetzt, probe } = c;
+  for (const p of projekte) {
+    const [beleg, wissen, zeile] = await Promise.all([
+      sb.from('minds_work_source_text_receipts').select('created_at').eq('project_id', p.id).order('created_at', { ascending: false }).limit(1),
+      sb.from('minds_work_memory').select('updated_at').eq('project_id', p.id).eq('memory_type', 'decision').order('updated_at', { ascending: false }).limit(1),
+      sb.from('office_projekt_angaben').select('wert,updated_at').eq('project_id', p.id).eq('schluessel', HAUS_SCHLUESSEL).limit(1)
+    ]).then(l => l.map((r, i) => muss(r, ['neu', 'entscheidungen', 'haus'][i])?.[0] || null));
+    const neu = Math.max(zeitVon(beleg?.created_at), zeitVon(wissen?.updated_at)), alt = zeile?.wert || null, am = zeitVon(zeile?.updated_at), nochmal = !!alt?.fehler && Number(alt.versuche || 0) < GRENZEN.versuche && zeitVon(jetzt) - am > PAUSE_MINUTEN * 60000;
+    if (!neu || am >= neu && !nochmal || zeitVon(jetzt) - neu < RUHE) continue;
+    try {
+      const r = await hausLesen(sb, p, { ...haus, alt, heute, jetzt });bericht.haus = { projekt: p.number, status: r.status, stellen: r.stellen };
+      if (probe) return;
+      if (['gelesen', 'nichts'].includes(r.status)) return await hausSpeichern(sb, p.id, r.gelesen);
+      if (r.status === 'aktuell') muss(await sb.from('office_projekt_angaben').update({ stand: 'belegt' }).eq('project_id', p.id).eq('schluessel', HAUS_SCHLUESSEL), 'haus');
+    } catch (e) {
+      // Was scheitert, versucht der nächste Lauf nicht sofort wieder; nach drei Malen erst mit neuen Unterlagen.
+      const grund = s(e?.message || e).slice(0, 180);bericht.fehler.push({ projekt: p.number, fehler: 'haus ' + grund });
+      if (!probe) await hausSpeichern(sb, p.id, { ...(alt || { version: HAUS_VERSION, haeuser: [], projekt: [], stellen: {} }), fehler: grund, versuche: Number(am < neu ? 0 : alt?.versuche || 0) + 1 }).catch(() => {});
+      return;
+    }
+  }
+}
+
 // Lauf über alle aktiven Projekte. eilig: nur Projekte mit neuen Texten seit der letzten Prüfung (tagsüber alle zehn Minuten),
 // und die, deren letzter Lauf gescheitert ist, frühestens nach einer Stunde.
 export async function checkLauf(c, { projekt = null, eilig = false } = {}) {
@@ -355,6 +383,8 @@ export async function checkLauf(c, { projekt = null, eilig = false } = {}) {
       if (!c.probe) await merken(sb, p.id, { bezug: { ...(merker?.bezug || {}), gescheitert: jetzt, grund, versuche: Number(merker?.bezug?.versuche || 0) + 1 } }).catch(() => {});
     }
   }
+  // Am Tag, wenn sonst nichts zu tun war: das Haus eines Projekts mit neuen Unterlagen für «Baurecht» lesen.
+  if (eilig && c.haus && !bericht.projekte.length) await hausNachlesen(projekte.filter(p => !projekt || p.id === projekt), { ...c, heute, jetzt }, bericht).catch(e => bericht.fehler.push({ projekt: '', fehler: s(e?.message || e).slice(0, 200) }));
   // Nachts wird gelesen, tagsüber gemeldet.
   const ki = bericht.fehler.find(f => KI_FEHLT.test(f.fehler));
   if (ki && eilig && !c.probe) await kiMelden(sb, ki.fehler, heute, jetzt).catch(e => bericht.fehler.push({ projekt: '', fehler: s(e?.message || e).slice(0, 200) }));

@@ -32,28 +32,9 @@ async function seite(adresse,{db=grund,viewport={width:1280,height:900}}={}){
   return {ctx,page,fehler,erg,wert:id=>erg(id).locator('.vs-ist>b').innerText(),titel:()=>page.locator('.vs-folgt h2').innerText(),ueber:h=>page.locator('.vs-folgt h2',{hasText:h}).waitFor(),foto:n=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png'),fullPage:true}):null,breit:()=>page.evaluate(()=>document.documentElement.scrollWidth-innerWidth),db:t=>page.evaluate(t=>window.__db[t],t),adresse:()=>new URL(page.url()).searchParams.get('pruefen')};
 }
 
-test('Im Projekt: Was fehlt, steht mit seinem Ort da und führt ins Feld; was die Angaben zum Projekt sagen, ist schon ausgefüllt; dazu die Themen der Phase',async()=>{
-  const db={...grund,office_projekt_angaben:[...grund.office_projekt_angaben,{project_id:P,schluessel:'aufgabe',wert:{massnahme:'neubau',nutzung:'mfh',einheiten:8}},{project_id:P,schluessel:'baurecht',wert:{art:'bplan'}},{project_id:P,schluessel:'phase',wert:{beginn:'LPH2'}}],
-    office_terminplan_instances:[{id:'t1',project_id:P,phase:'LPH3',is_archived:false,updated_at:'2026-11-20T10:00:00Z',state:{project:{}}},{id:'t2',project_id:P,phase:'LPH5',is_archived:false,updated_at:'2026-12-20T10:00:00Z',state:{project:{}}},{id:'t3',project_id:P,phase:'LPH6',is_archived:false,updated_at:'2026-12-21T10:00:00Z',state:{project:{entwurf:true}}}]};
-  const s=await seite('?projekt='+P+'&pruefen=1',{db}),{page,ueber}=s,fehlt=page.locator('.vs-fehlt'),namen=()=>fehlt.locator('button').allInnerTexts();
-  try{
-    await ueber('Am Haus prüfen');assert.equal(await page.locator('[data-haus=wohnungen]').inputValue(),'8');assert.match(await page.locator('.vs-herkunft').innerText(),/^Aus den Angaben zum Projekt: 8\sWohnungen\.$/);
-    assert.match(await fehlt.locator('h3').innerText(),/^Vier Angaben fehlen$/);assert.deepEqual(await namen(),['Oberster Fußboden über dem Gelände','Oberirdische Geschosse','Größte Einheit','Bebauungsplan eingehalten']);assert.match(await fehlt.innerText(),/für Gebäudeklasse, Rettungswege und Aufzug; steht im Schnitt/);await s.foto('projekt-leer');
-    // Ein Klick führt ins Feld; mit der Höhe bleibt, wovon noch etwas abhängt.
-    await fehlt.locator('button').first().click();assert.equal(await page.evaluate(()=>document.activeElement.dataset.haus),'hoehe');await page.keyboard.type('9,8');await page.keyboard.press('Tab');await ueber('Gebäudeklasse 4 oder 5');
-    assert.match(await fehlt.locator('h3').innerText(),/^Zwei Angaben fehlen noch$/);assert.deepEqual(await namen(),['Größte Einheit','Bebauungsplan eingehalten']);await s.foto('projekt-hoehe');
-    await page.locator('[data-haus=groesste]').fill('140');await page.locator('[data-haus=plan]').selectOption('ja');await ueber(/^Gebäudeklasse 4$/);await fehlt.waitFor({state:'detached'});
-    // Die Phase kommt aus dem zuletzt geänderten Terminplan, ein Entwurf zählt nicht; was oben schon als Ergebnis steht, wiederholt die Liste nicht.
-    const phase=page.locator('[data-phase]'),themen=()=>page.locator('.vs-phase li').allInnerTexts();assert.equal(await phase.inputValue(),'LPH5');assert.ok((await themen()).includes('Leitungen und Schächte'));assert.ok(!(await themen()).some(t=>/^Treppe/.test(t)));
-    await phase.selectOption('LPH4');await page.waitForFunction(()=>/Bauvorlagen/.test(document.querySelector('.vs-phase')?.innerText||''));assert.equal(await page.evaluate(()=>document.activeElement.id),'vsH-phase');
-    await page.locator('.vs-phase [data-thema=bauvorlagen]').click();await page.locator('.vs-thema h2',{hasText:'Bauvorlagen'}).waitFor();assert.deepEqual(s.fehler,[]);
-  }finally{await s.ctx.close()}
-  // Auf dem Telefon steht der Ort unter der Angabe; nichts ragt hinaus.
-  const t=await seite('?projekt='+P+'&pruefen=1',{db,viewport:{width:390,height:844}});try{await t.page.locator('.vs-fehlt').waitFor();assert.equal(await t.breit(),0);await t.foto('projekt-telefon')}finally{await t.ctx.close()}
-});
-
+// Was die Seite in einem Projekt zeigt, prüft office-baurecht-projekt.chromium.mjs; hier geht es um das Formular ohne Projekt und zum Durchspielen.
 test('Prüfen: aus wenigen Angaben folgt, was gilt; die Tabulatortaste führt durchs Formular, eine Stelle öffnet ihren Wortlaut, ein anderes Land urteilt anders',async()=>{
-  const s=await seite('?projekt='+P),{page,erg,wert,titel,ueber}=s;
+  const s=await seite('?land=BY'),{page,erg,wert,titel,ueber}=s;
   try{
     await page.locator('.vs-wege [data-pruefen]').click();await ueber('Am Haus prüfen');assert.equal(await page.locator('.vs-wege [aria-current]').innerText(),'Prüfen');assert.equal(await page.locator('.vs-verz').isVisible(),false);assert.equal(await page.locator('.vs-ende').count(),0);await s.foto('pruefen-leer');
     // Ohne Höhe wird nichts behauptet. Mit ihr steht da, was noch fehlt.
@@ -71,7 +52,7 @@ test('Prüfen: aus wenigen Angaben folgt, was gilt; die Tabulatortaste führt du
 });
 
 test('In Worten: getippt oder diktiert füllt es die Felder; darunter steht, was erkannt ist und was nicht eindeutig war; die Suche führt mit denselben Worten hierher',async()=>{
-  const s=await seite('?projekt='+P+'&pruefen=1'),{page}=s,w=k=>page.locator('[data-haus='+k+']').inputValue(),worte=page.locator('#vsH-worte'),dazu=page.locator('#vsH-worte-h');
+  const s=await seite('?land=BY&pruefen=1'),{page}=s,w=k=>page.locator('[data-haus='+k+']').inputValue(),worte=page.locator('#vsH-worte'),dazu=page.locator('#vsH-worte-h');
   try{
     await s.ueber('Am Haus prüfen');assert.match(await dazu.innerText(),/^Geschrieben oder diktiert, zum Beispiel: 4 Geschosse/);await worte.pressSequentially('4 Geschosse, 8 Wohnungen, Höhe 9,8 m');assert.match(await dazu.innerText(),/^4 Geschosse, 8 Wohnungen\. «Höhe 9,8 m»: Gebraucht wird die Höhe des obersten Fußbodens/);await s.foto('pruefen-in-worten');
     await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('[data-haus=geschosse]').value==='4');assert.deepEqual([await w('hoehe'),await w('wohnungen'),await worte.inputValue()],['','8','']);assert.match(await dazu.innerText(),/^«Höhe 9,8 m»/);assert.equal(await page.evaluate(()=>document.activeElement.dataset.haus),'hoehe','weiter geht es dort, wo etwas fehlt');
@@ -118,14 +99,14 @@ test('Nachmessen und Fristen: die Regel steht schon zugeklappt da, das Ergebnis 
   }finally{await s.ctx.close()}
 });
 
-test('Aus der Machbarkeit: Das Haus mit der höchsten Klasse steht da, ein anderes ist wählbar; im Projekt gespeichert, gilt es für alle, und jedes Thema sagt, was an diesem Haus gilt',async()=>{
-  const s=await seite('?projekt='+P2+'&pruefen=1'),{page}=s;
+test('Durchspielen: Das Formular beginnt mit dem, was das Projekt weiß, und ändert nichts daran; ins Projekt kommt auf Wunsch nur, was anders ist',async()=>{
+  const s=await seite('?projekt='+P2+'&pruefen=1'),{page}=s,haus=async()=>(await s.db('office_projekt_angaben')).find(a=>a.schluessel==='haus');
   try{
-    await s.ueber(/^Gebäudeklasse 4$/);assert.equal(await page.locator('.vs-studie span').innerText(),'Maße aus: Machbarkeit Hof am See');assert.equal(await page.locator('[data-studie] option:checked').innerText(),'Haus B');assert.equal(await page.locator('[data-haus=hoehe]').inputValue(),'8,93');
-    await page.locator('[data-studie]').selectOption('0');await s.ueber(/^Gebäudeklasse 3$/);await page.locator('[data-ins-projekt]').click();await page.locator('.vs-ende .meta',{hasText:'Im Projekt gespeichert, aus: Machbarkeit Hof am See, Haus A.'}).waitFor();
-    const z=(await s.db('office_projekt_angaben')).find(a=>a.schluessel==='haus');assert.equal(z.project_id,P2);assert.equal(z.wert.hoehe,6.15);assert.equal(z.quelle,'abgeleitet');assert.equal(z.stand,'angegeben');
-    // Ein eigener Wert löst sich von der Studie; ins Projekt kommt er erst auf Wunsch.
-    await page.locator('[data-haus=hoehe]').fill('7,4');await page.keyboard.press('Tab');await s.ueber(/^Gebäudeklasse 4$/);assert.equal(await page.locator('[data-studie]').inputValue(),'');await page.locator('[data-ins-projekt]').waitFor();
+    await page.locator('.vs-klasse',{hasText:/^Gebäudeklasse 4$/}).waitFor();await page.getByRole('button',{name:'Mit anderen Maßen durchspielen'}).click();await s.ueber(/^Gebäudeklasse 4$/);
+    assert.equal(await page.locator('.vs-studie span').innerText(),'Maße aus: Machbarkeit Hof am See');assert.equal(await page.locator('[data-studie] option:checked').innerText(),'Haus B');assert.equal(await page.locator('[data-haus=hoehe]').inputValue(),'8,93');assert.match(await page.locator('.vs-ende').innerText(),/Das ändert am Projekt nichts\./);assert.equal(await page.locator('[data-ins-projekt]').count(),0);
+    // Das andere Haus der Studie, dann ein eigener Wert: Beides steht nur hier.
+    await page.locator('[data-studie]').selectOption('0');await s.ueber(/^Gebäudeklasse 3$/);await page.locator('[data-studie]').selectOption('1');await s.ueber(/^Gebäudeklasse 4$/);await page.locator('[data-haus=hoehe]').fill('13,4');await page.keyboard.press('Tab');await s.ueber(/^Gebäudeklasse 5$/);assert.equal(await page.locator('[data-studie]').inputValue(),'');assert.equal(await haus(),undefined);await s.foto('durchspielen');
+    await page.locator('[data-ins-projekt]').click();await page.locator('.vs-klasse',{hasText:/^Gebäudeklasse 5$/}).waitFor();const z=await haus();assert.deepEqual([z.project_id,z.stand,z.quelle,z.wert],[P2,'angegeben','person',{hoehe:13.4}],'nur, was anders ist');assert.equal(s.adresse(),'1');
     // Vom Thema aus, wie es eine Karte im Planner öffnet
     await page.goto(page.url().replace(/\?.*/,'?projekt='+P2+'&themen=aufzug,barrierefrei'));await page.locator('.vs-amhaus').first().waitFor();assert.deepEqual(await page.locator('.vs-amhaus .vs-was').allInnerTexts(),['Aufzug','Barrierefreie Wohnungen']);assert.ok((await page.locator('.vs-saetze>li>button>span').allInnerTexts()).some(t=>/^Aufzug nötig: über drei oberirdische Geschosse/.test(t)),'die Zahlen des Landes stehen als Sätze da');await s.foto('pruefen-am-thema');
     await page.locator('.vs-saetze [data-satz]').first().click();assert.match(await page.locator('.vs-wortlaut mark').first().innerText(),/mehr als drei oberirdischen Geschossen/);await page.locator('.vs-amhaus [data-pruefen-zu=barrierefrei]').click();await page.locator('[data-erg=barriere].ist-gemeint').waitFor();assert.deepEqual(s.fehler,[]);
@@ -163,6 +144,9 @@ test('Ändert sich ein Satz, auf dem eine Zahl ruht, rechnet das Office nicht we
   const db=structuredClone(grund),t=db.office_vorschrift_teile.find(t=>t.vorschrift_id==='by-baybo'&&t.schluessel==='37');t.inhalt=JSON.parse(JSON.stringify(t.inhalt).replaceAll('mehr als 13 m','mehr als 16 m'));
   const s=await seite('?projekt='+P+'&pruefen=hoehe:14,geschosse:5,wohnungen:8,groesste:140,plan:ja',{db});
   try{await s.ueber(/^Gebäudeklasse 5$/);assert.match(await s.page.locator('.vs-folgt .vs-wechsel').innerText(),/^Geändert: Aufzug nötig/);assert.equal(await s.erg('aufzug').count(),0);await s.page.goto(s.page.url().replace(/\?.*/,'?projekt='+P+'&laender=zahlen'));await s.page.locator('[data-zahl=aufzug] .satz',{hasText:'hat sich geändert, bitte nachlesen'}).waitFor();assert.deepEqual(s.fehler,[])}finally{await s.ctx.close()}
+  // Trifft es den Satz zu den Gebäudeklassen, bleibt die Klasse offen, und die Seite steht trotzdem.
+  const d2=structuredClone(grund),a2=d2.office_vorschrift_teile.find(t=>t.vorschrift_id==='by-baybo'&&t.schluessel==='2');a2.inhalt=JSON.parse(JSON.stringify(a2.inhalt).replaceAll('bis zu 7 m','bis zu 8 m').replaceAll('Höhe','Bauhöhe'));
+  for(const wo of ['?projekt='+P+'&pruefen=1','?land=BY&pruefen=hoehe:9.8,geschosse:4,wohnungen:8,groesste:140,plan:ja']){const o=await seite(wo,{db:{...d2,office_projekt_angaben:[...grund.office_projekt_angaben,{project_id:P,schluessel:'haus',wert:{hoehe:9.8,geschosse:4,wohnungen:8,groesste:140,plan:'ja'}}]}});try{await o.page.locator('.vs-klasse,.vs-folgt h2',{hasText:/^Gebäudeklasse offen/}).first().waitFor();assert.match(await o.erg('klasse').innerText(),/Der Wortlaut hat sich geändert/);assert.deepEqual(o.fehler,[])}finally{await o.ctx.close()}}
 });
 
 test('Am Telefon: fünf Wege in einer Zeile, Formular und Ergebnisse untereinander, nichts ragt hinaus',async()=>{
