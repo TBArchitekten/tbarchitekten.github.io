@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein Auftrag an ein Modell lässt sich erst an einem ganzen Haus beurteilen; an einem einzelnen Bereich sah alles schon gut aus.
 - Quedó pendiente o sin probar: der Assistent und «Braucht Sie» kennen das Ergebnis noch nicht.
 - Nachtrag: PR #492 wurde am 26.12.2026 um 22:17 zusammengeführt; `office-baurecht-ai` und `office-projekt-check` sind ausgeliefert (401 ohne Anmeldung), 26 Dateien live gleich. Danach hat das Office ein wirkliches Projekt ganz gelesen: 16 Bereiche, zuletzt der Blick über alles, ohne Fehler, zusammen etwa 0,60 $.
-- PR: (siehe Merge)
+- PR: #493
 
 ---
 
