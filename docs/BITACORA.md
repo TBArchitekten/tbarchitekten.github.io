@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: «ok» hieß bei einer Anweisung mit mehreren Orten nur, dass der erste geändert war. Das fällt keinem Blick auf den eigenen Text auf, nur einem Vergleich mit einer Quelle, die einen anderen Weg genommen hat. Seitdem bleibt eine solche Anweisung offen, bis jeder Ort geändert ist.
 - Pendiente / limitaciones: Zahlen für Hamburg und Thüringen, danach für Niedersachsen, Rheinland-Pfalz und die vier neuen; Verordnungen, Nachbarrecht und Denkmalschutz in Bremen, Mecklenburg-Vorpommern, Sachsen-Anhalt und Schleswig-Holstein, einzelne in Berlin, Niedersachsen und dem Saarland.
 - Nachtrag: PR #488 wurde am 26.12.2026 um 17:38 zusammengeführt, die neun Funktionen um 17:40 ausgeliefert (jede antwortet ohne Anmeldung mit 401); 46 Dateien sind gleich dem Repo. Danach hat `office-vorschriften` die 15 neuen und 5 berichtigten Texte gelesen; alle 159 Regelwerke stehen mit Text und ohne Fehler in der Datenbank.
-- PR: (siehe Merge)
+- PR: #489
 
 ---
 
