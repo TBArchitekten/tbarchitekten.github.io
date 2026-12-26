@@ -13,8 +13,11 @@
 // Richtlinien und Technische Baubestimmungen (M-LAR, M-LüAR, BayTB …) stehen genauso da; «gilt» sagt dazu, was sie im Land gelten (vorschriften-laender.js, rolle).
 // Muster der Bauministerkonferenz gelten nirgends: Sie kommen nur, wenn jemand sie nennt oder das Office die Vorschrift des Landes nicht im Wortlaut hat.
 // Fragt jemand, was sich ändert («Was ändert sich 2027?», «Novelle BauGB»), bekommt er die beschlossenen Änderungen, alt und neu, statt eines Themas.
-export const VERSION = 'vorschriften-lesen-1';
-export const GRENZEN = Object.freeze({ haus: 24, aenderungen: 60, themen: 3, regeln: 24, stellen: 3, fundstellen: 8, wortlaut: 7000, paragrafen: 3, auszug: 2600 });
+// Ist das Office das Baurecht dieses Hauses schon durchgegangen (office_baurecht), steht unter «durchgegangen», was dabei herauskam: was zu klären ist, was gilt
+// und was das Haus nicht betrifft; zu einem Thema nur dessen Punkte. Damit antwortet der Assistent, nicht mit der Liste aller Regeln.
+import { baurechtAnsicht } from './baurecht-ansicht.mjs';
+export const VERSION = 'vorschriften-lesen-2';
+export const GRENZEN = Object.freeze({ punkte: 30, haus: 24, aenderungen: 60, themen: 3, regeln: 24, stellen: 3, fundstellen: 8, wortlaut: 7000, paragrafen: 3, auszug: 2600 });
 export const SEITE = 'https://tbarchitekten.github.io/vorschriften.html';
 const LAND = Object.freeze({ BY: 'Bayern', BW: 'Baden-Württemberg', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg', HE: 'Hessen', MV: 'Mecklenburg-Vorpommern', NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen', RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Thüringen' });
 const HINWEIS = 'Kurzfassungen für den Entwurf. Verbindlich ist der Wortlaut; Bebauungsplan und Satzungen der Gemeinde stehen hier nicht.';
@@ -54,7 +57,7 @@ export function tagAus(frage) {
 const HAUS = /^(?:(?:das|dieses|unser|am|den|unseren)\s+)?(?:haus|gebäude|entwurf|projekt)$|(?:haus|gebäude|entwurf|bauordnung|projekt)[^.?!]{0,40}(?<!\p{L})prüf(?:e|en|ung)?(?!\p{L})|(?<!\p{L})prüf(?:e|en|ung)?(?!\p{L})[^.?!]{0,30}(?:haus|gebäude|entwurf|projekt)/iu;
 
 /** @param {any} sb @param {{frage?:string,land?:string,gebaeudeklasse?:number|string,vergleich?:boolean,haus?:string|object}} a @param {{K:any,L?:any,P?:any,heute?:string,projekt?:{id:string,name:string}|null}} o */
-export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIFTEN_LAENDER, P = globalThis.TBA_VORSCHRIFTEN_PRUEFEN, heute = heuteInBerlin(), projekt = null }) {
+export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIFTEN_LAENDER, P = globalThis.TBA_VORSCHRIFTEN_PRUEFEN, B = globalThis.TBA_BAURECHT, heute = heuteInBerlin(), projekt = null }) {
   const [tag, frage] = tagAus(s(a?.frage, 400)), lage = projekt ? await lageVon(sb, projekt.id, K, P) : { land: '', gk: 0, haus: null }, gewollt = landVon(a?.land), vergleich = a?.vergleich === true;
   if (s(a?.land) && !gewollt) return { status: 'land_unbekannt', hinweis: 'Das Land bitte als Name oder Kürzel nennen, zum Beispiel «Bayern» oder «BW».' };
   const land = gewollt || lage.land || 'BY', wen = land === 'SL' ? 'das Saarland' : LAND[land], rechnet = !!P && P.LAENDER.includes(land), liste = P && a?.haus ? P.angabenRoh(typeof a.haus === 'string' ? P.ausText(a.haus) : a.haus) : {};
@@ -80,11 +83,26 @@ export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIF
     for (const x of offen) teile.set(v + ' ' + x, r.find(t => t.schluessel === x) || null); }));
   const ort = z => { const v = kopf.get(z.v);return v ? K.zitat(v, teile.get(z.v + ' ' + z.s) || { nr: v.einheit + ' ' + z.s }, z.a) : ''; }, orte = l => [...new Set(l.map(ort).filter(Boolean))].join('; ');
   const seite = x => SEITE + '?' + (projekt ? 'projekt=' + projekt.id + '&' : '') + x;
-  /* Was am Haus gilt; nur: diese Themen, null: alles */
+  /* Was am Haus gilt; nur: diese Themen, null: alles. gerechnet: zu welchem Thema ein Ergebnis gehört */
+  const gerechnet = new Map();
   const amHaus = async nur => {
-    if (!rechnet || !haus) return null;await holen(P.gebraucht([land]));const am = /^20\d{2}-\d{2}-\d{2}$/.test(s(haus.werte.tag)) && s(haus.werte.tag) > heute ? s(haus.werte.tag) : heute, o = { land, tag: am, heute, teile, koepfe: kopf }, r = P.pruefen(haus.werte, o), passt = e => !nur || nur.has(e.thema), l = r.ergebnisse.filter(passt).slice(0, GRENZEN.haus), b = P.bald(haus.werte, o, r), anders = (b?.anders || []).filter(passt);if (!l.length) return null;
+    if (!rechnet || !haus) return null;await holen(P.gebraucht([land]));const am = /^20\d{2}-\d{2}-\d{2}$/.test(s(haus.werte.tag)) && s(haus.werte.tag) > heute ? s(haus.werte.tag) : heute, o = { land, tag: am, heute, teile, koepfe: kopf }, r = P.pruefen(haus.werte, o), passt = e => (gerechnet.set(e.id, e.thema), !nur || nur.has(e.thema)), l = r.ergebnisse.filter(passt).slice(0, GRENZEN.haus), b = P.bald(haus.werte, o, r), anders = (b?.anders || []).filter(passt);if (!l.length) return null;
     const zeile = e => ohneLeeres({ was: e.name, ergebnis: e.wert, offen: e.stand === 'offen' || null, grund: e.satz, stelle: orte(e.z) });
     return ohneLeeres({ was: haus === lage.haus ? s(lage.quelle.kurz, 160) : '', masse: P.inWorten(haus.werte), masse_aus: haus.aus, nicht_eindeutig: haus.aus === 'die Frage' ? hinweise : [], bauantrag_am: am === heute ? '' : K.datum(am), gebaeudeklasse: P.klassenText(r.klasse), ergebnisse: l.map(zeile), im_projekt_festgehalten: haus === lage.haus ? P.inKuerze(lage.quelle, nur).festgehalten || [] : [], aendert_sich: anders.length ? { ab: K.datum(b.ab), dann: anders.map(zeile) } : null, seite: seite('pruefen=' + (haus.aus === 'die Frage' ? P.alsText(haus.werte) : '1')) });
+  };
+  /* Was das Office mit den Unterlagen dieses Projekts schon durchgegangen ist. nur: diese Themen, null: das Wichtigste und je Bereich, was gilt */
+  const durchgegangen = async nur => {
+    if (!projekt || !B || haus && haus !== lage.haus || gewollt && lage.land && gewollt !== lage.land) return null; const a = await baurechtAnsicht(sb, projekt.id, { B, name: lage.quelle?.haeuser?.length > 1 ? s(lage.quelle.name, 80) : '' }); if (!a) return null;
+    const vom = r => B.regelVon(r, a.land), passt = x => !nur || x.r.some(r => nur.has(vom(r)?.thema || r.split('/')[0]) || r.startsWith('rechnung/') && nur.has(gerechnet.get(r.slice(9)))), gilt = [...a.gruppen.flatMap(g => g.punkte.map(x => ({ ...x, bereich: g.name }))), ...a.spaeter.flatMap(g => g.punkte)],
+      jetzt = a.jetzt.filter(passt), rest = gilt.filter(passt), bedingt = nur ? a.bedingt.filter(passt).slice(0, 12) : [], fragen = a.fragen.filter(passt).slice(0, 6), nicht = nur ? a.nicht.map(x => ({ ...x, r: x.refs.filter(r => passt({ r: [r] })) })).filter(x => x.r.length).slice(0, 8) : [];
+    if (nur && !jetzt.length && !rest.length && !bedingt.length && !fragen.length && !nicht.length) return null;
+    const g = new Map(); for (const z of [...jetzt, ...rest.slice(0, GRENZEN.punkte), ...bedingt].flatMap(x => x.r.map(vom)).filter(Boolean)) (g.get(z.v) || g.set(z.v, new Set()).get(z.v)).add(z.s); await holen(g);
+    const stellen = r => orte(r.map(vom).filter(Boolean)), STAND = { widerspricht: 'widerspricht', offen: 'offen', eingehalten: 'eingehalten' }, PH = { LPH2: 'im Vorentwurf', LPH3: 'im Entwurf', LPH4: 'im Bauantrag', LPH5: 'in der Ausführungsplanung', LPH8: 'auf der Baustelle oder danach' };
+    const punkt = (x, ganz) => ohneLeeres({ punkt: s(x.t, 160), heisst: s(x.h, 400), stand: STAND[x.st] || '', naechster_schritt: ganz ? s(x.sch, 300) : '', wer: ganz && x.wer !== 'buero' ? B.WER[x.wer] || '' : '', wann: x.ph && x.ph !== 'LPH3' ? PH[x.ph] || '' : '', beleg: (x.belege || []).slice(0, ganz ? 2 : 1).map(b => '«' + s(b.z, 160) + '»' + (b.q?.name ? ' (' + s(b.q.name, 90) + ')' : '')), stelle: stellen(x.r) });
+    return ohneLeeres({ hinweis: 'Das Office ist die Regeln mit den Unterlagen dieses Projekts durchgegangen. Damit antworten, das Wichtigste zuerst: was zu klären ist, dann was gilt. Nicht aufzählen, was das Haus nicht betrifft.' + (a.fehlen ? ' ' + a.fehlen + ' Bereiche liest es noch.' : ''),
+      geprueft_am: a.am ? new Date(a.am).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' }) : '', in_einem_satz: nur ? '' : s(a.satz, 400), jetzt_klaeren: jetzt.slice(0, 8).map(x => punkt(x, true)), offene_fragen: fragen.map(f => ohneLeeres({ frage: s(f.f, 200), davon_haengt_ab: f.wv.map(w => s(w, 200)).join('; '), steht: s(f.wo, 120) })),
+      gilt: nur ? rest.slice(0, GRENZEN.punkte).map(x => punkt(x, true)) : B.PAKETE.map(p => ({ bereich: p.name, punkte: rest.filter(x => x.bereich === p.name).slice(0, 6).map(x => s(x.t, 120) + ': ' + s(x.h, 220) + (x.st === 'eingehalten' ? ' (eingehalten)' : '')) })).filter(x => x.punkte.length),
+      nur_wenn: bedingt.map(x => ohneLeeres({ wenn: s(x.t, 160), dann: s(x.h, 320), stelle: stellen(x.r) })), betrifft_das_haus_nicht: nicht.map(x => s(x.grund, 200)), seite: SEITE + '?projekt=' + projekt.id + '&pruefen=1' });
   };
   const termine = async () => {
     if (!rechnet || !tag) return null;await holen(P.gebraucht([land]));const o = { land, tag: heute, heute, teile, koepfe: kopf, angaben: haus?.werte || {} };
@@ -94,7 +112,7 @@ export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIF
   let eigene = null;
   if (rechnet && (HAUS.test(frage) || worte.allgemein && P.genug(worte.werte) || P.meintHaus(frage) || Object.keys(genannt).length > 0 && (frage ? P.fragtAllgemein(frage) : !tag))) {
     const h = await amHaus(null);eigene = h ? P.eigeneThemen(haus.werte).map(id => K.THEMA.get(id)).filter(betrifft) : [];
-    if (h && !eigene.length) return { ...antwort, am_haus: h, hinweis: HINWEIS };
+    if (h && !eigene.length) return ohneLeeres({ ...antwort, durchgegangen: await durchgegangen(null), am_haus: h, hinweis: HINWEIS });
     if (!h) return { ...antwort, status: 'masse_fehlen', ...(hinweise.length ? { nicht_eindeutig: hinweise } : {}), hinweis: 'Das Office kennt die Maße dieses Hauses nicht. Es braucht mindestens die Höhe des obersten Fußbodens über dem Gelände, dazu Geschosse, Wohnungen, die größte Einheit und ob der Bebauungsplan eingehalten ist: ' + seite('pruefen=1') };
   }
 
@@ -138,7 +156,8 @@ export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIF
   const ansage = (w, v) => { const [vorn, , ende] = K.ansage(w, heute, '', v), q = K.quelle(w, v); return vorn + (K.abWann(w, v) === K.OFFEN ? ' eine neue Fassung für ' : ' gilt eine neue Fassung: ') + v.kuerzel + ' (' + q.titel + ', ' + q.fundstelle + ')' + ende; };
   const wechsel = hier.flatMap(v => K.wechsel(v, heute).filter(w => w.themen.some(x => themen.some(t => t.id === x))).map(w => ansage(w, v) + ' Was sich hier ändert, steht unter «ab» und «bis».' + (w.tag ? ' ' + w.tag : '')));
   const h = eigene ? await amHaus(null) : vergleich ? null : await amHaus(ids), pruefbar = rechnet && projekt && !haus && !vergleich && themen.some(t => P.hatThema(t.id));
-  return ohneLeeres({ ...antwort, ...(aenderungen || {}), termine: await termine(), am_haus: h, am_haus_fehlt: pruefbar ? 'Die Maße des Hauses kennt das Office nicht. Unter «Vorschriften», «Prüfen» eingetragen, steht hier auch, was für dieses Haus gilt: ' + seite('pruefen=1') : '', themen: aus, fundstellen: treffer, aenderung: wechsel, fassungen: [...benutzt].map(v => kopf.get(v)).filter(Boolean).map(v => v.kuerzel + ': ' + K.fassungLang(v)), hinweis: HINWEIS });
+  const durch = vergleich ? null : await durchgegangen(eigene ? null : ids);
+  return ohneLeeres({ ...antwort, ...(aenderungen || {}), termine: await termine(), durchgegangen: durch, am_haus: h, am_haus_fehlt: pruefbar ? 'Die Maße des Hauses kennt das Office nicht. Unter «Vorschriften», «Prüfen» eingetragen, steht hier auch, was für dieses Haus gilt: ' + seite('pruefen=1') : '', themen: aus, fundstellen: treffer, aenderung: wechsel, fassungen: [...benutzt].map(v => kopf.get(v)).filter(Boolean).map(v => v.kuerzel + ': ' + K.fassungLang(v)), hinweis: HINWEIS });
 }
 
 /** Die Paragrafen eines Landes ohne Sätze zur selben Sache, im Wortlaut: gefunden über die Artikel, auf denen die bayerischen Sätze beruhen. */

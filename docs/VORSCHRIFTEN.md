@@ -40,6 +40,8 @@ Ein Punkt sagt, was eine Regel für dieses Haus heißt. Aufgeklappt stehen der B
 
 Neue Unterlagen, andere Angaben und neue Fassungen eines Gesetzes liest das Office von selbst und prüft nur, was davon abhängt. Beim ersten Mal dauert es einige Minuten; die Seite kann dabei geschlossen werden. Findet das Office für eine Aussage keinen Beleg, steht dort der allgemeine Satz der Regel.
 
+Der Assistent antwortet mit demselben Ergebnis: «Was gilt für unser Haus?», «Was ist im Baurecht noch offen?», «Was heißt das für die Treppe?». Was einer Festlegung oder einem Plan widerspricht, steht außerdem im Panorama des Projekts unter «Braucht Sie».
+
 ## Worauf das Ergebnis beruht
 
 - **Jede Angabe** zum Haus steht mit ihrer Unterlage da. Aufgeklappt folgen das Zitat, die Rechnung und der Weg zum Plan.

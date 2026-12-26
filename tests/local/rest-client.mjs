@@ -31,7 +31,7 @@ export function sitzung(env, sub, { hole = fetch } = {}) {
       q.select = (c, o) => { st.sel = String(c || '*').replace(/\s+/g, ''); if (o?.head) st.head = true; return q; };
       q.insert = v => { st.op = 'POST'; st.body = v; return q; }; q.upsert = (v, o = {}) => { st.op = 'POST'; st.body = v; st.up = o; if (o.onConflict) st.p.push(['on_conflict', o.onConflict]); return q; }; q.or = t => { st.p.push(['or', '(' + t + ')']); return q; }; q.update = v => { st.op = 'PATCH'; st.body = v; return q; }; q.delete = () => { st.op = 'DELETE'; return q; };
       for (const k of ['eq', 'neq', 'gt', 'gte', 'lt', 'lte']) q[k] = (c, v) => { st.p.push([c, k + '.' + wert(v)]); return q; };
-      q.is = (c, v) => { st.p.push([c, 'is.' + wert(v)]); return q; }; q.not = (c, o, v) => { st.p.push([c, 'not.' + o + '.' + wert(v)]); return q; };
+      q.is = (c, v) => { st.p.push([c, 'is.' + wert(v)]); return q; }; q.like = (c, v) => { st.p.push([c, 'like.' + String(v).replaceAll('%', '*')]); return q; }; q.not = (c, o, v) => { st.p.push([c, 'not.' + o + '.' + wert(v)]); return q; };
       q.in = (c, l) => { st.p.push([c, 'in.(' + l.map(x => '"' + String(x).replace(/["\\]/g, '\\$&') + '"').join(',') + ')']); return q; };
       q.order = (c, o = {}) => { st.p.push(['order', c + (o.ascending === false ? '.desc' : '.asc')]); return q; }; q.limit = n => { st.p.push(['limit', String(n)]); return q; }; q.range = (von, bis) => { st.p.push(['offset', String(von)], ['limit', String(bis - von + 1)]); return q; };
       q.single = () => { st.ein = 'genau'; return q; }; q.maybeSingle = () => { st.ein = 'einer'; return q; };

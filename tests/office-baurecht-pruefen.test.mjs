@@ -6,7 +6,9 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import * as BP from '../supabase/functions/_office/baurecht-pruefen.mjs';
 import {GRENZEN,regelwerk} from '../supabase/functions/_office/baurecht-regeln.mjs';
-import {checkLauf} from '../supabase/functions/_office/projekt-check.mjs';
+import {baurechtMelden,checkLauf} from '../supabase/functions/_office/projekt-check.mjs';
+import {baurechtAnsicht} from '../supabase/functions/_office/baurecht-ansicht.mjs';
+import {vorschriftenLesen} from '../supabase/functions/_office/vorschriften-lesen.mjs';
 import {rufeModell} from '../supabase/functions/_office/haus-modell.mjs';
 const require=createRequire(import.meta.url),lies=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const K=require('../vorschriften-kern.js');require('../vorschriften-werte.js');const P=require('../vorschriften-pruefen.js'),L=require('../vorschriften-laender.js'),B=require('../baurecht-kern.js'),m={B,K,L,P},R=regelwerk(m);
@@ -124,6 +126,12 @@ test('Der letzte Blick: Dieselbe Sache aus zwei Bereichen steht einmal da, das W
   assert.deepEqual(y,{satz:'',klaeren:[{p:['h','b'],t:'Saal',h:'H',sch:'Klären',wer:'brandschutz'}],einfach:['c'],fragen:[{q:['f1','f2'],a:'saal',f:'Wie groß ist der Saal?',wv:'Rettungswege, Licht',wo:'im Grundriss'}],neben:['f4']},'ein Widerspruch ist nie einfach, eine Zahl ohne Halt fällt weg');
   const a=B.ansicht({pakete:PAKETE,gesamt:{...y,satz:'Am Saal hängt alles.'},phase:'LPH3'});assert.equal(a.satz,'Am Saal hängt alles.');assert.deepEqual(a.jetzt.map(p=>[p.t,p.r,p.st]),[['Saal',['h','b'],'widerspricht']]);assert.deepEqual(a.spaeter.map(x=>[x.phase,x.punkte.map(p=>[p.r[0],p.st])]),[['LPH4',[['e','widerspricht']]],['LPH5',[['c','beachten']]],['LPH8',[['i','beachten']]]]);
   assert.deepEqual(a.fragen.map(f=>[f.k,f.f,f.r,f.wv]),[['saal','Wie groß ist der Saal?',['f1','f2','f3'],['Rettungswege, Licht']]]);assert.deepEqual(a.bedingt.map(x=>[x.t,x.r]),[['Gibt es eine Küche?',['f4']]]);assert.equal(a.zahlen.gilt+a.zahlen.fraglich+a.zahlen.bedingt+a.zahlen.nicht,15);
+  // Das Projekt geht von etwas aus, dem die Rechnung entgegensteht: Das ist der erste Eintrag, auch ohne einen Punkt aus den Bereichen; seine Zahlen müssen im Umfeld stehen.
+  const umfeld='G1 Versammlungsstättenverordnung: ab 200 m²\nSaal 240 m²',erg=[{id:'vstaettv'}],k=R.pruefeGesamt({satz:'',klaeren:[{punkte:[],ergebnis:'G1',stand:'widerspricht',titel:'Versammlungsstättenverordnung',heisst:'Festgelegt ist, dass sie nicht gilt; der Saal hat 240 m².',schritt:'Klären',wer:'buero'},{punkte:[],ergebnis:'G1',stand:'offen',titel:'Zweimal',heisst:'Dasselbe',schritt:'',wer:'buero'},{punkte:[],ergebnis:'G7',stand:'offen',titel:'Fremd',heisst:'Kein Ergebnis',schritt:'',wer:'buero'},{punkte:[],ergebnis:'',stand:'offen',titel:'Frei',heisst:'Ohne Halt',schritt:'',wer:'buero'},{punkte:[1],ergebnis:'',stand:'offen',titel:'Saal',heisst:'Beides',schritt:'',wer:'buero'}],einfach:[],fragen:[{fragen:[1,2],angabe:'andere',frage:'Welche Räume?',wovon:'',steht:''}],nebenfaelle:[]},g,umfeld,erg);
+  assert.deepEqual(k.klaeren,[{p:[],e:'vstaettv',st:'widerspricht',t:'Versammlungsstättenverordnung',h:'Festgelegt ist, dass sie nicht gilt; der Saal hat 240 m².',sch:'Klären',wer:'buero'},{p:['b'],t:'Saal',h:'Beides',wer:'buero'}]);assert.equal(k.fragen[0].a,'saal','fragt eine davon nach einem Maß, bleibt es das Maß');
+  assert.equal(R.pruefeGesamt({klaeren:[{punkte:[],ergebnis:'G1',stand:'offen',titel:'Erfunden',heisst:'Der Saal hat 999 m².',schritt:'',wer:'buero'}]},g,umfeld,erg).klaeren.length,0);
+  const w=B.ansicht({pakete:PAKETE,gesamt:k,phase:'LPH3'});assert.deepEqual(w.jetzt.slice(0,2).map(p=>[p.t,p.st,p.r,p.e]),[['Versammlungsstättenverordnung','widerspricht',['rechnung/vstaettv'],'vstaettv'],['Saal','offen',['b'],undefined]]);assert.equal(w.zahlen.gilt,B.ansicht({pakete:PAKETE,phase:'LPH3'}).zahlen.gilt,'die Rechnung zählt nicht doppelt');
+  assert.equal(B.ansicht({pakete:PAKETE,gesamt:k,phase:'LPH3',entscheide:new Map([['rechnung/vstaettv',{stand:'erledigt',bei:'widerspricht'}]])}).jetzt[0].t,'Saal');
   // Passt die Zusammenfassung nicht mehr ganz (ein Bereich ist neu gelesen), steht trotzdem alles da.
   const neu=[{...PAKETE[0],ergebnis:{...PAKETE[0].ergebnis,punkte:[x('z','widerspricht','LPH3','hoch')]}},PAKETE[1]],b=B.ansicht({pakete:neu,gesamt:y,phase:'LPH3'});assert.deepEqual(b.jetzt.map(p=>p.r),[['h'],['z']]);
   // Abgehakt wird die ganze Sache.
@@ -142,10 +150,10 @@ const zeilen=()=>({office_projects:[{id:PID,number:'2701',name:'Haus am Hang',st
   minds_work_source_segments:[SEITE('d1','Schnitt A-A\nOK FFB 3. OG +9,30\n4 Geschosse, 8 Wohnungen\nAufzug noch offen'),SEITE('d2','Grundriss EG\nTreppenraum 1,10 m breit\nMüllraum 12,00 m²')],minds_work_source_text_receipts:[{project_id:PID,created_at:'2026-12-20T08:00:00Z'}]});
 function datenbank(db=zeilen()){
   const sb={db,uhr:'2026-12-28T10:00:00Z',fragen:0,from(name){
-    sb.fragen++;let l=[...(db[name]||[])],tun=null,grenze=Infinity;const wert=(x,k)=>x[k]??null,q={select(){return q},eq(k,v){l=l.filter(x=>x[k]===v);return q},is(k,v){l=l.filter(x=>wert(x,k)===v);return q},in(k,v){l=l.filter(x=>v.includes(x[k]));return q},not(k,op,v){const w=v.slice(1,-1).split(',');l=l.filter(x=>!w.includes(x[k]));return q},
+    sb.fragen++;let l=[...(db[name]||[])],tun=null,grenze=Infinity;const wert=(x,k)=>x[k]??null,q={select(){return q},eq(k,v){l=l.filter(x=>x[k]===v);return q},is(k,v){l=l.filter(x=>wert(x,k)===v);return q},in(k,v){l=l.filter(x=>v.includes(x[k]));return q},not(k,op,v){if(op==='is'){l=l.filter(x=>wert(x,k)!==v);return q}const w=v.slice(1,-1).split(',');l=l.filter(x=>!w.includes(x[k]));return q},like(k,v){l=l.filter(x=>String(x[k]||'').startsWith(v.replace(/%$/,'')));return q},maybeSingle(){tun=()=>l[0]||null;return q},
       or(f){if(/ilike/.test(f)){const w=f.split(',').map(y=>y.replace(/^content\.ilike\.%|%$/g,'').toLowerCase());l=l.filter(y=>w.some(z=>y.content.toLowerCase().includes(z)))}else{const [,k,alt]=/^(\w+)\.is\.null,\w+\.lt\.(.+)$/.exec(f);l=l.filter(y=>!y[k]||y[k]<alt)}return q},
       order(k,{ascending=true}={}){l.sort((a,b)=>(a[k]<b[k]?-1:a[k]>b[k]?1:0)*(ascending?1:-1));return q},limit(n){grenze=n;return q},
-      upsert(z,o){tun=()=>{const da=(db[name]||=[]).find(y=>y.project_id===z.project_id&&(name==='office_baurecht'?y.haus===z.haus&&y.paket===z.paket:y.schluessel===z.schluessel));if(da&&o?.ignoreDuplicates)return [];if(da)Object.assign(da,z,{updated_at:sb.uhr});else db[name].push({versuche:0,fehler:null,laeuft_seit:null,geprueft_am:null,...z,updated_at:sb.uhr});return [z]};return q},
+      upsert(z,o){tun=()=>{const da=(db[name]||=[]).find(y=>y.project_id===z.project_id&&(name==='office_baurecht'?y.haus===z.haus&&y.paket===z.paket:y.schluessel===z.schluessel));if(da&&o?.ignoreDuplicates)return [];if(da)Object.assign(da,z,{updated_at:sb.uhr});else db[name].push({...(name==='office_projekt_fragen'?{id:'f'+db[name].length,status:'offen',antwort_quelle:null}:{versuche:0,fehler:null,laeuft_seit:null}),geprueft_am:null,...z,updated_at:sb.uhr});return [z]};return q},
       update(z){tun=()=>{for(const y of l)Object.assign(y,z,{updated_at:sb.uhr});return l};return q},then(f,g){return Promise.resolve({data:structuredClone(tun?tun():l.slice(0,grenze)),error:null}).then(f,g)}};return q}};return sb;
 }
 const zu=(sb,paket)=>sb.db.office_baurecht.find(z=>z.paket===paket),p0={id:PID,number:'2701',name:'Haus am Hang',status:'aktiv'};
@@ -216,6 +224,34 @@ test('Der Projekt-Check geht das Baurecht durch, wenn sonst nichts zu tun war, u
   const voll=await lauf(async()=>{throw Error('modell_429 insufficient_quota')});assert.ok(voll.b.fehler.length&&voll.b.fehler.every(f=>f.fehler==='baurecht modell_429 insufficient_quota'));assert.equal(voll.sb.db.office_push_nachrichten.length,1);
   const eng=await lauf(async()=>{throw Error('modell_429 rate_limit_exceeded')});assert.equal(eng.b.fehler.length,4);assert.equal(eng.sb.db.office_push_nachrichten.length,0,'das geht von selbst vorbei');
 });
+/* Ein Projekt, das ganz durchgegangen ist: ein Widerspruch aus der Rechnung, ein offener Punkt, der Aufzug als Frage */
+const fertig=async(db=zeilen())=>{
+  const sb=datenbank(db),C=require('../projekt-check-kern.js'),rufe=async a=>{if(a.aufgabe!=='gesamt'){const e=await modell()(a);if(/Treppe/.test(a.eingabe.slice(-4000))&&e.punkte[0])Object.assign(e.punkte[0],{stand:'offen',schritt:'Die Breite festlegen'});return e}
+    return {satz:'An der Gebäudeklasse hängt das Tragwerk.',klaeren:[{punkte:[],ergebnis:'G1',stand:'widerspricht',titel:'Gebäudeklasse',heisst:'Festgelegt ist eine andere; die Höhe spricht dagegen.',schritt:'Die Höhe klären',wer:'buero'}],einfach:[],fragen:[],nebenfaelle:[]}};
+  const lauf=jetzt=>checkLauf({sb,C,heute:TAG,jetzt,rufe:async()=>null,baurecht:{module:m,rufe,warte:1}},{eilig:true}),fragen=()=>sb.db.office_projekt_fragen.filter(f=>f.schluessel.startsWith('baurecht:'));
+  for(let i=0;i<9;i++)await lauf('2026-12-28T1'+i+':00:00Z');return {sb,fragen};
+};
+const mitCheck=()=>({...zeilen(),office_terminplan_templates:[],office_projekt_fragen:[{project_id:PID,schluessel:'lauf:projekt-check',geprueft_am:'2026-12-28T09:00:00Z',bezug:{}}],office_members:[],office_push_nachrichten:[],office_baurecht_entscheide:[]});
+test('«Braucht Sie»: Was widerspricht, bekommt eine Karte, der Rest eine zusammen; ist es entschieden, verschwindet sie, und was jemand abgelegt hat, kommt nicht wieder',async()=>{
+  const {sb,fragen}=await fertig(mitCheck()),w=fragen().find(f=>f.schluessel==='baurecht:w:rechnung-klasse'),r=fragen().find(f=>f.schluessel==='baurecht:offen');
+  assert.deepEqual([w.titel,w.text,w.warum,w.art,w.bezug.baurecht,w.bezug.antworten],['Baurecht: Gebäudeklasse','Festgelegt ist eine andere; die Höhe spricht dagegen.','Nächster Schritt: Die Höhe klären','abweichung','rechnung/klasse',[['baurecht','Im Baurecht öffnen']]]);
+  assert.match(r.titel,/^Baurecht: (?:1 Punkt ist|\d+ Punkte sind) jetzt zu klären$/);assert.equal(fragen().length,2);assert.equal(B.frageSchluessel({r:['x/by-baybo:1/2','rechnung/klasse']}),w.schluessel,'die Seite schließt dieselbe Karte');
+  // Entschieden im Reiter: Der nächste Lauf räumt auf. Eine Karte, die jemand abgelegt hat, bleibt abgelegt.
+  r.status='nicht_noetig';sb.db.office_baurecht_entscheide.push({project_id:PID,haus:'',regel:'rechnung/klasse',stand:'erledigt',bei:'widerspricht'});await baurechtMelden(p0,{sb,C:require('../projekt-check-kern.js'),baurecht:{module:m}});
+  assert.deepEqual(fragen().map(f=>[f.schluessel,f.status]).sort(),[['baurecht:offen','nicht_noetig'],['baurecht:w:rechnung-klasse','erledigt']]);
+  // Auf der Baustelle fragt niemand mehr nach dem Entwurf.
+  sb.db.office_baurecht_entscheide=[];w.status='offen';zu(sb,'vorab').ergebnis.phase='LPH8';await baurechtMelden(p0,{sb,C:require('../projekt-check-kern.js'),baurecht:{module:m}});assert.equal(fragen().find(f=>f.schluessel===w.schluessel).status,'erledigt');
+});
+test('Der Assistent antwortet mit dem, was das Office am Haus durchgegangen ist: im Ganzen das Wichtigste, zu einem Thema nur dessen Punkte, für ein anderes Haus nichts davon',async()=>{
+  const {sb}=await fertig(mitCheck()),lesen=(frage,x={})=>vorschriftenLesen(Object.assign(sb,{rpc:async()=>({data:[],error:null})}),{frage,...x},{K,L,P,B,heute:TAG,projekt:{id:PID,name:'2701 · Haus am Hang'}}),a=(await lesen('Was gilt für unser Haus?')).durchgegangen;
+  assert.equal(a.in_einem_satz,'An der Gebäudeklasse hängt das Tragwerk.');assert.deepEqual([a.jetzt_klaeren[0].punkt,a.jetzt_klaeren[0].stand,a.jetzt_klaeren[0].naechster_schritt],['Gebäudeklasse','widerspricht','Die Höhe klären']);assert.match(a.hinweis,/^Das Office ist die Regeln mit den Unterlagen dieses Projekts durchgegangen\./);
+  assert.ok(a.gilt.length>=5&&a.gilt.every(g=>g.bereich&&g.punkte.length));assert.ok(a.offene_fragen.some(f=>f.frage==='Bekommt das Haus einen Aufzug?'));assert.match(a.seite,/vorschriften\.html\?projekt=.*pruefen=1$/);assert.equal(a.nur_wenn,undefined);
+  const t=(await lesen('Welche Breite braucht die Treppe?')).durchgegangen;assert.ok(t.jetzt_klaeren?.length||t.gilt?.length);assert.ok([...(t.jetzt_klaeren||[]),...(t.gilt||[])].some(x=>/BayBO/.test(x.stelle)));assert.equal(t.in_einem_satz,undefined);assert.ok(!JSON.stringify(t).includes('Aufzug?'));
+  assert.equal((await lesen('Treppe',{haus:'hoehe:12,geschosse:5'})).durchgegangen,undefined,'andere Maße, anderes Haus');assert.equal((await lesen('Treppe',{land:'Hessen'})).durchgegangen,undefined);
+  assert.ok(JSON.stringify(a).length<14000,String(JSON.stringify(a).length));
+  // Bevor das Office fertig ist, sagt der Assistent nichts davon, und wer nicht im Projekt ist, sieht nichts.
+  const leer=datenbank(mitCheck());assert.equal(await baurechtAnsicht(leer,PID,{B}),null);
+});
 test('Der Aufruf des Modells: wie gründlich, wie lang und wie lange sagt die Aufgabe',async()=>{
   let k=null;const hole=async(u,o)=>{k=JSON.parse(o.body);return {ok:true,json:async()=>({status:'completed',output:[{content:[{type:'output_text',text:'{"a":1}'}]}]})}};
   assert.deepEqual(await rufeModell({aufgabe:'regeln',anweisung:'A',eingabe:'E',schema:{},aufwand:'low',laenge:22000},{schluessel:'x',modell:'y',hole}),{a:1});assert.deepEqual([k.reasoning.effort,k.max_output_tokens,k.store,k.text.format.name],['low',22000,false,'office_baurecht_regeln_v1']);
@@ -223,7 +259,7 @@ test('Der Aufruf des Modells: wie gründlich, wie lang und wie lange sagt die Au
 });
 test('Kern und Kopie sind gleich; die Funktionen laden beides; die Zugriffsregeln stehen in der Migration; keine wirklichen Projekte',()=>{
   assert.equal(lies('baurecht-kern.js'),lies('supabase/functions/_office/baurecht-kern.js'));
-  for(const f of ['office-baurecht-ai','office-projekt-check'])assert.match(lies('supabase/functions/'+f+'/index.ts'),/import "\.\.\/_office\/vorschriften-pruefen\.js";\nimport "\.\.\/_office\/baurecht-kern\.js";/);
+  for(const f of ['office-baurecht-ai','office-projekt-check','office-mcp','office-werkzeug-lesen'])assert.match(lies('supabase/functions/'+f+'/index.ts'),/import "\.\.\/_office\/vorschriften-pruefen\.js";\nimport "\.\.\/_office\/baurecht-kern\.js";/);
   const t=lies('supabase/functions/office-baurecht-ai/index.ts'),i=y=>{const n=t.indexOf(y);assert.ok(n>0,y);return n};assert.ok(i('from("office_members")')<i('await stand(sb')&&i('from("office_members")')<i('await paketPruefen(sb'));
   const sql=lies('supabase/migrations/20261226200000_office_baurecht.sql');for(const n of ['office_baurecht','office_baurecht_entscheide']){assert.match(sql,new RegExp('alter table public\\.'+n+' enable row level security;'));for(const a of ['lesen','anlegen','aendern'])assert.match(sql,new RegExp('create policy '+n+'_'+a+' '))}assert.doesNotMatch(sql,/^\s*(?:drop|delete|truncate|begin|commit)\b/im);
   for(const d of ['baurecht-kern.js','supabase/functions/_office/baurecht-pruefen.mjs','supabase/functions/_office/baurecht-regeln.mjs'])assert.doesNotMatch(lies(d),/bernried|höhenweg|reichenau|nagy|schönmeyer|aßmann/i,d);

@@ -471,6 +471,8 @@ ul.vs-fragen{margin:12px 0 4px}
 .br-gruppe>summary:hover b{color:var(--m-link)}
 .br-gruppe>div{padding:0 0 18px}
 .br-gruppe .br-liste{border-top:0}
+.br-gruppe h4{margin:20px 0 2px;font-size:14px;font-weight:600;color:var(--m-ink-soft)}
+.br-gruppe>div>h4:first-child{margin-top:4px}
 .br-gruppe .br-punkt:last-child{border-bottom:0}
 .br-innen>.vs-notiz{margin:0;padding-left:12px;border-left:2px solid var(--m-border-strong);color:var(--m-ink)}
 .br-innen>.vs-notiz.ist-frage{border-left-color:var(--m-attention)}

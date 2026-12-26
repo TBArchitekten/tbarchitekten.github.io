@@ -18,7 +18,7 @@ const muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.da
 async function lade(){
   const pid=h.pid,haus=hausName();if(!pid||!B)return;if(b.pid!==pid||b.haus!==haus){b=leer();b.pid=pid;b.haus=haus}const hier=b;
   try{
-    const [z,e,a]=await Promise.all([sb.from('office_baurecht').select('paket,ergebnis,geprueft_am,fehler').eq('project_id',pid).eq('haus',haus),sb.from('office_baurecht_entscheide').select('regel,stand,bei').eq('project_id',pid).eq('haus',haus).limit(2000),
+    const [z,e,a]=await Promise.all([sb.from('office_baurecht').select('paket,ergebnis,geprueft_am,fehler').eq('project_id',pid).eq('haus',haus),sb.from('office_baurecht_entscheide').select('regel,stand,bei').eq('project_id',pid).eq('haus',haus).limit(1000),
       sb.from('isabella_tasks').select('id,completed_at,archived_at,metadata').eq('project_id',pid).eq('metadata->>source','baurecht').limit(300)]);
     if(b!==hier)return;for(const x of muss(z))if(x.paket==='vorab')b.vorab=x.ergebnis?.pakete?.length?x.ergebnis:null;else if(x.paket==='gesamt')b.gesamt=x.geprueft_am?x.ergebnis:null;else if(x.geprueft_am)b.zeilen.set(x.paket,x);
     b.entscheide=new Map(muss(e).map(x=>[x.regel,x]));if(!a.error)for(const t of a.data||[])if(!t.archived_at)for(const r of t.metadata?.baurecht?.regeln||[])b.aufgaben.set(r,{id:t.id,fertig:!!t.completed_at});b.da=true;
@@ -55,13 +55,14 @@ function vereint(l){
   const m=new Map();for(const z of l){if(!z||!st.kopf.has(z.v))continue;const k=[z.v,z.s,z.a].join('|');if(m.has(k))m.get(k).anker=[...new Set([...m.get(k).anker,...z.anker])];else m.set(k,{...z,anker:[...z.anker]})}
   return [...m];
 }
-const stellen=x=>vereint(x.r.map(r=>B.regelVon(r,st.land)));
+/* e: Der Punkt kommt aus der Rechnung; dann stehen ihre Fundstellen dabei und was das Projekt dazu festhält. */
+const stellen=x=>vereint([...x.r.map(r=>B.regelVon(r,st.land)),...(x.e?b.erg?.get(x.e)?.z||[]:[])]);
 const nachlesen=(l,k0)=>(l.length?'<p class="br-wo">'+l.slice(0,12).map(([k,z])=>'<button type="button" class="vs-link" data-br="wort" data-k="'+esc(k0+'|'+k)+'" aria-expanded="'+b.wort.has(k0+'|'+k)+'">'+esc(ort(z))+'</button>').join('')+'</p>':'')+l.filter(([k])=>b.wort.has(k0+'|'+k)).map(([,z])=>'<div class="vs-beleg">'+wortlaut(z)+'</div>').join('');
 const neuerdings=x=>pakete().some(p=>(p.ergebnis.anders||[]).some(a=>x.r.includes(a.r)&&Date.now()-Date.parse(a.am)<7*864e5&&a.nach===x.st));
 const beleg=y=>{const q=y.q;return '<div class="vs-beleg-zitat"><p>«'+esc(y.z)+'»</p>'+(q?'<span class="vs-quelle">'+esc(P.herkunft(q))+(q.art==='dokument'&&q.id?' <button type="button" class="vs-link" data-vp="datei" data-wert="'+esc(q.id)+'" data-seite="'+esc(s(q.stelle).replace(/\D+/g,''))+'">öffnen</button>':'')+'</span>':'')+'</div>'};
 function innen(x){
   const k0=x.r[0],t=x.r.map(r=>b.aufgaben.get(r)).find(Boolean);
-  return '<div class="br-innen">'+(x.w?'<p>'+fest(x.w.replace(/[.]?$/,'.'))+'</p>':'')+(x.belege||[]).map(beleg).join('')+
+  return '<div class="br-innen">'+(x.w?'<p>'+fest(x.w.replace(/[.]?$/,'.'))+'</p>':'')+(x.e?b.erg?.get(x.e)?.notiz||'':'')+(x.belege||[]).map(beleg).join('')+
     nachlesen(stellen(x),k0)+
     '<p class="br-tun">'+(x.entschieden?'<button type="button" class="btn btn-secondary" data-br="stand" data-wert="offen" data-k="'+esc(k0)+'">Wieder öffnen</button>':'<button type="button" class="btn btn-secondary" data-br="stand" data-wert="erledigt" data-k="'+esc(k0)+'">Erledigt</button><button type="button" class="btn btn-secondary" data-br="stand" data-wert="nicht" data-k="'+esc(k0)+'">Trifft nicht zu</button>')+
       (t?'<button type="button" class="vs-link" data-br="karte" data-wert="'+esc(t.id)+'">'+(t.fertig?'Aufgabe erledigt':'Aufgabe im Planner öffnen')+'</button>':x.entschieden?'':'<button type="button" class="vs-link" data-br="aufgabe" data-k="'+esc(k0)+'">Als Aufgabe in den Planner</button>')+'</p></div>';
@@ -114,7 +115,7 @@ const spaeter=a=>a?.spaeter.length?'<section class="br-teil"><h3>Später</h3>'+a
 /* Was das Haus nicht betrifft: der Grund, darunter die Sätze. Ganze Paragrafen ohne eigenen Satz stehen mit ihrer Nummer da. */
 function regelSatz(r){const z=B.regelVon(r,st.land);if(!z)return '';return '<li>'+(z.satz?fest(z.satz)+' ':'')+'<small>'+esc(ort(z))+'</small></li>'}
 function rest(a){
-  if(!a)return '';const w=a.bedingt.length?klapp('bedingt','Nur, wenn es dazu kommt',a.bedingt.length,'<ul class="br-liste">'+a.bedingt.map(x=>punkt(x)).join('')+'</ul>'):'',e=a.erledigt.length?klapp('erledigt','Erledigt und abgelegt',a.erledigt.length,'<ul class="br-liste">'+a.erledigt.map(x=>punkt(x)).join('')+'</ul>'):'';
+  if(!a)return '';const w=a.bedingt.length?klapp('bedingt','Nur, wenn es dazu kommt',a.bedingt.length,B.PAKETE.map(p=>[p.name,a.bedingt.filter(x=>x.paket===p.id)]).filter(([,l])=>l.length).map(([name,l])=>'<h4>'+esc(name)+'</h4><ul class="br-liste">'+l.map(x=>punkt(x)).join('')+'</ul>').join('')):'',e=a.erledigt.length?klapp('erledigt','Erledigt und abgelegt',a.erledigt.length,'<ul class="br-liste">'+a.erledigt.map(x=>punkt(x)).join('')+'</ul>'):'';
   const n=a.nicht.length?klapp('nicht','Betrifft dieses Haus nicht',a.zahlen.nicht,a.nicht.map((x,i)=>'<details class="br-grund" data-br-auf="n:'+i+'"'+(b.auf.has('n:'+i)?' open':'')+'><summary><b>'+fest(x.grund.replace(/[.]?$/,'.'))+'</b><span>'+x.refs.length+'</span></summary>'+(b.auf.has('n:'+i)?'<ul>'+x.refs.map(regelSatz).join('')+'</ul>':'')+'</details>').join('')):'';
   return w+e+n;
 }
@@ -133,7 +134,11 @@ function bilanz(a){
 async function entscheide(x,stand,bei=x.st){
   const vorher=new Map(x.r.map(r=>[r,b.entscheide.get(r)])),zeilen=x.r.map(regel=>({project_id:h.pid,haus:hausName(),regel,stand,bei})),hier=b;for(const z of zeilen)b.entscheide.set(z.regel,z);b.auf.delete('p:'+x.r[0]);o.zeichne();
   const {error}=await sb.from('office_baurecht_entscheide').upsert(zeilen,{onConflict:'project_id,haus,regel'}).select('regel');
-  if(!error)return melde(stand==='offen'?'Wieder offen.':stand==='nicht'?'Abgelegt: trifft nicht zu.':'Erledigt.');if(b!==hier)return;for(const [r,e] of vorher)e?b.entscheide.set(r,e):b.entscheide.delete(r);o.zeichne();melde('Nicht gespeichert. Das kann nur, wer im Projektteam ist.');
+  if(!error){
+    // Was hier erledigt ist, steht auch nicht länger unter «Braucht Sie»; wieder geöffnet, trägt es das Office beim nächsten Durchgang nach.
+    if(stand!=='offen'&&x.st==='widerspricht'){const f=await sb.from('office_projekt_fragen').update({status:'erledigt',antwort_quelle:'system'}).eq('project_id',h.pid).eq('schluessel',B.frageSchluessel(x)).eq('status','offen').select('id');if(f.error)console.warn('Frage',f.error.message)}
+    return melde(stand==='offen'?'Wieder offen.':stand==='nicht'?'Abgelegt: trifft nicht zu.':'Erledigt.')}
+  if(b!==hier)return;for(const [r,e] of vorher)e?b.entscheide.set(r,e):b.entscheide.delete(r);o.zeichne();melde('Nicht gespeichert. Das kann nur, wer im Projektteam ist.');
 }
 async function aufgabe(x){
   if(!ich)ich=(await sb.auth.getSession()).data?.session?.user?.id||'';const id=window.TBA_NETZ?.neueId?.()||crypto.randomUUID(),text=s(x.sch||x.t),titel=text.length>190?text.slice(0,188).replace(/\s+\S*$/,'')+' …':text;

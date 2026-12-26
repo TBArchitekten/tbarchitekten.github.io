@@ -194,6 +194,15 @@ test('Ein Gesetz ändert sich, nach dem geplant wird: Die Karte nennt den Tag un
   }finally{await ctx.close()}
 });
 
+test('Das Office ist das Baurecht durchgegangen: Der Widerspruch steht als Karte da und führt in den Reiter (26.12.2026)',async()=>{
+  const C=require('../../projekt-check-kern.js'),l=C.pruefe({heute:'2027-02-05',plaene:[],karten:[],angaben:{},baurecht:{klaeren:[{k:'rechnung/vstaettv',schluessel:'baurecht:w:rechnung-vstaettv',t:'Versammlungsstättenverordnung',h:'Festgelegt ist, dass sie nicht gilt; der Saal hat 240 m².',sch:'Die Bestuhlung klären',st:'widerspricht'},{k:'treppe/by-baybo:32/5',schluessel:'baurecht:w:x',t:'Breite der Treppe',h:'H',st:'offen'},{k:'flur/by-baybo:34/2',schluessel:'baurecht:w:y',t:'Flur im Obergeschoss',h:'H',st:'offen'}]}},{});
+  assert.deepEqual(l.map(x=>[x.schluessel,x.titel,x.text]),[['baurecht:w:rechnung-vstaettv','Baurecht: Versammlungsstättenverordnung','Festgelegt ist, dass sie nicht gilt; der Saal hat 240 m².'],['baurecht:offen','Baurecht: 2 Punkte sind jetzt zu klären','Breite der Treppe und Flur im Obergeschoss.']]);
+  const {ctx,page,fehler,foto}=await panorama(db0({office_vorschriften:[],office_vorschrift_teile:[],office_machbarkeiten:[],office_projekt_fragen:l.map((x,i)=>({id:'b'+i,project_id:P,schluessel:x.schluessel,art:x.art,titel:x.titel,text:x.text,warum:x.warum,gewicht:x.gewicht+10,bezug:{...x.bezug,antworten:x.antworten},status:'offen',belege:[]}))}),'2027-02-05');
+  try{
+    const k=page.locator('[data-bs="baurecht:w:rechnung-vstaettv"]');await k.waitFor();assert.match(await k.innerText(),/Baurecht: Versammlungsstättenverordnung[\s\S]*240 m²[\s\S]*Nächster Schritt: Die Bestuhlung klären[\s\S]*Im Baurecht öffnen/);await foto('braucht-baurecht');
+    await k.locator('[data-bs-antwort="baurecht"]').click();const rahmen=page.locator('[data-work-tool-pane=baurecht] iframe');await rahmen.waitFor({timeout:15000});assert.match(await rahmen.getAttribute('src'),new RegExp('vorschriften\\.html\\?projekt='+P+'&pruefen=1$'));assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
 test('Nichts offen, und ohne die Tabellen: das Panorama steht trotzdem; iPhone ohne Überlauf',async()=>{
   const pl=plan('LPH2',{zieltermin:'2027-03-12'});pl.state.project.freigabe={stand:'festgelegt',fassung:1,am:'2027-01-12'};
   const {ctx,page,fehler,foto}=await panorama(db0({office_terminplan_instances:[pl]}),'2027-01-12',{width:390,height:844});

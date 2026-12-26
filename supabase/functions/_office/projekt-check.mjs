@@ -9,6 +9,7 @@ import { bereinigen, istPrivat, tagBerlin } from './wissen-pflege.mjs';
 import { alle } from './alle.mjs';
 import { hausLesen, speichern as hausSpeichern, SCHLUESSEL as HAUS_SCHLUESSEL, VERSION as HAUS_VERSION } from './haus-lesen.mjs';
 import { nachpruefen } from './baurecht-pruefen.mjs';
+import { baurechtAnsicht } from './baurecht-ansicht.mjs';
 
 export const VERSION = 'projekt-check-4';
 export const MODELL = 'gpt-6.1-terra';
@@ -156,6 +157,29 @@ async function namen(sb, passagen) {
   return passagen.map(p => p.art === 'dokument' ? { ...p, name: s(je.get(p.id)) } : p).filter(p => p.name && !istPrivat(p.name));
 }
 
+/* Was die Regeln sagen, in die Fragen des Projekts: Neues kommt dazu, Geändertes wird nachgetragen, und was keine Regel mehr sagt, ist erledigt. Was eine Person
+   beantwortet hat, bleibt, wie es ist. gehoert: welche offenen Zeilen zu diesen Regeln gehören */
+async function regelnAblegen(p, { sb, probe }, live, fr, da, z, gehoert) {
+  const lebt = new Set(live.map(x => x.schluessel));
+  for (const x of live) {
+    const f = da.get(x.schluessel), zeile = { art: x.art, titel: kurz(x.titel, 240), text: s(x.text).slice(0, 1600), warum: s(x.warum).slice(0, 800), gewicht: x.gewicht, bezug: { ...(x.bezug || {}), antworten: x.antworten }, faellig: x.faellig || null };
+    if (!f) { z.neu++; if (!probe) muss(await sb.from('office_projekt_fragen').upsert({ project_id: p.id, schluessel: x.schluessel, quelle: 'system', created_by: null, ...zeile }, { onConflict: 'project_id,schluessel', ignoreDuplicates: true }), 'frage_neu'); }
+    else if (f.status === 'offen' || f.status === 'erledigt' && f.antwort_quelle === 'system') { z.regeln++; if (!probe && (f.titel !== zeile.titel || f.text !== zeile.text || f.gewicht !== zeile.gewicht || f.status !== 'offen')) muss(await sb.from('office_projekt_fragen').update({ ...zeile, status: 'offen', antwort_quelle: null }).eq('id', f.id), 'frage_fort'); }
+  }
+  for (const f of fr) if (f.status === 'offen' && gehoert(f) && !lebt.has(f.schluessel)) { z.erledigt++; if (!probe) muss(await sb.from('office_projekt_fragen').update({ status: 'erledigt', antwort_quelle: 'system' }).eq('id', f.id), 'frage_erledigt'); }
+}
+/* Was am Baurecht des Hauses jetzt zu klären ist (baurecht-ansicht.mjs), solange geplant wird: Wer baut, hat es genehmigt. */
+async function baurechtVon(p, c) {
+  const a = c.baurecht?.module?.B ? await baurechtAnsicht(c.sb, p.id, { B: c.baurecht.module.B }).catch(() => null) : null;
+  return a && { klaeren: a.phase === 'LPH8' ? [] : a.jetzt.map(x => ({ k: c.baurecht.module.B.merkmal(x), schluessel: c.baurecht.module.B.frageSchluessel(x), t: x.t, h: x.h, sch: x.sch || '', st: x.st })) };
+}
+/** Gerade ist das Office das Baurecht durchgegangen: Dann steht es gleich in «Braucht Sie», nicht erst nach der Nacht. */
+export async function baurechtMelden(p, c) {
+  const b = await baurechtVon(p, c); if (!b || c.probe) return; const live = []; c.C.baurechtKlaeren(b, live);
+  const fr = muss(await c.sb.from('office_projekt_fragen').select('id,schluessel,art,titel,text,gewicht,status,antwort_quelle').eq('project_id', p.id).like('schluessel', 'baurecht:%').limit(60), 'fragen') || [];
+  await regelnAblegen(p, c, live, fr, new Map(fr.map(f => [f.schluessel, f])), { neu: 0, regeln: 0, erledigt: 0 }, f => f.schluessel.startsWith('baurecht:'));
+}
+
 /* c: {sb, C, A, R, planung, vergabe, rufe, vorlagen, projekte, heute, jetzt, probe}. rufe({aufgabe,anweisung,eingabe,schema,projekt}) → JSON oder null. */
 export async function projektCheck(p, c) {
   const { sb, C, A, heute, probe } = c, jetzt = c.jetzt || new Date().toISOString(), z = { projekt: p.number, regeln: 0, erledigt: 0, neu: 0, beantwortet: 0, dauern: 0, stellen: 0 };
@@ -174,13 +198,8 @@ export async function projektCheck(p, c) {
   const da = new Map(fr.map(f => [f.schluessel, f])), merker = da.get(MERKER), gelesen = merker?.bezug?.version === VERSION ? merker.geprueft_am : null;
 
   // 1 · Regeln
-  const leitidee = { ...(li[0] || { satz: '', saetze: [] }), pruefungen: lp }, kosten = await kostenVon(p, angaben, c), abgabe = await abgabeVon(p, c), eingerechnet = await eingerechnetVon(p, listen, c), recht = await rechtVon(p, angaben, c), live = C.pruefe({ heute, plaene, karten, listen, angaben, leitidee, kosten, abgabe, eingerechnet, recht, gespraeche, leitung: 'projektleiter_id' in p ? p.projektleiter_id || '' : undefined }, { planung: c.planung, vergabe: c.vergabe }).slice(0, 12), lebt = new Set(live.map(x => x.schluessel));
-  for (const x of live) {
-    const f = da.get(x.schluessel), zeile = { art: x.art, titel: kurz(x.titel, 240), text: s(x.text).slice(0, 1600), warum: s(x.warum).slice(0, 800), gewicht: x.gewicht, bezug: { ...(x.bezug || {}), antworten: x.antworten }, faellig: x.faellig || null };
-    if (!f) { z.neu++; if (!probe) muss(await sb.from('office_projekt_fragen').upsert({ project_id: p.id, schluessel: x.schluessel, quelle: 'system', created_by: null, ...zeile }, { onConflict: 'project_id,schluessel', ignoreDuplicates: true }), 'frage_neu'); }
-    else if (f.status === 'offen' || f.status === 'erledigt' && f.antwort_quelle === 'system') { z.regeln++; if (!probe && (f.titel !== zeile.titel || f.text !== zeile.text || f.gewicht !== zeile.gewicht || f.status !== 'offen')) muss(await sb.from('office_projekt_fragen').update({ ...zeile, status: 'offen', antwort_quelle: null }).eq('id', f.id), 'frage_fort'); }
-  }
-  for (const f of fr) if (f.status === 'offen' && (C.REGEL.test(f.schluessel) || C.REGEL_SERVER.test(f.schluessel)) && !lebt.has(f.schluessel)) { z.erledigt++; if (!probe) muss(await sb.from('office_projekt_fragen').update({ status: 'erledigt', antwort_quelle: 'system' }).eq('id', f.id), 'frage_erledigt'); }
+  const leitidee = { ...(li[0] || { satz: '', saetze: [] }), pruefungen: lp }, kosten = await kostenVon(p, angaben, c), abgabe = await abgabeVon(p, c), eingerechnet = await eingerechnetVon(p, listen, c), recht = await rechtVon(p, angaben, c), baurecht = await baurechtVon(p, c), live = C.pruefe({ heute, plaene, karten, listen, angaben, leitidee, kosten, abgabe, eingerechnet, recht, baurecht, gespraeche, leitung: 'projektleiter_id' in p ? p.projektleiter_id || '' : undefined }, { planung: c.planung, vergabe: c.vergabe }).slice(0, 12);
+  await regelnAblegen(p, c, live, fr, da, z, f => C.REGEL.test(f.schluessel) || C.REGEL_SERVER.test(f.schluessel));
 
   z.erledigt += await dauernAufraeumen(p, plaene, fr, c);
 
@@ -391,6 +410,7 @@ export async function checkLauf(c, { projekt = null, eilig = false } = {}) {
   // Ist auch das Haus auf dem Stand, geht das Office sein Baurecht durch: So ist die Arbeit getan, bevor jemand den Reiter öffnet.
   if (eilig && c.baurecht && !bericht.projekte.length && !bericht.haus) {
     const r = await nachpruefen(sb, projekte.filter(p => !projekt || p.id === projekt), c.baurecht.module, { rufe: c.baurecht.rufe, warte: c.baurecht.warte, heute, jetzt, probe: !!c.probe }).catch(e => { bericht.fehler.push({ projekt: '', fehler: 'baurecht ' + s(e?.message || e).slice(0, 180) }); return null; });
+    if (r?.geprueft?.some(x => /^gesamt (?:geprueft|aktuell)/.test(x))) await baurechtMelden(projekte.find(p => p.number === r.projekt), c).catch(e => bericht.fehler.push({ projekt: r.projekt, fehler: 'baurecht ' + s(e?.message || e).slice(0, 160) }));
     if (r) { bericht.baurecht = r; for (const f of r.fehler || []) bericht.fehler.push({ projekt: r.projekt, fehler: 'baurecht ' + f }); }
   }
   // Nachts wird gelesen, tagsüber gemeldet.
