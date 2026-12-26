@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Tabelle, die im PDF über Seiten läuft, verliert leise eine Zeile. Gefunden hat es erst die Frage, ob jede eingeführte Richtlinie in ihrer Tabelle steht.
 - Quedó pendiente o sin probar: 26 Gesetze und Verordnungen und acht Listen, vor allem aus Schleswig-Holstein, Sachsen-Anhalt, Mecklenburg-Vorpommern und dem Saarland; die Zahlen für acht Länder.
 - Nachtrag: PR #494 wurde am 26.12.2026 um 23:15 zusammengeführt; die acht Funktionen sind ausgeliefert (401 ohne Anmeldung), 16 Dateien live gleich. Danach las das Office ein zweites wirkliches Projekt ganz, in Baden-Württemberg: 13 Bereiche und der letzte Blick, 374 Regeln, ohne Fehler; vier Dinge jetzt zu klären, vier Fragen.
-- PR: (siehe Merge)
+- PR: #495
 
 ---
 
