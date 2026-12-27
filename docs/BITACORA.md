@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Zweispaltige Blätter als Text mit Layout gelesen mischen die Spalten und verlieren Fundstellen; Spalte nach Spalte gelesen fehlt nichts. Und ein Feld, das bei zwanzig Nummern dasteht, fehlt bei der einundzwanzigsten: Das Jahr kommt jetzt aus der Fundstelle.
 - Quedó pendiente o sin probar: der erste Lauf in der Nacht. Thüringen und Mecklenburg-Vorpommern führen ihr Blatt in der Parlamentsdokumentation; das ist noch nicht gebaut.
 - Nachtrag: PR #499 wurde am 27.12.2026 um 05:16 zusammengeführt; die neun Funktionen sind ausgeliefert (401 ohne Anmeldung), 52 Dateien live gleich. Alle 26 Texte hat die Funktion ohne Fehler gelesen, kein Satz verlor seinen Halt; bei keinem der 204 Texte steht ein Fehler.
-- PR: (siehe Merge)
+- PR: #500
 
 ---
 
