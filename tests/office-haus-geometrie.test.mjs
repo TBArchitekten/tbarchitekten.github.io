@@ -49,6 +49,16 @@ test('Was nicht zusammenpasst, zählt nicht: eine Traufe als Fußboden, eine Zah
   assert.equal(rechne({geschosse:[G('EG',0,0,{grundriss:1}),G('OG',1,null,{boden:W(3.2,'+2,95')})]},plan).hoehe.b.x,1);assert.equal(rechne({geschosse:[G('EG',0,0),G('OG',1,null)]}).hoehe,null,'ohne eine Stelle, die es zeigt, auch keine Obergrenze');
   assert.equal(koteIm('−3,10',3.1),-3.1,'das Vorzeichen steht im Plan');assert.equal(koteIm('+3,16',-3.16),3.16);assert.equal(koteIm('±0,00',0),0);assert.equal(koteIm('OK -0,54',.54),-.54);assert.equal(koteIm('Maßstab 1:100',1.5),null);assert.equal(koteIm('1.012,40 m',1012.4),1012.4);
 });
+test('Am Hang: Ein Gartengeschoss sagt, wie tief das Gelände auf seiner Seite liegt; steht nur die Straßenseite da, ist die Mitte dazwischen',()=>{
+  const haus=[G('GG',-1,-3.1),G('EG',0,0),G('OG',1,3),G('DG',2,5.9)],seite=(n,wo)=>K(n,{art:'bestehend',wo});
+  // Ohne jede Höhe des Geländes: ab dem Erdgeschoss, und dazu, wie viel tiefer es auf einer Seite reicht. Ob das Gartengeschoss zählt, bleibt offen.
+  const ohne=rechne({geschosse:haus});assert.deepEqual([ohne.hoehe.n,ohne.hoehe.b.u,ohne.hoehe.b.t],[5.9,1,3.1]);assert.match(ohne.hoehe.b.h,/GG liegt 3,10 m tiefer: Auf seiner Seite reicht das Gelände bis dorthin$/);assert.deepEqual([ohne.geschosse.n,ohne.geschosse.b.m],[3,1]);assert.deepEqual(ohne.hoehen.geschosse[0],{n:'GG',e:-1,b:-3.1,h:1});assert.equal(ohne.hoehen.keller,undefined);
+  const strasse=rechne({geschosse:haus,gelaende:[seite(-.4,'Straßenseite')]});assert.deepEqual([strasse.hoehe.n,strasse.hoehe.b.u,strasse.geschosse.n,strasse.hoehen.gelaende.m],[7.65,undefined,4,-1.75]);assert.match(strasse.hoehe.b.h,/und dem Fußboden im GG, das sich auf seiner Seite zum Gelände öffnet/);assert.deepEqual(strasse.hoehen.gelaende.k,[[-.4,'Straßenseite'],[-3.1,'GG']]);
+  // Stehen beide Seiten da oder alle Ecken, zählen sie allein.
+  assert.equal(rechne({geschosse:haus,gelaende:[seite(-.4,'Straßenseite'),seite(-3,'Gartenseite')]}).hoehe.n,7.6);assert.equal(rechne({geschosse:haus,gelaende:[seite(-.4),seite(-.5),seite(-.6),seite(-.5)]}).hoehe.n,6.4);
+  // Ein Keller ist kein Gartengeschoss, und eines ohne Aufenthaltsräume auch nicht.
+  assert.equal(rechne({geschosse:[G('UG',-1,-3.1),...haus.slice(1)]}).hoehe.b.t,undefined);assert.equal(rechne({geschosse:[G('Gartengeschoss',-1,-3.1,{aufenthalt:'nein'}),...haus.slice(1)]}).hoehe.b.t,undefined);assert.equal(rechne({geschosse:[G('Hanggeschoss',-1,-2.9),...haus.slice(1)]}).hoehe.b.t,2.9);
+});
 test('Ohne Fußbodenhöhen folgt nur eine Obergrenze, und nur solange sie unter 7 m bleibt; sonst fragt das Office',()=>{
   const licht=n=>({licht:W(n,'LRH '+String(n).replace('.',','))}),zwei=rechne({geschosse:[G('UG',-1,null,licht(3.3)),G('EG',0,null,licht(2.9)),G('OG',1,null,licht(2.7))]},{nutzung:'ausstellung'});
   assert.deepEqual([zwei.hoehe.n,zwei.hoehe.b.x],[4.7,1]);assert.match(zwei.hoehe.b.h,/mehr als 4,7 m sind es bei zwei Geschossen mit diesen lichten Höhen nicht/);assert.equal(zwei.geschosse.n,2);
