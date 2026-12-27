@@ -950,11 +950,11 @@ def arbeite_ein(g, baum, dok, hand=None, ohne=(), einstieg=None, pruefe=True, or
         if len(mehr) > 1:
             for x in mehr:
                 try: r = fuehre_aus(w, a, w.norm(x), t); protokoll.append((a.pfad, 'ok', ' '.join(k + v for k, v in x.items() if isinstance(v, str)) + ': ' + r + ' · ' + repr(a)[:120]))
-                except (Fehlt, SystemExit) as f: protokoll.append((a.pfad, 'FEHLT ' + str(f), repr(a)[:500]))
+                except (Fehlt, SystemExit, ValueError) as f: protokoll.append((a.pfad, 'FEHLT ' + str(f), repr(a)[:500]))
             return
         try: r = fuehre_aus(w, a, n, t); protokoll.append((a.pfad, 'ok', r + ' · ' + repr(a)[:150]))
         except Fehlt as f: protokoll.append((a.pfad, 'FEHLT ' + str(f), repr(a)[:500]))
-        except SystemExit as f: protokoll.append((a.pfad, 'FEHLT ' + str(f), repr(a)[:500]))
+        except (SystemExit, ValueError) as f: protokoll.append((a.pfad, 'FEHLT ' + str(f), repr(a)[:500]))
     # «Auf Grund von § 85 … wird verordnet:» nennt die Ermächtigung, nicht den Ort der Änderung.
     baum.text = re.sub(r'^.*?\b(?:verordnet|beschlossen|verkündet|erlassen)(?: das Folgende)?: ?', '', baum.text)
     start = einstieg or {}

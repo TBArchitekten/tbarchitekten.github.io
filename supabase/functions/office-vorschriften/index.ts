@@ -10,9 +10,14 @@
 //   {secret, nur?: ["by-baybo"], warten?: true}   nur: diese und auch, wenn sie heute schon geprüft sind; warten: antwortet mit dem Bericht
 //   {secret, probe: true, nur: […]}               liest und zählt, schreibt nichts
 //   {secret, probe: true, blatt: [2026, 426]}     liest eine Nummer des Bundesgesetzblatts, schreibt nichts
+//   {secret, probe: true, liste: "nw-vvtb", blaetter?: [1, 2]}   ob sich eine Liste der KANDIDATEN hier lesen lässt, und wie ihre Seiten gesetzt sind; schreibt nichts
+// Vor jeder amtlichen Seite liest sie robots.txt (robots.mjs) und nennt sich beim Namen; was ein Haus nicht erlaubt, holt sie nicht.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {LESUNG, ausAblage, ausByrecht, ausMarkdown, ausRevosax, ausZip, auswahl, seitentext, volltext} from "./lesen.mjs";
-import {VORSCHRIFTEN as LISTE} from "./quellen.mjs";
+import {KANDIDATEN, VORSCHRIFTEN as LISTE} from "./quellen.mjs";
+import {grundDagegen} from "./robots.mjs";
+import {blatt as einBlatt, links} from "./aus-pdf.mjs";
+import {getDocumentProxy} from "npm:unpdf@1.8.1";
 import {angekuendigtVon, ausSeite, betroffen, seiteVon, weiterlesen} from "./gesetzblatt.mjs";
 import "../_office/vorschriften-themen.js";
 import "../_office/vorschriften-verweis.js";
@@ -37,8 +42,24 @@ function geheimnisPasst(gegeben: string, erwartet: string) {
 }
 const antwort = (status: number, body: unknown) => new Response(JSON.stringify(body), {status, headers: {"Content-Type": "application/json"}});
 
+// Was ein Haus erlaubt, gilt für einen Aufruf. Unsere eigene Ablage und die offenen Sammlungen auf GitHub fragt niemand.
+let haeuser = new Map();
+async function holeRobots(url: string) {
+  const r = await fetch(url, {headers: KOPF, redirect: "follow", signal: AbortSignal.timeout(12000)});
+  return {status: r.status, text: (await r.text()).slice(0, 2e5)};
+}
+// Eine Adresse rufen: zuerst robots.txt ihres Hauses, auch nach jeder Weiterleitung.
+async function rufe(url: string) {
+  for (let i = 0; i < 6; i++) {
+    if (!url.startsWith("https://raw.githubusercontent.com/")) { const grund = await grundDagegen(url, holeRobots, haeuser); if (grund) throw new Error(grund); }
+    const r = await fetch(url, {headers: KOPF, redirect: "manual", signal: AbortSignal.timeout(25000)}), weiter = r.headers.get("location");
+    if (r.status < 300 || r.status > 399 || !weiter) return r;
+    await r.body?.cancel();url = new URL(weiter, url).href;
+  }
+  throw new Error("quelle_leitet_im_kreis");
+}
 async function hole(url: string, grenze: number) {
-  const r = await fetch(url, {headers: KOPF, redirect: "follow", signal: AbortSignal.timeout(25000)});
+  const r = await rufe(url);
   if (!r.ok) { await r.body?.cancel(); throw new Error("quelle_" + r.status); }
   const b = new Uint8Array(await r.arrayBuffer());
   if (b.length > grenze) throw new Error("quelle_zu_gross");
@@ -80,7 +101,7 @@ async function andereAusgabe(v: any, seiten: Map<string, Promise<string>>) {
 // ---------- Bundesgesetzblatt ----------
 // Eine Nummer; null, wenn es sie (noch) nicht gibt.
 async function holeBlatt(url: string) {
-  const r = await fetch(url, {headers: KOPF, redirect: "follow", signal: AbortSignal.timeout(25000)});
+  const r = await rufe(url);
   if (r.status === 404) { await r.body?.cancel(); return null; }
   if (!r.ok) { await r.body?.cancel(); throw new Error("gesetzblatt_" + r.status); }
   return (await r.text()).slice(0, 2e6);
@@ -141,6 +162,7 @@ Deno.serve(async req => {
   if (!geheim?.value || !geheimnisPasst(String(body?.secret || ""), String(geheim.value))) return antwort(401, {error: "unauthorized"});
 
   const nur = Array.isArray(body?.nur) ? body.nur.map(String).slice(0, 8) : null, probe = body?.probe === true;
+  haeuser = new Map();
   const lauf = async () => {
     // Die Köpfe folgen quellen.mjs: neue Vorschriften kommen dazu, Namen und Links werden nachgezogen.
     if (!probe) {
@@ -184,6 +206,16 @@ Deno.serve(async req => {
     if (!probe && !nur) try { blatt = await gesetzblatt(sb); } catch (e) { const grund = String((e as Error)?.message || e).slice(0, 200);console.error("gesetzblatt", grund);blatt = {fehler: grund}; }
     return {ok: true, bericht, blatt};
   };
+  if (probe && body?.liste) {
+    // deno-lint-ignore no-explicit-any
+    const k: any = KANDIDATEN.find(x => x.id === String(body.liste));if (!k) return antwort(400, {error: "liste"});
+    try {
+      if (k.seite) return antwort(200, {ok: true, id: k.id, links: links(new TextDecoder().decode(await hole(k.seite, 8e6)), k.seite).filter(([u, w]) => /pdf|download|blob|verordnung|baubestimm|gesetz/i.test(u + " " + w)).slice(0, 120)});
+      const b = await hole(k.pdf, 15e6), groesse = b.length, pdf = await getDocumentProxy(b), seiten = (Array.isArray(body?.blaetter) ? body.blaetter : [1]).map(Number).filter((n: number) => Number.isInteger(n) && n > 0 && n <= pdf.numPages).slice(0, 8), blaetter = [];
+      for (const n of seiten) blaetter.push(await einBlatt(pdf, n));
+      return antwort(200, {ok: true, id: k.id, groesse, seiten: pdf.numPages, blaetter});
+    } catch (e) { return antwort(200, {ok: false, id: k.id, grund: String((e as Error)?.message || e).slice(0, 200)}); }
+  }
   if (probe && Array.isArray(body?.blatt)) {
     const [jahr, nr] = body.blatt.map(Number);if (!Number.isInteger(jahr) || !Number.isInteger(nr)) return antwort(400, {error: "blatt"});
     try { const h = await holeBlatt(seiteVon(jahr, nr)), b = h === null ? null : ausSeite(h);return antwort(200, {ok: true, blatt: b && {...b, betrifft: betroffen(b)}}); } catch (e) { return antwort(502, {error: String((e as Error)?.message || e).slice(0, 120)}); }

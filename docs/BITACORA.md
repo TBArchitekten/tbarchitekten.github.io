@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Vorschriften: Vier weitere Texte im Wortlaut, und der Lauf der Nacht fragt zuerst robots.txt · Claude
+- Qué cambió y por qué: Von den Texten, die bisher nur als Link da waren, stehen vier mehr im Wortlaut (vorher 34 Links, jetzt 30, davon acht Listen der Technischen Baubestimmungen).
+  - **Niedersachsen:** Nachbarrechtsgesetz und Schulbaurichtlinie. Dort fehlen nur noch die Verordnungen für Garagen und Verkaufsstätten.
+  - **Schleswig-Holstein:** Denkmalschutzgesetz und Selbstbestimmungsstärkungsgesetz, zusammengestellt aus den Drucksachen des Landtags, das zweite bis zur Änderung vom 16.12.2026.
+  - **Der Lauf der Nacht** liest vor jeder amtlichen Seite deren `robots.txt`, auch nach einer Weiterleitung, und holt nichts, was ein Haus nicht erlaubt. Bisher war das von Hand geprüft, wenn eine Quelle dazukam; ändert ein Haus seine Regel, merkt es das Office jetzt selbst.
+  - **Probe für PDFs der Länder:** Zwei Listen der Technischen Baubestimmungen und zwei Seiten, die der Arbeitsplatz nicht erreicht, kann die Funktion selbst ansehen. Ob sie es darf und kann, ist noch nicht geprüft.
+- Archivos: `vorschriften-texte/{ni-nnachbg,ni-schulbaur,sh-dschg,sh-sbstg}.json`, `vorschriften-{laender,kern,verweis}.js` mit Kopien, `supabase/functions/office-vorschriften/{index.ts,quellen.mjs}`, neu dort `robots.mjs` und `aus-pdf.mjs`, `scripts/vorschriften/{laender_ni,laender_sh,einarbeiten}.py`, Anleitung, Technik, ESTADO, Tests.
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo se probó: `tests/office-vorschriften-{bauordnungen,richtlinien,robots}.test.mjs`; jede Seite, die der Lauf heute liest, erlaubt es (16 Adressen); über 13 000 Verweise in allen Texten führen an ihre Stelle.
+- Aprendizaje: Eine Drucksache ist nicht das Gesetzblatt. Beim Selbstbestimmungsstärkungsgesetz zeigte erst die Änderung von 2022, dass vier Stellen anders verkündet wurden; sie zitiert den alten Wortlaut.
+- Quedó pendiente o sin probar: 22 Gesetze und Verordnungen und acht Listen.
+- Nachtrag: PR #496 wurde am 27.12.2026 um 02:21 zusammengeführt; die neun Funktionen sind ausgeliefert (401 ohne Anmeldung), 25 Dateien live gleich.
+- PR: #497
+
+---
+
 ### 2026-12-27 · Vorschriften: Die Zahlen und «Prüfen» für alle sechzehn Länder · Claude
 - Qué cambió y por qué: Gerechnet wurde bisher in acht Ländern; in den anderen stand nur der Wortlaut, und jemand musste ihn selbst lesen. Jetzt gelten «Prüfen», «Baurecht» im Projekt, die Zahlen bei den Themen, der Assistent und die Fristen in jedem Land.
   - **Zahlen:** 1 010 statt 513, jede an ihrem Paragrafen mit Anker. Neu dabei Hamburg, Bremen, Niedersachsen, Rheinland-Pfalz, Saarland, Sachsen-Anhalt, Schleswig-Holstein und Thüringen, mit den Änderungen, die in Bremen am 01.01.2027 gelten; Berlin und Bremen auch für Versammlungsstätten und Garagen, weil dort die Muster gelten.

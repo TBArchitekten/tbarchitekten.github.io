@@ -157,6 +157,8 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('ni-nvstaettvo','NVStättVO','Niedersächsische Versammlungsstättenverordnung','sonderbau',{url:'https://voris.wolterskluwer-online.de/browse/document/cite/fe25afa6-4c80-37a8-a077-d03f7d63003a'}),
   ablage('ni-nbestaettvo','NBeStättVO','Niedersächsische Beherbergungsstättenverordnung','sonderbau',{url:'https://voris.wolterskluwer-online.de/'}),
   ablage('ni-nuwg','NuWG','Niedersächsisches Gesetz über unterstützende Wohnformen','pflege',{url:'https://voris.wolterskluwer-online.de/'}),
+  ablage('ni-nnachbg','NNachbG','Niedersächsisches Nachbarrechtsgesetz','nachbar',{url:'https://voris.wolterskluwer-online.de/'}),
+  ablage('ni-schulbaur','SchulbauR','Richtlinie über bauaufsichtliche Anforderungen an Schulen','sonderbau',{url:'https://voris.wolterskluwer-online.de/browse/document/cite/45eac94a-6658-3711-9047-452eabe488d9'}),
   ablage('ni-dschg','NDSchG','Niedersächsisches Denkmalschutzgesetz','denkmal',{url:'https://voris.wolterskluwer-online.de/'}),
   ablage('ni-vvtb','VV TB NI','Technische Baubestimmungen Niedersachsen','technik',{url:NI_TB+'223572/VVTB_-_Fassung_November_2025_Rd.Erl._Anlage_1_-_MBI_550_2025_.pdf',seite:NI_TBS,wache:'VVTB_-_Fassung_November_2025_Rd.Erl.'}),
   ablage('ni-holzbaurl','HolzBauRL','Richtlinie über brandschutztechnische Anforderungen an Bauteile und Außenwandbekleidungen in Holzbauweise','technik',{url:NI_TB+'223573/Richtlinie_ueber_brandschutztechnische_Anforderungen_an_Bauteile_und_Aussenwandbekleidungen_HolzBauRL_Anlage_2_der_VVTB_-_MBI_550_2025_.pdf',seite:NI_TBS,wache:'HolzBauRL_Anlage_2_der_VVTB_-_MBI_550_2025_'}),
@@ -172,6 +174,8 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('hb-dschg','BremDSchG','Bremisches Denkmalschutzgesetz','denkmal',{url:'https://www.transparenz.bremen.de/'}),
   ablage('hb-wobeg','BremWoBeG','Bremisches Wohn- und Betreuungsgesetz','pflege',{url:'https://www.transparenz.bremen.de/'}),
   ablage('sh-lbo','LBO','Landesbauordnung für das Land Schleswig-Holstein','bauordnung',{url:'https://www.gesetze-rechtsprechung.sh.juris.de/'}),
+  ablage('sh-dschg','DSchG','Denkmalschutzgesetz','denkmal',{url:'https://www.gesetze-rechtsprechung.sh.juris.de/'}),
+  ablage('sh-sbstg','SbStG','Selbstbestimmungsstärkungsgesetz','pflege',{url:'https://www.gesetze-rechtsprechung.sh.juris.de/'}),
   // Die Ingenieurkammer führt die bereinigten Fassungen; ihre Dateinamen nennen die letzte Änderung.
   sl('lbo','LBO','Landesbauordnung Saarland','bauordnung','LBO_zuletzt-geaendert-durch-das-Gesetz-vom-27.-August-2025.pdf'),
   sl('bauvorlvo','BauVorlVO','Bauvorlagenverordnung','bauordnung','Bauvorlagenverordnung-geaendert-am-16_02_2022.pdf'),
@@ -233,3 +237,12 @@ export const VORSCHRIFTEN=Object.freeze([
   // Die digitale Ausgabe des DIBt nennt alle Ausgaben in einer Liste; kommt eine dazu, endet sie anders.
   ablage('bund-mvvtb26','MVV TB 2026/1','Muster-Verwaltungsvorschrift Technische Baubestimmungen, Ausgabe 2026/1','muster',{land:'BUND',url:'https://mvvtb.dibt.de/',seite:'https://mvvtb.dibt.de/backend/api/mvvtb/versions',wache:'"publishingDate":"2026-12-18T14:47:02.3193096","documentType":"Published","inObjectionUntil":null}]'})
 ].map((v,i)=>Object.freeze({teil:'',...v,sortierung:(i+1)*10})));
+
+/* Was es nur als PDF auf der Seite eines Landes gibt. Ob das Office es nachts selbst lesen kann, prüft die Funktion (probe, liste): Eine Seite nennt ihre
+   Dateien, ein PDF zeigt seine Blätter. Erst was sie liest, kommt nach VORSCHRIFTEN. */
+export const KANDIDATEN=Object.freeze([
+  {id:'nw-vvtb',pdf:'https://recht.nrw.de/system/files/2025-11/mbl2025-168-1anlage.pdf'},
+  {id:'sh-vvtb',pdf:'https://www.schleswig-holstein.de/mm/downloads/MILIG/0325_VVTBSH.pdf'},
+  {id:'sh-seite',seite:'https://www.schleswig-holstein.de/DE/landesregierung/themen/planen-bauen-wohnen/bauen/Bauordnungsrecht/Bauordnungsrecht_node.html'},
+  {id:'hh-seite',seite:'https://www.hamburg.de/politik-und-verwaltung/behoerden/behoerde-fuer-stadtentwicklung-und-wohnen/themen/wohnen/bauen/wege-zur-baugenehmigung/techn-baubest-190662'}
+]);

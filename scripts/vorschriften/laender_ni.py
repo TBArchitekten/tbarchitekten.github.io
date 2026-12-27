@@ -106,3 +106,52 @@ heft('ni-nuwg', 'https://soziales.niedersachsen.de/soziales_gesundheit/heimaufsi
 gesetz('ni-nuwg', lesung=1, giltAb='2023-01-01', stand='vom 29. Juni 2011 (Nds. GVBl. S. 196), zuletzt geändert durch Artikel 3 des Gesetzes vom 22. September 2022 (Nds. GVBl. S. 593)', quelle=Q, lies=lambda pdf: A.lies(pdf + '/ni-nuwg.pdf'),
     aenderungen=[dict(titel='15.07.2020 Artikel 3', heft='ni-2020-27', seiten=(10, 18), ab=r'^über unterstützende Wohnformen$', bis=r'^Artikel 4$', hand={'': vorsorge}, **E2),
         dict(titel='22.09.2022 Artikel 3', heft='ni-2022-33', seiten=(18, 20), ab=r'^über unterstützende Wohnformen$', bis=r'^Artikel 4$', **E2)])
+
+# Das Nachbarrechtsgesetz: Ausgabe der Stadt Munster (Stand 2014); was 2006 und 2014 geändert wurde, ist am Gesetzblatt geprüft, danach bis Dezember 2026 kein Heft
+NNACHBG = (('Erster Abschnitt Allgemeine Vorschriften', 1), ('Zweiter Abschnitt Nachbarwand', 3), ('Dritter Abschnitt Grenzwand', 16), ('Vierter Abschnitt Fenster- und Lichtrecht', 23), ('Fünfter Abschnitt Bodenerhöhungen', 26), ('Sechster Abschnitt Einfriedung', 27),
+    ('Siebenter Abschnitt Wasserrechtliches Nachbarrecht', 38), ('Achter Abschnitt Dachtraufe', 45), ('Neunter Abschnitt Hammerschlags- und Leiterrecht', 47), ('Zehnter Abschnitt Höherführen von Schornsteinen', 49), ('Elfter Abschnitt Grenzabstände für Pflanzen, ausgenommen Waldungen', 50),
+    ('Zwölfter Abschnitt Grenzabstände für Waldungen', 58), ('Dreizehnter Abschnitt Grenzabstände für Gebäude im Außenbereich', 61), ('Vierzehnter Abschnitt Schlussbestimmungen', 63))
+
+
+def abschnitte_nnachbg(g, pdf):
+    """Die Ausgabe nennt die Abschnitte nur in der Übersicht."""
+    for t in g.teile: n = int(re.match(r'\d+', t['schluessel'])[0]); t['gliederung'] = [[a for a, ab in NNACHBG if ab <= n][-1]]
+
+
+heft('ni-nnachbg', 'https://www.munster.de/Portaldata/1/Resources/dokumente/fg31-bauverwaltung/nachbarschaftsrecht/Nds._Nachbarrechtsgesetz_(Stand_2014).pdf')
+gesetz('ni-nnachbg', giltAb='2014-08-01', stand='vom 31. März 1967 (Nds. GVBl. S. 91), zuletzt geändert durch Artikel 1 des Gesetzes vom 23. Juli 2014 (Nds. GVBl. S. 206)', quelle='Stadt Munster: Nds. Nachbarrechtsgesetz (Stand 2014); Änderungen von 2006 und 2014 am ' + Q.replace('Niedersächsisches', 'Niedersächsischen') + ' geprüft',
+    stamm=dict(heft='ni-nnachbg', seiten=(5, 19), spalten=1, kopf=30, fuss=40, feste=(72, 530), fett=True, ab=r'^\(Inhaltsverzeichnis und amtliche Hinweise', ohne=(r'© 2024 Wolters Kluwer',), gelesen={r'^§ (\d+ ?[a-z]?) NNachbG – (.*)$': r'§ \1 \2', r'^§ (\d+) NNachbG$': r'§ \1', r'(?<=\d) (?=[,.;])': '', r'(?<=\() (?=§)': '', r' (?=\))': ''}), stamm_hand=abschnitte_nnachbg, worte={'( § 35 Abs. 1': '(§ 35 Abs. 1'})
+
+# Die Schulbau-Richtlinie steht nur im Ministerialblatt: zwei Spalten, die Nummern mit Überschrift
+heft('ni-mbl-2012-41', 'https://www.niedersachsen.de/download/72820/Nds._MBl._Nr._41_2012_vom_21.11.2012_S._967-1014.pdf')
+
+
+def schulbaur(pdf):
+    import logging, pdfplumber
+    from ordnen import ordne
+    logging.getLogger('pdfminer').setLevel(logging.ERROR); z = []
+    with pdfplumber.open(pdf + '/ni-mbl-2012-41.pdf') as d:
+        for n, von, bis, rand in ((30, 0, .5, 51), (30, .5, 1, 10), (31, 0, .5, 57)):
+            s = d.pages[n]; z += [(l['x0'] - s.width * von - rand, l['text'].replace('m2', 'm²')) for l in s.crop((s.width * von, 45, s.width * bis, s.height - 52)).extract_text_lines(x_tolerance=1.5)]
+    a = next(k for k, x in enumerate(z) if x[1].startswith('1. Anwendungsbereich')); e = next(k for k, x in enumerate(z) if 'F. Kultusministerium' in x[1]); z = z[a:e]
+    i = next(k for k, x in enumerate(z) if x[1].startswith('*)')); j = next(k for k, x in enumerate(z) if x[1].startswith('2.2 ')); z[i:j] = []  # Fußnote zur Notifizierung
+    teile = []; gruppe = ''; stuecke = []
+    def fertig():
+        if teile and not teile[-1]['inhalt']: teile[-1]['inhalt'] = aus_text('\n'.join(G.P.verbinde(x) for x in stuecke))
+        stuecke.clear()
+    for x, t in z:
+        m = re.match(r'^(\d)\. ([A-ZÄÖÜ].*)$', t); u = re.match(r'^(\d)\.(\d) (\S.*)$', t)
+        if m or u:
+            fertig()
+            if m and m[1] in '23': gruppe = f'{m[1]} · {m[2]}'; continue
+            nr = m[1] if m else f'{u[1]}.{u[2]}'; teile.append({'schluessel': nr.replace('.', '-'), 'nr': 'Nr. ' + nr, 'titel': (m or u)[2 if m else 3], 'gliederung': [] if m else [gruppe], 'inhalt': []}); continue
+        if re.match(r'^[a-c]\) ', t) or not stuecke: stuecke.append([t])
+        elif re.match(r'^[a-c]\) ', stuecke[-1][0]) and x < 9: stuecke.append(['| ' + t])  # der Satz nach der Aufzählung
+        else: stuecke[-1].append(t)
+    fertig()
+    for t in teile: t['inhalt'] = ordne(t['inhalt'])
+    if [t['schluessel'] for t in teile] != ['1', '2-1', '2-2', '2-3', '2-4', '2-5', '3-1', '3-2', '3-3', '3-4', '4', '5', '6', '7', '8', '9']: raise SystemExit('SchulbauR: ' + str([t['nr'] for t in teile]))
+    return teile, {}
+
+
+gesetz('ni-schulbaur', giltAb='2012-11-01', stand='RdErl. vom 11. August 2000 (Nds. MBl. S. 519), Richtlinie neu gefasst durch RdErl. vom 12. November 2012 (Nds. MBl. S. 997)', quelle='Niedersächsisches Ministerialblatt (niedersachsen.de)', lies=schulbaur)
