@@ -125,9 +125,12 @@ const HVV='aus der Hessischen Verwaltungsvorschrift Technische Baubestimmungen',
   ...Object.fromEntries(GESETZBLATT.map(v=>[v,'vom Office aus dem Gesetzblatt zusammengestellt'])),...Object.fromEntries(SAMMLUNG.map(v=>[v,'vom Office aus einer Textsammlung von 2023 und dem Gesetzblatt zusammengestellt']))};
 // Ob spätere Änderungen erst ankommen, wenn sie jemand einarbeitet: Landesrecht, dessen Quelle das Office nicht jede Nacht liest
 const vonHand=v=>v?.id==='bw-lbo'||!['BUND','BY'].includes(v?.land)&&ABLAGE.has(v?.id);
+/* Länder, deren Gesetz- und Verordnungsblatt das Office jede Nacht weiterliest (office-vorschriften/landesblatt.mjs): Dort steht am Gesetz, was verkündet und hier noch nicht
+   eingearbeitet ist. blattgesetz(v): eines der Gesetze, für die das gilt; Richtlinien stehen im Ministerialblatt, und Schwerin führt nur Hefte mit Gesetzen. */
+const MITGELESEN=new Set('BW BE HE HH NI RP TH MV'.split(' ')),NICHT_IM_BLATT=new Set('he-hber he-hvkr he-hvstaettr mv-garvo'.split(' ')),blattgesetz=v=>MITGELESEN.has(v?.land)&&vonHand(v)&&!REGELWERK.has(v?.id)&&!NICHT_IM_BLATT.has(v?.id);
 /* Warum «Prüfen» in einem Land nicht rechnet. da: Die Bauordnung steht hier im Wortlaut, nur ihre Zahlen fehlen. */
 const ohneWortlaut=land=>'Für '+land+' hat das Office die Bauordnung gerade nicht im Wortlaut, deshalb rechnet es dort nicht.';
-const fassungLang=v=>v?.id==='bw-lbo'?'Neufassung vom 16.03.2026. Spätere Änderungen trägt das Office hier nicht von selbst nach.':fassung(v)+(HERKUNFT[v?.id]?', '+HERKUNFT[v.id]:'');
+const fassungLang=v=>v?.id==='bw-lbo'?'Neufassung vom 16.03.2026':fassung(v)+(HERKUNFT[v?.id]?', '+HERKUNFT[v.id]:'');
 /* Seit wann der Text hier steht: Bayern nennt den Tag, beim Bund ist es der Tag, an dem das Office die letzte Änderung gelesen hat. Ganz ohne Tag: von früher. */
 const seit=v=>!v?'':s(v.gilt_ab)||(v.fassungen||[]).map(f=>s(f.ab)).sort().pop()||'0001-01-01';
 /* Seit wann eine Änderung ohne Tag hier steht: der Tag, an dem das Office eine Fassung gelesen hat, die mehrere ihrer Paragrafen ändert; sonst ''. */
@@ -401,5 +404,5 @@ const kuerzel=id=>V.GESETZE.find(l=>l.id===id)?.kuerzel||'';
 const namen=liste=>(Array.isArray(liste)?liste:s(liste).split(',')).map(x=>THEMA.get(x)).filter(Boolean);
 /* Welche Länder ein Projekt betreffen: das eigene und der Bund. Ein Land, dessen Wortlaut das Office nicht hat, gibt nur den Bund. */
 const laender=land=>[T.BAUORDNUNG[land]?land:null,'BUND'].filter(Boolean);
-return Object.freeze({falte,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,PHASEN:T.PHASEN,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fundstelle,fassung,fassungLang,ohneWortlaut,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,vonHand,aenderungen,wasSichAendert,amtlich,datum,themen,hatSache,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
+return Object.freeze({falte,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,PHASEN:T.PHASEN,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fundstelle,fassung,fassungLang,ohneWortlaut,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,vonHand,MITGELESEN,blattgesetz,aenderungen,wasSichAendert,amtlich,datum,themen,hatSache,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
 });

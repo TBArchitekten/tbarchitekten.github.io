@@ -23,6 +23,7 @@ const bund=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'bund-'+id,land:'BUND',ku
 const nw=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'nw-'+id,land:'NW',kuerzel,titel,einheit:'§',gruppe,art:'land',quelle,url:'https://recht.nrw.de/taxonomy/term/'+quelle.replace(/^.*-|\.md$/g,''),muster:'',...x});
 const bb=(id,quelle,seite,kuerzel,titel,gruppe)=>({id:'bb-'+id,land:'BB',kuerzel,titel,einheit:'§',gruppe,art:'land',quelle:quelle+'.md',url:'https://bravors.brandenburg.de/'+seite,muster:''});
 const sn=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'sn-'+id,land:'SN',kuerzel,titel,einheit:'§',gruppe,art:'revosax',quelle:String(quelle),url:'https://www.revosax.sachsen.de/vorschrift/'+quelle,muster:'https://www.revosax.sachsen.de/vorschrift/'+quelle+'#p{nr}',...x});
+// bis: die Nummer des Gesetzblatts, bis zu der sein Text reicht, wenn sie von der des Landes abweicht (landesblatt.mjs, ANFANG).
 const ablage=(id,kuerzel,titel,gruppe,x={})=>({id,land:id.split('-')[0].toUpperCase(),kuerzel,titel,einheit:'§',gruppe,art:'ablage',quelle:id+'.json',muster:'',...x});
 // Die Vorschriften und Richtlinien der Bauministerkonferenz stehen alle auf einer Seite; der Dateiname dort nennt die Ausgabe.
 export const ARGEBAU='https://www.is-argebau.de/verzeichnis.aspx?id=991&o=759O986O991';
@@ -120,10 +121,10 @@ export const VORSCHRIFTEN=Object.freeze([
   sn('dschg',5198,'SächsDSchG','Sächsisches Denkmalschutzgesetz','denkmal'),
   // nummern: Eine Verwaltungsvorschrift zählt Abschnitte (I., II.) statt Paragrafen.
   sn('vwvtb',20949,'VwV TB SN','Verwaltungsvorschrift über Technische Baubestimmungen','technik',{nummern:true,muster:''}),
-  ablage('mv-lbauo','LBauO M-V','Landesbauordnung Mecklenburg-Vorpommern','bauordnung',{url:'https://land-mv.de/aktuelles/publikationen-downloads/publikation/landesbauordnung-mecklenburg-vorpommern-lbauo-m-v',wache:'LBauO_2026.pdf'}),
+  ablage('mv-lbauo','LBauO M-V','Landesbauordnung Mecklenburg-Vorpommern','bauordnung',{url:'https://land-mv.de/aktuelles/publikationen-downloads/publikation/landesbauordnung-mecklenburg-vorpommern-lbauo-m-v',wache:'LBauO_2026.pdf',bis:'2026/20'}),
   ablage('mv-garvo','GarVO M-V','Garagenverordnung','bauordnung',{url:'https://land-mv.de/aktuelles/publikationen-downloads/publikation/garagenverordnung',wache:'BO_GaragenVO.pdf'}),
   ablage('mv-wotg','WoTG M-V','Wohnformen- und Teilhabegesetz Mecklenburg-Vorpommern','pflege',{url:'https://www.landesrecht-mv.de/'}),
-  ablage('mv-dschg','DSchG M-V','Denkmalschutzgesetz','denkmal',{url:'https://www.landesrecht-mv.de/'}),
+  ablage('mv-dschg','DSchG M-V','Denkmalschutzgesetz','denkmal',{url:'https://www.landesrecht-mv.de/',bis:'2026/20'}),
   // Hessen: die Broschüre des Ministeriums. Berlin: die Gegenüberstellung der Obersten Bauaufsicht mit dem ganzen Gesetz (aus_synopse_be.py); amtlich ist das Portal.
   ablage('he-hbo','HBO','Hessische Bauordnung','bauordnung',{url:'https://www.rv.hessenrecht.hessen.de/perma?j=BauO_HE',seite:'https://wirtschaft.hessen.de/wohnen-und-bauen/baurecht-und-bautechnik',wache:'hbo_broschuere_stand_oktober_2025-baupaket_i.pdf'}),
   ablage('he-dschg','HDSchG','Hessisches Denkmalschutzgesetz','denkmal',{url:'https://www.rv.hessenrecht.hessen.de/'}),
