@@ -338,6 +338,7 @@ const EINGEFUEHRT_LAND={
   NI:[[/Richtlinie über bauaufsichtliche Anforderungen an Schulen/,'ni-schulbaur']],
   NW:[[/Sonderbauverordnung(?: \(SBauVO\))?/,'nw-sbauvo'],[/Feuerungsverordnung(?: \(FeuVO NRW\))?/,'nw-feuvo']],
   HE:[[/\bH-BeR\b/,'he-hber'],[/\bH-VkR\b/,'he-hvkr'],[/\bH-VStättR\b/,'he-hvstaettr'],[/\bH-HHR\b/,'he-hhhr'],[/\bGaV\b/,'he-gav'],[/Muster-Richtlinie über bauaufsichtliche Anforderungen an Schulen/,'he-mschulbaur']],
+  SH:[[/Muster-Richtlinie über bauaufsichtliche Anforderungen an Schulen/,'bund-mschulbaur']],
   SN:[[/\bSächsFeuVO\b/,'sn-feuvo'],[/\bSächsGarStellplVO\b/,'sn-garstellplvo'],[/\bSächsVStättVO\b/,'sn-vstaettvo']]};
 const EINGEFUEHRT_BW=[[/über Flächen für Rettungsgeräte der Feuerwehr/,'bund-mrflfw'],...EINGEFUEHRT.filter(([,v])=>EIGENE.BW[v]||v==='bund-mlueftung'),[/\bGaVO\b/,'bw-gavo'],[/\bVkVO\b/,'bw-vkvo'],[/(?<![A-Za-z])VStättVO\b/,'bw-vstaettvo']];
 function beimNamen(t,o){
