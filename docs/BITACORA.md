@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Drucksache ist nicht das Gesetzblatt. Beim Selbstbestimmungsstärkungsgesetz zeigte erst die Änderung von 2022, dass vier Stellen anders verkündet wurden; sie zitiert den alten Wortlaut.
 - Quedó pendiente o sin probar: 22 Gesetze und Verordnungen und acht Listen.
 - Nachtrag: PR #496 wurde am 27.12.2026 um 02:21 zusammengeführt; die neun Funktionen sind ausgeliefert (401 ohne Anmeldung), 25 Dateien live gleich.
-- PR: (siehe Merge)
+- PR: #497
 
 ---
 
