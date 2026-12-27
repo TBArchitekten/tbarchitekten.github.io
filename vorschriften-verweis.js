@@ -11,14 +11,14 @@ const GESETZE=Object.freeze(Object.entries({BUND:{'§':'BauGB baugb,BauNVO baunv
     'Nr.':'Feuerwehrflächen-RL mrflfw,M-LAR mlar,M-LAR 2026 mlar26,M-LüAR mluear,M-SysBöR msysboer,M-HolzBauRL mholzbaurl,M-IndBauRL mindbaurl,Lüftungs-RL mlueftung,MVV TB mvvtb,MVV TB 2026/1 mvvtb26,MHHR mhhr,MSchulbauR mschulbaur,MWR mwr,M-DBA-RL mdba,Bauturbo-Erlass bauturbo'},
   BY:{'Art.':'BayBO baybo,BayVwVfG vwvfg,AGVwGO agvwgo,BayBGG bgg,PfleWoqG pflewoqg,AGBGB agbgb,BayDSchG dschg,BayNatSchG natschg,BayWG wg,BayStrWG strwg','§':'BauVorlV bauvorlv,PrüfVBau pruefvbau,SPrüfV sprfv,GaStellV gastellv,FeuV feuv,EltBauV eltbauv,VStättV vstaettv,BStättV bstaettv,VkV vkv,SchulbauV schulbauv,AVPfleWoqG avpflewoqg','Nr.':'BayTB baytb,HHR hhr'},
   BW:{'§':'LBO lbo,LBOVVO lbovvo,GaVO gavo,VStättVO vstaettvo,VkVO vkvo,TPQG tpqg,NRG nrg,DSchG dschg','Nr.':'VwV TB vwvtb,VwV Feuerwehrflächen feuerwehr,HolzBauRL holzbaurl,LAR lar,LüAR luear,IndBauRL indbaurl,SysBöR sysboer'},
-  NW:{'§':'BauO NRW bauo,BauPrüfVO baupruefvo,PrüfVO NRW pruefvo,StellplatzVO NRW stellplatzvo,FeuVO NRW feuvo,SBauVO sbauvo,SAN-VO NRW sanvo,WTG DVO wtgdvo,WTG wtg,NachbG NRW nachbg,DSchG NRW dschg'},
+  NW:{'§':'BauO NRW bauo,BauPrüfVO baupruefvo,PrüfVO NRW pruefvo,StellplatzVO NRW stellplatzvo,FeuVO NRW feuvo,SBauVO sbauvo,SAN-VO NRW sanvo,WTG DVO wtgdvo,WTG wtg,NachbG NRW nachbg,DSchG NRW dschg','Nr.':'VV TB NRW vvtb'},
   BB:{'§':'BbgBO bbgbo,BbgBauVorlV bauvorlv,BbgSGPrüfV sgpruefv,BbgGStV gstv,BbgFeuV feuv,BbgEltBauV eltbauv,BbgVStättV vstaettv,BbgVBauV vbauv,BbgBeBauV bebauv,BbgKPBauV kpbauv,BbgPBWoG pbwog,BbgNRG nrg,BbgDSchG dschg','Nr.':'VV TB BB vvtb'},
   SN:{'§':'SächsBO saechsbo,DVOSächsBO dvosaechsbo,SächsTechPrüfVO techpruefvo,SächsGarStellplVO garstellplvo,SächsFeuVO feuvo,SächsVStättVO vstaettvo,SächsWTG wtg,SächsWTVO wtvo,SächsNRG nrg,SächsDSchG dschg','Nr.':'VwV TB SN vwvtb'},
   MV:{'§':'LBauO M-V lbauo,GarVO M-V garvo,WoTG M-V wotg,DSchG M-V dschg'},HE:{'§':'HBO hbo,HDSchG dschg,GaV gav,HGBP hgbp,NachbRG nachbrg,H-VStättR hvstaettr,H-VkR hvkr,H-BeR hber','Nr.':'BVErl bverl,H-VV TB vvtb,H-HHR hhhr,MSchulbauR HE mschulbaur'},BE:{'§':'BauO Bln bauobln,DSchG Bln dschg,BauVorlV Bln bauvorlv,BetrVO betrvo,WTG Bln wtg,NachbG Bln nachbg','Nr.':'VV TB Bln vvtb'},
-  HH:{'§':'HBauO hbauo,BauVorlVO bauvorlvo,GarVO garvo,VStättVO vstaettvo,BeVO bevo,VkVO vkvo,HmbWBG wbg,DSchG dschg'},NI:{'§':'NBauO nbauo,DVO-NBauO dvonbauo,NBauVorlVO nbauvorlvo,NVStättVO nvstaettvo,NBeStättVO nbestaettvo,NuWG nuwg,NDSchG dschg,NNachbG nnachbg','Nr.':'VV TB NI vvtb,HolzBauRL holzbaurl,SchulbauR schulbaur,Feuerwehrflächen-RL NI feuerwehr,LAR NI lar,SysBöR NI sysboer,LüAR NI luear'},
+  HH:{'§':'HBauO hbauo,BauVorlVO bauvorlvo,GarVO garvo,VStättVO vstaettvo,BeVO bevo,VkVO vkvo,HmbWBG wbg,DSchG dschg','Nr.':'VV TB HH vvtb'},NI:{'§':'NBauO nbauo,DVO-NBauO dvonbauo,NBauVorlVO nbauvorlvo,NVStättVO nvstaettvo,NBeStättVO nbestaettvo,NuWG nuwg,NDSchG dschg,NNachbG nnachbg','Nr.':'VV TB NI vvtb,HolzBauRL holzbaurl,SchulbauR schulbaur,Feuerwehrflächen-RL NI feuerwehr,LAR NI lar,SysBöR NI sysboer,LüAR NI luear'},
   TH:{'§':'ThürBO thuerbo,ThürBauVorlVO bauvorlvo,ThürGarVO garvo,ThürVStVO vkvo,ThürWTG wtg,ThürNRG nrg,ThürDSchG dschg'},
   RP:{'§':'LBauO lbauo,BauuntPrüfVO bauuntpruefvo,GarStellVO garstellvo,VStättVO vstaettvo,VkVO vkvo,LWTG lwtg,DSchG dschg,LNRG lnrg','Nr.':'VV-TB RP vvtb,Hinweise Beherbergung RP beherbergung,Feuerwehrflächen-RL RP feuerwehr,LAR RP lar,SysBöR RP sysboer,LüAR RP luear,IndBauRL RP indbaurl,SchulbauR RP schulbaur,DBA-RL RP dba'},
-  HB:{'§':'BremLBO bremlbo,BremDSchG dschg,BremWoBeG wobeg'},SH:{'§':'LBO lbo,DSchG dschg,SbStG sbstg'},SL:{'§':'LBO lbo,BauVorlVO bauvorlvo,VStättVO vstaettvo,HochhVO hochhvo,NachbG nachbg'},ST:{'§':'BauO LSA bauo,NbG nbg'}})
+  HB:{'§':'BremLBO bremlbo,BremDSchG dschg,BremWoBeG wobeg'},SH:{'§':'LBO lbo,DSchG dschg,SbStG sbstg','Nr.':'VV TB SH vvtb'},SL:{'§':'LBO lbo,BauVorlVO bauvorlvo,VStättVO vstaettvo,HochhVO hochhvo,NachbG nachbg'},ST:{'§':'BauO LSA bauo,NbG nbg'}})
   .flatMap(([land,je])=>Object.entries(je).flatMap(([einheit,l])=>l.split(',').map(x=>{const i=x.lastIndexOf(' ');return Object.freeze({id:land.toLowerCase()+'-'+x.slice(i+1),land,kuerzel:x.slice(0,i),einheit})}))));
 // Das längere Kürzel zuerst: «§ 5 WTG DVO» ist nicht das WTG.
 const NACH_LAENGE=[...GESETZE].sort((a,b)=>b.kuerzel.length-a.kuerzel.length),ALLE_KUERZEL=NACH_LAENGE.map(l=>l.kuerzel).join('|');
@@ -69,14 +69,19 @@ function eigeneAnlage(t,eigen,hier){
 /* Verweise einer Richtlinie auf sich selbst: «Abschnitt 5.2.1», «Nr. 4.2.5», «Abschnitte 3.1.2 bis 3.5.6». Eine Anlage der Technischen Baubestimmungen spricht mit
    «Zu Abschnitt 4.2» von der Regel, die sie einführt (ANLAGE_ZU); hat das Office deren Text nicht, bleibt es Text. In einem Anhang ist es dessen eigene Nummer. */
 const ANLAGE_ZU=Object.freeze({'by-baytb':{'anlage-a-2-2-1-1-1bay':'bund-mrflfw','anlage-a-2-2-1-4-1bay':'bund-mholzbaurl','anlage-a-2-2-1-8-1bay':'bund-mlar','anlage-a-2-2-1-9-1bay':'bund-msysboer','anlage-a-2-2-1-11-1bay':'bund-mluear','anlage-a-2-2-1-15-1bay':'bund-mindbaurl'},'bw-vwvtb':{'anlage-a-2-2-1-4-1':'bw-holzbaurl','anlage-a-2-2-bw2':'bw-holzbaurl'},
-  'be-vvtb':{'anlage-a-2-2-1-1-1':'bund-mrflfw','anlage-a-2-2-1-4-1':'bund-mholzbaurl','anlage-a-2-2-2-7-1':'bund-mhhr'},'he-vvtb':{'anlage-a-2-2-1-1-1':'bund-mrflfw','anlage-a-2-2-1-4-1':'bund-mholzbaurl','anlage-a-2-2-1-15-1':'bund-mindbaurl'},'ni-vvtb':{'anlage-a-2-2-1-4-1':'ni-holzbaurl'}});
+  'be-vvtb':{'anlage-a-2-2-1-1-1':'bund-mrflfw','anlage-a-2-2-1-4-1':'bund-mholzbaurl','anlage-a-2-2-2-7-1':'bund-mhhr'},'he-vvtb':{'anlage-a-2-2-1-1-1':'bund-mrflfw','anlage-a-2-2-1-4-1':'bund-mholzbaurl','anlage-a-2-2-1-15-1':'bund-mindbaurl'},'ni-vvtb':{'anlage-a-2-2-1-4-1':'ni-holzbaurl'},
+  'nw-vvtb':{'anlage-a-2-2-1-1-1':'bund-mrflfw','anlage-a-2-2-1-4-1':'bund-mholzbaurl','anlage-a-2-2-1-8-1':'bund-mlar','anlage-a-2-2-1-9-1':'bund-msysboer','anlage-a-2-2-1-11-1':'bund-mluear','anlage-a-2-2-2-8-1':'bund-mindbaurl','anlage-a-3-2-5':'bund-mlueftung'},'hh-vvtb':{'anlage-a-2-2-1-4-1':'bund-mholzbaurl'},'sh-vvtb':{'anlage-a-2-2-1-1-1':'bund-mrflfw','anlage-a-2-2-1-4-1':'bund-mholzbaurl'}});
 // Eigene Zählung in Anhängen: «A 1.2» der Holzbaurichtlinien, «Anhang 1» der Industriebaurichtlinien
 const HOLZBAU=new Set(['bund-mholzbaurl','bw-holzbaurl','ni-holzbaurl']),INDUSTRIE=new Set(['bund-mindbaurl','bw-indbaurl','rp-indbaurl']);
 const ZAHL='\\d{1,2}(?:\\.\\d{1,2}){0,4}(?![\\d/:]|\\.\\d)',WORT='(?:Abschnitte?n?|Kapitel|lfd\\. ?Nrn?\\.|Nrn?\\.|Nummern?|Ziffern?)',NORM=/(?:\b(?:DIN|EN|ISO|VDE|VDI|ETA|EAD|ETAG|Eurocode)\b|Norm)[^.;()„“]{0,80}$/,GEHOERT=/^\s?(?:de[rs]|von|in|aus|zu)?\s?(?:DIN|EN|Norm|VDI|VDE|Eurocode|TA|AVV|Anlage|UVPG)\b/;
-const INNEN=new RegExp('Anlagen?\\s([A-D] ?\\d+(?:\\.\\d+)*/(?:BW ?)?\\d+ ?(?:Bay)?)(?![\\w/])|Anhang\\s((?:HE )?\\d{1,2}|[A-C](?![\\wäöüß.]))(?![\\d.])(?:,? (?:Abschnitt|Nr\\.|Ziffer) ('+ZAHL+'))?|('+WORT+')\\s((?:[A-D] ?)?'+ZAHL+')','g'),MEHR=new RegExp('(,? (?:und|oder|bis|sowie) |, )((?:[A-D] ?)?'+ZAHL+')','y'),WEITERE=new RegExp('^(?:(?:,? (?:und|oder|bis|sowie) |, )(?:[A-D] ?)?'+ZAHL+')+');
+const INNEN=new RegExp('Anlagen?\\s([A-D] ?\\d+(?:\\.\\d+)*/(?:BW ?)?\\d+ ?(?:Bay)?)(?![\\w/])|Anhang\\s((?:HE )?\\d{1,2}|[A-C](?![\\wäöüß.]))(?![\\d.])(?:,? (?:Abschnitt|Nr\\.|Ziffer) ('+ZAHL+'))?|('+WORT+')\\s((?:[A-D] ?)?'+ZAHL+')|Anlagen?\\s(C ?\\d+(?:\\.\\d+)+)(?![\\w/]|\\.\\d)','g'),MEHR=new RegExp('(,? (?:und|oder|bis|sowie) |, )((?:[A-D] ?)?'+ZAHL+')','y'),WEITERE=new RegExp('^(?:(?:,? (?:und|oder|bis|sowie) |, )(?:[A-D] ?)?'+ZAHL+')+');
 /* Drei Länder veröffentlichen nur, worin sie vom Muster abweichen: Eine Nummer darin ist die des Musters. Zwei drucken die Anhänge nicht ab,
    Niedersachsen auch die Teile C und D nicht. */
-const ABWEICHUNG=new Set(['bb-vvtb','rp-vvtb','sn-vwvtb']),OHNE_ANHANG=new Set(['bw-vwvtb','ni-vvtb']);
+const ABWEICHUNG=new Set(['bb-vvtb','rp-vvtb','sn-vwvtb']),OHNE_ANHANG=new Set(['bw-vwvtb','ni-vvtb','nw-vvtb','hh-vvtb']);
+/* Nordrhein-Westfalen und Hamburg drucken einen Teil neu ab und lassen den Rest beim Muster: Was in ihrer Liste nicht steht, meint das Muster. */
+const TEILWEISE=Object.freeze({'nw-vvtb':/^(?:a-2(?:-[\d-]+)?|a-[3-6](?:-[\d-]+)?|anlage-a-(?:1-2-4-12|1-2-9-2|2-2-1-(?:1|3|4|8|9|11)-1|2-2-2-8-1|3-2-[1-5]|4-2-[1-3]))$/,
+  'hh-vvtb':/^(?:a-2-1-(?:1|5|14|15-5|16|18)|a-2-2(?:-[\d-]+)?|a-3-2-[47]|anlage-(?:a-1-2-8-6-1|a-1-2-1-[345]|a-1-2-3-1|a-2-2-1-4-1|a-2-2-2-1-1|a-3-2-1|a-4-2-[23]|b-4-2-[23]))$/});
+const tbWo=(eigen,k)=>TEILWEISE[eigen]&&!TEILWEISE[eigen].test(k)?'bund-mvvtb':eigen;
 const alsSchluessel=x=>s(x).replace(/^([A-D])(?=\d)/,'$1 ').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 // «Nr. 5.2.1 M-LüAR», «Abschnitt 4.3 der M-LAR», «Anlage A 4.2/3Bay BayTB», «Anhang 6 Nr. 4 BayTB»: der Name des Regelwerks gehört zum Verweis.
 const REGELWERK=GESETZE.filter(l=>l.einheit==='Nr.').sort((a,b)=>b.kuerzel.length-a.kuerzel.length),AUSSEN=new RegExp('(?:'+WORT+'\\s((?:[A-D] ?)?'+ZAHL+')|Anlage\\s([A-D] ?\\d+(?:\\.\\d+)*/(?:BW ?)?\\d+ ?(?:Bay)?)|Anhang\\s(\\d{1,2})(?:\\sNr\\.\\s('+ZAHL+'))?)\\s(?:de[rs] |zu den |zur )?('+REGELWERK.map(l=>l.kuerzel).join('|')+')(?![\\wÄÖÜäöüß-])','g');
@@ -91,9 +96,13 @@ function aussen(t,liste){
 function innen(t,eigen,hier,liste){
   const tb=/(?:baytb|vwvtb|vvtb|mvvtb26)$/.test(eigen),anhang=/^anhang-\d+/.exec(s(hier))?.[0]||'',regel=ANLAGE_ZU[eigen]?.[hier]||'',da=v=>liste.some(l=>l.id===v),out=[];let ab=0;INNEN.lastIndex=0;
   const nummer=n=>{
-    if(/^[A-D]/.test(n))return tb?{v:ABWEICHUNG.has(eigen)||eigen==='ni-vvtb'&&/^[CD]/.test(n)?'bund-mvvtb':eigen,s:alsSchluessel(n),a:''}:HOLZBAU.has(eigen)?{v:eigen,s:alsSchluessel(n.split('.').slice(0,2).join('.')),a:''}:null;
-    const z=n.split('.'),ziel=!tb?eigen:anhang?eigen:da(regel)?regel:'';return ziel?{v:ziel,s:(anhang&&tb?anhang+'-':'')+z.slice(0,2).join('-'),a:z.length>2?n:''}:null;
+    if(/^[A-D]/.test(n))return tb?{v:ABWEICHUNG.has(eigen)||eigen==='ni-vvtb'&&/^[CD]/.test(n)?'bund-mvvtb':tbWo(eigen,alsSchluessel(n)),s:alsSchluessel(n),a:''}:HOLZBAU.has(eigen)?{v:eigen,s:alsSchluessel(n.split('.').slice(0,2).join('.')),a:''}:null;
+    const z=n.split('.');
+    if(anhang&&TEILWEISE[eigen]){const dort=/^anhang-\d+-(\d+)/.exec(s(hier))?.[1];return dort&&dort!==z[0]?null:{v:'bund-mvvtb',s:anhang+'-'+z.slice(0,2).join('-'),a:''}}  // sie ändern einzelne Abschnitte eines Anhangs, der beim Muster steht
+    const ziel=!tb?eigen:anhang?eigen:da(regel)?regel:'';return ziel?{v:ziel,s:(anhang&&tb?anhang+'-':'')+z.slice(0,2).join('-'),a:z.length>2?n:''}:null;
   };
+  // Schleswig-Holstein nennt die Anlagen zu Teil C ohne Schrägstrich: «Anlagen C 2.1.2 und C 2.1.3».
+  const anlage=x=>{const k='anlage-'+alsSchluessel(x);return {v:ABWEICHUNG.has(eigen)&&eigen!=='rp-vvtb'?'bund-mvvtb':tbWo(eigen,k),s:k,a:''}};
   for(let m;(m=INNEN.exec(t));){
     if(NORM.test(t.slice(Math.max(0,m.index-100),m.index)))continue;
     // «Satz 1 Nr. 2» zählt eine Aufzählung; eine Nummer der Richtlinie hat einen Punkt.
@@ -102,9 +111,9 @@ function innen(t,eigen,hier,liste){
     if(m[4]&&(/\bAnlage \d{1,2},? $/.test(t.slice(0,m.index))||GEHOERT.test(t.slice(INNEN.lastIndex).replace(WEITERE,''))))continue;
     // «Anhang B» heißt nur in Berlin einer; die Technischen Baubestimmungen, die ihre Anhänge nicht abdrucken, meinen die des Musters.
     if(/^[A-C]$/.test(s(m[2]))&&eigen!=='be-vvtb')continue;
-    const z=m[1]?tb?{v:ABWEICHUNG.has(eigen)&&eigen!=='rp-vvtb'?'bund-mvvtb':eigen,s:'anlage-'+alsSchluessel(m[1]),a:''}:null:m[2]?tb?{v:ABWEICHUNG.has(eigen)||OHNE_ANHANG.has(eigen)?'bund-mvvtb':eigen,s:'anhang-'+alsSchluessel(m[2])+(m[3]?'-'+alsSchluessel(m[3]):''),a:''}:HOLZBAU.has(eigen)?Number(m[2])>4?{v:'bund-mvvtb',s:'anhang-'+m[2],a:''}:{v:eigen,s:'a-'+m[2],a:''}:INDUSTRIE.has(eigen)?{v:eigen,s:'anhang-'+m[2],a:''}:null:nummer(m[5]);
+    const z=m[1]?tb?anlage(m[1]):null:m[6]?eigen==='sh-vvtb'?anlage(m[6]):null:m[2]?tb?{v:ABWEICHUNG.has(eigen)||OHNE_ANHANG.has(eigen)?'bund-mvvtb':eigen,s:'anhang-'+alsSchluessel(m[2])+(m[3]?'-'+alsSchluessel(m[3]):''),a:''}:HOLZBAU.has(eigen)?Number(m[2])>4?{v:'bund-mvvtb',s:'anhang-'+m[2],a:''}:{v:eigen,s:'a-'+m[2],a:''}:INDUSTRIE.has(eigen)?{v:eigen,s:'anhang-'+m[2],a:''}:null:nummer(m[5]);
     if(!z)continue;out.push([t.slice(ab,m.index)],[m[0],z]);ab=INNEN.lastIndex;
-    if(m[4]){MEHR.lastIndex=ab;for(let w;(w=MEHR.exec(t));){const y=nummer(w[2]);if(!y)break;out.push([w[1]],[w[2],y]);ab=MEHR.lastIndex}INNEN.lastIndex=ab}
+    if(m[4]||m[6]){MEHR.lastIndex=ab;for(let w;(w=MEHR.exec(t));){const y=m[6]?anlage(w[2]):nummer(w[2]);if(!y)break;out.push([w[1]],[w[2],y]);ab=MEHR.lastIndex}INNEN.lastIndex=ab}
   }
   out.push([t.slice(ab)]);return out.filter(x=>x[0]);
 }
