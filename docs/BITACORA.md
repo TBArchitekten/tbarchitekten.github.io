@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Was ein Plan nicht beschriftet, zeigt er oft trotzdem. Ein Geschoss, das sich zum Garten öffnet, ist eine Höhe des Geländes.
 - Quedó pendiente o sin probar: das Haus am Hang selbst, neu gelesen nach der Auslieferung.
 - Nachtrag: PR #509 wurde am 27.12.2026 um 23:03 zusammengeführt und ausgeliefert; die neun Funktionen antworten, 24 Dateien der Seite sind auf dem Stand des Repos.
-- PR: (siehe Merge)
+- PR: #510
 
 ---
 
