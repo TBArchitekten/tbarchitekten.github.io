@@ -27,7 +27,8 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`, nach der Migration; noch nicht geschehen.
 - Cómo se probó: an rund 2 900 Nummern seit 2016, die für die Texte schon da waren: 85 von 86 bekannten Änderungen gefunden. Sieben der acht Blätter von hier aus wirklich gelesen (das Archiv in Schwerin bat um Geduld), so wie die Funktion es tut, auch die Nummern, die in diesem Jahr eines der Gesetze geändert haben. Abnahme der Tabelle mit den echten Rollen, die Seite am Telefon.
 - Aprendizaje: Zweispaltige Blätter als Text mit Layout gelesen mischen die Spalten und verlieren Fundstellen; Spalte nach Spalte gelesen fehlt nichts. Und ein Feld, das bei zwanzig Nummern dasteht, fehlt bei der einundzwanzigsten: Das Jahr kommt jetzt aus der Fundstelle.
-- Quedó pendiente o sin probar: der erste Lauf in der Nacht; Mecklenburg-Vorpommern liest er dann ab Nummer 22. Bremen, Saarland, Sachsen-Anhalt und Schleswig-Holstein schließen Maschinen aus oder antworten nicht.
+- Tests: Drei Browsertests warten jetzt auf ein geladenes Bild, wie ein Leser es sieht; das Entschlüsseln auf Zuruf bricht der Browser unter Last auch bei einem heilen Bild ab.
+- Quedó pendiente o sin probar: der erste Lauf in der Nacht; Mecklenburg-Vorpommern liest er dann ab Nummer 22; die Nummern 23, 27 und 31 sind von hier aus gelesen und ändern keines unserer Gesetze. Bremen, Saarland, Sachsen-Anhalt und Schleswig-Holstein schließen Maschinen aus oder antworten nicht.
 - Nachtrag: PR #499 wurde am 27.12.2026 um 05:16 zusammengeführt; die neun Funktionen sind ausgeliefert (401 ohne Anmeldung), 52 Dateien live gleich. Alle 26 Texte hat die Funktion ohne Fehler gelesen, kein Satz verlor seinen Halt; bei keinem der 204 Texte steht ein Fehler.
 - PR: #500
 

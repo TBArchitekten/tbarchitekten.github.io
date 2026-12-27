@@ -29,6 +29,8 @@ async function seite(text,{viewport={width:1100,height:760},fehlt=[],land=''}={}
 }
 const TEXT='<p>Der Laubengang nach Art. 34 Abs. 5 BayBO; ohne Bebauungsplan gilt § 34 BauGB. In Sachsen-Anhalt § 6 DenkmSchG LSA.</p>';
 
+// Geladen, wie ein Leser es sieht. Nicht `decode()`: Das bricht der Browser unter Last auch bei einem heilen Bild ab («The source image cannot be decoded»).
+const geladen=async i=>{i.loading='eager';for(let n=0;n<100&&!(i.complete&&i.naturalWidth);n++)await new Promise(r=>setTimeout(r,50));return i.naturalWidth};
 test('Ein Klick zeigt den Absatz im Wortlaut, mit Fassung und Ankündigung; Verweise blättern im Blatt, zurück geht es auch; danach steht die Seite, wie sie war',async()=>{
   const {ctx,page,fehler,blatt,foto}=await seite(TEXT);
   try{
@@ -63,7 +65,7 @@ test('Eine Richtlinie im Blatt: ihre Nummer, was sie gilt, die Zeichnung; aus de
   const {ctx,page,fehler,blatt,foto}=await seite('<p>Aufstellfläche nach Nr. 9 Feuerwehrflächen-RL, Abschottung nach Nr. 4.1.3 M-LAR; eingeführt mit Nr. A 2.2.1.8 BayTB.</p>');
   try{
     assert.deepEqual(await page.locator('#t a').allInnerTexts(),['Nr. 9 Feuerwehrflächen-RL','Nr. 4.1.3 M-LAR','Nr. A 2.2.1.8 BayTB']);await page.locator('#t a').first().click();await blatt.locator('h2',{hasText:'Aufstellflächen entlang'}).waitFor();assert.match(await blatt.locator('.vs-gilt').innerText(),/^In Bayern eingeführt mit Nr\. A 2\.2\.1\.1 BayTB/);
-    assert.ok(await blatt.locator('.vs-figur img').evaluate(async i=>{await i.decode();return i.naturalWidth>300}),'die Zeichnung liegt neben den Seiten des Office, nicht im Ordner der Studie');await foto('blatt-richtlinie');await blatt.locator('[data-blatt-zu]').click();await blatt.waitFor({state:'detached'});
+    assert.ok(await blatt.locator('.vs-figur img').evaluate(geladen)>300,'die Zeichnung liegt neben den Seiten des Office, nicht im Ordner der Studie');await foto('blatt-richtlinie');await blatt.locator('[data-blatt-zu]').click();await blatt.waitFor({state:'detached'});
     await page.locator('#t a').nth(1).click();await blatt.locator('h2',{hasText:'Grundlegende Anforderungen'}).waitFor();assert.deepEqual(await blatt.locator('.vs-abs').evaluateAll(l=>l.map(e=>e.dataset.abs)),['4.1.3']);assert.equal(await blatt.locator('[data-blatt-ganz]').innerText(),'Ganzer Abschnitt');await blatt.locator('[data-blatt-zu]').click();await blatt.waitFor({state:'detached'});
     // Die laufende Nummer steht in der Tabelle ihres Abschnitts; der Name der Richtlinie öffnet sie von vorn.
     await page.locator('#t a').nth(2).click();await blatt.locator('h2',{hasText:'A 2.2.1'}).waitFor();assert.match(await blatt.locator('[data-blatt-seite]').getAttribute('href'),/stelle=by-baytb:a-2-2-1$/);await blatt.locator('.vs-verweis[data-gesetz="bund-mlar"]').click();await blatt.locator('h2',{hasText:'Geltungsbereich'}).waitFor();await blatt.locator('[data-blatt-zurueck]').click();await blatt.locator('h2',{hasText:'A 2.2.1'}).waitFor();assert.deepEqual(fehler,[]);
