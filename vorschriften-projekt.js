@@ -200,9 +200,18 @@ async function seite(){
   return '<article class="vs-pruef vs-projekt">'+kopf()+'<div class="vs-oben" data-teil="oben" aria-live="polite">'+(st.landFest&&!kann()?ohneLand():oben(r))+'</div><section class="vs-grund" data-teil="grund">'+grund()+'</section><div class="vs-folgt"><div data-ergebnisse data-stand="'+esc(stand())+'">'+folgt(r)+'</div><details class="br-gruppe br-messen"'+(r?'':' hidden')+'><summary><span class="br-name"><b>Nachmessen und Fristen</b></span></summary><div data-unten>'+(r?unten():'')+'</div></details></div>'+
     '<footer class="br-fuss"><div data-bilanz>'+(recht?.bilanz(r&&recht.ansicht())||'')+'</div><p class="vs-dazu vs-druckfuss">'+(r&&v?esc(s(K.fassungLang(v)).replace(/\.$/,''))+'. ':'')+'Für den Entwurf; verbindlich ist der Wortlaut.</p><p class="br-links"><button type="button" class="vs-link" data-start>Alle Vorschriften</button> <button type="button" class="vs-link" data-vp="durchspielen">Mit anderen Maßen durchspielen</button> <button type="button" class="vs-link" data-drucken>Drucken</button></p></footer></article>';
 }
+/* Solange jemand drückt, zeichnet die Seite nicht: Während das Office liest, kommt alle paar Sekunden ein Ergebnis, und der Knopf unter dem Finger wäre beim Loslassen
+   ein anderer; der Tipp ginge verloren. Gezeichnet wird gleich danach, spätestens nach anderthalb Sekunden. Eine Auswahlliste meldet das Loslassen nicht, nur die Wahl. */
+let druck=0,danach=0;
+const frei=()=>{druck=0;if(danach){clearTimeout(danach);danach=setTimeout(zeichne,0)}};
+root.addEventListener('pointerdown',()=>{druck=Date.now()},true);
+for(const n of ['click','keydown','pointercancel'])addEventListener(n,frei,true);
+addEventListener('change',e=>{if(e.target.matches?.('select'))frei()},true);
+addEventListener('pointerup',()=>{const seit=druck;setTimeout(()=>{if(druck===seit)frei()},120)},true);
 /* Nach einer Änderung: alles neu, was davon abhängt. Aufgeklapptes bleibt offen, und wer gerade tippt, behält sein Feld. */
 function zeichne(){
-  const a=$('.vs-projekt');if(!a)return;const r=rechne(),auf=new Set([...a.querySelectorAll('.vs-fakt[open]')].map(d=>d.dataset.fakt)),fokus=document.activeElement,id=a.contains(fokus)?fokus.id:'',g=a.querySelector('[data-teil=grund]'),tippt=id&&g.contains(fokus)&&fokus.matches('input')?fokus.value:null;
+  if(druck){danach=danach||setTimeout(()=>{druck=0;zeichne()},1500);return}
+  clearTimeout(danach);danach=0;const a=$('.vs-projekt');if(!a)return;const r=rechne(),auf=new Set([...a.querySelectorAll('.vs-fakt[open]')].map(d=>d.dataset.fakt)),fokus=document.activeElement,id=a.contains(fokus)?fokus.id:'',g=a.querySelector('[data-teil=grund]'),tippt=id&&g.contains(fokus)&&fokus.matches('input')?fokus.value:null;
   a.querySelector('.vs-das-haus').outerHTML=kopf();a.querySelector('[data-teil=oben]').innerHTML=st.landFest&&!kann()?ohneLand():oben(r);g.innerHTML=grund();for(const d of g.querySelectorAll('.vs-fakt'))if(auf.has(d.dataset.fakt))d.open=true;
   const e=a.querySelector('[data-ergebnisse]');e.innerHTML=folgt(r);e.dataset.stand=stand();a.querySelector('[data-bilanz]').innerHTML=recht?.bilanz(r&&recht.ansicht())||'';a.querySelector('.br-messen').hidden=!r;const u=a.querySelector('[data-unten]');if(r&&!u.contains(document.activeElement)){const offen=new Set([...u.querySelectorAll('details[open]')].map(d=>d.dataset.mess||d.dataset.frist));u.innerHTML=unten();for(const d of u.querySelectorAll('details'))if(offen.has(d.dataset.mess||d.dataset.frist))d.open=true}
   if(id){const f=root.querySelector('#'+CSS.escape(id));if(f){if(tippt!==null)f.value=tippt;f.focus({preventScroll:true})}}

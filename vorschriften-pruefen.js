@@ -560,6 +560,11 @@ const spielflaeche=n=>30+2*Math.max(0,Math.min(n,20)-10)+1.5*Math.max(0,Math.min
 /* Jede Messung: Felder und eine Rechnung → {stand, wert, satz, z} oder null, solange etwas fehlt. lage: {klasse, wohnhaus, gebiet, geschosse, gross} */
 const mess=(stand,wert,satz,...z)=>({stand,wert,satz:s(satz),z:z.filter(Boolean).map(c=>c.z||c)});
 const ZUFAHRT={v:'bund-mrflfw',s:'2',a:'',satz:'',anker:['mindestens 3 m, die lichte Höhe mindestens 3,50 m','mehr als 12 m beidseitig']},KURVE={v:'bund-mrflfw',s:'3',a:'',satz:'',anker:['10,5 bis 12 | 5,0','über 12 bis 15 | 4,5','über 15 bis 20 | 4,0','über 20 bis 40 | 3,5','über 40 bis 70 | 3,2','über 70 | 3,0','mindestens 11 m Übergangsbereiche']};
+/* Wo das Land die Flächen für die Feuerwehr selbst regelt, steht seine eigene Stelle dabei: Niedersachsen und Rheinland-Pfalz mit denselben Nummern, Baden-Württemberg
+   die Zufahrt in der Bauordnung und die Kurven in seiner Verwaltungsvorschrift. */
+const FEUERWEHR=Object.freeze({NI:[{...ZUFAHRT,v:'ni-feuerwehr'},{...KURVE,v:'ni-feuerwehr'}],RP:[{...ZUFAHRT,v:'rp-feuerwehr'},{...KURVE,v:'rp-feuerwehr'}],
+  BW:[{v:'bw-lbo',s:'15',a:'6',satz:'',anker:['Durchfahrten müssen mindestens 3 m breit sein und eine lichte Höhe von mindestens 3,5 m haben','mehr als 12 m beidseitig durch Bauteile begrenzt']},{...KURVE,v:'bw-feuerwehr',s:'3-1'}]});
+const feuerwehr=land=>FEUERWEHR[land]||[ZUFAHRT,KURVE];
 const RADIEN=[[12,5],[15,4.5],[20,4],[40,3.5],[70,3.2],[Infinity,3]];
 const MESSEN=Object.freeze([
   {id:'aufenthalt',name:'Aufenthaltsraum',thema:'aufenthalt',zeilen:['raum','dach','fenster'],felder:[['flaeche','Grundfläche','m²'],['hoehe','Lichte Höhe','m'],['fenster','Fenster im Rohbau','m²'],['dach','unter dem Dach','ja']],
@@ -582,8 +587,8 @@ const MESSEN=Object.freeze([
   {id:'abstand',name:'Abstandsfläche einer Wand',thema:'abstand',zeilen:['abstand','gewerbe','kern','kleinhaus','dachanteil','giebel'],felder:[['wand','Wandhöhe bis zur Dachhaut','m'],['dach','Höhe des Dachs darüber','m'],['neigung','Dachneigung','°'],['laenge','Länge der Wand','m'],['ist','Abstand zur Grenze','m'],['giebel','Giebelseite','ja']],
     rechne(x,w,lage){const e=abstand(x,w,lage);return e?[e]:[]}},
   {id:'zufahrt',name:'Feuerwehrzufahrt',thema:'zufahrt',zeilen:[],fest:[ZUFAHRT,KURVE],felder:[['breite','Lichte Breite','m'],['hoehe','Lichte Höhe','m'],['radius','Außenradius der Kurve','m'],['lang','über 12 m zwischen Wänden','ja']],
-    rechne(x,w,lage,gilt){const out=[],soll=x.lang?3.5:3;if(gilt(ZUFAHRT)){if(x.breite!==null&&x.radius===null)out.push(mess(x.breite>=soll-EPS?'gut':'schlecht',m(x.breite)+' breit',(x.breite>=soll-EPS?'Reicht':'Zu schmal')+': mindestens '+m(soll)+(x.lang?', weil sie auf mehr als 12 m zwischen Wänden liegt':'')+'.',ZUFAHRT));if(x.hoehe!==null)out.push(mess(x.hoehe>=3.5-EPS?'gut':'schlecht',m(x.hoehe)+' hoch',(x.hoehe>=3.5-EPS?'Reicht':'Zu niedrig')+': mindestens 3,50 m.',ZUFAHRT))}
-      if(x.radius!==null&&gilt(KURVE)){if(x.radius<10.5-EPS)out.push(mess('schlecht','Außenradius '+m(x.radius),'Zu eng: mindestens 10,50 m.',KURVE));else{const b=RADIEN.find(([r])=>x.radius<=r+EPS)[1];out.push(mess(x.breite===null?'ist':x.breite>=b-EPS?'gut':'schlecht','Kurve mindestens '+m(b)+' breit',(x.breite===null?'':x.breite>=b-EPS?'Die '+m(x.breite)+' reichen. ':m(x.breite)+' sind zu schmal. ')+'Davor und dahinter 11 m Übergang.',KURVE))}}
+    rechne(x,w,lage,gilt){const out=[],soll=x.lang?3.5:3,[ZU,KU]=feuerwehr(lage.land);if(gilt(ZU)){if(x.breite!==null&&x.radius===null)out.push(mess(x.breite>=soll-EPS?'gut':'schlecht',m(x.breite)+' breit',(x.breite>=soll-EPS?'Reicht':'Zu schmal')+': mindestens '+m(soll)+(x.lang?', weil sie auf mehr als 12 m zwischen Wänden liegt':'')+'.',ZU));if(x.hoehe!==null)out.push(mess(x.hoehe>=3.5-EPS?'gut':'schlecht',m(x.hoehe)+' hoch',(x.hoehe>=3.5-EPS?'Reicht':'Zu niedrig')+': mindestens 3,50 m.',ZU))}
+      if(x.radius!==null&&gilt(KU)){if(x.radius<10.5-EPS)out.push(mess('schlecht','Außenradius '+m(x.radius),'Zu eng: mindestens 10,50 m.',KU));else{const b=RADIEN.find(([r])=>x.radius<=r+EPS)[1];out.push(mess(x.breite===null?'ist':x.breite>=b-EPS?'gut':'schlecht','Kurve mindestens '+m(b)+' breit',(x.breite===null?'':x.breite>=b-EPS?'Die '+m(x.breite)+' reichen. ':m(x.breite)+' sind zu schmal. ')+'Davor und dahinter 11 m Übergang.',KU))}}
       return out}},
   {id:'platz',name:'Stellplatz und Fahrgasse',thema:'garage',zeilen:['platz','gasse'],felder:[['breite','Breite des Stellplatzes','m'],['waende','Wände oder Stützen daneben','0-2'],['gasse','Fahrgasse, Stellplätze im rechten Winkel','m']],
     rechne(x,w){const c=w('platz'),z=c?.zahlen,g=w('gasse'),t=g?.zahlen?.breite,out=[];if(!z)return out;
@@ -616,7 +621,7 @@ function messen(id,x,o){
   const gilt=z=>!o.teile||K.pruefe(z,o.teile,o.heute||o.tag,o.koepfe?.get(z.v)||'')==='gilt';return def.rechne(felderVon(def,x),w,lage,gilt);
 }
 // Die Regel in einem Satz, solange niemand etwas eingetragen hat
-function regelVon(def,o){const w=buch(o);const l=def.zeilen.map(w).filter(c=>c?.zahlen);return def.id==='zufahrt'?{satz:'3,00 m breit, 3,50 m hoch; in Kurven 5,00 m bei 10,50 m Außenradius',z:[ZUFAHRT,KURVE]}:l.length?{satz:l[0].z.satz,z:l.map(c=>c.z)}:null}
+function regelVon(def,o){const w=buch(o);const l=def.zeilen.map(w).filter(c=>c?.zahlen);return def.id==='zufahrt'?{satz:'3,00 m breit, 3,50 m hoch; in Kurven 5,00 m bei 10,50 m Außenradius',z:feuerwehr(o.land)}:l.length?{satz:l[0].z.satz,z:l.map(c=>c.z)}:null}
 
 // ---------- Fristen ----------
 const plus=(t,n)=>new Date(Date.parse(t+'T12:00:00Z')+n*864e5).toISOString().slice(0,10),wochentag=t=>new Date(t+'T12:00:00Z').getUTCDay();
@@ -633,7 +638,7 @@ const nach=(t,z)=>z.jahre?plusMonate(t,12*z.jahre):z.monate?plusMonate(t,z.monat
 const ZAHLWORT={1:'ein',2:'zwei',3:'drei',4:'vier',5:'fünf',6:'sechs',7:'sieben',8:'acht',9:'neun',10:'zehn',11:'elf',12:'zwölf'};
 const DATUM=/^\d{4}-\d{2}-\d{2}$/,KLAGE={v:'bund-vwgo',s:'74',a:'1',satz:'',anker:['innerhalb eines Monats nach Bekanntgabe des Verwaltungsakts']},WIDERSPRUCH={v:'bund-vwgo',s:'70',a:'1',satz:'',anker:['innerhalb eines Monats, nachdem der Verwaltungsakt dem Beschwerten bekanntgegeben worden ist']},JAHR={v:'bund-vwgo',s:'58',a:'2',satz:'',anker:['innerhalb eines Jahres seit Zustellung']},OHNE={v:'by-agvwgo',s:'12',a:'2',satz:'',anker:['entfällt das Vorverfahren']},FIKTION={v:'by-vwvfg',s:'42a',a:'2',satz:'',anker:['beträgt drei Monate']},EINVERNEHMEN={v:'bund-baugb',s:'36',a:'2',satz:'',anker:['nicht binnen zwei Monaten']};
 const STELLUNG={BW:{v:'bw-lbo',s:'54',a:'3',satz:'',anker:['sie darf höchstens einen Monat betragen']},NW:{v:'nw-bauo',s:'71',a:'3',satz:'',anker:['nicht innerhalb eines Monats nach Aufforderung zur Stellungnahme']},BB:{v:'bb-bbgbo',s:'69',a:'5',satz:'',anker:['innerhalb eines Monats nach Zugang des Ersuchens']},BE:{v:'be-bauobln',s:'69',a:'2',satz:'',anker:['nicht binnen eines Monats nach Eingang der vollständigen Unterlagen','kann die Stellungnahmefrist um einen Monat verlängern'],mehr:' Das Amt darf ihn um einen weiteren verlängern.'}};
-const FEST=Object.freeze([ZUFAHRT,KURVE,KLAGE,WIDERSPRUCH,JAHR,OHNE,FIKTION,EINVERNEHMEN,...Object.values(STELLUNG)]);
+const FEST=Object.freeze([ZUFAHRT,KURVE,...Object.values(FEUERWEHR).flat(),KLAGE,WIDERSPRUCH,JAHR,OHNE,FIKTION,EINVERNEHMEN,...Object.values(STELLUNG)]);
 const FRISTEN=Object.freeze([
   {id:'antrag',name:'Bauantrag im vereinfachten Verfahren',thema:'fristen',felder:[['tag','Vollständig eingereicht am','tag']],regel:w=>(Object.keys(w('entscheidung')?.zahlen||{}).length?w('entscheidung'):w('fiktion'))?.z.satz,
     rechne(x,w,lage){const e=w('entscheidung'),f=w('fiktion'),ze=e?.zahlen,zf=f?.zahlen,land=lage.land,out=[];if(!x.tag||!zf)return out;

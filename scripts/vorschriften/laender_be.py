@@ -43,7 +43,7 @@ def anlagen_betrvo(g, pdf):
         g.teile.append({'schluessel': 'anlage-' + n, 'nr': 'Anlage ' + n, 'titel': titel, 'gliederung': [], 'inhalt': [['a', '', [['f', wo]]]]})
 
 
-gesetz('be-betrvo', giltAb='2019-05-30', stand='vom 10. Oktober 2007 (GVBl. S. 516), zuletzt geändert durch Verordnung vom 10. Mai 2019 (GVBl. S. 273)', quelle=Q,
+gesetz('be-betrvo', lesung=1, giltAb='2019-05-30', stand='vom 10. Oktober 2007 (GVBl. S. 516), zuletzt geändert durch Verordnung vom 10. Mai 2019 (GVBl. S. 273)', quelle=Q,
     stamm=dict(heft='be-2007-027', seiten=(4, 11), ab=r'^§ 41 ', bis=r'^Berlin, den', **E2), stamm_hand=anlagen_betrvo,
     aenderungen=[
         dict(titel='18.06.2010', heft='be-2010-016', seiten=(9, 12), ab=r'^Artikel I$', bis=r'^Artikel II$', danach=absatz_2, **E2),

@@ -213,7 +213,7 @@ async function themen(x){
 /* Ein Land ohne eigene Sätze: die Paragrafen seines Rechts zur selben Sache, gefunden über die Artikel, auf denen die bayerischen Sätze beruhen. */
 async function paragrafenZu(t,land){
   const da=new Set(),r=[];
-  for(const z of K.zeilen(t,'BY')){const q=z.v+' '+z.s;if(da.has(q))continue;da.add(q);const x=K.richtlinie(z.v)?{v:z.v,t:(await verzeichnis(z.v)).find(y=>y.schluessel===z.s)}:await gegenstueck(z.v,z.s,land);if(x?.t&&!r.some(y=>y.v===x.v&&y.t.schluessel===x.t.schluessel))r.push(x)}
+  for(const z of K.zeilen(t,'BY')){const q=z.v+' '+z.s;if(da.has(q))continue;da.add(q);const e=K.richtlinie(z.v)?L.eigeneStelle(z.v,z.s,land,st.kopf):null,x=e?{v:e.v,t:(await verzeichnis(e.v)).find(y=>y.schluessel===e.s)}:await gegenstueck(z.v,z.s,land);if(x?.t&&!r.some(y=>y.v===x.v&&y.t.schluessel===x.t.schluessel))r.push(x)}
   return r.sort((a,b)=>st.kopf.get(a.v).sortierung-st.kopf.get(b.v).sortierung||a.t.reihenfolge-b.t.reihenfolge);
 }
 /* Der Paragraf eines anderen Landes zur selben Sache: {v, t} oder null */

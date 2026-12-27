@@ -171,7 +171,7 @@ async function paragrafenZu(sb, t, land, { K, L, kopf }) {
   const ziel = [], da = new Set();
   for (const z of K.zeilen(t, 'BY')) {
     const q = z.v + ' ' + z.s;if (da.has(q)) continue;da.add(q);
-    if (K.richtlinie(z.v)) { if (kopf.has(z.v)) ziel.push({ v: z.v, s: z.s });if (ziel.length >= GRENZEN.paragrafen) break;continue; }
+    if (K.richtlinie(z.v)) { const e = L.eigeneStelle(z.v, z.s, land, kopf);if (kopf.has(e.v) && !ziel.some(y => y.v === e.v && y.s === e.s)) ziel.push(e);if (ziel.length >= GRENZEN.paragrafen) break;continue; }
     const g = L.geschwister(z.v, kopf), nach = g.laender.find(x => x.land === land);if (!nach) continue;
     const paar = g.art === 'bauordnung' ? L.paar('BY', z.s, land) : undefined, dort = await verzeichnis(sb, nach.v), x = paar !== undefined ? dort.find(y => y.schluessel === paar) : K.verwandt((await verzeichnis(sb, z.v)).find(y => y.schluessel === z.s)?.titel, dort, nach.teil);
     if (x && !ziel.some(y => y.v === nach.v && y.s === x.schluessel)) ziel.push({ v: nach.v, s: x.schluessel });
