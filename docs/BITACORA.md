@@ -17,6 +17,19 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Vorschriften: Das Amtsblatt des Saarlandes erkennt das Office · Claude
+- Qué cambió y por qué: Das Amtsblatt des Saarlandes erlaubt Maschinen seine Dateien, gab dem Server aber nur eine leere Seite für alte Telefone: Es konnte dessen Kennung nicht einordnen. Dort nennt sich das Office jetzt in der üblichen Schreibweise für Programme, mit demselben Namen. Und wer eine Adresse bestellt, die woandershin führt, erfährt, wohin. Schleswig-Holstein hat sein Gesetz- und Verordnungsblatt seit 1947 im Netz, je Jahrgang eine Datei; davon holt der Server jetzt auch nur ein Stück.
+- Archivos: `supabase/functions/office-vorschriften/index.ts`, `docs/technik/VORSCHRIFTEN.md`, `tests/office-vorschriften-robots.test.mjs`.
+- Base de datos: nichts.
+- Deploy de funciones: `office-vorschriften`; noch nicht geschehen.
+- Cómo se probó: Test, dass jede Kennung den Namen des Office und des Büros trägt, und dass auch ein Stück nur von bestellten Häusern kommt; `deno check`.
+- Aprendizaje: Eine 404 ohne Inhalt heißt nicht, dass es die Datei nicht gibt.
+- Quedó pendiente o sin probar: ob es damit antwortet, zeigt sich erst dort.
+- Nachtrag: PR #501 wurde am 27.12.2026 um 07:42 zusammengeführt und ausgeliefert. Die Listen von Nordrhein-Westfalen (25 Seiten), Hamburg (380) und Schleswig-Holstein (333) sind da; das Verkündungsportal von Schleswig-Holstein antwortet, das Blatt von Sachsen-Anhalt unter den bekannten Adressen nicht.
+- PR: #502
+
+---
+
 ### 2026-12-27 · Vorschriften: Der Server reicht amtliche Listen und Blätter weiter · Claude
 - Qué cambió y por qué: Für 29 Vorschriften steht noch nur der Verweis da. Drei Listen der Technischen Baubestimmungen (Nordrhein-Westfalen, Hamburg, Schleswig-Holstein) und die Blätter von Schleswig-Holstein, Sachsen-Anhalt und dem Saarland liegen in Häusern, die dem Server des Office antworten, dem Rechner, an dem die Texte entstehen, aber nicht. Auf ausdrücklichen Wunsch von Gari (heute, 07:23) holt der Server sie dort und reicht sie zum Einarbeiten weiter.
   - **Nur das Bestellte:** Eine feste Liste von zehn Häusern, einige nur mit dem Teil, in dem die Dokumente liegen. Jede andere Adresse lehnt er ab, auch nach einer Weiterleitung. robots.txt gilt wie überall, und er nennt sich beim Namen.
