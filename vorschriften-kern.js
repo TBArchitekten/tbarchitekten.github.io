@@ -14,7 +14,7 @@ const FACH=Object.freeze([['planung','Planungsrecht'],['bauordnung','Bauordnung 
 const REGELWERK=new Set(V.GESETZE.filter(l=>l.einheit==='Nr.').map(l=>l.id)),kopf=v=>v&&REGELWERK.has(v.id)?{...v,einheit:'Nr.'}:v;
 /* Vom Office zusammengesetzt, weil das Portal des Landes Maschinen ausschließt (scripts/vorschriften/laender.py): die Fassung im Gesetzblatt und jede spätere
    Änderung. Beim Denkmalschutz ist der Anfang bei fünf Ländern eine Textsammlung von 2023. */
-const GESETZBLATT='bw-lbovvo bw-gavo bw-vstaettvo bw-vkvo bw-nrg hh-hbauo hh-garvo hh-vstaettvo hh-bevo hh-vkvo hh-wbg hh-dschg ni-nbauo ni-dvonbauo ni-nbauvorlvo ni-nvstaettvo ni-nbestaettvo ni-nuwg th-thuerbo th-bauvorlvo th-garvo th-vkvo th-wtg th-nrg rp-garstellvo rp-vstaettvo rp-vkvo rp-lwtg he-gav he-hgbp be-bauvorlv be-betrvo be-wtg be-nachbg mv-wotg'.split(' '),SAMMLUNG='bw-dschg be-dschg mv-dschg ni-dschg th-dschg'.split(' ');
+const GESETZBLATT='bw-lbovvo bw-gavo bw-vstaettvo bw-vkvo bw-nrg hh-hbauo hh-garvo hh-vstaettvo hh-bevo hh-vkvo hh-wbg hh-dschg ni-nbauo ni-dvonbauo ni-nbauvorlvo ni-nvstaettvo ni-nbestaettvo ni-nuwg th-thuerbo th-bauvorlvo th-garvo th-vkvo th-wtg th-nrg rp-garstellvo rp-vstaettvo rp-vkvo rp-lwtg he-gav he-hgbp be-bauvorlv be-betrvo be-wtg be-nachbg mv-wotg sh-bauvorlvo sh-garvo sh-feuvo sh-eltbauvo sh-vstaettvo sh-vkvo sh-bevo sh-nachbg'.split(' '),SAMMLUNG='bw-dschg be-dschg mv-dschg ni-dschg th-dschg'.split(' ');
 // Aus dem amtlichen PDF gelesen (quellen.mjs, art 'ablage'): einmal in der Woche, nicht jede Nacht mit der Quelle verglichen. Sachsens Liste liest das Office von der Seite des Landes.
 const ABLAGE=new Set([...[...REGELWERK].filter(v=>v!=='sn-vwvtb'),...GESETZBLATT,...SAMMLUNG,...'bund-dsgvo bund-voba bund-vobb mv-lbauo he-hbo he-dschg be-bauobln bw-tpqg hh-bauvorlvo rp-dschg rp-lbauo rp-bauuntpruefvo rp-lnrg he-nachbrg he-hber he-hvkr he-hvstaettr hb-bremlbo hb-dschg hb-wobeg ni-nnachbg sh-lbo sh-dschg sh-sbstg sl-lbo sl-bauvorlvo sl-vstaettvo sl-hochhvo sl-nachbg st-bauo st-nbg mv-garvo bund-mbo bund-mbauvorlv bund-mgarvo bund-mvstaettvo bund-mvkvo bund-mbevo bund-mfeuv bund-meltbauvo'.split(' ')]);
 // Eine Richtlinie der Bauministerkonferenz, die jedes Land mit seinen Technischen Baubestimmungen einführt; und ob ein Thema auf eine zurückgreift
@@ -338,7 +338,7 @@ const EINGEFUEHRT_LAND={
   NI:[[/Richtlinie über bauaufsichtliche Anforderungen an Schulen/,'ni-schulbaur']],
   NW:[[/Sonderbauverordnung(?: \(SBauVO\))?/,'nw-sbauvo'],[/Feuerungsverordnung(?: \(FeuVO NRW\))?/,'nw-feuvo']],
   HE:[[/\bH-BeR\b/,'he-hber'],[/\bH-VkR\b/,'he-hvkr'],[/\bH-VStättR\b/,'he-hvstaettr'],[/\bH-HHR\b/,'he-hhhr'],[/\bGaV\b/,'he-gav'],[/Muster-Richtlinie über bauaufsichtliche Anforderungen an Schulen/,'he-mschulbaur']],
-  SH:[[/Muster-Richtlinie über bauaufsichtliche Anforderungen an Schulen/,'bund-mschulbaur']],
+  SH:[[/Muster-Richtlinie über bauaufsichtliche Anforderungen an Schulen/,'bund-mschulbaur'],[/\bGarVO\b/,'sh-garvo'],[/\bFeuVO\b/,'sh-feuvo'],[/\bEltBauVO\b/,'sh-eltbauvo'],[/\bBeVO\b/,'sh-bevo'],[/\bVkVO\b/,'sh-vkvo'],[/(?<![A-Za-z])VStättVO\b/,'sh-vstaettvo']],
   SN:[[/\bSächsFeuVO\b/,'sn-feuvo'],[/\bSächsGarStellplVO\b/,'sn-garstellplvo'],[/\bSächsVStättVO\b/,'sn-vstaettvo']]};
 const EINGEFUEHRT_BW=[[/über Flächen für Rettungsgeräte der Feuerwehr/,'bund-mrflfw'],...EINGEFUEHRT.filter(([,v])=>EIGENE.BW[v]||v==='bund-mlueftung'),[/\bGaVO\b/,'bw-gavo'],[/\bVkVO\b/,'bw-vkvo'],[/(?<![A-Za-z])VStättVO\b/,'bw-vstaettvo']];
 function beimNamen(t,o){

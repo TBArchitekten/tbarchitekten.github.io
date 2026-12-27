@@ -32,7 +32,7 @@ const KELLER={1:'feuerhemmend',2:'feuerhemmend',3:'feuerbeständig',4:'feuerbest
 const RAUMWAND={3:'feuerhemmend',4:'hochfeuerhemmend, auch unter mechanischer Beanspruchung',5:'in der Bauart von Brandwänden'},RAUMSATZ='GK 3 feuerhemmend, GK 4 hochfeuerhemmend, GK 5 in der Bauart von Brandwänden',RAUMANKER=['Gebäudeklasse 5 die Bauart von Brandwänden','Gebäudeklasse 4 auch unter zusätzlicher mechanischer Beanspruchung hochfeuerhemmend','Gebäudeklasse 3 feuerhemmend'];
 
 // Verordnungen, die das Office für ein Land nicht im Wortlaut hat
-const OHNE_VST=Object.freeze({MV:'VStättVO M-V',SH:'VStättVO',ST:'VStättVO',TH:'ThürVVTB'}),OHNE_GAR=Object.freeze({NI:'GaStplVO',SH:'GarVO',SL:'GarVO',ST:'GaVO'});
+const OHNE_VST=Object.freeze({MV:'VStättVO M-V',ST:'VStättVO',TH:'ThürVVTB'}),OHNE_GAR=Object.freeze({NI:'GaStplVO',SL:'GarVO',ST:'GaVO'});
 const ZEILEN=Object.freeze([
 // ---------- Einordnung ----------
 {id:'klasse',gruppe:'einordnung',name:'Gebäudeklasse',thema:'gebaeudeklasse',je:{
@@ -478,6 +478,10 @@ SH:{wie:{MV:'klasse hochhaus bauhoehe buero laden betten schule weg leiter fern 
   gast:['=BW','2/4'],kita:['2/4','immer; Kindertagespflege in Wohnungen erst über zehn Kinder',{immer:true},'Tageseinrichtungen für Kinder','Kindertagespflege von mehr als zehn Kindern'],
   versammlung:['2/4',PERSONEN,{personen:100,besucher:200},'einzeln für die Nutzung durch mehr als 100 Personen bestimmt','insgesamt mehr als 200 Besucherinnen oder Besucher fassen'],
   grossgarage:['2/4','über 1 000 m² Nutzfläche',{flaeche:1000},'Garagen mit mehr als 1.000 m² Nutzfläche'],
+  vstaettv:['vstaettvo:1/1',VST,{besucher:200},'einzeln mehr als 200 Besucherinnen oder Besucher fassen','wenn diese Versammlungsräume gemeinsame Rettungswege haben'],
+  vszahl:['vstaettvo:1/2',VSZAHL+', wenn die Bauvorlagen nichts anderes sagen',{tisch:1,reihe:2},'Soweit sich aus den Bauvorlagen nichts anderes ergibt','Eine Besucherin oder ein Besucher je Quadratmeter Grundfläche des Versammlungsraumes','Zwei Besucherinnen oder Besucher je Quadratmeter Grundfläche des Versammlungsraumes'],
+  vstragwerk:['=SN','vstaettvo:3/1'],vsklasse:['vstaettvo:1/4',VSKLASSE,{klasse:5},'an diese Bauteile in Gebäuden der Gebäudeklasse 5 anzuwenden'],vsmuseum:['=SN','vstaettvo:1/3'],
+  garage:['=SN','garvo:2/10'],rampe:['garvo:5/1',RAMPE,RAMPEZ,'nicht mehr als 15 % geneigt','mindestens 2,75 m, in gewendelten Rampenbereichen mindestens 3,50 m'],platz:['=SN','garvo:6/1'],gasse:['garvo:6/2',GASSE,GASSEZ,'90 Grad | 6,50 | 6,00 | 5,50'],
   raum:['47/1','2,30 m',{hoehe:2.3},'lichte Raumhöhe von mindestens 2,30 m'],
   barriere:['50/1','ab drei Wohnungen: die eines Geschosses',{ab:3},'mehr als zwei Wohnungen müssen die Wohnungen mindestens eines Geschosses barrierefrei erreichbar'],
   abstell:['48/2','Wohngebäude der GK 3 bis 5: stufenlos für Kinderwagen und Fahrräder, getrennt für Rollstühle; dazu 3,50 m² je Wohnung, über 50 m² 6 m²',{klassen:[3,4,5]},'In Wohngebäuden der Gebäudeklassen 3 bis 5','Abstellräume für Kinderwagen, Fahrräder','Abstellraum von mindestens 6 m²'],

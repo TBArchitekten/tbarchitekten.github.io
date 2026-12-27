@@ -88,3 +88,19 @@ test('Brandenburg zählt in einer Nummer mit Buchstaben; Quadrat- und Kubikmeter
   assert.deepEqual(buchstaben([l(i('–','Strich',l(i('1.','bleibt'))))]),[l(i('–','Strich',l(i('1.','bleibt'))))]);
   const v=ausMarkdown('---\ntitel: Muster\n---\n\n# Muster\n\n<!-- norm id="1" -->\n### § 1 Maß\n\n(1) Bis 30 m3 und 1 600 m2, nicht 3 m 2.\n');assert.match(v.teile[0].volltext,/Bis 30 m³ und 1 600 m², nicht 3 m 2\./);
 });
+
+test('Schleswig-Holstein ist ganz im Wortlaut da: acht Texte aus dem Gesetzblatt, mit Tabellen, dem Scan der Garagenverordnung und den Änderungen des Nachbarrechts seit 1973',()=>{
+  const neu={'sh-bauvorlvo':20,'sh-garvo':27,'sh-feuvo':14,'sh-eltbauvo':9,'sh-vstaettvo':51,'sh-vkvo':33,'sh-bevo':17,'sh-nachbg':47};
+  assert.ok(Object.values(L.LAENDER.SH).every(x=>typeof x==='string'),'nirgends mehr nur ein Link');
+  for(const [v,n] of Object.entries(neu)){assert.equal(roh(v).teile.length,n,v);assert.match(lang(v),/vom Office aus dem Gesetzblatt zusammengestellt$/,v);assert.match(alle.get(v).url,/^https:\/\/www\.gesetze-rechtsprechung\.sh\.juris\.de\//);assert.doesNotMatch(JSON.stringify(roh(v)),/\*\)|GVOBI|&|[^\d]8 \d+ (?:Abs|LBO)| {2}|\b88 \d/,v)}
+  const tafel=(v,s)=>JSON.stringify(roh(v).teile.find(t=>t.schluessel===s).inhalt);
+  assert.match(tafel('sh-garvo','6'),/"90 Grad",1,1\],\["6,50",1,1\],\["6,00",1,1\],\["5,50",1,1\]/);assert.match(tafel('sh-vstaettvo','12'),/"über 1 000 je weitere 100",1,1\],\["0,9",1,1\],\["0,3",1,1\],\["0,6",1,1\]/);
+  assert.deepEqual(roh('sh-garvo').teile.map(t=>t.nr),Array.from({length:27},(_,i)=>'§ '+(i+1)));assert.match(text('sh-garvo','17'),/100 ppm \(= 100 cm³\/m³\)[\s\S]*mindestens 6 m³, bei anderen Garagen mindestens 12 m³ Abluft in der Stunde je m²/);assert.match(text('sh-garvo','22'),/bis zu 200 l Dieselkraftstoff und bis zu 20 l Benzin/);
+  // Bauvorlagen: drei Änderungen; Anlage 1 ist eine Zeichnung.
+  assert.match(text('sh-bauvorlvo','1'),/^\(2a\) Jede Bauvorlage/m);assert.match(tafel('sh-bauvorlvo','anlage-1'),/sh-bauvorlvo-1/);assert.ok(fs.existsSync(wo('vorschriften-bilder/sh-bauvorlvo-1.png')));
+  assert.match(text('sh-feuvo','2'),/fest eingestellte und auf einem Zusatzschild angegebene höchste nutzbare Leistung/);assert.match(text('sh-eltbauvo','5'),/bis zu 1 000 l Isolierflüssigkeit/);
+  // Nachbarrecht: § 37 von 1982 und 2016, § 41 von 1973, §§ 15 und 40 von 2021, § 3 von 2005 und 2021
+  assert.match(text('sh-nachbg','37'),/Die Verpflichtung nach Satz 1 darf nur unter Beachtung der nach § 39 Absatz 5 Nummer 2 des Bundesnaturschutzgesetzes/);assert.match(text('sh-nachbg','41'),/^\(2\) Unter Einhaltung des bisherigen Abstandes dürfen[\s\S]*^\(3\)[\s\S]*gilt Absatz 1 und 2 entsprechend\.$/m);
+  assert.equal(roh('sh-nachbg').teile.find(t=>t.schluessel==='15').titel,'Einseitige Grenzwand; Wärmeschutzüberbau');assert.match(text('sh-nachbg','15'),/um nicht mehr als 0,25 m überschreitet/);assert.match(text('sh-nachbg','40'),/bis zum Ablauf des vierten darauffolgenden Kalenderjahres/);assert.match(text('sh-nachbg','3'),/^\(3\) Ansprüche gemäß § 37 Absatz 2/m);
+  assert.match(text('sh-nachbg','39'),/^1\. Wald, bei Erst- und Wiederaufforstungen jedoch nur nach Maßgabe des § 12 Absatz 3 des Landeswaldgesetzes;/m);
+});

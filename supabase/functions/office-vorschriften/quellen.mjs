@@ -29,6 +29,8 @@ const ablage=(id,kuerzel,titel,gruppe,x={})=>({id,land:id.split('-')[0].toUpperC
 export const ARGEBAU='https://www.is-argebau.de/verzeichnis.aspx?id=991&o=759O986O991';
 // Aus Gesetzblättern zusammengesetzt (scripts/vorschriften/laender.py): Das Portal dieser Länder schließt Maschinen aus. url ist der Weg für die Leute.
 const BW_P='https://www.landesrecht-bw.de/perma?j=',HH_B='https://www.hamburg.de/politik-und-verwaltung/behoerden/behoerde-fuer-stadtentwicklung-und-wohnen/themen/wohnen/bauen/wege-zur-baugenehmigung/start-bauordnungsrecht-1120124';
+// So verlinkt das Innenministerium Schleswig-Holstein seine Verordnungen (Seite «Bauordnungsrecht»).
+const sh=(id,kuerzel,titel,gruppe,suche)=>ablage('sh-'+id,kuerzel,titel,gruppe,{url:'https://www.gesetze-rechtsprechung.sh.juris.de/jportal/?quelle=jlink&query='+encodeURIComponent(suche)+'+SH&psml=bsshoprod.psml&max=true&aiz=true'});
 const sl=(id,kuerzel,titel,gruppe,wache)=>ablage('sl-'+id,kuerzel,titel,gruppe,{url:'https://recht.saarland.de/',seite:'https://www.ing-saarland.de/de/service/gesetze.php',wache});
 // Baden-Württemberg stellt seine Technischen Baubestimmungen und die eigenen Richtlinien dazu als PDF auf eine Seite; der Dateiname nennt die Ausgabe.
 const BW_TB='https://mlw.baden-wuerttemberg.de/de/bauen-wohnen/bautechnik-und-bauoekologie/technische-baubestimmungen',BW_D='https://mlw.baden-wuerttemberg.de/fileadmin/redaktion/m-mlw/intern/Dateien/03_Bauen-Wohnen/Baurecht/3_Verwaltungsvorschriften/VWV_TB/VwV_TB_2025_12/';
@@ -184,6 +186,14 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('hb-dschg','BremDSchG','Bremisches Denkmalschutzgesetz','denkmal',{url:'https://www.transparenz.bremen.de/'}),
   ablage('hb-wobeg','BremWoBeG','Bremisches Wohn- und Betreuungsgesetz','pflege',{url:'https://www.transparenz.bremen.de/'}),
   ablage('sh-lbo','LBO','Landesbauordnung für das Land Schleswig-Holstein','bauordnung',{url:'https://www.gesetze-rechtsprechung.sh.juris.de/'}),
+  sh('bauvorlvo','BauVorlVO','Bauvorlagenverordnung','bauordnung','BauVorlV'),
+  sh('garvo','GarVO','Garagen- und Stellplatzverordnung','bauordnung','GaV'),
+  sh('feuvo','FeuVO','Feuerungsverordnung','bauordnung','FeuerAnlV'),
+  sh('eltbauvo','EltBauVO','Verordnung über den Bau von Betriebsräumen für elektrische Anlagen','bauordnung','EltBauVO'),
+  sh('vstaettvo','VStättVO','Versammlungsstättenverordnung','sonderbau','VStättV'),
+  sh('vkvo','VkVO','Verkaufsstättenverordnung','sonderbau','VkStättV'),
+  sh('bevo','BeVO','Beherbergungsstättenverordnung','sonderbau','BehStV'),
+  ablage('sh-nachbg','NachbG','Nachbarrechtsgesetz für das Land Schleswig-Holstein','nachbar',{url:'https://www.gesetze-rechtsprechung.sh.juris.de/'}),
   ablage('sh-dschg','DSchG','Denkmalschutzgesetz','denkmal',{url:'https://www.gesetze-rechtsprechung.sh.juris.de/'}),
   ablage('sh-sbstg','SbStG','Selbstbestimmungsstärkungsgesetz','pflege',{url:'https://www.gesetze-rechtsprechung.sh.juris.de/'}),
   ablage('sh-vvtb','VV TB SH','Verwaltungsvorschrift Technische Baubestimmungen Schleswig-Holstein','technik',{url:'https://www.schleswig-holstein.de/mm/downloads/MILIG/0325_VVTBSH.pdf',seite:'https://www.schleswig-holstein.de/DE/landesregierung/themen/planen-bauen-wohnen/bauen/Bautechnik',wache:'0325_VVTBSH.pdf'}),
