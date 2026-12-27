@@ -34,7 +34,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein richtiger Satz ohne seinen Grund sieht aus wie ein Fehler. Und was eine KI rechnen soll, rechnet besser ein Programm; sie soll abschreiben, was dasteht.
 - Quedó pendiente o sin probar: der Blick auf jedes wirkliche Projekt, sobald das Office sie neu gelesen hat.
 - Nachtrag: PR #507 wurde am 27.12.2026 um 21:13 zusammengeführt und ausgeliefert; die elf Texte sind seit 21:17 abgelegt, alle 215 stimmen mit den geprüften Abschriften überein.
-- PR: (siehe Merge)
+- PR: #508
 
 ---
 
