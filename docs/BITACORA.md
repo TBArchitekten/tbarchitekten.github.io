@@ -22,7 +22,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Archivos: `supabase/functions/office-vorschriften/index.ts`, `docs/technik/VORSCHRIFTEN.md`, `tests/office-vorschriften-robots.test.mjs`.
 - Base de datos: nichts.
 - Deploy de funciones: `office-vorschriften`; noch nicht geschehen.
-- Cómo se probó: Test, dass jede Kennung den Namen des Office und des Büros trägt;und dass auch ein Stück nur von bestellten Häusern kommt; `deno check`.
+- Cómo se probó: Test, dass jede Kennung den Namen des Office und des Büros trägt, und dass auch ein Stück nur von bestellten Häusern kommt; `deno check`.
 - Aprendizaje: Eine 404 ohne Inhalt heißt nicht, dass es die Datei nicht gibt.
 - Quedó pendiente o sin probar: ob es damit antwortet, zeigt sich erst dort.
 - Nachtrag: PR #501 wurde am 27.12.2026 um 07:42 zusammengeführt und ausgeliefert. Die Listen von Nordrhein-Westfalen (25 Seiten), Hamburg (380) und Schleswig-Holstein (333) sind da; das Verkündungsportal von Schleswig-Holstein antwortet, das Blatt von Sachsen-Anhalt unter den bekannten Adressen nicht.
