@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Sicherheitsprüfung hatte diesen Weg in der Nacht angehalten, solange niemand ihn verlangt hatte. Er stand als Frage im Bericht, mit dem Satz, der ihn erlaubt.
 - Quedó pendiente o sin probar: ob die Blätter von Sachsen-Anhalt antworten.
 - Nachtrag: PR #500 wurde am 27.12.2026 um 07:06 zusammengeführt; Tabelle angelegt, neun Funktionen ausgeliefert (401 ohne Anmeldung), 21 Dateien live gleich. Alle acht Blätter hat die Funktion gelesen: sieben sind auf dem neuesten Stand, Mecklenburg-Vorpommern folgt Nummer für Nummer. Die tägliche Prüfung meldet jetzt auch, wenn ein Blatt eines der Gesetze ändert.
-- PR: (siehe Merge)
+- PR: #501
 
 ---
 
