@@ -48,7 +48,7 @@ Der Assistent antwortet mit demselben Ergebnis: «Was gilt für unser Haus?», �
 - **Aus dem Modell:** Liegt im Reiter «Modell» ein Stand, kommen Höhen, Geschosse und Flächen gemessen von dort.
 - **Berichtigen:** Ein Wert lässt sich ändern oder ergänzen. Er gilt sofort für das ganze Team und geht Unterlage und Modell vor. **Eintrag entfernen** nimmt ihn zurück. Dort stehen auch die Antworten auf Fragen.
 - **Im Projekt entschieden, angenommen oder offen:** Was Protokolle, Angebote und Pläne selbst zum Baurecht sagen, steht beim passenden Ergebnis. Folgt aus den Maßen etwas anderes, sagt es die Zeile.
-- Bei mehreren Häusern steht zuerst das höchste da; oben wechselt man.
+- Bei mehreren Häusern steht zuerst das strengste da: das höchste, am Hang mit dem tieferen Gelände, sonst das größere. Oben wechselt man.
 - **Studien und Pläne anderer:** Aus einer Machbarkeitsstudie des Büros gilt die empfohlene Fassung. Eine frühere Planung anderer ist Hintergrund, kein eigenes Haus. Brandschutzkonzept, Statik, Vermessung und Bebauungsplan zählen ganz.
 - **Mit anderen Maßen durchspielen** öffnet das Formular mit den Werten des Projekts. Es ändert daran nichts, bis man sie übernimmt. **Alle Vorschriften** führt zu Themen, Gesetzen, Ländern und Urteilen.
 
@@ -59,6 +59,8 @@ Das Ergebnis ist so gut wie die Unterlagen. Vor dem Bauantrag gehört jede Angab
 - **Die Höhe** des obersten Fußbodens entscheidet über die Gebäudeklasse. Sie zählt ab dem Gelände im Mittel, nicht ab dem Erdgeschoss. Das Office rechnet sie aus den Fußböden im Schnitt und den Höhen an den Ecken des Hauses im Lageplan; aufgeklappt stehen alle Geschosse und Ecken da.
 - **Fehlt das Gelände,** rechnet es ab dem Erdgeschoss und sagt, ab wann es eine andere Klasse wäre. Passt ±0,00 nicht zur Vermessung, steht der Widerspruch oben. Fehlt jede Höhe, warten Rettungswege, Bauteile und Treppen; alles andere steht schon da.
 - **Am Hang:** Ein Gartengeschoss sagt, wie tief das Gelände auf seiner Seite liegt. Entscheidet das über die Gebäudeklasse, bleibt sie offen («3 oder 4»); die Seite nennt die Grenze und fragt zuerst nach der Höhe.
+- **Mehrere Wohnungen:** Nach der größten fragt die Seite nur, wenn eine über 400 m² haben könnte. Ob das möglich ist, sieht sie an der Gesamtfläche, am größten Geschoss oder an den Räumen in den Grundrissen.
+- **Erdbebengebiete in Baden-Württemberg:** Ob die Gemeinde auf der Liste des Landes steht, sieht das Office selbst nach. Dort wird die Statik auch bei kleinen Wohnhäusern geprüft. Nennt die Liste nur einzelne Gemarkungen, sagt es, welche.
 - **Ein Einfamilienhaus** ist eine einzige Wohnung. Was nur zwischen Wohnungen gilt, steht unter «Betrifft dieses Haus nicht». Rettungswege und Treppenraum gelten auch dort; oben steht, warum.
 - **Was eine niedrigere Klasse ändern würde:** Liegt das Haus knapp über einer Grenze, zeigt die Zeile unter dem Ergebnis, um wie viel und welche Anforderungen dann wegfielen.
 - **Knapp an einer Grenze:** Liegen nur Zentimeter zwischen zwei Gebäudeklassen, steht oben, was auf der anderen Seite gälte.

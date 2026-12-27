@@ -103,8 +103,8 @@ const ausListe=(land,lies,{je,einzeln=false})=>async(l,_,h)=>{
   for(const x of dran.slice(0,je)){if(!einzeln)await h.warte(PAUSE);const t=await h.pdf(x.url),kopf={jahr:x.jahr,nr:x.nr,am:x.am,titel:x.titel,url:x.url,text:x.titel+'\n'+(t||'')};aus.push(t===null?{...kopf,offen:true,geprueft_am:new Date().toISOString()}:{...kopf,offen:false})}
   return {neu:aus,fertig:!einzeln&&dran.length<=je};
 };
-/* Nachsehen, was vor ANFANG erschien (probe, l.ab): Heft für Heft nach der Nummer, mit seinen Buchstaben. So weit zurück, wie das Amtsblatt sie hergibt. */
-const saarNachNummer=async(l,h)=>{const neu=[];for(let n=Math.floor(l.nr/10),leer=0;leer<3&&neu.length<JE_ABRUF;n++){let gab=false;for(let b=0;b<9&&neu.length<JE_ABRUF;b++){const nr=n*10+b;if(nr<=l.nr)continue;await h.warte(PAUSE);const url=saarHeft(l.jahr,nr),t=await h.pdf(url);if(t===null)break;gab=true;neu.push({jahr:l.jahr,nr,am:tag(/Amtsblatt des Saarlandes Teil I vom (\d{1,2}\. \S+ \d{4})/.exec(fliess(t))?.[1]||t.slice(0,1500)),titel:'',url,text:t})}leer=gab?0:leer+1}return {neu,fertig:neu.length<JE_ABRUF}};
+/* Nachsehen, was vor ANFANG erschien (probe, l.ab): Heft für Heft nach der Nummer, mit seinen Buchstaben; manche Woche gibt es nur «49A» und «49B», keine «49». So weit zurück, wie das Amtsblatt sie hergibt. */
+const saarNachNummer=async(l,h)=>{const neu=[];for(let n=Math.floor(l.nr/10),leer=0;leer<3&&neu.length<JE_ABRUF;n++){let gab=false;for(let b=0;b<9&&neu.length<JE_ABRUF;b++){const nr=n*10+b;if(nr<=l.nr)continue;await h.warte(PAUSE);const url=saarHeft(l.jahr,nr),t=await h.pdf(url);if(t===null){if(!b)continue;break}gab=true;neu.push({jahr:l.jahr,nr,am:tag(/Amtsblatt des Saarlandes Teil I vom (\d{1,2}\. \S+ \d{4})/.exec(fliess(t))?.[1]||t.slice(0,1500)),titel:'',url,text:t})}leer=gab?0:leer+1}return {neu,fertig:neu.length<JE_ABRUF}};
 const mitText=async(r,h,text)=>{for(const x of r.neu){await h.warte(PAUSE);x.text=await text(x)||''}return r};
 export const BLAETTER=Object.freeze({
   BW:nummern((j,n)=>'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/'+j+'/GBl'+j+s(n).padStart(3,'0')+'.pdf',8),

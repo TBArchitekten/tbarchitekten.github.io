@@ -121,6 +121,10 @@ Was eine Richtlinie gilt, sagt `rolle` in `vorschriften-laender.js`: `EINGEFUEHR
 
 **Große Städte:** Über 250 000 Einwohner haben in Bayern München, Nürnberg und Augsburg; `grosseGemeinde` erkennt sie an der Postleitzahl der Adresse und setzt `gross`. Dort gilt nach Art. 6 Abs. 5a BayBO 1 H, wenn Gebäude der Klassen 1 bis 3 die nähere Umgebung prägen (`umgebung`, eine eigene Frage). Das Ergebnis `abstand` gibt es in allen Ländern.
 
+**Erdbebengebiete:** Die Anlage zur LBOVVO nennt sie für Baden-Württemberg, manche Gemeinden nur mit einzelnen Gemarkungen. `gemeindeAus` nimmt den Ort aus der Adresse (`gemeinde`), `erdbeben` sucht ihn in der Liste: `ganz`, `teil`, `nicht` oder null, wenn Ort oder Liste fehlt. Das Ergebnis `statik` sagt es, und die KI liest es mit dem Gerechneten; vorher fragte sie danach. `gebraucht` lädt die Anlage mit.
+
+**Mehrere Wohnungen:** `kleinteilig` heißt: im Schnitt höchstens 250 m² je Wohnung. Es zählt die Gesamtfläche, sonst das größte Geschoss mal ihre Zahl, sonst die Summe der Räume in den Grundrissen (`netto`, mal 1,6 für Wände und Unbeschriftetes), wenn jedes Geschoss dabei ist. Dann fragt niemand nach der größten Wohnung; der Satz nennt, wann es Klasse 5 wäre.
+
 **Zusammen** kommt beides in `vomProjekt` (`vorschriften-pruefen.js`), für die Seite wie für die Assistenten (`lageVon`, `inKuerze`): Eingetragenes, dann Gelesenes, ohne Plan mit Höhen die Machbarkeit, zuletzt die anderen Angaben. Jedes Feld behält seine Herkunft (`herkunft`).
 
 **Wann gelesen wird:** `spur` ist ein Abdruck aller Stellen; vom Projektwissen zählen nur die Zahlen, weil das Office die Seiten jede Nacht neu schreibt. Beim Öffnen des Reiters fragt die Seite `office-baurecht-ai` (Sitzung der Person, RLS); ist der Abdruck derselbe, antwortet sie ohne KI. Alle zehn Minuten sieht `office-projekt-check` nach (`hausNachlesen`): höchstens ein Projekt je Lauf, nach drei Minuten ohne neue Datei; was scheitert, kommt nach 55 Minuten wieder, höchstens dreimal. Wer am Lesen etwas verbessert, erhöht `VERSION` in `haus-lesen.mjs`: Dann liest das Office jedes Haus einmal neu. Der Verbrauch steht unter «Baurecht».
