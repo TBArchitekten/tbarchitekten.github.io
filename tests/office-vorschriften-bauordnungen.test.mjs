@@ -36,6 +36,13 @@ test('Mecklenburg-Vorpommern und Sachsen-Anhalt: Garagen, Wohnen mit Pflege und 
   assert.doesNotMatch(JSON.stringify(roh('st-nbg')),/leist en|Grunds tücken|"[a-zä] [a-zä]{2,}/);
 });
 
+test('Saarland: Denkmalschutz mit der Änderung von 2021; vom Erlass zu den Technischen Baubestimmungen alle Abweichungen, und wo eine Seite fehlt, steht es',()=>{
+  const d=roh('sl-dschg').teile;assert.deepEqual([d.length,d[0].nr,d.at(-1).nr],[33,'§ 1','§ 33']);assert.match(text('sl-dschg','10'),/schriftlich oder elektronisch/);assert.match(text('sl-dschg','3'),/schriftlich oder elektronisch/);assert.match(text('sl-dschg','8'),/Bodendenkm/);assert.match(lang('sl-dschg'),/^Fassung ab 17\.12\.2021, aus einer Textsammlung von 2023, mit einer zweiten Wort für Wort verglichen$/);
+  assert.equal(L.LAENDER.SL.denkmal,'sl-dschg');const e=roh('sl-vvtb').teile;assert.deepEqual(e.map(t=>t.schluessel),['eingang','1','2','3','3-1','3-2','3-3','3-4','3-5','3-6']);assert.match(text('sl-vvtb','1'),/in der Ausgabe 2025\/1 vom 20\. Mai 2025/);
+  assert.match(text('sl-vvtb','3-3'),/nicht nur für Sonderbauten im Sinne des § 2 Absatz 4 der LBO, sondern auch für bauliche Anlagen/);assert.match(text('sl-vvtb','3-1'),/A 2\.2\.2\.1\s+Dritte Verordnung zur Landesbauordnung \(Garagenverordnung – GarVO\)/);assert.equal(e[2].inhalt[0][2].find(b=>b[0]==='t')[2].length,17);
+  assert.match(text('sl-vvtb','2'),/\[Die Tabelle geht im Amtsblatt auf S\. 1030 weiter; diese Seite fehlt hier\.\]$/);assert.match(text('sl-vvtb','3-6'),/auf S\. 1032; diese Seite fehlt hier\.\]$/);assert.doesNotMatch(JSON.stringify(e),/ \.\d|\d \.|l I vom|A llg/);assert.match(lang('sl-vvtb'),/die beiden Seiten des Amtsblatts mit allen Abweichungen \(S\. 1029 und 1031\); zwei weitere fehlen$/);assert.match(roh('sl-vvtb').stand,/Auszug/);
+});
+
 test('Schleswig-Holstein und Niedersachsen: Denkmalschutz, Wohnen mit Pflege, Nachbarrecht und Schulen, wie beschlossen und mit jeder Änderung',()=>{
   const teile=v=>roh(v).teile,absaetze=(v,s)=>teile(v).find(t=>t.schluessel===s).inhalt.map(a=>a[1]);assert.deepEqual(['ni-nnachbg','ni-schulbaur','sh-dschg','sh-sbstg'].map(v=>teile(v).length),[67,16,26,32]);
   // Der Ausschuss strich in § 9 einen Absatz: Danach zählt weiter, was rechts steht. 2020 fiel in § 10 Absatz 3 weg.

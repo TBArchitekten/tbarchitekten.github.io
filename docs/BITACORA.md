@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Vorschriften: Auch Schleswig-Holstein und das Saarland liest das Office jede Nacht mit · Claude
+- Qué cambió y por qué: Gari hat heute (07:23) erlaubt, dass der Server die Blätter von Schleswig-Holstein, Sachsen-Anhalt und dem Saarland für «Vorschriften» liest. Die Texte sind seit heute Vormittag da; was dort neu erscheint, sah das Office bisher nicht.
+  - **Schleswig-Holstein:** Das Portal nennt die zehn neuesten Verkündungen und verlangt drei Minuten zwischen zwei Anfragen. Ein Lauf liest die Liste und merkt vor, was neu ist; jeder folgende liest ein Heft. Die Nummern erscheinen dort nicht der Reihe nach, deshalb zählt der Tag.
+  - **Saarland:** Die Seiten des Amtsblatts schließen Maschinen aus, die Hefte selbst nicht. Ihre Adresse folgt aus Nummer und Jahr, auch bei Heften mit Buchstaben («49B»).
+  - **Vorgemerkt ist nicht gelesen:** Lässt sich ein Heft nicht holen, bleibt es vorgemerkt und kommt am nächsten Tag wieder dran. Bis dahin nennt die Seite nur das Heft davor.
+  - **Saarland, zwei Texte mehr:** das Denkmalschutzgesetz, aus zwei unabhängigen Sammlungen, die Wort für Wort übereinstimmen (der einzige Unterschied ist die Änderung von 2021), und vom Erlass zu den Technischen Baubestimmungen die beiden Seiten mit allen Abweichungen. Dass sich am Denkmalschutz bis Mai 2026 nichts geändert hat, sagt ein Bebauungsplan von dort; für die Wochen danach die Beschlüsse des Landtags. Es fehlen noch achtzehn Vorschriften.
+- Archivos: `office-vorschriften/{landesblatt.mjs,index.ts,quellen.mjs}`, `vorschriften-{kern,verweis,laender}.js` mit Kopien, `vorschriften.js`, neu `vorschriften-texte/sl-{dschg,vvtb}.json`, `scripts/vorschriften/laender_{sl,denkmal}.py`, `tests/office-vorschriften-{landesblatt,bauordnungen,richtlinien,lesen}.test.mjs`, `tests/browser/office-vorschriften.chromium.mjs`, `tests/sql/office-vorschriften-acceptance.sql`, Anleitung, Technik, ESTADO.
+- Base de datos: `20261227221000_office_landesblatt_offen.sql`: eine neue Spalte `offen` in `office_landesblatt`, sonst nichts; noch nicht angewendet.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`; noch nicht geschehen.
+- Cómo se probó: beide Seiten, wie sie heute aussehen, dazu erfundene Hefte in derselben Form: die Folge der Läufe mit einer Tabelle im Speicher, ein Heft, das fehlt, ein Haus, das nicht antwortet, und dass die anderen Länder dann trotzdem an die Reihe kommen. Aus den echten Heften 2026/124 (Kiel) und 49A (Saarbrücken) liest dieselbe Bibliothek wie auf dem Server den Text.
+- Aprendizaje: Wer eine Seite nicht lesen darf, darf manchmal trotzdem die Datei, die sie zeigt. Es steht in der robots.txt, nicht in der Vermutung.
+- Quedó pendiente o sin probar: die erste Nacht. Sachsen-Anhalt und Bremen lassen sich so nicht lesen: Das eine antwortet nicht, das andere schließt Maschinen aus.
+- Nachtrag: PR #510 wurde am 27.12.2026 um 23:49 zusammengeführt und ausgeliefert; alle neun Funktionen antworten, die Seite ist auf dem Stand des Repos.
+- PR: #511
+
+---
+
 ### 2026-12-27 · Baurecht: Am Hang zählt, wie tief das Gelände liegt · Claude
 - Qué cambió y por qué: Beim Nachlesen der Projekte nach #509 kam ein Haus am Hang in die falsche Klasse. Der Schnitt nennt Fußböden, aber kein Gelände; das Office rechnete ab dem Erdgeschoss und blieb knapp unter 7 m. Der Schnitt zeigt aber ein Gartengeschoss: Auf seiner Seite liegt das Gelände ein Geschoss tiefer, im Mittel also auch.
   - **Gartengeschoss:** Es sagt, wie tief das Gelände auf einer Seite reicht. Steht auch die hohe Seite da, liegt das Mittel dazwischen. Steht keine da, rechnet das Office mit beiden Enden; ändert das die Klasse, steht «3 oder 4» da, mit der Grenze, und die Seite fragt zuerst nach der Höhe. Es heißt auch nicht mehr Kellergeschoss.

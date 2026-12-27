@@ -114,3 +114,42 @@ def nachbarrecht(g, pdf):
 gesetz('sl-nachbg', giltAb='2015-09-04', stand='vom 28. Februar 1973, zuletzt geändert durch Artikel 3 des Gesetzes vom 15. Juli 2015 (Amtsbl. I S. 632)', quelle='Ministerium der Justiz des Saarlandes, Broschüre zum Nachbarrecht (2023, Gemeinde Heusweiler), verglichen mit der Ausgabe von 2008 (Stadt Lebach)',
        absetzen=[('19a', 'Eine nur geringfügige Beeinträchtigung im Sinne von Satz 1')], stamm_hand=nachbarrecht,
        stamm=dict(heft=heft('sl-nachbar-heusweiler', 'https://www.heusweiler.de/fileadmin/user_upload/dl_broschuere_nachbarrecht.pdf'), spalten=1, seiten=(21, 35), kopf=30, fuss=34, fett=True, feste=(42.5, 510)))
+
+
+heft('sl-vvtb-2025', 'https://nullbarriere.de/files/pdf/gesetze/vv-tb/saarland-vvtb.pdf')
+def vvtb(pdf):
+    """Der Erlass vom 7. November 2025 führt das Muster in der Ausgabe 2025/1 ein, mit wenigen Abweichungen (Amtsbl. I S. 1029). Das Amtsblatt gibt Hefte von 2025 nicht mehr heraus; zwei seiner
+    Seiten, 1029 und 1031, druckt nullbarriere.de im Original ab (robots.txt erlaubt /files/pdf/). Auf ihnen stehen alle Abweichungen. Es fehlen S. 1030 mit dem Rest der Tabelle der
+    Paragrafen und S. 1032 mit dem Schluss von Nr. 3.6 und dem Tag des Inkrafttretens; der Text sagt es an beiden Stellen."""
+    import pdfplumber
+    from aus_pdf import verbinde
+    p = lambda x: ['p', eng(x)]; eng = lambda t: re.sub(r'(?<=\d) (?=\.\d)|(?<=\d\.) (?=\d+[.,/ )])|(?<=[\w)“%²]) (?=[.,;:](?:\s|$|\d))', '', t).replace('§', '§ ').replace('§  ', '§ ').replace('www. dibt .de', 'www.dibt.de').replace('A llgemeine', 'Allgemeine').replace('MInd-BauRL', 'MIndBauRL')
+    d = pdfplumber.open(f'{pdf}/sl-vvtb-2025.pdf'); teile = []
+
+    def spalte(s, x0, x1, y0, y1): return [eng(z).strip() for z in (s.crop((x0, y0, x1, y1)).extract_text(x_tolerance=1.5) or '').split('\n') if z.strip() and not re.match(r'Amtsblatt des Saarlandes Teil$|l I vom 20\.', z)]
+
+    def neu(schl, nr, titel, *inhalt): teile.append({'schluessel': schl, 'nr': nr, 'titel': titel, 'gliederung': [], 'inhalt': [['a', '', list(inhalt)]]}); return teile[-1]['inhalt'][0][2]
+
+    def zwischen(l, von, bis):  # die Zeilen nach der Zeile, die mit von beginnt, bis vor die mit bis
+        i = next(i for i, z in enumerate(l) if re.match(von, z)); j = next((j for j, z in enumerate(l) if j > i and re.match(bis, z)), len(l)) if bis else len(l); return l[i:j]
+    eins, drei = d.pages[1], d.pages[2]; m = eins.width / 2; links = spalte(eins, 0, m, 55, 735); rechts = spalte(eins, m, eins.width, 55, 126); tafel = eins.find_tables()[0].extract()
+    neu('eingang', 'Eingang', '', p(verbinde(zwischen(links, r'Gemäß § 86a', r'1\. ')))); a = zwischen(links, r'1\. ', r'2\. ')[1:]; k = next(i for i, z in enumerate(a) if z.startswith('Die MVV TB in der'))
+    neu('1', 'Nr. 1', 'Veröffentlichung', p(verbinde(a[:k])), p(verbinde(a[k:])))
+    zelle = lambda x: eng(verbinde((x or '').split('\n'))); kopf, *zeilen = [[[zelle(x), 1, 1] for x in z] for z in tafel]
+    neu('2', 'Nr. 2', 'Landesrechtliche Bezüge und Verweise', p(verbinde(zwischen(links, r'2\. ', '')[1:])), p(verbinde(rechts)), ['t', [kopf], zeilen], p('[Die Tabelle geht im Amtsblatt auf S. 1030 weiter; diese Seite fehlt hier.]'))
+    l = [z for x in ((0, m), (m, drei.width)) for z in spalte(drei, *x, 60, 785)]; neu('3', 'Nr. 3', 'Abweichungen', p(verbinde(zwischen(l, r'3\. Abw', r'3\.1 ')[1:])))
+    t = zwischen(l, r'3\.1 ', r'3\.2 '); marken = [i for i, z in enumerate(t) if re.fullmatch(r'A 2\.2\.\d\.\d+', z)]; schluss = next(i for i, z in enumerate(t) if z.startswith('Die hier unter Nummer 3.1')); b = next(i for i, z in enumerate(t) if z.startswith('B 2.1.2, Anlage'))
+    neu('3-1', 'Nr. 3.1', '', p(verbinde([t[0][4:], *t[1:marken[0]]])), ['l', [[t[i], [p(verbinde(t[i + 1:j]))]] for i, j in zip(marken, marken[1:] + [schluss])]], p(verbinde(t[schluss:b])), ['l', [[t[b], [p(t[b + 1]), p(verbinde(t[b + 2:]))]]]])
+    for nr in ('3.2', '3.3', '3.4', '3.5', '3.6'):
+        t = zwischen(l, re.escape(nr) + ' ', re.escape('3.' + str(int(nr[2]) + 1)) + ' ' if nr != '3.6' else ''); t[0] = t[0][4:]; ein = next((i for i, z in enumerate(t) if re.match(r'(Die Einführung bezieht sich|Die Technische Regel Technische)', z)), None)
+        inhalt = [p(verbinde(t[:ein]))] if ein else [p(verbinde(t))]
+        if nr == '3.4': inhalt.append(p(verbinde(t[ein:])))
+        if nr == '3.5':
+            striche = [i for i, z in enumerate(t) if z.startswith('— ')]; ende = next(i for i, z in enumerate(t) if z.startswith('Die Abschnitte 4.3.6'))
+            inhalt += [p(verbinde(t[ein:striche[0]])), ['l', [['—', [p(verbinde([t[i][2:], *t[i + 1:j]]))]] for i, j in zip(striche, striche[1:] + [ende])]], p(verbinde(t[ende:]))]
+        if nr == '3.6': g = verbinde(t[ein:]); i = g.index(' Der Verweis führt'); inhalt += [p(g[:i]), p('[Der Schluss dieser Nummer und was danach folgt, stehen im Amtsblatt auf S. 1032; diese Seite fehlt hier.]')]
+        neu(nr.replace('.', '-'), 'Nr. ' + nr, '', *inhalt)
+    return teile, {}
+
+
+gesetz('sl-vvtb', giltAb='', stand='Erlass vom 7. November 2025 (Amtsbl. I S. 1029), Auszug, mit der MVV TB 2025/1', quelle='Amtsblatt des Saarlandes, S. 1029 und 1031, abgedruckt bei nullbarriere.de', lies=vvtb)

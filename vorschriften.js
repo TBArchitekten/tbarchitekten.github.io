@@ -356,8 +356,8 @@ function verkuendet(v,stueck=''){
 /* Bis wohin das Gesetzblatt eines Landes gelesen ist: Bis dahin hat sich am Gesetz nichts geändert, was nicht hier steht. In Rheinland-Pfalz sind es nur die Titel. */
 const blaetter=new Map();
 async function gelesenBis(v){
-  if(!K.blattgesetz(v))return '';if(!blaetter.has(v.land))blaetter.set(v.land,sb.from('office_landesblatt').select('jahr,nr,am').eq('land',v.land).order('jahr',{ascending:false}).order('nr',{ascending:false}).limit(1).then(({data})=>data?.[0]||null,()=>null));
-  const x=await blaetter.get(v.land);return x?(v.land==='RP'?'; Titel im Gesetzblatt':'; Gesetzblatt')+' gelesen bis '+K.datum(x.am)+' (Nr. '+x.nr+')':'';
+  if(!K.blattgesetz(v))return '';if(!blaetter.has(v.land))blaetter.set(v.land,sb.from('office_landesblatt').select('land,jahr,nr,am,offen').eq('land',v.land).order('am',{ascending:false}).limit(40).then(({data})=>K.blattStand(v.land,data),()=>null));
+  const x=await blaetter.get(v.land);return x?(v.land==='RP'?'; Titel im Gesetzblatt':v.land==='SL'?'; Amtsblatt':'; Gesetzblatt')+' gelesen bis '+K.datum(x.am)+(x.nr?' (Nr. '+x.nr+')':''):'';
 }
 function angekuendigt(v){
   const da=(v.angekuendigt||[]).filter(x=>!x.da),l=da.filter(x=>x.ab&&heute()<x.ab),b=da.filter(x=>!x.ab&&!x.am);

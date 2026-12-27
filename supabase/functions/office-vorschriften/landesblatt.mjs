@@ -1,7 +1,7 @@
 // TBA Office · Die Gesetzblätter der Länder mitlesen (27.12.2026, Claude). Wo ein Land Maschinen von seinem Portal ausschließt, steht das Gesetz hier so, wie es
-// das Office einmal aus dem Gesetzblatt zusammengesetzt hat (Ablage). Ändert es sich, sagt das nur das Gesetzblatt selbst. Acht Länder geben es für Maschinen
+// das Office einmal aus dem Gesetzblatt zusammengesetzt hat (Ablage). Ändert es sich, sagt das nur das Gesetzblatt selbst. Zehn Länder geben es für Maschinen
 // frei: Das Office liest dort jede Nacht weiter, wo es aufgehört hat, und schreibt an das Gesetz, was verkündet und hier noch nicht eingearbeitet ist.
-// Rein und ohne Netz: Wie eine Seite geholt wird, sagt h in index.ts. Gelesen wird nur, was die robots.txt des Hauses erlaubt.
+// Ohne Netz: Wie eine Seite geholt wird, sagt haus in index.ts. Gelesen wird nur, was die robots.txt des Hauses erlaubt.
 import {VORSCHRIFTEN} from './quellen.mjs';
 
 export const JE_ABRUF=4,PAUSE=1500;
@@ -14,16 +14,21 @@ export const NAMEN=Object.freeze({
   NI:{'ni-nbauo':'Niedersächsische[nr]? Bauordnung','ni-dvonbauo':'Durchführungsverordnung zur Niedersächsischen Bauordnung','ni-nbauvorlvo':'Bauvorlagenverordnung','ni-nvstaettvo':'Versammlungsstättenverordnung','ni-nbestaettvo':'Beherbergungsstättenverordnung','ni-nuwg':'Gesetz(?:es)? über unterstützende Wohnformen','ni-nnachbg':'Nachbarrechtsgesetz','ni-dschg':'Denkmalschutzgesetz'},
   RP:{'rp-lbauo':'Landesbauordnung(?: Rheinland-Pfalz)?','rp-bauuntpruefvo':'Landesverordnung über Bauunterlagen und die bautechnische Prüfung','rp-garstellvo':'Garagenverordnung|Garagen- und Stellplatzanlagenverordnung|Landesverordnung über den Bau und Betrieb von Garagen','rp-vstaettvo':'Versammlungsstättenverordnung','rp-vkvo':'Verkaufsstättenverordnung','rp-lwtg':'Landesgesetz(?:es)? über Wohnformen und Teilhabe','rp-lnrg':'Landesnachbarrechtsgesetz|Nachbarrechtsgesetz','rp-dschg':'Denkmalschutzgesetz'},
   TH:{'th-thuerbo':'Thüringer Bauordnung','th-bauvorlvo':'Bauvorlagenverordnung','th-garvo':'Garagenverordnung','th-vkvo':'Verkaufsstättenverordnung','th-wtg':'Wohn- und Teilhabegesetz','th-nrg':'Nachbarrechtsgesetz','th-dschg':'Denkmalschutzgesetz'},
+  SH:{'sh-lbo':'Landesbauordnung','sh-bauvorlvo':'Bauvorlagenverordnung|Landesverordnung über Bauvorlagen','sh-garvo':'Garagenverordnung|Garagen- und Stellplatzverordnung|Landesverordnung über den Bau und Betrieb von Garagen','sh-feuvo':'Feuerungsverordnung','sh-eltbauvo':'(?:Landesv|V)erordnung über den Bau von Betriebsräumen für elektrische Anlagen','sh-vstaettvo':'Versammlungsstättenverordnung','sh-vkvo':'Verkaufsstättenverordnung','sh-bevo':'Beherbergungsstättenverordnung','sh-nachbg':'Nachbarrechtsgesetz','sh-dschg':'Denkmalschutzgesetz','sh-sbstg':'Selbstbestimmungsstärkungsgesetz'},
+  SL:{'sl-lbo':'Landesbauordnung','sl-bauvorlvo':'Bauvorlagenverordnung','sl-vstaettvo':'Versammlungsstättenverordnung','sl-hochhvo':'Hochhausverordnung','sl-nachbg':'Nachbarrechtsgesetz','sl-dschg':'Denkmalschutzgesetz'},
   // Der Landtag führt nur die Hefte, in denen ein Gesetz steht; eine Verordnung (GarVO) erschiene dort nur zufällig.
   MV:{'mv-lbauo':'Landesbauordnung(?: Mecklenburg-Vorpommern)?','mv-wotg':'Wohnformen- und Teilhabegesetz','mv-dschg':'Denkmalschutzgesetz'}
 });
 /* Bis zu dieser Nummer sind die Blätter von Hand durchgesehen und eingearbeitet; ist ein Gesetz weiter, steht es bei ihm (bis in quellen.mjs). */
-export const ANFANG=Object.freeze({BW:{jahr:2026,nr:127,am:'2026-12-23'},BE:{jahr:2026,nr:41,am:'2026-12-23'},HE:{jahr:2026,nr:106,am:'2026-12-22'},HH:{jahr:2026,nr:41,am:'2026-12-22'},NI:{jahr:2026,nr:136,am:'2026-12-22'},RP:{jahr:2026,nr:51,am:'2026-12-23'},TH:{jahr:2026,nr:12,am:'2026-12-23'},MV:{jahr:2026,nr:21,am:'2026-07-21'}});
+export const ANFANG=Object.freeze({BW:{jahr:2026,nr:127,am:'2026-12-23'},BE:{jahr:2026,nr:41,am:'2026-12-23'},HE:{jahr:2026,nr:106,am:'2026-12-22'},HH:{jahr:2026,nr:41,am:'2026-12-22'},NI:{jahr:2026,nr:136,am:'2026-12-22'},RP:{jahr:2026,nr:51,am:'2026-12-23'},TH:{jahr:2026,nr:12,am:'2026-12-23'},MV:{jahr:2026,nr:21,am:'2026-07-21'},SH:{jahr:2026,nr:112,am:'2026-12-22'},SL:{jahr:2026,nr:492,am:'2026-12-18'}});
 /* Wo die Blätter liegen: für Leute, und für die erste Zeile eines Landes */
-export const QUELLE=Object.freeze({BW:'https://www.landtag-bw.de/',BE:'https://www.berlin.de/sen/justiz/service/gesetze-und-verordnungen/',HE:'https://starweb.hessen.de/',HH:'https://www.luewu.de/gvbl/',NI:'https://www.verkuendung-niedersachsen.de/',RP:'https://verkuendung.rlp.de/de/gesetz-und-verordnungsblatt',TH:'https://parldok.thueringer-landtag.de/ParlDok/',MV:'https://www.dokumentation.landtag-mv.de/parldok/'});
-const KURZ={BW:'GBl.',BE:'GVBl. Berlin',HE:'GVBl. Hessen',HH:'HmbGVBl.',NI:'Nds. GVBl.',RP:'GVBl. Rheinland-Pfalz',TH:'GVBl. Thüringen',MV:'GVOBl. M-V'};
-export const fundstelle=(land,jahr,nr)=>KURZ[land]+' '+jahr+' Nr. '+nr;
-export const spaeter=(a,b)=>a.jahr>b.jahr||a.jahr===b.jahr&&a.nr>b.nr;
+export const QUELLE=Object.freeze({BW:'https://www.landtag-bw.de/',BE:'https://www.berlin.de/sen/justiz/service/gesetze-und-verordnungen/',HE:'https://starweb.hessen.de/',HH:'https://www.luewu.de/gvbl/',NI:'https://www.verkuendung-niedersachsen.de/',RP:'https://verkuendung.rlp.de/de/gesetz-und-verordnungsblatt',TH:'https://parldok.thueringer-landtag.de/ParlDok/',MV:'https://www.dokumentation.landtag-mv.de/parldok/',SH:'https://verkuendungsportal.schleswig-holstein.de/home/gvobl',SL:'https://www.amtsblatt.saarland.de/'});
+/* Kiel vergibt die Nummern, bevor verkündet wird: 2026/144 erschien vor 2026/112. Dort zählt der Tag. Im Saarland gibt es Hefte mit Buchstaben: «49B» steht als 492. */
+export const NACH_TAG=Object.freeze(new Set(['SH'])),MIT_LISTE=Object.freeze(new Set(['SH','SL']));
+export const heftNr=(land,nr)=>land==='SL'?Math.floor(nr/10)+' ABCDEFGHI'.charAt(nr%10).trim():String(nr);
+const KURZ={BW:'GBl.',BE:'GVBl. Berlin',HE:'GVBl. Hessen',HH:'HmbGVBl.',NI:'Nds. GVBl.',RP:'GVBl. Rheinland-Pfalz',TH:'GVBl. Thüringen',MV:'GVOBl. M-V',SH:'GVOBl. Schl.-H.',SL:'Amtsbl. I'};
+export const fundstelle=(land,jahr,nr)=>KURZ[land]+' '+jahr+(land==='SH'?'/':' Nr. ')+heftNr(land,nr);
+export const spaeter=(a,b,land='')=>NACH_TAG.has(land)?a.am>b.am:a.jahr>b.jahr||a.jahr===b.jahr&&a.nr>b.nr;
 
 // ---------- Was eine Nummer ändert ----------
 const s=x=>String(x??'');
@@ -82,6 +87,24 @@ const parldok=(land,pause,je)=>async(l,_,h)=>{
   const frage={devicekey:'',max:20,withfilter:false,sort:2,topk:3,llm:0,newdocsearch:false,limit:{Length:14},tags:[{type:7,id:'4',label:'Dokumentart: Gesetz- und Verordnungsblatt',ored:true}]},r=auswahl(ausParldok(JSON.parse(await h.text(QUELLE[land]+'Fulltext/Search',{data:JSON.stringify(frage)},true)||'null'),QUELLE[land]),l,land);
   const neu=[];for(const x of r.neu.slice(0,je)){await h.warte(pause);x.text=await h.pdf(x.url)||'';neu.push(x)}return {neu,fertig:r.fertig&&r.neu.length<=je};
 };
+/* Schleswig-Holstein: die zehn neuesten Verkündungen, jede mit eigener Nummer, eigener Seite und eigenem PDF */
+export function ausKiel(html){return s(html).split('c-announcement__item"').slice(1).flatMap(x=>{const m=/GVOBl\. Schl\.-H\. (\d{4})\/(\d+) vom (\d{1,2}\. \S+ \d{4})/.exec(klar(x).replace(/\s+/g,' ')),a=/c-announcement__title"[^>]*>\s*<a href="(https:[^"?]+)[^"]*"[^>]*>([\s\S]*?)<\/a>/.exec(x);return m&&a?[{jahr:Number(m[1]),nr:Number(m[2]),am:tag(m[3]),titel:klar(a[2]).replace(/\s+/g,' ').trim().slice(0,600),url:klar(a[1])+'.pdf?__blob=publicationFile&v=1'}]:[]})}
+/* Saarland: die acht neuesten Hefte des Teils I auf der Startseite. Die Seiten dahinter schließen Maschinen aus, die Hefte selbst nicht; ihr Name folgt aus Nummer und Jahr. */
+const saarHeft=(jahr,nr)=>QUELLE.SL+'jportal/docs/news_anlage/sl/pdf/VerkBl/ABl/ads_'+heftNr('SL',nr)+'-'+jahr+'_teil_I_signed.pdf';
+export function ausSaar(html){return [...klar(html).replace(/\s+/g,' ').matchAll(/Ausgabe Nr\. (\d+)([A-I])? vom (\d{1,2}\. \S+ \d{4}) \/ Amtsblatt des Saarlandes Teil I(?![I\w])/g)].map(m=>{const am=tag(m[3]),jahr=Number(am.slice(0,4)),nr=Number(m[1])*10+(m[2]?m[2].charCodeAt(0)-64:0);return {jahr,nr,am,titel:'',url:saarHeft(jahr,nr)}})}
+/* Eine Liste der neuesten Hefte: Neu ist, was darauf steht und hier noch nicht. l.zeilen: was das Office von diesem Land kennt. Was sich nicht gleich lesen lässt, bleibt vorgemerkt
+   (offen) und kommt am nächsten Tag wieder dran; bis dahin sagt die Seite nicht, es sei gelesen. einzeln: Das Haus verlangt drei Minuten zwischen zwei Anfragen. Dann merkt ein Lauf
+   die neuen nur vor, und jeder folgende liest eines. */
+const TAG=864e5,nachTag=(a,b)=>a.am<b.am?-1:a.am>b.am?1:a.nr-b.nr;
+const ausListe=(land,lies,{je,einzeln=false})=>async(l,_,h)=>{
+  const da=l.zeilen||[],kennt=new Set(da.map(z=>z.jahr+'/'+z.nr)),faellig=da.filter(z=>z.offen&&(!z.geprueft_am||Date.parse(z.geprueft_am)<Date.now()-.8*TAG)).sort(nachTag),neu=[];
+  if(!einzeln||!faellig.length){const liste=lies(await h.text(QUELLE[land])||'');if(!liste.length)throw Error('landesblatt_unlesbar: '+land);neu.push(...liste.filter(x=>x.am>(l.ab?l.am:ANFANG[land].am)&&!kennt.has(x.jahr+'/'+x.nr)).sort(nachTag));if(einzeln)return {neu:neu.map(x=>({...x,offen:true,text:x.titel})),fertig:!neu.length}}
+  const dran=[...faellig,...neu],aus=[];
+  for(const x of dran.slice(0,je)){if(!einzeln)await h.warte(PAUSE);const t=await h.pdf(x.url),kopf={jahr:x.jahr,nr:x.nr,am:x.am,titel:x.titel,url:x.url,text:x.titel+'\n'+(t||'')};aus.push(t===null?{...kopf,offen:true,geprueft_am:new Date().toISOString()}:{...kopf,offen:false})}
+  return {neu:aus,fertig:!einzeln&&dran.length<=je};
+};
+/* Nachsehen, was vor ANFANG erschien (probe, l.ab): Heft für Heft nach der Nummer, mit seinen Buchstaben. So weit zurück, wie das Amtsblatt sie hergibt. */
+const saarNachNummer=async(l,h)=>{const neu=[];for(let n=Math.floor(l.nr/10),leer=0;leer<3&&neu.length<JE_ABRUF;n++){let gab=false;for(let b=0;b<9&&neu.length<JE_ABRUF;b++){const nr=n*10+b;if(nr<=l.nr)continue;await h.warte(PAUSE);const url=saarHeft(l.jahr,nr),t=await h.pdf(url);if(t===null)break;gab=true;neu.push({jahr:l.jahr,nr,am:tag(/Amtsblatt des Saarlandes Teil I vom (\d{1,2}\. \S+ \d{4})/.exec(fliess(t))?.[1]||t.slice(0,1500)),titel:'',url,text:t})}leer=gab?0:leer+1}return {neu,fertig:neu.length<JE_ABRUF}};
 const mitText=async(r,h,text)=>{for(const x of r.neu){await h.warte(PAUSE);x.text=await text(x)||''}return r};
 export const BLAETTER=Object.freeze({
   BW:nummern((j,n)=>'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/'+j+'/GBl'+j+s(n).padStart(3,'0')+'.pdf',8),
@@ -92,11 +115,13 @@ export const BLAETTER=Object.freeze({
     return mitText(auswahl(ausNiedersachsen(JSON.parse(await h.text(NIEDERSACHSEN+'/api/search',frage)||'null')),l,'NI'),h,async x=>{const d=JSON.parse(await h.text(NIEDERSACHSEN+'/api/ndsgvbl/'+x.jahr+'/'+x.nr)||'null'),u=d?.mainDocument?.file?.downloadLink;if(!u)return x.titel;await h.warte(PAUSE);return x.titel+'\n'+(await h.pdf(NIEDERSACHSEN+u)||'')})},
   RP:async(l,_,h)=>auswahl(ausPfalz(await h.text(PFALZ)),l,'RP'),
   TH:parldok('TH',4000,JE_ABRUF),
-  MV:parldok('MV',75000,1)
+  MV:parldok('MV',75000,1),
+  SH:ausListe('SH',ausKiel,{je:1,einzeln:true}),
+  SL:(l,heute,h)=>l.ab?saarNachNummer(l,h):ausListe('SL',ausSaar,{je:2})(l,heute,h)
 });
 export const LAENDER=Object.freeze(Object.keys(BLAETTER));
 
-/* Weiterlesen nach der letzten bekannten Nummer eines Landes, höchstens JE_ABRUF. h: {text(adresse, frage?, als Formular?), pdf(adresse)} → Text oder null, wenn es die Adresse nicht
+/* Weiterlesen nach der letzten bekannten Nummer eines Landes, höchstens JE_ABRUF; bei einer Liste (MIT_LISTE) mit letzte.zeilen, allem, was das Office davon kennt. h: {text(adresse, frage?, als Formular?), pdf(adresse)} → Text oder null, wenn es die Adresse nicht
    gibt; warte(ms). → {neu:[{land, jahr, nr, am, titel, url, betrifft}], fertig: Danach kommt heute nichts mehr} */
 export async function weiterlesen(land,letzte,heute,h){
   const r=await BLAETTER[land](letzte,heute,h);
@@ -104,9 +129,40 @@ export async function weiterlesen(land,letzte,heute,h){
 }
 /* Was an einem Gesetz steht: seine eigenen Ankündigungen (mit Tag) und was seit seiner Fassung verkündet ist. zeilen: office_landesblatt */
 export function mitBlatt(v,eigene,zeilen){
-  const ab=ANFANG[v.land];if(!ab)return eigene||[];const bis=v.bis?{jahr:Number(v.bis.split('/')[0]),nr:Number(v.bis.split('/')[1])}:ab;
-  return [...(eigene||[]).filter(x=>x.ab),...(zeilen||[]).filter(z=>z.land===v.land&&(z.betrifft||[]).includes(v.id)&&spaeter(z,bis)).sort((a,b)=>spaeter(a,b)?-1:1)
+  const ab=ANFANG[v.land];if(!ab)return eigene||[];const bis=v.bis?NACH_TAG.has(v.land)?{am:v.bis}:{jahr:Number(v.bis.split('/')[0]),nr:Number(v.bis.split('/')[1])}:ab;
+  return [...(eigene||[]).filter(x=>x.ab),...(zeilen||[]).filter(z=>z.land===v.land&&(z.betrifft||[]).includes(v.id)&&spaeter(z,bis,v.land)).sort((a,b)=>spaeter(a,b,v.land)?-1:1)
     .map(z=>({titel:z.titel||'Änderung',vom:'',am:z.am,fundstelle:fundstelle(z.land,z.jahr,z.nr),url:z.url,da:false}))].slice(0,8);
+}
+// ---------- Die Tabelle office_landesblatt ----------
+const RUHE=12*36e5,frage=async(q,wo)=>{const {data,error}=await q;if(error)throw Error('landesblatt_'+wo+': '+error.message);return data||[]},jetzt=(x=0)=>new Date(Date.now()+x).toISOString();
+/* Was in den letzten anderthalb Jahren eines unserer Gesetze änderte */
+export const landzeilen=sb=>frage(sb.from('office_landesblatt').select('land,jahr,nr,titel,am,betrifft,url').neq('betrifft','{}').gte('am',jetzt(-548*TAG).slice(0,10)).order('am',{ascending:false}).limit(400),'lesen');
+/* Die jüngste bekannte Nummer eines Landes. Ihr geprueft_am sagt, wann zuletzt nichts mehr nach ihr kam. Bei einer Liste dazu alles, was von diesem Land in letzter Zeit bekannt ist. */
+async function standVon(sb,land){
+  const alle=sb.from('office_landesblatt').select('land,jahr,nr,am,titel,url,offen,geprueft_am').eq('land',land);
+  const zeilen=await frage(MIT_LISTE.has(land)?alle.order('am',{ascending:false}).order('nr',{ascending:false}).limit(80):alle.order('jahr',{ascending:false}).order('nr',{ascending:false}).limit(1),'stand');
+  return {...(zeilen[0]||{land,...ANFANG[land],geprueft_am:null}),zeilen};
+}
+/* Vorgemerkt und noch nicht versucht: Dieses Land kommt gleich wieder an die Reihe. */
+const wann=x=>!x.geprueft_am||x.zeilen.some(z=>z.offen&&!z.geprueft_am)?0:Date.parse(x.geprueft_am);
+/* Ein Land je Aufruf: das, dessen Blatt am längsten nicht angesehen ist, höchstens zweimal am Tag. → null, wenn heute keines mehr dran ist */
+export async function landesblatt(sb,{nur='',heute,haus}){
+  const stand=await Promise.all(LAENDER.filter(l=>!nur||l===nur).map(l=>standVon(sb,l))),l=stand.filter(x=>nur||wann(x)<Date.now()-RUHE).sort((a,b)=>wann(a)-wann(b))[0];if(!l)return null;
+  const tabelle=()=>sb.from('office_landesblatt'),lege=async z=>frage(tabelle().upsert(z,{onConflict:'land,jahr,nr'}),'ablegen'),merke=(wert,x)=>frage(tabelle().update({geprueft_am:wert}).eq('land',l.land).eq('jahr',x.jahr).eq('nr',x.nr),'ablegen'),erste={land:l.land,jahr:l.jahr,nr:l.nr,am:l.am,titel:'',url:QUELLE[l.land],betrifft:[]};
+  try{
+    const {neu,fertig}=await weiterlesen(l.land,l,heute,haus),ende=neu.at(-1)||l;
+    for(const z of neu)await lege(z);
+    // Danach kommt heute nichts mehr: Das weiß die jüngste Nummer, auch die, mit der ein Land beginnt.
+    if(fertig){const jung=neu.reduce((a,b)=>spaeter(b,a,l.land)?b:a,l);if(!l.zeilen.length&&jung===l)await lege({...erste,geprueft_am:jetzt()});else await merke(jetzt(),jung)}
+    const ids=[...new Set(neu.flatMap(b=>b.betrifft))];
+    if(ids.length){const da=await landzeilen(sb),koepfe=await frage(sb.from('office_vorschriften').select('id,angekuendigt').in('id',ids),'kopf');for(const k of koepfe)await frage(sb.from('office_vorschriften').update({angekuendigt:mitBlatt(VORSCHRIFTEN.find(v=>v.id===k.id),k.angekuendigt,da)}).eq('id',k.id),'kopf')}
+    return {land:l.land,bis:ende.jahr+'/'+ende.nr,gelesen:neu.filter(b=>!b.offen).map(b=>b.jahr+'/'+b.nr),offen:neu.filter(b=>b.offen).map(b=>b.jahr+'/'+b.nr),betrifft:ids,fertig};
+  }catch(e){
+    // Antwortet ein Haus nicht, kommen die anderen trotzdem an die Reihe: Dieses versucht es in vierzig Minuten wieder, ein vorgemerktes Heft am nächsten Tag.
+    const spaet=jetzt(40*60e3-RUHE);
+    if(l.zeilen.length){await merke(spaet,l);await frage(tabelle().update({geprueft_am:spaet}).eq('land',l.land).eq('offen',true).is('geprueft_am',null),'ablegen')}else await lege({...erste,geprueft_am:spaet});
+    throw Error(l.land+' '+String(e?.message||e));
+  }
 }
 /* Ein Test hält fest, dass jedes dieser Gesetze aus der Ablage kommt und keines fehlt. */
 export const WACHT=Object.freeze(VORSCHRIFTEN.filter(v=>BLAETTER[v.land]&&NAMEN[v.land][v.id]).map(v=>v.id));

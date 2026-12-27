@@ -132,7 +132,8 @@ test('Karte: ein Klick irgendwo öffnet das Firmenblatt; Links, markierter Text 
     assert.doesNotMatch(page.url(),/[?&]id=/);
     // Ein Link in der Karte führt, wohin er führt (hier zu den Produkten der Firma), nicht zum Firmenblatt.
     await Promise.all([page.waitForURL(/produktbibliothek\.html\?hersteller=/),b.locator('a[href*="produktbibliothek.html?hersteller="]').click()]);
-    await page.goBack();
+    // Die Liste frisch öffnen: Direkt nach goBack() trifft ein Klick manchmal noch die Seite, die gerade geht.
+    await page.goto('about:blank');await page.goto(adresse('herstellerkatalog.html'));
     await karte(page,'Hersteller B').waitFor();
     // Ein Klick auf die Karte, nicht auf den Namen: das Firmenblatt.
     await Promise.all([page.waitForURL(new RegExp('herstellerkatalog\\.html\\?id='+H1+'$')),karte(page,'Hersteller B').locator('.meta').first().click()]);
