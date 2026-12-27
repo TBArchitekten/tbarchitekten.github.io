@@ -88,8 +88,10 @@ function jetzt(a){
 }
 /* Eine Frage nach der anderen: zuerst, was die Rechnung braucht, dann die, an der die meisten Regeln hängen. liste: [{k,fuer}] aus vorschriften-projekt.js */
 const JA_NEIN=/^(?:Ist|Sind|Gibt|Hat|Haben|Wird|Werden|Liegt|Liegen|Steht|Stehen|Soll|Sollen|Kommt|Kommen|Bekommt|Bekommen|Führt|Führen|Bleibt|Bleiben|Grenzt|Grenzen|Darf|Dürfen|Kann|Können|Muss|Müssen|Gehört|Gehören|Gilt|Reicht|Reichen|Entsteht|Entstehen|Verläuft|Befindet|Befinden|Öffnet|Öffnen|Dient|Dienen|Nutzt|Nutzen|Erhält|Erhalten|Besteht|Bestehen)\b/u;
+// Fragt das Office schon nach dem größten Raum für Veranstaltungen, wartet, was die KI zu Besuchern und Bestuhlung wissen will: Mit der Antwort liest sie den Bereich neu.
+const UM_DEN_SAAL=/^(?:versammlung|technikpruefung)\//;
 function fragenListe(liste){
-  const da=new Set(liste.map(x=>x.k)),ki=(ansicht()?.fragen||[]).filter(f=>!da.has(f.a)&&!da.has('mengen.'+f.a)).map(f=>f.a!=='andere'&&o.kannFragen(f.a)?{k:f.a,fuer:f.wv,wovon:true,anzahl:f.r.length}:{k:'br:'+f.k,f});
+  const da=new Set(liste.map(x=>x.k)),wartet=f=>f.a==='andere'&&da.has('saal')&&f.r.every(r=>UM_DEN_SAAL.test(r)),ki=(ansicht()?.fragen||[]).filter(f=>!da.has(f.a)&&!da.has('mengen.'+f.a)&&!wartet(f)).map(f=>f.a!=='andere'&&o.kannFragen(f.a)?{k:f.a,fuer:f.wv,wovon:true,anzahl:f.r.length}:{k:'br:'+f.k,f});
   return [...liste,...ki].filter(x=>!b.spaeter.has(x.k));
 }
 function eineFrage(x){

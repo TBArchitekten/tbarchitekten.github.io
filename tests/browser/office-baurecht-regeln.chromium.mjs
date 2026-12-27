@@ -119,6 +119,12 @@ test('Als Aufgabe in den Planner: mit dem nächsten Schritt als Titel und der Gr
   }finally{await s.ctx.close()}
 });
 
+test('Fragt das Office schon nach dem größten Raum für Veranstaltungen, wartet die Frage der KI nach den Besuchern; danach steht sie da',async()=>{
+  const frage={r:['versammlung/by-vstaettv:7/4','technikpruefung/by-sprfv:2/1'],a:'andere',f:'Wie viele Besucher kommen zu einer Vernissage?',wv:'Rettungswege',wo:'im Nutzungskonzept',ges:1,such:[]},liste={pakete:[{id:'rettung',name:'Einordnung und Rettungswege',regeln:18},{id:'nutzung',name:'Besondere Nutzungen',regeln:2}]},stand={fehlt:'',haus:'',vorab:VORAB(liste),offen:[]},pakete=[vorab(liste),RETTUNG,zeile('nutzung',{fraglich:[frage]})],texte=async s=>{const l=[],k=s.f.locator('.br-fragen');await k.waitFor();for(let n=0;n<6;n++){l.push(await k.locator('li b').first().innerText());const w=k.locator('[data-br=spaeter]');if(!await w.count())break;await w.click();await s.page.waitForTimeout(60)}return l};
+  const s=await seite(grund({office_baurecht:pakete}),{stand});try{const l=await texte(s);assert.equal(l[0],'Wie groß ist der größte Raum, in dem Veranstaltungen stattfinden?');assert.ok(!l.includes(frage.f),l.join(' | '));assert.deepEqual(s.fehler,[])}finally{await s.ctx.close()}
+  const db=grund({office_baurecht:pakete});db.office_projekt_angaben.push(angabe('haus',{saal:80}));const u=await seite(db,{stand});try{const l=await texte(u);assert.ok(l.includes(frage.f)&&!l.includes('Wie groß ist der größte Raum, in dem Veranstaltungen stattfinden?'),l.join(' | '));assert.deepEqual(u.fehler,[])}finally{await u.ctx.close()}
+});
+
 test('Eine Frage nach der anderen: zuerst, was die Rechnung braucht, dann, woran Regeln hängen; die Antwort gilt für alle, und das Office liest nur, was davon abhängt',async()=>{
   const neu={...TREPPEN,ergebnis:{...TREPPEN.ergebnis,punkte:[...TREPPEN.ergebnis.punkte,pu(['aufzug/by-baybo:37/1','aufzug/by-baybo:37/3'],'Schacht des Aufzugs','Der Aufzug bekommt einen eigenen Schacht mit Rauchableitung.','beachten','LPH3','mittel')],fraglich:[]}};
   const s=await seite(grund(),{pruefe:{treppen:neu}}),{f}=s;
