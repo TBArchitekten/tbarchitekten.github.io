@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Vorschriften: Schleswig-Holstein ist ganz im Wortlaut da · Claude
+- Qué cambió y por qué: Von sechs Gesetzen dieses Landes stand nur ein Link da, weil das Portal des Landes Maschinen ausschließt. Das Gesetz- und Verordnungsblatt liegt aber offen, jeder Jahrgang seit 1947 als eine Datei. Von dort hat das Office die Texte geholt und zusammengesetzt; dazu zwei, die in der Liste der Technischen Baubestimmungen genannt sind.
+  - **Verordnungen:** Bauvorlagen (mit den drei Änderungen bis August 2025 und dem Kriterienkatalog), Garagen und Stellplätze, Feuerungsanlagen, elektrische Betriebsräume, Versammlungs-, Verkaufs- und Beherbergungsstätten.
+  - **Nachbarrechtsgesetz:** der Text von 1971 und alle sechs Änderungen bis 2021. Vier davon stehen in Scans; sie sind am Bild abgelesen.
+  - **Prüfen** rechnet dort jetzt mit den eigenen Zahlen des Landes: ab wann ein Haus Versammlungsstätte ist, wie man Besucher zählt, Größe der Garage, Rampe, Stellplatz und Fahrgasse. Vorher galt das Muster, mit dem Hinweis, dass die Verordnung fehlt.
+  - In der Liste der Technischen Baubestimmungen öffnen die Namen der Verordnungen ihren Text. Der Link zur amtlichen Fassung führt zu jeder Verordnung selbst, so wie das Ministerium sie verlinkt.
+- Archivos: neu `vorschriften-texte/sh-{bauvorlvo,garvo,feuvo,eltbauvo,vstaettvo,vkvo,bevo,nachbg}.json`, `vorschriften-bilder/sh-bauvorlvo-1.png`; `scripts/vorschriften/laender_sh.py`, `vorschriften-{laender,verweis,kern,werte}.js` mit Kopien, `office-vorschriften/quellen.mjs`, Anleitung, Technik, ESTADO, Tests.
+- Base de datos: keine Änderung am Aufbau; die acht Texte legt die Funktion ab.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`; noch nicht geschehen.
+- Cómo se probó: In den Texten aus Dateien mit Schrift fehlt kein Zeichen. Die Garagenverordnung (ein Scan) ist Zeile für Zeile gelesen, das Nachbarrechtsgesetz mit einer zweiten, unabhängigen Texterkennung verglichen. Dass sich seither nichts geändert hat, sagen die «Systematische Übersicht» des Landes vom 13.12.2024 und die Seite des Ministeriums vom 23.12.2026. Alle 198 Anker der Zahlen halten; jeder Verweis führt an eine Stelle, die es gibt. Ein Test hielt fest, dass dem Land die Verordnungen fehlen; er sagt jetzt das Gegenteil.
+- Aprendizaje: Eine Datei von 900 MB muss man nicht laden, um eine Seite zu lesen. Ihr Ende sagt, wo jede Seite liegt.
+- Quedó pendiente o sin probar: Das Office sieht noch nicht selbst nach, was im Blatt dieses Landes neu erscheint.
+- Nachtrag: PR #503 wurde am 27.12.2026 um 09:15 zusammengeführt und ausgeliefert; die drei Listen sind seit 09:18 abgelegt, kein Satz und keine Zahl hat ihren Halt verloren. Der § 18 des Selbstbestimmungsstärkungsgesetzes ist mit dem Gesetzblatt (2026/124) verglichen: Er stimmt, und das Gesetz gilt so seit dem 22.12.2026.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-27 · Vorschriften: Die Technischen Baubestimmungen von Nordrhein-Westfalen, Hamburg und Schleswig-Holstein · Claude
 - Qué cambió y por qué: Welche technische Regel in einem Land gilt und wie das Land sie anpasst, steht in seiner Liste der Technischen Baubestimmungen. Für diese drei Länder stand bisher nur ein Link da. Jetzt stehen sie im Wortlaut da, mit Tabellen, Formeln und Zeichnungen, und über jeder Richtlinie steht, mit welcher Nummer das Land sie eingeführt hat und welche Anlage sie ändert.
   - **Nordrhein-Westfalen:** der Runderlass und seine Anlage. Eine Nummer, die dort nicht steht, führt ins Muster aller Länder.
