@@ -97,8 +97,11 @@ test('Desktop: Werkzeug neben der Seitenleiste, «‹ Werkzeuge», Zurück, Neul
     await page.goBack();
     await page.waitForFunction(()=>location.hash==='#section=tools'&&document.body.dataset.section==='tools');
 
-    // Neuladen mit der Adresse eines Werkzeugs öffnet es wieder.
-    await page.goto(page.url().replace(/#.*$/,'')+'#section=werkzeug&seite='+encodeURIComponent('controlling.html?projekt='+P));
+    // Neuladen mit der Adresse eines Werkzeugs öffnet es wieder. Auf einer frischen Seite: Ein Zurück führt auch den Rahmen
+    // zurück; folgen Adresse und Neuladen darauf in Millisekunden, lädt der Browser unter Last manchmal den Schritt davor.
+    const app=page.url().replace(/#.*$/,'');await page.goto('about:blank');
+    await page.goto(app+'#section=werkzeug&seite='+encodeURIComponent('controlling.html?projekt='+P));
+    await warteAufSeite(page,'controlling.html');
     await page.reload();
     await page.waitForFunction(()=>!!window.TBA_OFFICE_WERKZEUG&&document.readyState==='complete');
     await warteAufSeite(page,'controlling.html');
