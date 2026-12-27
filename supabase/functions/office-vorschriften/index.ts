@@ -5,11 +5,12 @@
 // Was aus einem PDF stammt (art 'ablage'), ändert sich selten: Es ist einmal in der Woche dran. Steht auf der amtlichen Seite eine andere Ausgabe, hält
 // fehler das fest («neue_ausgabe …»); der bisherige Text bleibt, und die Seite sagt es dazu.
 // Danach liest sie im Bundesgesetzblatt weiter (gesetzblatt.mjs), bis nichts Neues mehr kommt: höchstens drei Seiten je Aufruf, mit der Pause, die die
-// Seite verlangt. Und sie hält fest, welche Sätze (vorschriften-themen.js) und Zahlen (vorschriften-werte.js) im geltenden Wortlaut keinen Halt mehr
+// Seite verlangt, und in den Gesetzblättern der sechs Länder, die es Maschinen erlauben (landesblatt.mjs). Und sie hält fest, welche Sätze (vorschriften-themen.js) und Zahlen (vorschriften-werte.js) im geltenden Wortlaut keinen Halt mehr
 // haben (ohne_halt).
 //   {secret, nur?: ["by-baybo"], warten?: true}   nur: diese und auch, wenn sie heute schon geprüft sind; warten: antwortet mit dem Bericht
 //   {secret, probe: true, nur: […]}               liest und zählt, schreibt nichts
 //   {secret, probe: true, blatt: [2026, 426]}     liest eine Nummer des Bundesgesetzblatts, schreibt nichts
+//   {secret, landesblatt: "BW", probe?: true, ab?: [2026, 120]}   liest im Gesetzblatt eines Landes weiter; mit probe ab einer Nummer, ohne etwas zu schreiben
 //   {secret, probe: true, liste: "nw-vvtb", blaetter?: [1, 2]}   ob sich eine Liste der KANDIDATEN hier lesen lässt, und wie ihre Seiten gesetzt sind; schreibt nichts
 // Vor jeder amtlichen Seite liest sie robots.txt (robots.mjs) und nennt sich beim Namen; was ein Haus nicht erlaubt, holt sie nicht.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
@@ -19,6 +20,7 @@ import {grundDagegen} from "./robots.mjs";
 import {blatt as einBlatt, links} from "./aus-pdf.mjs";
 import {getDocumentProxy} from "npm:unpdf@1.8.1";
 import {angekuendigtVon, ausSeite, betroffen, seiteVon, weiterlesen} from "./gesetzblatt.mjs";
+import {ANFANG, LAENDER as LANDESBLAETTER, QUELLE, mitBlatt, weiterlesen as landWeiter} from "./landesblatt.mjs";
 import "../_office/vorschriften-themen.js";
 import "../_office/vorschriften-verweis.js";
 import "../_office/vorschriften-kern.js";
@@ -49,10 +51,10 @@ async function holeRobots(url: string) {
   return {status: r.status, text: (await r.text()).slice(0, 2e5)};
 }
 // Eine Adresse rufen: zuerst robots.txt ihres Hauses, auch nach jeder Weiterleitung.
-async function rufe(url: string) {
+async function rufe(url: string, frage?: unknown) {
   for (let i = 0; i < 6; i++) {
     if (!url.startsWith("https://raw.githubusercontent.com/")) { const grund = await grundDagegen(url, holeRobots, haeuser); if (grund) throw new Error(grund); }
-    const r = await fetch(url, {headers: KOPF, redirect: "manual", signal: AbortSignal.timeout(25000)}), weiter = r.headers.get("location");
+    const r = await fetch(url, {headers: frage ? {...KOPF, "Content-Type": "application/json"} : KOPF, redirect: "manual", signal: AbortSignal.timeout(25000), ...(frage ? {method: "POST", body: JSON.stringify(frage)} : {})}), weiter = r.headers.get("location");
     if (r.status < 300 || r.status > 399 || !weiter) return r;
     await r.body?.cancel();url = new URL(weiter, url).href;
   }
@@ -133,6 +135,72 @@ async function gesetzblatt(sb: any) {
   if (fehler) throw new Error(fehler);
   return {gelesen: neu.map(b => b.jahr + "/" + b.nr), betrifft: ids, fertig};
 }
+// ---------- Gesetzblätter der Länder ----------
+// Ein PDF als Text, Spalte nach Spalte, wie es gesetzt ist
+async function pdfText(b: Uint8Array) {
+  const pdf = await getDocumentProxy(b);let t = "";
+  // deno-lint-ignore no-explicit-any
+  for (let n = 1; n <= Math.min(pdf.numPages, 150); n++) { for (const x of (await (await pdf.getPage(n)).getTextContent()).items as any[]) t += (x.str || "") + (x.hasEOL ? "\n" : "");t += "\n"; }
+  return t;
+}
+const HAUS = {
+  warte: (ms: number) => new Promise(ok => setTimeout(ok, ms)),
+  text: async (url: string, frage?: unknown) => {
+    const r = await rufe(url, frage);if (r.status === 404) { await r.body?.cancel();return null; }
+    if (!r.ok) { await r.body?.cancel();throw new Error("landesblatt_" + r.status); }
+    return (await r.text()).slice(0, 12e6);
+  },
+  // null: Diese Nummer gibt es nicht. Ein Blatt von mehr als 15 MB (Haushaltspläne, Karten) bleibt ungelesen und zählt trotzdem als gesehen.
+  pdf: async (url: string) => {
+    const r = await rufe(url);if (r.status === 404) { await r.body?.cancel();return null; }
+    if (!r.ok) { await r.body?.cancel();throw new Error("landesblatt_" + r.status); }
+    if (Number(r.headers.get("content-length") || 0) > 15e6) { await r.body?.cancel();return ""; }
+    const b = new Uint8Array(await r.arrayBuffer());
+    return b[0] !== 0x25 || b[1] !== 0x50 ? null : b.length > 15e6 ? "" : await pdfText(b);
+  }
+};
+// deno-lint-ignore no-explicit-any
+async function landzeilen(sb: any) {
+  const {data, error} = await sb.from("office_landesblatt").select("land,jahr,nr,titel,am,betrifft,url").neq("betrifft", "{}").gte("am", new Date(Date.now() - 548 * 864e5).toISOString().slice(0, 10)).order("am", {ascending: false}).limit(400);
+  if (error) throw new Error("landesblatt_lesen: " + error.message);
+  return data || [];
+}
+/* Ein Land je Aufruf: das, dessen Blatt am längsten nicht angesehen ist, höchstens zweimal am Tag. */
+// deno-lint-ignore no-explicit-any
+async function landesblatt(sb: any, nur = "") {
+  // deno-lint-ignore no-explicit-any
+  const stand = await Promise.all(LANDESBLAETTER.filter(l => !nur || l === nur).map(async (land): Promise<any> => {
+    const {data, error} = await sb.from("office_landesblatt").select("land,jahr,nr,am,geprueft_am").eq("land", land).order("jahr", {ascending: false}).order("nr", {ascending: false}).limit(1);
+    if (error) throw new Error("landesblatt_stand: " + error.message);
+    // deno-lint-ignore no-explicit-any
+    return data?.[0] || {land, ...(ANFANG as any)[land], geprueft_am: null};
+  }));
+  const wann = (x: {geprueft_am: string | null}) => x.geprueft_am ? Date.parse(x.geprueft_am) : 0, l = stand.filter(x => nur || wann(x) < Date.now() - BLATT_RUHE).sort((a, b) => wann(a) - wann(b))[0];
+  if (!l) return null;
+  const heute = heuteHier();
+  try {
+    const {neu, fertig} = await landWeiter(l.land, l, heute, HAUS), ende = neu.at(-1) || l;
+    // Steht hinter der letzten Nummer nichts, ist sie geprüft; auch die erste, mit der ein Land beginnt.
+    // deno-lint-ignore no-explicit-any
+    const zeilen = [...(neu.length ? neu : [{land: l.land, jahr: l.jahr, nr: l.nr, am: l.am, titel: "", url: (QUELLE as any)[l.land], betrifft: []}])].map((z: any, i: number, a: any[]) => ({...z, ...(fertig && i === a.length - 1 ? {geprueft_am: new Date().toISOString()} : {})}));
+    if (neu.length || !l.geprueft_am) { for (const z of zeilen) { const r = await sb.from("office_landesblatt").upsert(z, {onConflict: "land,jahr,nr"});if (r.error) throw new Error("landesblatt_ablegen: " + r.error.message); } }
+    else if (fertig) await sb.from("office_landesblatt").update({geprueft_am: new Date().toISOString()}).eq("land", l.land).eq("jahr", l.jahr).eq("nr", l.nr);
+    // deno-lint-ignore no-explicit-any
+    const ids = [...new Set(neu.flatMap((b: any) => b.betrifft))] as string[];
+    if (ids.length) {
+      const da = await landzeilen(sb), {data: koepfe} = await sb.from("office_vorschriften").select("id,angekuendigt").in("id", ids);
+      for (const k of koepfe || []) await sb.from("office_vorschriften").update({angekuendigt: mitBlatt(VORSCHRIFTEN.find(v => v.id === k.id), k.angekuendigt, da)}).eq("id", k.id);
+    }
+    // deno-lint-ignore no-explicit-any
+    return {land: l.land, bis: ende.jahr + "/" + ende.nr, gelesen: neu.map((b: any) => b.jahr + "/" + b.nr), betrifft: ids, fertig};
+  } catch (e) {
+    // Antwortet ein Haus nicht, kommen die anderen trotzdem an die Reihe: Dieses versucht es beim nächsten Mal wieder.
+    const spaeter = {geprueft_am: new Date(Date.now() - BLATT_RUHE + 40 * 60e3).toISOString()};
+    // deno-lint-ignore no-explicit-any
+    if (l.geprueft_am) await sb.from("office_landesblatt").update(spaeter).eq("land", l.land).eq("jahr", l.jahr).eq("nr", l.nr);else await sb.from("office_landesblatt").upsert({land: l.land, jahr: l.jahr, nr: l.nr, am: l.am, titel: "", url: (QUELLE as any)[l.land], betrifft: [], ...spaeter}, {onConflict: "land,jahr,nr"});
+    throw new Error(l.land + " " + String((e as Error)?.message || e));
+  }
+}
 // Welche Sätze (vorschriften-themen.js) und welche Zahlen (vorschriften-werte.js) zu diesem Gesetz im geltenden Wortlaut nicht mehr stehen: Dafür fehlt dort eine
 // neue Zeile. Eine Zahl ohne Halt rechnet auf der Seite schon nicht mehr mit.
 // deno-lint-ignore no-explicit-any
@@ -179,15 +247,17 @@ Deno.serve(async req => {
     // deno-lint-ignore no-explicit-any
     const bericht: any[] = [];
     // deno-lint-ignore no-explicit-any
-    let blaetter: any[] = [];
+    let blaetter: any[] = [], laenderblaetter: any[] = [];
     const seiten = new Map<string, Promise<string>>();
     if (!probe && dran.some(v => v.art === "bund")) blaetter = await blaetterLesen(sb).catch(e => { console.error("gesetzblatt", String(e?.message || e).slice(0, 200)); return []; });
+    // Fehlen die Zeilen gerade, bleibt an einem Gesetz stehen, was aus dem Gesetzblatt schon dort steht.
+    let landDa = true;if (!probe && dran.some(v => v.land in ANFANG && v.art === "ablage")) laenderblaetter = await landzeilen(sb).catch(e => { console.error("landesblatt", String(e?.message || e).slice(0, 200));landDa = false;return []; });
     for (const v of dran) {
       try {
         const g = await lies(v), anders = await andereAusgabe(v, seiten);
         if (g.teile.length < (v.teil ? 1 : 3)) throw new Error("zu_wenig_gelesen: " + g.teile.length);
         if (probe) { bericht.push({id: v.id, giltAb: g.giltAb, stand: g.stand, teile: g.teile.length, angekuendigt: g.angekuendigt, ...(anders ? {anders} : {})}); continue; }
-        const {data, error} = await sb.rpc("office_vorschrift_speichern", {p: {id: v.id, gilt_ab: g.giltAb || "", stand: g.stand, angekuendigt: v.art === "bund" ? angekuendigtVon(v, g.stand, blaetter, heuteHier()) : g.angekuendigt, lesung: LESUNG + 100 * (g.lesung || 0), teile: g.teile}});
+        const {data, error} = await sb.rpc("office_vorschrift_speichern", {p: {id: v.id, gilt_ab: g.giltAb || "", stand: g.stand, angekuendigt: v.art === "bund" ? angekuendigtVon(v, g.stand, blaetter, heuteHier()) : landDa ? mitBlatt(v, g.angekuendigt, laenderblaetter) : [...g.angekuendigt, ...((koepfe || []).find((k: {id: string}) => k.id === v.id)?.angekuendigt || []).filter((x: {ab?: string}) => !x.ab)], lesung: LESUNG + 100 * (g.lesung || 0), teile: g.teile}});
         if (error) throw new Error(error.message);
         const {data: kopf} = await sb.from("office_vorschriften").select("id,gilt_ab,angekuendigt,fassungen,ohne_halt").eq("id", v.id).maybeSingle(), halt = kopf ? ohneHalt(kopf, g.teile) : [];
         if (kopf && JSON.stringify(halt) !== JSON.stringify(kopf.ohne_halt)) await sb.from("office_vorschriften").update({ohne_halt: halt}).eq("id", v.id);
@@ -204,7 +274,9 @@ Deno.serve(async req => {
     // Zuletzt, damit seine Pausen kein Gesetz aufhalten; mit nur: […] nicht.
     let blatt: unknown = null;
     if (!probe && !nur) try { blatt = await gesetzblatt(sb); } catch (e) { const grund = String((e as Error)?.message || e).slice(0, 200);console.error("gesetzblatt", grund);blatt = {fehler: grund}; }
-    return {ok: true, bericht, blatt};
+    let land: unknown = null;
+    if (!probe && !nur && (blatt === null || (blatt as {fehler?: string}).fehler)) try { land = await landesblatt(sb); } catch (e) { const grund = String((e as Error)?.message || e).slice(0, 200);console.error("landesblatt", grund);land = {fehler: grund}; }
+    return {ok: true, bericht, blatt, land};
   };
   if (probe && body?.liste) {
     // deno-lint-ignore no-explicit-any
@@ -215,6 +287,13 @@ Deno.serve(async req => {
       for (const n of seiten) blaetter.push(await einBlatt(pdf, n));
       return antwort(200, {ok: true, id: k.id, groesse, seiten: pdf.numPages, blaetter});
     } catch (e) { return antwort(200, {ok: false, id: k.id, grund: String((e as Error)?.message || e).slice(0, 200)}); }
+  }
+  if (body?.landesblatt) {
+    const land = String(body.landesblatt);if (!LANDESBLAETTER.includes(land)) return antwort(400, {error: "landesblatt"});
+    const [jahr, nr] = (Array.isArray(body?.ab) ? body.ab : []).map(Number);
+    // deno-lint-ignore no-explicit-any
+    try { return antwort(200, probe ? await landWeiter(land, {...(ANFANG as any)[land], ...(jahr && Number.isInteger(nr) ? {jahr, nr, am: jahr + "-01-01"} : {})}, heuteHier(), HAUS) : {ok: true, land: await landesblatt(sb, land)}); }
+    catch (e) { return antwort(502, {error: String((e as Error)?.message || e).slice(0, 200)}); }
   }
   if (probe && Array.isArray(body?.blatt)) {
     const [jahr, nr] = body.blatt.map(Number);if (!Number.isInteger(jahr) || !Number.isInteger(nr)) return antwort(400, {error: "blatt"});

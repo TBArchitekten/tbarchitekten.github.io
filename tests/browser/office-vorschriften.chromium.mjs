@@ -277,6 +277,19 @@ test('Eine Richtlinie: ihre Nummern, die Zeichnung, was sie in Bayern gilt; und 
   }finally{await ctx.close()}
 });
 
+test('Das Gesetzblatt des Landes: Am Gesetz und am Paragrafen steht, was verkündet und hier noch nicht eingearbeitet ist, und bis wohin das Office gelesen hat',async()=>{
+  const db=structuredClone(grund);db.office_landesblatt=[{land:'BW',jahr:2026,nr:127,am:'2026-12-23'},{land:'BW',jahr:2027,nr:17,am:'2027-02-03'},{land:'HE',jahr:2027,nr:90,am:'2027-03-01'}];
+  db.office_vorschriften.find(v=>v.id==='bw-lbo').angekuendigt=[{titel:'Gesetz zur Änderung der Landesbauordnung',vom:'',am:'2027-02-03',fundstelle:'GBl. 2027 Nr. 17',url:'https://example.invalid/17.pdf',da:false},{titel:'Änderung',vom:'',am:'2027-01-20',fundstelle:'GBl. 2027 Nr. 9',url:'https://example.invalid/9.pdf',da:false}];
+  const {ctx,page,fehler,foto,breit}=await seite('?projekt='+P2+'&gesetz=bw-lbo',{db,viewport:{width:390,height:844}}),eine=async q=>(await page.locator(q).innerText()).replace(/\s+/g,' ');
+  try{
+    assert.match(await eine('.vs-fusszeile.oben'),/^Neufassung vom 16\.03\.2026; Gesetzblatt gelesen bis 03\.02\.2027 \(Nr\. 17\)/);assert.equal(await eine('.vs-wechsel'),'Verkündet am 03.02.2027: Gesetz zur Änderung der Landesbauordnung (GBl. 2027 Nr. 17); am 20.01.2027 Änderung (GBl. 2027 Nr. 9). Der Wortlaut hier enthält es noch nicht.');assert.equal(await page.locator('.vs-wechsel a').first().getAttribute('href'),'https://example.invalid/17.pdf');assert.equal(await breit(),0);await foto('gesetzblatt');
+    await page.goto(page.url().replace(/gesetz=.*/,'stelle=bw-lbo:16'));await page.locator('.vs-text').waitFor();assert.match(await eine('.vs-wechsel'),/enthält es noch nicht; ob es diesen Paragrafen betrifft, steht dort\.$/);assert.match(await eine('.vs-fusszeile.oben'),/Gesetzblatt gelesen bis 03\.02\.2027/);
+    // Bayerns Recht gleicht das Office jede Nacht selbst ab: Dort steht kein Blatt. Ohne gelesene Nummer steht auch in Baden-Württemberg keins.
+    await page.goto(page.url().replace(/\?.*/,'?projekt='+P+'&stelle=by-baybo:30'));await page.locator('.vs-text').waitFor();assert.doesNotMatch(await eine('.vs-fusszeile.oben'),/Gesetzblatt/);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+  const o=await seite('?projekt='+P2+'&gesetze=alle',{});try{assert.match(await o.page.locator('.vs-inhalt').innerText(),/Das Gesetzblatt des Landes liest das Office jede Nacht; ist etwas verkündet und hier noch nicht eingearbeitet, steht es am Gesetz\./);await o.page.locator('[data-gesetz="bw-lbo"]').first().click();await o.page.locator('.vs-fusszeile.oben').waitFor();assert.doesNotMatch(await o.page.locator('.vs-fusszeile.oben').innerText(),/gelesen bis/);assert.deepEqual(o.fehler,[])}finally{await o.ctx.close()}
+});
+
 test('Gesucht, wie man sie nennt; eine Nummer ohne eigenen Abschnitt führt dorthin, wo sie steht; die Sätze der Themen zeigen ihren Wortlaut',async()=>{
   const {ctx,page,fehler,titel,zeilen,foto}=await seite('?projekt='+P,{db:mitRichtlinien()});
   try{

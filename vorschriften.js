@@ -199,7 +199,7 @@ const portal=(land=st.land)=>'<a href="'+esc(L.PORTAL[land][1])+'" target="_blan
 const anderesLand=()=>'Für '+esc(L.wen(st.land))+' hat das Office nur das Bundesrecht und die Richtlinien: '+portal()+' lässt sich nicht automatisch lesen.';
 function verglichen(l){
   const z=l.filter(v=>v.id!=='bw-lbo'&&!K.ABLAGE.has(v.id)&&v.geprueft_am).map(v=>v.geprueft_am).sort()[0];
-  return 'Amtliche Texte'+(z?', zuletzt am '+new Date(z).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric'})+' mit der Quelle verglichen':'')+'; Richtlinien, VOB und Datenschutz einmal in der Woche.'+(l.some(K.vonHand)?' Neue Änderungen am Landesrecht trägt das Office hier nicht von selbst nach; die Fassung steht über jedem Gesetz.':'')+' Verbindlich ist die Verkündung.';
+  return 'Amtliche Texte'+(z?', zuletzt am '+new Date(z).toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric'})+' mit der Quelle verglichen':'')+'; Richtlinien, VOB und Datenschutz einmal in der Woche.'+(l.some(K.blattgesetz)?' Das Gesetzblatt des Landes liest das Office jede Nacht; ist etwas verkündet und hier noch nicht eingearbeitet, steht es am Gesetz.':l.some(K.vonHand)?' Neue Änderungen am Landesrecht trägt das Office hier nicht von selbst nach; die Fassung steht über jedem Gesetz.':'')+' Verbindlich ist die Verkündung.';
 }
 
 // ---------- Themen ----------
@@ -267,11 +267,11 @@ async function stelle({wert,gegen}){
   const alt=t?await sb.from('office_vorschrift_teile').select('gilt_ab,gilt_bis').eq('vorschrift_id',v).eq('schluessel',x).not('gilt_bis','is',null).order('gilt_bis',{ascending:false}).limit(5):{data:[]};
   if(!t)return '<div class="vs-ober"><button type="button" class="vs-link vs-zurueck" data-gesetz="'+esc(v)+'">‹ '+esc(kopf.kuerzel)+'</button></div><h2>'+esc((kopf.einheit)+' '+x+' '+kopf.kuerzel)+'</h2><p class="meta">Diese Stelle hat das Office nicht im Wortlaut. <a href="'+esc(K.amtlich(kopf,{schluessel:x}))+'" target="_blank" rel="noopener">Amtliche Seite ↗</a></p>';
   const i=l.findIndex(y=>y.schluessel===x),vor=l[i-1],nach=l[i+1],hier=K.THEMEN.filter(y=>['BY','BW','BUND'].some(L=>K.zeilen(y,L).some(z=>z.v===v&&z.s===x))),frueher=(alt.data||[])[0],pfad=(t.gliederung||[]).map(g=>esc(K.abschnitt(g))).join(' › ');
-  const andere=L.geschwister(v,st.kopf).laender,neben=gegen&&andere.some(y=>y.land===gegen)?await nebenan(t,v,x,gegen):'';
+  const blatt=await gelesenBis(kopf),andere=L.geschwister(v,st.kopf).laender,neben=gegen&&andere.some(y=>y.land===gegen)?await nebenan(t,v,x,gegen):'';
   const nachbar=(y,r)=>y?'<button type="button" data-stelle="'+esc(v+' '+y.schluessel)+'" class="'+r+'"><small>'+(r==='vor'?'‹ ':'')+esc(y.nr)+(r==='nach'?' ›':'')+'</small><span>'+esc(K.titelVon(y)[0])+'</span></button>':'<span></span>',[name,bezug]=K.titelVon(t);
   return '<div class="vs-ober"><button type="button" class="vs-link vs-zurueck" data-gesetz="'+esc(v)+'">‹ '+esc(kopf.kuerzel)+'</button>'+(andere.length?'<label class="vs-gegen">'+(gegen?'<span>Vergleich mit</span> ':'')+'<select data-gegen="'+esc(v+':'+x)+'" aria-label="Mit einem anderen Land vergleichen"><option value="">'+(gegen?'Nicht vergleichen':'Vergleichen')+'</option>'+andere.map(y=>'<option value="'+y.land+'"'+(y.land===gegen?' selected':'')+'>'+esc(NAMEN[y.land])+'</option>').join('')+'</select></label>':'')+lesen()+'</div><article class="vs-artikel'+(neben?' vs-zwei':'')+'"><p class="vs-pfad">'+esc(ohneZusatz(kopf))+(pfad?' › '+pfad:'')+'</p><h2><span>'+esc(t.nr)+'</span> '+esc(name)+'</h2>'+(bezug?'<p class="vs-zusatz">'+K.html([['p',bezug]],{eigen:v,hier:x,liste:[...st.kopf.values()]}).slice(3,-4)+'</p>':'')+
-    '<p class="vs-fusszeile oben"><span>'+esc(K.fassungLang(kopf))+'</span><a href="'+esc(K.amtlich(kopf,t))+'" target="_blank" rel="noopener">Amtliche Seite ↗</a>'+kopierknopf(kopf,t,'')+(frueher?'<button type="button" class="vs-link" data-aenderung="'+esc(v+':'+tagDanach(frueher.gilt_bis)+':'+x)+'">Was sich am '+K.datum(tagDanach(frueher.gilt_bis))+' geändert hat</button>':'')+'</p>'+
-    K.wechselHtml(kopf,heute(),x)+gilt(kopf)+
+    '<p class="vs-fusszeile oben"><span>'+esc(K.fassungLang(kopf)+blatt)+'</span><a href="'+esc(K.amtlich(kopf,t))+'" target="_blank" rel="noopener">Amtliche Seite ↗</a>'+kopierknopf(kopf,t,'')+(frueher?'<button type="button" class="vs-link" data-aenderung="'+esc(v+':'+tagDanach(frueher.gilt_bis)+':'+x)+'">Was sich am '+K.datum(tagDanach(frueher.gilt_bis))+' geändert hat</button>':'')+'</p>'+
+    K.wechselHtml(kopf,heute(),x)+(kopf.land==='BUND'?'':verkuendet(kopf,K.stueckName(kopf)))+gilt(kopf)+
     (neben||phasenwahl(t,v,a)+'<div class="vs-text">'+(K.html(t.inhalt,{eigen:v,hier:x,liste:[...st.kopf.values()],marken:K.gemeint(t,a)})||'<p class="meta">Ohne Text.</p>')+'</div>')+
     (hier.length?'<p class="vs-dazu">In den Themen: '+hier.map(y=>'<button type="button" class="vs-link" data-thema="'+y.id+'">'+esc(y.name)+'</button>').join(', ')+'</p>':'')+
     (/^(BY|BUND)$/.test(kopf.land)&&kopf.gruppe!=='muster'&&kopf.einheit!=='Nr.'&&/^\d+[a-z]*$/.test(x)?'<div class="vs-urteile-zu"><button type="button" class="vs-link" data-urteile-hier="'+esc(v+':'+x)+'">Urteile zu '+esc(t.nr+' '+kopf.kuerzel)+'</button></div>':'')+
@@ -337,8 +337,8 @@ function zurStelle({wert}){const {a}=zerlege(wert),p=K.phaseVon(a),e=a&&$('.vs-a
 
 // ---------- Ein Gesetz ----------
 async function gesetz({wert}){
-  const [id,nurTeil='']=wert.split(':'),v=st.kopf.get(id);if(!v)return '<h2>Diese Vorschrift hat das Office nicht.</h2>';const alleTeile=await verzeichnis(v.id),l=nurTeil?alleTeile.filter(t=>(t.gliederung||[]).some(g=>g.startsWith(nurTeil+' '))):alleTeile;let pfad=[];
-  return '<div class="vs-ober"><button type="button" class="vs-link vs-zurueck" data-gesetze>‹ Gesetze</button></div><article class="vs-artikel"><h2>'+esc(ohneZusatz(v))+'</h2>'+(!nurTeil&&ohneZusatz(v)!==v.titel?'<p class="vs-zusatz">'+esc(v.titel.slice(ohneZusatz(v).length+2,-1))+'</p>':'')+'<p class="vs-fusszeile oben"><span>'+esc(K.fassungLang(v))+'</span><a href="'+esc(v.url)+'" target="_blank" rel="noopener">Amtliche Seite ↗</a></p>'+
+  const [id,nurTeil='']=wert.split(':'),v=st.kopf.get(id);if(!v)return '<h2>Diese Vorschrift hat das Office nicht.</h2>';const [alleTeile,blatt]=await Promise.all([verzeichnis(v.id),gelesenBis(v)]),l=nurTeil?alleTeile.filter(t=>(t.gliederung||[]).some(g=>g.startsWith(nurTeil+' '))):alleTeile;let pfad=[];
+  return '<div class="vs-ober"><button type="button" class="vs-link vs-zurueck" data-gesetze>‹ Gesetze</button></div><article class="vs-artikel"><h2>'+esc(ohneZusatz(v))+'</h2>'+(!nurTeil&&ohneZusatz(v)!==v.titel?'<p class="vs-zusatz">'+esc(v.titel.slice(ohneZusatz(v).length+2,-1))+'</p>':'')+'<p class="vs-fusszeile oben"><span>'+esc(K.fassungLang(v)+blatt)+'</span><a href="'+esc(v.url)+'" target="_blank" rel="noopener">Amtliche Seite ↗</a></p>'+
     angekuendigt(v)+gilt(v)+
     ((v.fassungen||[]).length?'<p class="vs-dazu">Geändert: '+v.fassungen.slice(0,6).map(f=>'<button type="button" class="vs-link" data-aenderung="'+esc(v.id+':'+f.ab)+'">'+(f.genau?'ab ':'gelesen am ')+K.datum(f.ab)+'</button>').join(', ')+'</p>':'')+
     (nurTeil?'<p class="vs-dazu"><button type="button" class="vs-link" data-gesetz="'+esc(id)+'">Alle Teile der '+esc(v.kuerzel)+'</button></p>':'')+
@@ -346,13 +346,22 @@ async function gesetz({wert}){
     '<div class="vs-liste-art" data-gefiltert>'+l.map(t=>{const g=(t.gliederung||[]).filter(Boolean),neu=g.findIndex((x,i)=>x!==pfad[i]),kopf=neu<0?'':g.slice(neu).map((x,i)=>'<h3 class="e'+Math.min(neu+i,2)+'">'+esc(K.abschnitt(x))+'</h3>').join('');pfad=g;return kopf+zeileVon(v.id,t)}).join('')+'</div></article>';
 }
 
-/* Was für ein Gesetz angekündigt ist. Bayern: im Änderungsverlauf, noch nicht in Kraft. Bund: verkündet, aber im Wortlaut der amtlichen Seite noch nicht
-   enthalten; ab wann es gilt, sagt das Gesetz selbst. */
+/* Was für ein Gesetz angekündigt ist: mit Tag, ab dem es gilt; in Bayern, was im Änderungsverlauf steht und noch nicht in Kraft ist; und was im Gesetzblatt verkündet, im
+   Wortlaut hier aber noch nicht enthalten ist. Ab wann das gilt und welchen Paragrafen es betrifft, sagt das Gesetz selbst. */
+const eins=x=>esc(x.titel)+(x.vom?' vom '+K.datum(x.vom):'')+(x.fundstelle?' ('+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.fundstelle)+'</a>':esc(x.fundstelle))+')':'');
+function verkuendet(v,stueck=''){
+  const l=(v.angekuendigt||[]).filter(x=>!x.da&&!x.ab&&x.am);if(!l.length)return '';
+  return '<p class="vs-wechsel"><b>Verkündet am '+K.datum(l[0].am)+':</b> '+l.map((x,i)=>(i&&x.am!==l[i-1].am?'am '+K.datum(x.am)+' ':'')+eins(x)).join('; ')+'. Der Wortlaut hier enthält es noch nicht'+(stueck?'; ob es diesen '+stueck+(stueck==='Paragraf'?'en':'')+' betrifft, steht dort':'')+'.</p>';
+}
+/* Bis wohin das Gesetzblatt eines Landes gelesen ist: Bis dahin hat sich am Gesetz nichts geändert, was nicht hier steht. In Rheinland-Pfalz sind es nur die Titel. */
+const blaetter=new Map();
+async function gelesenBis(v){
+  if(!K.blattgesetz(v))return '';if(!blaetter.has(v.land))blaetter.set(v.land,sb.from('office_landesblatt').select('jahr,nr,am').eq('land',v.land).order('jahr',{ascending:false}).order('nr',{ascending:false}).limit(1).then(({data})=>data?.[0]||null,()=>null));
+  const x=await blaetter.get(v.land);return x?(v.land==='RP'?'; Titel im Gesetzblatt':'; Gesetzblatt')+' gelesen bis '+K.datum(x.am)+' (Nr. '+x.nr+')':'';
+}
 function angekuendigt(v){
-  const l=(v.angekuendigt||[]).filter(x=>!x.da&&(!x.ab||heute()<x.ab));if(!l.length)return '';
-  if(l[0].ab)return '<div class="vs-wechsel">'+l.map(x=>'<p><b>Ab '+K.datum(x.ab)+'</b> gelten in neuer Fassung: '+esc(x.was||x.titel)+' ('+esc(x.fundstelle)+(x.vom?' vom '+K.datum(x.vom):'')+').</p>').join('')+'</div>';
-  const eins=x=>esc(x.titel)+(x.vom?' vom '+K.datum(x.vom):'')+(x.fundstelle?' ('+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener">'+esc(x.fundstelle)+'</a>':esc(x.fundstelle))+')':'');
-  return '<p class="vs-wechsel">'+(v.land==='BUND'?'<b>Verkündet am '+K.datum(l[0].am)+':</b> '+l.map(eins).join('; ')+'. Der Wortlaut hier enthält es noch nicht.':'Beschlossen, aber noch nicht in Kraft: '+l.map(eins).join('; ')+'.')+'</p>';
+  const da=(v.angekuendigt||[]).filter(x=>!x.da),l=da.filter(x=>x.ab&&heute()<x.ab),b=da.filter(x=>!x.ab&&!x.am);
+  return (l.length?'<div class="vs-wechsel">'+l.map(x=>'<p><b>Ab '+K.datum(x.ab)+'</b> gelten in neuer Fassung: '+esc(x.was||x.titel)+' ('+esc(x.fundstelle)+(x.vom?' vom '+K.datum(x.vom):'')+').</p>').join('')+'</div>':'')+verkuendet(v)+(b.length?'<p class="vs-wechsel">Beschlossen, aber noch nicht in Kraft: '+b.map(eins).join('; ')+'.</p>':'');
 }
 
 // ---------- Was sich geändert hat ----------

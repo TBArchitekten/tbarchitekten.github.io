@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Vorschriften: Das Office liest die Gesetzblätter von sechs Ländern mit · Claude
+- Qué cambió y por qué: In zwölf Ländern hat das Office die Gesetze einmal aus dem Gesetzblatt oder einer amtlichen Ausgabe zusammengesetzt. Ändert sich dort eines, stand es bisher weiter in der alten Fassung da, ohne dass es jemand merkte.
+  - **Jede Nacht weiter:** Baden-Württemberg, Berlin, Hamburg, Hessen und Niedersachsen geben ihr Blatt für Maschinen frei. Das Office liest jede neue Nummer und erkennt, welches unserer Gesetze sie ändert, aufhebt oder neu erlässt. In Rheinland-Pfalz liegen die Dateien in einem Haus, das Maschinen ausschließt; dort zählt nur der Titel.
+  - **Am Gesetz** und am Paragrafen steht dann «Verkündet am …», mit Nummer und Link, bis die Änderung eingearbeitet ist; Assistent und Connector sagen es ebenso. Neben der Fassung steht, bis wohin das Blatt gelesen ist.
+- Archivos: neu `supabase/functions/office-vorschriften/landesblatt.mjs` und `tests/office-vorschriften-landesblatt.test.mjs`; `index.ts` dort, `vorschriften.js`, `vorschriften-kern.js` mit Kopie, `_office/vorschriften-lesen.mjs`, Anleitung, Technik, ESTADO, Tests.
+- Base de datos: `20261227060000_office_landesblatt.sql`: eine neue Tabelle, `office_landesblatt` (Nummer, Titel, Tag, Adresse und welche unserer Gesetze betroffen sind; der Text des Blattes wird nicht abgelegt). RLS wie beim Bundesgesetzblatt: Mitglieder lesen, nur der Dienst schreibt. Nichts Vorhandenes ändert sich. Noch nicht angewendet.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`, nach der Migration; noch nicht geschehen.
+- Cómo se probó: an rund 2 900 Nummern seit 2016, die für die Texte schon da waren: 85 von 86 bekannten Änderungen gefunden. Alle sechs Blätter von hier aus wirklich gelesen, so wie die Funktion es tut, auch die Nummern, die in diesem Jahr eines der Gesetze geändert haben. Abnahme der Tabelle mit den echten Rollen, die Seite am Telefon.
+- Aprendizaje: Zweispaltige Blätter als Text mit Layout gelesen mischen die Spalten und verlieren Fundstellen; Spalte nach Spalte gelesen fehlt nichts. Und ein Feld, das bei zwanzig Nummern dasteht, fehlt bei der einundzwanzigsten: Das Jahr kommt jetzt aus der Fundstelle.
+- Quedó pendiente o sin probar: der erste Lauf in der Nacht. Thüringen und Mecklenburg-Vorpommern führen ihr Blatt in der Parlamentsdokumentation; das ist noch nicht gebaut.
+- Nachtrag: PR #499 wurde am 27.12.2026 um 05:16 zusammengeführt; die neun Funktionen sind ausgeliefert (401 ohne Anmeldung), 52 Dateien live gleich. Alle 26 Texte hat die Funktion ohne Fehler gelesen, kein Satz verlor seinen Halt; bei keinem der 204 Texte steht ein Fehler.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-27 · Vorschriften: Die eingeführte M-LAR, die eigenen Richtlinien von Rheinland-Pfalz und Niedersachsen, Nachbarrecht im Saarland · Claude
 - Qué cambió y por qué: Beim Durchsehen der Richtlinien fiel auf, dass das Office an einer Stelle zu weit voraus war und an zwei Ländern vorbei.
   - **M-LAR:** Gezeigt wurde die Fassung vom 24.04.2026, die noch kein Land eingeführt hat; auch die MVV TB 2026/1 verweist auf die von 2020. Jetzt steht unter «M-LAR» die Fassung vom 03.09.2020, die gilt, und daneben «M-LAR 2026» mit dem Hinweis, dass sie noch nicht eingeführt ist.
