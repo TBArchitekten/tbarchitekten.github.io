@@ -24,7 +24,7 @@ const rechtStand = (m, zeilen, land) => abdruck(JSON.stringify([m.B.VERSION, m.K
 const heuteBerlin = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 
 /** Alles, was das Office über das Haus und sein Recht weiß. m: die Module {B,K,L,P}; haus: Name, wenn es mehrere gibt.
-    → {…, fehlt:''|'land'|'zahlen'|'hoehe'}; fehlt etwas davon, gibt es noch nichts zu prüfen. */
+    → {…, fehlt:''|'land'|'hoehe'}; fehlt etwas davon, gibt es noch nichts zu prüfen. */
 export async function lage(sb, projekt, m, { haus = '', heute = heuteBerlin() } = {}) {
   const { B, K, L, P } = m, R = werk(m), pid = projekt.id;
   const [an, tp, mb] = await Promise.all([
@@ -37,7 +37,7 @@ export async function lage(sb, projekt, m, { haus = '', heute = heuteBerlin() } 
   const i = haus ? q.haeuser.findIndex(x => x.name === haus) : -1; if (i >= 0 && i !== q.i) q = P.vomProjekt(alles, i);
   const land = landVon(w.ort?.land) || L.landAus(w.ort?.adresse) || L.landAus(g?.ort?.adresse) || landVon(g?.ort?.land) || landVon(mb[0]?.ort?.land), phase = B.phaseVon(tp.find(p => p.entwurf !== true && /[1-9]/.test(s(p.phase)))?.phase || g?.phase?.lph || w.phase?.beginn);
   const name = q.haeuser.length > 1 ? q.name.slice(0, 80) : '', grund = { land, phase, quelle: q, haus: name, vorgabe: q.i === q.vorgabe, heute, ort: s(w.ort?.adresse || g?.ort?.adresse) };
-  if (!land) return { ...grund, fehlt: 'land' }; if (!P.LAENDER.includes(land)) return { ...grund, fehlt: 'zahlen' }; if (P.angaben(q.werte).hoehe === null) return { ...grund, fehlt: 'hoehe' };
+  if (!land) return { ...grund, fehlt: 'land' }; if (P.angaben(q.werte).hoehe === null) return { ...grund, fehlt: 'hoehe' };
   const zeilen = muss(await sb.from('office_vorschriften').select('id,land,kuerzel,titel,einheit,gilt_ab,stand,angekuendigt,fassungen,teile_anzahl').in('land', [land, 'BUND']), 'vorschriften'), recht = await rechtStand(m, zeilen, land), koepfe = new Map(zeilen.filter(v => v.teile_anzahl).map(v => [v.id, K.kopf(v)])), teile = new Map();
   const hole = map => Promise.all([...map].map(async ([v, l]) => { const offen = [...l].filter(x => !teile.has(v + ' ' + x)); if (!offen.length || !koepfe.has(v)) return; const r = muss(await sb.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,titel,inhalt').eq('vorschrift_id', v).is('gilt_bis', null).in('schluessel', offen), 'teile'); for (const x of offen) teile.set(v + ' ' + x, r.find(t => t.schluessel === x) || null); }));
   const tag = /^20\d\d-\d\d-\d\d$/.test(s(q.werte.tag)) && s(q.werte.tag) > heute ? s(q.werte.tag) : heute; await Promise.all([hole(P.gebraucht([land])), hole(R.gebraucht(land))]);

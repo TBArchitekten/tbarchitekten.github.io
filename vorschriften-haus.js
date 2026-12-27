@@ -31,7 +31,7 @@ function nimm(pid,angabe,studie,mehr={}){
 const wieder=()=>{h.quelle=P.vomProjekt({haus:h.eigen,modell:h.modell,gelesen:h.gelesen,studie:h.studie,aufgabe:h.mehr.aufgabe,baurecht:h.mehr.baurecht},h.wahl);h.haus=h.quelle.i;h.werte={...h.quelle.werte}};
 const merkeHier=()=>{if(!h.pid)merke({haus:h.werte})};
 const lage=()=>({land:st.land,tag:h.werte.tag||heute(),heute:heute(),teile:st.teile,koepfe:st.kopf,angaben:h.werte});
-const kann=()=>P.LAENDER.includes(st.land)&&st.kopf.has(K.BAUORDNUNG[st.land]);
+const kann=()=>st.kopf.has(K.BAUORDNUNG[st.land]);
 /* Die Gebäudeklasse, wenn sie nach den Angaben feststeht */
 function klasse(){if(!kann())return 0;const k=P.klasse(P.angaben(h.werte),P.buch({land:st.land,tag:heute()}));return k&&k.von===k.bis&&P.angaben(h.werte).hoehe!==null?k.von:0}
 
@@ -153,7 +153,7 @@ function unten(){
 async function seite(x){
   h.gemeint='';if(h.pid&&projekt&&(!x.wert||x.wert==='1')){wieder();return projekt.seite()}
   if(x.wert&&x.wert!=='1'){const w=P.angabenRoh(P.ausText(x.wert)),r=Object.keys(w).length?{werte:w,hinweise:[]}:P.ausWorten(x.wert);if(Object.keys(r.werte).length){h.werte=sauber(r.werte);h.unklar=r.hinweise}}
-  if(!kann())return '<article class="vs-pruef"><h2>Am Haus prüfen</h2><p class="vs-fazit">'+esc(K.ohneZahlen(L.wen(st.land),st.kopf.has(K.BAUORDNUNG[st.land])))+'</p><p class="vs-dazu">Gerechnet wird in '+esc(P.LAENDER.map(l=>NAMEN[l]).join(', '))+'.'+(h.pid?'':' Das Land lässt sich oben wählen.')+'</p></article>';
+  if(!kann())return '<article class="vs-pruef"><h2>Am Haus prüfen</h2><p class="vs-fazit">'+esc(K.ohneWortlaut(L.wen(st.land)))+'</p>'+(h.pid?'':'<p class="vs-dazu">Das Land lässt sich oben wählen.</p>')+'</article>';
   await hole(P.gebraucht([st.land]));const {r,html}=ergebnisse(),v=st.kopf.get(K.BAUORDNUNG[st.land]);
   return '<article class="vs-pruef"><form class="vs-angaben" data-angaben autocomplete="off">'+formular(r)+'</form><div class="vs-folgt"><div data-ergebnisse data-stand="'+esc(stand())+'" aria-live="polite">'+html+'</div><div data-unten>'+unten()+'</div><p class="vs-dazu vs-druckfuss">'+esc(String(K.fassungLang(v)).replace(/\.$/,''))+'. Für den Entwurf; verbindlich ist der Wortlaut. Bebauungsplan und Satzungen der Gemeinde stehen hier nicht. <button type="button" class="vs-link" data-drucken>Drucken</button></p></div></article>';
 }
@@ -235,20 +235,21 @@ function zumThema(thema){
 
 // ---------- Zahlen: dieselbe Regel in allen Ländern ----------
 async function zahlen(){
-  const laender=P.LAENDER.filter(l=>st.kopf.has(K.BAUORDNUNG[l])),zuerst=[...laender].sort((a,b)=>(b===st.land)-(a===st.land));if(!laender.length)return '<p class="meta">Der Wortlaut ist noch nicht da.</p>';
+  const laender=P.LAENDER.filter(l=>st.kopf.has(K.BAUORDNUNG[l])).sort(),platz=l=>'style="grid-area:'+(Math.floor(laender.indexOf(l)/8)+1)+'/'+(laender.indexOf(l)%8+1)+'"',zuerst=[...laender].sort((a,b)=>(b===st.land)-(a===st.land));if(!laender.length)return '<p class="meta">Der Wortlaut ist noch nicht da.</p>';
   await hole(P.gebraucht(laender));const g=P.vergleich({tag:heute(),teile:st.teile,koepfe:st.kopf,laender:zuerst});
-  /* Länder mit demselben Satz stehen in einer Zeile, jedes immer an derselben Stelle: Wer abweicht, fällt aus der Reihe. Das eigene Land kommt zuerst. */
+  /* Länder mit demselben Satz stehen beisammen, jedes immer an derselben Stelle, acht in einer Reihe: Wer abweicht, fällt heraus. Der Satz des eigenen Landes
+     kommt zuerst. */
   const satzZeile=(satz,l,id,ab='')=>{
-    zeilen.set(id,()=>satzZeile(satz,l,id,ab));const auf=z=>h.auf.has(id+'|'+[z.v,z.s,z.a].join('|')),knopf=([k,c])=>{const z=c.z;return '<button type="button" class="vs-link" style="grid-column:'+(laender.indexOf(k)+1)+'" data-beleg="'+esc([z.v,z.s,z.a].join('|'))+'" aria-expanded="'+auf(z)+'" title="'+esc(ort(z))+'" aria-label="'+esc(NAMEN[k]+', '+ort(z))+'">'+k+'</button>'};
+    zeilen.set(id,()=>satzZeile(satz,l,id,ab));const auf=z=>h.auf.has(id+'|'+[z.v,z.s,z.a].join('|')),knopf=([k,c])=>{const z=c.z;return '<button type="button" class="vs-link" '+platz(k)+' data-beleg="'+esc([z.v,z.s,z.a].join('|'))+'" aria-expanded="'+auf(z)+'" title="'+esc(ort(z))+'" aria-label="'+esc(NAMEN[k]+', '+ort(z))+'">'+k+'</button>'};
     return '<li data-erg="'+esc(id)+'"'+(ab?' class="ist-bald"':l.some(([k])=>k===st.land)?' class="ist-hier"':'')+'><span class="satz">'+(ab?'<b>Ab '+K.datum(ab)+':</b> ':'')+(satz?fest(satz):'hat sich geändert, bitte nachlesen')+'</span><span class="laender">'+l.map(knopf).join('')+'</span>'+l.filter(([,c])=>auf(c.z)).map(([k,c])=>'<div class="vs-beleg"><b>'+esc(NAMEN[k]+', '+ort(c.z))+'</b>'+wortlaut(c.z)+'</div>').join('')+'</li>';
   };
   const reihe=z=>{
     const je=new Map();for(const l of zuerst){const c=z.je[l];if(!c)continue;const k=c.stand==='weg'||c.stand==='fehlt'?'':c.satz;if(!je.has(k))je.set(k,[]);je.get(k).push([l,c])}
     const bald=new Map();for(const l of zuerst){const d=z.je[l]?.dann||z.kommt[l];if(!d)continue;const k=d.ab+d.satz;if(!bald.has(k))bald.set(k,[d,[]]);bald.get(k)[1].push([l,d])}
     const ohne=zuerst.filter(l=>!z.je[l]&&z.fehlt[l]);
-    return '<section class="vs-zahl" data-zahl="'+z.id+'"><h4>'+esc(z.name)+'</h4><ul>'+[...je].map(([satz,l],i)=>satzZeile(satz,l,'z-'+z.id+'-'+i)).join('')+[...bald.values()].map(([d,l],i)=>satzZeile(d.satz,l,'b-'+z.id+'-'+i,d.ab)).join('')+(ohne.length?'<li class="ohne"><span class="satz">nicht im Office: '+esc(ohne.map(l=>z.fehlt[l]).join(', '))+'</span><span class="laender">'+ohne.map(l=>'<span style="grid-column:'+(laender.indexOf(l)+1)+'">'+l+'</span>').join('')+'</span></li>':'')+'</ul></section>';
+    return '<section class="vs-zahl" data-zahl="'+z.id+'"><h4>'+esc(z.name)+'</h4><ul>'+[...je].map(([satz,l],i)=>satzZeile(satz,l,'z-'+z.id+'-'+i)).join('')+[...bald.values()].map(([d,l],i)=>satzZeile(d.satz,l,'b-'+z.id+'-'+i,d.ab)).join('')+(ohne.length?'<li class="ohne"><span class="satz">nicht im Office: '+esc([...new Set(ohne.map(l=>z.fehlt[l]))].join(', '))+'</span><span class="laender">'+ohne.map(l=>'<span '+platz(l)+'>'+l+'</span>').join('')+'</span></li>':'')+'</ul></section>';
   };
-  return '<p class="vs-dazu">'+wahr(P.anzahl,'Zahl','Zahlen')+' aus Bauordnungen und Verordnungen, jede Nacht mit dem Wortlaut verglichen. Ein Kürzel öffnet die Stelle: '+laender.map(l=>'<b>'+l+'</b>\u00a0'+esc(NAMEN[l]).replace(/ /g,'\u00a0')).join(', ')+'.'+(laender.includes(st.land)?'':' '+esc(NAMEN[st.land])+(st.kopf.has(K.BAUORDNUNG[st.land])?' ist nicht dabei: Die Zahlen dieser Bauordnung fehlen noch, ihr Wortlaut ist da.':' ist nicht dabei: Diese Bauordnung hat das Office nicht im Wortlaut.'))+'</p><nav class="vs-arten vs-sprung" aria-label="Gruppen">'+g.map(x=>'<button type="button" data-sprung="'+x.gruppe+'">'+esc(x.name)+'</button>').join('')+'</nav>'+g.map(x=>'<section class="vs-zahlen" id="z-'+x.gruppe+'"><h3>'+esc(x.name)+'</h3>'+x.zeilen.map(reihe).join('')+'</section>').join('');
+  return '<p class="vs-dazu">'+wahr(P.anzahl,'Zahl','Zahlen')+' aus Bauordnungen und Verordnungen, jede Nacht mit dem Wortlaut verglichen. Ein Kürzel öffnet die Stelle: '+laender.map(l=>'<b>'+l+'</b>\u00a0'+esc(NAMEN[l]).replace(/ /g,'\u00a0')).join(', ')+'.'+(laender.includes(st.land)?'':' '+esc(NAMEN[st.land])+' ist nicht dabei: Diese Bauordnung hat das Office gerade nicht im Wortlaut.')+'</p><nav class="vs-arten vs-sprung" aria-label="Gruppen">'+g.map(x=>'<button type="button" data-sprung="'+x.gruppe+'">'+esc(x.name)+'</button>').join('')+'</nav>'+g.map(x=>'<section class="vs-zahlen" id="z-'+x.gruppe+'"><h3>'+esc(x.name)+'</h3>'+x.zeilen.map(reihe).join('')+'</section>').join('');
 }
 const projekt=window.TBA_VORSCHRIFTEN_PROJEKT?.({...o,h,wieder,zeile,ort,fest,lage,unten,hinweise,kann,stand,klasse:()=>o.klasse(klasse()),durchspielen:()=>o.geh({pruefen:P.alsText(h.werte)||'neu'})})||null;
 return {nimm,kann,seite,zahlen,laden,zumThema,eingabe,geaendert,klick,springe,klasse,THEMEN,absenden:f=>projekt?.absenden(f),werte:()=>h.werte,text:()=>h.pid&&projekt?'':P.alsText(h.werte)};

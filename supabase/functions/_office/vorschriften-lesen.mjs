@@ -60,7 +60,7 @@ const HAUS = /^(?:(?:das|dieses|unser|am|den|unseren)\s+)?(?:haus|gebäude|entwu
 export async function vorschriftenLesen(sb, a, { K, L = globalThis.TBA_VORSCHRIFTEN_LAENDER, P = globalThis.TBA_VORSCHRIFTEN_PRUEFEN, B = globalThis.TBA_BAURECHT, heute = heuteInBerlin(), projekt = null }) {
   const [tag, frage] = tagAus(s(a?.frage, 400)), lage = projekt ? await lageVon(sb, projekt.id, K, P) : { land: '', gk: 0, haus: null }, gewollt = landVon(a?.land), vergleich = a?.vergleich === true;
   if (s(a?.land) && !gewollt) return { status: 'land_unbekannt', hinweis: 'Das Land bitte als Name oder Kürzel nennen, zum Beispiel «Bayern» oder «BW».' };
-  const land = gewollt || lage.land || 'BY', wen = land === 'SL' ? 'das Saarland' : LAND[land], rechnet = !!P && P.LAENDER.includes(land), liste = P && a?.haus ? P.angabenRoh(typeof a.haus === 'string' ? P.ausText(a.haus) : a.haus) : {};
+  const land = gewollt || lage.land || 'BY', wen = land === 'SL' ? 'das Saarland' : LAND[land], rechnet = !!P, liste = P && a?.haus ? P.angabenRoh(typeof a.haus === 'string' ? P.ausText(a.haus) : a.haus) : {};
   // Stehen die Maße unter «haus» als Satz statt als Liste, gilt dasselbe.
   const satz = P && typeof a?.haus === 'string' && !Object.keys(liste).length ? P.ausWorten(s(a.haus, 400)) : null, genannt = satz ? satz.werte : liste;
   // Genannte Maße gelten für diese Frage allein, nicht zusätzlich zu denen des Projekts: Es könnte ein anderes Haus sein.

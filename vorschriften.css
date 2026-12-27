@@ -537,7 +537,7 @@ ul.vs-fragen{margin:12px 0 4px}
 .vs-mess-erg>li+li{border-top:1px solid var(--m-border)}
 .vs-mess-erg:empty{display:none}
 .vs-mess-erg>li>.vs-wo:first-child{flex-direction:row;flex-wrap:wrap;gap:4px 18px;grid-column:1/-1}
-/* Die Zahlen der Länder: jedes Land immer in derselben Spalte */
+/* Die Zahlen der Länder: jedes Land immer an derselben Stelle, zweimal acht */
 .vs-sprung{gap:4px 18px;margin-top:16px}
 .vs-sprung button{min-height:30px;padding:0;border:0;background:none;color:var(--m-link)!important}
 .vs-sprung button:hover{background:none;color:var(--m-link-hover)!important;text-decoration:underline;text-underline-offset:3px}
@@ -550,7 +550,7 @@ ul.vs-fragen{margin:12px 0 4px}
 .vs-zahl .ist-hier>.satz{font-weight:600}
 .vs-zahl .ist-bald>.satz{color:var(--m-ink-soft)}.vs-zahl .ist-bald>.satz>b{font-weight:600;color:var(--m-attention)}
 .vs-zahl .laender{display:grid;grid-template-columns:repeat(8,38px);grid-auto-flow:dense}
-.vs-zahl .laender>*{grid-row:1;justify-self:start;font-size:14px;line-height:1.45}
+.vs-zahl .laender>*{justify-self:start;font-size:14px;line-height:1.45}
 .vs-zahl .laender [aria-expanded=true]{font-weight:650;text-decoration:underline;text-underline-offset:3px}
 .vs-zahl .ohne{color:var(--m-ink-faint)}
 .vs-zahl .vs-beleg>b{display:block;margin-top:10px;font-size:14px;font-weight:600}
@@ -576,8 +576,10 @@ ul.vs-fragen{margin:12px 0 4px}
   .vs-mess-felder{grid-template-columns:repeat(2,minmax(0,1fr))}
   :is(.vs-pruef,.vs-amhaus) .vs-wo{flex-direction:row;flex-wrap:wrap;gap:2px 16px}
   .vs-wo .vs-link{min-height:30px;font-size:14px}
-  .vs-zahl>ul{gap:8px}.vs-zahl>ul>li{grid-template-columns:minmax(0,1fr);gap:0}
-  .vs-zahl .laender{grid-template-columns:repeat(8,1fr)}.vs-zahl .laender>*{min-height:32px;min-width:40px;text-align:left;font-size:15px}
+  /* Am Telefon stehen wenige Kürzel hinter dem Satz, viele darunter. */
+  .vs-zahl>ul{gap:6px}.vs-zahl>ul>li{display:block}
+  .vs-zahl .satz{margin-right:14px}.vs-zahl .laender{display:inline-flex;flex-wrap:wrap;gap:8px 10px;vertical-align:baseline}.vs-zahl .satz+.laender:has(>:nth-child(4)){display:flex;margin:4px 0}
+  .vs-zahl .laender>*{min-width:34px;min-height:0;margin:-6px 0;padding:6px 0;text-align:left;font-size:15px}
   .vs-pruef h2{font-size:25px}
   .vs-pruef .vs-das-haus h2{font-size:20px}.vs-projekt>.vs-das-haus{padding-bottom:14px;margin-bottom:16px}
   .vs-klasse{font-size:26px}

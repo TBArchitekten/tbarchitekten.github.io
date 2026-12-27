@@ -13,12 +13,12 @@
 'use strict';
 const WURZEL=new URL('./',document.currentScript?.src||location.href),adresse=n=>new URL(n,WURZEL).href;
 // Reihenfolge und Fassungen wie in vorschriften.html (Test)
-const SKRIPTE=['vorschriften-themen.js?v=15','vorschriften-verweis.js?v=12','vorschriften-kern.js?v=20','vorschriften-laender.js?v=11'],STIL='vorschriften.css?v=15';
+const SKRIPTE=['vorschriften-themen.js?v=15','vorschriften-verweis.js?v=12','vorschriften-kern.js?v=21','vorschriften-laender.js?v=11'],STIL='vorschriften.css?v=16';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
 // Die Verbindung zum Office, wie in jeder Seite, die eine hat; ohne Anmeldung liest niemand den Wortlaut (RLS).
 const VERBINDUNG=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js','office-config.js?v=1','shared/netz.js?v=1','shared/supabase-client.js?v=office7'];
 // Dazu, was nur zum Rechnen am Haus nötig ist, in der Fassung von vorschriften.html (Test)
-const ZAHLEN=['vorschriften-werte.js?v=7','vorschriften-pruefen.js?v=12'];
+const ZAHLEN=['vorschriften-werte.js?v=8','vorschriften-pruefen.js?v=13'];
 let bereit=null,koepfe=null,blatt=null,lauf=0,zahlen=null;const weg=[],teile=new Map();
 const skript=n=>document.querySelector('script[src*="'+n.split('?')[0]+'"]')?null:new Promise((ok,nein)=>{const e=document.createElement('script');e.src=adresse(n);e.async=false;e.onload=()=>ok();e.onerror=()=>{e.remove();nein(Error(n))};document.head.append(e)});
 const muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data};
@@ -35,7 +35,7 @@ function laden(){
 }
 async function rechnet(land){
   await laden();await(zahlen||=Promise.all(ZAHLEN.map(skript)).catch(e=>{zahlen=null;throw e}));
-  const K=window.TBA_VORSCHRIFTEN,P=window.TBA_VORSCHRIFTEN_PRUEFEN,l=s(typeof land==='function'?land(window.TBA_VORSCHRIFTEN_LAENDER):land);if(!koepfe.has(K.BAUORDNUNG[l])||!P.LAENDER.includes(l))return null;
+  const K=window.TBA_VORSCHRIFTEN,P=window.TBA_VORSCHRIFTEN_PRUEFEN,l=s(typeof land==='function'?land(window.TBA_VORSCHRIFTEN_LAENDER):land);if(!koepfe.has(K.BAUORDNUNG[l]))return null;
   await Promise.all([...P.gebraucht([l])].map(async([v,x])=>{
     const offen=[...x].filter(y=>!teile.has(v+' '+y));if(!offen.length||!koepfe.has(v))return;
     const r=muss(await window.MINDS_SUPABASE.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,inhalt,gilt_ab').eq('vorschrift_id',v).is('gilt_bis',null).in('schluessel',offen))||[];for(const y of offen)teile.set(v+' '+y,r.find(t=>t.schluessel===y)||null)}));
