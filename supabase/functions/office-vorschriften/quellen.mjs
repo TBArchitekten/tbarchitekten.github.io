@@ -54,8 +54,8 @@ const arge=(id,wache,kuerzel,titel,gruppe,x={})=>ablage('bund-'+id,kuerzel,titel
 
 export const VORSCHRIFTEN=Object.freeze([
   bund('baugb','bbaug','BauGB','Baugesetzbuch','planung',{fna:'213-1'}),
-  bund('baunvo','baunvo','BauNVO','Baunutzungsverordnung','planung',{fna:'213-1-2',lesung:1}),
-  bund('planzv','planzv_90','PlanZV','Planzeichenverordnung','planung',{fna:'213-1-6',lesung:1}),
+  bund('baunvo','baunvo','BauNVO','Baunutzungsverordnung','planung',{fna:'213-1-2',lesung:2}),
+  bund('planzv','planzv_90','PlanZV','Planzeichenverordnung','planung',{fna:'213-1-6',lesung:2}),
   bund('rog','rog_2008','ROG','Raumordnungsgesetz','planung',{fna:'2301-2'}),
   bund('vwgo','vwgo','VwGO','Verwaltungsgerichtsordnung (Widerspruch, Klage und Fristen: §§ 42, 57, 58, 60, 68 bis 80b)','bauordnung',{teil:'42,57,58,60,68-80b',fna:'340-1'}),
   by('baybo','BayBO','BayBO','Bayerische Bauordnung','bauordnung',{lesung:1,einheit:'Art.'}),
@@ -243,7 +243,7 @@ export const VORSCHRIFTEN=Object.freeze([
   arge('mholzbaurl','MHolzBauRL (Fassung: 24. September 2024)','M-HolzBauRL','Muster-Holzbaurichtlinie (Bauteile und Außenwandbekleidungen in Holzbauweise)','technik'),
   arge('mindbaurl','MIndBauRL (Mai 2019)','M-IndBauRL','Muster-Industriebau-Richtlinie','technik'),
   arge('mlueftung','Fassg. April 2009, zuletzt geänd. d. Beschl. d. FK BA v. 1.7.2010','Lüftungs-RL','Bauaufsichtliche Richtlinie über die Lüftung fensterloser Küchen, Bäder und Toilettenräume in Wohnungen','technik'),
-  bund('gmodg','geg','GModG','Gebäudemodernisierungsgesetz (bis 2026 Gebäudeenergiegesetz, GEG)','energie',{fna:'754-30',lesung:1}),
+  bund('gmodg','geg','GModG','Gebäudemodernisierungsgesetz (bis 2026 Gebäudeenergiegesetz, GEG)','energie',{fna:'754-30',lesung:2}),
   bund('geig','geig','GEIG','Gebäude-Elektromobilitätsinfrastruktur-Gesetz','energie',{fna:'752-11'}),
   bund('bnatschg','bnatschg_2009','BNatSchG','Bundesnaturschutzgesetz','umwelt',{fna:'791-9'}),
   bund('whg','whg_2009','WHG','Wasserhaushaltsgesetz','umwelt',{fna:'753-13'}),
@@ -256,7 +256,7 @@ export const VORSCHRIFTEN=Object.freeze([
   bund('arbstaettv','arbst_ttv_2004','ArbStättV','Arbeitsstättenverordnung','arbeit',{fna:'7108-35'}),
   bund('baustellv','baustellv','BaustellV','Baustellenverordnung','arbeit',{fna:'805-3-5'}),
   bund('bgb','bgb','BGB','Bürgerliches Gesetzbuch (Nachbarrecht und Dienstbarkeiten: §§ 903 bis 924, 1004, 1018 bis 1029, 1090 bis 1093; Bauvertrag: §§ 631 bis 650v; Fristen: §§ 186 bis 193)','vertrag',{teil:'186-193,631-650v,903-924,1004,1018-1029,1090-1093',fna:'400-2'}),
-  bund('hoai','hoai_2013','HOAI','Honorarordnung für Architekten und Ingenieure','vertrag',{fna:'402-24-8-2-3',lesung:1}),
+  bund('hoai','hoai_2013','HOAI','Honorarordnung für Architekten und Ingenieure','vertrag',{fna:'402-24-8-2-3',lesung:2}),
   ablage('bund-dsgvo','DSGVO','Datenschutz-Grundverordnung','vertrag',{einheit:'Art.',url:'https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02016R0679-20160504'}),
   ablage('bund-voba','VOB/A','Vergabe- und Vertragsordnung für Bauleistungen, Teil A: Vergabe von Bauleistungen','vergabe',{url:'https://www.bundesanzeiger.de/pub/publication/73xO0rpP1jfX5HRt0Ja?0'}),
   ablage('bund-vobb','VOB/B','Vergabe- und Vertragsordnung für Bauleistungen, Teil B: Vertragsbedingungen für die Ausführung','vergabe',{url:'https://www.fib-bund.de/Inhalt/Vergabe/VOB/'}),
