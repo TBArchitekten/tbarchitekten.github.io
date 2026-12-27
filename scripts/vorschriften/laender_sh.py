@@ -168,3 +168,13 @@ gesetz('sh-sbstg', giltAb='', stand='vom 17. Juli 2009 (GVOBl. Schl.-H. S. 402),
         dict(titel='29.03.2022 Artikel 1', heft=drs(19, 2941), spalten=1, seiten=(15, 39), kopf=60, fuss=53, ab=r'^Artikel 1$', bis=r'^Artikel 2$', hand=VON_2022),
         dict(titel='30.05.2023 Artikel 5', heft=drs(20, 948), spalten=1, seiten=(19, 19), kopf=100, fuss=50, synopse=dict(links=76, rechts=303), ab=r'^Artikel 5$', bis=r'^Artikel 6$', hand={'2': tausche(('26', 'bei stationären Einrichtungen und diesen gleichgestellten Wohnformen zu regeln', 'bei stationären Einrichtungen, diesen gleichgestellten Wohnformen und Versorgungsformen nach § 7 Absatz 2 zu regeln'))}),
         dict(titel='16.12.2026 Artikel 3', heft=drs(20, 4881), spalten=1, seiten=(6, 7), kopf=115, fuss=56, synopse=dict(links=74, rechts=301), ab=r'^Artikel 3$', bis=r'^Artikel 4$')])
+
+
+# Seit Ende 2026 liest der Server des Office das Gesetz- und Verordnungsblatt selbst: Jahrgänge bis 2024 als eine Datei, seit 2025 jede Nummer für sich.
+V = 'https://verkuendungsportal.schleswig-holstein.de/'
+heft('sh-gvobl-2022', V + 'mm/gvobl_jahrgang_2022/GVOBl_2022.pdf')
+QV = 'Gesetz- und Verordnungsblatt für Schleswig-Holstein (verkuendungsportal.schleswig-holstein.de)'; ENDE = r'^Die vorstehende Verordnung wird'
+gesetz('sh-bauvorlvo', giltAb='2025-08-01', stand='vom 5. Januar 2022 (GVOBl. Schl.-H. S. 26), zuletzt geändert am 8. Juli 2025 (GVOBl. Schl.-H. 2025/109)', quelle=QV, stamm=dict(heft='sh-gvobl-2022', seiten=(55, 60), ab=r'^Anzeigen \(Bauvorlagenverordnung', bis=ENDE), aenderungen=[])
+gesetz('sh-bevo', giltAb='2022-04-29', stand='vom 22. März 2022 (GVOBl. Schl.-H. S. 452)', quelle=QV, stamm=dict(heft='sh-gvobl-2022', seiten=(573, 576), ab=r'^\(Beherbergungsstättenverordnung', bis=ENDE), aenderungen=[])
+gesetz('sh-vkvo', giltAb='2022-07-01', stand='vom 7. Juni 2022 (GVOBl. Schl.-H. S. 686)', quelle=QV, stamm=dict(heft='sh-gvobl-2022', seiten=(809, 818), ab=r'^\(Verkaufsstättenverordnung', bis=ENDE), aenderungen=[])
+gesetz('sh-vstaettvo', giltAb='2022-09-23', stand='vom 6. September 2022 (GVOBl. Schl.-H. S. 810)', quelle=QV, stamm=dict(heft='sh-gvobl-2022', seiten=(939, 958), ab=r'^\(Versammlungsstättenverordnung', bis=ENDE), aenderungen=[])
