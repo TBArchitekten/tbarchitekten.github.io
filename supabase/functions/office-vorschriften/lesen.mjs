@@ -342,7 +342,16 @@ function rvKnoten(e){
   }
   schliess();return r;
 }
-export function ausRevosax(html,{heute=new Date().toISOString().slice(0,10)}={}){
+const ROEMISCH=/^([IVX]+)\.\s*([\s\S]*)$/;
+/* Die Anlage einer Verwaltungsvorschrift ist oft eine einzige lange Liste: Jede römische Nummer dort wird ein eigener Teil, was danach lose folgt, gehört dazu. */
+function rvRoemisch(k){
+  const r=[];for(const x of k){
+    if(x[0]==='l'&&x[1].some(([m])=>ROEMISCH.test(m))){for(const [m,inhalt] of x[1]){const z=ROEMISCH.exec(m);if(z){const kopf=inhalt[0]?.[0]==='p'&&inhalt.length>1?inhalt[0][1].replace(/:$/,''):'';r.push({z:z[1],titel:kopf,inhalt:kopf?inhalt.slice(1):[...inhalt]})}else r.at(-1)?.inhalt.push(['l',[[m,inhalt]]])}}
+    else if(r.length&&!(x[0]==='p'&&/^(?:Anhänge|Anlagen)$/.test(x[1])))r.at(-1).inhalt.push(x);
+  }
+  return r;
+}
+export function ausRevosax(html,{heute=new Date().toISOString().slice(0,10),nummern=false}={}){
   const w=htmlBaum(html),text=finde(w,x=>x.a.id==='lesetext'),zitat=finde(w,x=>klasse(x,'vollzitat'));if(!text)throw Error('kein_revosax');
   const ab=tagAus((/Fassung gültig ab:\s*([^<]{6,40})/.exec(entzeichnet(s(html)))||[])[1]),teile=[],pfad=[];
   const einer=(e,titel,m,a)=>{
@@ -352,7 +361,10 @@ export function ausRevosax(html,{heute=new Date().toISOString().slice(0,10)}={})
   const geh=e=>{for(const x of e.k)if(x.n==='section'){
     const titel=glatt(s(x.a.title).replace(/\s+/g,' ')),ebene=Number(x.a['data-level'])||1,m=/^(§|Art\.?|Artikel)\s*(\d+\s?[a-z]?)\b\s*([\s\S]*)$/.exec(titel),a=/^(Anlage|Anhang)\s*([\dIVX]+[a-z]?)?\b\s*([\s\S]*)$/.exec(titel);
     if(m)m[2]=m[2].replace(/\s/g,'');while(pfad.length&&pfad[pfad.length-1][0]>=ebene)pfad.pop();
-    if(m||a)einer(x,titel,m,a);else if(titel&&!/^(Gesetz|Verordnung|Inhaltsübersicht|Bekanntmachung)$/.test(titel))pfad.push([ebene,titel]);
+    const v=nummern&&!m&&!a&&ROEMISCH.exec(titel);
+    if(v)teile.push({schluessel:v[1].toLowerCase(),nr:'Abschnitt '+v[1],titel:glatt(v[2]),gliederung:pfad.map(x=>x[1]),inhalt:[['a','',rvKnoten({k:x.k.filter(y=>y.n!=='section'&&y.n!=='footer')}).filter(y=>!(y[0]==='p'&&/^Dresden, (?:den|am) |^Der Staatsminister|^Die Staatsministerin/.test(y[1])))]]});
+    else if(nummern&&a){const l=rvRoemisch(rvKnoten({k:x.k.filter(y=>y.n!=='section'&&y.n!=='footer')})),h=finde(x,y=>y.n==='h5'),name=a[1]+(a[2]?' '+a[2]:''),dazu=glatt(a[3]||(h?rvZeile(h):'')).replace(/\s+/g,' ');if(l.length)for(const y of l)teile.push({schluessel:name.toLowerCase().replace(/\s+/g,'-')+'-'+y.z.toLowerCase(),nr:name+' '+y.z,titel:glatt(y.titel),gliederung:[...pfad.map(z=>z[1]),(name+(dazu?' '+dazu:''))],inhalt:[['a','',y.inhalt]]});else einer(x,titel,m,a)}
+    else if(m||a)einer(x,titel,m,a);else if(titel&&!/^(Gesetz|Verordnung|Inhaltsübersicht|Bekanntmachung)$/.test(titel))pfad.push([ebene,titel]);
     geh(x);
   }else if(x.n)geh(x)};
   geh(text);if(!teile.length)throw Error('revosax_ohne_paragrafen');

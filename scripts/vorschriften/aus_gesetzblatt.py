@@ -160,9 +160,9 @@ def abgeschnitten(dok):
     return [(s, t) for s, t in l if len(re.sub(r'[^a-zäöüß]', '', t)) > 3 and not KOPFZEILE.search(t) and n[form(t)] < 2]
 
 
-def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, steg=3, einheit='§', mitte_x=None, ohne=(), titel=None, nur_g=None, tabellen=False, zeichen=None, anhang=True, erster='1', zuerst=0, letzte=None, mittig=4.5, klein=0, schnitt=None, feste=None, fett=False, bild=False, gelesen=None, einschub=None, je_seite=None, einspaltig=None, bis_x=None, buchseiten=False, bildzahlen=None, einzug=None, versetzt=0, seitenmitte=False, synopse=None):
+def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, steg=3, einheit='§', mitte_x=None, ohne=(), titel=None, nur_g=None, tabellen=False, zeichen=None, anhang=True, erster='1', zuerst=0, letzte=None, mittig=4.5, klein=0, schnitt=None, feste=None, fett=False, bild=False, gelesen=None, einschub=None, je_seite=None, einspaltig=None, bis_x=None, buchseiten=False, bildzahlen=None, einzug=None, versetzt=0, seitenmitte=False, synopse=None, luecke=.19):
     dok = {'spalten': spalten, 'einspaltig': einspaltig, 'bis_x': bis_x, 'schnitt': schnitt, 'fett': fett, 'einzug': einzug or (14 if spalten == 2 else 24), 'versetzt': versetzt, 'seitenmitte': seitenmitte, 'mittig': mittig, 'kopf': kopf, 'fuss': fuss, 'steg': steg, 'mitte_x': mitte_x, 'abbildungen': [], 'name': os.path.basename(datei)}; bericht = {'weg': [], 'hinweis': []}
-    P.FETT.clear(); P.MIT_STRICH.clear(); P.ENG = True; spaltenliste = []
+    P.FETT.clear(); P.MIT_STRICH.clear(); P.ENG = True; P.LUECKE = luecke; spaltenliste = []
     with pdfplumber.open(datei) as pdf:
         von, bis_s = seiten or (1, len(pdf.pages)); g = Counter()
         # Manche Hefte schreiben jeden Bindestrich als weiches Trennzeichen («Baden\xadWürttemberg»), auch den am Zeilenende.

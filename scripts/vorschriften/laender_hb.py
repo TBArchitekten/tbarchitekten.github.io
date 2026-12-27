@@ -18,3 +18,28 @@ gesetz('hb-bremlbo', giltAb='2024-07-01', absetzen=[('35', 'haben. Die Feuerschu
         dict(titel='29.05.2024 Artikel 2', heft='hb-drs-21-449', spalten=1, seiten=(98, 98), kopf=50, fuss=47, feste=(70.9, 524.4), einzug=30, ab=r'^Artikel 2$', bis=r'^Artikel 3$', spaeter='2027-01-14')],
     verkuendet={'2027-01-01': dict(vom='', fundstelle='Drucksache 21/1943', titel='Gesetz zur Änderung bauordnungsrechtlicher Vorschriften, beschlossen am 26. August 2026', stand='vom 29. Mai 2024 (Brem.GBl. S. 270), geändert durch das am 26. August 2026 beschlossene Gesetz zur Änderung bauordnungsrechtlicher Vorschriften'),
         '2027-01-14': dict(vom='2024-05-29', fundstelle='Brem.GBl. S. 270', titel='Gesetz vom 29. Mai 2024, Artikel 2', stand='vom 29. Mai 2024 (Brem.GBl. S. 270), geändert durch das am 26. August 2026 beschlossene Gesetz zur Änderung bauordnungsrechtlicher Vorschriften und Artikel 2 des Gesetzes vom 29. Mai 2024')})
+
+
+# Das Wohn- und Betreuungsgesetz ist seit Dezember 2022 ein neues Gesetz: am 08.12.2022 in erster und zweiter Lesung beschlossen, wie der Senat es vorgelegt hatte
+# (Beschlussprotokoll 20/42, Nr. 20/894). Fundstelle und Tag nennt das Änderungsgesetz von 2026 (Drucksache 21/1971), das in zweiter Lesung beschlossen ist
+# (Beschlussprotokoll 21/38) und am Tag nach seiner Verkündung gilt.
+heft('hb-drs-20-1686', 'https://www.bremische-buergerschaft.de/drs_abo/2022-11-30_Drs-20-1686_8849f.pdf'); heft('hb-drs-21-1971', B + 'D21L1971.pdf')
+def erste_zeile(g, nr, anfang, dann):
+    """Die erste Zeile steht so dicht unter der Überschrift, dass sie dazu zählte: zurück in den Text."""
+    k = g.teil(nr)['inhalt'][0][2][0]
+    if not k[1].startswith(dann): raise SystemExit('§ ' + nr + ': ' + k[1][:80])
+    k[1] = anfang + k[1]
+def wobeg_2026(g):
+    """Der Tag der Verkündung steht nur im Gesetzblatt; die Zuständigkeit, um die es geht, ist hier als Hinweis genannt."""
+    erste_zeile(g, '13a', 'Die Nutzerinnen und Nutzer haben bei der individuellen Hilfe-, Pflege- und Unter', 'stützungsplanung und'); erste_zeile(g, '26', 'Bei selbstverantworteten Wohngemeinschaften prüft die zuständige Behörde, ob ', 'die Vereinbarungen der')
+    g.teil('37')['inhalt'].append(['a', '', [['f', 'Beschlossen im November 2026 (Drucksache 21/1971), in Kraft am Tag nach der Verkündung: Zuständig ist die Senatorin für Gesundheit, Frauen und Verbraucherschutz; sie kann die Zuständigkeit durch Rechtsverordnung auf eine andere Behörde übertragen. § 41 (Leichte Sprache) entfällt.']]])
+
+gesetz('hb-wobeg', giltAb='2023-01-01', stand='vom 13. Dezember 2022 (Brem.GBl. S. 972)', quelle='Bremische Bürgerschaft: Drucksache 20/1686, unverändert beschlossen am 08.12.2022',
+    stamm=dict(heft='hb-drs-20-1686', spalten=1, seiten=(2, 36), kopf=60, fuss=40, feste=(70.9, 524.4), einzug=30, ab=r'^Bremisches Wohn- und Betreuungsgesetz$', titel={'13a': 'Beteiligungs- und Einsichtsrechte', '26': 'Überwachung selbstverantworteter Wohngemeinschaften'}), stamm_hand=lambda g, pdf: wobeg_2026(g))
+
+
+# Denkmalschutzgesetz: am 30.08.2018 in erster und am 13.12.2018 in zweiter Lesung beschlossen, wie der Senat es vorgelegt hatte (Beschlussprotokoll 19/74, Nr. 19/1176)
+heft('hb-drs-19-1754', 'https://www.bremische-buergerschaft.de/drs_abo/2018-08-01_Drs-19-1754_ca5d2.pdf')
+gesetz('hb-dschg', giltAb='2018-12-21', stand='vom 18. Dezember 2018 (Brem.GBl. S. 631)', quelle='Bremische Bürgerschaft: Drucksache 19/1754, unverändert beschlossen am 13.12.2018',
+    stamm=dict(heft='hb-drs-19-1754', spalten=1, seiten=(3, 15), kopf=50, fuss=47, feste=(70.9, 524.4), einzug=30, ab=r'^\(Bremisches Denkmalschutzgesetz - BremDSchG\)$', titel={'21': 'Sonstige entschädigungspflichtige Maßnahmen'}),
+    stamm_hand=lambda g, pdf: erste_zeile(g, '21', 'Soweit Maßnahmen auf Grund dieses Gesetzes enteignende Wirkung haben, ist ', 'eine angemessene'))

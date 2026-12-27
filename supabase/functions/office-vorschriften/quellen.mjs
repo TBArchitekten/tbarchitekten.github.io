@@ -22,7 +22,7 @@ const bund=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'bund-'+id,land:'BUND',ku
 // quelle: der Pfad im Abzug. Die Nummer am Ende führt in Nordrhein-Westfalen immer zur geltenden Fassung.
 const nw=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'nw-'+id,land:'NW',kuerzel,titel,einheit:'§',gruppe,art:'land',quelle,url:'https://recht.nrw.de/taxonomy/term/'+quelle.replace(/^.*-|\.md$/g,''),muster:'',...x});
 const bb=(id,quelle,seite,kuerzel,titel,gruppe)=>({id:'bb-'+id,land:'BB',kuerzel,titel,einheit:'§',gruppe,art:'land',quelle:quelle+'.md',url:'https://bravors.brandenburg.de/'+seite,muster:''});
-const sn=(id,quelle,kuerzel,titel,gruppe)=>({id:'sn-'+id,land:'SN',kuerzel,titel,einheit:'§',gruppe,art:'revosax',quelle:String(quelle),url:'https://www.revosax.sachsen.de/vorschrift/'+quelle,muster:'https://www.revosax.sachsen.de/vorschrift/'+quelle+'#p{nr}'});
+const sn=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'sn-'+id,land:'SN',kuerzel,titel,einheit:'§',gruppe,art:'revosax',quelle:String(quelle),url:'https://www.revosax.sachsen.de/vorschrift/'+quelle,muster:'https://www.revosax.sachsen.de/vorschrift/'+quelle+'#p{nr}',...x});
 const ablage=(id,kuerzel,titel,gruppe,x={})=>({id,land:id.split('-')[0].toUpperCase(),kuerzel,titel,einheit:'§',gruppe,art:'ablage',quelle:id+'.json',muster:'',...x});
 // Die Vorschriften und Richtlinien der Bauministerkonferenz stehen alle auf einer Seite; der Dateiname dort nennt die Ausgabe.
 export const ARGEBAU='https://www.is-argebau.de/verzeichnis.aspx?id=991&o=759O986O991';
@@ -32,6 +32,7 @@ const sl=(id,kuerzel,titel,gruppe,wache)=>ablage('sl-'+id,kuerzel,titel,gruppe,{
 // Baden-Württemberg stellt seine Technischen Baubestimmungen und die eigenen Richtlinien dazu als PDF auf eine Seite; der Dateiname nennt die Ausgabe.
 const BW_TB='https://mlw.baden-wuerttemberg.de/de/bauen-wohnen/bautechnik-und-bauoekologie/technische-baubestimmungen',BW_D='https://mlw.baden-wuerttemberg.de/fileadmin/redaktion/m-mlw/intern/Dateien/03_Bauen-Wohnen/Baurecht/3_Verwaltungsvorschriften/VWV_TB/VwV_TB_2025_12/';
 const bwtb=(id,datei,kuerzel,titel)=>ablage('bw-'+id,kuerzel,titel,'technik',{url:BW_D+datei,seite:BW_TB,wache:datei});
+const NI_TB='https://www.mw.niedersachsen.de/download/',NI_TBS='https://www.mw.niedersachsen.de/startseite/bauen_wohnen/bauordnungsrecht_bautechnik_und_gebaudeenergierecht/bautechnik/technische_baubestimmungen/technische-baubestimmungen-217328.html';
 const HE_P='https://wirtschaft.hessen.de/',hvvtb=(id,kuerzel,titel,gruppe,x={})=>ablage('he-'+id,kuerzel,titel,gruppe,{url:HE_P+'sites/wirtschaft.hessen.de/files/2025-12/hessische_verwaltungsvorschrift_technische_baubestimmungen_h-vv_tb-stand_20-november_2025.pdf.pdf',seite:HE_P+'wohnen-und-bauen/baurecht-und-bautechnik',wache:'h-vv_tb-stand_20-november_2025.pdf',...x});
 const arge=(id,wache,kuerzel,titel,gruppe,x={})=>ablage('bund-'+id,kuerzel,titel,gruppe,{url:ARGEBAU,wache,...x});
 
@@ -103,6 +104,7 @@ export const VORSCHRIFTEN=Object.freeze([
   bb('kpbauv','21/bb-212240','de/verordnungen-212240','BbgKPBauV','Brandenburgische Krankenhaus- und Pflegeheim-Bauverordnung','sonderbau'),
   bb('pbwog','21/bb-212541','gesetze/bbgpbwog','BbgPBWoG','Brandenburgisches Pflege- und Betreuungswohngesetz','pflege'),
   bb('nrg','21/bb-212898','de/gesetze-212898','BbgNRG','Brandenburgisches Nachbarrechtsgesetz','nachbar'),
+  ablage('bb-vvtb','VV TB BB','Verwaltungsvorschrift Technische Baubestimmungen Brandenburg','technik',{url:'https://bravors.brandenburg.de/fm/76/Amtsblatt%2051_25.pdf'}),
   bb('dschg','21/bb-211719','gesetze/bbgdschg','BbgDSchG','Brandenburgisches Denkmalschutzgesetz','denkmal'),
   sn('saechsbo',1779,'SächsBO','Sächsische Bauordnung','bauordnung'),
   sn('dvosaechsbo',2089,'DVOSächsBO','Durchführungsverordnung zur Sächsischen Bauordnung (Bauvorlagen, Prüfingenieure)','bauordnung'),
@@ -114,6 +116,8 @@ export const VORSCHRIFTEN=Object.freeze([
   sn('wtvo',21127,'SächsWTVO','Verordnung zur Durchführung des Sächsischen Wohnteilhabegesetzes','pflege'),
   sn('nrg',20110,'SächsNRG','Sächsisches Nachbarrechtsgesetz','nachbar'),
   sn('dschg',5198,'SächsDSchG','Sächsisches Denkmalschutzgesetz','denkmal'),
+  // nummern: Eine Verwaltungsvorschrift zählt Abschnitte (I., II.) statt Paragrafen.
+  sn('vwvtb',20949,'VwV TB SN','Verwaltungsvorschrift über Technische Baubestimmungen','technik',{nummern:true,muster:''}),
   ablage('mv-lbauo','LBauO M-V','Landesbauordnung Mecklenburg-Vorpommern','bauordnung',{url:'https://land-mv.de/aktuelles/publikationen-downloads/publikation/landesbauordnung-mecklenburg-vorpommern-lbauo-m-v',wache:'LBauO_2026.pdf'}),
   ablage('mv-garvo','GarVO M-V','Garagenverordnung','bauordnung',{url:'https://land-mv.de/aktuelles/publikationen-downloads/publikation/garagenverordnung',wache:'BO_GaragenVO.pdf'}),
   ablage('mv-wotg','WoTG M-V','Wohnformen- und Teilhabegesetz Mecklenburg-Vorpommern','pflege',{url:'https://www.landesrecht-mv.de/'}),
@@ -124,6 +128,7 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('he-gav','GaV','Garagenverordnung','bauordnung',{url:'https://www.rv.hessenrecht.hessen.de/perma?j=GaV_HE_Inhaltsverzeichnis'}),
   ablage('he-bverl','BVErl','Bauvorlagenerlass','bauordnung',{url:HE_P+'Bauvorlagen-Bauvorlagenerlass-und-Vordrucke',wache:'Bauvorlagenerlass vom 4. August 2026'}),
   // Die Richtlinien stehen als Anhänge in der H-VV TB: Gibt das Ministerium eine neue Ausgabe heraus, meldet das Office alle fünf.
+  hvvtb('vvtb','H-VV TB','Hessische Verwaltungsvorschrift Technische Baubestimmungen','technik'),
   hvvtb('hvstaettr','H-VStättR','Hessische Versammlungsstättenrichtlinie','sonderbau'),
   hvvtb('hvkr','H-VkR','Hessische Verkaufsstättenrichtlinie','sonderbau'),
   hvvtb('hber','H-BeR','Hessische Beherbergungsstättenrichtlinie','sonderbau'),
@@ -136,6 +141,8 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('be-betrvo','BetrVO','Betriebs-Verordnung','sonderbau',{url:'https://gesetze.berlin.de/jportal/?quelle=jlink&query=BauAnlBetrV+BE&psml=bsbeprod.psml&max=true&aiz=true'}),
   ablage('be-wtg','WTG Bln','Wohnteilhabegesetz','pflege',{url:'https://gesetze.berlin.de/'}),
   ablage('be-dschg','DSchG Bln','Denkmalschutzgesetz Berlin','denkmal',{url:'https://gesetze.berlin.de/bsbe/document/jlr-DSchGBE1995rahmen'}),
+  ablage('be-nachbg','NachbG Bln','Berliner Nachbarrechtsgesetz','nachbar',{url:'https://gesetze.berlin.de/'}),
+  ablage('be-vvtb','VV TB Bln','Verwaltungsvorschrift Technische Baubestimmungen','technik',{url:'https://www.berlin.de/sen/stadt/_assets/service/rechtsvorschriften/bereich-bauen/vvtbblnlesefassung.pdf',seite:'https://www.berlin.de/sen/stadt/service/rechtsvorschriften/bereich-bauen/bauaufsicht/verwaltungsvorschriften/',wache:'am 04.06.2026 redaktionell geändert'}),
   ablage('hh-hbauo','HBauO','Hamburgische Bauordnung','bauordnung',{url:'https://www.hamburg.de/resource/blob/1120174/a1f3778eb712e7a95605fbc6872df915/hamburgische-bauordnung-hbauo-2025-nichtamtliche-lesefassung-data.pdf'}),
   ablage('hh-bauvorlvo','BauVorlVO','Bauvorlagenverordnung','bauordnung',{url:HH_B}),
   ablage('hh-garvo','GarVO','Garagenverordnung','bauordnung',{url:'https://www.hamburg.de/resource/blob/1120164/1e03ac94b293b75a4224f6b81cec2291/garagenverordnung-garvo-nichtamtliche-lesefassung-data.pdf'}),
@@ -151,6 +158,8 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('ni-nbestaettvo','NBeStättVO','Niedersächsische Beherbergungsstättenverordnung','sonderbau',{url:'https://voris.wolterskluwer-online.de/'}),
   ablage('ni-nuwg','NuWG','Niedersächsisches Gesetz über unterstützende Wohnformen','pflege',{url:'https://voris.wolterskluwer-online.de/'}),
   ablage('ni-dschg','NDSchG','Niedersächsisches Denkmalschutzgesetz','denkmal',{url:'https://voris.wolterskluwer-online.de/'}),
+  ablage('ni-vvtb','VV TB NI','Technische Baubestimmungen Niedersachsen','technik',{url:NI_TB+'223572/VVTB_-_Fassung_November_2025_Rd.Erl._Anlage_1_-_MBI_550_2025_.pdf',seite:NI_TBS,wache:'VVTB_-_Fassung_November_2025_Rd.Erl.'}),
+  ablage('ni-holzbaurl','HolzBauRL','Richtlinie über brandschutztechnische Anforderungen an Bauteile und Außenwandbekleidungen in Holzbauweise','technik',{url:NI_TB+'223573/Richtlinie_ueber_brandschutztechnische_Anforderungen_an_Bauteile_und_Aussenwandbekleidungen_HolzBauRL_Anlage_2_der_VVTB_-_MBI_550_2025_.pdf',seite:NI_TBS,wache:'HolzBauRL_Anlage_2_der_VVTB_-_MBI_550_2025_'}),
   ablage('th-thuerbo','ThürBO','Thüringer Bauordnung','bauordnung',{url:'https://landesrecht.thueringen.de/'}),
   ablage('th-bauvorlvo','ThürBauVorlVO','Thüringer Bauvorlagenverordnung','bauordnung',{url:'https://landesrecht.thueringen.de/'}),
   ablage('th-garvo','ThürGarVO','Thüringer Garagenverordnung','bauordnung',{url:'https://landesrecht.thueringen.de/'}),
@@ -160,6 +169,8 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('th-dschg','ThürDSchG','Thüringer Denkmalschutzgesetz','denkmal',{url:'https://landesrecht.thueringen.de/'}),
   // Rheinland-Pfalz: Landesbauordnung und Verordnung über Bauunterlagen beginnen mit der Gegenüberstellung des Ministeriums der Finanzen von 2021.
   ablage('hb-bremlbo','BremLBO','Bremische Landesbauordnung','bauordnung',{url:'https://www.transparenz.bremen.de/'}),
+  ablage('hb-dschg','BremDSchG','Bremisches Denkmalschutzgesetz','denkmal',{url:'https://www.transparenz.bremen.de/'}),
+  ablage('hb-wobeg','BremWoBeG','Bremisches Wohn- und Betreuungsgesetz','pflege',{url:'https://www.transparenz.bremen.de/'}),
   ablage('sh-lbo','LBO','Landesbauordnung für das Land Schleswig-Holstein','bauordnung',{url:'https://www.gesetze-rechtsprechung.sh.juris.de/'}),
   // Die Ingenieurkammer führt die bereinigten Fassungen; ihre Dateinamen nennen die letzte Änderung.
   sl('lbo','LBO','Landesbauordnung Saarland','bauordnung','LBO_zuletzt-geaendert-durch-das-Gesetz-vom-27.-August-2025.pdf'),
@@ -176,6 +187,7 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('rp-lwtg','LWTG','Landesgesetz über Wohnformen und Teilhabe','pflege',{url:'https://www.landesrecht.rlp.de/'}),
   // Rheinland-Pfalz: Die Generaldirektion Kulturelles Erbe gibt die geltende Fassung heraus.
   ablage('rp-beherbergung','Hinweise Beherbergung RP','Hinweise für die Planung von Beherbergungsstätten in Rheinland-Pfalz','sonderbau',{url:'https://mkbwk.rlp.de/fileadmin/07/Bilder/Themen/Baurecht_und_Bautechnik/Bauvorschriften/Sonderbauten/Hinweise_Planung_Beherbergungsstaetten.pdf'}),
+  ablage('rp-vvtb','VV-TB RP','Bekanntmachung der Technischen Baubestimmungen Rheinland-Pfalz','technik',{url:'https://mkbwk.rlp.de/fileadmin/07/Bilder/Themen/Baurecht_und_Bautechnik/Technische_Baubestimmungen/Bekanntmachung_von_Technischen_Baubestimmungen_VV-TB/VV_TB_RLP_25.pdf',seite:'https://mkbwk.rlp.de/themen/baurecht-und-bautechnik/technische-baubestimmungen/bekanntmachung-von-technischen-baubestimmungen-vv-tb-rp',wache:'VV_TB_RLP_25.pdf'}),
   ablage('rp-lnrg','LNRG','Landesnachbarrechtsgesetz','nachbar',{url:'https://www.landesrecht.rlp.de/'}),
   ablage('rp-dschg','DSchG','Denkmalschutzgesetz','denkmal',{url:'https://gdke.rlp.de/fileadmin/gdke/Wer_wir_sind/Landesdenkmalpflege/Denkmalschutzgesetz__DSchG_.pdf'}),
   arge('mrflfw','Fassung Februar 2007, geändert Oktober 2009','Feuerwehrflächen-RL','Muster-Richtlinien über Flächen für die Feuerwehr','technik'),
@@ -217,5 +229,7 @@ export const VORSCHRIFTEN=Object.freeze([
   arge('mfeuv','Stand: September 2007 zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 28.11.2023','MFeuV','Muster-Feuerungsverordnung','muster'),
   arge('meltbauvo','Stand Januar 2009, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 22.02.2022','M-EltBauVO','Muster einer Verordnung über den Bau von Betriebsräumen für elektrische Anlagen','muster'),
   arge('mdba','(Muster-Druckbelüftungsanlagen-Richtlinie - M-DBA-RL) Stand 21.10.2025','M-DBA-RL','Muster-Druckbelüftungsanlagen-Richtlinie','muster'),
-  arge('mvvtb','Ausgabe 2025/1 vom 20. Mai 2025 mit Druckfehlerberichtigung vom 29. Juli 2025','MVV TB','Muster-Verwaltungsvorschrift Technische Baubestimmungen','muster')
+  arge('mvvtb','Ausgabe 2025/1 vom 20. Mai 2025 mit Druckfehlerberichtigung vom 29. Juli 2025','MVV TB','Muster-Verwaltungsvorschrift Technische Baubestimmungen','muster'),
+  // Die digitale Ausgabe des DIBt nennt alle Ausgaben in einer Liste; kommt eine dazu, endet sie anders.
+  ablage('bund-mvvtb26','MVV TB 2026/1','Muster-Verwaltungsvorschrift Technische Baubestimmungen, Ausgabe 2026/1','muster',{land:'BUND',url:'https://mvvtb.dibt.de/',seite:'https://mvvtb.dibt.de/backend/api/mvvtb/versions',wache:'"publishingDate":"2026-12-18T14:47:02.3193096","documentType":"Published","inObjectionUntil":null}]'})
 ].map((v,i)=>Object.freeze({teil:'',...v,sortierung:(i+1)*10})));

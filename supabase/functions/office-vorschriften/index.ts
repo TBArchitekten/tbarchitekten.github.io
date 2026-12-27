@@ -60,7 +60,7 @@ async function lies(v: any) {
     return auswahl(ausMarkdown(new TextDecoder().decode(md), {land: v.land, heute: heuteHier()}), v.teil);
   }
   if (v.art === "ablage") return ausAblage(JSON.parse(new TextDecoder().decode(await hole(ABLAGE + v.quelle, 12e6))), heuteHier());
-  if (v.art === "revosax") return auswahl(ausRevosax(new TextDecoder().decode(await hole("https://www.revosax.sachsen.de/vorschrift/" + v.quelle, 8e6)), {heute: heuteHier()}), v.teil);
+  if (v.art === "revosax") return auswahl(ausRevosax(new TextDecoder().decode(await hole("https://www.revosax.sachsen.de/vorschrift/" + v.quelle, 8e6)), {heute: heuteHier(), nummern: v.nummern === true}), v.teil);
   // deno-lint-ignore no-explicit-any
   const teile = DATEIEN[v.quelle] as any[];
   if (!teile) throw new Error("datei_fehlt");

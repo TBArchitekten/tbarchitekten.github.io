@@ -63,7 +63,7 @@ await pruefe('Richtlinien, BayTB, Muster, VOB und DSGVO: Alle Texte der Ablage p
   // Die Suche: «Hubrettungsfahrzeugen» steht in der Richtlinie; das Muster der Garagenverordnung nur, wo die des Landes fehlt.
   const s = await frag(A, { frage: 'Hubrettungsfahrzeuge', land: 'BY' });assert.ok(JSON.stringify(s).includes('Feuerwehrflächen-RL'), JSON.stringify(s).slice(0, 500));const stellen = async land => (await frag(A, { frage: 'Gemeinschaftsgaragen', land })).fundstellen || [];
   for (const [land, soll] of [['BY', false], ['HE', true]]) { const l = await stellen(land);assert.equal(l.some(x => / MGarVO$/.test(x.stelle)), soll && l.length > 0, land + ' ' + JSON.stringify(l).slice(0, 300)); }
-  const z = await frag(A, { frage: 'Feuerwehrzufahrt', land: 'HE' });assert.ok(z.themen[0].paragrafen.some(x => x.stelle === 'Nr. 2 Feuerwehrflächen-RL' && /In Hessen gilt die Fassung/.test(x.gilt)), JSON.stringify(z).slice(0, 500));
+  const z = await frag(A, { frage: 'Feuerwehrzufahrt', land: 'HE' });assert.ok(z.themen[0].paragrafen.some(x => x.stelle === 'Nr. 2 Feuerwehrflächen-RL' && /^In Hessen eingeführt mit Nr\. A 2\.2\.1\.1 H-VV TB, angepasst durch Anlage A 2\.2\.1\.1\/1; abgedruckt in Anhang HE 1\.$/.test(x.gilt)), JSON.stringify(z).slice(0, 500));
 });
 await pruefe('Wer kein Mitglied ist, bekommt keinen Wortlaut und erst recht keine erfundene Regel', async () => {
   const r = await frag(FREMD, { frage: 'Treppe', land: 'BY' });assert.equal(r.status, 'nicht_verfuegbar');assert.equal(r.themen, undefined);

@@ -14,9 +14,9 @@ const FACH=Object.freeze([['planung','Planungsrecht'],['bauordnung','Bauordnung 
 const REGELWERK=new Set(V.GESETZE.filter(l=>l.einheit==='Nr.').map(l=>l.id)),kopf=v=>v&&REGELWERK.has(v.id)?{...v,einheit:'Nr.'}:v;
 /* Vom Office zusammengesetzt, weil das Portal des Landes Maschinen ausschließt (scripts/vorschriften/laender.py): die Fassung im Gesetzblatt und jede spätere
    Änderung. Beim Denkmalschutz ist der Anfang bei fünf Ländern eine Textsammlung von 2023. */
-const GESETZBLATT='bw-lbovvo bw-gavo bw-vstaettvo bw-vkvo bw-nrg hh-hbauo hh-garvo hh-vstaettvo hh-bevo hh-vkvo hh-wbg hh-dschg ni-nbauo ni-dvonbauo ni-nbauvorlvo ni-nvstaettvo ni-nbestaettvo ni-nuwg th-thuerbo th-bauvorlvo th-garvo th-vkvo th-wtg th-nrg rp-garstellvo rp-vstaettvo rp-vkvo rp-lwtg he-gav he-hgbp be-bauvorlv be-betrvo be-wtg mv-wotg'.split(' '),SAMMLUNG='bw-dschg be-dschg mv-dschg ni-dschg th-dschg'.split(' ');
-// Aus dem amtlichen PDF gelesen (quellen.mjs, art 'ablage'): einmal in der Woche, nicht jede Nacht mit der Quelle verglichen
-const ABLAGE=new Set([...REGELWERK,...GESETZBLATT,...SAMMLUNG,...'bund-dsgvo bund-voba bund-vobb mv-lbauo he-hbo he-dschg be-bauobln bw-tpqg hh-bauvorlvo rp-dschg rp-lbauo rp-bauuntpruefvo rp-lnrg he-nachbrg he-hber he-hvkr he-hvstaettr hb-bremlbo sh-lbo sl-lbo sl-bauvorlvo sl-vstaettvo sl-hochhvo st-bauo st-nbg mv-garvo bund-mbo bund-mbauvorlv bund-mgarvo bund-mvstaettvo bund-mvkvo bund-mbevo bund-mfeuv bund-meltbauvo'.split(' ')]);
+const GESETZBLATT='bw-lbovvo bw-gavo bw-vstaettvo bw-vkvo bw-nrg hh-hbauo hh-garvo hh-vstaettvo hh-bevo hh-vkvo hh-wbg hh-dschg ni-nbauo ni-dvonbauo ni-nbauvorlvo ni-nvstaettvo ni-nbestaettvo ni-nuwg th-thuerbo th-bauvorlvo th-garvo th-vkvo th-wtg th-nrg rp-garstellvo rp-vstaettvo rp-vkvo rp-lwtg he-gav he-hgbp be-bauvorlv be-betrvo be-wtg be-nachbg mv-wotg'.split(' '),SAMMLUNG='bw-dschg be-dschg mv-dschg ni-dschg th-dschg'.split(' ');
+// Aus dem amtlichen PDF gelesen (quellen.mjs, art 'ablage'): einmal in der Woche, nicht jede Nacht mit der Quelle verglichen. Sachsens Liste liest das Office von der Seite des Landes.
+const ABLAGE=new Set([...[...REGELWERK].filter(v=>v!=='sn-vwvtb'),...GESETZBLATT,...SAMMLUNG,...'bund-dsgvo bund-voba bund-vobb mv-lbauo he-hbo he-dschg be-bauobln bw-tpqg hh-bauvorlvo rp-dschg rp-lbauo rp-bauuntpruefvo rp-lnrg he-nachbrg he-hber he-hvkr he-hvstaettr hb-bremlbo hb-dschg hb-wobeg sh-lbo sl-lbo sl-bauvorlvo sl-vstaettvo sl-hochhvo st-bauo st-nbg mv-garvo bund-mbo bund-mbauvorlv bund-mgarvo bund-mvstaettvo bund-mvkvo bund-mbevo bund-mfeuv bund-meltbauvo'.split(' ')]);
 // Eine Richtlinie der Bauministerkonferenz, die jedes Land mit seinen Technischen Baubestimmungen einführt; und ob ein Thema auf eine zurückgreift
 const richtlinie=v=>REGELWERK.has(v)&&s(v).startsWith('bund-'),mitRichtlinie=t=>(t.by||[]).some(z=>richtlinie(s(z[0]).split(':')[0]));
 const stueckName=(v,mehrere=false)=>v?.einheit==='Art.'?'Artikel':v?.einheit==='Nr.'?mehrere?'Abschnitte':'Abschnitt':mehrere?'Paragrafen':'Paragraf';
@@ -233,7 +233,7 @@ const NAMEN={baugesetzbuch:'bund-baugb',baunutzungsverordnung:'bund-baunvo',plan
   holzbaurl:'bund-mholzbaurl',mholzbaurl:'bund-mholzbaurl',holzbaurichtlinie:'bund-mholzbaurl',indbaurl:'bund-mindbaurl',mindbaurl:'bund-mindbaurl',industriebaurichtlinie:'bund-mindbaurl','industriebau-richtlinie':'bund-mindbaurl',sysbör:'bund-msysboer',msysbör:'bund-msysboer',systembödenrichtlinie:'bund-msysboer','systemböden-richtlinie':'bund-msysboer',feuerwehrflächen:'bund-mrflfw',
   hochhausrichtlinie:'by-hhr','hochhaus-richtlinie':'by-hhr',mvvtb:'bund-mvvtb',mgarvo:'bund-mgarvo','m-garvo':'bund-mgarvo'};
 /* Hat ein Land eine eigene Fassung der Richtlinie, meint der Name dort sie. */
-const EIGENE=Object.freeze({BW:{'bund-mlar':'bw-lar','bund-mluear':'bw-luear','bund-mholzbaurl':'bw-holzbaurl','bund-mindbaurl':'bw-indbaurl','bund-msysboer':'bw-sysboer','bund-mrflfw':'bw-feuerwehr'}});
+const EIGENE=Object.freeze({BW:{'bund-mlar':'bw-lar','bund-mluear':'bw-luear','bund-mholzbaurl':'bw-holzbaurl','bund-mindbaurl':'bw-indbaurl','bund-msysboer':'bw-sysboer','bund-mrflfw':'bw-feuerwehr'},NI:{'bund-mholzbaurl':'ni-holzbaurl'}});
 const nameVon=g=>NAMEN[g]||NAMEN_GLATT[falte(g)],NAMEN_GLATT=Object.fromEntries(Object.entries(NAMEN).map(([k,v])=>[falte(k),v]));
 /* «HOAI LPH 3», «Grundleistungen Leistungsphase 5», «LPH 3 Tragwerksplanung»: die Phase in der Anlage ihres Leistungsbilds. Steht noch etwas anderes da
    («Brandschutz in LPH 3»), ist es eine Frage. */
@@ -301,7 +301,7 @@ function stueck(t,o){
     for(const a of o.marken){const q=eins(a);let i=glatt.indexOf(q);if(i>=0)stellen.push([ort[i],ort[i+q.length-1]+1])}}
   stellen.sort((a,b)=>a[0]-b[0]);const flach=[];for(const x of stellen){const l=flach[flach.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else flach.push([...x])}
   const roh=x=>zusammen(esc(x)).replace(/⟨(\d+[a-z]?)⟩/g,(g,n)=>marke(n)).replace(/\n/g,'<br>'),mitVerweis=x=>!o.liste?roh(x):verweise(x,o.eigen,o.liste,o.hier).map(([q,z])=>z?link(o,'stelle',[z.v,z.s,z.a],roh(q)):roh(q)).join('');
-  if(!flach.length&&o.liste&&/^(?:by-baytb|bund-mvvtb|bw-vwvtb)$/.test(o.eigen)){const n=beimNamen(t,o);if(n.length){let r='',ab=0;for(const [a,b,v] of n){r+=mitVerweis(t.slice(ab,a))+link(o,'gesetz',[v],roh(t.slice(a,b)));ab=b}return r+mitVerweis(t.slice(ab))}}
+  if(!flach.length&&o.liste&&/-(?:baytb|vwvtb|m?vvtb(?:26)?)$/.test(o.eigen)){const n=beimNamen(t,o);if(n.length){let r='',ab=0;for(const [a,b,v] of n){r+=mitVerweis(t.slice(ab,a))+link(o,'gesetz',[v],roh(t.slice(a,b)));ab=b}return r+mitVerweis(t.slice(ab))}}
   if(!flach.length)return mitVerweis(t);
   let r='',ab=0;for(const [a,b] of flach){r+=mitVerweis(t.slice(ab,a))+'<mark>'+roh(t.slice(a,b))+'</mark>';ab=b}return r+mitVerweis(t.slice(ab));
 }
@@ -329,9 +329,14 @@ const EINGEFUEHRT=[[/Richtlinien? über Flächen für die Feuerwehr/,'bund-mrflf
   [/(?:Muster-)?Richtlinie über brandschutztechnische Anforderungen an Lüftungsanlagen/,'bund-mluear'],[/(?:Muster-)?Richtlinie über den baulichen Brandschutz im Industriebau/,'bund-mindbaurl'],[/[Bb]auaufsichtliche Richtlinie über die Lüftung fensterloser Küchen, Bäder und Toilettenräume in Wohnungen/,'bund-mlueftung'],[/\bHHR\b/,'by-hhr'],[/\bGaStellV\b/,'by-gastellv'],[/\bB[sS]tättV\b/,'by-bstaettv'],[/\bBayVkV\b/,'by-vkv'],[/(?<![A-Za-z])V[sS]tättV\b/,'by-vstaettv'],[/\bEltBauV\b/,'by-eltbauv'],[/\bFeuV\b/,'by-feuv'],
   [/\bM-?GarVO\b/,'bund-mgarvo'],[/\bMVStättVO\b/,'bund-mvstaettvo'],[/\bMVK?k?VO\b/,'bund-mvkvo'],[/\bMSchulbauR\b/,'bund-mschulbaur'],[/\bMWR\b/,'bund-mwr'],[/\bMHHR\b/,'bund-mhhr'],[/\bM-?EltBauVO\b/,'bund-meltbauvo'],[/\bMFeuV\b/,'bund-mfeuv']];
 // Verordnungen, die die VwV TB Baden-Württemberg mit ihrem Namen nennt
+const EINGEFUEHRT_LAND={
+  BB:[[/Brandenburgische Feuerungsverordnung/,'bb-feuv'],[/Verordnung über den Bau von Betriebsräumen für elektrische Anlagen im Land Brandenburg/,'bb-eltbauv'],[/Brandenburgische Garagen- und Stellplatzverordnung/,'bb-gstv'],[/Brandenburgische Beherbergungsstättenbau-Verordnung/,'bb-bebauv'],[/Brandenburgische Verkaufsstätten-Bauverordnung/,'bb-vbauv'],[/Brandenburgische Versammlungsstättenverordnung/,'bb-vstaettv']],
+  HE:[[/\bH-BeR\b/,'he-hber'],[/\bH-VkR\b/,'he-hvkr'],[/\bH-VStättR\b/,'he-hvstaettr'],[/\bH-HHR\b/,'he-hhhr'],[/\bGaV\b/,'he-gav'],[/Muster-Richtlinie über bauaufsichtliche Anforderungen an Schulen/,'he-mschulbaur']],
+  SN:[[/\bSächsFeuVO\b/,'sn-feuvo'],[/\bSächsGarStellplVO\b/,'sn-garstellplvo'],[/\bSächsVStättVO\b/,'sn-vstaettvo']]};
 const EINGEFUEHRT_BW=[[/über Flächen für Rettungsgeräte der Feuerwehr/,'bund-mrflfw'],...EINGEFUEHRT.filter(([,v])=>EIGENE.BW[v]||v==='bund-mlueftung'),[/\bGaVO\b/,'bw-gavo'],[/\bVkVO\b/,'bw-vkvo'],[/(?<![A-Za-z])VStättVO\b/,'bw-vstaettvo']];
 function beimNamen(t,o){
-  const eigene=EIGENE[o.eigen==='bw-vwvtb'?'BW':'']||{},treffer=[];for(const [re,muster] of o.eigen==='bw-vwvtb'?EINGEFUEHRT_BW:EINGEFUEHRT){const v=eigene[muster]||muster;if(v===o.eigen||v.startsWith('bund-m')&&o.eigen==='by-baytb'&&!REGELWERK.has(v)||!o.liste.some(l=>l.id===v))continue;const m=re.exec(t);if(m&&!treffer.some(x=>m.index<x[1]&&m.index+m[0].length>x[0]))treffer.push([m.index,m.index+m[0].length,v])}
+  // In der Liste eines Landes meint ein Kürzel die Verordnung dieses Landes, nie die eines anderen. Niedersachsen führt eigene Fassungen ein: Die Muster tragen dort andere Namen.
+  const land=s(o.eigen).slice(0,2).toUpperCase(),eigene=EIGENE[land]||{},ni=o.eigen==='ni-vvtb',treffer=[];for(const [re,muster] of o.eigen==='bw-vwvtb'?EINGEFUEHRT_BW:[...(EINGEFUEHRT_LAND[land]||[]),...EINGEFUEHRT]){const v=eigene[muster]||muster;if(v===o.eigen||!v.startsWith('bund-')&&!v.startsWith(land.toLowerCase()+'-')||ni&&v!=='ni-holzbaurl'&&v!=='bund-mlueftung'||v.startsWith('bund-m')&&o.eigen==='by-baytb'&&!REGELWERK.has(v)||!o.liste.some(l=>l.id===v))continue;const m=re.exec(t);if(m&&!treffer.some(x=>m.index<x[1]&&m.index+m[0].length>x[0]))treffer.push([m.index,m.index+m[0].length,v])}
   return treffer.sort((a,b)=>a[0]-b[0]);
 }
 // Jede Zeile einer Leistungsphase kennt ihre Phase: So findet sie die Seite und hebt sie hervor.
