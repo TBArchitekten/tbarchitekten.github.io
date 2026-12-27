@@ -126,7 +126,7 @@ const HVV='aus der Hessischen Verwaltungsvorschrift Technische Baubestimmungen',
 // Ob spätere Änderungen erst ankommen, wenn sie jemand einarbeitet: Landesrecht, dessen Quelle das Office nicht jede Nacht liest
 const vonHand=v=>v?.id==='bw-lbo'||!['BUND','BY'].includes(v?.land)&&ABLAGE.has(v?.id);
 /* Warum «Prüfen» in einem Land nicht rechnet. da: Die Bauordnung steht hier im Wortlaut, nur ihre Zahlen fehlen. */
-const ohneZahlen=(land,da)=>'Für '+land+(da?' steht die Bauordnung hier im Wortlaut, ihre Zahlen fehlen noch. Deshalb rechnet das Office dort nicht.':' hat das Office die Bauordnung nicht im Wortlaut, deshalb rechnet es dort nicht.');
+const ohneWortlaut=land=>'Für '+land+' hat das Office die Bauordnung gerade nicht im Wortlaut, deshalb rechnet es dort nicht.';
 const fassungLang=v=>v?.id==='bw-lbo'?'Neufassung vom 16.03.2026. Spätere Änderungen trägt das Office hier nicht von selbst nach.':fassung(v)+(HERKUNFT[v?.id]?', '+HERKUNFT[v.id]:'');
 /* Seit wann der Text hier steht: Bayern nennt den Tag, beim Bund ist es der Tag, an dem das Office die letzte Änderung gelesen hat. Ganz ohne Tag: von früher. */
 const seit=v=>!v?'':s(v.gilt_ab)||(v.fassungen||[]).map(f=>s(f.ab)).sort().pop()||'0001-01-01';
@@ -399,5 +399,5 @@ const kuerzel=id=>V.GESETZE.find(l=>l.id===id)?.kuerzel||'';
 const namen=liste=>(Array.isArray(liste)?liste:s(liste).split(',')).map(x=>THEMA.get(x)).filter(Boolean);
 /* Welche Länder ein Projekt betreffen: das eigene und der Bund. Ein Land, dessen Wortlaut das Office nicht hat, gibt nur den Bund. */
 const laender=land=>[T.BAUORDNUNG[land]?land:null,'BUND'].filter(Boolean);
-return Object.freeze({falte,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,PHASEN:T.PHASEN,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fundstelle,fassung,fassungLang,ohneZahlen,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,vonHand,aenderungen,wasSichAendert,amtlich,datum,themen,hatSache,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
+return Object.freeze({falte,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,PHASEN:T.PHASEN,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fundstelle,fassung,fassungLang,ohneWortlaut,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,vonHand,aenderungen,wasSichAendert,amtlich,datum,themen,hatSache,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
 });

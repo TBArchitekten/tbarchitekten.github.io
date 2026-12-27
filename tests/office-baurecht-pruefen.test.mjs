@@ -175,9 +175,9 @@ test('Stand: Alle Pakete fehlen, dann ist eines geprüft und bleibt es, bis sich
   await lauf('baustelle');const art=sb.db.office_vorschrift_teile.find(t=>t.vorschrift_id==='by-baybo'&&t.schluessel==='52');art.inhalt=[['a','1',[['p','Unternehmer: neuer Text.']]]];s=await st('2026-12-31T12:00:00Z');assert.deepEqual(['verfahren','baustelle'].map(k=>s.pakete.find(p=>p.id===k).status),['aktuell','haus']);
   sb.db.office_projekt_angaben.push({project_id:PID,schluessel:'haus',wert:{hoehe:14},updated_at:'2026-12-31T12:00:00Z'});s=await st('2026-12-31T12:00:00Z');assert.deepEqual([s.pakete.find(p=>p.id==='verfahren').status,s.pakete.find(p=>p.id==='verfahren').ruht],['haus',false]);
 });
-test('Was fehlt, sagt der Stand, statt etwas anzunehmen: Land, Zahlen, Höhe',async()=>{
+test('Was fehlt, sagt der Stand, statt etwas anzunehmen: das Land und die Höhe; geprüft wird in jedem Land',async()=>{
   const st=async f=>{const db=zeilen();f(db.office_projekt_angaben[0].wert);return (await BP.stand(datenbank(db),p0,m,{heute:TAG})).fehlt};
-  assert.equal(await st(g=>{g.ort={}}),'land');assert.equal(await st(g=>{delete g.haeuser[0].werte.hoehe}),'hoehe');assert.equal(await st(g=>{g.ort={land:'HH'}}),'zahlen');
+  assert.equal(await st(g=>{g.ort={}}),'land');assert.equal(await st(g=>{delete g.haeuser[0].werte.hoehe}),'hoehe');assert.equal(await st(g=>{g.ort={land:'HH'}}),'');
 });
 test('Bevor es fragt, sucht das Office in allen Texten des Projekts: Findet es die Antwort, bleibt keine Frage',async()=>{
   const db=zeilen();db.minds_work_files.push(DATEI('d3','Notizen.pdf'));db.minds_work_source_segments.push(SEITE('d3','x'.repeat(4000)+' Lastenheft: Fahrkorb 1,10 m '+'y'.repeat(4000)));const sb=datenbank(db),log=[];await BP.paketPruefen(sb,p0,m,{paket:'treppen',rufe:modell(log),heute:TAG,jetzt:'2026-12-28T10:00:00Z'});

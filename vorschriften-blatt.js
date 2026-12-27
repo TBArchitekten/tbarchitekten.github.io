@@ -35,7 +35,7 @@ function laden(){
 }
 async function rechnet(land){
   await laden();await(zahlen||=Promise.all(ZAHLEN.map(skript)).catch(e=>{zahlen=null;throw e}));
-  const K=window.TBA_VORSCHRIFTEN,P=window.TBA_VORSCHRIFTEN_PRUEFEN,l=s(typeof land==='function'?land(window.TBA_VORSCHRIFTEN_LAENDER):land);if(!koepfe.has(K.BAUORDNUNG[l])||!P.LAENDER.includes(l))return null;
+  const K=window.TBA_VORSCHRIFTEN,P=window.TBA_VORSCHRIFTEN_PRUEFEN,l=s(typeof land==='function'?land(window.TBA_VORSCHRIFTEN_LAENDER):land);if(!koepfe.has(K.BAUORDNUNG[l]))return null;
   await Promise.all([...P.gebraucht([l])].map(async([v,x])=>{
     const offen=[...x].filter(y=>!teile.has(v+' '+y));if(!offen.length||!koepfe.has(v))return;
     const r=muss(await window.MINDS_SUPABASE.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,inhalt,gilt_ab').eq('vorschrift_id',v).is('gilt_bis',null).in('schluessel',offen))||[];for(const y of offen)teile.set(v+' '+y,r.find(t=>t.schluessel===y)||null)}));

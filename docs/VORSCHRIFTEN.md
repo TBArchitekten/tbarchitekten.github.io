@@ -65,7 +65,7 @@ Das Ergebnis ist so gut wie die Unterlagen. Vor dem Bauantrag gehört jede Angab
 - Entscheidet das Gesetz ab einem bekannten Tag anders über dieses Haus, steht es unter der Überschrift: «Ab 01.01.2027 anders». **Damit rechnen** zeigt alles nach der neuen Fassung. Dasselbe tut der Tag des Bauantrags unter «Weitere Angaben».
 - **Drucken** gibt das Ergebnis mit den Fundstellen aus.
 
-Gerechnet wird für Bayern, Baden-Württemberg, Nordrhein-Westfalen, Hessen, Berlin, Brandenburg, Sachsen und Mecklenburg-Vorpommern.
+Gerechnet wird in allen sechzehn Ländern, jedes nach seinem eigenen Recht. Steht die Verordnung eines Landes für Garagen oder Versammlungsstätten nicht im Office, rechnet «Prüfen» nach dem Muster der Länder. Das Ergebnis bleibt dann offen und nennt die Verordnung, in der man nachsieht.
 
 ## Nachmessen und Fristen
 
@@ -87,7 +87,7 @@ Oben führen fünf Wege hinein: **Themen**, **Prüfen**, **Gesetze**, **Länder*
 - **Länder** beginnt mit den **Zahlen**: eine Zeile je Regel, etwa «Aufzug nötig» oder «Fenster als Rettungsweg», und jedes Land an seiner Stelle. Ein Kürzel öffnet den Wortlaut. Das Land des Projekts steht zuerst. Was ab einem bekannten Tag gilt, steht mit diesem Tag darunter. Die Worte sind genau zu nehmen: «ab» schließt die Zahl ein, «über» nicht; «soll» und «in der Regel» stehen, wo auch das Gesetz «soll» schreibt.
 - Daneben zeigt «Länder» eine Sache in allen sechzehn: Bauordnungen, Bauvorlagen, Garagen, Versammlungs-, Verkaufs- und Beherbergungsstätten, Hochhäuser, Schulen, Technische Baubestimmungen, Nachbarrecht, Denkmalschutz, Wohnen mit Pflege. Ein blauer Name öffnet den Text hier, ein Pfeil führt zur amtlichen Seite.
 
-Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. Für **Nordrhein-Westfalen, Hessen, Berlin, Brandenburg, Sachsen und Mecklenburg-Vorpommern** nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. In den übrigen acht Ländern nennt es die Paragrafen im Wortlaut, noch ohne Zahlen. Die Bauordnung steht für jedes der sechzehn Länder da.
+Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. In den anderen vierzehn Ländern nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. Die Bauordnung steht für jedes der sechzehn Länder da.
 
 ## Richtlinien und Technische Baubestimmungen
 

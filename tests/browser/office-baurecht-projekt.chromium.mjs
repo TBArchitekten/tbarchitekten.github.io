@@ -131,8 +131,8 @@ test('Ohne Unterlagen beginnt es mit wenigen Fragen; ohne Land fragt es zuerst d
     assert.deepEqual(await f.locator('.vs-fragen li>b').allInnerTexts(),['Was wird gebaut?','Wie hoch liegt der oberste Fußboden über dem Gelände?','Wie viele oberirdische Geschosse hat das Haus?','Wie viele Wohnungen hat das Haus?','Hält der Entwurf den Bebauungsplan ein?']);assert.equal(await s.breit(),0);await s.foto('baurecht-leer');
     await f.locator('.vs-wahl [data-wert=wohnen]').click();await f.waitForFunction(()=>!/Was wird gebaut/.test(document.querySelector('.vs-fragen').innerText));const eins=f.locator('[data-vp-form=hoehe]');await eins.locator('input').fill('9,8');await eins.getByRole('button').click();await s.klasse(/^Gebäudeklasse 4 oder 5$/);assert.match(glatt(await f.locator('.vs-fragen').innerText()),/Wie groß ist die größte Nutzungseinheit\?/);assert.deepEqual(await s.eigen(),{nutzung:'wohnen',nutzungen:[],hoehe:9.8});assert.deepEqual(s.fehler,[]);
   }finally{await s.ctx.close()}
-  // Ein Land ohne Wortlaut: Das Haus steht da, gerechnet wird nicht.
-  const n=await seite(grund([angabe('ort',{adresse:'Musterweg 3, 66111 Saarbrücken'}),angabe('haus_gelesen',MUSEUM)]));try{await n.f.locator('.vs-oben',{hasText:'Für das Saarland hat das Office die Bauordnung nicht im Wortlaut'}).waitFor();assert.equal(await n.f.locator('.vs-fakt').count(),6);assert.deepEqual(n.fehler,[])}finally{await n.ctx.close()}
+  // Fehlt einmal der Wortlaut der Bauordnung: Das Haus steht da, gerechnet wird nicht.
+  const db=grund([angabe('ort',{adresse:'Musterweg 3, 66111 Saarbrücken'}),angabe('haus_gelesen',MUSEUM)]),n=await seite({...db,office_vorschriften:db.office_vorschriften.filter(v=>v.id!=='sl-lbo')});try{await n.f.locator('.vs-oben',{hasText:'Für das Saarland hat das Office die Bauordnung gerade nicht im Wortlaut'}).waitFor();assert.equal(await n.f.locator('.vs-fakt').count(),6);assert.deepEqual(n.fehler,[])}finally{await n.ctx.close()}
 });
 
 test('Wer nicht im Projektteam ist, ändert nichts und erfährt es; gedruckt steht da, was gilt und worauf es beruht',async()=>{
