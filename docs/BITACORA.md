@@ -26,7 +26,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Liste von Fragen muss man als Ganzes lesen, nicht nur die erste.
 - Quedó pendiente o sin probar: nichts.
 - Nachtrag: PR #512 wurde am 28.12.2026 um 00:39 zusammengeführt, die Funktionen bis 00:41 ausgeliefert; alle neun antworten, die Seite ist auf dem Stand des Repos.
-- PR: (siehe Merge)
+- PR: #513
 
 ---
 
