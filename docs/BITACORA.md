@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Datei von 900 MB muss man nicht laden, um eine Seite zu lesen. Ihr Ende sagt, wo jede Seite liegt.
 - Quedó pendiente o sin probar: Das Office sieht noch nicht selbst nach, was im Blatt dieses Landes neu erscheint.
 - Nachtrag: PR #503 wurde am 27.12.2026 um 09:15 zusammengeführt und ausgeliefert; die drei Listen sind seit 09:18 abgelegt, kein Satz und keine Zahl hat ihren Halt verloren. Der § 18 des Selbstbestimmungsstärkungsgesetzes ist mit dem Gesetzblatt (2026/124) verglichen: Er stimmt, und das Gesetz gilt so seit dem 22.12.2026.
-- PR: (siehe Merge)
+- PR: #504
 
 ---
 
