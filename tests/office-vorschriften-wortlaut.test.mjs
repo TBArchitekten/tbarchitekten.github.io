@@ -1,4 +1,4 @@
-// Der Wortlaut in vorschriften-texte/ (27.12.2026): Er kommt aus PDFs. Hier steht, was beim Lesen schiefgehen kann und niemandem auffällt, der nur die Zahl der
+// Der Wortlaut in vorschriften-texte/ und die LBO von Baden-Württemberg (27.12.2026): Er kommt aus PDFs. Hier steht, was beim Lesen schiefgehen kann und niemandem auffällt, der nur die Zahl der
 // Paragrafen prüft: getrennte Wörter, zwei Spalten in einer Zeile, Kopfzeilen im Satz, Brüche als Buchstabenreihe, eine Tabelle im Kopf der nächsten.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -6,6 +6,8 @@ import fs from 'node:fs';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url),wo=p=>new URL('../'+p,import.meta.url),K=require('../vorschriften-kern.js');
 const texte=fs.readdirSync(wo('vorschriften-texte')).filter(f=>f.endsWith('.json')).map(f=>[f.slice(0,-5),JSON.parse(fs.readFileSync(wo('vorschriften-texte/'+f),'utf8'))]);
+// Die LBO von Baden-Württemberg liegt bei der Funktion; auch sie kommt aus einem Blatt.
+texte.push(['bw-lbo',{teile:JSON.parse(fs.readFileSync(wo('supabase/functions/office-vorschriften/bw-lbo.json'),'utf8'))}]);
 const teileVon=d=>[...d.teile,...(d.kuenftig||[]).flatMap(k=>k.teile)];
 // Jede Zeichenkette mit ihrer Art: Titel, Absatz, Fußnote, Zelle, Beschreibung einer Zeichnung
 function* stuecke(n,art=''){
@@ -115,4 +117,41 @@ test('Der Erlass, der eine Liste einführt, und die Bezugsquellen gehören dazu;
   assert.deepEqual(funde(/^(?:INHALT|Inhalt|Inhaltsverzeichnis|Inhaltsübersicht):?(?:$|Klicken)/,'pT'),[]);
   // Hessens Richtlinien haben ihre Abschnitte: die für Hochhäuser, für den Industriebau und die anderen des Anhangs HE
   const he=new Set(teile('he-vvtb'));for(const x of ['anhang-he-12-3-1','anhang-he-13-1','anhang-he-13-anhang-1','anhang-he-9-10','anhang-he-8-3','anhang-he-5-4'])assert.ok(he.has(x),x);
+});
+
+test('Jede Zeile füllt ihre Tabelle, und der Kopf schließt mit seiner letzten Zeile',()=>{
+  // Reicht eine Zelle von oben zu weit herunter, rückt die nächste Zeile im Browser zur Seite; reicht eine Kopfzelle in den Körper, steht «reduziert» unter «Merkmal».
+  const r=[];
+  for(const [id,d] of texte)for(const t of teileVon(d))for(const [,kopf,zeilen] of tabellen(t.inhalt)){
+    const alle=[...kopf,...zeilen],breite=i=>alle.reduce((n,z,j)=>n+(j<=i?z.filter(c=>j+c[2]>i).reduce((m,c)=>m+c[1],0):0),0),b=alle.map((_,i)=>breite(i));
+    if(new Set(b).size>1)r.push(id+' '+t.schluessel+': '+b.join(' '));
+    if(zeilen.length&&kopf.some((z,i)=>z.some(c=>i+c[2]>kopf.length)))r.push(id+' '+t.schluessel+': Kopfzelle über den Kopf hinaus');
+  }
+  assert.deepEqual(r,[]);
+});
+
+test('Ein Bindestrich am Ende der Zeile bleibt, wo er zum Wort gehört: in einer Adresse, hinter einem Kürzel, zwischen zwei Eigenschaftswörtern',()=>{
+  assert.deepEqual(funde(/isargebau\.de|\/wirbieten\/|-undbauarten|informationsportalbau|vontechnischen|\/mrichtlinie/),[]);
+  assert.deepEqual(funde(/\bPCPbelast|\)belasteter|\w(?:lich|isch|iell)(?:rechtlich|naturwissenschaftlich|technisch(?!e[nr]? Regel))\w*|\bquasistatisch/),[]);
+});
+
+test('Eine Fußnotenziffer ist hochgestellt, auch wenn das Blatt sie so groß setzt wie den Text; Quadratmeter tragen ihre Zwei oben',()=>{
+  assert.deepEqual(funde(/:(?:19|20)\d\d[1-9]\d?(?![\d-])|: ?(?:19|20)\d\d-(?:0[1-9]|1[0-2])[1-9]\d?(?!\d)|\bISO 17025\d/,'Tptf'),[]);
+  assert.deepEqual(funde(/(?:\d |\/)[cdkm]?m[23](?![\w²³])/,'Tptf'),[]);
+  assert.deepEqual(funde(/[a-zäöüß]{4}[.)]?\d{1,2}(?=[ .)]|$)/,'pf',(id,s,x,m)=>/(?:Anhang|Tabelle|Zeile|Blatt|Teil)$/.test(x.slice(0,m.index+4))),[]);
+});
+
+test('Überschriften sind ganz, und keine steht am Ende des Paragrafen davor',()=>{
+  const r=[];
+  for(const [id,d] of texte)for(const t of teileVon(d)){
+    if(/[a-zäöüß]-$|,$|(?<!\p{L})(?:und|oder|aus|der|des|für|von|mit|über)$/u.test(t.titel))r.push(id+' '+t.nr+': '+t.titel.slice(-50));
+    for(const g of t.gliederung||[])if(/[a-zäöüß]-$|,$|(?<!\p{L})(?:und|oder|aus|der|des|für|von|mit|über)$/u.test(g))r.push(id+' '+t.nr+' Gliederung: '+g.slice(-50));
+    for(const a of t.inhalt)for(const x of a[2]||[])if(x[0]==='p'&&/^(?:Anlagen \| Teil|Vorbemerkungen|Schlussvorschriften|[a-z] [a-z]|[a-z]|\d{1,2}|\.)$|\. \d\. [A-ZÄÖÜ][^.;,:]{12,70}$/.test(x[1]))r.push(id+' '+t.nr+': '+x[1].slice(-60));
+  }
+  assert.deepEqual(r,[]);
+  const teil=(id,s)=>texte.find(([i])=>i===id)[1].teile.find(t=>t.schluessel===s);
+  assert.equal(teil('bund-meltbauvo','8').titel,'Zusätzliche Anforderungen an elektrische Betriebsräume für Energiespeichersysteme');
+  assert.deepEqual([teil('bw-nrg','22').gliederung.at(-1),teil('bw-nrg','23').gliederung.at(-1)],['1. Abstände','2. Überragende Zweige und eingedrungene Wurzeln']);
+  assert.deepEqual(teil('he-hvstaettr','47').gliederung,['Teil 7 Schlussvorschriften']);
+  for(const [s,x] of [['anhang-he-8','Hessische Beherbergungsstättenrichtlinie (H-BeR)ᵃ'],['anhang-he-14','Bauaufsichtliche Richtlinie über die Lüftung fensterloser Küchen, Bäder und Toilettenräume in Wohnungen¹']])assert.equal(teil('he-vvtb',s).titel,x);
 });

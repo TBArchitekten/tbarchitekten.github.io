@@ -11,7 +11,7 @@ ZIFFERN = {10: '1 2 3 4 5 6 7', 11: '8 9 10 11 4 5 1', 12: '2 3 4 1 2 3 4 5 6 7'
     71: '1 2 3 1 2', 72: '1 2 3 4 5', 73: '1 2 1 2 1 2 3', 75: '1 2', 76: '1 2', 77: '3 1', 78: '2 3 1 2 1 2 3 4 1', 79: '2 3', 80: '1 2 3 1 2 3', 81: '1 2', 82: '1 2 3', 83: '1 2', 84: '1 2 3 4 5 6 7 1 2', 86: '1 2 3 4', 87: '1 2', 89: '1 2',
     91: '1 2 3 1 2 3 4 5 6', 92: '1 2 1 2 3 4 5 1 2 3 4 1', 93: '2 3 4 1 2 1 2 3 4', 94: '1 2 3', 95: '4 5 6 1 2 3 4', 96: '5 6 7 8'}
 
-gesetz('hb-bremlbo', giltAb='2024-07-01', absetzen=[('35', 'haben. Die Feuerschutz- und Rauchschutzabschlüsse')], worte={'„Architekt”': '„Architekt“'}, stand='vom 29. Mai 2024 (Brem.GBl. S. 270)', quelle=Q,
+gesetz('hb-bremlbo', lesung=1, giltAb='2024-07-01', absetzen=[('35', 'haben. Die Feuerschutz- und Rauchschutzabschlüsse')], worte={'9. Marz 2011': '9. März 2011', '„Architekt”': '„Architekt“'}, stand='vom 29. Mai 2024 (Brem.GBl. S. 270)', quelle=Q,
     stamm=dict(heft='hb-drs-21-449', spalten=1, seiten=(5, 98), kopf=50, fuss=47, feste=(70.9, 524.4), einzug=30, versetzt=12, ab=r'^Bremische Landesbauordnung$', bis=r'^Artikel 2$', bildzahlen=ZIFFERN),
     # Beides ist beschlossen und gilt später: die Novelle vom August 2026 ab 01.01.2027, Artikel 2 des Gesetzes von 2024 ab 14.01.2027.
     aenderungen=[dict(titel='26.08.2026 Artikel 1', heft='hb-drs-21-1943', spalten=1, seiten=(3, 21), kopf=50, fuss=47, feste=(70.9, 524.4), einzug=30, seitenmitte=True, versetzt=6, mittig=1.5, gelesen={r'^d\) Absatz 10 wird durch den folgen Absatz': 'd) Absatz 10 wird durch den folgenden Absatz', r'^a\) Die Absätze 1 und 1a durch die': 'a) Die Absätze 1 und 1a werden durch die'}, ab=r'^Artikel 1$', bis=r'^Artikel 2$', spaeter='2027-01-01'),

@@ -28,7 +28,7 @@ def saetze_70a(g, a):
     p[1] = ' '.join([s[0].strip()] + [f'⟨{n}⟩{x.strip()}' for n, x in enumerate([*neu, s[3], s[1], s[2], s[4], s[5]], 2)])
 
 
-gesetz('ni-nbauo', giltAb='2026-12-17', stand='vom 3. April 2012 (Nds. GVBl. S. 46), zuletzt geändert durch Artikel 1 des Gesetzes vom 14. Dezember 2026 (Nds. GVBl. 2026 Nr. 128)', quelle=Q,
+gesetz('ni-nbauo', lesung=1, worte={'Berufsbezeichnung,Innenarchitektin‘ oder,Innenarchitekt‘': 'Berufsbezeichnung ‚Innenarchitektin‘ oder ‚Innenarchitekt‘', 'veröffentlichten,Muster-Verwaltungsvorschriften': 'veröffentlichten ‚Muster-Verwaltungsvorschriften'}, giltAb='2026-12-17', stand='vom 3. April 2012 (Nds. GVBl. S. 46), zuletzt geändert durch Artikel 1 des Gesetzes vom 14. Dezember 2026 (Nds. GVBl. 2026 Nr. 128)', quelle=Q,
     stamm=dict(heft='ni-2012-05', seiten=(2, 32), ab=r'^Vom 3\. April 2012$', bis=r'^Hannover, den', **E2), stamm_hand=anhang_nbauo,
     aenderungen=[
         dict(titel='23.07.2014 Artikel 2', heft='ni-2014-14', seiten=(1, 3), ab=r'^Änderung der Niedersächsischen Bauordnung$', bis=r'^Artikel 3$', **E2),
@@ -76,7 +76,7 @@ def letzter_absatz_42(g):
 
 
 DVO = r'^Änderung der Allgemeinen Durchführungsverordnung(?: zur Niedersächsischen Bauordnung)?$'
-gesetz('ni-dvonbauo', giltAb='2026-08-13', stand='vom 26. September 2012 (Nds. GVBl. S. 382), zuletzt geändert durch Artikel 1 der Verordnung vom 12. August 2026 (Nds. GVBl. 2026 Nr. 67)', quelle=Q,
+gesetz('ni-dvonbauo', lesung=1, giltAb='2026-08-13', stand='vom 26. September 2012 (Nds. GVBl. S. 382), zuletzt geändert durch Artikel 1 der Verordnung vom 12. August 2026 (Nds. GVBl. 2026 Nr. 67)', quelle=Q,
     stamm=dict(heft='ni-2012-21', seiten=(10, 19), ab=r'^Vom 26\. September 2012$', bis=r'^Hannover, den 26\. September', einspaltig={19: 250}, **E2),
     aenderungen=[dict(titel='13.11.2012 Artikel 10', heft='ni-2012-26', seiten=(15, 15), ab=DVO, bis=r'^Artikel 11$', **E2),
         dict(titel='19.09.2019 Artikel 1', heft='ni-2019-17', seiten=(7, 7), ab=r'^Artikel 1$', bis=r'^Artikel 2$', **E2),

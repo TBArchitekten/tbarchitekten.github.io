@@ -27,7 +27,8 @@ NACH_DEM_GESETZBLATT = [
      'des Baugesetzbuchs in der Fassung der Bekanntmachung vom 7. November 1999 (GVBl. S. 578), das zuletzt durch Artikel 3 des Gesetzes vom 9. Juli 2026 (GVBl. S. 692) geändert worden ist'),
     ('66', '', 'nach 65 Absatz 3 Nummer 1 gilt', 'nach § 65 Absatz 3 Nummer 1 gilt'),
     ('66', '1', 'die Berechtigung zu Erstellung der bautechnischen Nachweise nur für die dort in den Buschstaben', 'die Berechtigung zur Erstellung der bautechnischen Nachweise nur für die dort in den Buchstaben'),
-    ('65b', 'titel', 'Antragstellerinnen und Antragstellerantragsteller', 'Antragstellerinnen und Antragsteller')]
+    ('65b', 'titel', 'Antragstellerinnen und Antragstellerantragsteller', 'Antragstellerinnen und Antragsteller'),
+    ('80', 'titel', 'Nutzungsuntersagung,', 'Nutzungsuntersagung')]
 rein = lambda t: re.sub(r'[^A-Za-zÄÖÜäöüß0-9]', '', re.sub(r'⟨\d+⟩|[⁰¹²³⁴-⁹₀-₉]', '', t))
 
 
@@ -168,4 +169,4 @@ if __name__ == '__main__':
         for t in teile: print('\n##', t['nr'], t['titel'], '·', ' › '.join(t['gliederung'])); zeige(t['inhalt'], 0)
     else:
         if fehlt or hinweis: raise SystemExit(f'Nicht geschrieben: {fehlt} {hinweis}')
-        json.dump({'giltAb': '2026-07-23', 'stand': STAND, 'quelle': QUELLE, 'lesung': 1, 'teile': ohne_trennrest(teile)}, open(os.path.join(ZIEL, 'be-bauobln.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        json.dump({'giltAb': '2026-07-23', 'stand': STAND, 'quelle': QUELLE, 'lesung': 2, 'teile': ohne_trennrest(teile)}, open(os.path.join(ZIEL, 'be-bauobln.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

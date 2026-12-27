@@ -8,9 +8,16 @@ for n in ('1995-033', '1996-003', '1997-004', '1997-015=bw-gavo-1997', '2001-003
 T = dict(spalten=1, kopf=55, fuss=42, feste=((43, 363), (57, 377)), fett=True, mittig=8)
 heft('dschg-tokio', 'https://tobunken.repo.nii.ac.jp/record/9278')
 
-gesetz('bw-dschg', rand_weg=r'Wohngebäuden|Solarnutzung|Stellplätzen', giltAb='2023-02-11', stand='in der Fassung vom 6. Dezember 1983 (GBl. S. 797), zuletzt geändert am 7. Februar 2023 (GBl. S. 26, 46)', quelle='', stamm=dict(heft='dschg-tokio', seiten=(219, 240), ab=r'^in der Fassung vom 6\. Dezember 1983', bis=r'^BAYERN$', **T),
+
+def fussnote_dschg(g, pdf):
+    """§ 29: Die Fußnote steht in der Sammlung unter dem letzten Absatz («Fußnoten 1 …»), ihre Ziffer so groß wie der Text."""
+    a, b = g.teil('29')['inhalt'][:2]; p = a[2][-1]; f = b[2][-1]
+    assert p[1].endswith('in Kraft.1') and f[1].startswith('Fußnoten 1 Die Vorschrift betrifft'); p[1] = p[1][:-1] + '¹'; f[:] = ['f', '¹ ' + f[1][len('Fußnoten 1 '):]]
+
+
+gesetz('bw-dschg', lesung=1, stamm_hand=fussnote_dschg, rand_weg=r'Wohngebäuden|Solarnutzung|Stellplätzen', giltAb='2023-02-11', stand='in der Fassung vom 6. Dezember 1983 (GBl. S. 797), zuletzt geändert am 7. Februar 2023 (GBl. S. 26, 46)', quelle='', stamm=dict(heft='dschg-tokio', seiten=(219, 240), ab=r'^in der Fassung vom 6\. Dezember 1983', bis=r'^BAYERN$', **T),
     aenderungen=[dict(titel='Gesetz vom 7. Februar 2023, Artikel 6', heft='bw-2023-002', ab=r'^Änderung des Denkmalschutzgesetzes$', bis=r'^Artikel 7$')], worte={'Gemeinaden': 'Gemeinden', 'Zugriffen ge sichert': 'Zugriffen gesichert'})
-gesetz('bw-tpqg', giltAb='2026-02-28', stand='vom 10. Februar 2026 (GBl. 2026 Nr. 11)', quelle='', stamm=dict(heft='bw-2026-011', spalten=1, kopf=60, fuss=60, feste=((71, 525), (71, 525)), ab=r'^\(Teilhabe- und Pflegequalitätsgesetz – TPQG\)$', bis=r'^Artikel 2$',
+gesetz('bw-tpqg', lesung=1, worte={'Ent gelte': 'Entgelte', 'vorläu fige': 'vorläufige', 'Unter sagung': 'Untersagung'}, giltAb='2026-02-28', stand='vom 10. Februar 2026 (GBl. 2026 Nr. 11)', quelle='', stamm=dict(heft='bw-2026-011', spalten=1, kopf=60, fuss=60, feste=((71, 525), (71, 525)), ab=r'^\(Teilhabe- und Pflegequalitätsgesetz – TPQG\)$', bis=r'^Artikel 2$',
     # Das Blatt setzt nach dem ersten Buchstaben eines Punkts einen Abstand: «1. d ie Würde»
     gelesen={r'^((?:\d+[a-z]?\.|[a-z]{1,2}\)|§ \d+[a-z]?) )([A-Za-zÄÖÜäöü]) (?=[a-zäöüß])': r'\1\2', r'Ges etzes': 'Gesetzes'}), aenderungen=[])
 
@@ -68,7 +75,7 @@ def brandmelde(g):
 
 
 MIN = ('Wirtschaftsministeriums', 'Ministeriums für Verkehr und Infrastruktur', 'Ministeriums für Landesentwicklung und Wohnen')
-gesetz('bw-vstaettvo', giltAb='2025-06-28', stand='vom 28. April 2004 (GBl. S. 311, ber. S. 653), zuletzt geändert am 12. Juni 2025 (GBl. 2025 Nr. 53)', quelle='', stamm=dict(heft='bw-vstaettvo-2004', ab=r'^\(Versammlungsstättenverordnung', bis=r'^[Ss][Tt][Uu][Tt][Tt][Gg][Aa][Rr][Tt], ?den 28'), stamm_hand=berichtigung_vstaettvo,
+gesetz('bw-vstaettvo', lesung=1, giltAb='2025-06-28', stand='vom 28. April 2004 (GBl. S. 311, ber. S. 653), zuletzt geändert am 12. Juni 2025 (GBl. 2025 Nr. 53)', quelle='', stamm=dict(heft='bw-vstaettvo-2004', ab=r'^\(Versammlungsstättenverordnung', bis=r'^[Ss][Tt][Uu][Tt][Tt][Gg][Aa][Rr][Tt], ?den 28'), stamm_hand=berichtigung_vstaettvo,
     aenderungen=[dict(titel='Verordnung vom 5. Januar 2011, Artikel 1', heft='bw-2011-001', seiten=(25, 28), ab=r'^Änderung der Versammlungsstättenverordnung$', bis=r'^Artikel 2$', hand={'6.b': lambda g: None,  # § 7 Absatz 4 ist seit 2020 ganz neu gefasst
             '10.a': toiletten, '12': lambda g: ueberschrift(g, r'^(Abschnitt 4) Technische Einrichtungen$', r'\1 Technische Anlagen und Einrichtungen, besondere Räume'),
             '15.b': brandmelde}, danach=anlagen_vstaettvo),
@@ -76,7 +83,7 @@ gesetz('bw-vstaettvo', giltAb='2025-06-28', stand='vom 28. April 2004 (GBl. S. 3
         dict(titel='Verordnung vom 23. Februar 2017, Artikel 130', heft='bw-2017-005', ab=r'^Artikel 130$', bis=r'^Artikel 131$', hand={'': lambda g: tausche(g, '1', '4', MIN[1], MIN[0])}),
         dict(titel='Verordnung vom 8. Dezember 2020, Artikel 3', heft='bw-2020-045', ab=r'^Änderung der Versammlungsstättenverordnung$', bis=r'^Artikel 4$'),
         dict(titel='Verordnung vom 21. Dezember 2021, Artikel 152', heft='bw-2022-001', ab=r'^Artikel 152$', bis=r'^Artikel 153$', hand={'': lambda g: tausche(g, '1', '4', MIN[0], MIN[2])}),
-        dict(titel='Verordnung vom 12. Juni 2025, Artikel 1', heft='bw-2025-053', spalten=1, ab=r'^Artikel 1$', bis=r'^Artikel 2$', hand={'4': lambda g: tausche(g, '20', '4', '§ 14 Abs. 6 LBOAVO', '§ 29 Absatz 7 LBO')})], worte={'Berurfserfahrung': 'Berufserfahrung'})
+        dict(titel='Verordnung vom 12. Juni 2025, Artikel 1', heft='bw-2025-053', spalten=1, ab=r'^Artikel 1$', bis=r'^Artikel 2$', hand={'4': lambda g: tausche(g, '20', '4', '§ 14 Abs. 6 LBOAVO', '§ 29 Absatz 7 LBO')})], worte={'feuer hemmend': 'feuerhemmend', 'Berurfserfahrung': 'Berufserfahrung'})
 
 
 def fahrgassen(g, pdf=None):
@@ -102,27 +109,27 @@ def kopf_ministerium(alt, neu):
 GAVO_BILD = {r'^s[ıi]l$': '§ 11', r'\bdie in der Stunde einen$': 'die in der Stunde einen', r'(?<=70000 )m²': 'm³', r'(?<=6000 )m²(?= Brutto)': 'm³', r'\b87 Abs\.': '§ 7 Abs.', r'(?<=mindestens 6 )m²,': 'm³,', r'(?<=mindestens 12 )m²': 'm³',
     r'§ I BauSVO': '§ 1 BauSVO', r'^\((\d)\}': r'(\1)', r'(?<=200 )\](?= Diesel)': 'l', r'(?<=20 )1(?= Benzin)': 'l', r'(?<=12 )1(?= beträgt)': 'l', r'\bal[iIl1]gemein(?= |$)': 'allgemein', r'\b812(?= Abs|$)': '§ 12', r', 8 12(?= Abs)': ', § 12', r'Abs\.2 N\. 2': 'Abs. 2 Nr. 2', r'Absatz I\b': 'Absatz 1',
     r'GBl\. 8\.458': 'GBl. S. 458', r'^sind, oder$': 'sind, oder', r'entfernt\.(?= ?sind|$)': 'entfernt', r'‚(?=weniger)': '', r' -$': '', r'(?<=Nr\.2),(?=§)': ', '}
-gesetz('bw-gavo', giltAb='2025-06-28', stand='vom 7. Juli 1997 (GBl. S. 332), zuletzt geändert am 12. Juni 2025 (GBl. 2025 Nr. 53)', quelle='', stamm=dict(heft='bw-gavo-1997', bild=True, gelesen=GAVO_BILD, ohne=(r'^\* Die Verpflichtungen aus', r'^28\. ?März 1983 über', r'^Normen und technischen Vorschriften \(ABl', r'^letzt geändert durch die Richtlinie 94', r'^ments und des Rates vom 23', r'^sind beachtet worden\.$'), ab=r'^\(Garagenverordnung', bis=r'^STUTTGART, den|^Stuttgart, den|^sTUTTGART'), stamm_hand=fahrgassen,
+gesetz('bw-gavo', lesung=1, giltAb='2025-06-28', stand='vom 7. Juli 1997 (GBl. S. 332), zuletzt geändert am 12. Juni 2025 (GBl. 2025 Nr. 53)', quelle='', stamm=dict(heft='bw-gavo-1997', bild=True, gelesen=GAVO_BILD, ohne=(r'^\* Die Verpflichtungen aus', r'^28\. ?März 1983 über', r'^Normen und technischen Vorschriften \(ABl', r'^letzt geändert durch die Richtlinie 94', r'^ments und des Rates vom 23', r'^sind beachtet worden\.$'), ab=r'^\(Garagenverordnung', bis=r'^STUTTGART, den|^Stuttgart, den|^sTUTTGART'), stamm_hand=fahrgassen,
     aenderungen=[dict(titel='Verordnung vom 5. Januar 2011, Artikel 3', heft='bw-2011-001', seiten=(27, 29), ab=r'^Änderung der Garagenverordnung$', bis=r'^Artikel 4$', hand={'1': lambda g: None, '4.a': einfahrt}),
         dict(titel='Verordnung vom 25. Januar 2012, Artikel 223', heft='bw-2012-003', ab=r'^Artikel 223$', bis=r'^Artikel 224$', hand={'': kopf_ministerium(MIN[0], MIN[1])}),
         dict(titel='Verordnung vom 23. Februar 2017, Artikel 131', heft='bw-2017-005', ab=r'^Artikel 131$', bis=r'^Artikel 132$', hand={'': kopf_ministerium(MIN[1], MIN[0])}),
         dict(titel='Verordnung vom 8. Dezember 2020, Artikel 4', heft='bw-2020-045', ab=r'^Änderung der Garagenverordnung$', bis=r'^Artikel 5$', hand={'3.b': lambda g: tausche(g, '12', '2', 'In sonst anders genutzten Gebäuden müssen Geschosse von Großgaragen, deren Fußboden im Mittel mehr als 4 m unter der Geländeoberfläche liegt', 'Unterirdische Geschosse von Großgaragen müssen')}),
         dict(titel='Verordnung vom 21. Dezember 2021, Artikel 153', heft='bw-2022-001', ab=r'^Artikel 153$', bis=r'^Artikel 154$', hand={'': kopf_ministerium(MIN[0], MIN[2])}),
         dict(titel='Verordnung vom 12. Juni 2025, Artikel 3', heft='bw-2025-053', spalten=1, ab=r'^Artikel 3$', bis=r'^Artikel 4$')],
-    worte={'vorhanden sein, Satz 1': 'vorhanden sein. Satz 1', 'erreichbar ist,': 'erreichbar ist.', 'Ausgänge vorhanden sein,': 'Ausgänge vorhanden sein.', 'aligemein': 'allgemein', 'gehördenden': 'gehörenden'})
+    worte={'vorhanden sein, Satz 1': 'vorhanden sein. Satz 1', 'erreichbar ist,': 'erreichbar ist.', 'Ausgänge vorhanden sein,': 'Ausgänge vorhanden sein.', 'aligemein': 'allgemein', 'gehördenden': 'gehörenden', 'Zwischen Öffentlicher Verkehrsfläche': 'Zwischen öffentlicher Verkehrsfläche'})
 
 
 # Was die Texterkennung im eingescannten Blatt falsch las (GBl. 1997 S. 84 bis 91), am Bild nachgesehen
 VKVO_BILD = {r'^s ?11$': '§ 11', r'^5 20$': '§ 20', r'\bIm unter': '1 m unter', r'zu trennen,(?= ?Diese|$)': 'zu trennen.', r'nicht mehr als 3000 m,': 'nicht mehr als 3000 m²,', r'\bNr\. ?\](?=$| )': 'Nr. 1', r'\bAbs\. ?[\]|]': 'Abs. 1', r'Retfungs': 'Rettungs', r'Reitungs': 'Rettungs', r'von Im\.': 'von 1 m.',
     r'Abspertvor': 'Absperrvor', r'\bÖffnen sein': 'öffnen sein', r'\bKönnen\.': 'können.', r'Abs, 5': 'Abs. 5', r'der § 8 24': 'der §§ 24', r'bei’ einem': 'bei einem', r'\bAnderung': 'Änderung'}
 NUR_KOPF = {'': lambda g: None}  # Nur die Überschrift nennt das Ministerium; sie steht nicht im Text.
-gesetz('bw-vkvo', giltAb='2025-06-28', stand='vom 11. Februar 1997 (GBl. S. 84), zuletzt geändert am 12. Juni 2025 (GBl. 2025 Nr. 53)', quelle='', stamm=dict(heft='bw-1997-004', seiten=(12, 19), bild=True, gelesen=VKVO_BILD, einschub={r'^Decken$': '§ 7'}, ab=r'^\(Verkaufsst', bis=r'^STUTTGART, den'), stamm_hand=anhang_vkvo,
+gesetz('bw-vkvo', lesung=1, giltAb='2025-06-28', stand='vom 11. Februar 1997 (GBl. S. 84), zuletzt geändert am 12. Juni 2025 (GBl. 2025 Nr. 53)', quelle='', stamm=dict(heft='bw-1997-004', seiten=(12, 19), bild=True, gelesen=VKVO_BILD, einschub={r'^Decken$': '§ 7'}, ab=r'^\(Verkaufsst', bis=r'^STUTTGART, den'), stamm_hand=anhang_vkvo,
     aenderungen=[dict(titel='Verordnung vom 5. Januar 2011, Artikel 2', heft='bw-2011-001', seiten=(27, 27), ab=r'^Änderung der Verkaufsstättenverordnung$', bis=r'^Artikel 3$'),
         dict(titel='Verordnung vom 25. Januar 2012, Artikel 221', heft='bw-2012-003', ab=r'^Artikel 221$', bis=r'^Artikel 222$', hand=NUR_KOPF),
         dict(titel='Verordnung vom 23. Februar 2017, Artikel 129', heft='bw-2017-005', ab=r'^Artikel 129$', bis=r'^Artikel 130$', hand=NUR_KOPF),
         dict(titel='Verordnung vom 21. Dezember 2021, Artikel 151', heft='bw-2022-001', ab=r'^Artikel 151$', bis=r'^Artikel 152$', hand=NUR_KOPF),
         dict(titel='Verordnung vom 12. Juni 2025, Artikel 2', heft='bw-2025-053', spalten=1, ab=r'^Artikel 2$', bis=r'^Artikel 3$', hand={'': lambda g: tausche(g, '13', '6', '§ 12 LBOAVO', '§ 28b LBO')})],
-    worte={'Retfungsweg': 'Rettungsweg', 'unabhänige': 'unabhängige'})
+    worte={'schwer entflammbaren Baustoffen': 'schwerentflammbaren Baustoffen', 'Retfungsweg': 'Rettungsweg', 'gilt als Ausgang ins Freie,': 'gilt als Ausgang ins Freie.', 'Vertreter ständig anwesend sein,': 'Vertreter ständig anwesend sein.', 'Unterkonstruktionen müssen aus nichtbrennbaren Baustoffen bestehen,': 'Unterkonstruktionen müssen aus nichtbrennbaren Baustoffen bestehen.'})
 
 
 
@@ -172,7 +179,7 @@ B2001 = {r'^2\.8 1 Abs': '2. § 1 Abs', r'^7\.817 Abs': '7. § 17 Abs', r'^§ 18
 B2004 = {r'^1\.8 1 Abs': '1. § 1 Abs', r'^2\.8 3 Abs': '2. § 3 Abs', r'^3\.In': '3. In'}
 B1995 = {r'(?<=\d)Nr\.': ' Nr.', r'Nr\.1LBO': 'Nr. 1 LBO', r'undderFl': 'und der Fl', r'\baufden\b': 'auf den', r'\bderin\b': 'der in', r'\bdienach\b': 'die nach', r'\bfürden\b': 'für den', r'\bWegfallder\b': 'Wegfall der', r'§ 8§': '§§', r'Vermessungsingemeur': 'Vermessungsingenieur',
     r'zu erstellen, Dies': 'zu erstellen. Dies', r'^nommen werden können,$': 'nommen werden können.', r'Löschwasserversorgung,$': 'Löschwasserversorgung.', r'von 8 59 Abs': 'von § 59 Abs', r'\b85 Abs\.1': '§ 5 Abs.1', r'\b8 73 Abs': '§ 73 Abs', r'500\. m²': '500 m²', r'^"binder': 'binder', r'oder5L\.BO oder§': 'oder 5 LBO oder §'}
-gesetz('bw-lbovvo', giltAb='2025-06-28', stand='vom 13. November 1995 (GBl. S. 794), zuletzt geändert am 12. Juni 2025 (GBl. 2025 Nr. 53)', quelle='', stamm=dict(heft='bw-1995-033', seiten=(2, 9), bild=True, gelesen=B1995, ab=r'^Vom 13\. November 1995$', bis=None), stamm_hand=lbovvo_1995,
+gesetz('bw-lbovvo', lesung=1, giltAb='2025-06-28', stand='vom 13. November 1995 (GBl. S. 794), zuletzt geändert am 12. Juni 2025 (GBl. 2025 Nr. 53)', quelle='', stamm=dict(heft='bw-1995-033', seiten=(2, 9), bild=True, gelesen=B1995, ab=r'^Vom 13\. November 1995$', bis=None), stamm_hand=lbovvo_1995,
     aenderungen=[dict(titel='Verordnung vom 13. Februar 2001, Artikel 1', heft='bw-2001-003', seiten=(9, 11), ab=r'^Artikel 1$', bis=r'^Artikel 2$', bild=True, gelesen=B2001, hand={'1': lambda g: None, '5': abschnitt_fuenf}),
         dict(titel='Verordnung vom 6. Mai 2003, Artikel 2', heft='bw-2003-005', seiten=(30, 30), ab=r'^Artikel 2$', bis=r'^Artikel 3$', bild=True, gelesen={r'gestrichen, Die': 'gestrichen. Die', r'^mer 3 wird Nummer 2,$': 'mer 3 wird Nummer 2.', r'^2\. Absatz\. 3': '2. Absatz 3'}, einstieg={'par': '9'}, hand={'1': lbovvo_2003}),
         dict(titel='Gesetz vom 14. Dezember 2004, Artikel 15', heft='bw-2004-017', seiten=(10, 10), ab=r'^Artikel 15$', bis=r'^Artikel 16$', bild=True, gelesen=B2004),
@@ -189,7 +196,7 @@ gesetz('bw-lbovvo', giltAb='2025-06-28', stand='vom 13. November 1995 (GBl. S. 7
         dict(titel='Gesetz vom 20. November 2023, Artikel 2', heft='bw-2023-020', ab=r'^Die Verfahrensverordnung zur Landesbauordnung vom$', bis=r'^Artikel 3$'),
         dict(titel='Gesetz vom 18. März 2025, Artikel 2', heft='bw-2025-025', seiten=(58, 59), spalten=1, ab=r'^§ 12 der Verfahrensverordnung zur Landesbauordnung', bis=r'^Artikel 3$', gelesen={r'^Seite \d+ von \d+$': ''}, einstieg={'par': '12'}),
         dict(titel='Verordnung vom 12. Juni 2025, Artikel 5', heft='bw-2025-053', spalten=1, ab=r'^Artikel 5$', bis=r'^Artikel 6$', hand={'': lambda g: tausche(g, '11', '1', '§ 43 LBO', '§§ 63 bis 63d LBO')})],
-    worte={'au-Berhalb': 'außerhalb', 'Stra-Bengruppe': 'Straßengruppe'})
+    worte={'au-Berhalb': 'außerhalb', 'Stra-Bengruppe': 'Straßengruppe', 'von sonstigen Öffentlichen Lasten': 'von sonstigen öffentlichen Lasten'})
 
 
 def nrg_2014(g):
@@ -200,7 +207,19 @@ def nrg_2014(g):
 
 
 # Der Ratgeber des Ministeriums der Justiz (Stand Dezember 2024) druckt das Gesetz ab, aber mit Lücken (in § 16 fehlen zwei Abstände). Grundlage ist deshalb das Gesetzblatt; am Ratgeber ist es gegengelesen.
-gesetz('bw-nrg', giltAb='2022-12-21', stand='in der Fassung vom 8. Januar 1996 (GBl. S. 54), zuletzt geändert am 6. Dezember 2022 (GBl. S. 617)', quelle='', stamm=dict(heft='bw-1996-003', seiten=(2, 9), bild=True, kopf=52, ab=r'^in der Fassung vom 8\. Januar 1996', bis=r'^Verordnung der Landesregierung zur$',
+
+def zwischentitel_nrg(g, pdf):
+    """Der vierte Abschnitt hat zwei Teile. Ihre Überschriften («1. Abstände», «2. Überragende Zweige …») sind im Blatt nicht größer als der Text."""
+    ganz = 'Einfriedigungen, Spaliervorrichtungen und Pflanzungen'; zwei = ' 2. Überragende Zweige und eingedrungene Wurzeln'; p = g.teil('22')['inhalt'][-1][2][-1]
+    assert p[1].endswith(zwei); p[1] = p[1][:-len(zwei)]; hinter = False; n = 0
+    for t in g.teile:
+        k = t['gliederung']
+        if k and k[-1].endswith(ganz + ' 1. Abstände'): t['gliederung'] = [*k[:-1], k[-1][:-len(' 1. Abstände')], zwei[1:] if hinter else '1. Abstände']; n += 1
+        if t['schluessel'] == '22': hinter = True
+    assert n > 10, n
+
+
+gesetz('bw-nrg', lesung=1, stamm_hand=zwischentitel_nrg, giltAb='2022-12-21', stand='in der Fassung vom 8. Januar 1996 (GBl. S. 54), zuletzt geändert am 6. Dezember 2022 (GBl. S. 617)', quelle='', stamm=dict(heft='bw-1996-003', seiten=(2, 9), bild=True, kopf=52, ab=r'^in der Fassung vom 8\. Januar 1996', bis=r'^Verordnung der Landesregierung zur$',
         gelesen={(2, r'^4$'): '§ 4', r'^§ Tc$': '§ 7c', r'^8§ 7d$': '§ 7d', r'^S Te$': '§ 7e', (10, r'^§ 2$'): '§ 22', r'^5, ABSCHNITT': '5. ABSCHNITT', r'Nummer\?': 'Nummer 2', r'3eingehalten': '3 eingehalten', r'soweitsienichtin': 'soweit sie nicht in', r'\bmitartgemäß': 'mit artgemäß', r'aufstark': 'auf stark',
             r'mitgroßwüchsigen': 'mit großwüchsigen', r'Gehölze, Einzeln': 'Gehölze. Einzeln', r'durclı': 'durch', r'^12\. 16 und 18': '12, 16 und 18', r'^88 23 und 24': '§§ 23 und 24', r'\(nicht abgedruckt\)\*$': '', r'Uhnter': 'Unter', r'\b88 5\b': '§§ 5', r'Vorteil des -$': 'Vorteil des', r'Absatz22\.': 'Absatz 2.', r'^\(3\) 8 7 ?c': '(3) § 7 c', r'sıe': 'sie', r'Beschaffenlieit': 'Beschaffenheit', r'Äbwend': 'Abwend',
             r'Spaher': 'Spalier', r'Gaarten': 'Garten', r'& 28\b': '§ 28', r'Ermeue': 'Erneue'}),
@@ -208,4 +227,4 @@ gesetz('bw-nrg', giltAb='2022-12-21', stand='in der Fassung vom 8. Januar 1996 (
             gelesen={r'^1\.In § 7 Abs\. \| Satz I nnd § 19 Äbs\. 1 Satz \| und Abs\. \|$': '1. In § 7 Abs. 1 Satz 1 und § 19 Abs. 1 Satz 1 und Abs. 2', r'»in: Außenbereich«': '»im Außenbereich«', r'« ga-$': '« ge-', r'^2\.528 Abs': '2. § 28 Abs', r'nach den PA$': 'nach den', r'^Absätzen \|, 2': 'Absätzen 1, 2'}),
         dict(titel='Gesetz vom 4. Februar 2014, Artikel 1', heft='bw-2014-003', seiten=(1, 2), kopf=80, ab=r'^Artikel 1$', bis=r'^Artikel 2$', hand={'2': nrg_2014}),
         dict(titel='Gesetz vom 6. Dezember 2022, Artikel 15', heft='bw-2022-039', ab=r'^Artikel 15$', bis=r'^Artikel 16$')],
-    worte={'Beschaffenlieit': 'Beschaffenheit', 'Äbwendung': 'Abwendung', 'Grundstükken': 'Grundstücken', 'auf2 m': 'auf 2 m'})
+    worte={'Ausblick aufsein': 'Ausblick auf sein', 'Eber eschen': 'Ebereschen', 'Weiß buchen': 'Weißbuchen', 'ähn licher': 'ähnlicher', 'Beschaffenlieit': 'Beschaffenheit', 'Äbwendung': 'Abwendung', 'Grundstükken': 'Grundstücken', 'auf2 m': 'auf 2 m', 'auf einen Öffentlichen Weg': 'auf einen öffentlichen Weg', '§§ 13,15, 16': '§§ 13, 15, 16', 'der Erhöhung gleichkommt,': 'der Erhöhung gleichkommt.'})

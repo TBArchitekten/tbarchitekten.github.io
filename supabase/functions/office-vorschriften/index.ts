@@ -14,8 +14,8 @@
 //   {secret, amtlich: "https://…", bytes?: "0-999999"}   reicht eine Seite oder Datei der Häuser weiter, die nur hier antworten (nurHier in quellen.mjs), oder ein Stück davon; schreibt nichts
 // Vor jeder amtlichen Seite liest sie robots.txt (robots.mjs) und nennt sich beim Namen; was ein Haus nicht erlaubt, holt sie nicht.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
-import {LESUNG, ausAblage, ausByrecht, ausMarkdown, ausRevosax, ausZip, auswahl, seitentext, volltext} from "./lesen.mjs";
-import {VORSCHRIFTEN as LISTE, nurHier} from "./quellen.mjs";
+import {LESUNG, ausAblage, ausBeiden, ausByrecht, ausGii, ausMarkdown, ausRevosax, ausZip, auswahl, besserGelesen, seitentext, volltext} from "./lesen.mjs";
+import {VORSCHRIFTEN as LISTE, bundAdressen, nurHier} from "./quellen.mjs";
 import {grundDagegen} from "./robots.mjs";
 import {getDocumentProxy} from "npm:unpdf@1.8.1";
 import {angekuendigtVon, ausSeite, betroffen, seiteVon, weiterlesen} from "./gesetzblatt.mjs";
@@ -28,7 +28,7 @@ import "../_office/vorschriften-pruefen.js";
 import bwLbo from "./bw-lbo.json" with {type: "json"};
 
 const ABLAGE = "https://raw.githubusercontent.com/TBArchitekten/tbarchitekten.github.io/main/vorschriften-texte/";
-const JE_LAUF = 4, RUHE = 20 * 3600e3, WOCHE = 6.5 * 864e5, BLATT_RUHE = 12 * 3600e3, DATEIEN: Record<string, unknown> = {"bw-lbo.json": bwLbo};
+const JE_LAUF = 4, ZWEITE = 100000, RUHE = 20 * 3600e3, WOCHE = 6.5 * 864e5, BLATT_RUHE = 12 * 3600e3, DATEIEN: Record<string, unknown> = {"bw-lbo.json": bwLbo};
 const KOPF = {"User-Agent": "TBA-Office (Titus Bernhard Architekten; naechtlicher Abgleich)"};
 // Das Amtsblatt des Saarlandes gibt Programmen, deren Kennung es nicht einordnen kann, eine leere Seite für alte Telefone. In der üblichen Schreibweise für Programme liest es denselben Namen.
 const KOPF_UEBLICH = {"User-Agent": "Mozilla/5.0 (compatible; TBA-Office/1.0; Titus Bernhard Architekten, naechtlicher Abgleich)"};
@@ -91,12 +91,15 @@ async function lies(v: any) {
     return auswahl(ausByrecht(new TextDecoder().decode(xml)), v.teil);
   }
   if (v.art === "bund") {
-    const md = await hole("https://raw.githubusercontent.com/Gesetze-fuer-KI/bundesrecht/main/" + v.quelle.slice(0, 2) + "/" + v.quelle + ".md", 8e6);
-    return auswahl(ausMarkdown(new TextDecoder().decode(md)), v.teil);
+    // Das amtliche XML und eine zweite Sammlung derselben Texte. Ist das XML dort älter, gilt, was die zweite anders sagt (quellen.mjs, lesen.mjs).
+    const adressen = bundAdressen(v), [xml, md] = await Promise.all([hole(adressen.xml, 8e6).catch(e => String(e?.message || e)), hole(adressen.md, 8e6).catch(e => String(e?.message || e))]);
+    const x = typeof xml === "string" ? null : ausGii(new TextDecoder().decode(xml), {teil: v.teil || ""}), m = typeof md === "string" ? null : auswahl(ausMarkdown(new TextDecoder().decode(md)), v.teil);
+    if (!x && !m) throw new Error(String(xml));
+    return ausBeiden(x, m, v.abzug);
   }
   if (v.art === "land") {
     const md = await hole("https://raw.githubusercontent.com/Gesetze-fuer-KI/landesrecht-" + v.land.toLowerCase() + "/main/" + v.quelle, 8e6);
-    return auswahl(ausMarkdown(new TextDecoder().decode(md), {land: v.land, heute: heuteHier()}), v.teil);
+    return auswahl(ausMarkdown(new TextDecoder().decode(md), {land: v.land, heute: heuteHier(), berichtigt: v.berichtigt || []}), v.teil);
   }
   if (v.art === "ablage") return ausAblage(JSON.parse(new TextDecoder().decode(await hole(ABLAGE + v.quelle, 12e6))), heuteHier());
   if (v.art === "revosax") return auswahl(ausRevosax(new TextDecoder().decode(await hole("https://www.revosax.sachsen.de/vorschrift/" + v.quelle, 8e6)), {heute: heuteHier(), nummern: v.nummern === true}), v.teil);
@@ -253,7 +256,7 @@ Deno.serve(async req => {
       const {error} = await sb.from("office_vorschriften").upsert(VORSCHRIFTEN.map(v => ({id: v.id, land: v.land, kuerzel: v.kuerzel, titel: v.titel, einheit: v.einheit, gruppe: v.gruppe, url: v.url, muster: v.muster, sortierung: v.sortierung})), {onConflict: "id"});
       if (error) throw new Error("koepfe: " + error.message);
     }
-    const {data: koepfe, error: lesefehler} = probe ? {data: [], error: null} : await sb.from("office_vorschriften").select("id,versucht_am,angekuendigt");
+    const {data: koepfe, error: lesefehler} = probe ? {data: [], error: null} : await sb.from("office_vorschriften").select("id,versucht_am,angekuendigt,lesung");
     if (lesefehler) throw new Error("koepfe_lesen: " + lesefehler.message);
     const zuletzt = new Map((koepfe || []).map((k: {id: string; versucht_am: string | null}) => [k.id, k.versucht_am ? Date.parse(k.versucht_am) : 0]));
     // Der Tag einer angekündigten Änderung ist da: Dann wartet auch ein Text aus der Ablage keine Woche.
@@ -273,7 +276,17 @@ Deno.serve(async req => {
         const g = await lies(v), anders = await andereAusgabe(v, seiten);
         if (g.teile.length < (v.teil ? 1 : 3)) throw new Error("zu_wenig_gelesen: " + g.teile.length);
         if (probe) { bericht.push({id: v.id, giltAb: g.giltAb, stand: g.stand, teile: g.teile.length, angekuendigt: g.angekuendigt, ...(anders ? {anders} : {})}); continue; }
-        const {data, error} = await sb.rpc("office_vorschrift_speichern", {p: {id: v.id, gilt_ab: g.giltAb || "", stand: g.stand, angekuendigt: v.art === "bund" ? angekuendigtVon(v, g.stand, blaetter, heuteHier()) : landDa ? mitBlatt(v, g.angekuendigt, laenderblaetter) : [...g.angekuendigt, ...((koepfe || []).find((k: {id: string}) => k.id === v.id)?.angekuendigt || []).filter((x: {ab?: string}) => !x.ab)], lesung: LESUNG + 100 * (g.lesung || v.lesung || 0), teile: g.teile}});
+        // Zwei Sammlungen, ein Gesetz: Wechselt nur die Lesung, ist das keine neue Fassung. Die Zahl der Lesung springt dann einmal hin und bleibt dort.
+        let lesung = LESUNG + 100 * (g.lesung || v.lesung || 0);
+        if (v.art === "bund") {
+          const da = Number((koepfe || []).find((k: {id: string}) => k.id === v.id)?.lesung), andere = lesung + ZWEITE;
+          if (da === lesung || da === andere) {
+            const {data: alt, error: altfehler} = await sb.from("office_vorschrift_teile").select("schluessel,nr,titel,inhalt,volltext").eq("vorschrift_id", v.id).is("gilt_bis", null).limit(1000);
+            if (altfehler) throw new Error("teile_lesen: " + altfehler.message);
+            const b = besserGelesen(alt || [], g.teile);g.teile = b.teile;lesung = b.nurLesung ? (da === lesung ? andere : lesung) : da;
+          }
+        }
+        const {data, error} = await sb.rpc("office_vorschrift_speichern", {p: {id: v.id, gilt_ab: g.giltAb || "", stand: g.stand, angekuendigt: v.art === "bund" ? angekuendigtVon(v, g.stand, blaetter, heuteHier()) : landDa ? mitBlatt(v, g.angekuendigt, laenderblaetter) : [...g.angekuendigt, ...((koepfe || []).find((k: {id: string}) => k.id === v.id)?.angekuendigt || []).filter((x: {ab?: string}) => !x.ab)], lesung, teile: g.teile}});
         if (error) throw new Error(error.message);
         const {data: kopf} = await sb.from("office_vorschriften").select("id,gilt_ab,angekuendigt,fassungen,ohne_halt").eq("id", v.id).maybeSingle(), halt = kopf ? ohneHalt(kopf, g.teile) : [];
         if (kopf && JSON.stringify(halt) !== JSON.stringify(kopf.ohne_halt)) await sb.from("office_vorschriften").update({ohne_halt: halt}).eq("id", v.id);

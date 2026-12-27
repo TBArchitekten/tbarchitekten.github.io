@@ -15,8 +15,8 @@ ABLAGE = os.environ.get('VORSCHRIFTEN_ZIEL') or os.path.join(HIER, '..', '..', '
 # Anhang 15 (Abdichtung) kommt 2025/1 in zehn Stücken, jedes für sich gezählt; dort bleibt, was aus der Druckfassung gelesen ist («bleibt»). Seit 2026/1 ist er gestrichen.
 QUELLE = 'Deutsches Institut für Bautechnik, digitale MVV TB (mvvtb.dibt.de)'
 AUSGABEN = {
-    'bund-mvvtb': {'ausgabe': '2025/1', 'stand': 'Ausgabe 2025/1 vom 20. Mai 2025, digitale Ausgabe vom 24. Oktober 2025', 'quelle': QUELLE + '; Anhang 15 aus der Druckfassung (is-argebau.de)', 'bleibt': 'anhang-15', 'lesung': 3},
-    'bund-mvvtb26': {'ausgabe': '2026/1', 'stand': 'Ausgabe 2026/1 vom 18. Dezember 2026', 'lesung': 2},
+    'bund-mvvtb': {'ausgabe': '2025/1', 'stand': 'Ausgabe 2025/1 vom 20. Mai 2025, digitale Ausgabe vom 24. Oktober 2025', 'quelle': QUELLE + '; Anhang 15 aus der Druckfassung (is-argebau.de)', 'bleibt': 'anhang-15', 'lesung': 4},
+    'bund-mvvtb26': {'ausgabe': '2026/1', 'stand': 'Ausgabe 2026/1 vom 18. Dezember 2026', 'lesung': 3},
 }
 
 
@@ -263,13 +263,16 @@ def baue(kennung, vor, teile, anhaenge):
         elif f: l.append(['a', '', f])
         return l
     # Vorbemerkungen: ein Teil, seine Abschnitte darin
+    def vorschau(titel, k):  # Einen Abschnitt ohne Überschrift nennt die digitale Ausgabe nach dem Anfang seines Textes, nach 130 Zeichen abgeschnitten: keine Überschrift.
+        nur = lambda t: re.sub(r'[\W_⁰¹²³⁴-⁹]+', '', re.sub(r'\[[^\]]*\]', '', t)).lower(); text = lambda x: x if isinstance(x, str) else ' '.join(map(text, x)) if isinstance(x, list) else ''
+        return len(titel) > 100 and nur(' '.join(text(x[1:]) for x in k)).startswith(nur(titel)[:-1])
     v = []; fussnoten = {}
-    for x in vor: v.append(['a', x['sequenceNumber'], [['p', glatt(x['title'])]] + lies(x['inhalt']['content'], noten(x['inhalt']))]); fussnoten.update({f['number']: f for f in x['inhalt'].get('footnotes') or []})
+    for x in vor: k = lies(x['inhalt']['content'], noten(x['inhalt'])); v.append(['a', x['sequenceNumber'], ([] if vorschau(glatt(x['title']), k) else [['p', glatt(x['title'])]]) + k]); fussnoten.update({f['number']: f for f in x['inhalt'].get('footnotes') or []})
     dazu('vorbemerkungen', 'Vorbemerkungen', '', [], mit_noten(v, {'footnotes': list(fussnoten.values())}))
     for T, l in teile.items():
         kopf = f'Teil {T} · ' + glatt(next(x['title'] for x in l if x['elementType'] == 'Part')); namen = {x['sequenceNumber']: glatt(x['title']) for x in l if x['elementType'] == 'Section'}; kinder = {}
         ueber = lambda n: [kopf] + [f'{T} {m} · {namen[m]}' for i in range(1, n.count('.') + 1) for m in ['.'.join(n.split('.')[:i])] if m in namen]
-        eltern = lambda n: n.rsplit('.', 1)[0] if '.' in n else ''
+        eltern = lambda n: next((e for i in range(n.count('.'), 0, -1) for e in ['.'.join(n.split('.')[:i])] if e in namen), '')  # «C 4.1.1» steht unter der Zeile C 4.1, nicht unter einem Abschnitt: in dieselbe Tabelle
         for x in l:
             if x['elementType'] == 'SerialNumber': kinder.setdefault(eltern(x['sequenceNumber']), []).append(x)
         ober = ''; anlagen = {}
@@ -356,7 +359,7 @@ def main():
             b = b.convert('L')
             if b.width > 1500: b = b.resize((1500, round(b.height * 1500 / b.width)), Image.LANCZOS)
             b.quantize(16).save(os.path.join(BILDER, name + '.png'), optimize=True)
-    from aus_pdf import benannt
+    from aus_pdf import benannt, noten_unter_tabellen
     from ordnen import ohne_trennrest, ordne
     def klassen(k):  # Die digitale Ausgabe schreibt die Feuerwiderstandsklasse «EI 30» mit einem kleinen L («El 30»); wer nach EI 30 sucht, fände sie nicht.
         for i, x in enumerate(k):
@@ -365,7 +368,7 @@ def main():
     for t in teile: t['nr'] = benannt(t['nr']); ordne(t['inhalt']); klassen(t['inhalt'])
     if b := g.get('bleibt'):
         hier = lambda t: re.match(b + r'(?:-|$)', t['schluessel']); alt = [t for t in json.load(open(os.path.join(HIER, '..', '..', 'vorschriften-texte', kennung + '.json'), encoding='utf-8'))['teile'] if hier(t)]
-        i = next(i for i, t in enumerate(teile) if hier(t)); teile = [t for t in teile[:i] if not hier(t)] + alt + [t for t in teile[i:] if not hier(t)]
+        i = next(i for i, t in enumerate(teile) if hier(t)); noten_unter_tabellen(alt); teile = [t for t in teile[:i] if not hier(t)] + alt + [t for t in teile[i:] if not hier(t)]
     doppelt = {t['schluessel'] for t in teile if sum(x['schluessel'] == t['schluessel'] for x in teile) > 1}
     if doppelt: raise SystemExit('zweimal da: ' + ', '.join(sorted(doppelt)))
     json.dump({'giltAb': g.get('giltAb', ''), 'stand': g['stand'], 'quelle': g.get('quelle', QUELLE), **({'lesung': g['lesung']} if g.get('lesung') else {}), 'teile': ohne_trennrest(teile)}, open(os.path.join(ABLAGE, kennung + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print('→', os.path.join(ABLAGE, kennung + '.json'))

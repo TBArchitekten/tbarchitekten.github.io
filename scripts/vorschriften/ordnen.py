@@ -1,6 +1,7 @@
 """Was zu einer Aufzählung gehört und was danach kommt. Ein Blatt zeigt es nur mit dem Einzug, und der trügt: Das Schlusswort eines Punktes («abgewichen wird,»)
 steht am Rand, der Satz nach der Liste («sein. Tragende Teile …») hängt am letzten Punkt. Was sicher ist, ordnet ordne() überall; einzelne Stellen nennt das Gesetz."""
 import re, unicodedata
+from collections import Counter
 
 # Trennstriche, die im Blatt fest gesetzt sind und nach einem neuen Umbruch mitten in der Zeile stehen: Wer nach dem Wort sucht, fände es nicht.
 TRENNREST = {a.replace('|', '-'): a.replace('|', '') for a in """An|wendbarkeitsnachweisen Auffang|wannen Bau|produkten Bernsteinsäure|diisobutylester Brand|beanspruchung Brandschutz|klappen brandschutz|technisch Brand|szenarien
@@ -17,10 +18,29 @@ def ohne_trennrest(x):
     """In allem, was ein Text ist: Titel, Gliederung, Absätze, Zellen."""
     if isinstance(x, str):
         # Zeichen, die gleich aussehen und nicht dieselben sind: kyrillische und mathematische Buchstaben, der Grad als hochgestelltes o; «´Grund» mit einem verirrten Akzent
-        x = re.sub(r'[\U0001D400-\U0001D7FF]', lambda m: unicodedata.normalize('NFKC', m[0]), unicodedata.normalize('NFC', x)).replace('Ф', 'Φ').replace('Хх', 'χ_x').replace('∆', 'Δ').replace('ʺ', '"').replace('´G', 'G'); x = re.sub(r'(?<=\d) ?[º˚]', '°', x)
+        x = re.sub(r'[\U0001D400-\U0001D7FF]', lambda m: unicodedata.normalize('NFKC', m[0]), unicodedata.normalize('NFC', x)).replace('Ф', 'Φ').replace('Хх', 'χ_x').replace('∆', 'Δ').replace('ʺ', '"').replace('´G', 'G').replace('ℓv', 'ℓ_v'); x = re.sub(r'(?<=\d) ?[º˚]', '°', x)
         x = re.sub(r'(?<=[a-zäöüß])-\n(?!(?:und|oder|bzw|beziehungsweise|sowie|bis|als|noch|auch|u)(?![a-zäöüß]))(?=[a-zäöüß])', '', x)  # am Ende einer schmalen Spalte getrennt
+        x = re.sub(r'(§§?|\b(?:Abs|Nr)\.|\b(?:Absatz(?:es)?|Satz(?:es)?|Nummer|Berichtigung))(?=\d)', r'\1 ', x); x = re.sub(r'(?<=\d)(?=(?:oder|und|des|der|bis|nach)\b)', ' ', x)  # «§1», «Abs.1», «6.2.9oder»
+        x = re.sub(r'(?:(?<=\d )|(?<=/))([cdkm]?m)([23])(?![\w²³])', lambda m: m[1] + '²³'[int(m[2]) - 2], x)  # «400 m2», «kN/m2», «0,4 m2/m3»
+        x = re.sub(r'(?<=-\d[¹²³⁴-⁹])(?=[a-zäöüß]{3,})', ' ', x)  # «DIN EN 12150-2²und»: die Fußnote am Wort danach
         return re.sub(r'(\bDIN (?:EN )?(?:ISO )?\d{3,6})- (?=\d{1,3}:)', r'\1-', _REST.sub(lambda m: TRENNREST[m[0]], x))
-    return [ohne_trennrest(y) for y in x] if isinstance(x, list) else {a: ohne_trennrest(b) for a, b in x.items()} if isinstance(x, dict) else x
+    if isinstance(x, list): r = [ohne_trennrest(y) for y in x]; return tafel(r) if len(r) == 3 and r[0] == 't' and isinstance(r[1], list) and isinstance(r[2], list) else r
+    return {a: ohne_trennrest(b) for a, b in x.items()} if isinstance(x, dict) else x
+
+
+def tafel(t):
+    """Jede Zeile füllt die Tabelle genau. Reicht eine Zelle von oben zu weit herunter (zwei Zeilen am Seitenwechsel wurden eine), schiebt sie die nächste Zeile zur Seite: Sie wird
+    um so viel kürzer. Und reicht eine Zelle des Kopfs in die erste Zeile darunter, gehört diese Zeile noch zum Kopf: Sonst rückt sie im Browser unter die falsche Spalte."""
+    zeilen = t[1] + t[2]; weit = lambda z: sum(c[1] for c in z)
+    def offen(i): return [c for j, z in enumerate(zeilen[:i]) for c in z if j + c[2] > i]
+    breiten = [weit(z) + weit(offen(i)) for i, z in enumerate(zeilen)]; W = Counter(breiten).most_common(1)[0][0] if breiten else 0
+    for i, z in enumerate(zeilen):
+        while (zu := weit(z) + weit(offen(i)) - W) > 0:
+            von = {id(c): j for j, y in enumerate(zeilen) for c in y}; c = max(offen(i), key=lambda c: von[id(c)], default=None)
+            if not c or c[1] > zu: raise SystemExit(f'Tabelle: eine Zeile ist {zu} Spalten zu breit: ' + ' | '.join(str(x[0])[:40] for x in z))
+            c[2] = i - von[id(c)]
+    while t[1] and t[2] and any(j + c[2] > len(t[1]) for j, z in enumerate(t[1]) for c in z): t[1].append(t[2].pop(0))
+    return t
 
 
 
@@ -70,6 +90,7 @@ def fussnote_weiter(k):
 
 def ordne(k):
     erster_punkt(k); erster_strich(k); fussnote_weiter(k)
+    k[:] = [x for i, x in enumerate(k) if not (i and x == ['p', '.'] and k[i - 1][0] == 'l')]  # Der Punkt des Satzes, in dem die Aufzählung steht, für sich allein in einer Zeile
     for x in k:
         if x[0] == 'a': ordne(x[2])
         elif x[0] == 'l':

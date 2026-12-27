@@ -14,14 +14,14 @@ def anlagen_bauvorlv(g, pdf):
     t = g.teil('anlage-1'); kopf = t['inhalt'][0][2][0][1]; satz = kopf[kopf.index('Die nachfolgend'):kopf.index('vorzulegen sind:') + 16]; i = next(k for k, z in enumerate(l) if z.text.endswith('Bauantrag vorzulegen sind:'))
     t['titel'] = 'Besondere Bauvorlagen (zu § 1 Absatz 4)'; t['inhalt'] = [['a', '', [['p', satz]]], *G.dezimal(l[i + 1:], dok)]
     t = g.teil('anlage-2'); k = t['inhalt'][0][2][0]; ort, _, rest = k[1].partition(' Kriterienkatalog '); t['titel'] = f'Kriterienkatalog {ort}'; k[1] = rest
-    bilder = [{'name': f'be-bauvorlv-{n}', 'seite': 13 + n, 'kasten': kasten} for n, kasten in ((1, (40, 120, 560, 780)), (2, (40, 56, 560, 780)))]
+    bilder = [{'name': f'be-bauvorlv-{n}', 'seite': 13 + n, 'kasten': kasten} for n, kasten in ((1, (40, 129, 560, 780)), (2, (40, 56, 560, 780)))]
     G.P.zeichnungen('be-bauvorlv', {'abbildungen': bilder}, datei, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'vorschriften-bilder'))
     g.teile.append({'schluessel': 'anlage-3', 'nr': 'Anlage 3', 'titel': 'Zeichen und Farben für Bauvorlagen (zu § 7 Absatz 5, § 8 Absatz 4)', 'gliederung': [], 'inhalt': [
         ['a', '', [['b', 'be-bauvorlv-1', 'Lageplan', 'a) Grenzen des Baugrundstücks (Begleitlinie): Violett. Grenzen der vom Baugrundstück betroffenen Buchgrundstücke (Begleitlinie): Türkis. b) vorhandene bauliche Anlagen: Grau. c) geplante bauliche Anlagen: Rot. d) zu beseitigende bauliche Anlagen: Gelb. e) Flächen, die von Baulasten betroffen sind (sich überlagernde Flächen sind dunkler darzustellen): Braun. f) Begrenzung von Abstandsflächen, vorhandener Gebäude: Grau, geplanter Gebäude: Rot. g) vorhandene Straßenverkehrsfläche: Goldocker.'],
             ['b', 'be-bauvorlv-2', 'Lageplan und Bauzeichnungen', 'Lageplan: h) festgesetzte, aber noch nicht vorhandene Straßenverkehrsfläche: Goldocker (geplant). i) Teilungslinie für die beabsichtigte Grundstücksteilung: Rot. Bauzeichnungen: a) vorhandene Bauteile: Grau. b) geplante Bauteile: Rot. c) zu beseitigende Bauteile: Gelb. d) barrierefreie Wohnungen: Schwarz. e) rollstuhlgerechte Wohnungen: Schwarz.']]]]})
 
 
-gesetz('be-bauvorlv', giltAb='2025-07-30', stand='vom 19. Juni 2025 (GVBl. S. 334)', quelle=Q,
+gesetz('be-bauvorlv', lesung=1, giltAb='2025-07-30', stand='vom 19. Juni 2025 (GVBl. S. 334)', quelle=Q,
     stamm=dict(heft='be-2025-021', seiten=(2, 13), ab=r'^§ 20 Inkrafttreten, Außerkrafttreten, Übergangsvorschrift$', titel={'14': 'Ausführungsgenehmigung für Fliegende Bauten, Typengenehmigung'}, **E2), stamm_hand=anlagen_bauvorlv)
 
 gesetz('be-wtg', giltAb='2026-02-28', stand='vom 4. Mai 2021 (GVBl. S. 417), zuletzt geändert durch Artikel 1 des Gesetzes vom 16. Februar 2026 (GVBl. S. 66)', quelle=Q,

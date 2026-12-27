@@ -203,7 +203,7 @@ def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, ste
                 x.text = re.sub(q[1] if isinstance(q, tuple) else q, r, x.text)
         l = [x for x in l if x.text]  # zu '' gelesen: Die Zeile steht schon in der davor.
         if not l: continue
-        for x in l: P.MIT_STRICH.update(w.lower() for w in re.findall(r'(?<![\w-])[A-Za-zäöüÄÖÜß]{3,}-[a-zäöüß]{3,}(?![\w-])', x.text))
+        P.striche(x.text for x in l)
         voll = [x for x in l if abs(x.g - dok['g']) < 1.1]
         links, rechts = raender(voll or l, None)
         if je_seite and a is not None: links = je_seite(nr)[1 if a == 0 else 2]; rechts = links + je_seite(nr)[3]

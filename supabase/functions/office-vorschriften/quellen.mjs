@@ -18,10 +18,21 @@
 //   an der jeweils letzten Änderung). Ohne sie zählt der Name im Titel.
 // gruppe: wo es in der Liste steht (FACH in vorschriften-kern.js). Ein neues Gesetz braucht eine Zeile hier und eine in vorschriften-verweis.js.
 const by=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'by-'+id,land:'BY',kuerzel,titel,einheit:x.einheit||'§',gruppe,art:'byrecht',quelle,url:'https://www.gesetze-bayern.de/Content/Document/'+quelle,muster:'https://www.gesetze-bayern.de/Content/Document/'+quelle+'-{nr}',...x});
-const bund=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'bund-'+id,land:'BUND',kuerzel,titel,einheit:'§',gruppe,art:'bund',quelle,url:'https://www.gesetze-im-internet.de/'+quelle+'/',muster:'https://www.gesetze-im-internet.de/'+quelle+'/__{nr}.html',...x});
+// Die Nummer, unter der gesetze-im-internet.de ein Gesetz führt: So heißt sein amtliches XML.
+const DOK=Object.freeze({arbst_ttv_2004:'BJNR217910004',bbaug:'BJNR003410960',baunvo:'BJNR004290962',baustellv:'BJNR128300998',bbodschg:'BJNR050210998',bgb:'BJNR001950896',bimschg:'BJNR007210974',bnatschg_2009:'BJNR254210009',erbbauv:'BJNR000720919',geig:'BJNR035400021',geg:'BJNR172810020',gwb:'BJNR252110998',hoai_2013:'BJNR227600013',planzv_90:'BJNR000580991',rog_2008:'BJNR298610008',uvpg:'BJNR102050990',vgv_2016:'BJNR062410016',vwgo:'BJNR000170960',woeigg:'BJNR001750951',whg_2009:'BJNR258510009',woflv:'BJNR234610003'});
+// Jedes Bundesgesetz liegt zweimal offen: das amtliche XML, wie es ein Archiv von gesetze-im-internet.de übernimmt, und dasselbe Gesetz als Markdown in einer zweiten Sammlung.
+export const bundAdressen=v=>({xml:'https://raw.githubusercontent.com/QuantLaw/gesetze-im-internet/data/data/items/'+v.quelle+'/'+v.dok+'.xml',md:'https://raw.githubusercontent.com/Gesetze-fuer-KI/bundesrecht/main/'+v.quelle.slice(0,2)+'/'+v.quelle+'.md'});
+// Diese Anlagen gibt die zweite Sammlung nicht vollständig wieder (Kennzeichen ihrer Wörter, lesen.mjs, ausBeiden). Neu: node scripts/vorschriften/bund-abzug.mjs
+const ABZUG=Object.freeze({planzv_90:{anlage:'188qlc3e5lmbg'},rog_2008:{'anlage-2':'u02x38cfiglc'},geg:{'anlage-2':'1gwn701q9dl4u'},bnatschg_2009:{'anlage-2':'3cig78ogy5gqi'},whg_2009:{'anlage-2':'24e799sw0j6wn'},
+  bimschg:{'anlage-2':'1glcznnz91gmk'},arbst_ttv_2004:{anhang:'29n9t4tmdhz1b'},baustellv:{'anhang-i':'tpzubdkxyg6p'},hoai_2013:{'anlage-10':'30hcz8xjtm5md','anlage-11':'2pllwxtfoht8j','anlage-14':'2q62diymwpy00','anlage-15':'2czq54lld2nlv'}});
+const bund=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'bund-'+id,land:'BUND',kuerzel,titel,einheit:'§',gruppe,art:'bund',lesung:1,quelle,dok:DOK[quelle],abzug:ABZUG[quelle]||{},url:'https://www.gesetze-im-internet.de/'+quelle+'/',muster:'https://www.gesetze-im-internet.de/'+quelle+'/__{nr}.html',...x});
 // quelle: der Pfad im Abzug. Die Nummer am Ende führt in Nordrhein-Westfalen immer zur geltenden Fassung.
 const nw=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'nw-'+id,land:'NW',kuerzel,titel,einheit:'§',gruppe,art:'land',quelle,url:'https://recht.nrw.de/taxonomy/term/'+quelle.replace(/^.*-|\.md$/g,''),muster:'',...x});
 const bb=(id,quelle,seite,kuerzel,titel,gruppe,x={})=>({id:'bb-'+id,land:'BB',kuerzel,titel,einheit:'§',gruppe,art:'land',quelle:quelle+'.md',url:'https://bravors.brandenburg.de/'+seite,muster:'',...x});
+// Die Fußnotenzeichen der Anlage fehlen im Abzug, die Fußnoten nicht. So stehen sie auf der Seite des Landes.
+const NOTEN_SGPRUEF=[['Installation der Übertragungswege (SW)','¹⁾'],['und der Signalwege (SW)','¹⁾'],['der Fehlersimulation (S) + (SW)','¹⁾','¹⁾'],['Selektivitätsbedingungen (S) + (SW)','¹⁾','¹⁾'],['der Oberschwingungsbelastung (S) + (SW)','¹⁾'],['Funktionserhalt der Kabel- und Leitungsanlagen (SW)','¹⁾'],
+  ['Spannungsfall unter Brandeinwirkung (SW)','¹⁾'],['Zuordnung der Leiter (S)+(SW)','¹⁾'],['Selektivitätsbedingungen (SW)','¹⁾'],['auf Allstromtauglichkeit (S) + (SW)','¹⁾','¹⁾'],['Aufteilung auf die Stromkreise (SW)','²⁾'],['Beschriftung der Sicherheitsleuchten (SW)','²⁾'],
+  ['zu Meldergruppen und Melderbereichen (SW)','³⁾'],['Funktion der Melder (S) + (SW)','³⁾','³⁾'],['Alarm- und Signalgeber (S) + (SW)','⁴⁾','⁴⁾']].map(([a,sw,s])=>[a,(s?a.replace('(S)','(S)'+s):a)+sw]);
 const sn=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'sn-'+id,land:'SN',kuerzel,titel,einheit:'§',gruppe,art:'revosax',quelle:String(quelle),url:'https://www.revosax.sachsen.de/vorschrift/'+quelle,muster:'https://www.revosax.sachsen.de/vorschrift/'+quelle+'#p{nr}',...x});
 // bis: die Nummer des Gesetzblatts, bis zu der sein Text reicht, wenn sie von der des Landes abweicht (landesblatt.mjs, ANFANG).
 const ablage=(id,kuerzel,titel,gruppe,x={})=>({id,land:id.split('-')[0].toUpperCase(),kuerzel,titel,einheit:'§',gruppe,art:'ablage',quelle:id+'.json',muster:'',...x});
@@ -43,11 +54,11 @@ const arge=(id,wache,kuerzel,titel,gruppe,x={})=>ablage('bund-'+id,kuerzel,titel
 
 export const VORSCHRIFTEN=Object.freeze([
   bund('baugb','bbaug','BauGB','Baugesetzbuch','planung',{fna:'213-1'}),
-  bund('baunvo','baunvo','BauNVO','Baunutzungsverordnung','planung',{fna:'213-1-2',lesung:1}),
-  bund('planzv','planzv_90','PlanZV','Planzeichenverordnung','planung',{fna:'213-1-6',lesung:1}),
+  bund('baunvo','baunvo','BauNVO','Baunutzungsverordnung','planung',{fna:'213-1-2',lesung:2}),
+  bund('planzv','planzv_90','PlanZV','Planzeichenverordnung','planung',{fna:'213-1-6',lesung:2}),
   bund('rog','rog_2008','ROG','Raumordnungsgesetz','planung',{fna:'2301-2'}),
   bund('vwgo','vwgo','VwGO','Verwaltungsgerichtsordnung (Widerspruch, Klage und Fristen: §§ 42, 57, 58, 60, 68 bis 80b)','bauordnung',{teil:'42,57,58,60,68-80b',fna:'340-1'}),
-  by('baybo','BayBO','BayBO','Bayerische Bauordnung','bauordnung',{einheit:'Art.'}),
+  by('baybo','BayBO','BayBO','Bayerische Bauordnung','bauordnung',{lesung:1,einheit:'Art.'}),
   by('bauvorlv','BayBauVorlV2008','BauVorlV','Bauvorlagenverordnung','bauordnung'),
   by('vwvfg','BayVwVfG','BayVwVfG','Bayerisches Verwaltungsverfahrensgesetz (Fristen, Bekanntgabe und Genehmigungsfiktion: Art. 31, 41, 42a)','bauordnung',{einheit:'Art.',teil:'31,41,42a'}),
   by('agvwgo','BayAGVwGO','AGVwGO','Gesetz zur Ausführung der Verwaltungsgerichtsordnung (Widerspruchsverfahren: Art. 12)','bauordnung',{einheit:'Art.',teil:'12'}),
@@ -62,7 +73,7 @@ export const VORSCHRIFTEN=Object.freeze([
   by('vkv','BayVkV','VkV','Verkaufsstättenverordnung','sonderbau'),
   by('schulbauv','BaySchulBauV','SchulbauV','Schulbauverordnung','sonderbau'),
   by('pflewoqg','BayPfleWoqG','PfleWoqG','Pflege- und Wohnqualitätsgesetz','pflege',{einheit:'Art.'}),
-  by('avpflewoqg','BayAVPfleWoqG','AVPfleWoqG','Ausführungsverordnung zum Pflege- und Wohnqualitätsgesetz (bauliche Mindestanforderungen: Teil 1)','pflege'),
+  by('avpflewoqg','BayAVPfleWoqG','AVPfleWoqG','Ausführungsverordnung zum Pflege- und Wohnqualitätsgesetz (bauliche Mindestanforderungen: Teil 1)','pflege',{lesung:1}),
   by('agbgb','BayAGBGB','AGBGB','Gesetz zur Ausführung des Bürgerlichen Gesetzbuchs (Nachbarrecht: Art. 43 bis 54)','nachbar',{einheit:'Art.'}),
   by('dschg','BayDSchG','BayDSchG','Bayerisches Denkmalschutzgesetz','denkmal',{einheit:'Art.'}),
   by('natschg','BayNatSchG','BayNatSchG','Bayerisches Naturschutzgesetz','umwelt',{einheit:'Art.'}),
@@ -70,7 +81,7 @@ export const VORSCHRIFTEN=Object.freeze([
   by('strwg','BayStrWG','BayStrWG','Bayerisches Straßen- und Wegegesetz','umwelt',{einheit:'Art.'}),
   ablage('by-hhr','HHR','Hochhausrichtlinie (Richtlinie über die bauaufsichtliche Behandlung von Hochhäusern)','technik',{url:'https://www.gesetze-bayern.de/Content/Document/BayVwV306092'}),
   ablage('by-baytb','BayTB','Bayerische Technische Baubestimmungen','technik',{url:'https://www.gesetze-bayern.de/Content/Document/BayVV_2132_3_B_15282',wache:'BayMBl. Nr. 480'}),
-  {id:'bw-lbo',land:'BW',kuerzel:'LBO',titel:'Landesbauordnung für Baden-Württemberg',einheit:'§',gruppe:'bauordnung',art:'datei',quelle:'bw-lbo.json',url:'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/2026/GBl2026044.pdf',muster:'',
+  {id:'bw-lbo',land:'BW',kuerzel:'LBO',titel:'Landesbauordnung für Baden-Württemberg',einheit:'§',gruppe:'bauordnung',art:'datei',quelle:'bw-lbo.json',lesung:1,url:'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/2026/GBl2026044.pdf',muster:'',
     giltAb:'2026-03-16',stand:'Neufassung vom 16. März 2026 (GBl. 2026 Nr. 44 vom 15. April 2026)'},
   ablage('bw-lbovvo','LBOVVO','Verfahrensverordnung zur Landesbauordnung','bauordnung',{url:BW_P+'BauRVfV_BW'}),
   ablage('bw-gavo','GaVO','Garagenverordnung','bauordnung',{url:BW_P+'GaV_BW'}),
@@ -86,43 +97,43 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('bw-tpqg','TPQG','Teilhabe- und Pflegequalitätsgesetz','pflege',{url:'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/2026/GBl2026011.pdf'}),
   ablage('bw-nrg','NRG','Nachbarrechtsgesetz','nachbar',{url:'https://www.landesrecht-bw.de/'}),
   ablage('bw-dschg','DSchG','Denkmalschutzgesetz','denkmal',{url:'https://www.landesrecht-bw.de/'}),
-  nw('bauo','32/nw-32203.md','BauO NRW','Landesbauordnung 2018','bauordnung'),
-  nw('baupruefvo','27/nw-27719.md','BauPrüfVO','Verordnung über bautechnische Prüfungen (Bauvorlagen)','bauordnung'),
+  nw('bauo','32/nw-32203.md','BauO NRW','Landesbauordnung 2018','bauordnung',{lesung:1}),
+  nw('baupruefvo','27/nw-27719.md','BauPrüfVO','Verordnung über bautechnische Prüfungen (Bauvorlagen)','bauordnung',{lesung:1,berichtigt:[['Bauantragim vereinfachten','Bauantrag im vereinfachten']]}),
   nw('pruefvo','29/nw-29993.md','PrüfVO NRW','Prüfverordnung (technische Anlagen, wiederkehrende Prüfungen)','bauordnung'),
   nw('stellplatzvo','01/nw-01072022-verordnung-ueber-notwendige-stellplaetze-fuer-kraftfahrzeuge-und.md','StellplatzVO NRW','Stellplatzverordnung','bauordnung',{url:'https://recht.nrw.de/lrgv/rechtsverordnung/01072022-verordnung-ueber-notwendige-stellplaetze-fuer-kraftfahrzeuge-und'}),
-  nw('feuvo','32/nw-32303.md','FeuVO NRW','Feuerungsverordnung','bauordnung'),
-  nw('sbauvo','31/nw-31721.md','SBauVO','Sonderbauverordnung (Versammlung, Beherbergung, Verkauf, Hochhäuser, Garagen, elektrische Betriebsräume)','sonderbau'),
+  nw('feuvo','32/nw-32303.md','FeuVO NRW','Feuerungsverordnung','bauordnung',{lesung:1}),
+  nw('sbauvo','31/nw-31721.md','SBauVO','Sonderbauverordnung (Versammlung, Beherbergung, Verkauf, Hochhäuser, Garagen, elektrische Betriebsräume)','sonderbau',{lesung:1,berichtigt:[['10 000Besucherplätzen','10 000 Besucherplätzen'],['brennbaremMaterial','brennbarem Material'],['Veranstalterund Beauftragten','Veranstalter und Beauftragten'],['ortsfesteStromerzeugungsaggregate','ortsfeste Stromerzeugungsaggregate']]}),
   nw('sanvo','34/nw-34102.md','SAN-VO NRW','Solaranlagen-Verordnung','energie'),
-  nw('wtg','31/nw-31146.md','WTG','Wohn- und Teilhabegesetz','pflege'),
+  nw('wtg','31/nw-31146.md','WTG','Wohn- und Teilhabegesetz','pflege',{lesung:1,berichtigt:[['undfreiheitsentziehende','und freiheitsentziehende'],['vonfreiheitsentziehenden','von freiheitsentziehenden'],['zugrunde zulegen','zugrunde zu legen']]}),
   nw('wtgdvo','31/nw-31159.md','WTG DVO','Verordnung zur Durchführung des Wohn- und Teilhabegesetzes (bauliche Anforderungen)','pflege'),
-  nw('nachbg','26/nw-26658.md','NachbG NRW','Nachbarrechtsgesetz','nachbar'),
+  nw('nachbg','26/nw-26658.md','NachbG NRW','Nachbarrechtsgesetz','nachbar',{lesung:1}),
   nw('dschg','33/nw-33502.md','DSchG NRW','Denkmalschutzgesetz','denkmal'),
   // Die Seite zählt die Fassungen des Runderlasses: Kommt eine vierte dazu, steht «3 Fassungen» dort nicht mehr.
   ablage('nw-vvtb','VV TB NRW','Verwaltungsvorschrift Technische Baubestimmungen NRW','technik',{url:'https://recht.nrw.de/taxonomy/term/33148',seite:'https://recht.nrw.de/lrmb/verwaltungsvorschrift/01072021-verwaltungsvorschrift-technische-baubestimmungen-nrw-vv-tb-nrw/',wache:'3 Fassungen'}),
-  bb('bbgbo','24/bb-240062','gesetze/bbgbo_2016','BbgBO','Brandenburgische Bauordnung','bauordnung'),
-  bb('bauvorlv','24/bb-241474','verordnungen/bbgbauvorlv','BbgBauVorlV','Brandenburgische Bauvorlagenverordnung','bauordnung'),
-  bb('sgpruefv','21/bb-212241','verordnungen/bbgsgpruefv','BbgSGPrüfV','Verordnung über die wiederkehrende Prüfung sicherheitstechnischer Gebäudeausrüstungen','bauordnung'),
-  bb('gstv','26/bb-261812','verordnungen/bbggstv','BbgGStV','Brandenburgische Garagen- und Stellplatzverordnung','bauordnung'),
+  bb('bbgbo','24/bb-240062','gesetze/bbgbo_2016','BbgBO','Brandenburgische Bauordnung','bauordnung',{lesung:1,berichtigt:[['\n\nIm Rahmen eines hauptsächlich auf das Bauingenieurwesen ausgerichteten Studiengangs','\n\nInhaltliche Anforderungen an das Studium des Bauingenieurwesens\n\nIm Rahmen eines hauptsächlich auf das Bauingenieurwesen ausgerichteten Studiengangs'],['Gebäudeabschluss-wänden','Gebäudeabschlusswänden'],['Verbandsgemein-den','Verbandsgemeinden']]}),
+  bb('bauvorlv','24/bb-241474','verordnungen/bbgbauvorlv','BbgBauVorlV','Brandenburgische Bauvorlagenverordnung','bauordnung',{lesung:1}),
+  bb('sgpruefv','21/bb-212241','verordnungen/bbgsgpruefv','BbgSGPrüfV','Verordnung über die wiederkehrende Prüfung sicherheitstechnischer Gebäudeausrüstungen','bauordnung',{lesung:1,berichtigt:NOTEN_SGPRUEF}),
+  bb('gstv','26/bb-261812','verordnungen/bbggstv','BbgGStV','Brandenburgische Garagen- und Stellplatzverordnung','bauordnung',{lesung:1,berichtigt:[['Bau-ordnung','Bauordnung'],['Gasversorgungs-leitungen','Gasversorgungsleitungen']]}),
   bb('feuv','21/bb-212515','verordnungen/bbgfeuv','BbgFeuV','Brandenburgische Feuerungsverordnung','bauordnung',{lesung:1}),
   bb('eltbauv','21/bb-212962','verordnungen/bbgeltbauv','BbgEltBauV','Verordnung über den Bau von Betriebsräumen für elektrische Anlagen','bauordnung'),
   bb('vstaettv','24/bb-243733','verordnungen/bbgvstaettv','BbgVStättV','Brandenburgische Versammlungsstättenverordnung','sonderbau'),
   bb('vbauv','24/bb-243357','verordnungen/bbgvbauv','BbgVBauV','Brandenburgische Verkaufsstättenverordnung','sonderbau',{lesung:1}),
   bb('bebauv','24/bb-243234','verordnungen/bbgbebauv','BbgBeBauV','Brandenburgische Beherbergungsstättenverordnung','sonderbau'),
   bb('kpbauv','21/bb-212240','de/verordnungen-212240','BbgKPBauV','Brandenburgische Krankenhaus- und Pflegeheim-Bauverordnung','sonderbau'),
-  bb('pbwog','21/bb-212541','gesetze/bbgpbwog','BbgPBWoG','Brandenburgisches Pflege- und Betreuungswohngesetz','pflege'),
+  bb('pbwog','21/bb-212541','gesetze/bbgpbwog','BbgPBWoG','Brandenburgisches Pflege- und Betreuungswohngesetz','pflege',{lesung:1,berichtigt:[['zustän-digen','zuständigen']]}),
   bb('nrg','21/bb-212898','de/gesetze-212898','BbgNRG','Brandenburgisches Nachbarrechtsgesetz','nachbar'),
   ablage('bb-vvtb','VV TB BB','Verwaltungsvorschrift Technische Baubestimmungen Brandenburg','technik',{url:'https://bravors.brandenburg.de/fm/76/Amtsblatt%2051_25.pdf'}),
-  bb('dschg','21/bb-211719','gesetze/bbgdschg','BbgDSchG','Brandenburgisches Denkmalschutzgesetz','denkmal'),
+  bb('dschg','21/bb-211719','gesetze/bbgdschg','BbgDSchG','Brandenburgisches Denkmalschutzgesetz','denkmal',{lesung:1,berichtigt:[['Denkmalschutzbehö;rde','Denkmalschutzbehörde']]}),
   sn('saechsbo',1779,'SächsBO','Sächsische Bauordnung','bauordnung'),
-  sn('dvosaechsbo',2089,'DVOSächsBO','Durchführungsverordnung zur Sächsischen Bauordnung (Bauvorlagen, Prüfingenieure)','bauordnung'),
+  sn('dvosaechsbo',2089,'DVOSächsBO','Durchführungsverordnung zur Sächsischen Bauordnung (Bauvorlagen, Prüfingenieure)','bauordnung',{lesung:1}),
   sn('techpruefvo',4130,'SächsTechPrüfVO','Sächsische Technische Prüfverordnung','bauordnung'),
   sn('garstellplvo',12067,'SächsGarStellplVO','Sächsische Garagen- und Stellplatzverordnung','bauordnung'),
   sn('feuvo',9613,'SächsFeuVO','Sächsische Feuerungsverordnung','bauordnung'),
   sn('vstaettvo',2111,'SächsVStättVO','Sächsische Versammlungsstättenverordnung','sonderbau'),
-  sn('wtg',20766,'SächsWTG','Sächsisches Wohnteilhabegesetz','pflege'),
-  sn('wtvo',21127,'SächsWTVO','Verordnung zur Durchführung des Sächsischen Wohnteilhabegesetzes','pflege'),
+  sn('wtg',20766,'SächsWTG','Sächsisches Wohnteilhabegesetz','pflege',{lesung:1}),
+  sn('wtvo',21127,'SächsWTVO','Verordnung zur Durchführung des Sächsischen Wohnteilhabegesetzes','pflege',{lesung:1}),
   sn('nrg',20110,'SächsNRG','Sächsisches Nachbarrechtsgesetz','nachbar'),
-  sn('dschg',5198,'SächsDSchG','Sächsisches Denkmalschutzgesetz','denkmal'),
+  sn('dschg',5198,'SächsDSchG','Sächsisches Denkmalschutzgesetz','denkmal',{lesung:1}),
   // nummern: Eine Verwaltungsvorschrift zählt Abschnitte (I., II.) statt Paragrafen.
   sn('vwvtb',20949,'VwV TB SN','Verwaltungsvorschrift über Technische Baubestimmungen','technik',{nummern:true,muster:''}),
   ablage('mv-lbauo','LBauO M-V','Landesbauordnung Mecklenburg-Vorpommern','bauordnung',{url:'https://land-mv.de/aktuelles/publikationen-downloads/publikation/landesbauordnung-mecklenburg-vorpommern-lbauo-m-v',wache:'LBauO_2026.pdf',bis:'2026/20'}),
@@ -232,7 +243,7 @@ export const VORSCHRIFTEN=Object.freeze([
   arge('mholzbaurl','MHolzBauRL (Fassung: 24. September 2024)','M-HolzBauRL','Muster-Holzbaurichtlinie (Bauteile und Außenwandbekleidungen in Holzbauweise)','technik'),
   arge('mindbaurl','MIndBauRL (Mai 2019)','M-IndBauRL','Muster-Industriebau-Richtlinie','technik'),
   arge('mlueftung','Fassg. April 2009, zuletzt geänd. d. Beschl. d. FK BA v. 1.7.2010','Lüftungs-RL','Bauaufsichtliche Richtlinie über die Lüftung fensterloser Küchen, Bäder und Toilettenräume in Wohnungen','technik'),
-  bund('gmodg','geg','GModG','Gebäudemodernisierungsgesetz (bis 2026 Gebäudeenergiegesetz, GEG)','energie',{fna:'754-30',lesung:1}),
+  bund('gmodg','geg','GModG','Gebäudemodernisierungsgesetz (bis 2026 Gebäudeenergiegesetz, GEG)','energie',{fna:'754-30',lesung:2}),
   bund('geig','geig','GEIG','Gebäude-Elektromobilitätsinfrastruktur-Gesetz','energie',{fna:'752-11'}),
   bund('bnatschg','bnatschg_2009','BNatSchG','Bundesnaturschutzgesetz','umwelt',{fna:'791-9'}),
   bund('whg','whg_2009','WHG','Wasserhaushaltsgesetz','umwelt',{fna:'753-13'}),
@@ -245,7 +256,7 @@ export const VORSCHRIFTEN=Object.freeze([
   bund('arbstaettv','arbst_ttv_2004','ArbStättV','Arbeitsstättenverordnung','arbeit',{fna:'7108-35'}),
   bund('baustellv','baustellv','BaustellV','Baustellenverordnung','arbeit',{fna:'805-3-5'}),
   bund('bgb','bgb','BGB','Bürgerliches Gesetzbuch (Nachbarrecht und Dienstbarkeiten: §§ 903 bis 924, 1004, 1018 bis 1029, 1090 bis 1093; Bauvertrag: §§ 631 bis 650v; Fristen: §§ 186 bis 193)','vertrag',{teil:'186-193,631-650v,903-924,1004,1018-1029,1090-1093',fna:'400-2'}),
-  bund('hoai','hoai_2013','HOAI','Honorarordnung für Architekten und Ingenieure','vertrag',{fna:'402-24-8-2-3',lesung:1}),
+  bund('hoai','hoai_2013','HOAI','Honorarordnung für Architekten und Ingenieure','vertrag',{fna:'402-24-8-2-3',lesung:2}),
   ablage('bund-dsgvo','DSGVO','Datenschutz-Grundverordnung','vertrag',{einheit:'Art.',url:'https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:02016R0679-20160504'}),
   ablage('bund-voba','VOB/A','Vergabe- und Vertragsordnung für Bauleistungen, Teil A: Vergabe von Bauleistungen','vergabe',{url:'https://www.bundesanzeiger.de/pub/publication/73xO0rpP1jfX5HRt0Ja?0'}),
   ablage('bund-vobb','VOB/B','Vergabe- und Vertragsordnung für Bauleistungen, Teil B: Vertragsbedingungen für die Ausführung','vergabe',{url:'https://www.fib-bund.de/Inhalt/Vergabe/VOB/'}),
