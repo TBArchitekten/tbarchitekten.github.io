@@ -33,6 +33,7 @@ const ANGABE={
   plan:{name:'Bebauungsplan',wert:v=>({ja:'eingehalten',befreiung:'eingehalten mit Befreiung oder Ausnahme',nein:'nicht eingehalten','34':'gibt es keinen; im Ort gilt § 34 BauGB','35':'gibt es keinen; Außenbereich, § 35 BauGB'})[v]||s(v),wahl:P.PLAN,frage:'Hält der Entwurf den Bebauungsplan ein, oder gibt es keinen?'},
   gebiet:{name:'Baugebiet',wert:v=>wahl(P.GEBIETE,v),wahl:P.GEBIETE.filter(x=>x[0])},
   gross:{name:'Gemeinde über 250 000 Einwohner',wert:v=>v?'ja':'nein',wahl:[['ja','ja'],['nein','nein']]},
+  umgebung:{name:'Nähere Umgebung',wert:v=>v?'vor allem Gebäude der Klassen 1 bis 3':'vor allem größere Gebäude',wahl:[['ja','ja'],['nein','nein, größere']],frage:'Prägen Gebäude der Klassen 1 bis 3 die nähere Umgebung?',hilfe:'Häuser, deren oberster Fußboden höchstens 7 m über dem Gelände liegt. Dann gilt vor den Wänden 1 H statt 0,4 H.'},
   tag:{name:'Tag des Bauantrags',wert:v=>K.datum(v),tag:true}
 };
 const FRAGE_MENGE={buero:['Wie groß ist der größte Büroraum?','m²'],laden:['Wie groß ist die Verkaufsfläche?','m²'],gast:['Wie viele Gastplätze sind vorgesehen?',''],beherbergung:['Wie viele Betten sind vorgesehen?',''],kita:['Wie viele Kinder werden betreut?',''],versammlung:['Für wie viele Personen ist der größte Raum bestimmt?',''],ausstellung:['Für wie viele Personen ist der größte Raum gleichzeitig bestimmt?','']};
@@ -42,7 +43,7 @@ const mengeVon=k=>{const w=h.werte,n=w.mengen?.[k]??(k===(w.dazu||w.nutzung)?w.m
 
 // ---------- Einfamilienhaus, Geschosse und Gelände ----------
 /* Eine Villa hat eine Wohnung im Sinn der Bauordnung; so heißt sie hier nicht. */
-const villa=()=>P.eineWohnung(P.angaben(h.werte)),name=(k,eine=false)=>k==='wohnungen'&&villa()?'Art des Hauses':['groesste','summe'].includes(k)&&villa()?'Brutto-Grundfläche ohne Keller':k==='groesste'&&eine?'Fläche':ANGABE[k].name;
+const villa=()=>P.eineWohnung(P.angaben(h.werte)),name=(k,eine=false)=>k==='wohnungen'&&villa()?'Art des Hauses':['groesste','summe'].includes(k)&&villa()?'Brutto-Grundfläche ohne Keller':k==='groesste'&&eine?'Fläche':k==='garage'&&h.werte.tief?'Tiefgarage, Nutzfläche':ANGABE[k].name;
 const wertText=(k,v,eine=false)=>k==='wohnungen'&&villa()?'Einfamilienhaus':k==='hoehe'&&h.werte.hoehe===v?P.hoeheText(P.angaben(h.werte)):ANGABE[k].wert(v)+(k==='groesste'&&eine&&!villa()?', eine Nutzungseinheit':'');
 const kote=n=>(Math.abs(n)<.005?'±':n>0?'+':'−')+Math.abs(n).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
 /* Was das Office in den Plänen an Höhen gefunden hat: die Geschosse von oben nach unten und das Gelände, aus dem die Höhe des Hauses folgt */
@@ -80,7 +81,7 @@ async function schreibe(aendere,ok='Gespeichert, für das ganze Team.'){
 }
 // Trägt jemand mehreres nacheinander ein, prüft das Office einmal, nicht jedes Mal.
 let uhr=0;const baldPruefen=()=>{clearTimeout(uhr);uhr=setTimeout(()=>void recht?.pruefe(),2500)};
-const wertAus=(k,v)=>{const a=ANGABE[k];if(k==='frei'||k==='gross')return v===''?null:v==='ja';if(a?.wahl||a?.tag)return v===''?null:v;const n=P.zahl(v);return n===null||P.angaben({[k]:n})[k]===null?undefined:n};
+const wertAus=(k,v)=>{const a=ANGABE[k];if(['frei','gross','umgebung'].includes(k))return v===''?null:v==='ja';if(a?.wahl||a?.tag)return v===''?null:v;const n=P.zahl(v);return n===null||P.angaben({[k]:n})[k]===null?undefined:n};
 function trage(k,v){
   const w=k.startsWith('mengen.')?(v===''?null:P.zahl(v)):wertAus(k,s(v).trim());if(w===undefined||k.startsWith('mengen.')&&v!==''&&(w===null||w<0))return melde('Das ist keine Zahl, mit der sich rechnen lässt.');
   return schreibe(x=>{
@@ -119,18 +120,20 @@ function antwort(r){
 /* Was eine niedrigere Klasse ändern würde: nur, wenn das Haus nicht weit darüber liegt (P.hebel) */
 function hebel(r){
   const l=P.hebel(h.werte,lage(),r);if(!l.length)return '';
-  return '<details class="vs-hebel"><summary>Was eine niedrigere Klasse ändern würde</summary>'+l.map(x=>'<p><b>Klasse '+x.klasse+'</b>, wenn '+fest(x.wenn)+(x.um?', also '+fest(x.um):'')+'.</p>'+(x.anders.length?'<ul>'+x.anders.map(y=>'<li>'+esc(y.name)+': <b>'+fest(y.nach)+'</b> statt '+fest(y.von)+'</li>').join('')+'</ul>':'')).join('')+'</details>';
+  return '<details class="vs-hebel"><summary>Was eine niedrigere Klasse ändern würde</summary>'+l.map(x=>'<p><b>Klasse '+x.klasse+'</b>'+(x.frei?' (steht es frei: 1)':'')+', wenn '+fest(x.wenn)+(x.um?', also '+fest(x.um):'')+'.</p>'+(x.anders.length?'<ul>'+x.anders.map(y=>'<li>'+esc(y.name)+': <b>'+fest(y.nach)+'</b> statt '+fest(y.von)+'</li>').join('')+'</ul>':'')).join('')+'</details>';
 }
 const liestText=()=>h.gelesen?.am?'Das Office vergleicht gerade mit neuen Unterlagen …':'Das Office liest gerade die Unterlagen dieses Projekts. Das dauert etwa eine halbe Minute.';
 
 // ---------- Was noch fehlt ----------
+/* Welche Abstandsflächen gelten, ändert den Entwurf mehr als die Höhe einer Brüstung. */
+const nachWirkung=l=>{const i=l.indexOf('umgebung'),j=l.indexOf('bruestung');if(j>=0&&i>j){l.splice(i,1);l.splice(j,0,'umgebung')}return l};
 function fragen(r){
   const a=r?.angaben,liste=[];if(!st.landFest)liste.push({k:'land'});
   if(r){
     if(a.hoehe===null){
       if(!nutzungen().length)liste.push({k:'nutzung'});
       for(const k of ['hoehe','geschosse',...((h.werte.nutzung||'wohnen')==='wohnen'?['wohnungen']:[]),'plan'])if(h.werte[k]===undefined)liste.push({k,...(k==='hoehe'?{fuer:['Gebäudeklasse','Rettungswege','Bauteile']}:{})});
-    }else for(const k of [...new Set(r.ergebnisse.flatMap(e=>e.fehlt))])liste.push({k:k==='menge'?'mengen.'+(h.werte.dazu||h.werte.nutzung||''):k.replace(/^menge\./,'mengen.'),fuer:[...new Set(r.ergebnisse.filter(e=>e.fehlt.includes(k)).map(e=>e.name))]});
+    }else for(const k of nachWirkung([...new Set(r.ergebnisse.flatMap(e=>e.fehlt))]))liste.push({k:k==='menge'?'mengen.'+(h.werte.dazu||h.werte.nutzung||''):k.replace(/^menge\./,'mengen.'),fuer:[...new Set(r.ergebnisse.filter(e=>e.fehlt.includes(k)).map(e=>e.name))]});
   }
   return liste;
 }
@@ -158,10 +161,10 @@ function fragenTeil(r){
 }
 
 // ---------- Worauf es beruht ----------
-const FOLGE=['hoehe','geschosse','wohnungen','einheiten','groesste','summe','geschoss','bruestung','bauhoehe','garage','gastraum','saal','frei','weit','plan','gebiet','gross','tag'];
+const FOLGE=['hoehe','geschosse','wohnungen','einheiten','groesste','summe','geschoss','bruestung','bauhoehe','garage','gastraum','saal','frei','weit','plan','gebiet','gross','umgebung','tag'];
 /* vorn: «mehr als» bei Flächen aus Nettomaßen, «mindestens» bei allem anderen, was nur als Untergrenze dasteht */
 function fakt(k,name,wert,b,innen,vorn=b?.mindestens?'mehr als ':''){
-  return '<details class="vs-fakt" data-fakt="'+k+'"><summary><span class="vs-was">'+esc(name)+'</span><b>'+vorn+fest(wert)+'</b><small>'+esc(herkunft(b))+(b?.hinweis?'. '+esc(b.hinweis.replace(/\.$/,''))+'.':'')+'</small></summary><div>'+innen+'</div></details>';
+  return '<details class="vs-fakt" data-fakt="'+k+'"><summary><span class="vs-was">'+esc(name)+'</span><b>'+vorn+fest(wert)+'</b><small>'+esc([herkunft(b),b?.hinweis?b.hinweis.replace(/\.$/,'')+'.':''].filter(Boolean).join('. '))+'</small></summary><div>'+innen+'</div></details>';
 }
 const zurueck=(k,b)=>b?.aus==='person'?'<button type="button" class="vs-link" data-vp="zurueck" data-feld="'+k+'">Eintrag entfernen</button>':'';
 function nutzungsFakt(){
@@ -173,7 +176,7 @@ function nutzungsFakt(){
 function grund(){
   // Ein Haus mit einer einzigen Einheit hat eine Fläche, nicht drei.
   const nur=h.quelle.nur||{},w={...Object.fromEntries(Object.entries(nur).map(([k,x])=>[k,x.wert])),...h.werte},B={...Object.fromEntries(Object.entries(nur).map(([k,x])=>[k,x.beleg])),...h.quelle.belege},eine=w.einheiten===1&&w.groesste!==undefined;
-  const da=FOLGE.filter(k=>w[k]!==undefined&&w[k]!==''&&!(k==='summe'&&w.groesste===w.summe)&&!(k==='einheiten'&&eine)),u=nutzungen(),passt=k=>k==='gastraum'?u.includes('gast'):k==='saal'?u.some(x=>['versammlung','ausstellung','gast','schule'].includes(x)):k==='gross'?st.land==='BY':true,fehlt=FOLGE.filter(k=>!da.includes(k)&&k!=='summe'&&passt(k));
+  const da=FOLGE.filter(k=>w[k]!==undefined&&w[k]!==''&&!(k==='summe'&&w.groesste===w.summe)&&!(k==='einheiten'&&eine)),u=nutzungen(),passt=k=>k==='gastraum'?u.includes('gast'):k==='saal'?u.some(x=>['versammlung','ausstellung','gast','schule'].includes(x)):k==='gross'?st.land==='BY':k==='umgebung'?h.werte.gross===true:true,fehlt=FOLGE.filter(k=>!da.includes(k)&&k!=='summe'&&passt(k));
   const innen=k=>beleg(B[k],k)+hoehen(k)+(ANGABE[k].wahl?knoepfe(k,ANGABE[k].wahl,w[k]===true?'ja':w[k]===false?'nein':s(w[k])):'<label class="vs-feld"><span>Berichtigen</span>'+eingabe(k,w[k],name(k,eine))+'</label>')+(ANGABE[k].hilfe?'<small>'+esc(ANGABE[k].hilfe)+'</small>':'')+zurueck(k,B[k]);
   const zeilen=nutzungsFakt()+da.map(k=>fakt(k,name(k,eine),wertText(k,w[k],eine),B[k],innen(k),!B[k]?.mindestens?'':ANGABE[k].wert===qm?'mehr als ':'mindestens ')).join('');
   // Beim ersten Lesen steht oben schon, was gerade geschieht.

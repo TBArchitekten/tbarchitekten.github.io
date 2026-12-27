@@ -8,7 +8,7 @@
 //   nachpruefen()    für den Lauf im Hintergrund: höchstens ein Projekt und vier Pakete je Lauf
 // Zwei Abdrücke entscheiden, ob neu gelesen wird: Haus, Gesetz und Regeln (sofort) und die Unterlagen, die zum Paket gehören (gesammelt). So kostet eine neue
 // Notiz im Projekt nicht das ganze Baurecht noch einmal. Ohne Netz und ohne Deno testbar: sb, Module und rufe(…) kommen herein.
-import { nurJuengste, norm, planText, stellen as hausStellen } from './haus-lesen.mjs';
+import { nurJuengste, norm, planText, stellen as hausStellen, ohneDoppelte } from './haus-lesen.mjs';
 import { bereinigen, istPrivat } from './wissen-pflege.mjs';
 import { landVon } from './vorschriften-lesen.mjs';
 import { regelwerk } from './baurecht-regeln.mjs';
@@ -33,7 +33,7 @@ export async function lage(sb, projekt, m, { haus = '', heute = heuteBerlin() } 
     sb.from('office_machbarkeiten').select('id,titel,ort:state->ort,masse:state->masse').eq('project_id', pid).eq('archiviert', false).order('updated_at', { ascending: false }).limit(1)
   ]).then(l => l.map((r, i) => muss(r, ['angaben', 'terminplan', 'machbarkeit'][i])));
   const w = Object.fromEntries(an.map(x => [x.schluessel, x.wert || {}])), g = w.haus_gelesen || null, studie = mb[0]?.masse?.haeuser?.length ? { id: mb[0].id, masse: mb[0].masse } : null;
-  const alles = { haus: w.haus || {}, modell: w.haus_modell || null, gelesen: g, studie, aufgabe: w.aufgabe || null, baurecht: w.baurecht || null }; let q = P.vomProjekt(alles, null);
+  const alles = { haus: w.haus || {}, modell: w.haus_modell || null, gelesen: g, studie, aufgabe: w.aufgabe || null, baurecht: w.baurecht || null, ort: w.ort?.adresse || '' }; let q = P.vomProjekt(alles, null);
   const i = haus ? q.haeuser.findIndex(x => x.name === haus) : -1; if (i >= 0 && i !== q.i) q = P.vomProjekt(alles, i);
   const land = landVon(w.ort?.land) || L.landAus(w.ort?.adresse) || L.landAus(g?.ort?.adresse) || landVon(g?.ort?.land) || landVon(mb[0]?.ort?.land), phase = B.phaseVon(tp.find(p => p.entwurf !== true && /[1-9]/.test(s(p.phase)))?.phase || g?.phase?.lph || w.phase?.beginn);
   const name = q.haeuser.length > 1 ? q.name.slice(0, 80) : '', grund = { land, phase, quelle: q, haus: name, vorgabe: q.i === q.vorgabe, heute, ort: s(w.ort?.adresse || g?.ort?.adresse) };
@@ -65,7 +65,7 @@ export async function sucheStellen(sb, pid, worte, { da = new Set(), ab = 1, zah
   const [seg, dateien, ordner] = await Promise.all([sb.from('minds_work_source_segments').select('id,file_id,segment_no,locator,content,created_at').eq('project_id', pid).or(l.map(w => 'content.ilike.%' + w + '%').join(',')).order('created_at', { ascending: false }).limit(GRENZEN.segmente),
     sb.from('minds_work_files').select('id,name,folder_id,created_at').eq('project_id', pid).order('created_at', { ascending: false }).limit(500), sb.from('minds_work_folders').select('id,name').eq('project_id', pid).limit(200)]).then(x => x.map((r, i) => muss(r, ['segmente', 'dateien', 'ordner'][i])));
   const wo = new Map(ordner.map(o => [o.id, s(o.name)])), je = new Map(nurJuengste(dateien.filter(d => !istPrivat(d.name, wo.get(d.folder_id)))).map(d => [d.id, d])), out = []; let laenge = 0;
-  const gut = seg.filter(x => je.has(x.file_id)).map(x => { const t = planText(bereinigen(s(x.content)), s(je.get(x.file_id).name)); return { x, t, p: treffer(t, l) }; }).filter(y => y.p > 0).sort((a, b) => b.p - a.p || s(b.x.created_at).localeCompare(s(a.x.created_at)));
+  const gut = ohneDoppelte(seg.filter(x => je.has(x.file_id)), x => s(je.get(x.file_id).name)).map(x => { const t = planText(bereinigen(s(x.content)), s(je.get(x.file_id).name)); return { x, t, p: treffer(t, l) }; }).filter(y => y.p > 0).sort((a, b) => b.p - a.p || s(b.x.created_at).localeCompare(s(a.x.created_at)));
   for (const { x, t } of gut) {
     if (out.length >= zahl) break; const d = je.get(x.file_id), stelle = Number(x.locator?.page) ? 'Seite ' + Number(x.locator.page) : '', k = s(d.name) + '|' + stelle; if (da.has(k)) continue;
     // Um die erste Fundstelle herum, nicht der Anfang der Seite
@@ -79,7 +79,7 @@ const zahlenVon = t => [...new Set(s(t).match(/\d+(?:[.,]\d+)*/gu) || [])].sort(
    recht: die Regeln des Pakets und der Wortlaut ihrer Paragrafen, die Maße, an denen sie hängen, was daraus gerechnet ist, und die Antworten auf seine
    Fragen. unterlagen: die Stellen, in denen eines der
    Worte des Pakets steht, was das Projekt dazu festhält (Thema, Stand und Zahlen) und die Räume auf ganze Quadratmeter. */
-const rechtSpur = (m, l, p) => abdruck(JSON.stringify([m.B.VERSION, l.ort2, p.regeln.map(r => [r.ref, r.satz, r.neu === true, r.auch || 0]), [...new Set(p.regeln.map(r => r.v + ' ' + r.s))].sort().map(k => [k, norm(m.K.text(l.teile.get(k)?.inhalt || []))]), werk(m).haengtAn(p.id, l.quelle.werte, l.ergebnisse), l.quelle.massnahme, l.antworten.filter(x => x.r.some(r => p.regeln.some(y => y.ref === r)))]));
+const rechtSpur = (m, l, p) => abdruck(JSON.stringify([m.B.VERSION, l.ort2, p.regeln.map(r => [r.ref, r.satz, r.neu === true, r.auch || 0, ...(r.ab ? [r.ab] : [])]), [...new Set(p.regeln.map(r => r.v + ' ' + r.s))].sort().map(k => [k, norm(m.K.text(l.teile.get(k)?.inhalt || []))]), werk(m).haengtAn(p.id, l.quelle.werte, l.ergebnisse), l.quelle.massnahme, l.antworten.filter(x => x.r.some(r => p.regeln.some(y => y.ref === r)))]));
 const unterlagenSpur = (stellen, worte, l, themen) => abdruck([...stellen.filter(x => !['angabe', 'wissen'].includes(x.art) && treffer(x.text, worte) > 0).map(x => x.art + '|' + x.name + '|' + norm(x.text)),
   // Die Wissensseiten schreibt das Office jede Nacht neu; dort zählen die Zahlen, nicht der Satz darum.
   ...stellen.filter(x => x.art === 'wissen' && treffer(x.text, worte) > 0).map(x => 'wissen|' + x.name + '|' + zahlenVon(x.text)), ...l.festgehalten.filter(x => themen.some(t => l.zurSache(x.thema, t))).map(x => ['fest', x.thema, x.stand, zahlenVon(x.satz)].join('|')), ...l.raeume].sort().join('\n'));

@@ -77,7 +77,7 @@ async function regelnHolen(){
 }
 /* Mit den Maßen des Modells und allem, was das Projekt sonst weiß: die Gebäudeklasse, und danach, was an den Räumen zu prüfen ist */
 function einordnen(){
-  regeln={};if(!recht||!m)return;const {P,w,buch}=recht,q=P.vomProjekt({haus:angaben.haus,modell:{id:'hier',name:m.name,haus:hausName(),werte:m.e.haus.werte,belege:{}},gelesen:angaben.haus_gelesen,aufgabe:angaben.aufgabe,baurecht:angaben.baurecht}),k=P.klasse(P.angaben(q.werte),buch);recht.klasse=k;recht.haeuser=q.haeuser.map(x=>x.name);
+  regeln={};if(!recht||!m)return;const {P,w,buch}=recht,q=P.vomProjekt({haus:angaben.haus,modell:{id:'hier',name:m.name,haus:hausName(),werte:m.e.haus.werte,belege:{}},gelesen:angaben.haus_gelesen,aufgabe:angaben.aufgabe,baurecht:angaben.baurecht,ort:angaben.ort?.adresse}),k=P.klasse(P.angaben(q.werte),buch);recht.klasse=k;recht.haeuser=q.haeuser.map(x=>x.name);
   const wohnen=(q.werte.nutzung||'wohnen')==='wohnen'&&!q.werte.nutzungen?.length,klein=wohnen&&k?.bis<=2,h=w('raum'),d=w('dach'),f=w('fenster'),frei=klein&&h?.zahlen.klein===0;
   if(h&&!frei)regeln.hoehe={wert:klein&&h.zahlen.klein?h.zahlen.klein:h.zahlen.hoehe,ref:h.stelle[0],stelle:h.stelle[1]};if(d&&!frei)regeln.dach={wert:d.zahlen.hoehe,ref:d.stelle[0],stelle:d.stelle[1]};if(f)regeln.fenster={teil:f.zahlen.teil,ref:f.stelle[0],stelle:f.stelle[1]};
 }

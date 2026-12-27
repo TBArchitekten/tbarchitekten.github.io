@@ -62,7 +62,7 @@ export async function projektStand(sb, projekt, { suche = '' } = {}) {
     lies(sb.from('office_besprechungen').select(GESPRAECH).eq('project_id', projekt).order('datum', { ascending: false }).limit(20))
   ]);
   // Das Haus in Worten, wie es «Baurecht» kennt, wenn die Funktion das Prüfen geladen hat (vorschriften-pruefen.js)
-  const P = globalThis.TBA_VORSCHRIFTEN_PRUEFEN, je = Object.fromEntries(an.map(a => [a.schluessel, a.wert])), haus = P && (je.haus || je.haus_gelesen || je.haus_modell) ? kompakt(P.inKuerze(P.vomProjekt({ haus: je.haus, modell: je.haus_modell, gelesen: je.haus_gelesen, aufgabe: je.aufgabe, baurecht: je.baurecht }))) : null, modell = modellLesen(je.haus_modell);
+  const P = globalThis.TBA_VORSCHRIFTEN_PRUEFEN, je = Object.fromEntries(an.map(a => [a.schluessel, a.wert])), haus = P && (je.haus || je.haus_gelesen || je.haus_modell) ? kompakt(P.inKuerze(P.vomProjekt({ haus: je.haus, modell: je.haus_modell, gelesen: je.haus_gelesen, aufgabe: je.aufgabe, baurecht: je.baurecht, ort: je.ort?.adresse }))) : null, modell = modellLesen(je.haus_modell);
   return kompakt({
     angaben: { ...Object.fromEntries(an.filter(a => a.stand !== 'offen' && !['haus_gelesen', 'haus_modell', 'modell_gewollt'].includes(a.schluessel) && !(P && a.schluessel === 'haus')).map(a => [a.schluessel, kompakt({ ...a.wert, stand: a.stand === 'angenommen' ? 'angenommen' : '', fundstelle: s(a.fundstelle, 160) })])), haus, ...(modell ? { modell } : {}) },
     braucht_sie: fr.map(f => kompakt({ frage: s(f.titel, 240), dazu: s([f.text, f.warum].filter(Boolean).join(' '), 400), bis: tag(f.faellig) })),
