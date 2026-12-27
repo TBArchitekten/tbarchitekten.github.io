@@ -152,6 +152,18 @@ test('Liest das Office gerade im Hintergrund, holt die Seite das Ergebnis nach; 
   }finally{await s.ctx.close()}
 });
 
+test('Ein Tipp geht nicht verloren, wenn im selben Augenblick ein Ergebnis kommt: Gezeichnet wird erst nach dem Loslassen',async()=>{
+  const s=await seite(grund(),{pruefe:{treppen:{...TREPPEN,ergebnis:{...TREPPEN.ergebnis,punkte:TREPPEN.ergebnis.punkte.slice(0,1),fraglich:[]}}}}),{f}=s;
+  try{
+    const k=f.locator('.br-fragen');await k.waitFor();await k.locator('[data-br=spaeter]').click();
+    await f.evaluate(v=>{const alt=window.__fakeFn['office-baurecht-ai'];window.__fakeFn['office-baurecht-ai']=async b=>{if(b.action==='pruefen')await new Promise(ok=>{window.__los=ok});return alt(b)};window.__stand={...window.__stand,vorab:v,offen:[{id:'treppen',status:'haus',ruht:false}]}},VORAB());
+    await k.locator('[data-br=antwort][data-wert=ja]').click();await f.waitForFunction(()=>window.__los);
+    const z=f.locator('[data-br-auf="g:rettung"]>summary');await z.scrollIntoViewIfNeeded();const r=await z.boundingBox();await s.page.mouse.move(r.x+r.width/2,r.y+r.height/2);await s.page.mouse.down();
+    assert.equal(await f.evaluate(()=>{window.__alt=document.querySelector('[data-br-auf="g:rettung"]');window.__los();return new Promise(ok=>setTimeout(()=>ok(window.__alt.isConnected),200))}),true,'unter dem Finger bleibt alles stehen');
+    await s.page.mouse.up();await f.waitForFunction(()=>!window.__alt.isConnected&&document.querySelector('[data-br-auf="g:rettung"]').open);assert.deepEqual(s.fehler,[]);
+  }finally{await s.ctx.close()}
+});
+
 test('Am Telefon: eine Spalte ohne Rand, worauf es beruht steht darunter; im Reiter beginnt die Seite mit dem Haus; gedruckt stehen die Bereiche offen da',async()=>{
   const s=await seite(grund(),{viewport:{width:390,height:844},reiter:true}),{f}=s;
   try{
