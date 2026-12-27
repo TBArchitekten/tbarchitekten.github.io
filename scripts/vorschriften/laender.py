@@ -11,7 +11,7 @@ import copy, glob, importlib.util, json, os, re, sys
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 import aus_gesetzblatt as G, einarbeiten as E
 from aendern import Gesetz, aus_text
-from ordnen import absetzen, ordne
+from ordnen import absetzen, ohne_trennrest, ordne
 
 ZIEL = os.environ.get('VORSCHRIFTEN_ZIEL') or os.path.join(HIER, '..', '..', 'vorschriften-texte'); PDF = '.'
 GESETZE = {}; HEFTE = {}
@@ -19,6 +19,12 @@ GESETZE = {}; HEFTE = {}
 
 def heft(name, url): HEFTE[name] = url; return name
 def gesetz(kennung, **k): GESETZE[kennung] = k
+
+
+# Was an Kopf und Fuß einer Seite wegfällt, ist meistens der Kopf des Blatts. Ist es Text, fehlt ein Stück des Gesetzes: Dann schreibt das Programm nichts.
+# Was dort steht und nicht zum Gesetz gehört, nennt rand_weg.
+KOPF_AM_RAND = re.compile(r'Verordnungsbl|FreistaatThüringen|VVeerroorrddnnuunnggssbbll|Rheinland-Pfalzvom|Holstein\d{4}|gegebenam|Herausgeber|Drucksache|Wahlperiode|TagderAusgabe|GB[lI]\.|Jahrgang|EUR|Euro|Mehrwertsteuer')
+def am_rand(l, k): return [(s, x) for s, x in l if len(re.findall(r'[A-Za-zÄÖÜäöüß]', x)) >= 25 and not KOPF_AM_RAND.search(x) and not (k.get('rand_weg') and re.search(k['rand_weg'], x))]
 
 
 def baue(kennung, still=False):
@@ -30,6 +36,7 @@ def baue(kennung, still=False):
     if b.get('fehlt'): offen.append(('Stammfassung', f"Buchstaben fehlen: {b['fehlt']}"))
     if not still: print(kennung, len(teile), 'Teile', b.get('zahl'), '|', '\n   '.join(x[:220] for x in b.get('hinweis', []) if 'Gliederung' not in x))
     if not still: [print('      Rand Stammfassung', s, '|', x[:140]) for s, x in b.get('rand', [])]; [print('      nur im Entwurf', s, '|', x) for s, x in b.get('links_uebergangen', [])]
+    offen += [('Stammfassung', f'FEHLT am Rand der Seite {s}: {x}') for s, x in am_rand(b.get('rand', []), k)]
     g = Gesetz(teile, kennung)
     if k.get('stamm_hand'): k['stamm_hand'](g, PDF)
     spaeter = {}
@@ -39,6 +46,7 @@ def baue(kennung, still=False):
         if 'nur' in a: a['nur'](g); print('  ', titel, '· von Hand') if not still else None; continue
         kurz = a.pop('kurz', False); baum, dok = E.anweisungen(os.path.join(PDF, a.pop('heft') + '.pdf'), **a)
         if not still: [print('      Rand', titel, s, '|', x[:140]) for s, x in G.abgeschnitten(dok)]; [print('      nur im Entwurf', titel, s, '|', x) for s, x in dok.get('nur_entwurf', [])]
+        offen += [(titel, ('', f'FEHLT am Rand der Seite {s}: {x}', '')) for s, x in am_rand(G.abgeschnitten(dok), k)]
         # Ein Heft hat mehr Seiten als «seiten», oder die Überschrift danach heißt anders: Dann fehlt der Schluss der Änderung.
         if dok.get('ohne_ende') and not bisschluss: offen.append((titel, ('', 'FEHLT Ende nicht gefunden: ' + dok['ohne_ende'], '')))
         if baum.offen is not None and baum.offen not in hand: offen.append((titel, (baum.offen, 'FEHLT Zitat endet nicht', '')))
@@ -116,7 +124,7 @@ def form(teile): return [{'schluessel': t['schluessel'], 'nr': t['nr'], 'titel':
 
 def schreibe(kennung):
     k = GESETZE[kennung]; g, kuenftig, offen = baue(kennung)
-    if offen: raise SystemExit(f'{kennung}: {len(offen)} offen, nichts geschrieben' + ''.join('\n   ' + str(x)[:420] for x in offen if 'Zitat endet' in str(x) or 'Ende nicht' in str(x) or x[0] == 'Stammfassung'))
+    if offen: raise SystemExit(f'{kennung}: {len(offen)} offen, nichts geschrieben' + ''.join('\n   ' + str(x)[:420] for x in offen if 'Zitat endet' in str(x) or 'Ende nicht' in str(x) or 'am Rand' in str(x) or x[0] == 'Stammfassung'))
     absetzen(g.teile, k.get('absetzen', ()))
     d = {'giltAb': k['giltAb'], 'stand': k['stand'], 'quelle': k['quelle'], **({'lesung': k['lesung']} if k.get('lesung') else {}), 'teile': form(ohne_unterschrift(g.teile))}
     alt = d['teile']; r = []
@@ -129,7 +137,7 @@ def schreibe(kennung):
     if r: d['kuenftig'] = r
     da = set(); d = {a: berichtigt(b, k.get('worte', {}), da) if a in ('teile', 'kuenftig') else b for a, b in d.items()}
     if set(k.get('worte', {})) - da: raise SystemExit(f"{kennung}: steht nicht (mehr) da: {set(k['worte']) - da}")
-    os.makedirs(ZIEL, exist_ok=True); p = os.path.join(ZIEL, kennung + '.json'); json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print('→', p, os.path.getsize(p), 'Bytes', [x['ab'] + ': ' + ', '.join(t['nr'] for t in x['teile']) for x in r])
+    os.makedirs(ZIEL, exist_ok=True); p = os.path.join(ZIEL, kennung + '.json'); json.dump(ohne_trennrest(d), open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print('→', p, os.path.getsize(p), 'Bytes', [x['ab'] + ': ' + ', '.join(t['nr'] for t in x['teile']) for x in r])
 
 
 for p in sorted(glob.glob(os.path.join(HIER, 'laender_*.py'))):

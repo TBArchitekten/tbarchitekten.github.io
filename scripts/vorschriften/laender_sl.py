@@ -52,9 +52,9 @@ def toiletten(g, pdf):
         [c('bis 100', '3', '1', '2'), c('über 100 je weitere 100', '1,2', '0,4', '0,8'), c('über 1 000 je weitere 100', '0,9', '0,3', '0,6'), c('über 20 000 je weitere 100', '0,6', '0,2', '0,4')]], ['p', k[i][1][len(roh):]]]
 
 
-gesetz('sl-lbo', giltAb='2025-10-15', absetzen=[('34', 'sein. Tragende Teile von Außentreppen')], stand='vom 18. Februar 2004 (Amtsbl. S. 822), zuletzt geändert durch Artikel 6 des Gesetzes vom 27. August 2025 (Amtsbl. I S. 854)', quelle='Ingenieurkammer des Saarlandes: bereinigte Fassung',
+gesetz('sl-lbo', lesung=1, giltAb='2025-10-15', absetzen=[('34', 'sein. Tragende Teile von Außentreppen')], stand='vom 18. Februar 2004 (Amtsbl. S. 822), zuletzt geändert durch Artikel 6 des Gesetzes vom 27. August 2025 (Amtsbl. I S. 854)', quelle='Ingenieurkammer des Saarlandes: bereinigte Fassung',
        stamm=dict(heft=heft('sl-lbo-2025', K + 'gesetze/LBO_zuletzt-geaendert-durch-das-Gesetz-vom-27.-August-2025.pdf'), spalten=1, seiten=(1, 57), kopf=52, fuss=50, klein=9.5, fett=True, feste=(56.7, 538.6)), stamm_hand=lbo)
-gesetz('sl-vstaettvo', giltAb='', stand='vom 21. Juni 2021 (Amtsbl. I S. 1684), geändert durch Gesetz vom 16. März 2022 (Amtsbl. I S. 648)', quelle='Ingenieurkammer des Saarlandes: bereinigte Fassung, ohne die Anlagen',
+gesetz('sl-vstaettvo', lesung=1, giltAb='', stand='vom 21. Juni 2021 (Amtsbl. I S. 1684), geändert durch Gesetz vom 16. März 2022 (Amtsbl. I S. 648)', quelle='Ingenieurkammer des Saarlandes: bereinigte Fassung, ohne die Anlagen',
        stamm=dict(heft=heft('sl-vstaettvo-2022', K + 'VStaettVO-vom-16_03_2022.pdf'), spalten=1, seiten=(1, 21), kopf=52, fuss=50, klein=9.5, fett=True, feste=(56.7, 538.6)), stamm_hand=toiletten)
 def anlage_bauvorlvo(g, pdf):
     """Die Anlage ist ein Bild: Zeichen und Farben, als Zeichnung ausgeschnitten, mit ihrem Inhalt in Worten."""
@@ -66,7 +66,7 @@ def anlage_bauvorlvo(g, pdf):
 
 gesetz('sl-bauvorlvo', giltAb='', stand='vom 15. Juni 2011 (Amtsbl. I S. 254), zuletzt geändert durch Gesetz vom 16. Februar 2022 (Amtsbl. I S. 456)', quelle='Ingenieurkammer des Saarlandes: bereinigte Fassung',
        stamm=dict(heft=heft('sl-bauvorlvo-2022', K + 'gesetze/Bauvorlagenverordnung-geaendert-am-16_02_2022.pdf'), spalten=1, seiten=(1, 12), kopf=52, fuss=50, klein=9.5, fett=True, feste=(71, 524)), stamm_hand=anlage_bauvorlvo)
-gesetz('sl-hochhvo', giltAb='', stand='vom 26. Januar 2011 (Amtsbl. I S. 24), zuletzt geändert durch Gesetz vom 16. März 2022 (Amtsbl. I S. 648)', quelle='Ingenieurkammer des Saarlandes: bereinigte Fassung',
+gesetz('sl-hochhvo', lesung=1, giltAb='', stand='vom 26. Januar 2011 (Amtsbl. I S. 24), zuletzt geändert durch Gesetz vom 16. März 2022 (Amtsbl. I S. 648)', quelle='Ingenieurkammer des Saarlandes: bereinigte Fassung',
        stamm=dict(heft=heft('sl-hochhvo-2022', K + 'HochhausVO-vom-16_03_2022.pdf'), spalten=1, seiten=(1, 10), kopf=52, fuss=50, klein=9.5, fett=True, feste=(56.7, 538.6)), stamm_hand=ohne_fussmarken)
 
 def nachbarrecht(g, pdf):

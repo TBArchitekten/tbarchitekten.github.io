@@ -8,7 +8,7 @@
 //              ['t', Kopfzeilen, Zeilen] Tabelle, Zelle [Text, Spalten, Zeilen] · ['b', Name] Abbildung des amtlichen Textes · ['f', Text] Fußnote
 //   Text       reiner Text; ⟨2⟩ ist die amtliche Nummer eines Satzes, Hoch- und Tiefgestelltes sind Zeichen (m², CO₂).
 // Wer das Lesen verbessert, hebt LESUNG: Dann werden die Texte ersetzt, ohne dass eine neue Fassung entsteht. Für einen einzelnen Text der Ablage steht
-// dasselbe als lesung in seiner Datei (scripts/vorschriften/aus_pdf.py): Dann wird nur dieser ersetzt.
+// dasselbe als lesung in seiner Datei (scripts/vorschriften/aus_pdf.py), für ein Gesetz von einer amtlichen Seite an seinem Eintrag in quellen.mjs: Dann wird nur dieser ersetzt.
 export const LESUNG=7;
 
 const s=v=>v===null||v===undefined?'':String(v);
@@ -17,7 +17,9 @@ const TIEF=Object.fromEntries([...'0123456789+-–−()aeijoruvx'].map((c,i)=>[c
 const gestellt=(t,m,auf)=>{t=s(t).trim();return !t?'':[...t].every(c=>m[c])?[...t].map(c=>m[c]).join(''):auf+t};
 export const hoch=t=>gestellt(t,HOCH,'^'),tief=t=>gestellt(t,TIEF,'_');
 // Ein Zeilenumbruch der Quelle ist keiner im Text; ein gewollter (br) steht als \n.
-const glatt=t=>t.replace(/[ \t\r\u00a0]+/g,' ').replace(/ ?\n ?/g,'\n').replace(/ +([,;:.])(?=\s|$)/g,'$1').replace(/(⟨\d+[a-z]?⟩) /g,'$1').trim();
+// Ein Wort, das eine schmale Spalte trennt («Geschoss-», neue Zeile, «flächenzahl»), ist eines; «Wohn- und Nutzfläche» bleibt.
+const GETRENNT=/([a-zäöüß])-\n(?!(?:und|oder|bzw|beziehungsweise|sowie|bis|als|noch|auch|u)(?![a-zäöüß]))(?=[a-zäöüß])/g;
+const glatt=t=>t.replace(/[ \t\r\u00a0]+/g,' ').replace(/ ?\n ?/g,'\n').replace(GETRENNT,'$1').replace(/ +([,;:.])(?=\s|$)/g,'$1').replace(/(⟨\d+[a-z]?⟩) /g,'$1').trim();
 
 // ---------- XML ----------
 const ZEICHEN={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '};

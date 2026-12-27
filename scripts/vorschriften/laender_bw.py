@@ -8,7 +8,7 @@ for n in ('1995-033', '1996-003', '1997-004', '1997-015=bw-gavo-1997', '2001-003
 T = dict(spalten=1, kopf=55, fuss=42, feste=((43, 363), (57, 377)), fett=True, mittig=8)
 heft('dschg-tokio', 'https://tobunken.repo.nii.ac.jp/record/9278')
 
-gesetz('bw-dschg', giltAb='2023-02-11', stand='in der Fassung vom 6. Dezember 1983 (GBl. S. 797), zuletzt geändert am 7. Februar 2023 (GBl. S. 26, 46)', quelle='', stamm=dict(heft='dschg-tokio', seiten=(219, 240), ab=r'^in der Fassung vom 6\. Dezember 1983', bis=r'^BAYERN$', **T),
+gesetz('bw-dschg', rand_weg=r'Wohngebäuden|Solarnutzung|Stellplätzen', giltAb='2023-02-11', stand='in der Fassung vom 6. Dezember 1983 (GBl. S. 797), zuletzt geändert am 7. Februar 2023 (GBl. S. 26, 46)', quelle='', stamm=dict(heft='dschg-tokio', seiten=(219, 240), ab=r'^in der Fassung vom 6\. Dezember 1983', bis=r'^BAYERN$', **T),
     aenderungen=[dict(titel='Gesetz vom 7. Februar 2023, Artikel 6', heft='bw-2023-002', ab=r'^Änderung des Denkmalschutzgesetzes$', bis=r'^Artikel 7$')], worte={'Gemeinaden': 'Gemeinden', 'Zugriffen ge sichert': 'Zugriffen gesichert'})
 gesetz('bw-tpqg', giltAb='2026-02-28', stand='vom 10. Februar 2026 (GBl. 2026 Nr. 11)', quelle='', stamm=dict(heft='bw-2026-011', spalten=1, kopf=60, fuss=60, feste=((71, 525), (71, 525)), ab=r'^\(Teilhabe- und Pflegequalitätsgesetz – TPQG\)$', bis=r'^Artikel 2$',
     # Das Blatt setzt nach dem ersten Buchstaben eines Punkts einen Abstand: «1. d ie Würde»

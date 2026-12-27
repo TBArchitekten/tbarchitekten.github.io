@@ -90,7 +90,7 @@ def saetze(g, pdf):
 
 
 ENG = {r'^(\d{1,2}\.)(?=[A-ZÄÖÜ][a-zäöü])': r'\1 '}
-gesetz('rp-lbauo', giltAb='2025-11-26', worte={'305/2011des': '305/2011 des', '305/2011gegliedert': '305/2011 gegliedert', 'Abs. 1und § 5': 'Abs. 1 und § 5'}, stand='vom 24. November 1998 (GVBl. S. 365), zuletzt geändert durch Artikel 3 des Gesetzes vom 19. November 2025 (GVBl. S. 672)', quelle=Q + '; Ministerium der Finanzen: Gegenüberstellung zur Novelle 2021',
+gesetz('rp-lbauo', lesung=1, giltAb='2025-11-26', worte={'305/2011des': '305/2011 des', '305/2011gegliedert': '305/2011 gegliedert', 'Abs. 1und § 5': 'Abs. 1 und § 5'}, stand='vom 24. November 1998 (GVBl. S. 365), zuletzt geändert durch Artikel 3 des Gesetzes vom 19. November 2025 (GVBl. S. 672)', quelle=Q + '; Ministerium der Finanzen: Gegenüberstellung zur Novelle 2021',
     stamm=dict(heft='rp-synopse-2021', spalten=1, bis_x=416, kopf=45, fuss=40, feste=(56.6, 408), fett=True, mittig=2, ab=r'^Bisherige Fassung', bis=r'^§ 1 Bauunterlagen für die', letzte='93', ohne=(r'^Seite \d+ von \d+', r'^Bisherige Fassung'), gelesen=ENG), stamm_hand=saetze,
     aenderungen=[dict(titel='03.02.2021 Artikel 1', heft='rp-2021-006', seiten=(16, 18), ab=r'^Artikel 1$', bis=r'^Artikel 2$', hand=VON_2021),
         dict(titel='28.09.2021 Artikel 3', heft='rp-2021-039', seiten=(16, 17), ab=r'^Artikel 3$', bis=r'^Artikel 4$'),

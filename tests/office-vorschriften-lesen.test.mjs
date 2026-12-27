@@ -100,6 +100,7 @@ und sonst nichts.
 | --- | --- | --- |
 | LPH 1<br>Grundlagen | a)Klären der Aufgabeb)Ortsbesichtigungc)Beraten | –Bedarfsplanung–Standort- analyse |  |
 | 2 | *(Abbildung, siehe Originalfassung)* | |
+| 3 | Geschoss-<br>flächenzahl | Wohn-<br>und Nutzfläche |
 `;
 test('Bund: Paragrafen mit Gliederung, Absätzen, verschachtelten Aufzählungen und Tabellen',()=>{
   const v=ausMarkdown(md);
@@ -112,6 +113,7 @@ test('Bund: Paragrafen mit Gliederung, Absätzen, verschachtelten Aufzählungen 
   const t=c.inhalt[0][2][0];
   assert.deepEqual(t[1],[[['Phase',1,1],['Leistungen',1,1],['',1,1]]]);
   assert.equal(t[2][0][1][0],'a) Klären der Aufgabe\nb) Ortsbesichtigung\nc) Beraten');assert.equal(t[2][0][2][0],'– Bedarfsplanung\n– Standortanalyse');assert.equal(t[2][1][1][0],'[Abbildung]');
+  assert.deepEqual([t[2][2][1][0],t[2][2][2][0]],['Geschossflächenzahl','Wohn-\nund Nutzfläche']); // Eine schmale Spalte trennt Wörter; «Wohn- und Nutzfläche» bleibt.
 });
 
 test('nur ein Teil eines Gesetzes',()=>{

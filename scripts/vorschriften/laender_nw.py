@@ -144,4 +144,4 @@ def vvtb(pdf):
     return [t for t in teile if t['inhalt']], {}
 
 
-gesetz('nw-vvtb', giltAb='2025-11-21', stand='vom 15. Juni 2021 (MBl. NRW. S. 444), zuletzt geändert durch Runderlass vom 20. November 2025 (MB.NRW 2025 Nr. 168)', quelle='Ministerium für Heimat, Kommunales, Bau und Digitalisierung des Landes Nordrhein-Westfalen (recht.nrw.de)', lies=vvtb, worte={'Pflege-und': 'Pflege- und'})
+gesetz('nw-vvtb', lesung=1, giltAb='2025-11-21', stand='vom 15. Juni 2021 (MBl. NRW. S. 444), zuletzt geändert durch Runderlass vom 20. November 2025 (MB.NRW 2025 Nr. 168)', quelle='Ministerium für Heimat, Kommunales, Bau und Digitalisierung des Landes Nordrhein-Westfalen (recht.nrw.de)', lies=vvtb, worte={'Pflege-und': 'Pflege- und'})

@@ -31,22 +31,15 @@ gesetz('be-wtg', giltAb='2026-02-28', stand='vom 4. Mai 2021 (GVBl. S. 417), zul
         dict(titel='16.02.2026 Artikel 1', heft='be-2026-005', seiten=(2, 4), ab=r'^Änderung des Wohnteilhabegesetzes$', bis=r'^Artikel 2$', gelesen={r'^(\d{1,2}) \.': r'\1.', r'(?<=[a-zäöüß“]) \.$': '.'}, **E2)])
 
 
-def absatz_2(g):
-    """§ 48: Der zweite Absatz steht im Blatt am Anfang einer Spalte und hing am ersten."""
-    t = g.teil('48'); k = t['inhalt'][-1][2][-1]; eins, zwei, rest = k[1].partition(' (2) ')
-    if not zwei: raise SystemExit('§ 48: kein Absatz 2 im Text')
-    k[1] = eins; t['inhalt'].append(['a', '2', [['p', rest]]])
-
-
 def anlagen_betrvo(g, pdf):
     for n, titel, wo in (('1', 'Befähigungszeugnis als Verantwortliche oder Verantwortlicher für Veranstaltungstechnik (zu § 33)', 'Das Muster des Befähigungszeugnisses steht im GVBl. 2007 S. 524.'), ('2', 'Gastspielprüfbuch (zu § 38)', 'Das Muster des Gastspielprüfbuchs steht im GVBl. 2007 ab S. 525.')):
         g.teile.append({'schluessel': 'anlage-' + n, 'nr': 'Anlage ' + n, 'titel': titel, 'gliederung': [], 'inhalt': [['a', '', [['f', wo]]]]})
 
 
-gesetz('be-betrvo', lesung=1, giltAb='2019-05-30', stand='vom 10. Oktober 2007 (GVBl. S. 516), zuletzt geändert durch Verordnung vom 10. Mai 2019 (GVBl. S. 273)', quelle=Q,
+gesetz('be-betrvo', lesung=2, giltAb='2019-05-30', stand='vom 10. Oktober 2007 (GVBl. S. 516), zuletzt geändert durch Verordnung vom 10. Mai 2019 (GVBl. S. 273)', quelle=Q,
     stamm=dict(heft='be-2007-027', seiten=(4, 11), ab=r'^§ 41 ', bis=r'^Berlin, den', **E2), stamm_hand=anlagen_betrvo,
     aenderungen=[
-        dict(titel='18.06.2010', heft='be-2010-016', seiten=(9, 12), ab=r'^Artikel I$', bis=r'^Artikel II$', danach=absatz_2, **E2),
+        dict(titel='18.06.2010', heft='be-2010-016', seiten=(9, 12), ab=r'^Artikel I$', bis=r'^Artikel II$', seitenmitte=True, **{**E2, 'kopf': 80}),
         dict(titel='17.03.2017', heft='be-2017-009', seiten=(17, 19), ab=r'^Artikel 1$', bis=r'^Artikel 2$', gelesen={r'(?<=[a-zäöüß]) ([:;])$': r'\1'}, **E2),
         dict(titel='10.05.2019', heft='be-2019-014', seiten=(5, 6), ab=r'^Artikel 1$', bis=r'^Artikel 2$', gelesen={'mehr als 2000 m²': 'mehr als 2 000 m²'}, **E2)])
 

@@ -21,8 +21,8 @@ def fahrgassen(g, pdf):
     k[1:] = [['t', [[['Anordnung der Einstellplätze zur Fahrgasse', 1, 2], ['Erforderliche Fahrgassenbreite in Metern bei einer Einstellplatzbreite von', 3, 1]], e('2,30 Meter', '2,40 Meter', '2,50 Meter')], [e('bis 90 Grad', '6,50', '6,00', '5,50'), e('bis 45 Grad', '3,50', '3,25', '3,00')]], ['p', k[1][1][len(w) + 1:]]]
 
 
-gesetz('mv-garvo', giltAb='', stand='vom 8. März 2013 (GVOBl. M-V S. 253)', quelle='Land Mecklenburg-Vorpommern (land-mv.de), Sonderdruck aus dem Gesetz- und Verordnungsblatt',
+gesetz('mv-garvo', rand_weg=r'^\(cid:', giltAb='', stand='vom 8. März 2013 (GVOBl. M-V S. 253)', quelle='Land Mecklenburg-Vorpommern (land-mv.de), Sonderdruck aus dem Gesetz- und Verordnungsblatt',
     stamm=dict(heft='mv-2013-006-garvo', ab=r'^Inhaltsübersicht$', bis=r'^Schwerin, den 8\. März 2013', zeichen=verschoben, ohne=(r'^_{3,}$',)), stamm_hand=fahrgassen, aenderungen=[], worte={'Qua - dratmeter': 'Quadratmeter', 'be - treibt': 'betreibt'})
 
-gesetz('mv-wotg', giltAb='2026-01-01', stand='vom 16. Dezember 2025 (GVOBl. M-V S. 792)', quelle=Q,
-    stamm=dict(heft='mv-2025-026', seiten=(64, 72), kopf=50, schnitt={64: 530}, ab=r'^§ 25 Übergangsfristen$', bis=r'^Artikel 2$', gelesen={r'^§(?=\d)': '§ '}), aenderungen=[])
+gesetz('mv-wotg', lesung=1, giltAb='2026-01-01', stand='vom 16. Dezember 2025 (GVOBl. M-V S. 792)', quelle=Q,
+    rand_weg=r'^HebtVOvom', stamm=dict(heft='mv-2025-026', seiten=(64, 72), kopf=80, fuss=30, schnitt={64: 530}, ab=r'^§ 25 Übergangsfristen$', bis=r'^Artikel 2$', gelesen={r'^§(?=\d)': '§ '}), aenderungen=[])

@@ -56,7 +56,7 @@ def ab_2027(g):
     g.ersetze('1/2', 'Abweichend von Satz 1 sind auf', 'Abweichend von Satz 1 Nr. 9 sind auf'); g.ersetze('65/3', 'Richtlinie 2006/42/EG', 'Verordnung (EU) 2023/1230')
 
 
-gesetz('st-bauo', giltAb='2026-08-01', stand='in der Fassung vom 10. September 2013 (GVBl. LSA S. 440), zuletzt geändert durch Gesetz vom 17. Juni 2026 (GVBl. LSA S. 316)', quelle='nicht amtliche Abschrift (weise-software.de), geprüft an der amtlichen Ausgabe von 2019',
+gesetz('st-bauo', lesung=1, giltAb='2026-08-01', stand='in der Fassung vom 10. September 2013 (GVBl. LSA S. 440), zuletzt geändert durch Gesetz vom 17. Juni 2026 (GVBl. LSA S. 316)', quelle='nicht amtliche Abschrift (weise-software.de), geprüft an der amtlichen Ausgabe von 2019',
        stamm=dict(heft=heft('weise-lsa1', 'https://www.weise-software.de/lbo/lsa1.pdf'), spalten=1, seiten=(2, 59), kopf=60, fuss=50, fett=True, feste=(85.1, 539)), stamm_hand=berichtige, kuenftig_hand={'2027-01-20': ab_2027},
        verkuendet={'2027-01-20': dict(vom='', fundstelle='GVBl. LSA 2026', titel='Beschlossene Änderung der §§ 1 und 65')})
 
