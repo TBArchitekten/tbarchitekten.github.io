@@ -8,7 +8,7 @@
 (function(root,factory){if(typeof module!=='undefined'&&module.exports)module.exports=factory(require('./vorschriften-kern.js'));else root.TBA_BAURECHT=factory(root.TBA_VORSCHRIFTEN)})(typeof globalThis!=='undefined'?globalThis:this,function(K){
 'use strict';
 // Liest das Office genauer als zuvor, steigt die Nummer: Dann geht es jedes Haus noch einmal durch.
-const VERSION='baurecht-3';
+const VERSION='baurecht-4';
 const s=v=>v===null||v===undefined?'':String(v),norm=t=>s(t).toLowerCase().replace(/\s+/gu,' ').trim();
 
 // ---------- Pakete ----------
@@ -32,11 +32,13 @@ const phaseVon=p=>{const n=Number(/[1-9]/u.exec(s(p))?.[0])||0;return !n?'LPH3':
 
 // ---------- Die Ansicht ----------
 const RANG={widerspricht:0,offen:1,beachten:2,eingehalten:3},GEW={hoch:0,mittel:1,niedrig:2},vereine=l=>[...new Set(l)];
+// Derselbe Grund, in jedem Bereich etwas anders gesagt, steht einmal da.
+const GRUND=[[/^(?:Das Haus|Das Gebäude|Die Villa|Es) ist ein Neubau(?!\p{L})/u,'Das Haus ist ein Neubau'],[/^Versteht sich von selbst/u,'Versteht sich von selbst'],[/^Allgemeiner? (?:Grundsatz|Grundsätze)/u,'Allgemeiner Grundsatz ohne eigene Folge für dieses Haus']],grundVon=g=>GRUND.find(([r])=>r.test(s(g)))?.[1]||s(g).replace(/[.]+$/u,'');
 /** pakete: [{paket, ergebnis}] aus der Datenbank; gesamt: das Ergebnis der Zeile «gesamt» (was der letzte Blick über alle Pakete zusammengefasst hat; fehlt es
     oder passt es nicht mehr ganz, ordnet diese Funktion selbst); entscheide: Map Regel → {stand,bei}; vorab: [{grund,refs}], was vor dem Lesen feststand
     → {satz, jetzt, fragen, gruppen:[{id,name,punkte}], spaeter:[{phase,punkte}], bedingt, erledigt, nicht:[{grund,refs}], zahlen} */
 function ansicht({pakete=[],gesamt=null,entscheide=new Map(),phase='LPH3',vorab=[],anzahl=0}){
-  const hier=PHASEN.indexOf(phaseVon(phase)),reihe=new Map(PAKETE.map((p,i)=>[p.id,i])),nicht=new Map(),dazu=(grund,refs)=>nicht.set(grund,[...(nicht.get(grund)||[]),...refs]);
+  const hier=PHASEN.indexOf(phaseVon(phase)),reihe=new Map(PAKETE.map((p,i)=>[p.id,i])),nicht=new Map(),dazu=(grund,refs)=>{const g=grundVon(grund);nicht.set(g,[...(nicht.get(g)||[]),...refs])};
   let alle=pakete.flatMap(p=>(p.ergebnis?.punkte||[]).map(x=>({...x,paket:stamm(p.paket),belege:(x.b||[]).map(y=>({z:y.z,q:p.ergebnis.stellen?.[y.s]||null}))})));
   // Was der letzte Blick zusammengefasst hat: dieselbe Sache aus mehreren Bereichen einmal, das Wichtigste zuerst; was sich von selbst ergibt, ist nicht mehr offen.
   const da=new Map(alle.map(x=>[x.r[0],x]));for(const k of gesamt?.einfach||[]){const x=da.get(k);if(x?.st==='offen'){x.st='beachten';delete x.sch}}

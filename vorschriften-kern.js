@@ -37,7 +37,7 @@ function klassen(satz){
 }
 function zeilen(thema,land){
   const t=typeof thema==='string'?THEMA.get(thema):thema;
-  return (t?.[FELD[land]]||[]).map(([ref,satz,...anker])=>{const gk=t.alle?null:klassen(satz);return {satz,gk,anker,...stelle(ref,land)}});
+  return (t?.[FELD[land]]||[]).map(([ref,satz,...rest])=>{const gk=t.alle?null:klassen(satz),ab=rest.find(x=>typeof x==='object');return {satz,gk,anker:rest.filter(x=>typeof x==='string'),...(ab||{}),...stelle(ref,land)}});
 }
 /* Was für Themen und Länder zu laden ist: Map Vorschrift → Set der Schlüssel. */
 function gebraucht(themen,laender){const m=new Map();for(const t of themen)for(const l of laender)for(const z of zeilen(t,l)){if(!m.has(z.v))m.set(z.v,new Set());m.get(z.v).add(z.s)}return m}
@@ -85,6 +85,8 @@ function pruefe(z,teile,heute,kopf=''){
 const offeneVon=z=>z.ab===OFFEN||z.bis===OFFEN?T.WECHSEL.find(w=>w.v===z.v&&w.ab===OFFEN)||null:null;
 function wann(z,kopf){const w=offeneVon(z),tag=w?abWann(w,kopf):'';return {ab:w&&z.ab?tag:z.ab,bis:w&&z.bis?ankunft(w,kopf)?'':tag:z.bis}}
 const gkPasst=(z,gk)=>!gk||!z.gk||z.gk.includes(Number(gk));
+/* {we:3}: gilt erst ab drei Wohnungen, {ne:2}: ab zwei Nutzungseinheiten. → '' oder der Grund, warum der Satz ein Haus mit so vielen nicht betrifft */
+const ZAHLWORT=['','einer','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn'],zuWenige=(z,{wohnungen=null,einheiten=null}={})=>z.we&&wohnungen!==null&&wohnungen<z.we?'Gilt erst ab '+(ZAHLWORT[z.we]||z.we)+' Wohnungen.':z.ne&&einheiten!==null&&einheiten<z.ne?'Im Haus gibt es nur eine Nutzungseinheit.':'';
 
 /* Von einem langen Absatz nur, was die Anker trägt: die Punkte der Aufzählung und Zeilen der Tabelle, mit dem Satz davor; ['…'] steht für das Übrige. */
 function ausschnitt(k,anker,grenze=700){
@@ -411,5 +413,5 @@ const kuerzel=id=>V.GESETZE.find(l=>l.id===id)?.kuerzel||'';
 const namen=liste=>(Array.isArray(liste)?liste:s(liste).split(',')).map(x=>THEMA.get(x)).filter(Boolean);
 /* Welche Länder ein Projekt betreffen: das eigene und der Bund. Ein Land, dessen Wortlaut das Office nicht hat, gibt nur den Bund. */
 const laender=land=>[T.BAUORDNUNG[land]?land:null,'BUND'].filter(Boolean);
-return Object.freeze({falte,zeichen,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,PHASEN:T.PHASEN,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fundstelle,fassung,fassungLang,ohneWortlaut,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,vonHand,MITGELESEN,blattgesetz,aenderungen,wasSichAendert,amtlich,datum,themen,hatSache,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
+return Object.freeze({falte,zeichen,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,PHASEN:T.PHASEN,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,zuWenige,kurz,zitat,fundstelle,fassung,fassungLang,ohneWortlaut,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,vonHand,MITGELESEN,blattgesetz,aenderungen,wasSichAendert,amtlich,datum,themen,hatSache,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
 });

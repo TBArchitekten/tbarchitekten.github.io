@@ -17,6 +17,27 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Baurecht: Das Haus genau lesen, und ein Einfamilienhaus ist kein Mietshaus · Claude
+- Qué cambió y por qué: Gari sah in einer Villa «Wohnungen 1», Regeln für mehrere Wohnungen und einen Rettungsweg, dem er nicht traute, und bat darum, «Baurecht» in jedem Projekt nachzuprüfen und danach an erdachten Häusern zu testen. Der Rettungsweg war richtig, die Begründung fehlte; falsch war anderes:
+  - **Die Höhe** zählte ab dem Erdgeschoss, wo das Gelände nicht beschriftet schien. Sie entscheidet über die Gebäudeklasse und zählt ab dem Gelände im Mittel. Das Modell liest jetzt nur ab, was in den Plänen steht (Fußböden, Höhen an den Ecken, lichte Höhen, ±0,00 über dem Meer); gerechnet wird ohne KI in `haus-geometrie.mjs`. Am Hang ist dasselbe Haus dadurch mehr als einen Meter höher.
+  - **Pläne in einer Mappe:** Von einem PDF mit allen Plänen las das Office vier Seiten und fand so oft keinen Schnitt. Jetzt erkennt es jede Seite an ihrem Titel und nimmt alle Pläne, dazu die Vermessung des Grundstücks. Passt ±0,00 nicht zum Gelände, steht das oben.
+  - **Ein Einfamilienhaus** heißt so. Was erst ab zwei, drei oder mehr Wohnungen gilt, fällt mit seinem Grund weg. Rettungswege und Treppenraum bleiben, und es steht dabei, warum: die Gebäudeklasse, und dass eine offene Treppe eine Abweichung mit Brandschutzkonzept braucht.
+  - **Was eine niedrigere Klasse ändern würde** steht unter dem Ergebnis, mit den Zentimetern oder Quadratmetern, die fehlen.
+  - **Ohne Höhe** stand nichts da. Jetzt liest das Office alles, was nicht an der Klasse hängt, und fragt nach der Höhe.
+  - **Kein Bebauungsplan** ist etwas anderes als ein nicht eingehaltener: § 34 und § 35 BauGB sind eigene Antworten.
+  - **Eine Galerie** ist kein Museum: Die Ausnahme der Versammlungsstättenverordnung gilt für sie nicht.
+  - **Die Antworten** nennen kein «Versteht sich von selbst» mehr als Punkt, fassen dieselbe Bedingung zusammen und fragen nach Tatsachen, nicht danach, ob eine Vorschrift gilt.
+- Archivos: `_office/haus-geometrie.mjs` (neu), `_office/haus-lesen.mjs` (`haus-lesen-3`), `_office/baurecht-{regeln,pruefen}.mjs`, `baurecht-kern.js` (`baurecht-4`), `vorschriften-{kern,themen,werte,pruefen}.js` mit Kopien, `vorschriften-projekt.js`, `vorschriften.css`, `office-mcp/index.ts`, `tests/office-haus-geometrie.test.mjs` (neu), `tests/office-baurecht-{haus,pruefen}.test.mjs`, `tests/office-vorschriften-{pruefen,projekt}.test.mjs`, `tests/browser/office-{baurecht-projekt,vorschriften-pruefen}.chromium.mjs`, Anleitung, Technik, ESTADO.
+- Base de datos: keine Änderung am Aufbau. `haus_gelesen` bekommt je Haus `hoehen`; das Office liest jedes Haus einmal neu.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`; noch nicht geschehen.
+- Cómo se probó: sieben erdachte Häuser, das Ergebnis vorher aufgeschrieben: ein Einfamilienhaus im Dorf, eine Villa ohne Bebauungsplan knapp unter 7 m, eine Villa am Hang mit Tiefgarage, ein Mietshaus mit acht Wohnungen, eine Galerie mit Café, ein Bürohaus und eines ohne jede Höhe. Höhe, Geschosse, Fläche und Klasse kamen bei allen sieben heraus wie aufgeschrieben. Zwei Erwartungen waren selbst zu einfach: In der Galerie kann mit Stuhlreihen die Versammlungsstättenverordnung gelten, und bei der Villa am Hang bleibt das Verfahren offen, weil ihre Unterlagen nur GRZ, GFZ und Baugrenzen bestätigen, nicht den ganzen Bebauungsplan. Für die Villa am Hang sieben Pakete und den letzten Blick mit dem Modell gelesen und am Gesetz nachgeprüft.
+- Aprendizaje: Ein richtiger Satz ohne seinen Grund sieht aus wie ein Fehler. Und was eine KI rechnen soll, rechnet besser ein Programm; sie soll abschreiben, was dasteht.
+- Quedó pendiente o sin probar: der Blick auf jedes wirkliche Projekt, sobald das Office sie neu gelesen hat.
+- Nachtrag: PR #507 wurde am 27.12.2026 um 21:13 zusammengeführt und ausgeliefert; die elf Texte sind seit 21:17 abgelegt, alle 215 stimmen mit den geprüften Abschriften überein.
+- PR: #508
+
+---
+
 ### 2026-12-27 · Baurecht: Sätze aus den Verordnungen von Baden-Württemberg, und ein Haus zum Ausprobieren · Claude
 - Qué cambió y por qué: Gari will, dass «Baurecht» in jedem Projekt wirklich stimmt, und danach Proben mit erdachten Häusern. Beim Durchgehen fiel zuerst auf, was fehlt:
   - **Baden-Württemberg:** Zu Garagen, Nachbarn, Bauvorlagen, Nachweisen, Versammlungsstätten, Läden und der Prüfung technischer Anlagen gab es keinen oder fast keinen Satz, obwohl die Verordnungen seit gestern im Wortlaut da sind. Ein Haus mit Tiefgarage bekam deshalb keine Regel zur Rampe, zur Sicherheitsschleuse oder zu ihren Rettungswegen. Jetzt stehen dort 62 neue Sätze, jeder an seinem Paragrafen geprüft. Auf der Seite «Vorschriften» stand bei sechs Themen noch «Nicht im Office», was längst da ist.

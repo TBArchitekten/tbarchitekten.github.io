@@ -90,7 +90,7 @@ test('Es zählt nur, was wörtlich dasteht: Zitat, Zahl und Rechnung werden nach
   const viele=ANTWORT(l);viele.projekt=Array.from({length:40},(_,i)=>({...viele.projekt[0],satz:'Satz '+i+' '+'x'.repeat(280)}));assert.equal(H.pruefe(viele,l,L).projekt.length,12);
   // Räume zur Auswahl: nur mit der Fläche, die in der Stelle steht
   const mitRaum=ANTWORT(l);mitRaum.haeuser[0].raeume=[{name:'Ausstellung I',flaeche:410.2,geschoss:'EG',stelle:nr('Café'),zitat:'Ausstellung I 410,20 m2'},{name:'Saal',flaeche:300,geschoss:'',stelle:nr('Café'),zitat:'Café 96,00 m2'}];assert.deepEqual(H.pruefe(mitRaum,l,L).haeuser[0].raeume,[{n:'Ausstellung I',q:410.2,g:'EG',s:nr('Café')}]);
-  assert.ok(H.rechnet('617,30 − 613,80 = 3,50','+613,80 +617,30',3.5));assert.ok(!H.rechnet('617,30 − 610,80 = 6,50','+613,80 +617,30',6.5),'eine Zahl steht nicht da');assert.ok(H.rechnet('2,80 + 3 × 1,10','2,80 1,10 3 Stück',6.1));
+  assert.ok(H.rechnet('412,60 − 409,40 = 3,20','+409,40 +412,60',3.2));assert.ok(!H.rechnet('412,60 − 406,10 = 6,50','+409,40 +412,60',6.5),'eine Zahl steht nicht da');assert.ok(H.rechnet('2,80 + 3 × 1,10','2,80 1,10 3 Stück',6.1));
 });
 
 test('Gelesen wird nur, wenn sich etwas geändert hat; ohne Unterlagen und ohne KI bleibt, was da ist',async()=>{

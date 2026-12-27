@@ -47,12 +47,19 @@ Der Assistent antwortet mit demselben Ergebnis: «Was gilt für unser Haus?», �
 - **Jede Angabe** zum Haus steht mit ihrer Unterlage da. Aufgeklappt folgen das Zitat, die Rechnung und der Weg zum Plan.
 - **Aus dem Modell:** Liegt im Reiter «Modell» ein Stand, kommen Höhen, Geschosse und Flächen gemessen von dort.
 - **Berichtigen:** Ein Wert lässt sich ändern oder ergänzen. Er gilt sofort für das ganze Team und geht Unterlage und Modell vor. **Eintrag entfernen** nimmt ihn zurück. Dort stehen auch die Antworten auf Fragen.
-- **Knapp an einer Grenze:** Liegen nur Zentimeter zwischen zwei Gebäudeklassen, steht oben, was auf der anderen Seite gälte.
 - **Im Projekt entschieden, angenommen oder offen:** Was Protokolle, Angebote und Pläne selbst zum Baurecht sagen, steht beim passenden Ergebnis. Folgt aus den Maßen etwas anderes, sagt es die Zeile.
 - Bei mehreren Häusern steht zuerst das höchste da; oben wechselt man.
 - **Mit anderen Maßen durchspielen** öffnet das Formular mit den Werten des Projekts. Es ändert daran nichts, bis man sie übernimmt. **Alle Vorschriften** führt zu Themen, Gesetzen, Ländern und Urteilen.
 
 Das Ergebnis ist so gut wie die Unterlagen. Vor dem Bauantrag gehört jede Angabe und jeder Punkt geprüft.
+
+## Höhe und Gebäudeklasse
+
+- **Die Höhe** des obersten Fußbodens entscheidet über die Gebäudeklasse. Sie zählt ab dem Gelände im Mittel, nicht ab dem Erdgeschoss. Das Office rechnet sie aus den Fußböden im Schnitt und den Höhen an den Ecken des Hauses im Lageplan; aufgeklappt stehen alle Geschosse und Ecken da.
+- **Fehlt das Gelände,** rechnet es ab dem Erdgeschoss und sagt, ab wann es eine andere Klasse wäre. Passt ±0,00 nicht zur Vermessung, steht der Widerspruch oben. Fehlt jede Höhe, warten Rettungswege, Bauteile und Treppen; alles andere steht schon da.
+- **Ein Einfamilienhaus** ist eine einzige Wohnung. Was nur zwischen Wohnungen gilt, steht unter «Betrifft dieses Haus nicht». Rettungswege und Treppenraum gelten auch dort; oben steht, warum.
+- **Was eine niedrigere Klasse ändern würde:** Liegt das Haus knapp über einer Grenze, zeigt die Zeile unter dem Ergebnis, um wie viel und welche Anforderungen dann wegfielen.
+- **Knapp an einer Grenze:** Liegen nur Zentimeter zwischen zwei Gebäudeklassen, steht oben, was auf der anderen Seite gälte.
 
 ## Am Haus prüfen
 

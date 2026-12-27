@@ -55,6 +55,28 @@ test('Was ein Haus nicht betrifft, fällt vorher weg, mit dem Grund; ganze Artik
   // Ist die Nutzung unbekannt, entscheidet nicht das Office vorab.
   assert.equal(R.ausschluss('wohnung',{nutzungen:[]}),'');assert.equal(R.ausschluss('hochhaus',{werte:{hoehe:22.5}}),'');
 });
+test('Ein Einfamilienhaus ist eine einzige Wohnung: Was erst ab mehreren gilt, steht mit seinem Grund daneben und nie als Punkt; was an der Größe des Hauses hängt, bleibt',()=>{
+  const VILLA={nutzung:'wohnen',hoehe:8.3,geschosse:3,wohnungen:1,summe:690,garage:260,keller:2};
+  for(const land of ['BW','BY']){
+    const o=lage(VILLA,{land}),k=R.katalog(o),regeln=k.pakete.flatMap(p=>p.regeln),grund=new Map(k.vorab.flatMap(x=>x.refs.map(r=>[r,x.grund])));assert.equal(o.klasse,5);
+    // Jeder Satz mit einer Zahl von Wohnungen oder Einheiten fällt weg, und der Grund sagt, ab wann er gälte.
+    const ab=B.PAKETE.flatMap(p=>p.themen).flatMap(t=>K.zeilen(t,land).map(z=>[t,z])).filter(([,z])=>z.we||z.ne);assert.ok(ab.length>=6,land);
+    for(const [t,z] of ab){const weg=regeln.find(r=>r.satz===z.satz&&r.thema===t);assert.equal(weg,undefined,land+' '+z.satz)}assert.ok([...grund.values()].some(g=>/^Gilt erst ab (?:zwei|drei) Wohnungen\.$/.test(g)));
+    assert.ok(!regeln.some(r=>r.thema==='flur'));assert.ok(k.vorab.some(x=>/Einfamilienhaus gibt es keine notwendigen Flure/.test(x.grund)));
+    // Zwei Rettungswege, der eigene Treppenraum und die Garage gelten auch hier.
+    assert.ok(regeln.some(r=>r.thema==='rettungsweg')&&regeln.some(r=>r.thema==='treppenraum')&&regeln.some(r=>r.thema==='garage'),land);
+    // Mit acht Wohnungen sind dieselben Sätze da.
+    const m=R.katalog(lage({nutzung:'wohnen',hoehe:9.1,geschosse:4,wohnungen:8,einheiten:8,groesste:142},{land})).pakete.flatMap(p=>p.regeln);assert.ok(ab.filter(([,z])=>z.we<=8&&K.gkPasst(z,4)).every(([t,z])=>m.some(r=>r.satz===z.satz&&r.thema===t)),land);
+  }
+  assert.equal(R.ausschluss('technikpruefung',{werte:{nutzung:'wohnen',wohnungen:1,garage:36},ergebnisse:[{id:'sonderbau',stand:'nein'}]}),'Kein Sonderbau und keine Garage über 100 m²: Dort prüfen Sachverständige keine Anlagen.');assert.equal(R.ausschluss('technikpruefung',{werte:{nutzung:'wohnen',wohnungen:1,garage:260},ergebnisse:[{id:'sonderbau',stand:'nein'}]}),'');
+});
+test('Das Haus in Worten: ein Einfamilienhaus heißt so, seine Geschosse stehen mit ihrer Höhe da, und was eine niedrigere Klasse ändern würde, steht im Gerechneten',()=>{
+  const werte={nutzung:'wohnen',hoehe:7.4,geschosse:3,wohnungen:1,summe:480,plan:'ja'},o=lage(werte,{land:'BW'}),hebel=P.hebel(werte,{land:'BW',tag:TAG,heute:TAG,teile,koepfe,angaben:werte});
+  const text=R.hausText({name:'Villa',kurz:'Villa am Hang',massnahme:'neubau',werte,namen:{},raeume:[],hoehen:{geschosse:[{n:'UG',e:-1,b:-3.1,k:1},{n:'EG',e:0,b:0},{n:'1. OG',e:1,b:3.2},{n:'2. OG',e:2,b:6.4}],gelaende:{m:-1},grenze:{n:'UG',u:1.35}}},{land:'Baden-Württemberg',phase:'LPH2'});
+  assert.match(text,/Einfamilienhaus mit einer Wohnung/);assert.match(text,/Geschosse von unten: UG −3,10 m \(Kellergeschoss\), EG ±0,00 m, 1\. OG \+3,20 m, 2\. OG \+6,40 m; Gelände im Mittel −1,00 m/);assert.match(text,/UG: Die Decke darüber liegt 1,35 m über dem Gelände/);
+  assert.deepEqual(hebel.map(x=>[x.klasse,x.um]),[[4,'80 m² weniger Fläche'],[3,'0,40 m tiefer']]);assert.match(R.hebelText(hebel),/^Klasse 4 wäre es, wenn die Brutto-Grundfläche ohne Keller höchstens 400 m² hätte \(80 m² weniger Fläche\)\. Dann: .+hochfeuerhemmend statt/);
+  const p=R.katalog(o).pakete.find(x=>x.id==='treppen');assert.match(R.eingabe(p,{haus:text,ergebnisse:o.ergebnisse,koepfe,teile,hebel}),/<gerechnet>[\s\S]+Klasse 3 wäre es, wenn der oberste Fußboden[\s\S]+<\/gerechnet>/);
+});
 test('Für das Modell: jede Regel einmal mit Fundstelle, der Wortlaut eines Paragrafen einmal, nichts aus den Unterlagen bricht aus seinem Rahmen aus',()=>{
   const o=lage(WOHNHAUS),k=R.katalog(o),p=k.pakete.find(x=>x.id==='treppen'),t=R.eingabe(p,{projekt:'2701 Haus am Hang',heute:TAG,haus:'Wohnhaus',ergebnisse:o.ergebnisse,festgehalten:[{stand:'offen',satz:'Aufzug noch offen'}],antworten:[{frage:'Steht es frei?',text:'ja'}],stellen:[{nr:1,name:'Plan "A"<b>',stelle:'Seite 1',am:'2026-12-01',text:'Treppe 1,10 m'}],koepfe,teile});
   for(const r of p.regeln)assert.equal(t.split('<regel nr="'+r.n+'"').length,2,r.ref);for(const s of new Set(p.regeln.map(r=>K.zitat(koepfe.get(r.v),teile.get(r.v+' '+r.s),''))))assert.equal(t.split('<wortlaut stelle="'+s+'"').length,2,s);
@@ -113,6 +135,13 @@ test('Ansicht: erst was jetzt zu klären ist, dann was gilt, dann was später ko
   assert.deepEqual(a.spaeter.map(s=>[s.phase,s.punkte.map(p=>p.r[0])]),[['LPH4',['e']],['LPH5',['c']],['LPH8',['i']]]);assert.deepEqual(a.fragen.map(f=>[f.k,f.r.length,f.wv]),[['saal',3,['Rettungswege','Sicherheitslicht']],['gibt es eine küche?',1,[]]]);
   assert.deepEqual(a.nicht,[{grund:'Keine Garage',refs:['n1','n2','n3']},{grund:'Neubau',refs:['v1','v2','v3']}].sort((p,q)=>q.refs.length-p.refs.length));assert.deepEqual(a.zahlen,{alle:18,gilt:8,fraglich:4,bedingt:0,nicht:6});
   assert.deepEqual(B.ansicht({pakete:PAKETE,phase:'LPH4'}).jetzt.map(p=>p.r[0]),['h','b','e']);
+});
+test('Derselbe Grund steht einmal da, auch wenn jeder Bereich ihn anders sagt',()=>{
+  const p=(paket,g,r)=>({paket,ergebnis:{punkte:[],gerechnet:[],bedingt:[],fraglich:[],nicht:[{r:[r],g}],stellen:{}}}),a=B.ansicht({pakete:[p('rettung','Das Haus ist ein Neubau; die Regeln betreffen den Bestand.','a/by-baybo:1/1'),p('raeume','Die Villa ist ein Neubau.','a/by-baybo:2/1'),p('technik','Versteht sich von selbst','a/by-baybo:3/1'),p('bauteile','Versteht sich von selbst.','a/by-baybo:4/1'),p('umgebung','Das Haus hat keine Garage.','a/by-baybo:5/1')],vorab:[{grund:'Das Haus ist ein Neubau.',refs:['a/by-baybo:6/1']}]});
+  assert.deepEqual(a.nicht.map(x=>[x.grund,x.refs.length]),[['Das Haus ist ein Neubau',3],['Versteht sich von selbst',2],['Das Haus hat keine Garage',1]]);
+});
+test('Der Auftrag: keine Frage, ob eine Vorschrift gilt; was unter einer Bedingung steht, ist ein Eintrag; Selbstverständliches ist kein Punkt',()=>{
+  assert.match(R.ANWEISUNG,/Frag nie, ob eine Vorschrift gilt/);assert.match(R.ANWEISUNG,/ist ein einziger Eintrag, auch wenn es zehn Regeln sind/);assert.match(R.ANWEISUNG,/«Versteht sich von selbst»/);assert.match(R.ANWEISUNG,/Ein Einfamilienhaus oder eine Villa ist eine einzige Wohnung/);assert.match(R.ANWEISUNG_GESAMT,/nie die, ob eine Vorschrift gilt/);
 });
 test('Entscheide: Abgehaktes verschwindet aus der Liste; zeigen die Unterlagen danach das Gegenteil, ist es wieder offen',()=>{
   const a=e=>B.ansicht({pakete:PAKETE,phase:'LPH3',entscheide:new Map(Object.entries(e))}),ja=(bei='offen')=>({stand:'erledigt',bei});
@@ -177,7 +206,13 @@ test('Stand: Alle Pakete fehlen, dann ist eines geprüft und bleibt es, bis sich
 });
 test('Was fehlt, sagt der Stand, statt etwas anzunehmen: das Land und die Höhe; geprüft wird in jedem Land',async()=>{
   const st=async f=>{const db=zeilen();f(db.office_projekt_angaben[0].wert);return (await BP.stand(datenbank(db),p0,m,{heute:TAG})).fehlt};
-  assert.equal(await st(g=>{g.ort={}}),'land');assert.equal(await st(g=>{delete g.haeuser[0].werte.hoehe}),'hoehe');assert.equal(await st(g=>{g.ort={land:'HH'}}),'');
+  assert.equal(await st(g=>{g.ort={}}),'land');assert.equal(await st(g=>{g.haeuser[0].werte={nutzung:'wohnen'}}),'hoehe','ohne Höhe, Geschosse, Einheiten und Fläche weiß niemand, was für ein Haus es ist');assert.equal(await st(g=>{g.ort={land:'HH'}}),'');
+});
+test('Fehlt nur die Höhe, liest das Office alles, was nicht an der Gebäudeklasse hängt; Rettungswege, Bauteile und Treppen warten und sagen es',async()=>{
+  const db=zeilen();delete db.office_projekt_angaben[0].wert.haeuser[0].werte.hoehe;const sb=datenbank(db),st=await BP.stand(sb,p0,m,{heute:TAG,jetzt:'2026-12-28T10:00:00Z'}),da=st.pakete.map(p=>p.id.replace(/-\d$/,''));
+  assert.equal(st.fehlt,'');assert.equal(st.lage.ohneHoehe,true);assert.equal(st.lage.klasse,0);for(const k of ['rettung','bauteile','treppen'])assert.ok(!da.includes(k),k);for(const k of ['planung','grundstueck','raeume','verfahren'])assert.ok(da.includes(k),k);assert.deepEqual(zu(sb,'vorab').ergebnis.wartet,['rettung','bauteile','treppen']);
+  // Steht die Höhe fest, kommen sie dazu.
+  sb.db.office_projekt_angaben.push({project_id:PID,schluessel:'haus',wert:{hoehe:9.3},updated_at:'2026-12-28T11:00:00Z'});const s2=await BP.stand(sb,p0,m,{heute:TAG,jetzt:'2026-12-28T11:00:00Z'});assert.ok(s2.pakete.some(p=>p.id==='rettung'));assert.equal(zu(sb,'vorab').ergebnis.wartet,undefined);
 });
 test('Bevor es fragt, sucht das Office in allen Texten des Projekts: Findet es die Antwort, bleibt keine Frage',async()=>{
   const db=zeilen();db.minds_work_files.push(DATEI('d3','Notizen.pdf'));db.minds_work_source_segments.push(SEITE('d3','x'.repeat(4000)+' Lastenheft: Fahrkorb 1,10 m '+'y'.repeat(4000)));const sb=datenbank(db),log=[];await BP.paketPruefen(sb,p0,m,{paket:'treppen',rufe:modell(log),heute:TAG,jetzt:'2026-12-28T10:00:00Z'});
