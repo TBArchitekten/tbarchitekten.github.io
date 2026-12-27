@@ -413,6 +413,17 @@ ul.vs-fragen{margin:12px 0 4px}
 .vs-fakt>summary>small{font-size:13px;color:var(--m-ink-faint);overflow-wrap:anywhere}
 .vs-fakt>div{display:grid;gap:10px;justify-items:start;padding:2px 0 16px}
 .vs-fakt>div>.vs-feld{width:100%}
+.vs-hoehen{width:100%;max-width:440px;margin:0;padding:0;list-style:none;font-size:14.5px;line-height:1.45}
+.vs-hoehen li{display:flex;justify-content:space-between;gap:16px;padding:5px 0;border-top:1px solid var(--m-border)}
+.vs-hoehen li:first-child{border-top:0}
+.vs-hoehen b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vs-hebel{margin:14px 0 0;max-width:62ch}
+.vs-hebel>summary{display:inline-block;padding:6px 0;color:var(--m-link);cursor:pointer;list-style:none;font-size:15.5px}
+.vs-hebel>summary::-webkit-details-marker{display:none}
+.vs-hebel>summary:hover{text-decoration:underline}
+.vs-hebel>summary:focus-visible{outline:2px solid var(--m-link);outline-offset:2px;border-radius:4px}
+.vs-hebel p{margin:8px 0 0;font-size:15.5px;line-height:1.5}
+.vs-hebel ul{margin:4px 0 6px;padding:0 0 0 18px;font-size:15px;line-height:1.5}
 .vs-beleg-zitat{display:grid;gap:4px;justify-items:start;padding-left:12px;border-left:2px solid var(--m-border-strong);font-size:14.5px;line-height:1.5}
 .vs-beleg-zitat p{margin:0;overflow-wrap:anywhere}
 .vs-beleg-zitat .vs-link{font-size:14px;text-align:left}

@@ -24,7 +24,7 @@ const rechtStand = (m, zeilen, land) => abdruck(JSON.stringify([m.B.VERSION, m.K
 const heuteBerlin = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 
 /** Alles, was das Office über das Haus und sein Recht weiß. m: die Module {B,K,L,P}; haus: Name, wenn es mehrere gibt.
-    → {…, fehlt:''|'land'|'hoehe'}; fehlt etwas davon, gibt es noch nichts zu prüfen. */
+    → {…, fehlt:''|'land'|'hoehe'}; fehlt etwas davon, gibt es noch nichts zu prüfen. ohneHoehe: Nur ein Teil lässt sich lesen. */
 export async function lage(sb, projekt, m, { haus = '', heute = heuteBerlin() } = {}) {
   const { B, K, L, P } = m, R = werk(m), pid = projekt.id;
   const [an, tp, mb] = await Promise.all([
@@ -37,17 +37,20 @@ export async function lage(sb, projekt, m, { haus = '', heute = heuteBerlin() } 
   const i = haus ? q.haeuser.findIndex(x => x.name === haus) : -1; if (i >= 0 && i !== q.i) q = P.vomProjekt(alles, i);
   const land = landVon(w.ort?.land) || L.landAus(w.ort?.adresse) || L.landAus(g?.ort?.adresse) || landVon(g?.ort?.land) || landVon(mb[0]?.ort?.land), phase = B.phaseVon(tp.find(p => p.entwurf !== true && /[1-9]/.test(s(p.phase)))?.phase || g?.phase?.lph || w.phase?.beginn);
   const name = q.haeuser.length > 1 ? q.name.slice(0, 80) : '', grund = { land, phase, quelle: q, haus: name, vorgabe: q.i === q.vorgabe, heute, ort: s(w.ort?.adresse || g?.ort?.adresse) };
-  if (!land) return { ...grund, fehlt: 'land' }; if (P.angaben(q.werte).hoehe === null) return { ...grund, fehlt: 'hoehe' };
+  if (!land) return { ...grund, fehlt: 'land' };
+  // Ohne die Höhe gibt es keine Klasse. Weiß das Office sonst genug über das Haus, liest es trotzdem alles, was nicht an ihr hängt; Rettungswege, Bauteile und
+  // Treppen warten.
+  const ohneHoehe = P.angaben(q.werte).hoehe === null; if (ohneHoehe && !(q.werte.nutzung && ['geschosse', 'wohnungen', 'einheiten', 'summe', 'groesste'].some(k => Number(q.werte[k]) > 0))) return { ...grund, fehlt: 'hoehe' };
   const zeilen = muss(await sb.from('office_vorschriften').select('id,land,kuerzel,titel,einheit,gilt_ab,stand,angekuendigt,fassungen,teile_anzahl').in('land', [land, 'BUND']), 'vorschriften'), recht = await rechtStand(m, zeilen, land), koepfe = new Map(zeilen.filter(v => v.teile_anzahl).map(v => [v.id, K.kopf(v)])), teile = new Map();
   const hole = map => Promise.all([...map].map(async ([v, l]) => { const offen = [...l].filter(x => !teile.has(v + ' ' + x)); if (!offen.length || !koepfe.has(v)) return; const r = muss(await sb.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,titel,inhalt').eq('vorschrift_id', v).is('gilt_bis', null).in('schluessel', offen), 'teile'); for (const x of offen) teile.set(v + ' ' + x, r.find(t => t.schluessel === x) || null); }));
   const tag = /^20\d\d-\d\d-\d\d$/.test(s(q.werte.tag)) && s(q.werte.tag) > heute ? s(q.werte.tag) : heute; await Promise.all([hole(P.gebraucht([land])), hole(R.gebraucht(land))]);
   const r = P.pruefen(q.werte, { land, tag, heute, teile, koepfe, angaben: q.werte }), klasse = r.klasse && r.klasse.von === r.klasse.bis ? r.klasse.von : 0, buecher = R.buecher(land, r.ergebnisse).filter(v => koepfe.has(v));
   const verzeichnis = (await Promise.all(buecher.map(async v => muss(await sb.from('office_vorschrift_teile').select('schluessel,nr,titel').eq('vorschrift_id', v).is('gilt_bis', null).order('reihenfolge').limit(400), 'verzeichnis').map(t => ({ v, s: t.schluessel, nr: t.nr, titel: t.titel }))))).flat();
-  const rohling = { land, klasse, werte: q.werte, nutzungen: [q.werte.nutzung, ...(q.werte.nutzungen || [])].filter(Boolean), massnahme: q.massnahme || s(w.aufgabe?.massnahme), ergebnisse: r.ergebnisse, heute, tag: tag > heute ? tag : '', phase, teile, koepfe, verzeichnis };
+  const rohling = { land, klasse, werte: q.werte, nutzungen: [q.werte.nutzung, ...(q.werte.nutzungen || [])].filter(Boolean), massnahme: q.massnahme || s(w.aufgabe?.massnahme), ergebnisse: r.ergebnisse, heute, tag: tag > heute ? tag : '', phase, teile, koepfe, verzeichnis, ohneHoehe };
   // Erst welche Paragrafen ganz gelesen werden, dann ihr Wortlaut: Nach seiner Länge richten sich die Pakete.
   const ganz = new Map(); for (const x of R.katalog(rohling).pakete.flatMap(p => p.regeln).filter(x => x.ganz)) ganz.set(x.v, (ganz.get(x.v) || new Set()).add(x.s)); await hole(ganz);
   const eigene = q.haeuser.length > 1 && w.haus?.je?.[q.name]?.antworten || w.haus?.antworten || {}, antworten = Object.values(eigene).filter(x => x?.frage && x?.text).map(x => ({ frage: s(x.frage).slice(0, 200), text: s(x.text).slice(0, 300), r: Array.isArray(x.r) ? x.r.map(s) : [] }));
-  return { ...grund, fehlt: '', ort2: R.ortText(grund.ort, land), recht, klasse, ergebnisse: r.ergebnisse, teile, koepfe, katalog: R.katalog(rohling), antworten, hausText: R.hausText(q, { land: L.NAMEN[land], phase, ort: R.ortText(grund.ort, land) }), festgehalten: q.projekt.map(x => ({ satz: x.satz, stand: x.stand, thema: x.thema, name: P.herkunft(x.beleg) })), zurSache: P.zurSache,
+  return { ...grund, fehlt: '', ohneHoehe, hebel: P.hebel(q.werte, { land, tag, heute, teile, koepfe, angaben: q.werte }, r), ort2: R.ortText(grund.ort, land), recht, klasse, ergebnisse: r.ergebnisse, teile, koepfe, katalog: R.katalog(rohling), antworten, hausText: R.hausText(q, { land: L.NAMEN[land], phase, ort: R.ortText(grund.ort, land) }), festgehalten: q.projekt.map(x => ({ satz: x.satz, stand: x.stand, thema: x.thema, name: P.herkunft(x.beleg) })), zurSache: P.zurSache,
     raeume: (q.raeume || []).filter(r => r.flaeche >= 20).map(r => ['raum', s(r.geschoss), Math.round(r.flaeche)].join('|')) };
 }
 
@@ -99,7 +102,7 @@ export async function stand(sb, projekt, m, o = {}) {
   }));
   // Die Zusammenfassung wartet, bis kein Paket mehr aussteht.
   const g0 = je.get(GESAMT), fertig = pakete.every(p => p.status !== 'fehlt' && p.ruht), gspur = fertig ? await gesamtSpur(m, l, pakete.map(p => je.get(p.id))) : '', gstatus = !fertig ? 'wartet' : g0?.geprueft_am && g0.spur === gspur ? 'aktuell' : 'haus', gdran = gstatus === 'wartet' ? Infinity : dranAb(g0, gstatus, o.offen), gesamt = { status: gstatus, spur: gspur, ruht: gdran > zeit(jetzt) };
-  const ergebnis = { v: 1, haus: l.haus, ...(l.vorgabe ? { vorgabe: true } : {}), land: l.land, phase: l.phase, recht: l.recht, tag: l.katalog.tag, anzahl: l.katalog.anzahl, pakete: pakete.map(p => ({ id: p.id, name: p.name, regeln: p.regeln })), nicht: l.katalog.vorab.map(x => ({ r: x.refs, g: x.grund })), ohne: l.katalog.ohne, offen: pakete.filter(p => p.status !== 'aktuell').map(p => p.id) }, spur = await abdruck(JSON.stringify(ergebnis)), naechste = Math.min(gdran, ...pakete.map(p => p.dran)); if (Number.isFinite(naechste)) ergebnis.dran = new Date(naechste).toISOString();
+  const ergebnis = { v: 1, haus: l.haus, ...(l.vorgabe ? { vorgabe: true } : {}), land: l.land, phase: l.phase, recht: l.recht, tag: l.katalog.tag, anzahl: l.katalog.anzahl, pakete: pakete.map(p => ({ id: p.id, name: p.name, regeln: p.regeln })), nicht: l.katalog.vorab.map(x => ({ r: x.refs, g: x.grund })), ohne: l.katalog.ohne, ...(l.katalog.wartet.length ? { wartet: l.katalog.wartet } : {}), offen: pakete.filter(p => p.status !== 'aktuell').map(p => p.id) }, spur = await abdruck(JSON.stringify(ergebnis)), naechste = Math.min(gdran, ...pakete.map(p => p.dran)); if (Number.isFinite(naechste)) ergebnis.dran = new Date(naechste).toISOString();
   if (o.ablegen !== false) await lege(sb, projekt.id, l.haus, VORAB, { spur, ergebnis, version: m.B.VERSION, fehler: null, versuche: 0, geprueft_am: jetzt, laeuft_seit: null });
   return { fehlt: '', haus: l.haus, land: l.land, anzahl: l.katalog.anzahl, pakete, gesamt, vorab: ergebnis, lage: l, stellen, abgelegt: je };
 }
@@ -119,8 +122,8 @@ async function unterSperre(sb, pid, haus, paket, alt, version, jetzt, arbeit) {
 }
 // Zu viele Anfragen in derselben Minute: einmal kurz warten.
 const geduldig = (rufe, warte, uhr) => { const ab = uhr(); return async a => { try { return await rufe(a); } catch (f) { if (!/^modell_429 rate_limit/.test(s(f?.message)) || uhr() - ab > 40000) throw f; await new Promise(r => setTimeout(r, warte)); return await rufe(a); } }; };
-const kopfVon = (projekt, l, heute) => ({ projekt: s(projekt.number) + ' ' + s(projekt.name), heute, haus: l.hausText, phase: l.phase, ergebnisse: l.ergebnisse, festgehalten: l.festgehalten.map(x => ({ ...x, stelle: '' })), antworten: l.antworten, koepfe: l.koepfe, teile: l.teile });
-const umfeldVon = (R, l) => [l.hausText, R.gerechnetText(l.ergebnisse), l.festgehalten.map(x => x.satz).join('\n'), l.antworten.map(x => x.frage + ' ' + x.text).join('\n')].join('\n');
+const kopfVon = (projekt, l, heute) => ({ projekt: s(projekt.number) + ' ' + s(projekt.name), heute, haus: l.hausText, phase: l.phase, ergebnisse: l.ergebnisse, festgehalten: l.festgehalten.map(x => ({ ...x, stelle: '' })), antworten: l.antworten, koepfe: l.koepfe, teile: l.teile, hebel: l.hebel });
+const umfeldVon = (R, l) => [l.hausText, R.gerechnetText(l.ergebnisse), R.hebelText(l.hebel), l.festgehalten.map(x => x.satz).join('\n'), l.antworten.map(x => x.frage + ' ' + x.text).join('\n')].join('\n');
 
 /* Ein Paket lesen, ohne etwas abzulegen. auftrag: {anweisung, aufwand}, wenn ein anderer als der übliche gelten soll. → {e, stellen, roh} oder null ohne KI */
 async function lies(sb, projekt, m, { voll, st, rufe, heute, uhr, auftrag = {} }) {

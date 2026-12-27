@@ -131,7 +131,7 @@ test('Zahlen: jedes Land immer in derselben Spalte; ein Kürzel öffnet die Stel
 });
 
 test('Hessen und Berlin: dieselben Maße nach ihrem Recht, mit dem Wortlaut; eine Gaststätte fragt dort nach dem, was das Land zählt',async()=>{
-  const s=await seite('?land=HE&pruefen=hoehe:9.8,geschosse:4,wohnungen:16,groesste:140,plan:nein'),{page,erg,wert}=s;
+  const s=await seite('?land=HE&pruefen=hoehe:9.8,geschosse:4,wohnungen:16,groesste:140,plan:34'),{page,erg,wert}=s;
   try{
     await s.ueber(/^Gebäudeklasse 4$/);assert.equal(await wert('barriere'),'mindestens 4 von 16');assert.equal(await wert('brandschutz'),'durch Nachweisberechtigte erstellt');assert.equal(await wert('verfahren'),'Genehmigungsfreistellung oder vereinfachtes Verfahren');
     const b=erg('verfahren').locator('[data-beleg]').first();assert.match(await b.innerText(),/^§\s64a HBO$/);await b.click();assert.match(await erg('verfahren').locator('.vs-beleg').innerText(),/Wohngebäuden im unbeplanten Innenbereich nach §\s34/);assert.ok(await erg('verfahren').locator('mark').count()>=1);await s.foto('pruefen-hessen');

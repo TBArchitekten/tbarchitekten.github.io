@@ -18,7 +18,7 @@ test('Die Themen einer Phase sind die ihrer Karten im Planner, in der Reihenfolg
 });
 
 test('Was die anderen Angaben zum Projekt über das Haus sagen: Nutzung, Wohnungen, kein Bebauungsplan; nie eine Höhe oder Fläche',()=>{
-  assert.deepEqual(P.ausProjekt({aufgabe:{massnahme:'neubau',nutzung:'mfh',einheiten:8,bgf:1200},baurecht:{art:'34'}}),{nutzung:'wohnen',wohnungen:8,plan:'nein'});
+  assert.deepEqual(P.ausProjekt({aufgabe:{massnahme:'neubau',nutzung:'mfh',einheiten:8,bgf:1200},baurecht:{art:'34'}}),{nutzung:'wohnen',wohnungen:8,plan:'34'});
   assert.deepEqual(P.ausProjekt({aufgabe:{nutzung:'efh'}}),{nutzung:'wohnen',wohnungen:1});assert.deepEqual(P.ausProjekt({aufgabe:{nutzung:'mfh'}}),{nutzung:'wohnen'},'ein Mehrfamilienhaus ohne Zahl bleibt offen');
   assert.deepEqual(P.ausProjekt({aufgabe:{nutzung:'buero',einheiten:3},baurecht:{art:'bplan',name:'Nr. 12'}}),{nutzung:'buero'},'ob ein Bebauungsplan eingehalten ist, sagt seine Angabe nicht');
   assert.deepEqual(P.ausProjekt({aufgabe:{nutzung:'anderes'}}),{});assert.deepEqual(P.ausProjekt(),{});
