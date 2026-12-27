@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Kommt ein Gesetz neu ins Office, fehlen noch die Sätze dazu; die Seite zeigt es dann, aber «Baurecht» liest es nicht. Ein Test hält jetzt beides zusammen.
 - Quedó pendiente o sin probar: Das Lesen der Häuser selbst (Höhe über dem Gelände, Einfamilienhaus, Regeln für mehrere Wohnungen) folgt in einem eigenen Schritt, mit Proben an erdachten Häusern.
 - Nachtrag: PR #506 wurde am 27.12.2026 um 20:46 zusammengeführt und ausgeliefert; die 98 berichtigten Texte sind seit 20:51 abgelegt, kein Satz und keine Zahl hat ihren Halt verloren.
-- PR: (siehe Merge)
+- PR: #507
 
 ---
 
