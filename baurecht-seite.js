@@ -164,8 +164,11 @@ async function klick(k){
   if(d.br==='antwort')return void antworte(d.k,d.wert);
 }
 const absenden=f=>{const t=f.querySelector('input');if(!t.value.trim())return t.focus();const w=t.value;t.blur();void antworte(f.dataset.k,w)};
-// Was aufgeklappt ist, bleibt es beim nächsten Zeichnen. Die Sätze unter einem Grund entstehen erst, wenn jemand sie sehen will.
-root.addEventListener('toggle',e=>{const k=e.target.dataset?.brAuf;if(!k||e.target.dataset.druck)return;if(e.target.open===b.auf.has(k))return;e.target.open?b.auf.add(k):b.auf.delete(k);if(k.startsWith('n:')&&e.target.open&&!e.target.querySelector('ul')){const x=ansicht()?.nicht[Number(k.slice(2))];if(x)e.target.insertAdjacentHTML('beforeend','<ul>'+x.refs.map(regelSatz).join('')+'</ul>')}},true);
+/* Was aufgeklappt ist, bleibt es beim nächsten Zeichnen. Schon der Klick merkt es sich: «toggle» kommt erst danach, und zeichnet dazwischen etwas neu, wäre der Bereich wieder zu.
+   Die Sätze unter einem Grund entstehen erst, wenn jemand sie sehen will. */
+const gemerkt=(d,offen)=>{const k=s(d?.dataset?.brAuf);if(k&&!d.dataset.druck)offen?b.auf.add(k):b.auf.delete(k);return k};
+root.addEventListener('click',e=>{const z=e.target.closest?.('summary');if(z)gemerkt(z.parentElement,!z.parentElement.open)});
+root.addEventListener('toggle',e=>{const k=gemerkt(e.target,e.target.open);if(k.startsWith('n:')&&e.target.open&&!e.target.querySelector('ul')){const x=ansicht()?.nicht[Number(k.slice(2))];if(x)e.target.insertAdjacentHTML('beforeend','<ul>'+x.refs.map(regelSatz).join('')+'</ul>')}},true);
 // Gedruckt stehen die Bereiche offen da; was das Haus nicht betrifft, bleibt eine Zeile.
 addEventListener('beforeprint',()=>{for(const d of root.querySelectorAll('.br-teil .br-gruppe:not([open])')){d.dataset.druck='1';d.open=true}});
 addEventListener('afterprint',()=>{for(const d of root.querySelectorAll('[data-druck]')){d.open=false;setTimeout(()=>delete d.dataset.druck,0)}});
