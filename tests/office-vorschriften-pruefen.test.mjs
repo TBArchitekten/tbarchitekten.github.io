@@ -187,7 +187,7 @@ test('Fristen der anderen acht Länder: wie lange das Amt hat, und wann der Antr
 
 test('Baden-Württemberg: Den Standsicherheitsnachweis prüft bei Wohngebäuden bis Klasse 3 niemand, außer das Haus steht auf einer großen Garage; ein Brandschutznachweis kommt nicht vor',()=>{
   const st=(a,l='BW')=>{const e=pruefe({hoehe:6,geschosse:2,plan:'ja',...a},l).e.statik;return [e.stand,e.wert]},villa={nutzung:'wohnen',wohnungen:1,groesste:340,frei:true};
-  assert.deepEqual(st(villa),['nein','wird nicht geprüft']);assert.match(pruefe({...villa,hoehe:6,geschosse:2},'BW').e.statik.satz,/^Wohngebäude der Klassen 1 bis 3\. Bei mehr als einem Untergeschoss, .* Ingenieurkammer\.$/);
+  assert.deepEqual(st(villa),['nein','wird nicht geprüft']);assert.match(pruefe({...villa,hoehe:6,geschosse:2},'BW').e.statik.satz,/^Wohngebäude der Klassen 1 bis 3\. Bei mehr als einem Untergeschoss oder mehr als 4 m einseitigem Erddruck wird er doch geprüft\. .* Ingenieurkammer\. In den Erdbebengebieten, die das Land in der Anlage nennt, wird er immer geprüft\.$/);
   assert.deepEqual(st({...villa,garage:232}),['offen','wird geprüft, wenn die Garage unter dem Haus liegt']);assert.deepEqual(st({...villa,garage:180}),['nein','wird nicht geprüft']);assert.deepEqual(st({...villa,hoehe:9}),['ja','wird geprüft']);
   // Ein Büro bis 250 m² Grundfläche auch nicht; eine Schule immer
   assert.deepEqual([st({nutzung:'buero',einheiten:1,groesste:300,geschoss:240}),st({nutzung:'buero',einheiten:1,groesste:300,geschoss:260}),st({nutzung:'schule',einheiten:1,groesste:300,geschoss:200})].map(x=>x[1]),['wird nicht geprüft','wird geprüft','wird geprüft']);
@@ -222,6 +222,35 @@ test('Am Hang ohne Höhe des Geländes: Die Klasse bleibt offen, wenn das Garten
 test('Mehrere Wohnungen, im Schnitt unter 250 m²: Nach der größten fragt niemand, der Satz nennt, wann es Klasse 5 wäre',()=>{
   const haus={nutzung:'wohnen',wohnungen:4,summe:780,hoehe:7.6,geschosse:4,plan:'ja'},r=pruefe(haus,'BW').e.klasse;assert.deepEqual([r.wert,r.stand,r.fehlt],['4','ist',[]]);assert.match(r.satz,/^Oberster Fußboden 7,60 m über dem Gelände, 4 Wohnungen mit zusammen 780 m²\. Klasse 5 wäre es nur mit einer Wohnung von mehr als 400 m²\./);
   assert.match(pruefe(haus,'NW').e.klasse.satz,/von mehr als 400 m² in einem Geschoss\./);assert.deepEqual([pruefe({...haus,wohnungen:2,summe:900}).gk,pruefe({...haus,mindestens:['summe']}).gk,pruefe({...haus,wohnungen:1}).gk,pruefe({...haus,groesste:450}).gk],['4 oder 5','4 oder 5','5','5']);
+});
+test('Mehrere Wohnungen ohne Gesamtfläche: Das größte Geschoss oder die Räume der Grundrisse sagen, dass keine über 400 m² hat',()=>{
+  // Ein Haus aus einer Studie: 5 Wohnungen, vier Geschosse mit höchstens 240 m²
+  const studie={nutzung:'wohnen',wohnungen:5,hoehe:7.65,geschosse:4,geschoss:240,plan:'befreiung'},r=pruefe(studie,'BW').e.klasse;assert.deepEqual([r.wert,r.fehlt],['4',[]]);assert.match(r.satz,/^Oberster Fußboden 7,65 m über dem Gelände, 5 Wohnungen, je Geschoss höchstens 240 m²\. Klasse 5 wäre es nur mit einer Wohnung von mehr als 400 m²\./);
+  assert.equal(pruefe({...studie,wohnungen:2},'BW').gk,'4 oder 5','zwei Wohnungen auf vier Geschossen: eine könnte es haben');assert.equal(pruefe({...studie,mindestens:['geschoss']},'BW').gk,'4 oder 5');
+  // Ein Mietshaus am Hang: Nur die Räume sind beschriftet, das Gelände nicht.
+  const g=q=>({haeuser:[{name:'Mietshaus',werte:{nutzung:'wohnen',wohnungen:5,einheiten:5,hoehe:5.9},belege:{hoehe:{s:1,z:'+5,90',u:1,t:2.95}},hoehen:{geschosse:[{n:'Gartengeschoss',e:-1,b:-2.95,h:1},{n:'EG',e:0,b:0},{n:'OG',e:1,b:2.95},{n:'DG',e:2,b:5.9}],netto:q}}],stellen:{1:{art:'dokument',id:'d',name:'Schnitt.pdf'}}});
+  const alle=[{g:'EG',q:140.2,n:8,s:1},{g:'OG',q:98.8,n:6,s:1},{g:'DG',q:89.2,n:5,s:1}],w=P.vomProjekt({gelesen:g(alle)}).werte;assert.equal(w.netto,328.2);const k=pruefe({...w,plan:'ja'}).e.klasse;assert.deepEqual([k.wert,k.fehlt],['3 oder 4',['hoehe']]);
+  assert.match(pruefe({...w,plan:'ja',hoehe:7.4,ab_eg:undefined,hang:undefined}).e.klasse.satz,/^Oberster Fußboden 7,40 m über dem Gelände, 5 Wohnungen, in den Grundrissen Räume mit zusammen 328 m²\. Klasse 5 wäre es nur mit einer Wohnung/);
+  // Fehlt ein Geschoss in den Grundrissen, sagen die übrigen nichts. In einem Einfamilienhaus zählt weiter die Fläche selbst.
+  assert.equal(P.vomProjekt({gelesen:g(alle.slice(1))}).werte.netto,undefined);const e=g(alle);Object.assign(e.haeuser[0].werte,{wohnungen:1,einheiten:1});assert.equal(P.vomProjekt({gelesen:e}).werte.netto,undefined);
+});
+test('Mehrere Häuser: Die Seite beginnt mit dem strengsten; am Hang zählt mit, wie tief das Gelände reicht, bei gleicher Höhe das größere',()=>{
+  const haus=(name,hoehe,summe,t)=>({name,werte:{nutzung:'wohnen',wohnungen:4,hoehe,summe},belege:{hoehe:{s:1,z:'',...(t?{u:1,t}:{})}}}),erst=(...h)=>P.vomProjekt({gelesen:{haeuser:h,stellen:{}}}).name;
+  assert.deepEqual([erst(haus('A',6,600),haus('B',9,500)),erst(haus('A',6,600,2.9),haus('B',6,500,3.1)),erst(haus('A',6,600,3),haus('B',6,800,3)),erst(haus('A',6,800),haus('B',6,600)),erst(haus('A',7.5,600),haus('B',6,600,3))],['B','B','B','A','B']);
+});
+test('Erdbebengebiet in Baden-Württemberg: Ob die Gemeinde in der Anlage steht, sieht das Office selbst nach und fragt nicht',()=>{
+  const liste=da.teile.get('bw-lbovvo anlage');assert.ok(liste,'die Anlage wird mitgeladen');assert.ok(P.gebraucht(['BW']).get('bw-lbovvo').has('anlage'));
+  assert.deepEqual(['Am Hang 3, Musterstadt','Am Hang 3, 72072 Tübingen','Am Hang 3 Albstadt','Seegasse 1, 88662 Überlingen, Deutschland','Seestraße 12'].map(P.gemeindeAus),['Musterstadt','Tübingen','Albstadt','Überlingen','']);
+  const e=o=>{const x=P.erdbeben(o,liste);return x&&[x.art,x.name]};assert.deepEqual(['Tübingen','Überlingen','Reutlingen','Leibertingen-Kreenheinstetten','Tübingen-Hirschau','Bad Musterhausen',''].map(e),[['ganz','Tübingen'],['nicht','Überlingen'],['teil','Reutlingen'],['teil','Leibertingen'],['ganz','Tübingen'],['nicht','Bad Musterhausen'],null]);assert.equal(P.erdbeben('Tübingen',null),null);
+  const haus={nutzung:'wohnen',wohnungen:3,summe:600,hoehe:5.5,geschosse:3,plan:'ja'},st=(g,x={})=>{const y=pruefe({...haus,...x,gemeinde:g},'BW').e.statik;return [y.stand,y.wert,y.satz]};
+  assert.deepEqual(st('Überlingen'),['nein','wird nicht geprüft','Wohngebäude der Klassen 1 bis 3. Bei mehr als einem Untergeschoss oder mehr als 4 m einseitigem Erddruck wird er doch geprüft. Verfasst wird er von jemandem aus der Liste der Ingenieurkammer. Überlingen steht nicht auf der Liste der Erdbebengebiete, in denen er immer geprüft wird.']);
+  assert.deepEqual(st('Tübingen'),['ja','wird geprüft','Tübingen liegt in einem Erdbebengebiet: Dort wird er auch bei Häusern geprüft, die es sonst nicht brauchen.']);
+  const r=st('Reutlingen');assert.deepEqual(r.slice(0,2),['offen','hängt von der Gemarkung ab']);assert.match(r[2],/^Reutlingen steht auf der Liste der Erdbebengebiete, in denen er immer geprüft wird, aber nur die Gemarkungen Bronnweiler, .* Liegt das Grundstück außerhalb, wird er bei diesem Haus nicht geprüft\.$/);
+  assert.match(st('')[2],/In den Erdbebengebieten, die das Land in der Anlage nennt, wird er immer geprüft\.$/);
+  // Die Klasse steht noch nicht fest: Was in der kleineren gilt, steht schon da.
+  assert.deepEqual(st('Überlingen',{hoehe:5.9,ab_eg:true,hang:3}),['offen','hängt von der Gebäudeklasse ab','In Klasse 3 wird er bei einem Wohnhaus nicht geprüft. Überlingen steht nicht auf der Liste der Erdbebengebiete, in denen er immer geprüft wird.']);
+  assert.doesNotMatch(pruefe({...haus,gemeinde:'Tübingen'},'BY').e.statik.satz,/Erdbeben/);
+  assert.equal(P.vomProjekt({ort:'Am Hang 3, Überlingen'}).werte.gemeinde,'Überlingen');
 });
 test('Eine Tiefgarage ist eine geschlossene Garage; dass es eine ist, sagt der Plan',()=>{
   const g={haeuser:[{name:'Villa',werte:{nutzung:'wohnen',wohnungen:1,hoehe:5,garage:232},belege:{garage:{s:1,z:'Tiefgarage 232,00 m2'}}}],stellen:{1:{art:'dokument',id:'d',name:'Grundriss UG.pdf'}}},q=P.vomProjekt({gelesen:g});assert.equal(q.werte.tief,true);

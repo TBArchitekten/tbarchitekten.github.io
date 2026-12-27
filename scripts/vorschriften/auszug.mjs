@@ -9,6 +9,8 @@ const P=createRequire(import.meta.url)('../../vorschriften-pruefen.js'),wo=p=>ne
 const alt=JSON.parse(readFileSync(ZIEL,'utf8')),je=new Map(alt.map(v=>[v.id,v])),zahl=s=>[/^\d/.test(s)?parseInt(s):999,s],kleiner=(a,b)=>{const [x,y]=[zahl(a),zahl(b)];return x[0]-y[0]||(x[1]<y[1]?-1:1)};
 // Vorschrift → Paragraf → seine Absätze; '' heißt der ganze Paragraf
 const braucht=new Map();for(const z of P.alleZellen()){if(!braucht.has(z.v))braucht.set(z.v,new Map());const s=braucht.get(z.v);s.set(z.s,(s.get(z.s)||new Set()).add(z.a||''))}
+// Listen, in denen das Office nachsieht (die Erdbebengebiete von Baden-Württemberg): ganz
+for(const [v,l] of P.gebraucht())for(const x of l)if(braucht.has(v)&&!braucht.get(v).has(x))braucht.get(v).set(x,new Set(['']));
 for(const v of VORSCHRIFTEN){
   if(v.art!=='ablage'||!braucht.has(v.id)||!existsSync(wo('vorschriften-texte/'+v.quelle)))continue;
   const g=JSON.parse(readFileSync(wo('vorschriften-texte/'+v.quelle),'utf8')),teile=[...braucht.get(v.id)].sort((a,b)=>kleiner(a[0],b[0])).map(([s,a])=>{const t=g.teile.find(t=>t.schluessel===s);if(!t)throw new Error(v.id+' § '+s+' gibt es nicht');return {schluessel:s,nr:t.nr,titel:t.titel,gliederung:t.gliederung||[],inhalt:a.has('')?t.inhalt:t.inhalt.filter(x=>a.has(x[1]))}});
