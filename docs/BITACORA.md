@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Zählung der Paragrafen findet keinen Fehler im Satz. Gefunden hat sie der Vergleich zweier Lesungen und der Blick auf die Seite.
 - Quedó pendiente o sin probar: eine zweite Lesung mit einem anderen Programm, Wort für Wort, und die Überschriften, die in Richtlinien noch in der Zeile ihres Textes stehen.
 - Nachtrag: PR #504 wurde am 27.12.2026 um 10:39 zusammengeführt und ausgeliefert; die acht Texte von Schleswig-Holstein sind seit 10:42 abgelegt, kein Satz und keine Zahl hat ihren Halt verloren.
-- PR: (siehe Merge)
+- PR: #505
 
 ---
 
