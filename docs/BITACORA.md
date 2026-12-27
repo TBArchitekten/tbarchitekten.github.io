@@ -23,6 +23,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - **Nachbarrechtsgesetz:** der Text von 1971 und alle sechs Änderungen bis 2021. Vier davon stehen in Scans; sie sind am Bild abgelesen.
   - **Prüfen** rechnet dort jetzt mit den eigenen Zahlen des Landes: ab wann ein Haus Versammlungsstätte ist, wie man Besucher zählt, Größe der Garage, Rampe, Stellplatz und Fahrgasse. Vorher galt das Muster, mit dem Hinweis, dass die Verordnung fehlt.
   - In der Liste der Technischen Baubestimmungen öffnen die Namen der Verordnungen ihren Text. Der Link zur amtlichen Fassung führt zu jeder Verordnung selbst, so wie das Ministerium sie verlinkt.
+  - Drei Verweise in der Versammlungsstättenverordnung von Hamburg und einer in der Bauvorlagenverordnung von Berlin führten in die eigene Vorschrift, obwohl eine andere gemeint ist (die Prüfungsordnung für Meister, die Straßenbahn-Bau- und Betriebsordnung). Sie bleiben jetzt Text.
 - Archivos: neu `vorschriften-texte/sh-{bauvorlvo,garvo,feuvo,eltbauvo,vstaettvo,vkvo,bevo,nachbg}.json`, `vorschriften-bilder/sh-bauvorlvo-1.png`; `scripts/vorschriften/laender_sh.py`, `vorschriften-{laender,verweis,kern,werte}.js` mit Kopien, `office-vorschriften/quellen.mjs`, Anleitung, Technik, ESTADO, Tests.
 - Base de datos: keine Änderung am Aufbau; die acht Texte legt die Funktion ab.
 - Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`; noch nicht geschehen.

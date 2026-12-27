@@ -125,6 +125,8 @@ test('Verweise im Wortlaut führen zum richtigen Gesetz; was das Office nicht ha
   assert.deepEqual(v('nach Art. 31 Abs. 2 Satz 2 dienen'),[['Art. 31 Abs. 2','by-baybo','31','2']]);assert.deepEqual(v('gemäß § 35 Abs. 1 Nr. 8 Buchst. b BauGB sowie'),[['§ 35 Abs. 1','bund-baugb','35','1']]);
   assert.deepEqual(v('im Sinn der §§ 12 und 30 Abs. 1 des Baugesetzbuchs'),[['§§ 12','bund-baugb','12','']]);assert.deepEqual(v('gelten nach § 650b Absatz 2 die Entgeltberechnungsregeln der Honorarordnung','bund-bgb'),[['§ 650b Absatz 2','bund-bgb','650b','2']]);
   assert.deepEqual(v('nach § 5 des Handwerksgesetzes','bund-baugb'),[]);assert.deepEqual(v('nach § 3 der Verordnung über Anlagen','bund-baugb'),[]);assert.deepEqual(v('nach Art. 3 GG'),[]);
+  // Der Name des anderen Gesetzes kann lang sein oder erst nach «und» fertig werden.
+  assert.deepEqual(v('nach § 5 Absatz 1 der Straßenbahn-Bau- und Betriebsordnung sind','be-bauvorlv'),[]);assert.deepEqual(v('nach § 4 Nummer 1 und 3 in Verbindung mit den §§ 6 bis 10 und 17 bis 20 Veranstaltungstechnikmeister-Bachelor Professional für Veranstaltungstechnik-Fortbildungsprüfungsverordnung','sh-vstaettvo'),[]);
   const h=K.html([['a','2',[['p','⟨1⟩Fenster nach Art. 31 Abs. 2 sind\nmindestens 0,60 m breit <b>.'],['l',[['1.',[['p','erstens']]]]]]]],{eigen:'by-baybo',liste:LISTE,marken:['mindestens 0,60 m']});
   assert.match(h,/data-abs="2"/);assert.match(h,/<sup class="vs-satz">1<\/sup>Fenster/);assert.match(h,/<a class="vs-verweis" href="\.\/vorschriften\.html\?stelle=by-baybo:31:2" data-stelle="by-baybo 31 2">Art\.\u00a031 Abs\.\u00a02<\/a>/);assert.match(h,/<mark>mindestens 0,60 m<\/mark>/);assert.match(h,/&lt;b&gt;/);assert.match(h,/<li><span>1\.<\/span>/);
 });
