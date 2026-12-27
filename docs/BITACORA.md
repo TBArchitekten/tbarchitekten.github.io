@@ -29,7 +29,8 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: beide Seiten, wie sie heute aussehen, dazu erfundene Hefte in derselben Form: die Folge der Läufe mit einer Tabelle im Speicher, ein Heft, das fehlt, ein Haus, das nicht antwortet, und dass die anderen Länder dann trotzdem an die Reihe kommen. Aus den echten Heften 2026/124 (Kiel) und 49A (Saarbrücken) liest dieselbe Bibliothek wie auf dem Server den Text.
 - Aprendizaje: Wer eine Seite nicht lesen darf, darf manchmal trotzdem die Datei, die sie zeigt. Es steht in der robots.txt, nicht in der Vermutung.
 - Quedó pendiente o sin probar: die erste Nacht. Sachsen-Anhalt und Bremen lassen sich so nicht lesen: Das eine antwortet nicht, das andere schließt Maschinen aus.
-- PR: (siehe Merge)
+- Nachtrag: PR #510 wurde am 27.12.2026 um 23:49 zusammengeführt und ausgeliefert; alle neun Funktionen antworten, die Seite ist auf dem Stand des Repos.
+- PR: #511
 
 ---
 
