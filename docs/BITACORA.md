@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Erst aufschreiben, was herauskommen muss, dann laufen lassen. Beide Fragen wären sonst als vernünftig durchgegangen. Und «Seit 01.01.2027» hatte ich beim ersten Nachlesen einer Seite übersehen.
 - Quedó pendiente o sin probar: die älteren Hefte des Saarlands nach der Auslieferung.
 - Nachtrag: PR #511 wurde am 28.12.2026 um 00:08 zusammengeführt, die Spalte `offen` gleich danach angelegt, die Funktionen bis 00:10 ausgeliefert. Beide Texte des Saarlands sind gelesen, alle 217 Texte stimmen mit dem Repo überein, beide Amtsblätter antworten.
-- PR: (siehe Merge)
+- PR: #512
 
 ---
 
