@@ -34,7 +34,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Ausnahme, die nur in einem Regelsatz steht, übersieht man. Was ein Maß am Haus ändert, gehört in die Rechnung, mit einer Frage, wenn es an etwas hängt, das kein Plan sagt.
 - Quedó pendiente o sin probar: die neue Lesung an den Häusern selbst, nach der Auslieferung.
 - Nachtrag: PR #508 wurde am 27.12.2026 um 22:08 zusammengeführt und ausgeliefert; alle neun Funktionen antworten, die Seite ist auf dem Stand des Repos.
-- PR: (siehe Merge)
+- PR: #509
 
 ---
 
