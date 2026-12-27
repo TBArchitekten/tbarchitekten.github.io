@@ -64,16 +64,26 @@ const ZEICHEN={amp:'&',lt:'<',gt:'>',quot:'"',nbsp:' ',shy:'',auml:'ä',ouml:'ö
 export const klar=h=>s(h).replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]*>/g,' ').replace(/&#x([0-9a-f]+);/gi,(_,x)=>String.fromCodePoint(parseInt(x,16))).replace(/&#(\d+);/g,(_,x)=>String.fromCodePoint(Number(x))).replace(/&([a-zA-Z]+);/g,(m,n)=>ZEICHEN[n]??m);
 
 // ---------- Die Blätter ----------
+/* Ein Heft lesen. h.pdf(adresse, ab) gibt {text, seite, ganz}, so weit, wie die Zeit eines Laufs reicht (oder nur den Text), null, wenn es die Datei nicht gibt. ab: Bis zu dieser Seite
+   ist es schon gelesen. Was nicht ganz gelesen ist, bleibt offen; der nächste Lauf liest ab dieser Seite weiter. Niedersachsen nennt die Datei erst auf Nachfrage. */
+const NIEDERSACHSEN='https://www.verkuendung-niedersachsen.de',DATEI={NI:async(x,h)=>{const d=JSON.parse(await h.text(NIEDERSACHSEN+'/api/ndsgvbl/'+x.jahr+'/'+x.nr)||'null'),u=d?.mainDocument?.file?.downloadLink;if(u)await h.warte(PAUSE);return u?NIEDERSACHSEN+u:''}};
+async function lesen(land,x,h,ab=0){
+  const u=DATEI[land]?await DATEI[land](x,h):x.url,r=u?await h.pdf(u,ab):'';if(r===null)return null;const g=typeof r==='string'?{text:r,ganz:true}:r;
+  return {...x,text:(x.titel?x.titel+'\n':'')+g.text,...(g.ganz?{}:{offen:true,seite:g.seite||0})};
+}
+const genug=(neu,h)=>neu.length>0&&!!h.voll?.();
 /* Jede Nummer ein PDF mit fester Adresse. Manche Nummer fehlt im Archiv: Erst wenn luecke Nummern nacheinander fehlen, kommt heute nichts mehr. */
 const nummern=(adresse,luecke)=>async(l,heute,h)=>{
   const neu=[];let jahr=l.jahr,nr=l.nr;
-  const weiter=async()=>{for(let leer=0;leer<luecke&&neu.length<JE_ABRUF;){await h.warte(PAUSE);const n=nr+leer+1,url=adresse(jahr,n),text=await h.pdf(url);if(text===null){leer++;continue}nr=n;leer=0;neu.push({jahr,nr,am:tagImKopf(text),titel:titelIm(text),url,text})}};
+  const weiter=async()=>{for(let leer=0;leer<luecke&&neu.length<JE_ABRUF&&!genug(neu,h);){await h.warte(PAUSE);const n=nr+leer+1,x=await lesen('',{jahr,nr:n,url:adresse(jahr,n)},h);if(x===null){leer++;continue}nr=n;leer=0;neu.push({...x,am:tagImKopf(x.text),titel:titelIm(x.text)})}};
   await weiter();if(!neu.length&&Number(heute.slice(0,4))>jahr){jahr++;nr=0;await weiter()}
-  return {neu,fertig:neu.length<JE_ABRUF};
+  return {neu,fertig:neu.length<JE_ABRUF&&!genug(neu,h)};
 };
 /* Eine Liste mit Nummer und Tag; was neuer ist als die letzte, in der Reihenfolge des Erscheinens. Bei einer Liste, die nichts nennt, stimmt etwas nicht. */
 const auswahl=(liste,l,wo)=>{if(!liste.length)throw Error('landesblatt_unlesbar: '+wo);const neu=[...new Map(liste.filter(x=>spaeter(x,l)).map(x=>[x.jahr+'/'+x.nr,x])).values()].sort((a,b)=>spaeter(a,b)?1:-1);return {neu:neu.slice(0,JE_ABRUF),fertig:neu.length<=JE_ABRUF}};
-const BERLIN=QUELLE.BE,HAMBURG='https://www.luewu.de/wp-json/wp/v2/gvbl?per_page=12&_fields=link,title,content',NIEDERSACHSEN='https://www.verkuendung-niedersachsen.de',PFALZ=QUELLE.RP;
+/* Zu jeder Nummer einer Liste ihr Text. Was sich nicht holen lässt, bleibt offen und kommt am nächsten Tag wieder dran. */
+const mitText=async(land,r,h,{pause=PAUSE,je=JE_ABRUF}={})=>{const neu=[];for(const x of r.neu.slice(0,je)){if(genug(neu,h))break;await h.warte(pause);neu.push(await lesen(land,x,h)||{...x,text:x.titel,offen:true,geprueft_am:new Date().toISOString()})}return {neu,fertig:r.fertig&&neu.length===r.neu.length}};
+const BERLIN=QUELLE.BE,HAMBURG='https://www.luewu.de/wp-json/wp/v2/gvbl?per_page=12&_fields=link,title,content',PFALZ=QUELLE.RP;
 export function ausBerlin(html){return [...s(html).matchAll(/href="([^"]+?\.pdf)[^"]*"[^>]*?Heft Nr\.\s*(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})/g)].map(m=>({jahr:Number(tag(m[3]).slice(0,4)),nr:Number(m[2]),am:tag(m[3]),titel:'',url:new URL(klar(m[1]),BERLIN).href}))}
 export function ausHamburg(json){return (Array.isArray(json)?json:[]).flatMap(x=>{const m=/Nr\.\s*(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})/.exec(klar(x?.title?.rendered));return m?[{jahr:Number(tag(m[2]).slice(0,4)),nr:Number(m[1]),am:tag(m[2]),titel:'',url:s(x.link),text:klar(x?.content?.rendered)}]:[]})}
 /* Das Jahr steht nicht bei jeder Nummer in einem eigenen Feld, immer aber in der Fundstelle. */
@@ -85,44 +95,45 @@ export function ausPfalz(html){return s(html).split('ckan__result"').slice(1).fl
 export function ausParldok(json,basis){const d=typeof json?.data==='string'?JSON.parse(json.data):json?.data;return (d?.docs||[]).flatMap(x=>{const m=/(\d+)\s*\/\s*(\d{4})\s*$/.exec(s(x.title));return m&&x.id?[{jahr:Number(m[2]),nr:Number(m[1]),am:tag(x.date),titel:'',url:basis+'dokument/'+Number(x.id)}]:[]})}
 const parldok=(land,pause,je)=>async(l,_,h)=>{
   const frage={devicekey:'',max:20,withfilter:false,sort:2,topk:3,llm:0,newdocsearch:false,limit:{Length:14},tags:[{type:7,id:'4',label:'Dokumentart: Gesetz- und Verordnungsblatt',ored:true}]},r=auswahl(ausParldok(JSON.parse(await h.text(QUELLE[land]+'Fulltext/Search',{data:JSON.stringify(frage)},true)||'null'),QUELLE[land]),l,land);
-  const neu=[];for(const x of r.neu.slice(0,je)){await h.warte(pause);x.text=await h.pdf(x.url)||'';neu.push(x)}return {neu,fertig:r.fertig&&r.neu.length<=je};
+  return mitText(land,r,h,{pause,je});
 };
 /* Schleswig-Holstein: die zehn neuesten Verkündungen, jede mit eigener Nummer, eigener Seite und eigenem PDF */
 export function ausKiel(html){return s(html).split('c-announcement__item"').slice(1).flatMap(x=>{const m=/GVOBl\. Schl\.-H\. (\d{4})\/(\d+) vom (\d{1,2}\. \S+ \d{4})/.exec(klar(x).replace(/\s+/g,' ')),a=/c-announcement__title"[^>]*>\s*<a href="(https:[^"?]+)[^"]*"[^>]*>([\s\S]*?)<\/a>/.exec(x);return m&&a?[{jahr:Number(m[1]),nr:Number(m[2]),am:tag(m[3]),titel:klar(a[2]).replace(/\s+/g,' ').trim().slice(0,600),url:klar(a[1])+'.pdf?__blob=publicationFile&v=1'}]:[]})}
 /* Saarland: die acht neuesten Hefte des Teils I auf der Startseite. Die Seiten dahinter schließen Maschinen aus, die Hefte selbst nicht; ihr Name folgt aus Nummer und Jahr. */
 const saarHeft=(jahr,nr)=>QUELLE.SL+'jportal/docs/news_anlage/sl/pdf/VerkBl/ABl/ads_'+heftNr('SL',nr)+'-'+jahr+'_teil_I_signed.pdf';
 export function ausSaar(html){return [...klar(html).replace(/\s+/g,' ').matchAll(/Ausgabe Nr\. (\d+)([A-I])? vom (\d{1,2}\. \S+ \d{4}) \/ Amtsblatt des Saarlandes Teil I(?![I\w])/g)].map(m=>{const am=tag(m[3]),jahr=Number(am.slice(0,4)),nr=Number(m[1])*10+(m[2]?m[2].charCodeAt(0)-64:0);return {jahr,nr,am,titel:'',url:saarHeft(jahr,nr)}})}
-/* Eine Liste der neuesten Hefte: Neu ist, was darauf steht und hier noch nicht. l.zeilen: was das Office von diesem Land kennt. Was sich nicht gleich lesen lässt, bleibt vorgemerkt
-   (offen) und kommt am nächsten Tag wieder dran; bis dahin sagt die Seite nicht, es sei gelesen. einzeln: Das Haus verlangt drei Minuten zwischen zwei Anfragen. Dann merkt ein Lauf
-   die neuen nur vor, und jeder folgende liest eines. */
+/* Eine Liste der neuesten Hefte: Neu ist, was darauf steht und hier noch nicht. l.zeilen: was das Office von diesem Land kennt. Ein Lauf merkt die neuen nur vor (offen), jeder folgende
+   liest eines: Kiel verlangt drei Minuten zwischen zwei Anfragen, und im Saarland füllt ein Heft oft allein die Zeit eines Laufs. */
 const TAG=864e5,nachTag=(a,b)=>a.am<b.am?-1:a.am>b.am?1:a.nr-b.nr;
-const ausListe=(land,lies,{je,einzeln=false})=>async(l,_,h)=>{
-  const da=l.zeilen||[],kennt=new Set(da.map(z=>z.jahr+'/'+z.nr)),faellig=da.filter(z=>z.offen&&(!z.geprueft_am||Date.parse(z.geprueft_am)<Date.now()-.8*TAG)).sort(nachTag),neu=[];
-  if(!einzeln||!faellig.length){const liste=lies(await h.text(QUELLE[land])||'');if(!liste.length)throw Error('landesblatt_unlesbar: '+land);neu.push(...liste.filter(x=>x.am>(l.ab?l.am:ANFANG[land].am)&&!kennt.has(x.jahr+'/'+x.nr)).sort(nachTag));if(einzeln)return {neu:neu.map(x=>({...x,offen:true,text:x.titel})),fertig:!neu.length}}
-  const dran=[...faellig,...neu],aus=[];
-  for(const x of dran.slice(0,je)){if(!einzeln)await h.warte(PAUSE);const t=await h.pdf(x.url),kopf={jahr:x.jahr,nr:x.nr,am:x.am,titel:x.titel,url:x.url,text:x.titel+'\n'+(t||'')};aus.push(t===null?{...kopf,offen:true,geprueft_am:new Date().toISOString()}:{...kopf,offen:false})}
-  return {neu:aus,fertig:!einzeln&&dran.length<=je};
+const ausListe=(land,lies)=>async(l,_,h)=>{
+  const kennt=new Set((l.zeilen||[]).map(z=>z.jahr+'/'+z.nr)),liste=lies(await h.text(QUELLE[land])||'');if(!liste.length)throw Error('landesblatt_unlesbar: '+land);
+  const neu=liste.filter(x=>x.am>ANFANG[land].am&&!kennt.has(x.jahr+'/'+x.nr)).sort(nachTag);return {neu:neu.map(x=>({...x,offen:true,text:x.titel})),fertig:!neu.length};
 };
 /* Nachsehen, was vor ANFANG erschien (probe, l.ab): Heft für Heft nach der Nummer, mit seinen Buchstaben; manche Woche gibt es nur «49A» und «49B», keine «49». So weit zurück, wie das Amtsblatt sie hergibt. */
-const saarNachNummer=async(l,h)=>{const neu=[];for(let n=Math.floor(l.nr/10),leer=0;leer<3&&neu.length<JE_ABRUF;n++){let gab=false;for(let b=0;b<9&&neu.length<JE_ABRUF;b++){const nr=n*10+b;if(nr<=l.nr)continue;await h.warte(PAUSE);const url=saarHeft(l.jahr,nr),t=await h.pdf(url);if(t===null){if(!b)continue;break}gab=true;neu.push({jahr:l.jahr,nr,am:tag(/Amtsblatt des Saarlandes Teil I vom (\d{1,2}\. \S+ \d{4})/.exec(fliess(t))?.[1]||t.slice(0,1500)),titel:'',url,text:t})}leer=gab?0:leer+1}return {neu,fertig:neu.length<JE_ABRUF}};
-const mitText=async(r,h,text)=>{for(const x of r.neu){await h.warte(PAUSE);x.text=await text(x)||''}return r};
+const saarNachNummer=async(l,h)=>{
+  const neu=[];let ab=l.seite||0;
+  for(let n=Math.floor(l.nr/10),leer=0;leer<3&&neu.length<JE_ABRUF&&!genug(neu,h);n++){let gab=false;
+    for(let b=0;b<9&&neu.length<JE_ABRUF&&!genug(neu,h);b++){const nr=n*10+b;if(nr<=l.nr)continue;await h.warte(PAUSE);const x=await lesen('SL',{jahr:l.jahr,nr,titel:'',url:saarHeft(l.jahr,nr)},h,ab);if(x===null){if(!b)continue;break}gab=true;ab=0;neu.push({...x,am:tag(/Amtsblatt des Saarlandes Teil I vom (\d{1,2}\. \S+ \d{4})/.exec(fliess(x.text))?.[1]||x.text.slice(0,1500))})}
+    leer=gab?0:leer+1}
+  return {neu,fertig:neu.length<JE_ABRUF&&!genug(neu,h)};
+};
 export const BLAETTER=Object.freeze({
   BW:nummern((j,n)=>'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/'+j+'/GBl'+j+s(n).padStart(3,'0')+'.pdf',8),
   HE:nummern((j,n)=>'https://starweb.hessen.de/cache/GVBL/'+j+'/'+s(n).padStart(5,'0')+'.pdf',5),
-  BE:async(l,heute,h)=>{const liste=[];for(let j=l.jahr;j<=Number(heute.slice(0,4));j++){const t=await h.text(BERLIN+j+'/');if(t!==null)liste.push(...ausBerlin(t));await h.warte(PAUSE)}return mitText(auswahl(liste,l,'BE'),h,x=>h.pdf(x.url))},
+  BE:async(l,heute,h)=>{const liste=[];for(let j=l.jahr;j<=Number(heute.slice(0,4));j++){const t=await h.text(BERLIN+j+'/');if(t!==null)liste.push(...ausBerlin(t));await h.warte(PAUSE)}return mitText('BE',auswahl(liste,l,'BE'),h)},
   HH:async(l,_,h)=>auswahl(ausHamburg(JSON.parse(await h.text(HAMBURG)||'null')),l,'HH'),
   NI:async(l,_,h)=>{const frage={bool:{must:[{match:{'metaData.proclamation_sheet.keyword':{query:'Nds. GVBl.'}}},{range:{'metaData.proclamation_date':{gte:l.am}}}]}};
-    return mitText(auswahl(ausNiedersachsen(JSON.parse(await h.text(NIEDERSACHSEN+'/api/search',frage)||'null')),l,'NI'),h,async x=>{const d=JSON.parse(await h.text(NIEDERSACHSEN+'/api/ndsgvbl/'+x.jahr+'/'+x.nr)||'null'),u=d?.mainDocument?.file?.downloadLink;if(!u)return x.titel;await h.warte(PAUSE);return x.titel+'\n'+(await h.pdf(NIEDERSACHSEN+u)||'')})},
+    return mitText('NI',auswahl(ausNiedersachsen(JSON.parse(await h.text(NIEDERSACHSEN+'/api/search',frage)||'null')),l,'NI'),h)},
   RP:async(l,_,h)=>auswahl(ausPfalz(await h.text(PFALZ)),l,'RP'),
   TH:parldok('TH',4000,JE_ABRUF),
   MV:parldok('MV',75000,1),
-  SH:ausListe('SH',ausKiel,{je:1,einzeln:true}),
-  SL:(l,heute,h)=>l.ab?saarNachNummer(l,h):ausListe('SL',ausSaar,{je:2})(l,heute,h)
+  SH:ausListe('SH',ausKiel),
+  SL:(l,heute,h)=>l.ab?saarNachNummer(l,h):ausListe('SL',ausSaar)(l,heute,h)
 });
 export const LAENDER=Object.freeze(Object.keys(BLAETTER));
 
-/* Weiterlesen nach der letzten bekannten Nummer eines Landes, höchstens JE_ABRUF; bei einer Liste (MIT_LISTE) mit letzte.zeilen, allem, was das Office davon kennt. h: {text(adresse, frage?, als Formular?), pdf(adresse)} → Text oder null, wenn es die Adresse nicht
-   gibt; warte(ms). → {neu:[{land, jahr, nr, am, titel, url, betrifft}], fertig: Danach kommt heute nichts mehr} */
+/* Weiterlesen nach der letzten bekannten Nummer eines Landes, höchstens JE_ABRUF; bei einer Liste (MIT_LISTE) mit letzte.zeilen, allem, was das Office davon kennt. h: {text(adresse, frage?, als Formular?) → Text oder null, wenn es die Adresse nicht
+   gibt; pdf(adresse, ab Seite) (oben, lesen); warte(ms); voll(): Die Zeit dieses Laufs ist verbraucht}. → {neu:[{land, jahr, nr, am, titel, url, betrifft}], fertig: Danach kommt heute nichts mehr} */
 export async function weiterlesen(land,letzte,heute,h){
   const r=await BLAETTER[land](letzte,heute,h);
   return {fertig:r.fertig,neu:r.neu.map(({text,...x})=>{const b=betroffen(land,text);return {land,...x,am:x.am||heute,titel:(x.titel||b.map(y=>y.stelle).find(y=>/^(?:Änderung|Neufassung|Neuerlass|Aufhebung)/.test(y))||'').slice(0,600),betrifft:b.map(y=>y.id)}})};
@@ -137,30 +148,39 @@ export function mitBlatt(v,eigene,zeilen){
 const RUHE=12*36e5,frage=async(q,wo)=>{const {data,error}=await q;if(error)throw Error('landesblatt_'+wo+': '+error.message);return data||[]},jetzt=(x=0)=>new Date(Date.now()+x).toISOString();
 /* Was in den letzten anderthalb Jahren eines unserer Gesetze änderte */
 export const landzeilen=sb=>frage(sb.from('office_landesblatt').select('land,jahr,nr,titel,am,betrifft,url').neq('betrifft','{}').gte('am',jetzt(-548*TAG).slice(0,10)).order('am',{ascending:false}).limit(400),'lesen');
-/* Die jüngste bekannte Nummer eines Landes. Ihr geprueft_am sagt, wann zuletzt nichts mehr nach ihr kam. Bei einer Liste dazu alles, was von diesem Land in letzter Zeit bekannt ist. */
-async function standVon(sb,land){
-  const alle=sb.from('office_landesblatt').select('land,jahr,nr,am,titel,url,offen,geprueft_am').eq('land',land);
+/* Die jüngste bekannte Nummer eines Landes. Ihr geprueft_am sagt, wann zuletzt nichts mehr nach ihr kam. Bei einer Liste dazu alles, was von diesem Land in letzter Zeit bekannt ist;
+   offen: alle vorgemerkten oder nicht ganz gelesenen Hefte. */
+const SPALTEN='land,jahr,nr,am,titel,url,betrifft,offen,seite,geprueft_am';
+async function standVon(sb,land,offen){
+  const alle=sb.from('office_landesblatt').select(SPALTEN).eq('land',land);
   const zeilen=await frage(MIT_LISTE.has(land)?alle.order('am',{ascending:false}).order('nr',{ascending:false}).limit(80):alle.order('jahr',{ascending:false}).order('nr',{ascending:false}).limit(1),'stand');
-  return {...(zeilen[0]||{land,...ANFANG[land],geprueft_am:null}),zeilen};
+  return {...(zeilen[0]||{land,...ANFANG[land],geprueft_am:null}),zeilen,wartet:offen.filter(z=>z.land===land).sort(nachTag)};
 }
 /* Vorgemerkt und noch nicht versucht: Dieses Land kommt gleich wieder an die Reihe. */
-const wann=x=>!x.geprueft_am||x.zeilen.some(z=>z.offen&&!z.geprueft_am)?0:Date.parse(x.geprueft_am);
+const wann=x=>!x.geprueft_am||x.wartet.some(z=>!z.geprueft_am)?0:Date.parse(x.geprueft_am),faellig=x=>x.wartet.find(z=>!z.geprueft_am||Date.parse(z.geprueft_am)<Date.now()-.8*TAG);
+/* Ein vorgemerktes Heft lesen, oder eines ab der Seite, bis zu der es gelesen ist. Was es ändert, sammelt sich an. */
+async function eines(land,z,h){
+  const x=await lesen(land,{jahr:z.jahr,nr:z.nr,am:z.am,titel:z.titel||'',url:z.url},h,z.seite||0);if(!x)return {neu:[],fertig:false};
+  const {text,...rest}=x,b=betroffen(land,text);
+  return {neu:[{land,...rest,titel:(z.titel||b.map(y=>y.stelle).find(y=>/^(?:Änderung|Neufassung|Neuerlass|Aufhebung)/.test(y))||'').slice(0,600),betrifft:[...new Set([...(z.betrifft||[]),...b.map(y=>y.id)])],...(x.offen?{geprueft_am:x.seite>(z.seite||0)?null:jetzt()}:{offen:false,seite:0})}],fertig:false};
+}
 /* Ein Land je Aufruf: das, dessen Blatt am längsten nicht angesehen ist, höchstens zweimal am Tag. → null, wenn heute keines mehr dran ist */
 export async function landesblatt(sb,{nur='',heute,haus}){
-  const stand=await Promise.all(LAENDER.filter(l=>!nur||l===nur).map(l=>standVon(sb,l))),l=stand.filter(x=>nur||wann(x)<Date.now()-RUHE).sort((a,b)=>wann(a)-wann(b))[0];if(!l)return null;
-  const tabelle=()=>sb.from('office_landesblatt'),lege=async z=>frage(tabelle().upsert(z,{onConflict:'land,jahr,nr'}),'ablegen'),merke=(wert,x)=>frage(tabelle().update({geprueft_am:wert}).eq('land',l.land).eq('jahr',x.jahr).eq('nr',x.nr),'ablegen'),erste={land:l.land,jahr:l.jahr,nr:l.nr,am:l.am,titel:'',url:QUELLE[l.land],betrifft:[]};
+  const offen=await frage(sb.from('office_landesblatt').select(SPALTEN).eq('offen',true).limit(300),'stand'),stand=await Promise.all(LAENDER.filter(l=>!nur||l===nur).map(l=>standVon(sb,l,offen))),l=stand.filter(x=>nur||wann(x)<Date.now()-RUHE).sort((a,b)=>wann(a)-wann(b))[0];if(!l)return null;
+  const tabelle=()=>sb.from('office_landesblatt'),lege=async z=>frage(tabelle().upsert(z,{onConflict:'land,jahr,nr'}),'ablegen'),merke=(wert,x)=>frage(tabelle().update({geprueft_am:wert}).eq('land',l.land).eq('jahr',x.jahr).eq('nr',x.nr),'ablegen'),erste={land:l.land,jahr:l.jahr,nr:l.nr,am:l.am,titel:'',url:QUELLE[l.land],betrifft:[]},spaet=jetzt(40*60e3-RUHE),heft=faellig(l);
+  // Reicht die Rechenzeit nicht, bricht der Lauf ab, und danach geschieht hier nichts mehr. Deshalb steht vorher da: dieses Heft erst morgen wieder, dieses Land erst in vierzig Minuten.
+  if(heft)await merke(jetzt(),heft);else if(!l.zeilen.length)await lege({...erste,geprueft_am:spaet});else if(!l.offen)await merke(spaet,l);
   try{
-    const {neu,fertig}=await weiterlesen(l.land,l,heute,haus),ende=neu.at(-1)||l;
+    const {neu,fertig}=heft?await eines(l.land,heft,haus):await weiterlesen(l.land,l,heute,haus),ende=neu.at(-1)||heft||l;
     for(const z of neu)await lege(z);
     // Danach kommt heute nichts mehr: Das weiß die jüngste Nummer, auch die, mit der ein Land beginnt.
     if(fertig){const jung=neu.reduce((a,b)=>spaeter(b,a,l.land)?b:a,l);if(!l.zeilen.length&&jung===l)await lege({...erste,geprueft_am:jetzt()});else await merke(jetzt(),jung)}
     const ids=[...new Set(neu.flatMap(b=>b.betrifft))];
     if(ids.length){const da=await landzeilen(sb),koepfe=await frage(sb.from('office_vorschriften').select('id,angekuendigt').in('id',ids),'kopf');for(const k of koepfe)await frage(sb.from('office_vorschriften').update({angekuendigt:mitBlatt(VORSCHRIFTEN.find(v=>v.id===k.id),k.angekuendigt,da)}).eq('id',k.id),'kopf')}
-    return {land:l.land,bis:ende.jahr+'/'+ende.nr,gelesen:neu.filter(b=>!b.offen).map(b=>b.jahr+'/'+b.nr),offen:neu.filter(b=>b.offen).map(b=>b.jahr+'/'+b.nr),betrifft:ids,fertig};
+    return {land:l.land,bis:ende.jahr+'/'+ende.nr,gelesen:neu.filter(b=>!b.offen).map(b=>b.jahr+'/'+b.nr),offen:(neu.length?neu:heft?[heft]:[]).filter(b=>b.offen).map(b=>b.jahr+'/'+b.nr+(b.seite?' bis S. '+b.seite:'')),betrifft:ids,fertig};
   }catch(e){
     // Antwortet ein Haus nicht, kommen die anderen trotzdem an die Reihe: Dieses versucht es in vierzig Minuten wieder, ein vorgemerktes Heft am nächsten Tag.
-    const spaet=jetzt(40*60e3-RUHE);
-    if(l.zeilen.length){await merke(spaet,l);await frage(tabelle().update({geprueft_am:spaet}).eq('land',l.land).eq('offen',true).is('geprueft_am',null),'ablegen')}else await lege({...erste,geprueft_am:spaet});
+    if(l.zeilen.length&&!l.offen)await merke(spaet,l);await frage(tabelle().update({geprueft_am:spaet}).eq('land',l.land).eq('offen',true).is('geprueft_am',null),'ablegen');
     throw Error(l.land+' '+String(e?.message||e));
   }
 }

@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-28 · Vorschriften: Ein dickes Gesetzblatt hält die anderen nicht mehr auf · Claude
+- Qué cambió y por qué: Beim Zurückblättern im Amtsblatt des Saarlandes brach der Lauf ab. Eine Funktion hat zwei Sekunden Rechenzeit, und zwei Hefte dort brauchen mehr. Gestern Nacht hatte ich die nächtliche Lesung mit zwei Heften je Lauf ausgeliefert. Das erste dicke Heft hätte jede Nacht denselben Lauf abgebrochen, und weil nach einem Abbruch nichts mehr geschieht, wären auch die anderen neun Länder nicht mehr drangekommen. Gemerkt vor der ersten Nacht; es ist nichts passiert.
+  - **Seite für Seite:** Ein Lauf liest, so weit seine Zeit reicht. Die Zeile hält die Seite fest, der nächste Lauf macht dort weiter. Vorher endete das Lesen bei Seite 150, ohne es zu sagen.
+  - **Erst vermerken, dann lesen:** Bevor ein Lauf ein Heft öffnet, steht schon da, dass es erst morgen wieder dran ist und sein Land in vierzig Minuten. Bricht er ab, lesen die nächsten Läufe die anderen Länder.
+  - **Was nicht gelesen ist, gilt nicht als gelesen:** Eine Datei, die fehlt, oder eine von mehr als 15 MB zählte bisher als gesehen. Jetzt bleibt sie vorgemerkt, und die Seite nennt nur das Heft davor.
+- Archivos: `office-vorschriften/{landesblatt.mjs,index.ts}`, `tests/office-vorschriften-landesblatt.test.mjs`, `tests/sql/office-vorschriften-acceptance.sql`, Technik.
+- Base de datos: `20261228005500_office_landesblatt_seite.sql`: eine neue Spalte `seite` in `office_landesblatt`, sonst nichts; noch nicht angewendet.
+- Deploy de funciones: `office-vorschriften`; noch nicht geschehen.
+- Cómo se probó: ein erfundenes Heft mit fünf Seiten, zwei je Lauf, das zwei Gesetze ändert; ein Lauf, der mitten im Lesen hängen bleibt, in einem Land mit Liste und in einem mit festen Adressen; die Rechenzeit an echten Heften gemessen (rund 7 ms je Seite).
+- Aprendizaje: Ein `catch` hilft nur, wenn der Lauf noch lebt. Was einen Abbruch überstehen soll, muss vorher geschrieben sein.
+- Quedó pendiente o sin probar: die älteren Hefte des Saarlands nach der Auslieferung.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-28 · Baurecht: Eine Frage weniger · Claude
 - Qué cambió y por qué: In einem Projekt mit Ausstellung und Café fragte die Seite nach dem größten Raum für Veranstaltungen, nach den Personen darin und nach den Gastplätzen, und die KI danach noch einmal nach allem zusammen. Ihre Frage wartet jetzt, bis die nach dem Raum beantwortet ist: Mit der Antwort liest sie den Bereich ohnehin neu.
 - Archivos: `baurecht-seite.js`, `tests/browser/office-baurecht-regeln.chromium.mjs`.
