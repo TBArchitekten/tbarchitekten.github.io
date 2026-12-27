@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Prüfung findet, wonach sie fragt. Dass jede Zeile des Drucks irgendwo im Text steht, sagt nichts darüber, ob sie am richtigen Ort steht. Am meisten fand der Vergleich derselben Stelle in vielen Ländern.
 - Quedó pendiente o sin probar: Die elf Gesetze aus Nordrhein-Westfalen sind nur in sich geprüft; das amtliche Portal antwortet hier nicht.
 - Nachtrag: PR #505 wurde am 27.12.2026 um 16:50 zusammengeführt und ausgeliefert; die 52 Texte sind seit 17:05 abgelegt und stimmen mit den Dateien überein.
-- PR: (siehe Merge)
+- PR: #506
 
 ---
 
