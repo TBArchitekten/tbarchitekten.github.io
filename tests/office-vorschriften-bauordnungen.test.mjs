@@ -8,11 +8,11 @@ import {ausAblage,ausMarkdown,buchstaben,listen,volltext} from '../supabase/func
 const require=createRequire(import.meta.url),K=require('../vorschriften-kern.js'),V=require('../vorschriften-verweis.js'),L=require('../vorschriften-laender.js'),wo=n=>new URL('../'+n,import.meta.url),roh=v=>JSON.parse(fs.readFileSync(wo('vorschriften-texte/'+v+'.json'),'utf8'));
 const IDS=VORSCHRIFTEN.filter(v=>v.art==='ablage').map(v=>v.id),HEUTE='2026-12-26',text=(v,s,tag=HEUTE)=>volltext(ausAblage(roh(v),tag).teile.find(t=>t.schluessel===s).inhalt,{saetze:false});
 const ORDNUNG=Object.fromEntries(Object.entries(L.LAENDER).map(([l,a])=>[l,a.bauordnung]));
+const alle=new Map(VORSCHRIFTEN.map(v=>[v.id,v])),lang=v=>K.fassungLang({...K.kopf({...alle.get(v),stand:roh(v).stand,gilt_ab:roh(v).giltAb||null}),gilt_ab:roh(v).giltAb});
 
 test('Jedes Land hat seine Bauordnung im Wortlaut; wo der Text nicht vom Portal des Landes kommt, steht dabei, woher',()=>{
-  const alle=new Map(VORSCHRIFTEN.map(v=>[v.id,v]));assert.equal(Object.keys(ORDNUNG).length,16);
+  assert.equal(Object.keys(ORDNUNG).length,16);
   for(const [land,v] of Object.entries(ORDNUNG)){assert.equal(typeof v,'string',land);assert.equal(alle.get(v)?.land,land);assert.equal(alle.get(v).gruppe,'bauordnung');assert.ok(V.GESETZE.some(g=>g.id===v),v)}
-  const lang=v=>K.fassungLang({...K.kopf({...alle.get(v),stand:roh(v).stand,gilt_ab:roh(v).giltAb||null}),gilt_ab:roh(v).giltAb});
   assert.match(lang('hb-bremlbo'),/vom Office aus den Drucksachen der Bürgerschaft zusammengestellt$/);assert.match(lang('sh-lbo'),/vom Office aus den Drucksachen des Landtags zusammengestellt$/);
   for(const v of ['sl-lbo','sl-bauvorlvo','sl-vstaettvo','sl-hochhvo'])assert.match(lang(v),/aus der Ausgabe der Ingenieurkammer des Saarlandes$/);
   assert.equal(lang('st-bauo'),'Fassung ab 01.08.2026, aus einer nicht amtlichen Abschrift, geprüft an der amtlichen Ausgabe von 2019');
@@ -34,6 +34,16 @@ test('Mecklenburg-Vorpommern und Sachsen-Anhalt: Garagen, Wohnen mit Pflege und 
   assert.match(text('st-nbg','34'),/^a\) bis zu 1,50 Meter Höhe 0,50 Meter$/m);assert.match(text('st-nbg','32'),/mehr als 1 000 Euro/);assert.match(text('st-nbg','45'),/^Dieses Gesetz tritt am 1\. Januar 1998 in Kraft\.$/);
   // Die Broschüre trennt Silben mit einem Leerzeichen; keine davon bleibt stehen.
   assert.doesNotMatch(JSON.stringify(roh('st-nbg')),/leist en|Grunds tücken|"[a-zä] [a-zä]{2,}/);
+});
+
+test('Schleswig-Holstein und Niedersachsen: Denkmalschutz, Wohnen mit Pflege, Nachbarrecht und Schulen, wie beschlossen und mit jeder Änderung',()=>{
+  const teile=v=>roh(v).teile,absaetze=(v,s)=>teile(v).find(t=>t.schluessel===s).inhalt.map(a=>a[1]);assert.deepEqual(['ni-nnachbg','ni-schulbaur','sh-dschg','sh-sbstg'].map(v=>teile(v).length),[67,16,26,32]);
+  // Der Ausschuss strich in § 9 einen Absatz: Danach zählt weiter, was rechts steht. 2020 fiel in § 10 Absatz 3 weg.
+  assert.equal(teile('sh-dschg')[0].nr,'Präambel');assert.deepEqual([absaetze('sh-dschg','9'),absaetze('sh-dschg','10')],[['1','2','3'],['1','2','3','4']]);assert.match(text('sh-dschg','13'),/vier Wochen/);
+  assert.match(text('sh-sbstg','7'),/gleichgestellte Wohnformen/);assert.equal(teile('sh-sbstg').find(t=>t.schluessel==='10').titel,'(gestrichen)');assert.match(text('sh-sbstg','18'),/^Nach einer Regelprüfung gemäß § 20 Absatz 1 erstellt die zuständige Behörde einen Prüfbericht\./);assert.match(text('sh-sbstg','23'),/Der Belegungsstopp ist zu befristen\./);
+  assert.match(text('ni-nnachbg','21a'),/0,25 m/);assert.match(text('ni-nnachbg','50'),/^f\) über 15 m Höhe 8,00 m\.$/m);assert.deepEqual(teile('ni-nnachbg').find(t=>t.schluessel==='47').gliederung,['Neunter Abschnitt Hammerschlags- und Leiterrecht']);assert.match(text('ni-schulbaur','3-4'),/mindestens 1,20 m je 200/);
+  for(const v of ['ni-nnachbg','sh-dschg','sh-sbstg'])assert.doesNotMatch(JSON.stringify(teile(v)),/Wolters Kluwer|Drucksache \d+\/\d+ {2}|Unter-\d|\( §/,v);
+  assert.match(lang('ni-nnachbg'),/aus der Ausgabe der Stadt Munster, die Änderungen am Gesetzblatt geprüft$/);assert.match(lang('sh-sbstg'),/vom Office aus den Drucksachen des Landtags zusammengestellt$/);
 });
 
 test('In keinem Text steht, was nicht zum Gesetz gehört: Fußnoten der Seite, Platzhalter eines Entwurfs, Marken einer Abschrift',()=>{
