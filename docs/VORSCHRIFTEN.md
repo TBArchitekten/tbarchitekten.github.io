@@ -49,6 +49,7 @@ Der Assistent antwortet mit demselben Ergebnis: «Was gilt für unser Haus?», �
 - **Berichtigen:** Ein Wert lässt sich ändern oder ergänzen. Er gilt sofort für das ganze Team und geht Unterlage und Modell vor. **Eintrag entfernen** nimmt ihn zurück. Dort stehen auch die Antworten auf Fragen.
 - **Im Projekt entschieden, angenommen oder offen:** Was Protokolle, Angebote und Pläne selbst zum Baurecht sagen, steht beim passenden Ergebnis. Folgt aus den Maßen etwas anderes, sagt es die Zeile.
 - Bei mehreren Häusern steht zuerst das höchste da; oben wechselt man.
+- **Studien und Pläne anderer:** Aus einer Machbarkeitsstudie des Büros gilt die empfohlene Fassung. Eine frühere Planung anderer ist Hintergrund, kein eigenes Haus. Brandschutzkonzept, Statik, Vermessung und Bebauungsplan zählen ganz.
 - **Mit anderen Maßen durchspielen** öffnet das Formular mit den Werten des Projekts. Es ändert daran nichts, bis man sie übernimmt. **Alle Vorschriften** führt zu Themen, Gesetzen, Ländern und Urteilen.
 
 Das Ergebnis ist so gut wie die Unterlagen. Vor dem Bauantrag gehört jede Angabe und jeder Punkt geprüft.
@@ -57,9 +58,11 @@ Das Ergebnis ist so gut wie die Unterlagen. Vor dem Bauantrag gehört jede Angab
 
 - **Die Höhe** des obersten Fußbodens entscheidet über die Gebäudeklasse. Sie zählt ab dem Gelände im Mittel, nicht ab dem Erdgeschoss. Das Office rechnet sie aus den Fußböden im Schnitt und den Höhen an den Ecken des Hauses im Lageplan; aufgeklappt stehen alle Geschosse und Ecken da.
 - **Fehlt das Gelände,** rechnet es ab dem Erdgeschoss und sagt, ab wann es eine andere Klasse wäre. Passt ±0,00 nicht zur Vermessung, steht der Widerspruch oben. Fehlt jede Höhe, warten Rettungswege, Bauteile und Treppen; alles andere steht schon da.
+- **Am Hang:** Ein Gartengeschoss sagt, wie tief das Gelände auf seiner Seite liegt. Entscheidet das über die Gebäudeklasse, bleibt sie offen («3 oder 4»); die Seite nennt die Grenze und fragt zuerst nach der Höhe.
 - **Ein Einfamilienhaus** ist eine einzige Wohnung. Was nur zwischen Wohnungen gilt, steht unter «Betrifft dieses Haus nicht». Rettungswege und Treppenraum gelten auch dort; oben steht, warum.
 - **Was eine niedrigere Klasse ändern würde:** Liegt das Haus knapp über einer Grenze, zeigt die Zeile unter dem Ergebnis, um wie viel und welche Anforderungen dann wegfielen.
 - **Knapp an einer Grenze:** Liegen nur Zentimeter zwischen zwei Gebäudeklassen, steht oben, was auf der anderen Seite gälte.
+- **Abstandsflächen:** Unter «Grundstück und Nachbarn» steht das Maß des Landes, etwa «0,4 H, mindestens 3 m». In München, Nürnberg und Augsburg entscheidet, ob Gebäude der Klassen 1 bis 3 die nähere Umgebung prägen: Dann gilt 1 H. Die Seite fragt danach, sobald das Haus dort steht. Ein Bebauungsplan oder eine Satzung geht vor.
 
 ## Am Haus prüfen
 

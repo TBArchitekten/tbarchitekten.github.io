@@ -33,6 +33,44 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Baurecht: Am Hang zählt, wie tief das Gelände liegt · Claude
+- Qué cambió y por qué: Beim Nachlesen der Projekte nach #509 kam ein Haus am Hang in die falsche Klasse. Der Schnitt nennt Fußböden, aber kein Gelände; das Office rechnete ab dem Erdgeschoss und blieb knapp unter 7 m. Der Schnitt zeigt aber ein Gartengeschoss: Auf seiner Seite liegt das Gelände ein Geschoss tiefer, im Mittel also auch.
+  - **Gartengeschoss:** Es sagt, wie tief das Gelände auf einer Seite reicht. Steht auch die hohe Seite da, liegt das Mittel dazwischen. Steht keine da, rechnet das Office mit beiden Enden; ändert das die Klasse, steht «3 oder 4» da, mit der Grenze, und die Seite fragt zuerst nach der Höhe. Es heißt auch nicht mehr Kellergeschoss.
+  - **Mehrere Wohnungen:** Über 7 m fragte die Seite nach der größten Wohnung, auch bei vieren mit zusammen 780 m². Sind sie im Schnitt klein, fragt sie nicht mehr; der Satz nennt, ab wann es Klasse 5 wäre.
+  - **Studien:** Die Seite «Grundstück und Umgebung» mit der Topografie zählt jetzt zu den Plänen, und wenn ein Text sagt, von welcher Höhe auf welche das Grundstück fällt, gelten beide.
+  - **Normen:** Nennt ein Punkt die Ausgabe einer Norm, steht ihre Nummer dabei.
+- Archivos: `_office/{haus-geometrie,haus-lesen}.mjs` (`haus-lesen-5`), `_office/baurecht-regeln.mjs`, `vorschriften-pruefen.js` mit Kopie, `vorschriften-projekt.js`, `tests/office-{haus-geometrie,vorschriften-pruefen,baurecht-pruefen}.test.mjs`, `tests/browser/office-baurecht-projekt.chromium.mjs`, Anleitung, Technik.
+- Base de datos: keine Änderung am Aufbau. Das Office liest jedes Haus einmal neu.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`; noch nicht geschehen.
+- Cómo se probó: erdachte Häuser am Hang ohne Gelände, mit einer Seite und mit beiden, in fünf Ländern; die Seite im Browser, von «3 oder 4» über die Antwort bis zur Klasse 4. Zwei Villen nach #509 Punkt für Punkt am Gesetz nachgesehen: Es stimmt, was dort steht.
+- Aprendizaje: Was ein Plan nicht beschriftet, zeigt er oft trotzdem. Ein Geschoss, das sich zum Garten öffnet, ist eine Höhe des Geländes.
+- Quedó pendiente o sin probar: das Haus am Hang selbst, neu gelesen nach der Auslieferung.
+- Nachtrag: PR #509 wurde am 27.12.2026 um 23:03 zusammengeführt und ausgeliefert; die neun Funktionen antworten, 24 Dateien der Seite sind auf dem Stand des Repos.
+- PR: #510
+
+---
+
+### 2026-12-27 · Baurecht: Was beim Nachlesen der Projekte auffiel · Claude
+- Qué cambió y por qué: Nach #508 hat das Office die Häuser neu gelesen. Jedes Ergebnis ist am Gesetz und an den Plänen nachgesehen. Das meiste stimmte; das hier nicht:
+  - **Abstandsflächen in großen Städten:** Das Office nannte überall 0,4 H. In München, Nürnberg und Augsburg gilt 1 H, wo Gebäude der Klassen 1 bis 3 die nähere Umgebung prägen; das stand nur in einer Regel versteckt. Jetzt ist die Abstandsfläche ein eigenes Ergebnis, in allen sechzehn Ländern, und die Seite fragt nach der Umgebung.
+  - **Neues Recht ab 1. Januar:** Der Satz nannte schon die neue Fassung, der Wortlaut daneben noch die alte. Das Modell hielt das für einen Widerspruch. Jetzt trägt jeder solche Satz seinen Tag.
+  - **Halbe Sätze:** Lange Bedingungen endeten mitten im Satz mit «…». Jetzt endet jeder Text nach einem ganzen Satz.
+  - **Studien:** Eine Machbarkeitsstudie des Büros galt nicht als Mappe mit Plänen, eine ältere Voranfrage anderer dagegen ganz. So fehlten Wohnungen und Flächen der empfohlenen Fassung.
+  - **Doppelte Pläne:** Derselbe Plan zählte als einzelnes Blatt und noch einmal in der Präsentation und nahm anderen den Platz.
+  - **Eine Klasse niedriger:** Der Hinweis fehlte, wenn niemand wusste, ob das Haus frei steht.
+  - **Bäume:** Der Schutz durch Satzung oder Verordnung der Gemeinde (§ 29 BNatSchG) fehlte als Regel.
+  - **Geschosse** nur nach Grundrissen gezählt sind eine Untergrenze: Einer kann fehlen.
+- Archivos: `vorschriften-{pruefen,themen}.js` mit Kopien, `_office/{haus-lesen,haus-geometrie}.mjs` (`haus-lesen-4`), `_office/baurecht-{regeln,pruefen}.mjs`, `_office/{vorschriften-lesen,werkzeug-lesen}.mjs`, `vorschriften-{projekt,haus}.js`, `modell.js`, `tests/office-{vorschriften-pruefen,baurecht-pruefen,haus-geometrie}.test.mjs`, `tests/browser/office-baurecht-{projekt,regeln}.chromium.mjs`, Anleitung, Technik, ESTADO.
+- Base de datos: keine Änderung am Aufbau. Das Office liest jedes Haus einmal neu und danach nur die Bereiche, in denen sich etwas geändert hat.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`; noch nicht geschehen.
+- Cómo se probó: alle Tests; dazu die Auswahl der Seiten bei jedem Projekt vorher und nachher verglichen, jede weggefallene Seite nachgesehen: Es waren Doppelte.
+- Aprendizaje: Eine Ausnahme, die nur in einem Regelsatz steht, übersieht man. Was ein Maß am Haus ändert, gehört in die Rechnung, mit einer Frage, wenn es an etwas hängt, das kein Plan sagt.
+- Quedó pendiente o sin probar: die neue Lesung an den Häusern selbst, nach der Auslieferung.
+- Nachtrag: PR #508 wurde am 27.12.2026 um 22:08 zusammengeführt und ausgeliefert; alle neun Funktionen antworten, die Seite ist auf dem Stand des Repos.
+- PR: #509
+
+---
+
 ### 2026-12-27 · Baurecht: Das Haus genau lesen, und ein Einfamilienhaus ist kein Mietshaus · Claude
 - Qué cambió y por qué: Gari sah in einer Villa «Wohnungen 1», Regeln für mehrere Wohnungen und einen Rettungsweg, dem er nicht traute, und bat darum, «Baurecht» in jedem Projekt nachzuprüfen und danach an erdachten Häusern zu testen. Der Rettungsweg war richtig, die Begründung fehlte; falsch war anderes:
   - **Die Höhe** zählte ab dem Erdgeschoss, wo das Gelände nicht beschriftet schien. Sie entscheidet über die Gebäudeklasse und zählt ab dem Gelände im Mittel. Das Modell liest jetzt nur ab, was in den Plänen steht (Fußböden, Höhen an den Ecken, lichte Höhen, ±0,00 über dem Meer); gerechnet wird ohne KI in `haus-geometrie.mjs`. Am Hang ist dasselbe Haus dadurch mehr als einen Meter höher.

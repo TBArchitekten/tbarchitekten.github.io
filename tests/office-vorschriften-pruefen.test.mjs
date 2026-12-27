@@ -196,6 +196,38 @@ test('Baden-Württemberg: Den Standsicherheitsnachweis prüft bei Wohngebäuden 
   const g=pruefe({...HAUS,garage:232},'BW').e.garage;assert.deepEqual([g.wert,g.satz],['Mittelgarage','232 m² Nutzfläche. Rampe höchstens 15 %, 2,75 m breit.']);
 });
 
+test('Abstandsflächen stehen beim Haus, in jedem Land mit seinem Maß; in Bayerns drei großen Städten entscheidet, was die Umgebung prägt',()=>{
+  const ab=(a,l)=>{const e=pruefe(a,l).e.abstand;return [e.stand,e.wert]},villa={nutzung:'wohnen',wohnungen:1,hoehe:3.1,geschosse:2,summe:236,frei:true};
+  for(const l of [...ACHT,...DAZU]){const e=pruefe(HAUS,l).e.abstand;assert.ok(e?.wert&&e.stand!=='offen',l);assert.equal(e.gruppe,'grundstueck');assert.equal(e.thema,'abstand');assert.match(e.satz,/Bebauungsplan oder Satzung können anderes festlegen\.$/,l);assert.ok(e.z.length,l)}
+  assert.deepEqual([ab(HAUS,'BY'),ab(HAUS,'BW'),ab(HAUS,'MV'),ab(villa,'MV'),ab(villa,'NW'),ab(HAUS,'NW')].map(x=>x[1]),['0,4 H, mindestens 3 m','0,4 der Wandhöhe, mindestens 2,50 m','4 m','3 m','3 m','0,4 H, mindestens 3 m']);
+  assert.equal(ab({...HAUS,gebiet:'GE'},'BY')[1],'0,2 H, mindestens 3 m');assert.match(pruefe(HAUS,'BW').e.abstand.satz,/das Dach zählt über 45° zu einem Viertel, über 70° ganz\. Vor Wänden bis 5 m Breite genügen 2 m\./);assert.match(pruefe(HAUS,'BE').e.abstand.satz,/das Dach hat eigene Abstandsflächen/);
+  // Eine Stadt über 250 000 Einwohner: Bis jemand sagt, was die Umgebung prägt, stehen beide Maße da.
+  const stadt={...villa,hoehe:6.4,geschosse:3,summe:430,gross:true},offen=pruefe(stadt).e.abstand;assert.deepEqual([offen.stand,offen.wert,offen.fehlt],['offen','1 H oder 0,4 H',['umgebung']]);assert.match(offen.satz,/^Die Stadt hat mehr als 250 000 Einwohner\. Prägen Gebäude der Klassen 1 bis 3 die nähere Umgebung, gilt 1 H, mindestens 3 m, vor bis zu zwei Wänden von höchstens 16 m Länge 0,5 H; sonst 0,4 H, mindestens 3 m\. Vor einer 8 m hohen Wand sind das 8 m oder 3,20 m\./);
+  assert.deepEqual([ab({...stadt,umgebung:true},'BY'),ab({...stadt,umgebung:false},'BY'),ab({...stadt,gebiet:'MU'},'BY')],[['ist','1 H, mindestens 3 m'],['ist','0,4 H, mindestens 3 m'],['ist','0,4 H, mindestens 3 m']]);assert.equal(ab(stadt,'BW')[1],'0,4 der Wandhöhe, mindestens 2,50 m','nur in Bayern');
+  assert.deepEqual(['Am Markt 1, 80331 München','90402 Nürnberg','Am Platz 1, 86150 Augsburg','82319 Starnberg','30159 Hannover','','Augsburg'].map(P.grosseGemeinde),[true,true,true,false,false,false,false]);
+  // Aus der Adresse des Projekts; wer etwas anderes einträgt, geht vor.
+  const q=P.vomProjekt({ort:'Am Markt 1, 80331 München',aufgabe:{nutzung:'villa'}});assert.equal(q.werte.gross,true);assert.equal(P.vomProjekt({ort:'Seestraße 12, 82319 Starnberg'}).werte.gross,undefined);assert.equal(P.vomProjekt({ort:'80331 München',haus:{gross:false}}).werte.gross,false);
+});
+test('Was eine niedrigere Klasse ändern würde, steht auch da, wenn niemand weiß, ob das Haus frei steht, und wenn die Fläche nur eine Untergrenze ist',()=>{
+  const x={nutzung:'wohnen',wohnungen:1,hoehe:6.46,ab_eg:true,geschosse:3,summe:425.63,mindestens:['summe'],plan:'34'},l=P.hebel(x,o('BY'));assert.deepEqual(l.map(y=>[y.klasse,y.frei,y.um,y.wenn]),[[2,1,'mindestens 25 m² weniger Fläche','das Haus ohne Keller höchstens 400 m² Brutto-Grundfläche hätte']]);
+  assert.deepEqual(l[0].anders.find(y=>y.name==='Treppenraum'),{name:'Treppenraum',von:'eigener Treppenraum',nach:'kein eigener nötig'});assert.equal(P.hebel({...x,frei:true},o('BY'))[0].klasse,1);assert.deepEqual(P.hebel({...x,summe:640},o('BY')),[],'zu weit weg');
+});
+test('Am Hang ohne Höhe des Geländes: Die Klasse bleibt offen, wenn das Gartengeschoss über sie entscheidet, und der Satz sagt, ab wann',()=>{
+  const haus={nutzung:'wohnen',wohnungen:4,summe:780,hoehe:5.9,ab_eg:true,hang:3.1,geschosse:3,plan:'ja'},r=pruefe(haus,'BW');assert.equal(r.gk,'3 oder 4');assert.deepEqual([r.e.klasse.stand,r.e.klasse.fehlt],['offen',['hoehe']]);
+  assert.match(r.e.klasse.satz,/Das Gartengeschoss liegt 3,10 m tiefer als das Erdgeschoss, auf seiner Seite also auch das Gelände\. Liegt es im Mittel mehr als 1,10 m unter dem Erdgeschoss, ist es Klasse 4, sonst Klasse 3\.$/);assert.match(r.e.klasse.knapp,/^Das Gartengeschoss liegt/);
+  assert.equal(pruefe({...haus,wohnungen:3,summe:610,hoehe:3,hang:2.95,geschosse:2},'BW').gk,'3','auf beiden Seiten dieselbe');assert.equal(pruefe({...haus,wohnungen:1,summe:640,hoehe:6,hang:3},'BY').gk,'3 oder 5');assert.equal(pruefe({...haus,ab_eg:undefined},'BW').gk,'3','ist das Gelände bekannt, zählt es nicht');
+  // Aus dem Projekt; wer die Höhe selbst einträgt, geht vor.
+  const g={haeuser:[{name:'Haus 1',werte:{nutzung:'wohnen',wohnungen:4,summe:780,hoehe:5.9},belege:{hoehe:{s:1,z:'+5,90',u:1,t:3.1}}}],stellen:{1:{art:'dokument',id:'d',name:'Schnitt.pdf'}}};assert.equal(P.vomProjekt({gelesen:g}).werte.hang,3.1);const q=P.vomProjekt({gelesen:g,haus:{hoehe:7.7}}).werte;assert.deepEqual([q.hoehe,q.hang,q.ab_eg],[7.7,undefined,undefined]);
+});
+test('Mehrere Wohnungen, im Schnitt unter 250 m²: Nach der größten fragt niemand, der Satz nennt, wann es Klasse 5 wäre',()=>{
+  const haus={nutzung:'wohnen',wohnungen:4,summe:780,hoehe:7.6,geschosse:4,plan:'ja'},r=pruefe(haus,'BW').e.klasse;assert.deepEqual([r.wert,r.stand,r.fehlt],['4','ist',[]]);assert.match(r.satz,/^Oberster Fußboden 7,60 m über dem Gelände, 4 Wohnungen mit zusammen 780 m²\. Klasse 5 wäre es nur mit einer Wohnung von mehr als 400 m²\./);
+  assert.match(pruefe(haus,'NW').e.klasse.satz,/von mehr als 400 m² in einem Geschoss\./);assert.deepEqual([pruefe({...haus,wohnungen:2,summe:900}).gk,pruefe({...haus,mindestens:['summe']}).gk,pruefe({...haus,wohnungen:1}).gk,pruefe({...haus,groesste:450}).gk],['4 oder 5','4 oder 5','5','5']);
+});
+test('Eine Tiefgarage ist eine geschlossene Garage; dass es eine ist, sagt der Plan',()=>{
+  const g={haeuser:[{name:'Villa',werte:{nutzung:'wohnen',wohnungen:1,hoehe:5,garage:232},belege:{garage:{s:1,z:'Tiefgarage 232,00 m2'}}}],stellen:{1:{art:'dokument',id:'d',name:'Grundriss UG.pdf'}}},q=P.vomProjekt({gelesen:g});assert.equal(q.werte.tief,true);
+  assert.match(pruefe(q.werte,'BW').e.garage.satz,/^232 m² Nutzfläche\. Als Tiefgarage ist sie eine geschlossene Garage\./);assert.match(P.inWorten(q.werte),/Tiefgarage 232 m²/);g.haeuser[0].belege.garage.z='GARAGE 232,00 m2';assert.equal(P.vomProjekt({gelesen:g}).werte.tief,undefined);
+});
+
 test('Was am Verfahren hängt: Befreiung, Sonderbau, kein Plan; was fehlt, bleibt offen und wird nicht angenommen',()=>{
   assert.equal(wert({...HAUS,plan:'befreiung'},'BY','verfahren'),'Vereinfachtes Verfahren');assert.match(pruefe({...HAUS,plan:'befreiung'}).e.verfahren.satz,/Befreiung oder Ausnahme gibt es keine Genehmigungsfreistellung/);assert.match(pruefe({...HAUS,plan:'befreiung'},'MV').e.verfahren.satz,/sobald die Befreiung erteilt ist/);assert.equal(wert({...HAUS,plan:'34'},'BY','verfahren'),'Vereinfachtes Verfahren');
   const v=pruefe({...HAUS,plan:''}).e.verfahren;assert.equal(v.stand,'offen');assert.deepEqual(v.fehlt,['plan']);
