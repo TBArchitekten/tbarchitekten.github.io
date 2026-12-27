@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein PDF als Text gelesen verliert, was nur gezeichnet ist: den Strich durch ein Wort, die Seite einer Fußnote.
 - Quedó pendiente o sin probar: die Verordnungen von Schleswig-Holstein; dort liegt jeder Jahrgang des Gesetzblatts seit 1947 offen.
 - Nachtrag: PR #502 wurde am 27.12.2026 um 08:11 zusammengeführt und ausgeliefert. Das Amtsblatt des Saarlandes antwortet jetzt; frei liegen dort aber nur die neuesten Nummern, das Archiv schließt Maschinen aus. In Schleswig-Holstein reicht die Datei eines Jahrgangs bis 848 MB; der Server holt davon nur das Stück mit den gesuchten Seiten.
-- PR: (siehe Merge)
+- PR: #503
 
 ---
 
