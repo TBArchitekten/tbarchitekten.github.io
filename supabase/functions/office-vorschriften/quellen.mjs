@@ -33,7 +33,9 @@ const sl=(id,kuerzel,titel,gruppe,wache)=>ablage('sl-'+id,kuerzel,titel,gruppe,{
 const BW_TB='https://mlw.baden-wuerttemberg.de/de/bauen-wohnen/bautechnik-und-bauoekologie/technische-baubestimmungen',BW_D='https://mlw.baden-wuerttemberg.de/fileadmin/redaktion/m-mlw/intern/Dateien/03_Bauen-Wohnen/Baurecht/3_Verwaltungsvorschriften/VWV_TB/VwV_TB_2025_12/';
 const bwtb=(id,datei,kuerzel,titel)=>ablage('bw-'+id,kuerzel,titel,'technik',{url:BW_D+datei,seite:BW_TB,wache:datei});
 const NI_TB='https://www.mw.niedersachsen.de/download/',NI_TBS='https://www.mw.niedersachsen.de/startseite/bauen_wohnen/bauordnungsrecht_bautechnik_und_gebaudeenergierecht/bautechnik/technische_baubestimmungen/technische-baubestimmungen-217328.html';
-const HE_P='https://wirtschaft.hessen.de/',hvvtb=(id,kuerzel,titel,gruppe,x={})=>ablage('he-'+id,kuerzel,titel,gruppe,{url:HE_P+'sites/wirtschaft.hessen.de/files/2025-12/hessische_verwaltungsvorschrift_technische_baubestimmungen_h-vv_tb-stand_20-november_2025.pdf.pdf',seite:HE_P+'wohnen-und-bauen/baurecht-und-bautechnik',wache:'h-vv_tb-stand_20-november_2025.pdf',...x});
+const HE_P='https://wirtschaft.hessen.de/',HE_TB=HE_P+'sites/wirtschaft.hessen.de/files/2025-12/hessische_verwaltungsvorschrift_technische_baubestimmungen_h-vv_tb-stand_20-november_2025.pdf.pdf',hvvtb=(id,kuerzel,titel,gruppe,x={})=>ablage('he-'+id,kuerzel,titel,gruppe,{url:HE_TB,seite:HE_P+'wohnen-und-bauen/baurecht-und-bautechnik',wache:'h-vv_tb-stand_20-november_2025.pdf',...x});
+const RP_TB='https://mkbwk.rlp.de/fileadmin/07/Bilder/Themen/Baurecht_und_Bautechnik/Technische_Baubestimmungen/',RP_BEK='Bekanntmachung_von_Technischen_Baubestimmungen_VV-TB/';
+const rpTb=(id,kuerzel,titel,datei)=>ablage('rp-'+id,kuerzel,titel,'technik',{url:RP_TB+datei,seite:'https://mkbwk.rlp.de/themen/baurecht-und-bautechnik/technische-baubestimmungen',wache:datei.split('/').pop()});
 const arge=(id,wache,kuerzel,titel,gruppe,x={})=>ablage('bund-'+id,kuerzel,titel,gruppe,{url:ARGEBAU,wache,...x});
 
 export const VORSCHRIFTEN=Object.freeze([
@@ -162,6 +164,10 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('ni-dschg','NDSchG','Niedersächsisches Denkmalschutzgesetz','denkmal',{url:'https://voris.wolterskluwer-online.de/'}),
   ablage('ni-vvtb','VV TB NI','Technische Baubestimmungen Niedersachsen','technik',{url:NI_TB+'223572/VVTB_-_Fassung_November_2025_Rd.Erl._Anlage_1_-_MBI_550_2025_.pdf',seite:NI_TBS,wache:'VVTB_-_Fassung_November_2025_Rd.Erl.'}),
   ablage('ni-holzbaurl','HolzBauRL','Richtlinie über brandschutztechnische Anforderungen an Bauteile und Außenwandbekleidungen in Holzbauweise','technik',{url:NI_TB+'223573/Richtlinie_ueber_brandschutztechnische_Anforderungen_an_Bauteile_und_Aussenwandbekleidungen_HolzBauRL_Anlage_2_der_VVTB_-_MBI_550_2025_.pdf',seite:NI_TBS,wache:'HolzBauRL_Anlage_2_der_VVTB_-_MBI_550_2025_'}),
+  // Seine übrigen eigenen Fassungen druckt das Land im Ministerialblatt; welche gilt, sagt seine Liste der Technischen Baubestimmungen
+  ...[['ni-feuerwehr','Feuerwehrflächen-RL NI','Richtlinie über Flächen für die Feuerwehr','127059/Nds._MBl._Nr._37_2012_vom_30.10.2012_Anlagenband_37q.pdf#page=161'],['ni-lar','LAR NI','Leitungsanlagen-Richtlinie Niedersachsen','170412/Nds._MBl._Nr._23c_2021_vom_21.06.2021_Anlagenband_3.pdf#page=423'],
+    ['ni-sysboer','SysBöR NI','Systembödenrichtlinie Niedersachsen','65987/Nds._MBl._Nr._21_2006_vom_28.06.2006_S._603-612.pdf#page=3'],['ni-luear','LüAR NI','Lüftungsanlagen-Richtlinie Niedersachsen','170412/Nds._MBl._Nr._23c_2021_vom_21.06.2021_Anlagenband_3.pdf#page=431']]
+    .map(([id,kuerzel,titel,datei])=>ablage(id,kuerzel,titel,'technik',{url:'https://www.niedersachsen.de/download/'+datei,seite:NI_TBS,wache:'VVTB_-_Fassung_November_2025_Rd.Erl.'})),
   ablage('th-thuerbo','ThürBO','Thüringer Bauordnung','bauordnung',{url:'https://landesrecht.thueringen.de/'}),
   ablage('th-bauvorlvo','ThürBauVorlVO','Thüringer Bauvorlagenverordnung','bauordnung',{url:'https://landesrecht.thueringen.de/'}),
   ablage('th-garvo','ThürGarVO','Thüringer Garagenverordnung','bauordnung',{url:'https://landesrecht.thueringen.de/'}),
@@ -181,6 +187,7 @@ export const VORSCHRIFTEN=Object.freeze([
   sl('bauvorlvo','BauVorlVO','Bauvorlagenverordnung','bauordnung','Bauvorlagenverordnung-geaendert-am-16_02_2022.pdf'),
   sl('vstaettvo','VStättVO','Versammlungsstättenverordnung','sonderbau','VStaettVO-vom-16_03_2022.pdf'),
   sl('hochhvo','HochhVO','Hochhausverordnung','sonderbau','HochhausVO-vom-16_03_2022.pdf'),
+  ablage('sl-nachbg','NachbG','Saarländisches Nachbarrechtsgesetz','nachbar',{url:'https://recht.saarland.de/'}),
   ablage('st-bauo','BauO LSA','Bauordnung des Landes Sachsen-Anhalt','bauordnung',{url:'https://www.landesrecht.sachsen-anhalt.de/'}),
   ablage('st-nbg','NbG','Nachbarschaftsgesetz Sachsen-Anhalt','nachbar',{url:'https://www.landesrecht.sachsen-anhalt.de/'}),
   ablage('rp-lbauo','LBauO','Landesbauordnung Rheinland-Pfalz','bauordnung',{url:'https://www.landesrecht.rlp.de/bsrp/document/jlr-NNLRP00005B3E'}),
@@ -192,10 +199,19 @@ export const VORSCHRIFTEN=Object.freeze([
   // Rheinland-Pfalz: Die Generaldirektion Kulturelles Erbe gibt die geltende Fassung heraus.
   ablage('rp-beherbergung','Hinweise Beherbergung RP','Hinweise für die Planung von Beherbergungsstätten in Rheinland-Pfalz','sonderbau',{url:'https://mkbwk.rlp.de/fileadmin/07/Bilder/Themen/Baurecht_und_Bautechnik/Bauvorschriften/Sonderbauten/Hinweise_Planung_Beherbergungsstaetten.pdf'}),
   ablage('rp-vvtb','VV-TB RP','Bekanntmachung der Technischen Baubestimmungen Rheinland-Pfalz','technik',{url:'https://mkbwk.rlp.de/fileadmin/07/Bilder/Themen/Baurecht_und_Bautechnik/Technische_Baubestimmungen/Bekanntmachung_von_Technischen_Baubestimmungen_VV-TB/VV_TB_RLP_25.pdf',seite:'https://mkbwk.rlp.de/themen/baurecht-und-bautechnik/technische-baubestimmungen/bekanntmachung-von-technischen-baubestimmungen-vv-tb-rp',wache:'VV_TB_RLP_25.pdf'}),
+  // Seine eigenen Fassungen der Richtlinien: vier stehen als Anhang bei der VV-TB, zwei hat eine Bekanntmachung vom 24.06.2026 eingeführt.
+  rpTb('feuerwehr','Feuerwehrflächen-RL RP','Richtlinie über Flächen für die Feuerwehr, Rheinland-Pfalz','Richtlinien_ueber_Flaechen_fuer_die_Feuerwehr_Anhang_C_VVTB_28_02_2025.pdf'),
+  rpTb('lar','LAR RP','Leitungsanlagenrichtlinie Rheinland-Pfalz',RP_BEK+'LAR_RLP_Anhang_A_VVTB_RLP_14_03_2025.pdf'),
+  rpTb('sysboer','SysBöR RP','Systembödenrichtlinie Rheinland-Pfalz','Systemboedenrichtlinie_SysBoeR_2005_veroeffentlichte_Version_in_VV_TB_RLP.1.pdf'),
+  rpTb('luear','LüAR RP','Lüftungsanlagenrichtlinie Rheinland-Pfalz','LueAR_RLP_Anlage_B_zur_VV_TB_RLP_01_10_2021_neu.pdf'),
+  rpTb('indbaurl','IndBauRL RP','Industriebaurichtlinie Rheinland-Pfalz','IndBauRL_RLP_Anhang_C_VVTB_01_10_2021.pdf'),
+  rpTb('schulbaur','SchulbauR RP','Schulbau-Richtlinie Rheinland-Pfalz',RP_BEK+'SchulbauR_RP_Anlage_1_zur_VV_Veroeffentlichung_Homepage.pdf'),
+  rpTb('dba','DBA-RL RP','Druckbelüftungsanlagen-Richtlinie Rheinland-Pfalz',RP_BEK+'DBA-RL_RP_Anlage_2_zur_VV_Veroeffentlichung_Homepage.pdf'),
   ablage('rp-lnrg','LNRG','Landesnachbarrechtsgesetz','nachbar',{url:'https://www.landesrecht.rlp.de/'}),
   ablage('rp-dschg','DSchG','Denkmalschutzgesetz','denkmal',{url:'https://gdke.rlp.de/fileadmin/gdke/Wer_wir_sind/Landesdenkmalpflege/Denkmalschutzgesetz__DSchG_.pdf'}),
   arge('mrflfw','Fassung Februar 2007, geändert Oktober 2009','Feuerwehrflächen-RL','Muster-Richtlinien über Flächen für die Feuerwehr','technik'),
-  arge('mlar','Fassung 10.02.2015 zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 24. April 2026','M-LAR','Muster-Leitungsanlagen-Richtlinie','technik'),
+  // Eingeführt ist in allen Ländern, die keine eigene haben, die Fassung von 2020, auch nach der MVV TB 2026/1. Die Bauministerkonferenz zeigt nur noch die von 2026 (mlar26); gedruckt steht die von 2020 in Hessen.
+  ablage('bund-mlar','M-LAR','Muster-Leitungsanlagen-Richtlinie','technik',{url:HE_TB+'#page=430',seite:HE_P+'wohnen-und-bauen/baurecht-und-bautechnik',wache:'h-vv_tb-stand_20-november_2025.pdf'}),
   arge('mluear','Stand: 29.09.2005, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 03. September 2020','M-LüAR','Muster-Lüftungsanlagen-Richtlinie','technik'),
   arge('msysboer','MSysBöR(Fassung September 2005)','M-SysBöR','Muster-Systemböden-Richtlinie','technik'),
   arge('mholzbaurl','MHolzBauRL (Fassung: 24. September 2024)','M-HolzBauRL','Muster-Holzbaurichtlinie (Bauteile und Außenwandbekleidungen in Holzbauweise)','technik'),
@@ -232,6 +248,7 @@ export const VORSCHRIFTEN=Object.freeze([
   arge('mwr','MWR (Fassung Mai 2012)','MWR','Muster-Wohnformen-Richtlinie (Wohnformen für Menschen mit Pflegebedürftigkeit oder Behinderung)','muster'),
   arge('mfeuv','Stand: September 2007 zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 28.11.2023','MFeuV','Muster-Feuerungsverordnung','muster'),
   arge('meltbauvo','Stand Januar 2009, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 22.02.2022','M-EltBauVO','Muster einer Verordnung über den Bau von Betriebsräumen für elektrische Anlagen','muster'),
+  arge('mlar26','Fassung 10.02.2015 zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 24. April 2026','M-LAR 2026','Muster-Leitungsanlagen-Richtlinie, Fassung vom 24. April 2026','muster'),
   arge('mdba','(Muster-Druckbelüftungsanlagen-Richtlinie - M-DBA-RL) Stand 21.10.2025','M-DBA-RL','Muster-Druckbelüftungsanlagen-Richtlinie','muster'),
   arge('mvvtb','Ausgabe 2025/1 vom 20. Mai 2025 mit Druckfehlerberichtigung vom 29. Juli 2025','MVV TB','Muster-Verwaltungsvorschrift Technische Baubestimmungen','muster'),
   // Die digitale Ausgabe des DIBt nennt alle Ausgaben in einer Liste; kommt eine dazu, endet sie anders.

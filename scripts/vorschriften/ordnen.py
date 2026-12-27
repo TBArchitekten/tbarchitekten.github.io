@@ -10,7 +10,45 @@ def folgt(a, b):
     return a.isalpha() and b.isalpha() and len(a) == len(b) and len(set(a)) == len(set(b)) == 1 and ord(b[0]) == ord(a[0]) + 1
 
 
+# «… müssen a) in Schlitzen …» und darunter b): Der erste Punkt steht noch im Satz davor. Nicht «Satz 1», «am 1. Januar», «Buchstabe a)».
+IM_SATZ = {'b)': re.compile(r'(?<=[^\W\d_]|[,:“)]) (a\)) (?=\S)'), '2.': re.compile(r'(?<![Aa]m)(?<![Vv]om)(?<![Zz]um)(?<!Nr)(?<!Nr\.)(?<!Satz)(?<!Absatz)(?<!Nummer)(?<!Klasse)(?<!Anlage)(?<=[a-zäöüß,:“]) (1\.) (?=[a-zäöüA-ZÄÖÜ§„])')}
+
+
+def erster_punkt(k):
+    for i in range(len(k) - 1):
+        if k[i][0] != 'p' or k[i + 1][0] != 'l': continue
+        m = list(IM_SATZ[z].finditer(k[i][1])) if (z := k[i + 1][1][0][0]) in IM_SATZ else []
+        if len(m) == 1 and not re.search(r'(?:Buchst(?:abe|\.)|Nr\.)$', k[i][1][:m[0].start()]):
+            k[i + 1][1].insert(0, [m[0][1], [['p', k[i][1][m[0].end():]]]]); k[i][1] = k[i][1][:m[0].start()]
+
+
+# «… Außenwände dürfen bestehen bei – eingeschossigen Industriebauten,» und darunter die übrigen Striche: Auch der erste Strich steht noch im Satz.
+# Ein Einschub hat zwei Striche («und – mit Ausnahme der Türen – aus …»); nach «1,5 m² –» geht es mit etwas anderem weiter.
+STRICH = re.compile(r'(?<=[\w%])(?<!m²)\s[-–]\s(?=\S)')
+
+
+def erster_strich(k):
+    for i in range(len(k) - 1):
+        if k[i][0] != 'p' or k[i + 1][0] != 'l' or k[i + 1][1][0][0] != '–': continue
+        m = list(STRICH.finditer(k[i][1])); rest = k[i][1][m[0].end():] if len(m) == 1 else ''
+        if rest and (re.search(r'(?:[,;]| und| oder|\d m)$', rest) or (len(rest) < 40 and re.match(r'[a-zäöü]', rest) and not re.search(r'[.:]$', rest))):
+            k[i + 1][1].insert(0, ['–', [['p', rest]]]); k[i][1] = k[i][1][:m[0].start()]
+
+
+HOCH = '⁰¹²³⁴⁵⁶⁷⁸⁹'
+
+
+def fussnote_weiter(k):
+    """Eine Zeile einer Fußnote beginnt mit einer Zahl («nicht mehr als / 15 mm betragen»): Das ist keine neue Fußnote."""
+    i = 1
+    while i < len(k):
+        m = re.match(f'([{HOCH}]+)\\s?((?:[mc]m|und|bis|oder)\\b.*)', k[i][1], re.S) if k[i][0] == k[i - 1][0] == 'f' else None
+        if m and not re.search(r'[.!?;:“”)]$', k[i - 1][1].rstrip()): k[i - 1][1] += ' ' + ''.join(str(HOCH.index(c)) for c in m[1]) + ' ' + m[2]; del k[i]; continue
+        i += 1
+
+
 def ordne(k):
+    erster_punkt(k); erster_strich(k); fussnote_weiter(k)
     for x in k:
         if x[0] == 'a': ordne(x[2])
         elif x[0] == 'l':

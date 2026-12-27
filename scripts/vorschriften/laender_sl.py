@@ -68,3 +68,49 @@ gesetz('sl-bauvorlvo', giltAb='', stand='vom 15. Juni 2011 (Amtsbl. I S. 254), z
        stamm=dict(heft=heft('sl-bauvorlvo-2022', K + 'gesetze/Bauvorlagenverordnung-geaendert-am-16_02_2022.pdf'), spalten=1, seiten=(1, 12), kopf=52, fuss=50, klein=9.5, fett=True, feste=(71, 524)), stamm_hand=anlage_bauvorlvo)
 gesetz('sl-hochhvo', giltAb='', stand='vom 26. Januar 2011 (Amtsbl. I S. 24), zuletzt geändert durch Gesetz vom 16. März 2022 (Amtsbl. I S. 648)', quelle='Ingenieurkammer des Saarlandes: bereinigte Fassung',
        stamm=dict(heft=heft('sl-hochhvo-2022', K + 'HochhausVO-vom-16_03_2022.pdf'), spalten=1, seiten=(1, 10), kopf=52, fuss=50, klein=9.5, fett=True, feste=(56.7, 538.6)), stamm_hand=ohne_fussmarken)
+
+def nachbarrecht(g, pdf):
+    """§ 1 bis 14: Die Überschriften der ersten beiden Abschnitte hingen am Text. §§ 48, 49 und 53: Jede Pflanze hat ihren Abstand in der Zeile darunter, eingerückt; die Namen
+    gehen in der nächsten Zeile weiter, die am Rand beginnt. § 59 und § 60 sind aufgehoben und standen am Ende von § 58.
+    Der Neusatz von 2023 hat vier Fehler; seit 2002 ist nur § 19a dazugekommen (2015), deshalb gilt dort der Satz der Ausgabe von 2008 (Stadt Lebach)."""
+    k = next(a for a in g.teil('2')['inhalt'] if a[1] == '2')[2]
+    if k.pop() != ['p', 'Zweiter Abschnitt Nachbarwand']: raise SystemExit('§ 2 endet anders')
+    for t in g.teile: n = int(re.match(r'\d+', t['schluessel'])[0]); t['gliederung'] = ['Erster Abschnitt Allgemeine Vorschriften'] if n < 3 else ['Zweiter Abschnitt Nachbarwand'] if n < 15 else t['gliederung']
+    def ordnen(k):
+        i = 1
+        while i < len(k):  # «… wie Hainbuche (Carpinus betulus),» und darunter «Vogelbeere …»: derselbe Punkt; ebenso «wobei die Gehölze …» nach Nr. 6 und 7
+            if k[i][0] == 'p' and k[i - 1][0] == 'l' and re.match(r'(?:Vogelbeere|Alpenrose|und veredelten|wobei) ', k[i][1]):
+                letzter = k[i - 1][1][-1][1]; text = k.pop(i)[1]
+                if text.startswith('wobei'): letzter[-1][1] += ', ' + text
+                else: letzter[-1][1] += ' ' + text
+                if i < len(k) and k[i][0] == 'l': k[i - 1][1] += k.pop(i)[1]
+                continue
+            i += 1
+        for x in k:
+            if x[0] == 'l':
+                for _, n in x[1]: ordnen(n)
+    def abstand(k):
+        for x in k:
+            if x[0] == 'l':
+                for _, n in x[1]:
+                    m = re.fullmatch(r'(.*\S) (\d+(?:,\d+)? m)(, wobei .*)?', n[0][1])
+                    if m: n[0][1] = m[1]; n.insert(1, ['p', m[2] + (m[3] or '')])
+                    abstand(n)
+    for par in ('48', '49', '53'):
+        for a in g.teil(par)['inhalt']: ordnen(a[2]); abstand(a[2])
+    g.ersetze('21/1', 'seines angrenzenden niedrigeren', 'seines angrenzenden niedrigeren Gebäudes befestigt, wenn')  # die Zeile fehlt
+    g.ersetze('38/3', ', wenn er auf seinem Grundstück Veränderungen vornehmen will, die wesentliche Auswirkungen auf die Benutzung oder Unterhaltung der verlegten Leitungen haben könnten.', '.')  # der Satz aus § 29
+    g.ersetze('57/2', 'Die §§ 199 bis 218 des', 'Die §§ 198 bis 225 des'); g.ersetze('57/2', 'des Bürgerlichen Gesetzbuchs sind', 'des Bürgerlichen Gesetzbuchs¹ sind'); next(a for a in g.teil('57')['inhalt'] if a[1] == '2')[2].append(['f', '¹ Vgl. jetzt §§ 199 bis 218 BGB.'])
+    zwei = next(x for x in g.teil('48')['inhalt'][0][2] if x[0] == 'l')[1][1][1][1][1]  # Nr. 2 Buchst. c fehlt
+    if [z for z, _ in zwei] != ['a)', 'b)']: raise SystemExit('§ 48 Nr. 2 steht anders da')
+    zwei.append(['c)', [['p', 'Kernobstbäumen, auf schwach wachsenden Unterlagen veredelt, sowie Steinobstbäumen ausgenommen Süßkirschenbäume'], ['p', '1,5 m']]])
+    k = g.teil('58')['inhalt'][-1][2]
+    if k.pop() != ['p', '§§ 59 und 60 (aufgehoben)']: raise SystemExit('§ 58 endet anders')
+    i = g.teile.index(g.teil('61')); g.teile[i:i] = [{'schluessel': n, 'nr': '§ ' + n, 'titel': '', 'gliederung': g.teil('58')['gliederung'], 'inhalt': [['a', '', [['p', '(aufgehoben)']]]]} for n in ('59', '60')]
+    for par, falsch, richtig in (('2/1', 'Grund- stücks', 'Grundstücks'), ('3/3', 'desNachbarn', 'des Nachbarn'), ('15/3', 'Grenzwandverlangen', 'Grenzwand verlangen'), ('19', 'kleinere,nicht', 'kleinere, nicht'), ('19a/1', 'angbracht', 'angebracht'), ('21/3', 'nicht,wenn', 'nicht, wenn'), ('26/2', 'ander- weitige', 'anderweitige'), ('27/2', 'Bankbürgschaftbestehen', 'Bankbürgschaft bestehen'), ('43/2', 'zubieten', 'zu bieten'), ('53/1', 'Grundstücken,die', 'Grundstücken, die')): g.ersetze(par, falsch, richtig)
+
+
+# Das Nachbarrechtsgesetz druckt das Ministerium der Justiz im Anhang seiner Broschüre ab; Gemeinden des Landes bieten sie an
+gesetz('sl-nachbg', giltAb='2015-09-04', stand='vom 28. Februar 1973, zuletzt geändert durch Artikel 3 des Gesetzes vom 15. Juli 2015 (Amtsbl. I S. 632)', quelle='Ministerium der Justiz des Saarlandes, Broschüre zum Nachbarrecht (2023, Gemeinde Heusweiler), verglichen mit der Ausgabe von 2008 (Stadt Lebach)',
+       absetzen=[('19a', 'Eine nur geringfügige Beeinträchtigung im Sinne von Satz 1')], stamm_hand=nachbarrecht,
+       stamm=dict(heft=heft('sl-nachbar-heusweiler', 'https://www.heusweiler.de/fileadmin/user_upload/dl_broschuere_nachbarrecht.pdf'), spalten=1, seiten=(21, 35), kopf=30, fuss=34, fett=True, feste=(42.5, 510)))

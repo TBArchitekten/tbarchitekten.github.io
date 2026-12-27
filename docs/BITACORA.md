@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Vorschriften: Die eingeführte M-LAR, die eigenen Richtlinien von Rheinland-Pfalz und Niedersachsen, Nachbarrecht im Saarland · Claude
+- Qué cambió y por qué: Beim Durchsehen der Richtlinien fiel auf, dass das Office an einer Stelle zu weit voraus war und an zwei Ländern vorbei.
+  - **M-LAR:** Gezeigt wurde die Fassung vom 24.04.2026, die noch kein Land eingeführt hat; auch die MVV TB 2026/1 verweist auf die von 2020. Jetzt steht unter «M-LAR» die Fassung vom 03.09.2020, die gilt, und daneben «M-LAR 2026» mit dem Hinweis, dass sie noch nicht eingeführt ist.
+  - **Rheinland-Pfalz** (sieben) und **Niedersachsen** (vier) haben eigene Richtlinien; bisher stand dort das Muster mit einem Satz dazu. Sie sind im Wortlaut da, mit 37 Zeichnungen, und Themen, Listen, Assistent und das Maß der Feuerwehrzufahrt nehmen sie. Wo ein Land anders zählt als das Muster, führt das Thema an dieselbe Sache, nicht an dieselbe Nummer.
+  - **Saarland:** das Nachbarrechtsgesetz, aus der Broschüre des Ministeriums der Justiz. Nur als Link stehen noch 29 Texte da, davon acht Listen der Technischen Baubestimmungen.
+  - **Aufzählungen und Fußnoten** in elf Texten: Der erste Punkt einer Liste stand noch im Satz davor, und eine Fußnote riss, wo ihre Zeile mit einer Zahl weiterging. Beides richtet jetzt eine Regel, und ein Test sieht in jedem Text nach.
+- Archivos: `vorschriften-texte/` (13 neue, die M-LAR von 2020, zwölf neu gelesene), `vorschriften-bilder/{rp,ni}-*.png`, `vorschriften-{laender,kern,verweis,pruefen}.js` mit Kopien, `vorschriften.js`, `supabase/functions/_office/vorschriften-lesen.mjs`, `supabase/functions/office-vorschriften/quellen.mjs`, `scripts/vorschriften/{aus_pdf,ordnen,laender_abschriften,laender_be,laender_sl}.py`, Anleitung, Technik, ESTADO, Tests.
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`, nach dem Zusammenführen; noch nicht geschehen.
+- Cómo se probó: jede Zeichnung und jede Tabelle neben der amtlichen Seite angesehen; die zwei Abschriften aus dem Band von 2012 Wort für Wort mit der Texterkennung, das Nachbarrechtsgesetz mit der Ausgabe von 2008 verglichen; über 13 000 Verweise führen an ihre Stelle; jede Stelle, auf die ein Thema zeigt, gibt es in der Fassung jedes Landes.
+- Aprendizaje: Die Seite der Bauministerkonferenz zeigt nur die neueste Fassung eines Musters. Welche gilt, steht in der Liste des Landes, nicht dort. Und ein Neusatz kann Zeilen verlieren: Ein zweiter Druck desselben Gesetzes zeigt es.
+- Quedó pendiente o sin probar: 21 Gesetze und Verordnungen und acht Listen. Ob die Funktion amtliche Seiten liest, die der Arbeitsplatz nicht erreicht, entscheidet Gari; bis dahin geschieht es nicht.
+- Nachtrag: PR #498 wurde am 27.12.2026 um 03:34 zusammengeführt; fünf Dateien live gleich. Beide Ausgaben der MVV TB hat die Funktion ohne Fehler gelesen (612 und 623 Teile), kein Satz verlor seinen Halt.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-27 · Vorschriften: Die MVV TB 2025/1 sauber gelesen; das Panorama zeichnet nur den jüngsten Lauf · Claude
 - Qué cambió y por qué: Drei Dinge, die beim Durchsehen auffielen.
   - **MVV TB 2025/1** kommt jetzt wie 2026/1 aus der digitalen Ausgabe des Deutschen Instituts für Bautechnik. Aus dem PDF gelesen stand A 2.2.2 (Garagen und Sonderbauten) noch in A 2.2.1, und die Vorbemerkungen liefen durcheinander; zwölf Zeichnungen fehlten. Anhang 15 bleibt aus dem PDF, weil ihn die digitale Ausgabe in zehn Stücke teilt.
