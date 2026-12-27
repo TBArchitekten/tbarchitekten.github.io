@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Vorschriften: Die gespeicherten Texte noch einmal gegen den Druck gelesen · Claude
+- Qué cambió y por qué: Beim Einlesen neuer Listen fielen Stellen auf, an denen ältere Texte im Office anders dastehen als im Druck. Darum sind alle 137 Texte, die aus einer Datei kommen, noch einmal gelesen und Zeile für Zeile verglichen worden. 46 waren an wenigstens einer Stelle falsch oder unvollständig, sechs weitere (vom Bund und aus Brandenburg) hatten Wörter mit einem Trennstrich mitten in der Zeile.
+  - **Es fehlte etwas:** im Wohnformen- und Teilhabegesetz von Mecklenburg-Vorpommern dreizehn Zeilen an Seitengrenzen; in Berlin die Hochzahl an Quadrat- und Kubikmetern der Löschwasser-Richtlinie («1600 m» statt «1600 m²»), der Erlass vor der Liste und einige Zeilen aus Teil D; in Hessen der Erlass; in Schleswig-Holstein die Bezugsquellen.
+  - **Es stand am falschen Platz:** Fußnoten bei der Anlage daneben; in Hessen der ganze Text der Hochhaus- und der Industriebau-Richtlinie im letzten Abschnitt, während die anderen leer waren; Zeilen aus zwei Spalten ineinander; Kopfzeilen der Seite mitten im Satz; der Kopf einer Tabelle über der nächsten.
+  - **Es war nicht lesbar:** Gleichungen als Buchstabenreihe; Tabellen ohne gedruckte Linien als Sätze (Schneelastzonen in Niedersachsen, Toiletten in Versammlungsstätten und Lüftung in Hessen). Formelzeichen stehen jetzt hoch und tief, wie im Druck.
+  - **Zeichnungen:** Zwei waren am Rand abgeschnitten. In den Listen von Baden-Württemberg, Bayern, Berlin, Hessen und Niedersachsen fehlten Zeichnungen, die das Muster hat; sie stehen jetzt da. 30 Bilder der Holzbaurichtlinie sind Tabellen geworden, die man lesen und durchsuchen kann.
+- Archivos: `scripts/vorschriften/*.py` (vor allem `aus_pdf.py`), 46 Dateien in `vorschriften-texte/`, `vorschriften-bilder/`, `vorschriften-kern.js` mit Kopie, `vorschriften.js`, `vorschriften-blatt.js`, `vorschriften.css`, `office-vorschriften/{index.ts,lesen.mjs,quellen.mjs}`, `tests/office-vorschriften-wortlaut.test.mjs` (neu), Technik, ESTADO.
+- Base de datos: keine Änderung am Aufbau; 52 Texte liest die Funktion neu ein, ohne daraus eine neue Fassung zu machen.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`; noch nicht geschehen.
+- Cómo se probó: Jeder Text zweimal gelesen, mit den alten und den neuen Regeln, und jede Stelle angesehen, an der sie sich unterscheiden; bei den Listen auch der Vergleich mit dem Muster. Die 2 091 Zahlen, mit denen «Prüfen» rechnet, stehen im Wortlaut, wo sie stehen sollen; keine hat sich geändert. Von 14 714 Verweisen führen 14 an eine Stelle, die es nicht gibt; so stehen sie im Druck. Alle neuen Zeichnungen angesehen.
+- Aprendizaje: Eine Zählung der Paragrafen findet keinen Fehler im Satz. Gefunden hat sie der Vergleich zweier Lesungen und der Blick auf die Seite.
+- Quedó pendiente o sin probar: eine zweite Lesung mit einem anderen Programm, Wort für Wort, und die Überschriften, die in Richtlinien noch in der Zeile ihres Textes stehen.
+- Nachtrag: PR #504 wurde am 27.12.2026 um 10:39 zusammengeführt und ausgeliefert; die acht Texte von Schleswig-Holstein sind seit 10:42 abgelegt, kein Satz und keine Zahl hat ihren Halt verloren.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-27 · Vorschriften: Schleswig-Holstein ist ganz im Wortlaut da · Claude
 - Qué cambió y por qué: Von sechs Gesetzen dieses Landes stand nur ein Link da, weil das Portal des Landes Maschinen ausschließt. Das Gesetz- und Verordnungsblatt liegt aber offen, jeder Jahrgang seit 1947 als eine Datei. Von dort hat das Office die Texte geholt und zusammengesetzt; dazu zwei, die in der Liste der Technischen Baubestimmungen genannt sind.
   - **Verordnungen:** Bauvorlagen (mit den drei Änderungen bis August 2025 und dem Kriterienkatalog), Garagen und Stellplätze, Feuerungsanlagen, elektrische Betriebsräume, Versammlungs-, Verkaufs- und Beherbergungsstätten.

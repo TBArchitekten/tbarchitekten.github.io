@@ -44,7 +44,7 @@ test('Aus Gesetzblättern zusammengesetzt: Woher der Text kommt, steht über ihm
 
 test('Baden-Württemberg: die VwV TB und die sechs eigenen Richtlinien, mit ihren Tabellen, Zeichnungen und Verweisen',()=>{
   const teil=(id,k)=>{const t=TEXTE.get(id).teile.find(t=>t.schluessel===k);assert.ok(t,id+' '+k);return t},satz=(id,k)=>volltext(teil(id,k).inhalt,{saetze:false}),zahl=id=>TEXTE.get(id).teile.length;
-  assert.deepEqual(['vwvtb','feuerwehr','holzbaurl','lar','luear','indbaurl','sysboer'].map(x=>zahl('bw-'+x)),[360,29,33,15,29,45,5]);for(const x of ['vwvtb','feuerwehr'])assert.equal(TEXTE.get('bw-'+x).giltAb,'2026-01-12');
+  assert.deepEqual(['vwvtb','feuerwehr','holzbaurl','lar','luear','indbaurl','sysboer'].map(x=>zahl('bw-'+x)),[364,29,33,15,29,45,5]);for(const x of ['vwvtb','feuerwehr'])assert.equal(TEXTE.get('bw-'+x).giltAb,'2026-01-12');
   // Teil A bis F: nichts aus dem Inhaltsverzeichnis, Gestrichenes heißt so, der Quellenteil hat zwei Spalten und eine Tabelle
   const vv=TEXTE.get('bw-vwvtb').teile.map(t=>t.nr);assert.deepEqual(vv.filter(n=>/^Teil|D 3$/.test(n)),['Nr. D 3','Teil E','Teil F']);assert.equal(teil('bw-vwvtb','anlage-a-2-2-bw3').titel,'gestrichen in der VwV TB vom 10. Dezember 2025');
   assert.match(satz('bw-vwvtb','teil-f'),/tritt am 12\. Januar 2026 in Kraft und am 11\. Januar 2030 außer Kraft/);assert.match(satz('bw-vwvtb','teil-e'),/9 \| § 30 Abs\. 7 MBO \| § 27c Absatz 8 LBO/);assert.doesNotMatch(satz('bw-vwvtb','teil-e'),/dibt\.de Bezugsquellennachweis|Inkrafttreten/);
@@ -81,8 +81,9 @@ test('Die Technischen Baubestimmungen weiterer Länder: ganz oder nur, was sie a
 });
 
 test('Jede Zeichnung ist da, und keine liegt herum',()=>{
+  // Die Listen der Länder drucken Zeichnungen des Musters unverändert ab: Sie zeigen dieselbe Datei
   const da=new Set(fs.readdirSync(wo('vorschriften-bilder'))),gebraucht=new Set();let n=0;
-  for(const [id,g] of TEXTE)for(const t of g.teile)for(const [,name,titel] of bilder(t.inhalt)){n++;assert.ok(da.has(name+'.png'),id+' '+t.nr+' '+name);gebraucht.add(name+'.png');assert.ok(name.startsWith(id+'-'));assert.equal(typeof titel,'string')}
+  for(const [id,g] of TEXTE)for(const t of g.teile)for(const [,name,titel] of bilder(t.inhalt)){n++;assert.ok(da.has(name+'.png'),id+' '+t.nr+' '+name);gebraucht.add(name+'.png');assert.ok(name.startsWith(id+'-')||/-(?:vvtb|vwvtb|baytb)$/.test(id)&&name.startsWith('bund-mvvtb-'),id+' '+name);assert.equal(typeof titel,'string')}
   assert.deepEqual([...da].filter(x=>!gebraucht.has(x)),[]);assert.ok(n>=47);for(const x of da)assert.ok(fs.statSync(wo('vorschriften-bilder/'+x)).size<900000,x);
 });
 
@@ -177,14 +178,14 @@ test('Was sie im Land gilt, steht dabei: eingeführt in Bayern, die eigene Fassu
 
 test('Nordrhein-Westfalen, Hamburg und Schleswig-Holstein: ihre Technischen Baubestimmungen; was zwei davon nicht abdrucken, steht beim Muster',()=>{
   const teil=(id,k)=>{const t=TEXTE.get(id+'-vvtb').teile.find(t=>t.schluessel===k);assert.ok(t,id+' '+k);return t},satz=(id,k)=>volltext(teil(id,k).inhalt,{saetze:false}),sagt=(v,l)=>L.rolleText(L.rolle(v,l,KOPF),KOPF);
-  assert.deepEqual(['nw','hh','sh'].map(x=>TEXTE.get(x+'-vvtb').teile.length),[55,30,623]);assert.deepEqual(['nw','hh','sh'].map(x=>TEXTE.get(x+'-vvtb').giltAb),['2025-11-21','2026-01-02','2025-06-05']);
+  assert.deepEqual(['nw','hh','sh'].map(x=>TEXTE.get(x+'-vvtb').teile.length),[55,30,624]);assert.deepEqual(['nw','hh','sh'].map(x=>TEXTE.get(x+'-vvtb').giltAb),['2025-11-21','2026-01-02','2025-06-05']);
   // Der Runderlass sagt, wann eine neue Ausgabe des Musters gilt, und die Anlage, welches Landesrecht statt der Musterbauordnung gemeint ist
   assert.match(satz('nw','2'),/nach Ablauf von sechs Monaten/);assert.match(satz('nw','a-2-2-2'),/A 2\.2\.2\.7 \| Hochhäuser² \| Nicht besetzt\s+Hinweis:\s+Die Anforderungen ergeben sich aus Teil 4 der Sonderbauverordnung/);assert.match(satz('nw','anlage-a-2-2-1-11-1'),/BauO NRW 2018/);
   // Was Hamburg durchstreicht, gilt dort nicht: Es steht nicht im Text, und über ihm steht, dass es fehlt
   assert.match(satz('hh','a-2-2-1'),/A 2\.2\.1\.11 \| Lüftungsanlagen/);assert.doesNotMatch(satz('hh','a-2-2-1'),/A 2\.2\.1\.1[02] \|/);assert.match(satz('hh','a-2-2-2'),/^\s*(?:Lfd|.*\n)*.*A 2\.2\.2\.8 \| Industriebau/);assert.match(K.fassungLang({...KOPF.get('hh-vvtb'),gilt_ab:'2026-01-02'}),/, ohne die Stellen, die Hamburg im Original durchstreicht$/);
   // Schleswig-Holstein: der Erlass davor; Fußnoten, die auf jeder Seite neu zählen, stehen bei ihrer Seite
   assert.match(satz('sh','7'),/am 5\. Juni 2025 tritt/);assert.deepEqual(teil('sh','a-2-2-1').inhalt[0][2].map(x=>x[0]==='f'?x[1].slice(0,6):x[0]),['t','¹ Für ','² Vors','t','¹ Vors','² Für ','³ Die ']);assert.match(satz('sh','a-2-2-1'),/1996-06/);assert.match(satz('sh','a-2-2-2'),/Anforderungen an Schulen: 2009-04/);
-  assert.match(satz('sh','anhang-12-anlage-1'),/f\^2\/3_ck/);assert.equal(teil('sh','anhang-12-b2').titel.slice(0,34),'Zusätzlich zu DIN EN 1992-1-1:2011');assert.equal([...bilder(TEXTE.get('sh-vvtb').teile.map(t=>t.inhalt).flat())].length,14);
+  assert.match(satz('sh','anhang-12-anlage-1'),/f_ck\^\(2\/3\)/);assert.equal(teil('sh','anhang-12-b2').titel.slice(0,34),'Zusätzlich zu DIN EN 1992-1-1:2011');assert.equal([...bilder(TEXTE.get('sh-vvtb').teile.map(t=>t.inhalt).flat())].length,14);
   assert.equal(sagt('bund-mrflfw','HH'),'In Hamburg eingeführt mit Nr. A 2.2.1.1 VV TB HH, angepasst durch Anlage A 2.2.1.1/1 der MVV TB.');assert.match(sagt('bund-mluear','SH'),/Eingeführt ist die Fassung vom 11\.12\.2015/);assert.equal(sagt('bund-mindbaurl','NW'),'In Nordrhein-Westfalen eingeführt mit Nr. A 2.2.2.8 VV TB NRW, angepasst durch Anlage A 2.2.2.8/1.');
   const v=(t,e,h='')=>V.verweise(t,e,V.GESETZE,h).filter(x=>x[1]).map(x=>x[0]+' → '+[x[1].v,x[1].s,x[1].a].join(':'));
   assert.deepEqual(v('s. Anhang 4, Anlage A 2.2.1.8/1 und Anlage A 1.2.3/2, lfd. Nr. A 2.2.1.4 und Nr. A 1.2.3.1','nw-vvtb','a-2-2-1'),['Anhang 4 → bund-mvvtb:anhang-4:','Anlage A 2.2.1.8/1 → nw-vvtb:anlage-a-2-2-1-8-1:','Anlage A 1.2.3/2 → bund-mvvtb:anlage-a-1-2-3-2:','lfd. Nr. A 2.2.1.4 → nw-vvtb:a-2-2-1-4:','Nr. A 1.2.3.1 → bund-mvvtb:a-1-2-3-1:']);

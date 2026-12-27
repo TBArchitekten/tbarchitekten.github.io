@@ -41,7 +41,7 @@ test('Formeln stehen als Zeichen da: kein LaTeX, keine Formelschrift, kein Bruch
   for(const id of ['be-vvtb','he-vvtb','by-baytb','sh-vvtb','bw-vwvtb'])for(const x of ['Ω_i = M_pl,Verb,i / M_sdi','k_e = k + a_g · γ_I · S / g'])assert.ok(steht(id,'anlage-a-1-2-9-1',x),id+' '+x);
   for(const id of ['be-vvtb','he-vvtb','sh-vvtb'])assert.ok(steht(id,'anhang-11-2-1','R_d = (R_Fläche · n_Fläche + R_Fuge · n_Fuge) / γ_M,S'),id+' R_d');
   assert.ok(steht('by-baytb','anhang-11-2-1','R_d = (R_Fläche × n_Fläche × R_Fuge × n_Fuge) / γ_M,S')); // so steht es im Bayerischen Ministerialblatt
-  for(const id of ['bund-mindbaurl','bw-indbaurl','rp-indbaurl'])assert.ok(steht(id,'7-4','zul A_bew > A_G · F_H1 · F_A1 + Σ (i = 2 … n) A_Ei · F_Hi · F_Ai'),id+' Summe');
+  for(const [id,s] of [['bund-mindbaurl','7-4'],['bw-indbaurl','7-4'],['rp-indbaurl','7-4'],['he-vvtb','anhang-he-13-7']])assert.ok(steht(id,s,'zul A_bew > A_G · F_H1 · F_A1 + Σ (i = 2 … n) A_Ei · F_Hi · F_Ai'),id+' Summe');
 });
 
 test('Zeichen, die gleich aussehen, sind dieselben: kein großes i für ein l, kein kyrillischer Buchstabe, keine Fußnote am Wort',()=>{
@@ -82,4 +82,37 @@ test('Gezeigt werden Formelzeichen hoch und tief; Dateinamen und Adressen bleibe
   assert.equal(K.zeichen('0,21 · f_ck^(2/3), A2_fl–s1, SK_b3'),'0,21 · f<sub>ck</sub><sup>2/3</sup>, A2<sub>fl</sub>–s1, SK<sub>b3</sub>');
   for(const x of ['01_Bauantrag_20210527_V1','https://fm.rlp.de/Baurecht_und_Bautechnik/VV_TB_RP_25.pdf','Anlagen ________ mit'])assert.equal(K.zeichen(x),x);
   assert.equal(K.html([['p','⟨2⟩Es gilt t_ch ≥ 60 min.']],{}),'<p><sup class="vs-satz">2</sup>Es gilt t<sub>ch</sub> ≥ 60 min.</p>');
+});
+
+test('Eine Fußnote steht in dem Teil, in dem ihr Zeichen steht; ein Satz trägt keine halb hochgestellte Zahl',()=>{
+  // In den Listen beginnt die Zählung in jeder Anlage neu, und mehrere Anlagen stehen auf einer Seite. Ohne Zeichen bleiben Fußnoten, deren Zeichen auch im Druck fehlt.
+  const ohne=[];let da=0;
+  for(const [id,d] of texte)for(const t of teileVon(d)){
+    const s=[...stuecke(t.inhalt)],rest=[t.titel,...(t.gliederung||[]),...s.filter(([a])=>a!=='f').map(([,x])=>x)].join(' ');
+    for(const [a,x] of s){const m=a==='f'&&/^([⁰¹²³⁴-⁹]+⁾?|[ᵃ-ᶻᴬ]⁾?|\*+\)?|[a-z]\))\s/.exec(x);if(!m)continue;if(rest.includes(m[1].replace(/[⁾)]+$/,'')))da++;else ohne.push(id+' '+t.schluessel+' '+x.slice(0,30))}
+  }
+  assert.ok(da>=1890,String(da));assert.ok(ohne.length<=29,ohne.join(' ¦ '));
+  assert.deepEqual(funde(/(?<![\w.,])\d[⁰¹²³⁴-⁹] [A-ZÄÖÜ][a-zäöü]+ /,'pf',(id,s,x,m)=>/\d[⁰¹²³⁴-⁹] (?:und|oder|bis)/.test(m[0])),[]);
+});
+
+test('Hoch- und tiefgestellte Zeichen sind da, wo sie im Druck stehen: Quadratmeter bleiben Quadratmeter',()=>{
+  const satz=(id,s)=>[...stuecke(texte.find(([i])=>i===id)[1].teile.find(t=>t.schluessel===s).inhalt)].map(([,x])=>x).join(' ');
+  assert.match(satz('be-vvtb','anhang-c-4'),/von mehr als 1600 m² sollen eine Feuerwehr-Umfahrt haben/);assert.match(satz('be-vvtb','anhang-c-5'),/Lagerabschnitten mit einer Fläche von mehr als 1600 m² erfolgt/);
+  assert.deepEqual(funde(/\b(?:Fläche|Grundfläche|Nutzfläche|Brandabschnittsfläche|Lagerfläche)n? von (?:mehr als |höchstens |maximal |nicht mehr als |bis zu )?\d[\d .]* ?m(?![²2\wäöü^])/,'pt'),[]);
+});
+
+test('Was im Druck ohne Linien steht, ist trotzdem eine Tabelle',()=>{
+  const je=(id,s)=>[...tabellen(texte.find(([i])=>i===id)[1].teile.find(t=>t.schluessel===s).inhalt)];
+  assert.equal(je('ni-vvtb','anlage-a-1-2-1-4')[0][2].length,50);           // Schneelastzonen
+  assert.equal(je('he-vvtb','anhang-he-10-12')[0][2].length,4);              // Toiletten in Versammlungsstätten
+  assert.deepEqual(je('he-vvtb','anhang-he-13-7').map(t=>t[2].length),[2,2,9,5,11]); // Industriebau, Tabellen 3 bis 7
+});
+
+test('Der Erlass, der eine Liste einführt, und die Bezugsquellen gehören dazu; ein Inhaltsverzeichnis nicht',()=>{
+  const teile=id=>texte.find(([i])=>i===id)[1].teile.map(t=>t.schluessel);
+  for(const id of ['be-vvtb','he-vvtb'])assert.equal(teile(id)[0],'erlass',id);
+  for(const id of ['be-vvtb','he-vvtb','by-baytb','sh-vvtb'])assert.ok(teile(id).includes('bezugsquellennachweis'),id);
+  assert.deepEqual(funde(/^(?:INHALT|Inhalt|Inhaltsverzeichnis|Inhaltsübersicht):?(?:$|Klicken)/,'pT'),[]);
+  // Hessens Richtlinien haben ihre Abschnitte: die für Hochhäuser, für den Industriebau und die anderen des Anhangs HE
+  const he=new Set(teile('he-vvtb'));for(const x of ['anhang-he-12-3-1','anhang-he-13-1','anhang-he-13-anhang-1','anhang-he-9-10','anhang-he-8-3','anhang-he-5-4'])assert.ok(he.has(x),x);
 });

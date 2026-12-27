@@ -1751,9 +1751,35 @@ def ausgabe(kennung, dok, teile):
             for a in t['inhalt']:
                 if a[0] == 'a': a[2][:] = [y for x in a[2] for y in ([['p', z] for z in re.split(r' (?=D 2\.2\.\d\.\d+ [A-ZÄÖÜ„-])', x[1])] if x[0] == 'p' else [x])]
     if dok.get('nach'): dok['nach'](teile)
-    if dok['art'] == 'tb' and kennung != 'bund-mvvtb': nach_muster(teile)
+    if dok['art'] == 'tb' and kennung != 'bund-mvvtb': ohne_inhalt(teile); nach_muster(teile)
     for t in teile: ordne(t['inhalt'])
     return {'giltAb': dok.get('giltAb', ''), 'stand': dok.get('stand', ''), 'quelle': dok.get('quelle', ''), **({'lesung': dok['lesung']} if dok.get('lesung') else {}), 'teile': [{'schluessel': t['schluessel'], 'nr': benannt(t['nr']), 'titel': t['titel'], 'gliederung': t['gliederung'], 'inhalt': t['inhalt']} for t in teile], **({'kuenftig': dok['kuenftig'](teile)} if dok.get('kuenftig') else {})}
+
+
+def ohne_inhalt(teile):
+    """Anhänge, die eine ganze Richtlinie sind, beginnen mit deren Inhaltsverzeichnis. Es sagt nichts, was nicht über den Abschnitten steht: Es bleibt weg wie das der Liste selbst."""
+    satz = lambda a: buchstaben(' '.join(x[1] for x in a[2] if x[0] == 'p'))
+    for i, t in enumerate(teile):
+        steht = {}
+        for u in teile[i + 1:]:
+            if not u['schluessel'].startswith(t['schluessel'] + '-'): break
+            steht.setdefault(u['schluessel'][len(t['schluessel']) + 1:].replace('-', '.'), buchstaben(u['titel']))
+            for a in u['inhalt']:
+                if a[0] == 'a' and a[1]: steht.setdefault(a[1], satz(a))
+        k = t['inhalt']; gleich = lambda a: a[0] == 'a' and a[1] in steht and (b := satz(a)) and steht[a[1]] and (steht[a[1]].startswith(b) or b.startswith(steht[a[1]]))
+        wo = [n for n, a in enumerate(k) if gleich(a)]
+        if len(wo) < 5 or len(wo) < .8 * (wo[-1] - wo[0] + 1): continue
+        fuss = [x for a in k[wo[0]:wo[-1] + 1] for x in a[2] if x[0] == 'f']; nr = k[wo[0]][1]; del k[wo[0]:wo[-1] + 1]; rest = []
+        for a in k[:wo[0]]:
+            a[2] = [y for x in a[2] for y in ([['p', z[0] + ' ' + z[1][0][1]] for z in x[1]] if x[0] == 'l' and all(z[0] in '-–' for z in x[1]) else [x])]  # «– Fassung August 1992 –»
+            a[2] = [x for x in a[2] if not (x[0] == 'p' and re.match(r'(?:INHALT|Inhalt(?:sverzeichnis|sübersicht)?:?$|\d$)', x[1]))]
+            for x in a[2]:  # die Zeile, mit der das Verzeichnis auf der nächsten Seite weitergeht
+                m = next((m for m in re.finditer(r'(?<= )(\d+(?:\.\d+)*) (?=\S)', x[1]) if steht.get(m[1]) == buchstaben(x[1][m.end():])), None) if x[0] == 'p' else None
+                if m: x[1] = x[1][:m.start()].rstrip()
+            if a[2]: rest.append(a)
+        k[:wo[0]] = rest
+        if fuss: (k if k else k.append(['a', '', []]) or k)[-1][2].extend(fuss)
+        print('  ohne Inhaltsverzeichnis:', t['nr'], 'ab', nr, '·', len(wo), 'Zeilen')
 
 
 def zeichnungen(kennung, dok, datei, ordner):
@@ -1930,6 +1956,9 @@ def nach_muster(teile):
         grenzen = [(a[-14:], b[:14], len(a) < 14) for l in laeufe for a, b in zip(map(buchstaben, l), map(buchstaben, l[1:])) if a and b and len(a) + len(b) > 18]
         koepfe = {k for x in alle_tabellen(m['inhalt']) for r in x[1] for c in r if (k := buchstaben(c[0]))}
         zeichnungen_ = {} if alle_bilder(t['inhalt']) else {buchstaben(b[2]): b for b in alle_bilder(m['inhalt'])}
+        for b in alle_bilder(t['inhalt']):  # Dieselbe Zeichnung ist dort mit Worten beschrieben; hier stehen nur die Buchstaben, die im Bild gedruckt sind.
+            wie = next((x for x in alle_bilder(m['inhalt']) if len(buchstaben(b[2])) > 12 and buchstaben(x[2]).startswith(buchstaben(b[2])) and x[3]), None)
+            if wie: b[3] = wie[3]
 
         def geh(l):
             i = 0
@@ -2080,6 +2109,7 @@ def ohne_anhangzeile(teile):
 
 def he_nachlesen(teile):
     he_tabelle_a22(teile); je = {t['schluessel']: t for t in teile}; p = lambda x: ['p', x]
+    je['anhang-he-3']['titel'] = je['anhang-he-3']['titel'].replace('Leitungsanlagen¹ ', 'Leitungsanlagen ')  # Die Fußnote sagt nur, dass die Richtlinie der Kommission gemeldet ist.
     t = je['c-2-16']; t['titel'] = t['titel'].removesuffix('¹⁰')  # Die Fußnote dazu hat Hessen gestrichen, ihr Zeichen blieb stehen.
     for l in absatzlisten(je['anlage-a-1-2-9-1']['inhalt']):  # die Zeichen k, k_e und der Bruch sind Bilder
         i = next((i for i, x in enumerate(l[1:], 1) if x == p('Erddruckbeiwert ersetzt wird durch γ .“') and l[i - 1][1].endswith(' indem der')), None)
@@ -2097,6 +2127,8 @@ def he_nachlesen(teile):
     k[:] = [x for x in k if not (x[0] == 'p' and x[1].startswith('C 1 Allgemeines C 2 '))]; teile.insert(i + 1, {**teile[i], 'schluessel': 'anlage-b-4-2-4', 'nr': 'Anlage B 4.2/4', 'titel': '', 'inhalt': [['a', '', [p(rest)]]]})
 
 
+    k = next(a[2] for a in je['anhang-he-13-7']['inhalt'] if any(x[0] == 'b' and x[2] == 'Formel zum Faktor F' for x in a[2])); i = next(i for i, x in enumerate(k) if x[0] == 'b' and x[2] == 'Formel zum Faktor F')
+    k[i] = p('zul A_bew > A_G · F_H1 · F_A1 + Σ (i = 2 … n) A_Ei · F_Hi · F_Ai')  # im Druck ein Bild, dieselbe Gleichung wie im Muster
     # Tabelle 7 der Industriebau-Richtlinie: Die beiden letzten Zeilen haben keine Linien, zwei Fußnotenzeichen stehen eine Zeile tiefer.
     toiletten(je['anhang-he-10-12']['inhalt']); lueftung_2_1(je['anhang-he-14-2-1']['inhalt'])  # beide Tafeln ohne Linien
     k = next(a[2] for a in je['anhang-14-7-5']['inhalt'] if p('1 2 3 4 5') in a[2]); i = k.index(p('1 2 3 4 5')); fuss = k[i - 1][2][-1][0]; stuecke = re.split(r' (?=je nach )', fuss[0])  # Die Nummern der Erläuterungen stehen links neben der Tabelle.
