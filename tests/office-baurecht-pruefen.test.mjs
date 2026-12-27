@@ -74,7 +74,7 @@ test('Das Haus in Worten: ein Einfamilienhaus heißt so, seine Geschosse stehen 
   const werte={nutzung:'wohnen',hoehe:7.4,geschosse:3,wohnungen:1,summe:480,plan:'ja'},o=lage(werte,{land:'BW'}),hebel=P.hebel(werte,{land:'BW',tag:TAG,heute:TAG,teile,koepfe,angaben:werte});
   const text=R.hausText({name:'Villa',kurz:'Villa am Hang',massnahme:'neubau',werte,namen:{},raeume:[],hoehen:{geschosse:[{n:'UG',e:-1,b:-3.1,k:1},{n:'EG',e:0,b:0},{n:'1. OG',e:1,b:3.2},{n:'2. OG',e:2,b:6.4}],gelaende:{m:-1},grenze:{n:'UG',u:1.35}}},{land:'Baden-Württemberg',phase:'LPH2'});
   assert.match(text,/Einfamilienhaus mit einer Wohnung/);assert.match(text,/Geschosse von unten: UG −3,10 m \(Kellergeschoss\), EG ±0,00 m, 1\. OG \+3,20 m, 2\. OG \+6,40 m; Gelände im Mittel −1,00 m/);assert.match(text,/UG: Die Decke darüber liegt 1,35 m über dem Gelände/);
-  assert.deepEqual(hebel.map(x=>[x.klasse,x.um]),[[4,'80 m² weniger Fläche'],[3,'0,40 m tiefer']]);assert.match(R.hebelText(hebel),/^Klasse 4 wäre es, wenn die Brutto-Grundfläche ohne Keller höchstens 400 m² hätte \(80 m² weniger Fläche\)\. Dann: .+hochfeuerhemmend statt/);
+  assert.deepEqual(hebel.map(x=>[x.klasse,x.um]),[[4,'80 m² weniger Fläche'],[3,'0,40 m tiefer']]);assert.match(R.hebelText(hebel),/^Klasse 4 wäre es, wenn das Haus ohne Keller höchstens 400 m² Brutto-Grundfläche hätte \(80 m² weniger Fläche\)\. Dann: .+hochfeuerhemmend statt/);
   const p=R.katalog(o).pakete.find(x=>x.id==='treppen');assert.match(R.eingabe(p,{haus:text,ergebnisse:o.ergebnisse,koepfe,teile,hebel}),/<gerechnet>[\s\S]+Klasse 3 wäre es, wenn der oberste Fußboden[\s\S]+<\/gerechnet>/);
 });
 test('Für das Modell: jede Regel einmal mit Fundstelle, der Wortlaut eines Paragrafen einmal, nichts aus den Unterlagen bricht aus seinem Rahmen aus',()=>{
@@ -87,6 +87,16 @@ test('Für das Modell: jede Regel einmal mit Fundstelle, der Wortlaut eines Para
 test('Dieselbe Stelle mit demselben Beleg steht in zwei Themen: Gelesen wird sie einmal, vermerkt für beide',()=>{
   const k=R.katalog(lage(WOHNHAUS)),l=k.pakete.flatMap(p=>p.regeln),doppelt=l.filter(r=>r.auch);assert.ok(doppelt.length>=3);for(const r of doppelt)for(const a of r.auch){const x=B.regelVon(a,'BY');assert.deepEqual([x.v,x.s,x.a,[...x.anker].sort()],[r.v,r.s,r.a,[...r.anker].sort()]);assert.ok(!l.some(y=>y.ref===a))}
   const e=R.pruefe({punkte:[punkt([1])]},{paket:{regeln:[{...REGELN[0],auch:['zufahrt/by-baybo:5/1']}]},teile:TEILE});assert.deepEqual(e.punkte[0].r,['treppe/by-baybo:32/5','zufahrt/by-baybo:5/1']);
+});
+test('Was erst ab einem Tag gilt, trägt ihn: Der Wortlaut daneben ist noch der alte, und das ist kein Widerspruch',()=>{
+  const T=new Map(teile);T.set('bund-gmodg 14',{...teile.get('bund-gmodg 14'),inhalt:[['a','2',[['p','Es gilt die DIN 4108-2: 2013-02.']]]]});const o=lage(WOHNHAUS,{teile:T,heute:TAG}),k=R.katalog({...o,phase:'LPH2'}),p=k.pakete.find(x=>x.regeln.some(r=>r.ref.startsWith('energie/bund-gmodg:14/2'))),r=p.regeln.find(r=>r.ref.startsWith('energie/bund-gmodg:14/2'));
+  assert.deepEqual([r.neu,r.ab],[true,'2027-01-01']);assert.match(r.satz,/Ausgabe Mai 2026/);const t=R.eingabe(p,{koepfe,teile:T});assert.match(t,new RegExp('<regel nr="'+r.n+'"[^>]* ab="01\\.01\\.2027">'));assert.equal(t.split(' ab="').length-1,p.regeln.filter(x=>x.ab).length);assert.ok(k.pakete.flatMap(x=>x.regeln).filter(x=>!x.neu).every(x=>x.ab===undefined));assert.match(R.ANWEISUNG,/dass er abweicht, ist kein Widerspruch und keine Frage/);
+  // Der Tag ist belegt, auch wenn er in keinem Wortlaut steht.
+  const r0={...REGELN[0],ab:'2027-01-01',neu:true},e=R.pruefe({punkte:[punkt([1],{heisst:'Ab 01.01.2027 ist die Treppe mindestens 1,00 m breit.'})]},{paket:{regeln:[r0]},stellen:[],umfeld:'',ergebnisse:[],teile:TEILE});assert.equal(e.punkte[0].h,'Ab 01.01.2027 ist die Treppe mindestens 1,00 m breit.');
+});
+test('Zu lang heißt: ganze Sätze, nie ein halber, der seine Bedingung verliert',()=>{
+  const satz='Die Treppe ist mindestens 1,00 m breit. ',lang=satz.repeat(14)+'Nur wenn sie nicht notwendig ist, darf sie schmaler sein, und dann nur unter weiteren Voraussetzungen',e=pr({punkte:[punkt([1],{heisst:lang})],bedingt:[{regeln:[2],wenn:'wenn eine zweite Treppe dazukommt',dann:lang}]});
+  for(const [t,n] of [[e.punkte[0].h,GRENZEN.heisst],[e.bedingt[0].d,GRENZEN.dann]]){assert.ok(t.length<=n&&t.length>n*.6,t.length+' von '+n);assert.match(t,/breit\.$/);assert.doesNotMatch(t,/…/)}
 });
 test('Der Ort ohne die Straße; in Bayern auch, ob die Gemeinde groß ist',()=>{
   assert.equal(R.ortText('Seestraße 12, 82319 Starnberg','BY'),'82319 Starnberg, Gemeinde unter 250 000 Einwohner');assert.equal(R.ortText('Am Platz 1, 86150 Augsburg','BY'),'86150 Augsburg, Gemeinde über 250 000 Einwohner');assert.equal(R.ortText('Uferweg 3, 78464 Konstanz','BW'),'78464 Konstanz');assert.equal(R.ortText('Seestraße 12'),'');assert.equal(R.ortText(''),'');
@@ -141,7 +151,7 @@ test('Derselbe Grund steht einmal da, auch wenn jeder Bereich ihn anders sagt',(
   assert.deepEqual(a.nicht.map(x=>[x.grund,x.refs.length]),[['Das Haus ist ein Neubau',3],['Versteht sich von selbst',2],['Das Haus hat keine Garage',1]]);
 });
 test('Der Auftrag: keine Frage, ob eine Vorschrift gilt; was unter einer Bedingung steht, ist ein Eintrag; Selbstverständliches ist kein Punkt',()=>{
-  assert.match(R.ANWEISUNG,/Frag nie, ob eine Vorschrift gilt/);assert.match(R.ANWEISUNG,/ist ein einziger Eintrag, auch wenn es zehn Regeln sind/);assert.match(R.ANWEISUNG,/«Versteht sich von selbst»/);assert.match(R.ANWEISUNG,/Ein Einfamilienhaus oder eine Villa ist eine einzige Wohnung/);assert.match(R.ANWEISUNG_GESAMT,/nie die, ob eine Vorschrift gilt/);
+  assert.match(R.ANWEISUNG,/Frag nie, ob eine Vorschrift gilt/);assert.match(R.ANWEISUNG,/ist ein einziger Eintrag, auch wenn es zehn Regeln sind/);assert.match(R.ANWEISUNG,/«Versteht sich von selbst»/);assert.match(R.ANWEISUNG,/je ein Eintrag für das Denkmalrecht/);assert.match(R.ANWEISUNG,/Ein Einfamilienhaus oder eine Villa ist eine einzige Wohnung/);assert.match(R.ANWEISUNG_GESAMT,/nie die, ob eine Vorschrift gilt/);
 });
 test('Entscheide: Abgehaktes verschwindet aus der Liste; zeigen die Unterlagen danach das Gegenteil, ist es wieder offen',()=>{
   const a=e=>B.ansicht({pakete:PAKETE,phase:'LPH3',entscheide:new Map(Object.entries(e))}),ja=(bei='offen')=>({stand:'erledigt',bei});

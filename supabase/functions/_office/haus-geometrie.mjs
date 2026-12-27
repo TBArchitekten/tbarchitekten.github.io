@@ -86,7 +86,9 @@ export function geometrie(h, { beleg, text = () => '', nutzung = 'wohnen', verme
   // ----- Geschosse und Flächen
   for (const x of g) { const u = x.e < 0 ? unterGelaende(x) : null; x.unten = x.e < 0 && !(u !== null && u > GRENZEN.keller + 1e-6); x.u = u; }
   const oberirdisch = g.filter(x => !x.unten), luecke = oben && g.filter(x => x.e >= 0 && x.e <= oben.e).length !== oben.e + 1, grenze = g.find(x => x.u !== null && x.u !== undefined && Math.abs(x.u - GRENZEN.keller) <= GRENZEN.knapp) || null, keller = g.filter(x => x.unten).length;
-  const zaehlt = !luecke && oberirdisch.length ? { n: oberirdisch.length, b: (oben?.boden || oberirdisch.find(x => x.boden)?.boden || oberirdisch.find(x => x.licht)?.licht)?.b || null } : null;
+  const maass = (oben?.boden || oberirdisch.find(x => x.boden)?.boden || oberirdisch.find(x => x.licht)?.licht)?.b || null;
+  // Nur nach den Grundrissen gezählt: Fehlt einer, wären es zu wenige. Dann ist es eine Untergrenze.
+  const zaehlt = !luecke && oberirdisch.length ? { n: oberirdisch.length, b: maass || (oben?.plan ? { s: oben.plan, z: '', m: 1, h: 'Gezählt nach den Grundrissen, die da sind' } : null) } : null;
   const mitFlaeche = oberirdisch.length > 0 && !luecke && oberirdisch.every(x => x.flaeche), summe = mitFlaeche ? { n: rund(oberirdisch.reduce((a, x) => a + x.flaeche.n, 0)), b: { ...oberirdisch.at(-1).flaeche.b, ...(oberirdisch.length > 1 ? { r: oberirdisch.map(x => x.n + ' ' + de(x.flaeche.n)).join(' + ') + ' m²' } : {}) } } : null;
   const groesstes = mitFlaeche ? oberirdisch.reduce((a, x) => x.flaeche.n > a.flaeche.n ? x : a) : null;
   const netto = oberirdisch.filter(x => x.plan).map(x => { const l = raeumeIm(text(x.plan)); return { g: x.n, q: rund(l.reduce((a, r) => a + r.q, 0)), n: l.length, s: x.plan }; }).filter(x => x.n > 1);

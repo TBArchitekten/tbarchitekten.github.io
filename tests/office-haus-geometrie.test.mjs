@@ -54,6 +54,8 @@ test('Ohne Fußbodenhöhen folgt nur eine Obergrenze, und nur solange sie unter 
   assert.deepEqual([zwei.hoehe.n,zwei.hoehe.b.x],[4.7,1]);assert.match(zwei.hoehe.b.h,/mehr als 4,7 m sind es bei zwei Geschossen mit diesen lichten Höhen nicht/);assert.equal(zwei.geschosse.n,2);
   assert.equal(rechne({geschosse:[G('EG',0,null,licht(2.6)),G('OG',1,null,licht(2.6)),G('DG',2,null,licht(2.6))]}).hoehe,null,'drei Geschosse: Sie könnten über 7 m liegen');
   assert.equal(rechne({geschosse:[G('EG',0,null),G('DG',2,null)]}).hoehe,null,'ein Geschoss fehlt');
+  // Nur nach den Grundrissen gezählt, ist die Zahl der Geschosse eine Untergrenze.
+  const nur=rechne({geschosse:[G('EG',0,null,{grundriss:4}),G('OG',1,null,{grundriss:5})]},{text:()=>'SAAL 80,00 m2\nBAR 20,00 m2'}).geschosse;assert.deepEqual([nur.n,nur.b.m,nur.b.s],[2,1,5]);
 });
 test('Flächen: aus der Berechnung, wenn sie jedes Geschoss nennt; sonst die Räume des Grundrisses, ohne Terrassen, Garage, Garten und Summen',()=>{
   const f=(n)=>({flaeche:W(n,'BGF '+String(n).replace('.',',')+' m2')}),voll=rechne({geschosse:[G('KG',-1,-2.7,f(118)),G('EG',0,0,f(118)),G('OG',1,2.95,f(104.5))],gelaende:[K(0),K(0),K(0)]});assert.equal(voll.summe.n,222.5);assert.equal(voll.summe.b.r,'EG 118,00 + OG 104,50 m²');assert.equal(voll.groesstes.n,118);
@@ -104,6 +106,21 @@ test('Vom Vermessungsplan bekommt das Modell eine Zeile, nicht Hunderte Höhen; 
   const sb={from:t=>{let l=T[t]||[];const q={select:()=>q,eq:()=>q,in:(k,v)=>{l=l.filter(x=>v.includes(x[k]));return q},not:()=>q,or:f=>{const w=[...f.matchAll(/ilike\.%([^%]+)%/g)].map(m=>m[1].toLowerCase());if(w.length)l=l.filter(x=>w.some(y=>x.content.toLowerCase().includes(y)));return q},order:()=>q,limit:()=>q,then:(f,g)=>Promise.resolve({data:l,error:null}).then(f,g)};return q}};
   const l=await H.stellen(sb,'p',{P}),plan=l.find(x=>x.vermessung);assert.ok(plan);assert.match(plan.text,/^Vermessung des Grundstücks: 40 Geländehöhen, die meisten zwischen 411,00 und 411,35 m, in der Mitte 411,20 m\nEntwurfsvermessung/);assert.doesNotMatch(plan.text,/411\.05/);
   const mappe=l.filter(x=>x.name.startsWith('Präsentation'));assert.equal(mappe.length,6,'alle sechs Pläne, ohne Perspektive und Kosten');assert.ok(!l.some(x=>/99,00/.test(x.text)));assert.equal(H.GRENZEN.jeDatei,4);
+});
+test('Eine Machbarkeitsstudie ist eine Mappe: Ihre Empfehlung und ihre Flächen zählen, Moodboards nicht; derselbe Plan zählt einmal; die ältere Planung anderer steht hinten und ist gekennzeichnet',async()=>{
+  const kopf='TITUS BERNHARD ARCHITEKTEN BDA\nHaus am Hang\n',plan=(titel,rest)=>kopf+titel+'\n'+rest+'\nDargestellt (von der KI beschrieben): ',datei=(id,name)=>({id,name,folder_id:null,created_at:'2026-12-0'+id,project_id:'p'}),seite=(file_id,n,content)=>({id:file_id+'-'+n,file_id,segment_no:n,locator:{page:n+1},content,created_at:'2026-12-01',project_id:'p'});
+  const fuell=' Räume und Maße des Entwurfs mit allen Flächen, Bauvoranfrage und Wohnungen',eg=plan('Schemagrundriss EG 1:200','WOHNEN 40,00 m2\nKOCHEN 12,00 m2\nDIELE 9,00 m2\nWC 3,00 m2');
+  const T={minds_work_files:[datei('1','Machbarkeitsstudie Hang 18.12.2026.pdf'),datei('2','Schemagrundriss EG 1-200.pdf'),datei('3','Bauvoranfrage drei Häuser.pdf')],minds_work_source_segments:[
+    ...[plan('Moodboard','Referenzbilder'),plan('5 Varianten','Nr. 2: BGF 610 m2, 3 Wohnungen'),plan('Empfehlung','Wir empfehlen Nr. 2: Haus 1 mit 3 Wohnungen, BGF 610 m2'),plan('Flächen','EG 220 m2, OG 220 m2, DG 155 m2'),eg+'eine Zeichnung mit heller Fläche',plan('Schnitte','+407,85\n+410,85')].map((x,i)=>seite('1',i,x)),seite('2',0,eg+'ein Grundriss, anders beschrieben'),
+    ...['Lageplan','Ansichten','Grundriss Erdgeschoss','Grundriss Obergeschoss','Schnitte'].map((x,i)=>seite('3',i,x+', M 1:500\n'+fuell.repeat(2)+' '+i))]};
+  const sb={from:t=>{let l=T[t]||[];const q={select:()=>q,eq:()=>q,in:(k,v)=>{l=l.filter(x=>v.includes(x[k]));return q},not:()=>q,or:f=>{const w=[...f.matchAll(/ilike\.%([^%]+)%/g)].map(m=>m[1].toLowerCase());if(w.length)l=l.filter(x=>w.some(y=>x.content.toLowerCase().includes(y)));return q},order:()=>q,limit:()=>q,then:(f,g)=>Promise.resolve({data:l,error:null}).then(f,g)};return q}};
+  const l=await H.stellen(sb,'p',{P}),aus=n=>l.filter(x=>x.name.startsWith(n));assert.deepEqual(aus('Machbarkeitsstudie').map(x=>x.stelle),['Seite 2','Seite 3','Seite 4','Seite 6'],'ohne Moodboard, und der Grundriss steht schon als eigener Plan da');assert.equal(aus('Schemagrundriss').length,1);
+  assert.equal(aus('Bauvoranfrage').length,H.GRENZEN.jeFremde);assert.ok(aus('Bauvoranfrage').every(x=>x.fremd));assert.ok(l.indexOf(aus('Bauvoranfrage')[0])>l.indexOf(aus('Machbarkeitsstudie')[0]));
+  const e=H.eingabe(l);assert.equal(e.split(' fremd="ja"').length-1,2);assert.match(H.ANWEISUNG,/Eine Stelle mit fremd="ja" ist ein Plan ohne das Schriftfeld des Büros/);assert.match(H.ANWEISUNG,/gilt die empfohlene/);
+  // Was Fachplaner beitragen, ist keine ältere Planung: Es zählt ganz.
+  const vorher=T.minds_work_files[2].name;T.minds_work_files[2].name='Brandschutzkonzept drei Häuser.pdf';const fach=(await H.stellen(sb,'p',{P})).filter(x=>x.name.startsWith('Brandschutz'));assert.equal(fach.length,5);assert.ok(fach.every(x=>!x.fremd));T.minds_work_files[2].name=vorher;
+  // Gibt es keine eigenen Pläne, zählen die anderen ganz.
+  T.minds_work_files=T.minds_work_files.slice(2);T.minds_work_source_segments=T.minds_work_source_segments.filter(x=>x.file_id==='3');const allein=await H.stellen(sb,'p',{P});assert.equal(allein.length,5);assert.ok(allein.every(x=>!x.fremd));
 });
 test('Der Auftrag und das Schema: jede Liste hat ein Ende, und kein Beispiel nennt ein wirkliches Haus',()=>{
   const ohne=[];(function geh(x,wo){if(!x||typeof x!=='object')return;if(x.type==='array'&&!(x.maxItems>0))ohne.push(wo);for(const [k,y] of Object.entries(x))geh(y,wo+'.'+k)})(H.SCHEMA,'');assert.deepEqual(ohne,[]);

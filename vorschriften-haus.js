@@ -28,7 +28,7 @@ function nimm(pid,angabe,studie,mehr={}){
   // Welches von mehreren Häusern dieses Gerät zuletzt gezeigt hat
   const name=s(merk().je?.[pid]?.gewaehlt);wieder();if(name){const i=h.quelle.haeuser.findIndex(x=>x.name===name);if(i>=0&&i!==h.quelle.i){h.wahl=i;wieder()}}
 }
-const wieder=()=>{h.quelle=P.vomProjekt({haus:h.eigen,modell:h.modell,gelesen:h.gelesen,studie:h.studie,aufgabe:h.mehr.aufgabe,baurecht:h.mehr.baurecht},h.wahl);h.haus=h.quelle.i;h.werte={...h.quelle.werte}};
+const wieder=()=>{h.quelle=P.vomProjekt({haus:h.eigen,modell:h.modell,gelesen:h.gelesen,studie:h.studie,aufgabe:h.mehr.aufgabe,baurecht:h.mehr.baurecht,ort:h.mehr.ort?.adresse},h.wahl);h.haus=h.quelle.i;h.werte={...h.quelle.werte}};
 const merkeHier=()=>{if(!h.pid)merke({haus:h.werte})};
 const lage=()=>({land:st.land,tag:h.werte.tag||heute(),heute:heute(),teile:st.teile,koepfe:st.kopf,angaben:h.werte});
 const kann=()=>st.kopf.has(K.BAUORDNUNG[st.land]);
