@@ -299,12 +299,17 @@ const marke=n=>'<sup class="vs-satz">'+esc(n)+'</sup>';
 const link=(o,art,[v,x='',a=''],text)=>'<a class="vs-verweis" href="'+esc((o.wo||'./vorschriften.html')+'?'+(art==='gesetz'?'gesetz='+v:'stelle='+[v,x,a].filter(Boolean).join(':')))+'" data-'+art+'="'+esc(art==='gesetz'?v:[v,x,a].join(' ').trim())+'">'+text+'</a>';
 // «A 2.2.1», «Nr. 5», «§ 34» bleiben in einer Zeile.
 const zusammen=t=>t.replace(/(?<![\wÄÖÜäöüß])([A-D]|§§?|Art\.|Nr\.|Nrn\.|Abs\.) (?=\d)/g,'$1\u00a0');
+/* Formelzeichen: «q_k», «Q_max,k», «A2_fl» stehen im Text mit einem Strich vor dem, was tiefer sitzt, «f_ck^(2/3)» mit einem Dach vor dem, was höher sitzt.
+   Dateinamen («Plan_V1») und Adressen bleiben, wie sie sind. h: schon maskiert */
+const TIEFER=/(?<![A-Za-z0-9ÄÖÜäöüß\u0370-\u03ff_])([A-Za-z\u0370-\u03ffℓ]{1,5}\d?(?:['’′]|&#39;)?)_([A-Za-z0-9ÄÖÜäöüß]{1,9}(?:[,;][A-Za-z0-9ÄÖÜäöüß]{1,9})*)(?![A-Za-z0-9ÄÖÜäöüß_])/g;
+const formel=h=>/[_^]/.test(h)?h.replace(/\S*[_^]\S*/g,w=>/:\/\/|www\.|__|\.(?:pdf|html?|docx?|xlsx?)\b/.test(w)?w:w.replace(TIEFER,'$1<sub>$2</sub>').replace(/\^\(([^()\s]{1,8})\)/g,'<sup>$1</sup>')):h;
+const zeichen=t=>formel(esc(t));
 function stueck(t,o){
   t=s(t);if(o.anders)return nurHier(t,o.anders);const stellen=[];
   if(o.marken?.length){const ort=[];let glatt='';for(let i=0;i<t.length;i++){if(t[i]==='⟨'){const e=t.indexOf('⟩',i);if(e>0){i=e;continue}}const z=/\s/.test(t[i])?' ':t[i];if(z===' '&&glatt.endsWith(' '))continue;glatt+=z;ort.push(i)}
     for(const a of o.marken){const q=eins(a);let i=glatt.indexOf(q);if(i>=0)stellen.push([ort[i],ort[i+q.length-1]+1])}}
   stellen.sort((a,b)=>a[0]-b[0]);const flach=[];for(const x of stellen){const l=flach[flach.length-1];if(l&&x[0]<=l[1])l[1]=Math.max(l[1],x[1]);else flach.push([...x])}
-  const roh=x=>zusammen(esc(x)).replace(/⟨(\d+[a-z]?)⟩/g,(g,n)=>marke(n)).replace(/\n/g,'<br>'),mitVerweis=x=>!o.liste?roh(x):verweise(x,o.eigen,o.liste,o.hier).map(([q,z])=>z?link(o,'stelle',[z.v,z.s,z.a],roh(q)):roh(q)).join('');
+  const roh=x=>formel(zusammen(esc(x))).replace(/⟨(\d+[a-z]?)⟩/g,(g,n)=>marke(n)).replace(/\n/g,'<br>'),mitVerweis=x=>!o.liste?roh(x):verweise(x,o.eigen,o.liste,o.hier).map(([q,z])=>z?link(o,'stelle',[z.v,z.s,z.a],roh(q)):roh(q)).join('');
   if(!flach.length&&o.liste&&/-(?:baytb|vwvtb|m?vvtb(?:26)?)$/.test(o.eigen)){const n=beimNamen(t,o);if(n.length){let r='',ab=0;for(const [a,b,v] of n){r+=mitVerweis(t.slice(ab,a))+link(o,'gesetz',[v],roh(t.slice(a,b)));ab=b}return r+mitVerweis(t.slice(ab))}}
   if(!flach.length)return mitVerweis(t);
   let r='',ab=0;for(const [a,b] of flach){r+=mitVerweis(t.slice(ab,a))+'<mark>'+roh(t.slice(a,b))+'</mark>';ab=b}return r+mitVerweis(t.slice(ab));
@@ -314,7 +319,7 @@ function nurHier(t,a){
   let r='',auf=false;const zu=()=>{if(auf){r+='</ins>';auf=false}};
   for(const w of t.split(/(\s+)/)){
     if(!w)continue;if(/^\s+$/.test(w)){r+=w.includes('\n')?'<br>':' ';continue}
-    const rein=ohneMarken(w),da=rein?!!a.l[a.i++]:false,h=esc(w).replace(/⟨(\d+[a-z]?)⟩/g,(g,n)=>marke(n));
+    const rein=ohneMarken(w),da=rein?!!a.l[a.i++]:false,h=formel(esc(w)).replace(/⟨(\d+[a-z]?)⟩/g,(g,n)=>marke(n));
     if(da&&!auf){r+='<ins>';auf=true}else if(!da)zu();r+=h;
   }
   zu();return r.replace(/ <\/ins>/g,'</ins> ');
@@ -406,5 +411,5 @@ const kuerzel=id=>V.GESETZE.find(l=>l.id===id)?.kuerzel||'';
 const namen=liste=>(Array.isArray(liste)?liste:s(liste).split(',')).map(x=>THEMA.get(x)).filter(Boolean);
 /* Welche Länder ein Projekt betreffen: das eigene und der Bund. Ein Land, dessen Wortlaut das Office nicht hat, gibt nur den Bund. */
 const laender=land=>[T.BAUORDNUNG[land]?land:null,'BUND'].filter(Boolean);
-return Object.freeze({falte,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,PHASEN:T.PHASEN,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fundstelle,fassung,fassungLang,ohneWortlaut,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,vonHand,MITGELESEN,blattgesetz,aenderungen,wasSichAendert,amtlich,datum,themen,hatSache,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
+return Object.freeze({falte,zeichen,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,PHASEN:T.PHASEN,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,kurz,zitat,fundstelle,fassung,fassungLang,ohneWortlaut,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,vonHand,MITGELESEN,blattgesetz,aenderungen,wasSichAendert,amtlich,datum,themen,hatSache,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
 });

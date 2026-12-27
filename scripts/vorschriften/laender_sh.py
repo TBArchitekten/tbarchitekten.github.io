@@ -56,7 +56,7 @@ def beschlossen_2026(g):
 
 Q = 'Schleswig-Holsteinischer Landtag: beschlossene Fassungen (Drucksachen 19/3365, 20/1878, 20/2644, 20/5135)'
 
-gesetz('sh-lbo', giltAb='', absetzen=[('66', 'muss der Standsicherheitsnachweis durch ein Prüfamt')], worte={'[Datum des Inkrafttretens des Gesetzes]': '5. Juli 2024', 'Übergangsvorschiften': 'Übergangsvorschriften', 'Ingenieurkammergesetzeseingetragen': 'Ingenieurkammergesetzes eingetragen', '305/ 2011': '305/2011'}, stand='in der Fassung vom 5. Juli 2024 (GVOBl. Schl.-H. S. 504), geändert durch Artikel 5 des Gesetzes vom 13. Dezember 2024 (GVOBl. Schl.-H. S. 875)', quelle=Q,
+gesetz('sh-lbo', lesung=1, rand_weg=r'^GesetzzurÄnderungderLandesbauordnung', giltAb='', absetzen=[('66', 'muss der Standsicherheitsnachweis durch ein Prüfamt')], worte={'[Datum des Inkrafttretens des Gesetzes]': '5. Juli 2024', 'Übergangsvorschiften': 'Übergangsvorschriften', 'Ingenieurkammergesetzeseingetragen': 'Ingenieurkammergesetzes eingetragen', '305/ 2011': '305/2011'}, stand='in der Fassung vom 5. Juli 2024 (GVOBl. Schl.-H. S. 504), geändert durch Artikel 5 des Gesetzes vom 13. Dezember 2024 (GVOBl. Schl.-H. S. 875)', quelle=Q,
     stamm=dict(heft=drs(19, 3365), spalten=1, seiten=(3, 115), kopf=60, fuss=48, klein=9.6, synopse=dict(links=76.3, rechts=302.8), feste=(302.8, 521.5), einzug=30, versetzt=10, ab=r'^\(Landesbauordnung – LBO\)$', bis=r'^Artikel 2$', gelesen={r'^72a$': '§ 72a'}), stamm_hand=fussnote_2021,
     aenderungen=[dict(titel='20.03.2024 Artikel 1', heft=drs(20, 1878), spalten=1, seiten=(3, 28), kopf=114, fuss=46, synopse=dict(links=76.3, rechts=299.4), feste=(299.4, 511.9), einzug=30, versetzt=10, ab=r'^Artikel 1$', bis=r'^Artikel 2$',
         gelesen={r'^durch die Wörter “entfällt, ersetzt oder$': 'durch die Wörter „entfällt, ersetzt oder', r'^men\.$': 'men.“'}, hand=VON_2024),
@@ -161,7 +161,7 @@ def anhaengen(g, par, absatz, satz):
     a = next(a for a in g.teil(par)['inhalt'] if a[1] == absatz); p = [x for x in a[2] if x[0] == 'p'][-1]; p[1] = p[1].rstrip() + ' ' + satz
 
 
-gesetz('sh-sbstg', giltAb='2026-12-22', stand='vom 17. Juli 2009 (GVOBl. Schl.-H. S. 402), zuletzt geändert durch Artikel 3 des Gesetzes vom 16. Dezember 2026 (GVOBl. Schl.-H. 2026/124)', quelle='Schleswig-Holsteinischer Landtag: beschlossene Fassungen (Drucksachen 16/2704, 17/1042, 19/2941, 20/948, 20/4881); § 3 Abs. 2, § 5, § 13 Abs. 1 Nr. 4 und § 19 Abs. 3 nach dem Wortlaut, den die Änderung von 2022 nennt',
+gesetz('sh-sbstg', rand_weg=r'^GesetzentwurfderLandesregierung', giltAb='2026-12-22', stand='vom 17. Juli 2009 (GVOBl. Schl.-H. S. 402), zuletzt geändert durch Artikel 3 des Gesetzes vom 16. Dezember 2026 (GVOBl. Schl.-H. 2026/124)', quelle='Schleswig-Holsteinischer Landtag: beschlossene Fassungen (Drucksachen 16/2704, 17/1042, 19/2941, 20/948, 20/4881); § 3 Abs. 2, § 5, § 13 Abs. 1 Nr. 4 und § 19 Abs. 3 nach dem Wortlaut, den die Änderung von 2022 nennt',
     stamm=dict(heft=drs(16, 2704), spalten=1, seiten=(3, 32), kopf=60, fuss=50, synopse=dict(links=71, rechts=308), feste=(308, 521.5), einzug=30, versetzt=10), stamm_hand=sbstg_2009,
     aenderungen=[
         dict(titel='17.12.2010 Artikel 25', heft=drs(17, 1042), spalten=1, seiten=(112, 112), kopf=60, fuss=50, synopse=dict(links=59, rechts=302), ab=r'^Artikel 25$', bis=r'^Artikel 26$', hand={'': siegel_2010}),

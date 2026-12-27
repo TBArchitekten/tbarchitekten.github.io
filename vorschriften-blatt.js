@@ -13,7 +13,7 @@
 'use strict';
 const WURZEL=new URL('./',document.currentScript?.src||location.href),adresse=n=>new URL(n,WURZEL).href;
 // Reihenfolge und Fassungen wie in vorschriften.html (Test)
-const SKRIPTE=['vorschriften-themen.js?v=15','vorschriften-verweis.js?v=16','vorschriften-kern.js?v=26','vorschriften-laender.js?v=15'],STIL='vorschriften.css?v=16';
+const SKRIPTE=['vorschriften-themen.js?v=15','vorschriften-verweis.js?v=16','vorschriften-kern.js?v=27','vorschriften-laender.js?v=15'],STIL='vorschriften.css?v=17';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
 // Die Verbindung zum Office, wie in jeder Seite, die eine hat; ohne Anmeldung liest niemand den Wortlaut (RLS).
 const VERBINDUNG=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js','office-config.js?v=1','shared/netz.js?v=1','shared/supabase-client.js?v=office7'];
@@ -99,7 +99,7 @@ async function zeige(){
     const nur=t&&a&&!hier.ganz?K.absatz(t,a):[],teil=nur.length&&(K.phaseVon(a)||nur.length<t.inhalt.length)?nur:t?.inhalt||[];
     const auf='<a class="vs-link" data-blatt-seite href="'+esc(seite.href.replace(/%3A/g,':'))+'">In «Vorschriften» öffnen</a>';
     innen.innerHTML=!t?'<h2 id="vsBlattTitel">'+esc(kopf?kopf.einheit+' '+x+' '+kopf.kuerzel:'Vorschrift')+'</h2><p class="meta">Diese Stelle hat das Office nicht im Wortlaut.'+(kopf?' <a href="'+esc(K.amtlich(kopf,{schluessel:x}))+'" target="_blank" rel="noopener">Amtliche Seite ↗</a>':'')+'</p>'
-      :'<p class="vs-pfad">'+esc(kopf.titel.replace(/ \(.*\)$/,''))+(kopf.land==='BW'?' für Baden-Württemberg':'')+'</p><h2 id="vsBlattTitel"><span>'+esc(t.nr)+'</span> '+esc(K.titelVon(t)[0])+'</h2>'+(K.titelVon(t)[1]?'<p class="vs-zusatz">'+esc(K.titelVon(t)[1])+'</p>':'')+'<p class="vs-fusszeile oben"><span>'+esc(K.fassungLang(kopf))+'</span></p>'+
+      :'<p class="vs-pfad">'+esc(kopf.titel.replace(/ \(.*\)$/,''))+(kopf.land==='BW'?' für Baden-Württemberg':'')+'</p><h2 id="vsBlattTitel"><span>'+esc(t.nr)+'</span> '+K.zeichen(K.titelVon(t)[0])+'</h2>'+(K.titelVon(t)[1]?'<p class="vs-zusatz">'+esc(K.titelVon(t)[1])+'</p>':'')+'<p class="vs-fusszeile oben"><span>'+esc(K.fassungLang(kopf))+'</span></p>'+
         K.wechselHtml(kopf,heute(),x)+gilt(kopf)+
         '<div class="vs-text">'+(K.html(teil,{eigen:v,hier:x,marken:K.gemeint(t,a),bilder:adresse('vorschriften-bilder/'),wo:adresse('vorschriften.html'),liste:[...koepfe.values()]})||'<p class="meta">Ohne Text.</p>')+'</div>'+(teil!==t.inhalt?'<p class="vs-mehr"><button type="button" class="vs-link" data-blatt-ganz>'+(/^Anlage/.test(t.nr)?'Ganze Anlage':/^Anhang/.test(t.nr)?'Ganzer Anhang':'Ganzer '+K.stueckName(kopf))+'</button></p>':'')+
         '<p class="vs-fusszeile">'+auf+'<a href="'+esc(K.amtlich(kopf,t))+'" target="_blank" rel="noopener">Amtliche Seite ↗</a><button type="button" class="vs-link" data-kopiere="'+esc(K.fundstelle(kopf,t,a))+'">Fundstelle kopieren</button></p>';

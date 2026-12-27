@@ -1,6 +1,27 @@
 """Was zu einer Aufzählung gehört und was danach kommt. Ein Blatt zeigt es nur mit dem Einzug, und der trügt: Das Schlusswort eines Punktes («abgewichen wird,»)
 steht am Rand, der Satz nach der Liste («sein. Tragende Teile …») hängt am letzten Punkt. Was sicher ist, ordnet ordne() überall; einzelne Stellen nennt das Gesetz."""
-import re
+import re, unicodedata
+
+# Trennstriche, die im Blatt fest gesetzt sind und nach einem neuen Umbruch mitten in der Zeile stehen: Wer nach dem Wort sucht, fände es nicht.
+TRENNREST = {a.replace('|', '-'): a.replace('|', '') for a in """An|wendbarkeitsnachweisen Auffang|wannen Bau|produkten Bernsteinsäure|diisobutylester Brand|beanspruchung Brandschutz|klappen brandschutz|technisch Brand|szenarien
+    Braun|kohlenflugasche Decamethylcyclopenta|siloxan Dodecamethylcyclohexa|siloxan Durchstanz|bewehrung feuer|hemmend feuerwiderstands|fähige Feuer|widerstandsfähigkeit Fugenüber|brückungsfähigkeit
+    Fugenüberbrückungs|fähigkeit Fuß|boden genehmigungs|bedürftige Geokunst|stoffen Einhausungs|systeme Geringfügigkeits|schwellen Luftaufbereitungs|einrichtungen Lüftungs|anlage Holz|werkstoffplatte Methyl|methacrylat Mindestab|messungen Mindest|druckfestigkeitsklasse
+    Mindesttrocken|schichtdicke Mindesttrockenschicht|dicke Mischerver|längerung Nachstrom|öffnungen ober|flächenbündig Octamethyl|cyclotetrasiloxan Planungs|grundsätze Planungsunter|lagen Rechtsvor|schriften Rettungs|wegen
+    Rissüberbrückungs|fähigkeit Schnür|böden Standard|abweichung Tetradecamethylcyclohepta|siloxan Tragwerks|planer Verarbeitungs|geräte Verschmutzungs|gefahr wasserge|fährdenden wassergefährden|den
+    Zentral|entlüftungsanlagen""".split()} | {'Bundes- Immissionsschutzgesetzes': 'Bundes-Immissionsschutzgesetzes', 'Mind-BauRL': 'MIndBauRL', 'Tripropylenglykol- monomethylether': 'Tripropylenglykolmonomethylether',
+    'KIassen': 'Klassen', 'UmmanteIungen': 'Ummantelungen', 'Dícke': 'Dicke'}  # Druckfehler: ein großes i, wo ein l gemeint ist, ein fremder Akzent
+_REST = re.compile(r'(?<![\w-])(?:' + '|'.join(sorted(map(re.escape, TRENNREST), key=len, reverse=True)) + r')(?![\w-])')
+
+
+def ohne_trennrest(x):
+    """In allem, was ein Text ist: Titel, Gliederung, Absätze, Zellen."""
+    if isinstance(x, str):
+        # Zeichen, die gleich aussehen und nicht dieselben sind: kyrillische und mathematische Buchstaben, der Grad als hochgestelltes o; «´Grund» mit einem verirrten Akzent
+        x = re.sub(r'[\U0001D400-\U0001D7FF]', lambda m: unicodedata.normalize('NFKC', m[0]), unicodedata.normalize('NFC', x)).replace('Ф', 'Φ').replace('Хх', 'χ_x').replace('∆', 'Δ').replace('ʺ', '"').replace('´G', 'G'); x = re.sub(r'(?<=\d) ?[º˚]', '°', x)
+        x = re.sub(r'(?<=[a-zäöüß])-\n(?!(?:und|oder|bzw|beziehungsweise|sowie|bis|als|noch|auch|u)(?![a-zäöüß]))(?=[a-zäöüß])', '', x)  # am Ende einer schmalen Spalte getrennt
+        return re.sub(r'(\bDIN (?:EN )?(?:ISO )?\d{3,6})- (?=\d{1,3}:)', r'\1-', _REST.sub(lambda m: TRENNREST[m[0]], x))
+    return [ohne_trennrest(y) for y in x] if isinstance(x, list) else {a: ohne_trennrest(b) for a, b in x.items()} if isinstance(x, dict) else x
+
 
 
 def folgt(a, b):

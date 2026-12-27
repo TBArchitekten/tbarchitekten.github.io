@@ -12,7 +12,7 @@ from collections import Counter
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pdfplumber
 from aus_pdf import MIT_STRICH, ZIEL, text_von, verbinde, zeige, zeilen
-from ordnen import absetzen, ordne
+from ordnen import absetzen, ohne_trennrest, ordne
 
 STAND = 'vom 29. September 2005 (GVBl. S. 495), zuletzt geändert durch Artikel 1 und 5 des Gesetzes für einfaches Bauen vom 9. Juli 2026 (GVBl. S. 692)'
 QUELLE = 'Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen Berlin, Oberste Bauaufsicht: Synopse, unverbindliche Arbeitshilfe'
@@ -168,4 +168,4 @@ if __name__ == '__main__':
         for t in teile: print('\n##', t['nr'], t['titel'], '·', ' › '.join(t['gliederung'])); zeige(t['inhalt'], 0)
     else:
         if fehlt or hinweis: raise SystemExit(f'Nicht geschrieben: {fehlt} {hinweis}')
-        json.dump({'giltAb': '2026-07-23', 'stand': STAND, 'quelle': QUELLE, 'teile': teile}, open(os.path.join(ZIEL, 'be-bauobln.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        json.dump({'giltAb': '2026-07-23', 'stand': STAND, 'quelle': QUELLE, 'lesung': 1, 'teile': ohne_trennrest(teile)}, open(os.path.join(ZIEL, 'be-bauobln.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

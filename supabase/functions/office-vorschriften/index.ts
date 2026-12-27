@@ -273,7 +273,7 @@ Deno.serve(async req => {
         const g = await lies(v), anders = await andereAusgabe(v, seiten);
         if (g.teile.length < (v.teil ? 1 : 3)) throw new Error("zu_wenig_gelesen: " + g.teile.length);
         if (probe) { bericht.push({id: v.id, giltAb: g.giltAb, stand: g.stand, teile: g.teile.length, angekuendigt: g.angekuendigt, ...(anders ? {anders} : {})}); continue; }
-        const {data, error} = await sb.rpc("office_vorschrift_speichern", {p: {id: v.id, gilt_ab: g.giltAb || "", stand: g.stand, angekuendigt: v.art === "bund" ? angekuendigtVon(v, g.stand, blaetter, heuteHier()) : landDa ? mitBlatt(v, g.angekuendigt, laenderblaetter) : [...g.angekuendigt, ...((koepfe || []).find((k: {id: string}) => k.id === v.id)?.angekuendigt || []).filter((x: {ab?: string}) => !x.ab)], lesung: LESUNG + 100 * (g.lesung || 0), teile: g.teile}});
+        const {data, error} = await sb.rpc("office_vorschrift_speichern", {p: {id: v.id, gilt_ab: g.giltAb || "", stand: g.stand, angekuendigt: v.art === "bund" ? angekuendigtVon(v, g.stand, blaetter, heuteHier()) : landDa ? mitBlatt(v, g.angekuendigt, laenderblaetter) : [...g.angekuendigt, ...((koepfe || []).find((k: {id: string}) => k.id === v.id)?.angekuendigt || []).filter((x: {ab?: string}) => !x.ab)], lesung: LESUNG + 100 * (g.lesung || v.lesung || 0), teile: g.teile}});
         if (error) throw new Error(error.message);
         const {data: kopf} = await sb.from("office_vorschriften").select("id,gilt_ab,angekuendigt,fassungen,ohne_halt").eq("id", v.id).maybeSingle(), halt = kopf ? ohneHalt(kopf, g.teile) : [];
         if (kopf && JSON.stringify(halt) !== JSON.stringify(kopf.ohne_halt)) await sb.from("office_vorschriften").update({ohne_halt: halt}).eq("id", v.id);

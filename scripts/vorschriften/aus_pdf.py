@@ -7,17 +7,18 @@ Was je Dokument anders ist, steht in DOKUMENTE. Gelesen wird Zeichen für Zeiche
 Absätzen und Aufzählungen, Linien zu Tabellen, hochgestellte Zahlen zu Satznummern (⟨2⟩), Einheiten (m²) oder Fußnoten. Am Ende zählt das Programm nach:
 Jeder Buchstabe des PDF muss im Ergebnis stehen oder als weggelassen genannt sein.
 Die Knoten sind die von supabase/functions/office-vorschriften/lesen.mjs."""
-import copy, json, os, re, sys, unicodedata
+import copy, difflib, json, os, re, sys, unicodedata
 from collections import Counter
 import pdfplumber
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ordnen import absetzen, anziehen, ordne
+from ordnen import absetzen, anziehen, ohne_trennrest, ordne
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 ZIEL = os.environ.get('VORSCHRIFTEN_ZIEL') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'vorschriften-texte')
 HOCH = dict(zip('0123456789+-–−()nia', '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾ⁿⁱᵃ'))
+ZAHL = {h: z for z, h in HOCH.items() if z.isdigit()}
 TIEF = dict(zip('0123456789+-–−()aeijoruvx', '₀₁₂₃₄₅₆₇₈₉₊₋₋₋₍₎ₐₑᵢⱼₒᵣᵤᵥₓ'))
-ZEICHEN = {'\uf0b7': '•', '\uf0a7': '▪', '\uf02d': '–', '\uf06e': '▪', '\uf0d8': '•', '\u2022': '•', '\uf0fc': '•', '\u2010': '-', '\u2011': '-', '\u00a0': ' ', '\u2002': ' ', '\u2003': ' ', '\u2009': ' ', '\uf0a3': '≤', '\uf0b3': '≥', '\ufb01': 'fi', '\ufb02': 'fl', '\u02d7': '-', '∗': '*'}
+ZEICHEN = {'\uf0b7': '•', '\u25fc': '■', '\uf0a7': '▪', '\uf02d': '–', '\uf06e': '▪', '\uf0d8': '•', '\u2022': '•', '\uf0fc': '•', '\u2010': '-', '\u2011': '-', '\u00a0': ' ', '\u2002': ' ', '\u2003': ' ', '\u2009': ' ', '\uf0a3': '≤', '\uf0b3': '≥', '\ufb01': 'fi', '\ufb02': 'fl', '\u02d7': '-', '∗': '*'}
 # Die Schrift Symbol legt Griechisch und Rechenzeichen auf eigene Plätze.
 SYMBOL = dict(zip((0x20, 0x23, 0x2a, 0x2b, 0x2d, 0x3c, 0x3d, 0x3e, 0x43, 0x44, 0x49, 0x53, 0x57, 0x61, 0x62, 0x63, 0x64, 0x65, 0x66, 0x67, 0x68, 0x69, 0x6b, 0x6c, 0x6d, 0x6e, 0x70, 0x71, 0x72, 0x73, 0x74, 0x77, 0x79, 0xa3, 0xab, 0xac, 0xad, 0xae, 0xaf, 0xb0, 0xb1, 0xb3, 0xb4, 0xb7, 0xc6, 0xd7, 0xe5),
                   ' #*+–<=>ΧΔIΣΩαβχδεφγηικλμνπθρστωψ≤↔←↑→↓°±≥×•Ø·∑'))
@@ -45,7 +46,7 @@ FETT = set()
 
 
 class Zeile:
-    __slots__ = ('text', 'x0', 'x1', 'oben', 'unten', 'g', 'fett', 'kursiv', 'seite', 'ab', 'roh', 'klammer')
+    __slots__ = ('text', 'x0', 'x1', 'oben', 'unten', 'g', 'fett', 'kursiv', 'seite', 'ab', 'roh', 'eigen', 'klammer')
 
     def __repr__(self):
         return f'{self.seite}:{self.oben:.0f} x{self.x0:.0f}-{self.x1:.0f} g{self.g:.1f}{" F" if self.fett else ""} {self.text!r}'
@@ -70,6 +71,13 @@ def zeilen(zeichen, seite, haupt=None):
             else: r.append({'u': c['bottom'], 'z': [c]})
         return r
     bloecke = [b for b in ordne(gross, 2.6) if any(c['text'].strip() for c in b['z'])]  # Ein hochgestellter Leerraum ist keine Zeile und zieht keine Satznummer an.
+    for b in list(bloecke):  # «m²», «Richtlinie⁵»: so groß wie die Schrift, aber eine halbe Zeile höher, dort wo die Zeile eine Lücke hat
+        d = [c for c in b['z'] if c['text'].strip()]
+        if len(d) > 2 or not all(c['text'].isdigit() for c in d): continue
+        x0, x1 = min(c['x0'] for c in d), max(c['x1'] for c in d)
+        for n in bloecke:
+            v = [c for c in n['z'] if c['text'].strip()] if n is not b and 2.6 < n['u'] - b['u'] < 1.2 * d[0]['size'] else []
+            if (len(v) > 7 or [c['text'] for c in d] in (['2'], ['3']) and any(c['text'] == 'm' and abs(x0 - c['x1']) < .6 for c in v)) and v and 2.6 < Counter(round(c['bottom'], 1) for c in v).most_common(1)[0][0] - b['u'] < .75 * d[0]['size'] and not any(c['x0'] < x1 - .6 and c['x1'] > x0 + .6 for c in v) and any(-.6 <= x0 - c['x1'] < 3 for c in v): n['z'] += [{**c, 'hoch': True} for c in d]; bloecke = [y for y in bloecke if y is not b]; break
     # Hoch- und Tiefgestelltes gehört zur Zeile daneben, auch wenn es mehrere Zeichen sind («³,⁴»): eines nach dem anderen angehängt.
     rest = sorted(klein, key=lambda c: c['x0']); masse = [(min(x['top'] for x in b['z'][:40]), b['u'], b) for b in bloecke]; geht = True
     while geht and rest:
@@ -94,13 +102,15 @@ def zeilen(zeichen, seite, haupt=None):
 
 ENG = False
 LUECKE = .19  # So breit, gemessen an der Schriftgröße, ist mindestens ein Abstand zwischen zwei Wörtern.
-ABC = {}  # Fußnoten mit Buchstaben, wo ein Dokument sie hat
+ABC = dict(zip('abcdefghijkA', 'ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏᴬ'))  # Fußnoten mit Buchstaben
 
 
 def zeile(zeichen, seite):
     z = sorted(zeichen, key=lambda c: c['x0']); sicht = [c for c in z if c['text'].strip()]
     if not sicht: return None
-    g = Counter(round(c['size'] * 2) / 2 for c in sicht).most_common(1)[0][0]; gros = [c for c in sicht if c['size'] >= .8 * g] or sicht
+    groessen = Counter(round(c['size'] * 2) / 2 for c in sicht); g = groessen.most_common(1)[0][0]
+    g = max((s for s, n in groessen.items() if g < .8 * s and n >= .3 * len(sicht)), key=lambda s: groessen[s], default=g)  # «σ_c,0,d,fi ≤ 0,8 · σ_c,0,Prüflast»: mehr kleine Zeichen als große
+    gros = [c for c in sicht if c['size'] >= .8 * g] or sicht
     grund = Counter(round(c['bottom']) for c in gros).most_common(1)[0][0]
     grund = sum(c['bottom'] for c in gros if abs(c['bottom'] - grund) < 1.6) / max(1, len([c for c in gros if abs(c['bottom'] - grund) < 1.6]))
     laeufe = []; vor = None
@@ -108,7 +118,12 @@ def zeile(zeichen, seite):
         t = zeichen_von(c)
         if not t.strip(): t = ' '
         art = ''
-        if t != ' ' and c['size'] < .9 * g: art = 'h' if c['bottom'] < grund - .16 * g or c['size'] < .84 * g and c['bottom'] < grund - .1 * g else 't' if c['size'] < .84 * g else ''
+        if t != ' ' and c['size'] < .9 * g:  # Ein Buchstabe steht erst weit oben hoch: Das kleine «d» in «E_d» sitzt kaum tiefer als die Zeile.
+            hoch = c['bottom'] < grund - .28 * g if t.isalpha() else c['bottom'] < grund - .16 * g or c['size'] < .84 * g and c['bottom'] < grund - .1 * g
+            art = 'h' if hoch else 't' if c['size'] < .84 * g else ''
+            if vor is not None and laeufe and laeufe[-1][0] == 't' and abs(c['bottom'] - vor['bottom']) < .4 and c['x0'] - vor['x1'] < 1: art = 't'  # «γ_M1», «F_Q,Ed»
+        elif c.get('hoch'): art = 'h'
+        elif t.isdigit() and .2 * g < grund - c['bottom'] < .6 * g and vor is not None and vor['text'].strip() and c['x0'] - vor['x1'] < 1.5 and (vor['text'].isalnum() or vor['text'] == ')') and not (vor['text'].isdigit() and laeufe[-1][0] != 'h' and abs(vor['bottom'] - c['bottom']) < .4): art = 'h'  # «MBO²»: so groß wie die Schrift, aber höher; «10 In Deutschland …» am Zeilenanfang bleibt eine Zahl
         if vor is not None and t != ' ':
             luecke = c['x0'] - vor['x1']
             if luecke > max(.9, LUECKE * g) and not laeufe[-1][1].endswith(' '): laeufe.append(['', ' '])
@@ -119,11 +134,12 @@ def zeile(zeichen, seite):
     for i, (art, t) in enumerate(laeufe):
         if not art: text += t; continue
         davor = text.rstrip(); danach = ''.join(x[1] for x in laeufe[i + 1:]).lstrip(); t = t.strip()
-        if art == 'h' and re.fullmatch(r'\d{1,2}', t) and (not davor or text.endswith(' ') or davor[-1] in '.;:') and re.match(r'[A-ZÄÖÜ„§(]', danach) and not re.search(r'[a-zäöüß0-9)]$', text): text += f'⟨{t}⟩'
+        if art == 'h' and re.fullmatch(r'\d{1,2}', t) and (not davor or text.endswith(' ') or davor[-1] in '.;:' or davor[-1] == '„' and laeufe[i + 1][1][:1] != ' ') and re.match(r'[A-ZÄÖÜ„§(\[]', danach) and not re.search(r'[a-zäöüß0-9)]$', text): text += f'⟨{t}⟩'
         elif art == 'h' and re.fullmatch(r'\d{1,2} ?[*)]?', t) and re.search(r'(^|[^A-Za-zäöüß])[cdkm]?m$', text) and t in ('2', '3'): text += {'2': '²', '3': '³'}[t]
-        elif art == 'h' and t.rstrip(')') in ABC: text += ABC[t[0]] + ('' if t[-1] != ')' or danach[:1] in ' .,;' else ' ')
+        elif art == 'h' and re.fullmatch(r'\d*[a-kA]\)?', t): text += gestellt(re.match(r'\d*', t)[0], HOCH, '') + ABC[re.search(r'[a-kA]', t)[0]] + ('' if t[-1] != ')' or danach[:1] in ' .,;' else ' ')
         elif art == 'h': text += gestellt(t, HOCH, '^') if re.fullmatch(r'[\d+\-–−()]+', t) else ''.join(HOCH.get(c, c) if c.isdigit() else c for c in t)
-        else: text += gestellt(t, TIEF, '_') if re.fullmatch(r'[\d+\-a-z]{1,4}', t) and re.search(r'[A-Za-zα-ωλψ]$', text) else t
+        else: text += gestellt(t, TIEF, '_') if re.fullmatch(r'[\d+\-a-z]{1,4}|\d{5}|[A-Za-zäöü]\w{0,8}(,\w{1,9})*', t) and re.search(r'[A-Za-zα-ωλψΦФϕ]$', text) else t
+    text = re.sub(r'(?:(?<=[.;] )|(?<=„))([¹²³⁴-⁹])(?=[A-ZÄÖÜ„§\[])', lambda m: f'⟨{ZAHL[m[1]]}⟩', text)  # «zulässig. ²Sind» mit fertigem Zeichen
     text = re.sub(r'^(\d{1,2}) \.(\d)', r'\1.\2', re.sub(r'(⟨\d+⟩) +', r'\1', re.sub(r' +', ' ', text)).strip())
     if not text: return None
     r = Zeile(); r.text = unicodedata.normalize('NFC', text); r.x0 = sicht[0]['x0']; r.x1 = sicht[-1]['x1']; r.oben = min(c['top'] for c in gros); r.unten = grund; r.g = g; r.seite = seite
@@ -158,9 +174,23 @@ def verbinde(l):
             if w in ('und', 'oder', 'bzw', 'sowie', 'beziehungsweise', 'als', 'noch', 'bis', 'und/oder'): t += ' ' + x
             elif x[:1].islower() and not re.search(r'\d-$', t) and not echt(t, w): t = t[:-1] + x
             else: t += x
+        elif re.search(r'(?:[,/(]|\bund|\boder) -$', t) and x[:1].islower() and not re.match(r'(?:mit|ohne|außer|auch|nur|wie|wenn|soweit|sofern|insbesondere|je|nach|in|bei)\b', x): t += x  # «Lüftungsrohren, -» «formstücken»; aber «und -» «mit Ausnahme von … -»
         elif re.search(r'[\wäöüß]/$', t) and re.match(r'\w', x): t += x  # «2006/42/» «EG»
         else: t += ' ' + x
     return re.sub(r'(⟨\d+⟩) +', r'\1', re.sub(r' +([,;:.])(?=\s|$)', r'\1', re.sub(r' +', ' ', t))).strip()
+
+
+FUSSMARKE = re.compile(r'(?:(\d{1,2})[:)]?|(\*{1,4}\)?)|((?:X|L|KL?|#|⧫{1,2})\*{0,3}:?))(?: +|(?<=[*)]))(?=\S)')
+
+
+def fussmarken(l):
+    """Am Fuß einer Tabelle stehen die Erläuterungen in einer Zelle untereinander: «X muss erfüllt werden», «1 sofern …», «2 …», «* Hinsichtlich …». → die Zeilen, mit denen eine neue beginnt"""
+    m = [FUSSMARKE.match(x.text) for x in l]; zahlen = []; sterne = [i for i, x in enumerate(m) if x and x[2] and len(re.findall(r'[A-Za-zÄÖÜäöüß]{4,}', l[i].text)) > 1]; worte = [i for i, x in enumerate(m) if x and x[3] and re.search(r'[a-zäöü]{4}', l[i].text)]
+    for i, x in enumerate(m):
+        if x and x[1] and int(x[1]) == len(zahlen) + 1 and re.match(r'\d+[:)]? \S*[A-Za-zäöüÄÖÜ\[]{2}', l[i].text): zahlen.append(i)
+    if not (worte and worte[0] == 0): worte = []
+    if len(zahlen) < 2 and not worte and not (zahlen and sterne): zahlen = []
+    return set(zahlen + sterne + worte)
 
 
 def zellentext(seite, kasten, nr):
@@ -168,21 +198,52 @@ def zellentext(seite, kasten, nr):
     x0, o, x1, u = kasten; z = [c for c in seite.chars if x0 - 1 <= (c['x0'] + c['x1']) / 2 <= x1 + 1 and o - 1 <= (c['top'] + c['bottom']) / 2 <= u + 1]
     n = Counter(round(c['size'] * 2) / 2 for c in z if c['text'].strip()); l = zeilen(z, nr, max((g for g, k in n.items() if k > 1), default=None))
     if not l: return '', False
-    absatz = [[l[0]]]
+    absatz = [[l[0]]]; marken = {id(l[i]) for i in fussmarken(l)}
     for a, b in zip(l, l[1:]):
-        neu = re.match(r'([–•▪-]|\d+[.)]|[a-z]\)) ', b.text) or b.oben - a.unten > .55 * b.g
+        neu = re.match(r'([–•▪-]|\d+[.)]|[a-z]\)) ', b.text) or b.oben - a.unten > .55 * b.g or id(b) in marken
         absatz.append([b]) if neu else absatz[-1].append(b)
     return '\n'.join(verbinde([x.text for x in y]) for y in absatz), all(x.fett for x in l)
 
 
-def tabellen(seite, nr):
-    r = []; voll = seite
-    # Eine graue Fläche hinter dem Text ist keine Linie.
-    seite = seite.filter(lambda o: not (o['object_type'] == 'rect' and o['width'] > 2.5 and o['height'] > 2.5 and o.get('fill') and not o.get('stroke')))
-    for t in seite.find_tables({'vertical_strategy': 'lines', 'horizontal_strategy': 'lines', 'snap_tolerance': 4, 'join_tolerance': 4, 'intersection_tolerance': 5}):
+def offene_reihen(seite, tabellen_, einzeln):
+    """Wo eine Seite eine Tabelle zerschneidet, fehlt oft die Linie: Die Senkrechten gehen über die letzte Waagrechte hinaus, oder es gibt nur Senkrechte. → die Höhen, an denen eine Linie fehlt"""
+    je = {}; strecken = []
+    for e in seite.edges:
+        if e['orientation'] == 'v' and e['height'] > 4: je.setdefault(round(e['x0'] / 3) * 3, []).append((e['top'], e['bottom']))
+    for x, l in je.items():
+        l.sort(); a = list(l[0])
+        for o, u in l[1:]:
+            if o <= a[1] + 4: a[1] = max(a[1], u)
+            else: strecken.append((x, *a)); a = [o, u]
+        strecken.append((x, *a))
+    r = []
+
+    def reihe(xs, o, u):  # Steht dort in wenigstens zwei Spalten Text? In einer Zeichnung nicht.
+        xs = nah(sorted(xs), 12); n = [sum(c['text'].isalnum() and a < (c['x0'] + c['x1']) / 2 < b and o < (c['top'] + c['bottom']) / 2 < u for c in seite.chars) for a, b in zip(xs, xs[1:])]
+        return sum(x > 2 for x in n) > 1 or len(n) > 2 and set(n) == {1}  # «1 2 3 4» zählt die Spalten
+    for x0, oben, x1, unten in tabellen_:
+        am = [s for s in strecken if x0 - 5 < s[0] < x1 + 5]; auf = [(o, x) for x, o, u in am if o < oben - 7 and u > oben - 3]; ab = [(u, x) for x, o, u in am if u > unten + 7 and o < unten + 3]
+        if len(auf) > 1 and reihe([x for _, x in auf], min(auf)[0], oben): r.append(min(auf)[0])
+        if len(ab) > 1 and reihe([x for _, x in ab], unten, max(ab)[0]): r.append(max(ab)[0])
+    if einzeln:  # eine einzige Reihe, die die ganze Seite füllt: drei gleich lange Senkrechte ohne Waagrechte dazwischen
+        for o, u in {(round(o / 6), round(u / 6)) for _, o, u in strecken if u - o > 14}:
+            g = sorted({x for x, a, b in strecken if abs(a / 6 - o) <= 1 and abs(b / 6 - u) <= 1}); mitte = (o + u) * 3
+            if len(nah(g, 25)) >= 3 and g[-1] - g[0] > .5 * seite.width and reihe(g, o * 6 - 3, u * 6 + 3) and not any(a - 6 <= mitte <= b + 6 for _, a, _, b in tabellen_): r += [min(a for x, a, b in strecken if x in g and abs(a / 6 - o) <= 1), max(b for x, a, b in strecken if x in g and abs(b / 6 - u) <= 1)]
+    return sorted(set(r))
+
+
+def ohne_flaechen(seite): return seite.filter(lambda o: not (o['object_type'] == 'rect' and o['width'] > 2.5 and o['height'] > 2.5 and o.get('fill') and not o.get('stroke')))  # Eine graue Fläche hinter dem Text ist keine Linie.
+
+
+def tabellen(seite, nr, offen=True, rand=None):
+    r = []; voll = seite; seite = ohne_flaechen(seite)
+    wie = {'vertical_strategy': 'lines', 'horizontal_strategy': 'lines', 'snap_tolerance': 4, 'join_tolerance': 4, 'intersection_tolerance': 5, **(rand or {})}; gefunden = seite.find_tables(wie)
+    fehlt = offene_reihen(seite, [t.bbox for t in gefunden if len(t.cells) > 1], offen) if offen else []
+    if fehlt: gefunden = seite.find_tables({**wie, 'explicit_horizontal_lines': fehlt})
+    for t in gefunden:
         zellen = [c for c in t.cells if c]
         xs = nah(sorted({v for c in zellen for v in (c[0], c[2])})); ys = nah(sorted({v for c in zellen for v in (c[1], c[3])}))
-        if len(xs) < 3 or len(ys) < 3: continue
+        if len(xs) < 3 or len(ys) < 3 and not (offen and len(ys) == 2 and xs[-1] - xs[0] > .5 * seite.width): continue  # eine einzige Reihe: Die Tabelle geht über die Seite
         stelle = lambda l, v: min(range(len(l)), key=lambda i: abs(l[i] - v))
         netz = {(stelle(xs, c[0]), stelle(ys, c[1])): [stelle(xs, c[2]), stelle(ys, c[3])] for c in zellen if stelle(xs, c[2]) > stelle(xs, c[0]) and stelle(ys, c[3]) > stelle(ys, c[1])}
         # Eine waagrechte Linie, die nur durch eine schmale Spalte geht, trennt Textzeilen, keine Tabellenzeilen.
@@ -199,9 +260,67 @@ def tabellen(seite, nr):
                 text, f = zellentext(voll, c, nr); zeilen_.setdefault(o, {})[a] = [text, b - a, max(1, stufe[u] - stufe[o])]
                 if text: dick.setdefault(o, []).append(f)
         reihen = sorted(zeilen_); inhalt = [[zeilen_[o][a] for a in sorted(zeilen_[o])] for o in reihen]
-        if not any(z[0] for r_ in inhalt for z in r_): continue
-        r.append({'kasten': t.bbox, 'zeilen': inhalt, 'spalten': len(xs) - 1, 'seite': nr, 'seiten': [nr] * len(inhalt), 'xs': xs, 'fett': [bool(dick.get(o)) and all(dick[o]) for o in reihen]})
+        if not any(z[0] for r_ in inhalt for z in r_) or len(ys) == 2 and sum(len(re.findall(r'[^\W_]', z[0])) > 2 for z in inhalt[0]) < 2: continue
+        for z in inhalt:  # «¹ Im eingebauten Zustand …», «² Entsprechende …» in der Zeile unter der Tabelle: Fußnoten, keine Sätze
+            fuss = [c for c in z if c[0]]
+            if len(fuss) == 1 and fuss[0][1] >= max(2, len(xs) - 2):
+                oben_ = ' '.join(c[0] for y in inhalt for c in y if c is not fuss[0]); fuss[0][0] = re.sub(r'(?m)^⟨(\d{1,2})⟩(?=\S)', lambda m: gestellt(m[1], HOCH, '') + ' ' if gestellt(m[1], HOCH, '') in oben_ else m[0], fuss[0][0])
+        fett_ = [bool(dick.get(o)) and all(dick[o]) for o in reihen]; kopf_teilen(inhalt, fett_, [sorted(zeilen_[o]) for o in reihen], [ys[o] for o in reihen] + [ys[-1]], xs, voll, nr, seite.edges)
+        r.append({'kasten': t.bbox, 'zeilen': inhalt, 'spalten': len(xs) - 1, 'seite': nr, 'seiten': [nr] * len(inhalt), 'xs': xs, 'fett': fett_})
+    return mit_kopf(r)
+
+
+def kopf_teilen(inhalt, fett_, spalten, ys, xs, seite, nr, kanten):
+    """«äquivalente Branddauer in Minuten» über fünf Spalten und darunter, ohne Linie dazwischen, «0 15 30 60 > 90», jede Zahl über ihrer Spalte: Das sind zwei Kopfzeilen.
+    Ebenso, wenn die senkrechten Linien erst in halber Höhe beginnen: «Zulässige Lagermenge», darunter «WGK 1 | WGK 2 | WGK 3»."""
+    for i in range(min(3, len(inhalt) - 1)):
+        for k, (text, breit, hoch) in enumerate(inhalt[i]):
+            a = spalten[i][k]
+            if breit > 1 and hoch == 1 and text:
+                kanten = [e for e in kanten if e['orientation'] == 'v' and e['bottom'] - e['top'] > 3]  # ohne die Punkte, an denen sich die Linien treffen
+                ab = [min((e['top'] for e in kanten if e['orientation'] == 'v' and abs(e['x0'] - x) < 3 and ys[i] - 3 < e['top'] and e['bottom'] > ys[i] + 3 and e['top'] < ys[i + 1] - 3), default=None) for x in xs[a + 1:a + breit]]
+                if None not in ab and max(ab) - min(ab) < 4 and ys[i] + 5 < min(ab) and all(any(e['orientation'] == 'v' and abs(e['x0'] - x) < 3 and e['bottom'] > ys[i + 1] - 3 and e['top'] < ys[i + 1] - 3 for e in kanten) for x in xs[a + 1:a + breit]):
+                    y = min(ab); oben, _ = zellentext(seite, (xs[a], ys[i], xs[a + breit], y), nr); drunter = [zellentext(seite, (xs[a + n], y, xs[a + n + 1], ys[i + 1]), nr)[0] for n in range(breit)]
+                    if oben and all(drunter) and sorted(re.sub(r'\W', '', unicodedata.normalize('NFKC', oben + ''.join(drunter)))) == sorted(re.sub(r'\W', '', unicodedata.normalize('NFKC', text))):
+                        inhalt[i][k][0] = oben
+                        for n, z in enumerate(inhalt[i]):
+                            if n != k: z[2] += 1
+                        inhalt.insert(i + 1, [[z, 1, 1] for z in drunter]); fett_.insert(i + 1, fett_[i]); return
+            if breit < 3 or hoch > 1 or '\n' not in text: continue
+            l = zeilen([c for c in seite.chars if xs[a] - 1 <= (c['x0'] + c['x1']) / 2 <= xs[a + breit] + 1 and ys[i] - 1 <= (c['top'] + c['bottom']) / 2 <= ys[i + 1] + 1], nr); unten = l[-1]
+            zahlen = [''.join(zeichen_von(c) for c in sorted((c for c in seite.chars if xs[a + n] <= (c['x0'] + c['x1']) / 2 < xs[a + n + 1] and unten.oben - 1 <= (c['top'] + c['bottom']) / 2 <= unten.unten + 1), key=lambda c: c['x0'])).strip() for n in range(breit)]
+            if len(l) < 2 or not all(re.fullmatch(r'[<>≤≥]? ?\d+(?:[.,]\d+)?', z) for z in zahlen) or re.sub(r'\s', '', unten.text) != re.sub(r'\s', '', ''.join(zahlen)): continue
+            inhalt[i][k][0] = verbinde([x.text for x in l[:-1]])
+            for n, z in enumerate(inhalt[i]):
+                if n != k: z[2] += 1
+            inhalt.insert(i + 1, [[z, 1, 1] for z in zahlen]); fett_.insert(i + 1, fett_[i]); return
+
+
+
+
+def mit_kopf(r):
+    """Hessen setzt den Kopf als eigene Tabelle über die erste: Beide gehören zusammen."""
+    r.sort(key=lambda t: t['kasten'][1]); i = 1
+    while i < len(r):
+        a, b = r[i - 1], r[i]
+        if a['spalten'] == b['spalten'] > 2 and kopfzeilen(a) == len(a['zeilen']) > 1 and not kopfzeilen(b) and 0 <= b['kasten'][1] - a['kasten'][3] < 30 and abs(a['xs'][0] - b['xs'][0]) < 6 and abs(a['xs'][-1] - b['xs'][-1]) < 6:
+            r[i - 1:i + 1] = [{**b, 'kasten': (min(a['kasten'][0], b['kasten'][0]), a['kasten'][1], max(a['kasten'][2], b['kasten'][2]), b['kasten'][3]), 'zeilen': a['zeilen'] + b['zeilen'], 'seiten': a['seiten'] + b['seiten'], 'fett': [True] * len(a['zeilen']) + b['fett']}]
+        else: i += 1
     return r
+
+
+def randlos(seite, kasten, nr):
+    """Eine Tabelle ohne äußere Linien: Ihre Ränder sind die Enden der inneren, und wo eine Senkrechte ohne Waagrechte beginnt, gehört eine hin."""
+    s = seite.crop((kasten[0] - 2, kasten[1] - 2, kasten[2] + 2, kasten[3] + 2)); kanten = ohne_flaechen(s).edges; w = [e for e in kanten if e['orientation'] == 'h' and e['width'] > 8]; v = [e for e in kanten if e['orientation'] == 'v' and e['height'] > 8]
+    hoehen = nah(sorted([e['top'] for e in w + v] + [e['bottom'] for e in v]))
+    r = tabellen(s, nr, False, {'explicit_vertical_lines': [min(e['x0'] for e in w), max(e['x1'] for e in w)], 'explicit_horizontal_lines': [hoehen[0], hoehen[-1]] + [y for y in hoehen[1:-1] if not any(abs(e['top'] - y) < 5 for e in w)]})
+    if len(r) != 1: raise SystemExit(f'S. {nr}: {len(r)} Tabellen im Kasten {kasten}')
+    t = r[0]; leer = [i for i, z in enumerate(t['zeilen']) if not any(c[0] for c in z)]
+    for i in reversed(leer): del t['zeilen'][i], t['fett'][i], t['seiten'][i]
+    t['kopf'] = max(kopfzeilen(t), max(c[2] for c in t['zeilen'][0]), 1 + (len(t['zeilen']) > 1 and not t['zeilen'][1][0][0] and len(t['zeilen'][0]) < len(t['zeilen'][1]))); t['statt_bild'] = True; return r
+
+
+def als_tabelle(titel, dok): return titel.startswith('Tabelle ') and titel not in dok.get('als_bild', ())  # bilder_fest nennt auch Tabellen ohne äußere Linien
 
 
 def kopfzeilen(t):
@@ -210,18 +329,27 @@ def kopfzeilen(t):
         voll = [c[0] for c in r if c[0]]
         if len(voll) > 1 and all(re.fullmatch(r'\d{1,2}', x) for x in voll) and [int(x) for x in voll] == list(range(int(voll[0]), int(voll[0]) + len(voll))): return i + 1
     n = 0
-    while n < min(4, len(t['zeilen']) - 1) and t['fett'][n]: n += 1
+    while n < min(4, len(t['zeilen']) - 1) and t['fett'][n] and not re.match(r'[A-D] ?\d+(?:\.\d+)+\s+\S', t['zeilen'][n][0][0]): n += 1  # «C 2.4.5 Verbindungsmittel …» beginnt einen Abschnitt
     return n
+
+
+MITTEN = re.compile(r'(?:\b(?:mit|von|für|der|die|das|des|dem|den|ein|eine[rsnm]?|in|im|und|oder|nach|zur|zum|aus|bei|gilt:)|[a-zäöüß]-|,)$')  # Hier hört kein Satz auf.
 
 
 def weiter(alt, neu):
     """Geht die Tabelle auf der nächsten Seite weiter? Dann ohne den wiederholten Kopf angefügt; eine zerschnittene Zeile wird wieder eine."""
     k = kopfzeilen(alt); kn = kopfzeilen(neu); gleich = lambda a, b: [c[0] for c in a] == [c[0] for c in b]
     if alt['spalten'] != neu['spalten'] or neu['seite'] - alt.get('bis', alt['seite']) != 1: return False
+    j = 0  # Was oben auf der nächsten Seite noch einmal dasteht, ist der Kopf, auch wenn er nicht fett ist oder darunter gleich eine fette Zwischenzeile kommt.
+    while j < min(4, len(alt['zeilen']), len(neu['zeilen'])) and gleich(alt['zeilen'][j], neu['zeilen'][j]) and sum(bool(c[0]) for c in alt['zeilen'][j]) > 1 and len(alt['zeilen'][j]) > 1: j += 1
+    if j and not (kn == k == j):
+        gruppe = lambda z: re.fullmatch(r'\d{0,2}', z[0][0]) and sum(bool(c[0]) for c in z[1:]) == 1
+        if 'kopf' not in alt: alt['kopf'] = j if k < j or all(gruppe(z) for z in alt['zeilen'][j:k]) else k
+        k = kn = j
     if kn and (kn != k or not all(gleich(a, b) for a, b in zip(alt['zeilen'][:k], neu['zeilen'][:kn]))): return False
     if not kn and abs(alt['xs'][0] - neu['xs'][0]) > 12: return False
     rest = neu['zeilen'][kn:]; fett_ = neu['fett'][kn:]; letzte = alt['zeilen'][-1]
-    if rest and len(rest[0]) == len(letzte) and len(letzte) > 1 and not rest[0][0][0] and any(c[0] for c in rest[0]) and (len(rest[0]) < 3 or not rest[0][1][0] or rest[0][1][0][:1].islower()):
+    if rest and len(rest[0]) == len(letzte) and len(letzte) > 1 and not rest[0][0][0] and any(c[0] for c in rest[0]) and (len(rest[0]) < 3 or not rest[0][1][0] or rest[0][1][0][:1].islower() or any(b[0] and MITTEN.search(a[0]) for a, b in zip(letzte[1:], rest[0][1:]))):
         for a, b in zip(letzte, rest[0]):
             if b[0]: a[0] = verbinde([a[0], b[0]]) if a[0] else b[0]
         rest = rest[1:]; fett_ = fett_[1:]
@@ -230,6 +358,16 @@ def weiter(alt, neu):
 
 # Manche Hefte zählen die Fußnoten auf jeder Seite neu: Dasselbe Zeichen heißt dann auf der nächsten Seite etwas anderes (Angabe noten_je_seite).
 notenkern = lambda x: re.sub(r'\W+', '', x.lower())
+
+
+def ohne_doppelte(noten):
+    """Dieselbe Fußnote, auf der nächsten Seite ein wenig anders geschrieben: Es genügt die ausführlichere."""
+    aus = []
+    for z in noten:
+        gl = next((x for x in aus if x[1] == z[1] and re.sub(r'\D', '', x[2]) == re.sub(r'\D', '', z[2]) and difflib.SequenceMatcher(None, notenkern(x[2]), notenkern(z[2]), autojunk=False).ratio() > .85), None)
+        if gl is None: aus.append(z)
+        elif len(z[2]) > len(gl[2]): aus[aus.index(gl)] = z
+    return aus
 
 
 def mehrdeutig(noten):
@@ -262,7 +400,11 @@ def bilder(seite, l, dok):
     fest = dok.get('bilder_fest', {}).get(seite.page_number - dok.get('seiten', (1,))[0] + 1)
     if fest:  # der Titel einer gezeichneten Abbildung steht darüber, manchmal in zwei oder drei Zeilen: Was davon im Titel steht, fällt aus dem Text
         w = lambda x: re.sub(r'\W', '', x)
-        return [{'kasten': k, 'titel': t, 'fest': True, 'zeilen': [z for z in l if k[1] - 2 <= z.oben and z.unten <= k[3] + 2 or w(z.text) in w(t) and (BILDTITEL.match(z.text) or len(w(z.text)) > 12 and k[1] - 60 < z.oben < k[1])]} for k, t in fest]
+        fest = [(k, t) for k, t in fest if not als_tabelle(t, dok)]
+        def tafel(k, t):
+            if not t.startswith('Tabelle ') or not seite.crop(k).edges: return None
+            z = randlos(seite, k, seite.page_number)[0]['zeilen']; return [r[1:] if i == 0 else r for i, r in enumerate(z)] if not z[0][0][0] and z[0][0][2] >= len(z) - 1 else z
+        return [{'kasten': k, 'titel': t, 'fest': True, 'tafel': tafel(k, t), 'zeilen': [z for z in l if k[1] - 2 <= z.oben and z.unten <= k[3] + 2 or w(z.text) in w(t) and (BILDTITEL.match(z.text) or len(w(z.text)) > 11 and k[1] - 60 < z.oben < k[1])]} for k, t in fest]
     k = [[b['x0'], b['top'], b['x1'], b['bottom']] for b in seite.images if b['width'] > 24 and b['height'] > 18 and not (b['width'] > .95 * seite.width and b['height'] > .9 * seite.height)]
     if not dok.get('bilder') or not any((b[2] - b[0]) * (b[3] - b[1]) > 5000 for b in k): return []
     k.sort(key=lambda b: b[1]); gruppen = []
@@ -291,6 +433,9 @@ def bilder(seite, l, dok):
 
 def beschriftung(z):
     """Was in einer Zeichnung zu lesen ist, als Satz für alle, die sie nicht sehen: ohne den Titel und ohne die einzelnen Buchstaben, die nur auf ein Feld zeigen."""
+    if z.get('tafel'):  # eine Tabelle mit Zeichnungen: Zeile für Zeile, jede Zelle mit dem Namen ihrer Spalte
+        rein = lambda x: re.sub(r'(?<=[:/])\s*, ', ' ', re.sub(r'\s*\n\s*(?=[A-ZÄÖÜ])', ' ', re.sub(r'\s*\n\s*(?=[^A-ZÄÖÜ\s])', ', ', re.sub(r'\s*[▪◼■•]\s*', ' ¦ ', x))).strip(' ¦').replace(' ¦ ', ', ')); kopf, *reihen = z['tafel']
+        return ' '.join('; '.join(f'{rein(k[0])}: {rein(c[0])}' for k, c in zip(kopf, r) if c[0]) + '.' for r in reihen)
     w = lambda x: re.sub(r'\W', '', x); l = [y for y in z['zeilen'] if not BILDTITEL.match(y.text) and not (len(y.text) > 14 and y.oben < z['kasten'][1] + 20 and w(y.text) in w(z['titel']))]; r = []
     while l:  # Ein getrenntes Wort geht in der Zeile weiter, die genau darunter steht, nicht in der nächsten Beschriftung daneben.
         y = l.pop(0); t = y.text
@@ -312,11 +457,12 @@ def folge(pdf, dok, bericht):
     for nr, s in enumerate(pdf.pages, 1):
         if nr in dok.get('ohne_seiten', ()): bericht['weg'] += [f'S. {nr}: {z.text}' for z in zeilen(s.chars, nr)]; continue
         if nr in dok.get('zweispaltig', {}):  # erst die linke Spalte, dann die rechte, auf denselben Rand gerückt
-            mitte, rechte = dok['zweispaltig'][nr]; oben = [c for c in s.chars if c['bottom'] < dok.get('kopf_bis', 60)]
+            mitte, rechte = dok['zweispaltig'][nr]; oben = [c for c in s.chars if c['bottom'] < dok.get('kopf_bis', 60) or c['top'] > dok.get('fuss_ab', s.height)]
             bericht['weg'] += [f'S. {nr}: {z.text}' for z in zeilen(oben, nr)]; seiten.append((nr, s, zeilen([c for c in s.chars if c['x0'] < mitte and c not in oben], nr), []))
             seiten.append((nr, s, zeilen([{**c, 'x0': c['x0'] - rechte + dok['links'], 'x1': c['x1'] - rechte + dok['links']} for c in s.chars if c['x0'] >= mitte and c not in oben], nr), [])); continue
-        tab = [t for t in tabellen(s, nr) if not dok.get('ohne_tabellen')]; fest = [k for k, _ in dok.get('bilder_fest', {}).get(nr, ())]
+        tab = [t for t in tabellen(s, nr) if not dok.get('ohne_tabellen')]; fest = [k for k, _ in dok.get('bilder_fest', {}).get(nr, ())]; ohne_rand = [t for k, titel in dok.get('bilder_fest', {}).get(nr, ()) if als_tabelle(titel, dok) for t in randlos(s, k, nr)]
         tab = [t for t in tab if not any(k[0] < (t['kasten'][0] + t['kasten'][2]) / 2 < k[2] and k[1] < (t['kasten'][1] + t['kasten'][3]) / 2 < k[3] for k in fest)]  # steht dort als Bild
+        tab += ohne_rand
         drin = lambda c: any(t['kasten'][0] - 1 <= (c['x0'] + c['x1']) / 2 <= t['kasten'][2] + 1 and t['kasten'][1] - 1 <= (c['top'] + c['bottom']) / 2 <= t['kasten'][3] + 1 for t in tab)
         l = zeilen([c for c in s.chars if not drin(c)], nr); bi = bilder(s, l, dok); dabei = [z for b in bi for z in b['zeilen']]
         for b in bi: b['seite'] = nr
@@ -331,7 +477,9 @@ def folge(pdf, dok, bericht):
         l = list(l); h = s.height  # Das Zeichen einer Fußnote, das für sich steht («1», «*»), gehört vor die Zeile daneben.
         for i in range(len(l) - 2, -1, -1):
             a, b = l[i], l[i + 1]
-            if re.fullmatch(r'\d{1,2}|\*+', a.text) and a.g < dok['g'] - 1.5 and b.x0 > a.x1 and abs(b.unten - a.unten) < 6 and a.unten > .6 * h: b.text = (gestellt(a.text, HOCH, '') if a.text.isdigit() else a.text) + ' ' + b.text; b.oben = min(a.oben, b.oben); del l[i]
+            if re.fullmatch(r'\d{1,3}|\*+', a.text) and a.g < dok['g'] - 1.5 and b.x0 > a.x1 - 1 and abs(b.unten - a.unten) < 6 and a.unten > .6 * h: b.text = (gestellt(a.text, HOCH, '') if a.text.isdigit() else a.text) + (' ' if b.text[0] != ')' else '') + b.text; b.oben = min(a.oben, b.oben); del l[i]
+        for i in range(len(l) - 2, -1, -1):
+            if l[i].text in ')⁾' and l[i].g < dok['g'] - 1.5 and re.match(r'\*+ ', l[i + 1].text): l[i + 1].text = re.sub(r'^(\*+) ', r'\1) ', l[i + 1].text); del l[i]
         bleibt = []
         for z in l:
             rand = z.oben < .12 * h or z.unten > .88 * h
@@ -345,16 +493,45 @@ def folge(pdf, dok, bericht):
         haupt = dok['g']; noten = []; i = len(bleibt)
         while i and bleibt[i - 1].g <= haupt - .9 and not (tab and bleibt[i - 1].oben < max(t['kasten'][3] for t in tab)): i -= 1
         bild = [t for t in tab if 'titel' in t]; tab = [t for t in tab if 'titel' not in t]
+        for j in range(len(bleibt) - 1, i - 1, -1):  # «1)» klein neben der Zeile, seine Klammer manchmal noch eine Zeile tiefer
+            a = bleibt[j]; b = bleibt[j + 1] if j + 1 < len(bleibt) else None; m = re.fullmatch(r'(\d{1,3}|\*+)\)?', a.text)
+            if a.text in ')⁾' and a.g < haupt - 1.5:
+                if j and re.fullmatch(r'\*+', bleibt[j - 1].text): bleibt[j - 1].text += ')'
+                del bleibt[j]
+            elif m and b and a.g < haupt - 1.5 and b.x0 > a.x1 and abs(b.unten - a.unten) < 6: b.text = (gestellt(m[1], HOCH, '') if m[1].isdigit() else a.text) + ' ' + b.text; b.oben = min(a.oben, b.oben); del bleibt[j]
         fuss = bleibt[i:]
-        note = r'(?:([⁰¹²³⁴-⁹]+)[⁾)]?|⟨(\d+)⟩|(\d{1,2})[)]?(?= )|(\*+)[)]?' + (r'|([ᵃᵇᶜᵈᵉᶠᵍʰⁱʲ])(?= )' if ABC else r'|(\b\B)') + r') ?'
-        while fuss and not re.match(r'([⁰¹²³⁴-⁹]+[⁾)]?|⟨\d+⟩|\d{1,2}[)]?|\*+' + (r'|[ᵃᵇᶜᵈᵉᶠᵍʰⁱʲ](?= )' if ABC else '') + r') ?', fuss[0].text): i += 1; fuss = bleibt[i:]
+        note = r'(?:([⁰¹²³⁴-⁹]+[ᵃᵇᶜᵈ]?)[⁾)]?|⟨(\d+)⟩|(\d{1,3})[)]?(?= )|(\*+(?: ?[)⁾])?)|([ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏᴬ])(?= )) ?'
+        marke = lambda m: m[1] or gestellt(m[2] or m[3] or '', HOCH, '') or re.sub(r' ?[)⁾]', ')', m[4] or '') or m[5]; zahl = lambda x: int(''.join(ZAHL[c] for c in x)) if x and all(c in ZAHL for c in x) else None
+
+        def beginnt(m, davor):  # «60 Masse-% beträgt» geht nur weiter: Eine Zahl, die nicht hochsteht, muss die nächste sein oder hinter einem Satzende stehen.
+            return m and not (m[3] and davor and not dok.get('noten_fest') and zahl(davor[-1][0]) != int(m[3]) - 1 and not re.search(r'[.;:)»“]$', davor[-1][1][-1]))
+        oben_ = ' '.join([z.text for z in bleibt[:i]] + [c[0] for t in tab for r_ in t['zeilen'] for c in r_]); steht = lambda n: re.search(r'(?<![⁰¹²³⁴-⁹m])' + gestellt(n, HOCH, '') + r'(?![⁰¹²³⁴-⁹])', oben_)
+        while fuss and (not (m := re.match(note, fuss[0].text)) or re.match(r'\d+\)', fuss[0].text) and not steht(m[3])): i += 1; fuss = bleibt[i:]  # «2017)» oder «029» am Zeilenanfang ist keine Fußnote; «2) Schacht …» ohne «²⁾» darüber eine Aufzählung
         for z in fuss:
             m = re.match(note, z.text)
-            if m: noten.append([m[1] or gestellt(m[2] or m[3] or '', HOCH, '') or m[4] or m[5], [z.text[m.end():]]])
+            if beginnt(m, noten): noten.append([marke(m), [z.text[m.end():]]])
             elif noten: noten[-1][1].append(z.text)
-        bleibt = [z for z in bleibt[:i] if dok.get('mager') or not re.fullmatch(r'[_\s]{6,}', z.text)]
-        elemente = [('z', z.unten, z) for z in bleibt] + [('t', t['kasten'][1], t) for t in tab] + [('b', b['kasten'][1], b) for b in bild]; elemente.sort(key=lambda e: e[1])
-        r += [(a, x) for a, _, x in elemente]; r += [('f', [nr, m, re.sub(r' +Seite \d+ von \d+$', '', verbinde(t))]) for m, t in noten]
+        bleibt = bleibt[:i]
+        if not fuss:  # so groß wie der Text: «¹⁹ In Deutschland umgesetzt durch …» ganz unten, wenn das Zeichen darüber vorkommt
+            i = len(bleibt)
+            while i and (m := re.match(r'⟨(\d{1,2})⟩\S', bleibt[i - 1].text)) and steht(m[1]) and bleibt[i - 1].unten > .7 * h: i -= 1
+            if 0 < i < len(bleibt) and bleibt[i].oben - max([bleibt[i - 1].unten] + [t['kasten'][3] for t in tab if t['kasten'][3] < bleibt[i].oben]) < 1.2 * bleibt[i].g: i = len(bleibt)  # kein Abstand: Es ist der dritte Satz eines Absatzes, keine dritte Fußnote.
+            noten += [[gestellt(m[1], HOCH, ''), [z.text[m.end():]]] for z in bleibt[i:] for m in [re.match(r'⟨(\d+)⟩', z.text)]]; bleibt = bleibt[:i]
+        mitten = []; k = 0  # «______», darunter klein «1 In Deutschland umgesetzt durch …»: die Fußnoten einer Anlage, unter der schon die nächste steht
+        while k < len(bleibt) - 1:
+            n = bleibt[k + 1]; e = k + 1; block = []
+            if re.fullmatch(r'[_\s]{6,}', bleibt[k].text) and not n.fett and (n.g <= haupt - .9 or (m := re.match(r'⟨(\d)⟩\S', n.text)) and steht(m[1])):
+                while e < len(bleibt) and bleibt[e].g <= n.g + .4 and not bleibt[e].fett and bleibt[e].oben - bleibt[e - 1].unten < 1.6 * n.g:
+                    m = re.match(note, bleibt[e].text)
+                    if beginnt(m, block): block.append([marke(m), [bleibt[e].text[m.end():]], bleibt[e].unten])
+                    elif block: block[-1][1].append(bleibt[e].text)
+                    else: break
+                    e += 1
+            if block: mitten += block; del bleibt[k:e]
+            else: k += 1
+        bleibt = [z for z in bleibt if dok.get('mager') or not re.fullmatch(r'[_\s]{6,}', z.text)]
+        elemente = [('z', z.unten, z) for z in bleibt] + [('t', t['kasten'][1], t) for t in tab] + [('b', b['kasten'][1], b) for b in bild] + [('f', y, [nr, m, verbinde(t)]) for m, t, y in mitten]; elemente.sort(key=lambda e: e[1]); dok.setdefault('mitten', []).extend(x for a, _, x in elemente if a == 'f')
+        r += [(a, x) for a, _, x in elemente]; r += [('f', [nr, m, re.sub(r' +Seite \d+ von \d+$', '', verbinde(t))]) for m, t in noten] + ([('f', [nr, *dok['fuss'][nr]])] if nr in dok.get('fuss', {}) else [])
     # Eine Tabelle, die auf der nächsten Seite weitergeht, ist eine.
     aus = []; je = {}
     for a, x in r if dok.get('noten_je_seite') else ():
@@ -536,6 +713,18 @@ def erlass_sh(datei):
     return [{'schluessel': str(n), 'nr': str(n), 'titel': '', 'gliederung': ['Erlass vom 5. Mai 2025'], 'inhalt': [['a', '', [['p', re.sub(r' \*\)', '', verbinde(l))]]]]} for n, l in enumerate(nummern, 1)]
 
 
+def erlass(nr, ab, bis, titel):
+    """Der Erlass vor der Liste, auf ihrer ersten oder zweiten Seite: worauf sie beruht und ab wann sie gilt"""
+    def lese(datei):
+        with pdfplumber.open(datei, pages=[nr]) as pdf: z = zeilen(pdf.pages[0].chars, nr)
+        i = next(i for i, x in enumerate(z) if re.match(ab, x.text)); j = next((j for j, x in enumerate(z) if j > i and re.match(bis, x.text)), len(z)); l = [[z[i]]]
+        for vor, x in zip(z[i:j], z[i + 1:j]):
+            if x.oben - vor.unten > .55 * x.g and re.search(r'[.:]$', vor.text): l.append([x])
+            else: l[-1].append(x)
+        return [{'schluessel': 'erlass', 'nr': 'Erlass', 'titel': titel, 'gliederung': [], 'inhalt': [['a', '', [['p', verbinde([x.text for x in y])] for y in l]]]}]
+    return lese
+
+
 def magere_titel(l, dok):
     """Niedersachsen setzt nur die Teile und ihre Kapitel fett. Mager stehen «A 1.1 Allgemeines», die Reihen «A 1.2.1 …» über die ganze Tabelle und rechts am Rand «Anlage A 1.2.1/1»."""
     # Unter einem Strich stehen die Fußnoten einer Anlage, mitten auf der Seite.
@@ -566,10 +755,28 @@ def magere_titel(l, dok):
             vor = None
 
 
+MODELL = {}
+
+
+def ueberschrift(nr, text):
+    """Manche Länder setzen eine Überschrift mager oder den ersten Satz des Abschnitts in dieselbe Zelle. Heißt der Abschnitt im Muster so? → wo in «text» die Überschrift endet, sonst 0"""
+    if not MODELL: MODELL.update({t['nr'][4:]: t['titel'] for t in json.load(open(os.path.join(HIER, '..', '..', 'vorschriften-texte', 'bund-mvvtb.json'), encoding='utf-8'))['teile'] if re.match(r'Nr\. [A-D] ', t['nr'])})
+    if nr not in MODELL: return 0
+    kern = re.split(r' (?:gem\.|gemäß|nach) §| \[', MODELL[nr])[0]; soll = buchstaben(kern); n = ende = 0
+    while n < len(soll) and ende < len(text):
+        k = buchstaben(text[ende]); ende += 1
+        if not k: continue
+        if soll[n:n + len(k)] != k: return 0
+        n += len(k)
+    if n < len(soll): return 0
+    if kern != re.sub(r' \[.*', '', MODELL[nr]): return len(text.split('\n')[0])  # «gem. § 86a Abs. 2 BauO Bln» gehört noch dazu
+    return ende + len(re.match(r'[⁰¹²³⁴-⁹,]*', text[ende:])[0])
+
+
 def baubestimmungen(l, dok, bericht):
     """Die Technischen Baubestimmungen: Teile A bis D mit Tabellen, dahinter ihre Anlagen, am Schluss die Anhänge."""
     kap = re.compile(r'^([A-D]) ?(\d+(?:\.\d+)*)\.? +(\S.*)$'); anlage = re.compile(r'^Anlage ([A-D]) ?(\d[\d.]*/(?:BW ?)?\d+(?: ?Bay)?|(?<=C )(?:2\.\d+\.\d+|[34]\.\d+(?:\.\d+)?))\b[: ]*(.*)$'); anhang = re.compile(r'^Anhang ((?:HE )?\d+)$'); innen = re.compile(r'^(\d{1,2}(?:\.\d{1,2}){0,3})\.? +(\S.*)$'); innenanlage = re.compile(r'^Anlage (\d+)\b[: ]*(.*)$', re.I)
-    teile = []; name = {}; buch = {}; akt = None; art = ''; an = None; i = 0; letzte = ''; inhalt = False
+    teile = []; name = {}; buch = {}; akt = None; art = ''; an = None; i = 0; letzte = ''; inhalt = False; stufe_ = {}
     schl = lambda t: re.sub(r'-+', '-', re.sub(r'[^a-z0-9]+', '-', t.lower())).strip('-')
     if dok.get('mager'): magere_titel(l, dok)
     for x, z in l:
@@ -589,6 +796,7 @@ def baubestimmungen(l, dok, bericht):
         return r, j
     while i < len(l):
         a, z = l[i]
+        if a == 'z' and z.fett and z.text == 'Bezugsquellennachweis' and dok.get('zweispaltig'): neu(z.text, '', []); art = 'teil'; i += 1; continue  # hinter den Anhängen, ein Teil für sich
         # Berlin hat drei eigene Anhänge, «Anhang A» bis «Anhang C»: klein und fett, auf jeder Seite wieder.
         if a == 'z' and z.fett and dok.get('anhang_abc') and (m := re.match(r'Anhang ([A-C])$', z.text)):
             if art == 'anhang' and an == m[1]: bericht['weg'].append(f'S. {z.seite}: {z.text}'); i += 1; continue
@@ -602,16 +810,40 @@ def baubestimmungen(l, dok, bericht):
             while m and 'HE' in m[1] and j < len(l) and l[j][0] == 'z' and l[j][1].seite == z.seite and re.match(r'Fachkommission Bauaufsicht|\*$', l[j][1].text): bericht['weg'].append(f'S. {z.seite}: {l[j][1].text}'); j += 1
             while j < len(l) and l[j][0] == 'z' and l[j][1].g > 11.5 and l[j][1].seite == z.seite: titel.append(l[j][1].text); j += 1
             if m:
-                art = 'anhang'; an = m[1]; letzte = ''; name['Anhang ' + an] = 'Anhang ' + an + ' · ' + verbinde(titel); neu('Anhang ' + an, verbinde(titel), []); inhalt = False
+                art = 'anhang'; an = m[1]; letzte = ''; stufe_ = {}; name['Anhang ' + an] = 'Anhang ' + an + ' · ' + verbinde(titel); neu('Anhang ' + an, verbinde(titel), []); inhalt = False
                 while j < len(l) and l[j][0] == 'z' and re.match(r'(Stand|Fassung):', l[j][1].text): akt['titel'] += ' (' + l[j][1].text + ')'; j += 1
-            elif art != 'anhang': dok.setdefault('buchtitel', []).append(verbinde([z.text] + titel)); buch['neu'] = verbinde([z.text] + titel)
+            elif art != 'anhang':
+                dok.setdefault('buchtitel', []).append(verbinde([z.text] + titel)); buch['neu'] = verbinde([z.text] + titel)
+                if re.match(r'(?:[A-D] ?-? ?)?(?:Technische Baubestimmungen(?:, die| für) |Bauprodukte, die keines)', buch['neu']):  # Auf der Titelseite eines Teils steht nur, welche Abschnitte er hat und wovon er handelt.
+                    q = j
+                    while q < len(l) and l[q][0] == 'z' and not (l[q][1].fett and (l[q][1].g > 11.5 or kap.match(l[q][1].text))): q += 1
+                    if q > j and re.match(r'[A-D] ?\d+ ' if dok['buchtitel'].count(buch['neu']) == 1 else r'Voraussetzungen zur Abgabe', l[j][1].text): bericht['weg'] += [f'S. {y.seite}: {y.text}' for _, y in l[j:q]]; j = q  # In Berlin steht derselbe Titel über jeder Seite: Darunter geht der Text weiter.
             i = j; continue
-        if a == 'z' and art == 'anhang' and z.fett and re.match(r'^(INHALT|Inhalt)(sverzeichnis)?$', z.text): inhalt = z.seite; i += 1; continue
+        if a == 'z' and art == 'anhang' and an.startswith('HE') and (k := hessische_richtlinie(l, i, z)):
+            was, nr, titel, j = k
+            if was == 'inhalt':
+                for x, y in l[i:j]:
+                    if x == 'f': akt['zeilen'].append((x, y))
+                    else: bericht['weg'].append(f"S. {y.seite if x == 'z' else y['seite']}: {y.text if x == 'z' else 'Tabelle'}")
+            elif was in ('Teil', 'Abschnitt'): stufe_.update({'Teil': f'Teil {nr} · {titel}', 'Abschnitt': ''} if was == 'Teil' else {'Abschnitt': f'Abschnitt {nr} · {titel}'})
+            else:
+                kopf_ = [name['Anhang ' + an]]
+                if was == 'A': name[f'Anhang {an}, A {nr}'] = f'A {nr} · {titel}'; kopf_ += [name[f'Anhang {an}, A ' + nr.split('.')[0]]] if '.' in nr and f'Anhang {an}, A ' + nr.split('.')[0] in name else []
+                if was == '§': kopf_ += [x for x in (stufe_.get('Teil'), stufe_.get('Abschnitt')) if x]
+                letzte = ''; neu(f'Anhang {an}, {was} {nr}', titel, kopf_)
+            i = j; continue
+        if a == 'z' and art == 'anhang' and (z.fett or z.text == 'INHALT') and re.match(r'^(INHALT|Inhalt)(sverzeichnis)?$', z.text): inhalt = z.seite; i += 1; continue
         if inhalt and a == 'z' and z.seite == inhalt and not (z.fett and innen.match(z.text) and z.text != z.text.upper()): bericht['weg'].append(f'S. {z.seite}: {z.text}'); i += 1; continue
+        if inhalt and a == 'f' and z[0] == inhalt and z[2] == z[2].upper(): bericht['weg'].append(f'S. {z[0]}: {z[1]} {z[2]}'); i += 1; continue  # klein am Ende der Seite, aber keine Fußnoten
         if a == 'z' and z.fett and art != 'anhang' and (m := kap.match(z.text)):
             b, n = m[1], m[2]; r, j = fortsetzung(i + 1, z)
             if 'neu' in buch: buch[b] = 'Teil ' + b + ' · ' + buch.pop('neu')
             titel = verbinde([m[3]] + r); name[b + ' ' + n] = b + ' ' + n + ' · ' + titel; neu(b + ' ' + n, titel, ([buch[b]] if b in buch else []) + oben(b, n)); art = 'teil'; i = j; continue
+        if a == 'z' and not z.fett and art and art != 'anhang' and dok['name'] != 'bund-mvvtb' and (m := kap.match(z.text)) and not any(t['nr'] == m[1] + ' ' + m[2] for t in teile):  # mager gesetzt, heißt aber wie im Muster
+            b, n = m[1], m[2]; r, j = [m[3]], i + 1
+            while j < len(l) and l[j][0] == 'z' and l[j][1].seite == z.seite and l[j][1].oben - l[j - 1][1].unten < .8 * z.g and not kap.match(l[j][1].text): r.append(l[j][1].text); j += 1
+            if ueberschrift(b + ' ' + n, verbinde(r)) == len(verbinde(r)):
+                titel = verbinde(r); name[b + ' ' + n] = b + ' ' + n + ' · ' + titel; neu(b + ' ' + n, titel, ([buch[b]] if b in buch else []) + oben(b, n)); art = 'teil'; i = j; continue
         if a == 'z' and z.fett and art != 'anhang' and (m := anlage.match(z.text)):
             r, j = fortsetzung(i + 1, z, 3.2); b, n = m[1], m[2].replace(' ', ''); titel = verbinde(([m[3]] if m[3] and not re.fullmatch(r'\*+\)', m[3]) else []) + r)
             neu('Anlage ' + b + ' ' + n, titel, ([buch[b]] if b in buch else []) + oben(b, n.split('/')[0] if '/' in n else n.rpartition('.')[0])[:2] + ['Anlagen']); i = j; continue
@@ -628,20 +860,25 @@ def baubestimmungen(l, dok, bericht):
             for r, f, seite in zip(z['zeilen'][k:], z['fett'][k:], z['seiten'][k:]):
                 ganz = r[0][0] if r and r[0][1] >= z['spalten'] - 1 else r[0][0] + ' ' + r[1][0] if len(r) > 1 and r[1][1] >= 2 else ''; m = re.match(r'^([A-D]) ?(\d+(?:\.\d+)*)\s+(\S[\s\S]*)$', ganz)
                 satz = m and re.search(r'\n(?=[^\n]*(?:\n[^\n]*)?\bmüssen\b)' if dok.get('mager') else dok.get('satz_darunter', r'(?!)'), m[3])
-                if m and (f or satz and not dok.get('mager')):
-                    nr = m[1] + ' ' + m[2]; titel = (m[3][:satz.start()] if satz else m[3]).replace('\n', ' '); name[nr] = nr + ' · ' + titel; neu(nr, titel, ([buch[m[1]]] if m[1] in buch else []) + oben(m[1], m[2])); stueck = None
-                    if satz: akt['vorsatz'] = verbinde(m[3][satz.end():].split('\n'))
+                nr = m and m[1] + ' ' + m[2]; wie = 0 if not m or f or satz or dok['name'] == 'bund-mvvtb' or any(t['nr'] == nr for t in teile) else ueberschrift(nr, m[3])
+                if m and (f and not (re.search(r'\bgestrichen\b', m[3]) and not ueberschrift(nr, m[3])) or satz and not dok.get('mager') or wie):
+                    ende, ab = (satz.start(), satz.end()) if satz else (wie, wie) if wie else (len(m[3]), len(m[3])); titel = m[3][:ende].strip().replace('\n', ' '); name[nr] = nr + ' · ' + titel; neu(nr, titel, ([buch[m[1]]] if m[1] in buch else []) + oben(m[1], m[2])); stueck = None
+                    if m[3][ab:].strip(): akt['vorsatz'] = verbinde(m[3][ab:].strip().split('\n'))
                     continue
                 if stueck is None: stueck = {**z, 'seite': seite, 'zeilen': list(kopf), 'fett': [True] * k, 'seiten': [seite] * k, 'kopf': k}; akt['zeilen'].append(('t', stueck)); hier.append((akt, stueck))
                 stueck['zeilen'].append(r); stueck['fett'].append(f); stueck['seiten'].append(seite)
             # Die Fußnoten aller Seiten dieser Tabelle stehen dahinter: Jede kommt zu den Abschnitten, in deren Zeilen ihr Zeichen steht.
-            i += 1; rest = []
+            i += 1; rest = []; texte = {}
+            for q in range(i, len(l)):
+                if l[q][0] != 'f': break
+                texte.setdefault(l[q][1][1], set()).add(notenkern(l[q][1][2]))
             while i < len(l) and l[i][0] == 'f':
                 zeichen = l[i][1][1]; trifft = lambda st, seiten: re.search(r'(?<![m⁰¹²³⁴-⁹])' + re.escape(zeichen) + r'(?![⁰¹²³⁴-⁹])', ' '.join(c[0] for r, s in zip(st['zeilen'], st['seiten']) if not seiten or s in seiten for c in r))
                 wo = [t for t, st in hier if trifft(st, ())]
                 if dok.get('noten_je_seite'): wo = [t for t, st in hier if trifft(st, (l[i][1][0],))] or [t for t, st in hier if trifft(st, (l[i][1][0] - 1,))] or wo  # auf derselben Seite; eine zerschnittene Zeile beginnt auf der davor
                 for t in wo: t['zeilen'].append(l[i])
                 if not wo: rest.append(l[i])
+                elif len(texte[zeichen]) == 1: dok.setdefault('mitten', []).append(l[i][1])  # Die Tabelle hat nur eine Fußnote mit dieser Nummer: Sie gilt auf allen ihren Seiten.
                 i += 1
             akt['zeilen'] += rest; continue
         if akt is None:
@@ -654,13 +891,37 @@ def baubestimmungen(l, dok, bericht):
 
 
 # ---------- Zeilen → Absätze und Aufzählungen ----------
-MARKE = re.compile(r'^(\d{1,2}[a-z]?\.|[a-z]\)|([a-z])\2\)|[–•▪■□-]|\d{1,2}\))(?: |$)(?!(?:' + MONAT + r')\b)')
+MARKE = re.compile(r'^(\d{1,2}[a-z]?\.|[a-z]\)|([a-z])\2\)|[–−•▪■□-]|\d{1,2}\))(?: |$)(?!(?:' + MONAT + r')\b)')
 art_von = lambda m: 'z' if re.match(r'\d+[a-z]?\.', m) else 'k' if re.match(r'\d+\)', m) else 'b2' if re.fullmatch(r'([a-z])\1\)', m) else 'b' if re.match(r'[a-z]\)', m) else 's' + m
+
+
+def hessische_richtlinie(l, i, z):
+    """Hessen druckt im Anhang ganze Richtlinien ab: vorn der Inhalt, der dieselben Überschriften nennt wie der Text, dann «§ 1» für sich oder «§ 1 Geltungsbereich», dazu «Teil 1», «Abschnitt 1»;
+    hinten eigene Anhänge, «Anhang 1» oder «A 1.2 …». → (was, Nummer, Überschrift, wo es weitergeht)"""
+    zeile_ = lambda k: l[k][1] if k < len(l) and l[k][0] == 'z' else None
+
+    def titel(j, davor=()):  # die fetten Zeilen, die dicht darunter stehen
+        r = list(davor); g = zeile_(j - 1)
+        while (x := zeile_(j)) and x.fett and x.seite == g.seite and 0 < x.unten - g.unten < 1.7 * g.g and not re.match(r'§ \d|(?:Teil|Abschnitt|Anhang) \d+$|A \d+(?:\.\d+)* ', x.text): r.append(x.text); g = x; j += 1
+        return verbinde(r), j
+    if re.fullmatch(r'Inhalts(?:verzeichnis|übersicht)', z.text):
+        erste = zeile_(i + 1).text; ende = next((k for k in range(i + 2, len(l)) if l[k][0] == 'z' and re.fullmatch(r'Anhang HE \d+', l[k][1].text)), len(l))
+        j = next((k for k in range(i + 2, ende) if (x := zeile_(k)) and (x.fett and x.text == erste or erste.startswith('§ 1 ') and x.text == '§ 1')), None)
+        return ('inhalt', '', '', j) if j else None
+    if (m := re.fullmatch(r'(Teil|Abschnitt|Anhang) (\d+)', z.text)) and z.fett: t, j = titel(i + 1); return m[1], m[2], t, j
+    if m := re.fullmatch(r'§ (\d+[a-z]?)(?: (\S.*))?', z.text):
+        if m[2] and not z.fett or not m[2] and not ((x := zeile_(i + 1)) and x.fett): return None
+        t, j = titel(i + 1, [m[2]] if m[2] else []); return '§', m[1], t, j
+    if (m := re.match(r'A (\d+(?:\.\d+)?) (\S.*)$', z.text)) and z.fett: t, j = titel(i + 1, [m[2]]); return 'A', m[1], t, j
+    return None
 
 
 def folgt_nummer(alt, neu):
     a, b = [int(x) for x in (alt or '0').split('.')], [int(x) for x in neu.split('.')]
     return not alt and b[-1] == 1 or len(a) == len(b) and a[:-1] == b[:-1] and 0 < b[-1] - a[-1] <= 2 or len(b) == len(a) + 1 and b[-1] == 1 and b[:-1] == a or len(b) < len(a) and b[:-1] == a[:len(b) - 1] and 0 < b[-1] - a[len(b) - 1] <= 2
+
+
+LEGENDE = re.compile(r'(?:mit )?[A-Za-zΑ-Ωα-ω]{1,3}(?:_[\w,]+|[₀-₉ᵢ]+)? ?= ?[^\d\s]|((?:mit )?[A-Za-zα-ω]_[\w,]+ [A-ZÄÖÜ][a-zäöüß]{3})')  # «mit A_G = Grundfläche», «σ_m,d,fi Bemessungswert»
 
 
 def knoten(l, dok, noten, unter=''):
@@ -675,7 +936,13 @@ def knoten(l, dok, noten, unter=''):
         if akt is None: absatz('')
         (stapel[-1]['punkt'][1] if stapel else akt[2]).append(kn)
     letzte = ''; offen = None  # der Absatz, der noch weitergeht: Liste seiner Zeilen
-    texte = []; einzeln = dok.get('noten_je_seite') and mehrdeutig(noten); wo = {}; seite = None
+    for i, (a, z) in enumerate(l):  # Die Erläuterungen gleich unter einer Tabelle, jede für sich: «1 Die mindestens …», «2 Dauerfunktionsprüfung: …»
+        lauf = []
+        for b, y in l[i + 1:] if a == 't' else ():
+            if b != 'z' or y.fett or lauf and (y.seite != lauf[-1].seite or y.oben - lauf[-1].unten > .9 * y.g or abs(y.g - lauf[-1].g) > .4): break
+            lauf.append(y)
+        for k in fussmarken(lauf): lauf[k].eigen = True
+    texte = []; einzeln = (dok.get('noten_je_seite') or dok.get('art') == 'tb') and mehrdeutig(noten); wo = {}; seite = None
 
     def merke():  # auf welcher Seite ein Absatz, eine Tabelle oder ein Punkt beginnt
         for k in absaetze[-1][2] if einzeln and absaetze else ():
@@ -693,6 +960,7 @@ def knoten(l, dok, noten, unter=''):
             if akt is None: absatz('')
             stapel = []; dok['abbildungen'].append(z); akt[2].append(['b', z.setdefault('name', f"{dok['name']}-{len(dok['abbildungen'])}"), z['titel'], beschriftung(z)]); offen = None; vor = None; continue
         if a == 't':
+            if z.get('statt_bild'): dok['abbildungen'].append(None)  # Die Bilder dahinter behalten ihre Nummer.
             kopfzahl = z.get('kopf', kopfzeilen(z)); flach = z['zeilen']
             if akt is None: absatz('')
             while stapel and z['kasten'][0] < stapel[-1]['ab'] - 8: stapel.pop()
@@ -712,10 +980,14 @@ def knoten(l, dok, noten, unter=''):
         if re.fullmatch(r'[-–] ?(entfällt|aufgehoben|gestrichen in der .+) ?[-–]', t):  # kein Punkt einer Liste
             if akt is None: absatz('')
             neu('– ' + t.strip('-– ') + ' –', akt[2]); vor = z; continue
+        # Endet die Zeile davor mitten im Wort oder im Satzteil und geht es klein weiter, ist es derselbe Absatz, wo auch immer die Zeile beginnt.
+        if offen and vor is not None and not (stapel and stapel[-1].get('leer')) and re.match(r'(?!(?:und|oder|bzw|sowie|beziehungsweise|bis|als|noch)\b)[a-zäöüß]', t) and not MARKE.match(t) and re.search(r'[a-zäöüß]-$|\b(?:der|die|das|des|dem|den|ein|eine[rsnm]?|für|mit|von|im|in|zur|zum|durch|nach|bei|auf|an|aus|gemäß)$', offen[-1]) and (offen[-1][-1] == '-' or vor.x1 > rechts - 60):
+            if stapel and z.x0 > stapel[-1]['x'] + 4: stapel[-1]['haengt'] = True
+            offen.append(t); vor = z; continue
         gleich = vor is not None and vor.seite == z.seite; luecke = z.oben - vor.unten if gleich else None
-        voll = vor is not None and vor.x1 > rechts - 60; endet = vor is None or re.search(r'[.:;,!?]$|\b(und|oder|sowie)$', vor.text) is not None
+        voll = vor is not None and vor.x1 > rechts - 60; endet = vor is None or re.search(r'[.:;,!?]$|\b(und|oder|sowie|wenn)$', vor.text) is not None
         m = MARKE.match(t)
-        if m and vor is not None and not dok.get('frei') and voll and not endet and (luecke or 0) < dok['zeile'] + .42 * z.g and not (stapel and abs(z.x0 - stapel[-1]['x']) < 3): m = None
+        if m and m[1] not in '−•▪■□' and vor is not None and not dok.get('frei') and voll and not endet and (luecke or 0) < dok['zeile'] + .42 * z.g and not (stapel and abs(z.x0 - stapel[-1]['x']) < 3): m = None
         # «- 2006/42/EG» am Zeilenanfang ist kein Punkt einer Liste, wenn der Satz davor nicht zu Ende ist
         if m:
             marke = m[1]; rest = t[m.end():].strip(); w = art_von(marke)
@@ -727,6 +999,16 @@ def knoten(l, dok, noten, unter=''):
             if rest: neu(rest, punkt[1])
             else: offen = None; stapel[-1]['leer'] = True
             vor = z; continue
+        # Eingerückt ist nur die erste Zeile: Läuft sie bis zum Rand und endet kein Satz, geht der Absatz links davon weiter.
+        if offen and len(offen) == 1 and gleich and voll and not endet and z.x0 < vor.x0 - 4 and luecke < dok['zeile'] + .42 * z.g and z.fett == vor.fett and abs(z.g - vor.g) < .6: offen.append(t); vor = z; continue
+        if getattr(z, 'eigen', False):
+            stapel = []
+            if akt is None: absatz('')
+            neu(t, akt[2]); vor = z; continue
+        lg = offen and gleich and vor.x1 < rechts - 15 and not (stapel and stapel[-1].get('leer')) and LEGENDE.match(t)
+        if lg and (lg[1] or not voll) or offen and t.startswith('⟨') and LEGENDE.match(offen[0]):
+            if stapel and z.x0 <= stapel[-1]['x'] + 4 or t.startswith('mit '): stapel = []
+            neu(t, stapel[-1]['punkt'][1] if stapel else akt[2]); vor = z; continue
         frisch = offen is None or re.fullmatch(dok.get('fett_zeilen', r'(?!)'), t) or t.startswith('⟨1⟩') or gleich and luecke > dok['zeile'] + .42 * z.g or not gleich and endet and not voll or endet and re.match(r'⟨\d+⟩', t) and stapel and z.x0 < stapel[-1]['ab'] - 3
         if stapel:
             s = stapel[-1]
@@ -775,7 +1057,7 @@ def noten_einordnen(r, noten, wo):
 
 
 rangfolge = lambda w: {'z': 1, 'k': 1, 'b': 2, 'b2': 3}.get(w, 4)
-marke_text = lambda m: '–' if m in ('-', '–', '•', '▪', '■', '□') else m
+marke_text = lambda m: '–' if m in ('-', '–', '−', '•', '▪', '■', '□') else m
 
 
 def putze(l):
@@ -865,9 +1147,10 @@ def oeffne(datei, dok):
 
 def lies(kennung, datei):
     dok = dict(DOKUMENTE[kennung]); dok['abbildungen'] = []; dok['name'] = kennung; bericht = {'weg': [], 'hinweis': []}
-    FETT.clear(); FETT.update(dok.get('fett', ())); MIT_STRICH.clear(); ABC.clear(); ABC.update(zip('abcdefghij', 'ᵃᵇᶜᵈᵉᶠᵍʰⁱʲ') if dok.get('noten_abc') else ())
+    FETT.clear(); FETT.update(dok.get('fett', ())); MIT_STRICH.clear(); 
     if dok.get('ohne_unicode'): datei = mit_zeichen(datei)
     with oeffne(datei, dok) as pdf:
+        if dok.get('fuss_heraus'): ohne_fussnote(pdf, dok)  # vor dem Durchgestrichenen: Die Linien der Tabelle laufen durch die Fußnote.
         if dok.get('durchgestrichen'): bericht['gestrichen'] = ohne_gestrichenes(pdf)
         g = Counter(); links = Counter(); rechts = Counter(); abstand = Counter()
         for s in pdf.pages:
@@ -894,10 +1177,12 @@ def lies(kennung, datei):
     for (a, z), (_, vor) in zip(l, [('', None)] + l):  # «[§ 30]», darunter «[Prüfungen]»
         if a == 'z' and re.fullmatch(r'\[§ ?\d+\]', z.text) or a == 'z' and re.fullmatch(r'\[[^\]]+\]', z.text) and getattr(vor, 'klammer', False): z.text = z.text[1:-1]; z.klammer = z.text.startswith('§'); z.fett = True
     teile = {'paragraf': paragrafen, 'nummer': nummern_alle, 'tb': baubestimmungen}[dok['art']](l, dok, bericht)
+    noten_zuordnen(teile, bericht, {id(x) for x in dok.get('mitten', ())} | {id(z) for t in teile if t['schluessel'] in dok.get('noten_fest', ()) for a, z in t['zeilen'] if a == 'f'}, dok['art'] == 'nummer')
     eigene = dok['davor'](datei) if dok.get('davor') else []
     if dok.get('bis'): teile = teile[:next(i for i, t in enumerate(teile) if t['schluessel'] == dok['bis']) + 1]
     for t in teile:
         noten = [z for a, z in t['zeilen'] if a == 'f' and (re.search(r'Kultus', z[2]) or not re.search(r'2015/1535|98/34/EG', z[2]))]; noten = noten if dok.get('noten_je_seite') and mehrdeutig(noten) else [z for n, z in enumerate(noten) if z[1:] not in [x[1:] for x in noten[:n]] and not (dok.get('noten_je_seite') and (z[1], notenkern(z[2])) in [(x[1], notenkern(x[2])) for x in noten[:n]])]
+        if not dok.get('noten_je_seite'): noten = ohne_doppelte(noten)
         if dok['art'] == 'nummer' and t['titel'].startswith('⟨1⟩') and t['zeilen'] and t['zeilen'][0][0] == 'z': t['titel'] = t['titel'][3:]; t['zeilen'][0][1].text = '⟨1⟩' + t['zeilen'][0][1].text
         t['inhalt'] = knoten(t['zeilen'], dok, noten, t.get('zahl', '') if dok['art'] == 'nummer' else '*' if dok['art'] == 'tb' and t['nr'].startswith('An') else '')
         if t.get('vorsatz'): t['inhalt'].insert(0, ['a', '', [['p', t['vorsatz']]]])  # was in der Reihe mit der Überschrift steht
@@ -912,19 +1197,105 @@ def lies(kennung, datei):
     if doppelt: raise SystemExit(f'Schlüssel doppelt: {doppelt}')
     for t in teile:
         if 'geaendert' in t: t['inhalt'] = t['geaendert'](t['inhalt'])
-    if ABC: noten_verteilen(teile)
+    if dok.get('noten_abc'): noten_verteilen([t for t in teile if dok['noten_abc'] is True or t['schluessel'].startswith(dok['noten_abc'])])
     return dok, eigene + teile, bericht, zahl
 
 
-def noten_verteilen(teile):
-    """Die Fußnoten einer Seite hingen am letzten Abschnitt der Seite: Jede kommt zu dem, in dem ihr Buchstabe steht."""
-    alle = {}
+def noten_zuordnen(teile, bericht, fest=(), ganz=False):
+    """Eine Fußnote steht unten auf ihrer Seite, da läuft oft schon der nächste Abschnitt. Jede kommt zu dem, in dem auf derselben Seite ihr Zeichen steht; steht es in mehreren, zu jedem.
+    Steht das Zeichen erst auf einer Seite in der Nähe, kommt sie dorthin; dieselbe Fußnote noch einmal fällt weg. Findet es sich nirgends, bleibt sie bei dem, was auf ihrer Seite zuletzt steht.
+    fest: die Fußnoten, die schon unter ihrer Anlage stehen; ganz: Das Heft ist eine einzige Richtlinie, ihre Fußnoten zählen durch."""
+    def zeichen(z): k = re.sub(r'[)⁾]$', '', z); return re.compile(r'(?<!\*)' + re.escape(k) + r'(?!\*)' if k[0] == '*' else r'(?<![⁰¹²³⁴-⁹⁻⁄m])(?<!\D10)' + re.escape(k) + r'(?![⁰¹²³⁴-⁹⁄ᵃ-ᵏ])')
+    blatt = []; zuletzt = 0; steht = []  # je Abschnitt: was auf welcher Seite steht
+    noten = {}; [noten.setdefault(z[0], set()).add(re.sub(r'[)⁾]$', '', z[1])) for t in teile for a, z in t['zeilen'] if a == 'f' and z[1]]
+    trenne = lambda q, x: re.sub(r'(?<![⁰¹²³⁴-⁹])([¹²³⁴-⁹])([¹²³⁴-⁹])(?![⁰¹²³⁴-⁹])', lambda m: m[1] + ' ' + m[2] if m[0] not in noten.get(q, ()) and {m[1], m[2]} <= noten.get(q, set()) and int(ZAHL[m[2]]) == int(ZAHL[m[1]]) + 1 else m[0], x)  # «einhalten:⁸⁹» sind zwei Fußnoten
     for t in teile:
-        for a in t['inhalt']:
-            for k in [k for k in a[2] if k[0] == 'f' and k[1][0] in ABC.values()]: alle.setdefault(k[1][0], k); a[2].remove(k)
-    for z, k in alle.items():
-        wo = [t for t in teile if z in json.dumps(t['inhalt'], ensure_ascii=False) + t['titel']]
-        for t in wo or teile[:1]: t['inhalt'][-1][2].append(k)
+        for a, z in t['zeilen']:
+            if a == 'z': z.text = trenne(z.seite, z.text)
+            elif a == 't':
+                for r, q in zip(z['zeilen'], z['seiten']):
+                    for c in r: c[0] = trenne(q, c[0])
+    for t in teile:
+        je = {}; steht.append({q for a, z in t['zeilen'] if a != 'f' for q in ((z['seiten'] if a == 't' else [z['seite']]) if isinstance(z, dict) else [z.seite])})
+        for a, z in t['zeilen']:
+            if a == 't':
+                for r, s in zip(z['zeilen'], z['seiten']): je[s] = je.get(s, '') + ' ' + ' '.join(c[0] for c in r)
+            elif a != 'f': s = z['seite'] if isinstance(z, dict) else z.seite; je[s] = je.get(s, '') + ' ' + getattr(z, 'text', '')
+        s = min(je, default=zuletzt); je[s] = je.get(s, '') + ' ' + t['titel']; zuletzt = max(je); blatt.append(je)
+
+    def nachgestellt(s, z):  # «Raumheizer9», «EN 13978-1:20051»: Das Zeichen steht nicht hoch, ist aber das einzige seiner Art auf der Seite.
+        if not z or any(c not in ZAHL for c in z): return []
+        m = re.compile(r'(?:(?<=[a-zäöüß]{3})|(?<=[:+]20\d\d)|(?<=:19\d\d))' + ''.join(ZAHL[c] for c in z) + r'(?![\w.,])'); wo = []
+        for j, t in enumerate(teile):
+            for a, x in t['zeilen']:
+                if a == 'z' and x.seite == s: wo += [(j, x, 'text', None)] * len(m.findall(x.text))
+                elif a == 't': wo += [(j, c, 0, None) for r, q in zip(x['zeilen'], x['seiten']) if q == s for c in r for _ in m.findall(c[0])]
+        if len(wo) != 1: return []
+        j, x, k, _ = wo[0]
+        if k == 'text': x.text = m.sub(z, x.text)
+        else: x[0] = m.sub(z, x[0])
+        blatt[j][s] = m.sub(z, blatt[j].get(s, '')); return [j]
+    gruppe = lambda t: re.match(r'anhang-(?:[a-z]+-)?\d+(?=-|$)|', t['schluessel'])[0]; eigen = lambda e: (e[1][1], notenkern(e[1][2]))
+    alle = [(i, e) for i, t in enumerate(teile) for e in t['zeilen'] if e[0] == 'f']; lose = []; wohin = {}; mehrfach = {}; belegt = {}; offen = []
+    auf = lambda j, s, k: k.search(blatt[j].get(s, '')); hinweis = lambda e: re.search(r'2015/1535|98/34/EG', e[1][2]) and 'Kultus' not in e[1][2]  # die Meldung nach Brüssel: gehört zur Überschrift und fällt weg
+    for i, e in alle:
+        s, z, _ = e[1]
+        if hinweis(e): continue
+        mehrfach.setdefault((s, z), set()).add(notenkern(e[1][2]))
+        if not z or id(e[1]) in fest or auf(i, s, zeichen(z)): belegt.setdefault((s, z), set()).add(i)
+    for i, e in alle:
+        s, z, _ = e[1]
+        if not z or id(e[1]) in fest or hinweis(e):
+            if z and not zeichen(z).search(' '.join(blatt[i].values())): nachgestellt(s, z) or nachgestellt(s - 1, z)
+            wohin.setdefault(i, []).append(e); continue
+        k = zeichen(z); einmal = len(mehrfach[s, z]) == 1  # Steht die Nummer mehrmals auf der Seite, zählt jede Anlage für sich.
+        da = [i] if auf(i, s, k) else []
+        if einmal: da = [j for j in range(len(teile)) if auf(j, s, k)]
+        elif not da: da = [j for j in range(len(teile)) if auf(j, s, k) and j not in belegt.get((s, z), ())]; da = [j for j in da if j <= i][-1:] or da[:1]
+        if not da and auf(i, s - 1, k): da = [i]
+        da = da or nachgestellt(s, z) or [j for j in range(i + 1) if auf(j, s - 1, k)][-1:]  # eine zerschnittene Zeile beginnt auf der Seite davor
+        if not da and k.search(' '.join(blatt[i].values())): da = [i]
+        if not da: lose.append((i, e)); continue
+        belegt.setdefault((s, z), set()).update(da)
+        for j in da: wohin.setdefault(j, []).append(e)
+        if i not in da: bericht['hinweis'].append(f"S. {s}: Fußnote {z} zu {', '.join(teile[j]['nr'] for j in da)} statt {teile[i]['nr']}")
+    for i, e in lose:
+        k = zeichen(e[1][1])
+        if eigen(e) in {eigen(x) for l in wohin.values() for x in l}: continue
+        nah_ = sorted((abs(j - i), j) for j in range(max(0, i - 8), min(len(teile), i + 9)) if gruppe(teile[j]) == gruppe(teile[i]) and k.search(' '.join(blatt[j].values())) and e[1][1] not in [x[1][1] for x in wohin.get(j, [])])
+        j = nah_[0][1] if nah_ else max((j for j, q in enumerate(steht) if e[1][0] in q), default=i); wohin.setdefault(j, []).append(e); bericht['hinweis'].append(f"S. {e[1][0]}: Fußnote {e[1][1]} " + (f"zu {teile[j]['nr']}, dort steht das Zeichen" if nah_ else f"ohne Zeichen, bei {teile[j]['nr']}"))
+    # Im Anhang zählen die Fußnoten durch: Steht ihr Zeichen in einem Abschnitt weiter hinten noch einmal, gilt sie auch dort.
+    zahl = lambda e: int(''.join(ZAHL[c] for c in re.sub(r'[)⁾]$', '', e[1][1]))) if e[1][1] and re.fullmatch(r'[⁰¹²³⁴-⁹]+[)⁾]?', e[1][1]) else 0
+    reihe = {}
+    for j, l in wohin.items():
+        for e in l:
+            if zahl(e) and (gruppe(teile[j]) or ganz) and not hinweis(e): reihe.setdefault(gruppe(teile[j]), {}).setdefault(zahl(e), {}).setdefault(notenkern(e[1][2]), e)
+    stellen = lambda j, k: [x[max(0, m.start() - 70):m.start()] for x in [getattr(z, 'text', '') for a, z in teile[j]['zeilen'] if a == 'z'] + [c[0] for a, z in teile[j]['zeilen'] if a == 't' for r in z['zeilen'] for c in r] for m in zeichen(gestellt(str(k), HOCH, '')).finditer(x)]
+    wort = lambda x: (re.findall(r'[A-Za-zÄÖÜäöüß]{3,}', x) or [''])[-1][:14].lower()
+
+    def passt(e, j, k, daheim):  # Dieselbe Norm steht davor oder dasselbe Wort: «EN 15435:2008¹», «der aktive¹ Einsatz». Ein Zeichen allein kann auch zu einer Tabelle gehören.
+        norm = re.match(r'In Deutschland .*?\bDIN (?:V )?(?:EN )?(?:ISO )?([\d-]*\d)', e[1][2])
+        return any(re.search(r'(?<![\d-])' + re.escape(norm[1]) + r'(?![\d-])', x) if norm else wort(x) and (wort(x) in daheim or len(wort(x)) > 5 and wort(x)[:5] in e[1][2][:20].lower()) for x in stellen(j, k))
+    for j, t in enumerate(teile):
+        n = reihe.get(gruppe(t), {}); hat = {zahl(e) for e in wohin.get(j, ())}
+        for k in sorted(set(n) - hat):
+            da = [e for e in n[k].values() if passt(e, j, k, {wort(x) for q, l in list(wohin.items()) if e in l for x in stellen(q, k)} - {''})]
+            if len(da) == 1: e = da[0]; wohin.setdefault(j, []).append(e); bericht['hinweis'].append(f"{t['nr']}: Fußnote {e[1][1]} auch hier: {e[1][2][:60]}")
+    for i, t in enumerate(teile): t['zeilen'] = [x for x in t['zeilen'] if x[0] != 'f'] + sorted(wohin.get(i, []), key=lambda e: e[1][0])
+
+
+def noten_verteilen(teile):
+    """Fußnoten mit Buchstaben hingen am letzten Abschnitt ihrer Seite: Jede kommt zu dem, in dem ihr Buchstabe steht. Jeder Anhang zählt für sich."""
+    gruppen = {}
+    for t in teile: gruppen.setdefault(re.match(r'anhang-(?:[a-z]+-)?\d+(?=-|$)|', t['schluessel'])[0], []).append(t)
+    for teile in gruppen.values():
+        alle = {}
+        for t in teile:
+            for a in t['inhalt']:
+                for k in [k for k in a[2] if k[0] == 'f' and k[1][0] in ABC.values()]: alle.setdefault(k[1][0], k); a[2].remove(k)
+        for z, k in alle.items():
+            wo = [t for t in teile if z in json.dumps(t['inhalt'], ensure_ascii=False) + t['titel']]
+            for t in wo or teile[:1]: t['inhalt'][-1][2].append(k)
 
 
 def spiegeln(pdf, dok):
@@ -990,6 +1361,35 @@ def flaechen_bw(nr, titel, alt, tabelle=False):
             a[2][ab:i + 1] = neu; return inhalt
         sys.exit(f'VwV Feuerwehrflächen: Bild {nr} nicht gefunden')
     return um
+
+
+def ohne_fussnote(pdf, dok):
+    """In Hessen steht eine Fußnote auf neun Seiten in der Fußzeile, dort über den letzten Reihen der Tabelle: Beides läse sich als eins. Sie wird vorher herausgenommen
+    und als Fußnote ihrer Seite gemerkt. fuss_heraus: (erste Seite, letzte Seite, ab dieser Höhe)"""
+    von, bis, hoehe = dok['fuss_heraus']; dok['fuss'] = {}
+    for s in pdf.pages[von - 1:bis]:
+        raus = [c for c in s.chars if 7.5 < c['size'] < 8.6 and c['top'] > hoehe]; drin = {id(c) for c in raus}; m = re.match(r'(\d+) ?(\S.*)$', verbinde([z.text for z in zeilen(raus, s.page_number)]))
+        if not m: raise SystemExit(f'S. {s.page_number}: keine Fußnote in der Fußzeile')
+        dok['fuss'][s.page_number] = [gestellt(m[1], HOCH, ''), m[2]]; s.objects['char'] = [c for c in s.chars if id(c) not in drin]
+    if len({tuple(x) for x in dok['fuss'].values()}) != 1: raise SystemExit('Die Fußnote in der Fußzeile lautet nicht auf jeder Seite gleich: ' + str(set(map(tuple, dok['fuss'].values()))))
+
+
+ADRESSE = re.compile(r'(?:www\.|shop\.)\S+$|\.(?:de|eu|com|org)$')
+
+
+def bezugsquellen(l, dok):
+    """Wo es die Regeln gibt: Einträge in zwei Spalten, jeder schließt mit einer Adresse; was ohne Adresse abreißt, geht oben in der nächsten Spalte weiter."""
+    bloecke = []; vor = None; noten = [['f', z[1] + ' ' + z[2]] for a, z in l if a == 'f']
+    for a, z in l:
+        if a == 'f': continue
+        if a != 'z': raise SystemExit(f'Bezugsquellen: {a} statt einer Zeile')
+        if vor is None or z.seite != vor.seite or not 0 <= z.oben - vor.unten < .8 * z.g: bloecke.append([])
+        bloecke[-1].append(z.text); vor = z
+    r = []
+    for b in bloecke:
+        if r and not ADRESSE.search(r[-1][-1]): r[-1] += b
+        else: r.append(list(b))
+    return [['a', '', [['p', verbinde(b)] for b in r] + noten]]
 
 
 def anlage_he(l, dok):
@@ -1075,13 +1475,6 @@ def umwehrung_mv(inhalt):
     return inhalt
 
 
-def bverl_1(inhalt):
-    """Tabelle 1 wiederholt ihre Kopfzeile auf jeder Seite."""
-    t = next(k for a in inhalt for k in a[2] if k[0] == 't'); kopf = t[2][0]; n = len(t[2]); t[1] = [kopf]; t[2] = [z for z in t[2] if z != kopf]
-    if kopf[0][0] != 'Bauvorlagen' or n - len(t[2]) != 3: raise SystemExit(f'Tabelle 1: {n - len(t[2])} Kopfzeilen')
-    return inhalt
-
-
 def bverl_2(inhalt):
     """«§ 15 | (2) HVBG»: Die Klammer am Zeilenanfang ist kein neuer Absatz."""
     a, b = inhalt; vor = next(k for k in reversed(a[2]) if k[0] == 'p')
@@ -1128,7 +1521,7 @@ def industrie_6_2(inhalt):
     for a in inhalt:
         for k in a[2]:
             if k[0] == 't' and 'Anzahl der oberirdischen Geschosse' in json.dumps(k, ensure_ascii=False):
-                z = [x for x in k[1] + k[2] if x and x[0][0].strip() in '12345678' and x[0][0].strip()]; assert len(z) == 8 and all(len(x) == 11 for x in z), [len(x) for x in z]
+                z = [x for x in k[1] + k[2] if len(x) == 11 and x[0][0].strip() in '12345678' and x[0][0].strip()]; assert len(z) == 8 and all(len(x) == 11 for x in z), [len(x) for x in z]
                 for x in z:
                     for c in x: c[0] = re.sub(r'(?<= )(\d)\)', lambda m: gestellt(m[1], HOCH, '') + '⁾', c[0])
                 k[1] = [[['', 1, 4], ['Sicherheitskategorie', 1, 3], ['Anzahl der oberirdischen Geschosse', 9, 1]], [['1', 2, 1], ['2', 3, 1], ['3', 2, 1], ['4', 1, 1], ['5', 1, 1]],
@@ -1146,27 +1539,40 @@ def industrie_bw(inhalt):
 
 
 def loeschwasser_be(inhalt):
-    """Löschwasser-Rückhaltung, Nr. 1: Die Hinweiszahlen 4 bis 6 rutschten in die Zeile davor, die Fußnoten kamen als Absatz, der Satz in 1.6 mit einem Gedankenstrich als Aufzählung."""
-    je = {a[1]: a[2] for a in inhalt}; k = je['1.6']; tausch = 0
-    def setze(p, alt, neu):
-        nonlocal tausch
-        if p[1].count(alt) != 1: sys.exit(f'Löschwasser-Rückhaltung Nr. 1: «{alt}» steht {p[1].count(alt)}-mal da')
-        p[1] = p[1].replace(alt, neu); tausch += 1
-    setze(je['1.2'][0], 'entsorgt werden 4 können.', 'entsorgt werden können.'); setze(je['1.2'][0], 'Anforderungen erfüllt sind.', 'Anforderungen erfüllt sind.⁴')
-    erster = je['1.4'][1][1][0][1][0]; setze(erster, 'die Verpackung 5 und/oder', 'die Verpackung und/oder'); setze(erster, 'zur Brandausbreitung beitragen, und', 'zur Brandausbreitung beitragen⁵, und')
-    setze(k[0], '(TRGS 5 514) - sowie', '(TRGS 514)⁵ - sowie'); setze(k[0], 'brennbare Flüssigkeiten 6', 'brennbare Flüssigkeiten - ' + k[1][1][0][1][0][1]); setze(k[0], '(TRbF 100) - bleiben', '(TRbF 100)⁶ - bleiben')
-    noten = re.fullmatch(r'⁴ \) (Die Parameter .*) ⟨5⟩(Nicht zur Brandausbreitung .*) ⁶ (veröffentlicht im .*)', k[2][1])
-    if not noten or len(k) != 3 or tausch != 7: sys.exit('Löschwasser-Rückhaltung Nr. 1.6 liest sich anders')
+    """Löschwasser-Rückhaltung, Nr. 1: Die Fußnoten 4 bis 6 sind so groß wie der Text und kamen als ein Absatz."""
+    k = next(a[2] for a in inhalt if a[1] == '1.6'); noten = re.fullmatch(r'⁴ \) (Die Parameter .*) ⟨5⟩(Nicht zur Brandausbreitung .*) ⁶ (veröffentlicht im .*)', k[-1][1])
+    if len(k) != 2 or not noten: sys.exit('Löschwasser-Rückhaltung Nr. 1.6 liest sich anders: ' + str(k)[:200])
     k[1:] = [['f', z + ' ' + x] for z, x in zip('⁴⁵⁶', noten.groups())]; return inhalt
 
 
-def industrie_rp(inhalt):
-    """Dieselbe Tabelle in Rheinland-Pfalz, mit eigenen Zahlen; in Fußnote 4 beginnt eine Zeile mit «10 cm» und sah aus wie eine Fußnote 10."""
-    inhalt = industrie_6_2(inhalt)
+def schnee_ni(inhalt):
+    """Zuordnung der Schneelastzonen nach Verwaltungsgrenzen in Niedersachsen: Die Tafel steht ohne Linien da, auf zwei Seiten."""
+    kopf = 'Stadt, Region, Landkreis (LK) Schneelastzonen'; k = next(x[1] for a in inhalt for l in a[2] if l[0] == 'l' for x in l[1] if any(y == ['p', kopf] for y in x[1])); i = k.index(['p', kopf]); r = []; offen = ''
+    for x in k[i + 1:]:
+        if x[0] != 'p': break
+        m = re.match(r'(.*) (>?\d(?:[¹²³]⁾)?)\.?$', (offen + ' ' + x[1].replace(' ' + kopf, '')).strip())
+        if m: r.append([[m[1], 1, 1], [m[2], 1, 1]]); offen = ''
+        else: offen = (offen + ' ' + x[1]).strip()
+    if offen or len(r) != 50 or r[0][0][0] != 'Stadt Braunschweig' or r[-1][0][0] != 'LK Wolfenbüttel': sys.exit(f'Schneelastzonen in Niedersachsen: {len(r)} Zeilen, offen «{offen[:80]}», zuletzt {r[-1:]}')
+    n = next((n for n, x in enumerate(k[i + 1:]) if x[0] != 'p'), len(k) - i - 1); k[i:i + 1 + n] = [['t', [[['Stadt, Region, Landkreis (LK)', 1, 1], ['Schneelastzonen', 1, 1]]], r]]; return inhalt
+
+
+def loeschwasser_hinweis(inhalt):
+    """Löschwasser-Rückhaltung: Die Fußnoten 7 und 8, «Hinweis: …», sind so groß wie der Text und kamen als Absatz."""
+    n = 0
     for a in inhalt:
-        for i, k in enumerate(a[2]):
-            if k[0] == 'f' and k[1].startswith('¹⁰ cm und in allen anderen Fällen'): a[2][i - 1][1] += ' 10' + a[2].pop(i)[1][2:]; return inhalt
-    sys.exit('Industriebaurichtlinie RP: Fußnote 4 nicht gefunden')
+        for k in a[2]:
+            if k[0] == 'p' and (m := re.match(r'⟨([78])⟩(Hinweis: .*)$', k[1])): k[:] = ['f', gestellt(m[1], HOCH, '') + ' ' + m[2]]; n += 1
+        a[2].sort(key=lambda k: k[0] == 'f')
+    if n != 1: sys.exit(f'Löschwasser-Rückhaltung: {n} Hinweise statt einem')
+    return inhalt
+
+
+def industrie_rp(inhalt):
+    """Dieselbe Tabelle in Rheinland-Pfalz, mit eigenen Zahlen; in Fußnote 4 beginnt eine Zeile mit «10 cm», die keine Fußnote 10 ist."""
+    inhalt = industrie_6_2(inhalt)
+    if not any(k[0] == 'f' and k[1].startswith('⁴ ') and ' von 10 cm x 10 cm und in allen anderen Fällen ' in k[1] for a in inhalt for k in a[2]): sys.exit('Industriebaurichtlinie RP: Fußnote 4 liest sich anders')
+    return inhalt
 
 
 def industrie_7_5_rp(inhalt):
@@ -1199,7 +1605,7 @@ def anlage_dba(teile):
     t = teile[-1]; k = t['inhalt'][0][2]; m = re.match(r'zu Abschnitt 3\.2 (Druckbelüftungsanlagen in Sicherheitstreppenräumen)(?: (.*))?$', k[0][1])
     if t['schluessel'] != 'anlage' or not m: sys.exit('Druckbelüftungsanlagen-Richtlinie: Anlage nicht gefunden')
     t['titel'] = m[1] + ' (zu Abschnitt 3.2)'; k[:1] = [['p', m[2]]] if m[2] else []
-    t['inhalt'] = getrennt(r' (?=LB = lichte|LH = lichte|A_geo = geometrisch)')(t['inhalt'])
+    if sum(x[0] == 'p' and re.match(r'(?:LB = lichte|LH = lichte|A_geo = geometrisch)', x[1]) is not None for x in t['inhalt'][0][2]) != 3: sys.exit('Druckbelüftungsanlagen-Richtlinie: Die Größen unter der Formel stehen nicht mehr untereinander')
 
 
 def schacht_ni(inhalt):
@@ -1257,11 +1663,11 @@ def bezuege_bw(inhalt):
         ('§ 28 Abs. 3 Satz 1 Halbsatz 2 MBO', '§ 27a Absatz 3 Satz 2 LBO'), ('§ 28 Abs. 4 in Verbindung mit Abs. 5 MBO', '§ 27a Absatz 4 in Verbindung mit Absatz 5 LBO'), ('§ 30 Abs. 7 MBO', '§ 27c Absatz 8 LBO'), ('§ 30 Abs. 7 Satz 1 MBO', '§ 27c Absatz 8 Satz 1 LBO'),
         ('§ 32 Abs. 2 MBO', '§ 27e Absatz 2 LBO'), ('§ 35 Abs. 5 MBO', '§ 28a Absatz 5 LBO'), ('', ''), ('§ 36 Abs. 6 MBO', '§ 28b Absatz 7 LBO'), ('§ 39 Abs. 2 MBO', '§ 29 Absatz 4 LBO'), ('§ 39 Abs. 2 Satz 2 MBO', '§ 29 Absatz 4 Satz 2 LBO'),
         ('§ 39 Abs. 3 Satz 1 MBO', '§ 29 Absatz 5 Satz 1 LBO'), ('Muster-Verkaufsstättenverordnung', 'Verkaufsstättenverordnung (VkVO)'), ('Muster-Verwaltungsvorschrift Technische Baubestimmungen (MVV TB)', 'Verwaltungsvorschrift Technische Baubestimmungen (VwV TB)')]
-    k = inhalt[-1][2]; i = next(i for i, x in enumerate(k) if x[0] == 'f' and x[1].startswith('* Diese technischen Regeln')); alt = k[i:]; hinweis = re.search(r'Hinweis: (Ein Brandschutznachweis.*)$', next(x[1] for x in alt if 'Hinweis: ' in x[1]))[1]
+    k = inhalt[-1][2]; i = next(i for i, x in enumerate(k) if x[0] == 'f' and re.match(r'\*\)? Diese technischen Regeln', x[1])); alt = k[i:]; hinweis = re.search(r'Hinweis: (Ein Brandschutznachweis.*)$', next(x[1] for x in alt if 'Hinweis: ' in x[1]))[1]
     worte = lambda t: Counter(re.findall(r'\w+', t.replace('Absattz', 'Absatz').replace('verordnung verordnung', 'verordnung verordnung')))
     da = worte(' '.join(re.sub(r'^[⁰¹²³⁴-⁹]+ ', '', x[1]) for x in alt[1:]).replace('Hinweis: ' + hinweis, '').replace('Muster-Verkaufsstätten- Verkaufsstättenverordnung verordnung', 'Muster-Verkaufsstättenverordnung Verkaufsstättenverordnung').replace(' 13', ' '))
     if da != worte(' '.join(a + ' ' + b for a, b in paare)): raise SystemExit(f'Bezüge: {da - worte(" ".join(a + " " + b for a, b in paare))} {worte(" ".join(a + " " + b for a, b in paare)) - da}')
-    k[i:] = [['p', '*) ' + alt[0][1][2:].replace(' Zeile Muster-Vorschrift Landes-Vorschrift', '')], ['t', [[['Zeile', 1, 1], ['Muster-Vorschrift', 1, 1], ['Landes-Vorschrift', 1, 1]]], [[[str(n), 1, 1], [a, 1, 1], [b, 1, 1]] for n, (a, b) in enumerate(paare, 1)]], ['p', 'Hinweis: ' + hinweis]]
+    k[i:] = [['p', '*) ' + re.sub(r'^\*\)? ', '', alt[0][1]).replace(' Zeile Muster-Vorschrift Landes-Vorschrift', '')], ['t', [[['Zeile', 1, 1], ['Muster-Vorschrift', 1, 1], ['Landes-Vorschrift', 1, 1]]], [[[str(n), 1, 1], [a, 1, 1], [b, 1, 1]] for n, (a, b) in enumerate(paare, 1)]], ['p', 'Hinweis: ' + hinweis]]
     return inhalt
 
 
@@ -1315,19 +1721,6 @@ def betreff(t):
     if not k[2]: t['inhalt'] = t['inhalt'][1:]
 
 
-def hbo_89(k):
-    """Zwei Fußnoten am Seitenfuß («Hebt auf FFN-Nr. …») stehen mitten in Nummer 7 und haben ein halbes Wort verschluckt."""
-    for a in k:
-        i = next((i for i, x in enumerate(a[2]) if x[0] == 'p' and x[1].startswith('⟨1⟩Hebt auf FFN-Nr. ')), None)
-        if i is None: continue
-        rest = re.sub(r'^⟨1⟩Hebt auf FFN-Nr\. 361-108 ⟨2⟩Hebt auf FFN-Nr\. 361-122 ', '', a[2][i][1]); vor = a[2][i - 1][1]
-        if not rest.startswith('führung und') or not vor[-1][1][-1][1].endswith(' sowie die'): raise SystemExit('§ 89: ' + rest[:60])
-        vor[-1][1][-1][1] += ' Durch' + rest; a[2].pop(i)
-        if i < len(a[2]) and a[2][i][0] == 'l' and int(re.match(r'\d+', a[2][i][1][0][0])[0]) == int(re.match(r'\d+', vor[-1][0])[0]) + 1: vor += a[2].pop(i)[1]
-        return k
-    raise SystemExit('§ 89: keine Fußnote gefunden')
-
-
 def berichtige(teile, liste):
     """Wo die Ausgabe des Ministeriums vom Gesetz- und Verordnungsblatt abweicht, gilt das Blatt: (Paragraf, steht da, richtig). Jede Stelle genau einmal (oder so oft, wie die vierte Angabe sagt), sonst bricht es ab."""
     for par, alt, neu, *mal in liste:
@@ -1349,22 +1742,51 @@ def ausgabe(kennung, dok, teile):
             elif isinstance(x, str):
                 for muster, dafuer in dok['ersetzen']: k[i] = x = re.sub(muster, dafuer, x)
     if dok.get('ersetzen'): [ueberall(t['inhalt']) for t in teile]
-    berichtige(teile, dok.get('berichtigt', ())); anziehen(teile, dok.get('anziehen', ())); absetzen(teile, dok.get('absetzen', ()))
+    summe(teile); berichtige(teile, dok.get('berichtigt', ())); anziehen(teile, dok.get('anziehen', ())); absetzen(teile, dok.get('absetzen', ()))
     if dok['art'] == 'tb':  # Teil D zählt seine Bauprodukte auf; zwei kurze stehen im Blatt so dicht, dass sie als ein Absatz ankommen
+        zeichen_tb(teile)
+        if kennung != 'bund-mvvtb': brueche(teile)
         for t in teile:
             if not t['schluessel'].startswith('d-'): continue
             for a in t['inhalt']:
                 if a[0] == 'a': a[2][:] = [y for x in a[2] for y in ([['p', z] for z in re.split(r' (?=D 2\.2\.\d\.\d+ [A-ZÄÖÜ„-])', x[1])] if x[0] == 'p' else [x])]
     if dok.get('nach'): dok['nach'](teile)
+    if dok['art'] == 'tb' and kennung != 'bund-mvvtb': ohne_inhalt(teile); nach_muster(teile)
     for t in teile: ordne(t['inhalt'])
     return {'giltAb': dok.get('giltAb', ''), 'stand': dok.get('stand', ''), 'quelle': dok.get('quelle', ''), **({'lesung': dok['lesung']} if dok.get('lesung') else {}), 'teile': [{'schluessel': t['schluessel'], 'nr': benannt(t['nr']), 'titel': t['titel'], 'gliederung': t['gliederung'], 'inhalt': t['inhalt']} for t in teile], **({'kuenftig': dok['kuenftig'](teile)} if dok.get('kuenftig') else {})}
+
+
+def ohne_inhalt(teile):
+    """Anhänge, die eine ganze Richtlinie sind, beginnen mit deren Inhaltsverzeichnis. Es sagt nichts, was nicht über den Abschnitten steht: Es bleibt weg wie das der Liste selbst."""
+    satz = lambda a: buchstaben(' '.join(x[1] for x in a[2] if x[0] == 'p'))
+    for i, t in enumerate(teile):
+        steht = {}
+        for u in teile[i + 1:]:
+            if not u['schluessel'].startswith(t['schluessel'] + '-'): break
+            steht.setdefault(u['schluessel'][len(t['schluessel']) + 1:].replace('-', '.'), buchstaben(u['titel']))
+            for a in u['inhalt']:
+                if a[0] == 'a' and a[1]: steht.setdefault(a[1], satz(a))
+        k = t['inhalt']; gleich = lambda a: a[0] == 'a' and a[1] in steht and (b := satz(a)) and steht[a[1]] and (steht[a[1]].startswith(b) or b.startswith(steht[a[1]]))
+        wo = [n for n, a in enumerate(k) if gleich(a)]
+        if len(wo) < 5 or len(wo) < .8 * (wo[-1] - wo[0] + 1): continue
+        fuss = [x for a in k[wo[0]:wo[-1] + 1] for x in a[2] if x[0] == 'f']; nr = k[wo[0]][1]; del k[wo[0]:wo[-1] + 1]; rest = []
+        for a in k[:wo[0]]:
+            a[2] = [y for x in a[2] for y in ([['p', z[0] + ' ' + z[1][0][1]] for z in x[1]] if x[0] == 'l' and all(z[0] in '-–' for z in x[1]) else [x])]  # «– Fassung August 1992 –»
+            a[2] = [x for x in a[2] if not (x[0] == 'p' and re.match(r'(?:INHALT|Inhalt(?:sverzeichnis|sübersicht)?:?$|\d$)', x[1]))]
+            for x in a[2]:  # die Zeile, mit der das Verzeichnis auf der nächsten Seite weitergeht
+                m = next((m for m in re.finditer(r'(?<= )(\d+(?:\.\d+)*) (?=\S)', x[1]) if steht.get(m[1]) == buchstaben(x[1][m.end():])), None) if x[0] == 'p' else None
+                if m: x[1] = x[1][:m.start()].rstrip()
+            if a[2]: rest.append(a)
+        k[:wo[0]] = rest
+        if fuss: (k if k else k.append(['a', '', []]) or k)[-1][2].extend(fuss)
+        print('  ohne Inhaltsverzeichnis:', t['nr'], 'ab', nr, '·', len(wo), 'Zeilen')
 
 
 def zeichnungen(kennung, dok, datei, ordner):
     """Jede Abbildung als Bilddatei: Ausschnitt der Seite, 200 dpi, wenige Graustufen, ohne weißen Rand."""
     from PIL import Image, ImageChops
     os.makedirs(ordner, exist_ok=True); n = 0
-    l = [(b['name'], b['seite'], b['kasten']) for b in dok['abbildungen']] + [(f'{kennung}-{k}', s, k_) for k, (s, k_) in dok.get('schnitte', {}).items()]
+    l = [(b['name'], b['seite'], b['kasten']) for b in dok['abbildungen'] if b] + [(f'{kennung}-{k}', s, k_) for k, (s, k_) in dok.get('schnitte', {}).items()]
     with oeffne(datei, dok) as pdf:
         for name, seite, kasten in l:
             s = pdf.pages[seite - 1]; k = (max(0, kasten[0]), max(0, kasten[1]), min(s.width, kasten[2]), min(s.height, kasten[3])); bild = s.crop(k).to_image(resolution=200).original.convert('RGB')
@@ -1424,11 +1846,6 @@ def abteilen(teile, von, anfang, schluessel, nr, titel=''):
     teile[i]['inhalt'] = r[0]; teile.insert(i + 1, {**teile[i], 'schluessel': schluessel, 'nr': nr, 'titel': titel, 'inhalt': neu})
 
 
-def be_nachlesen(teile):
-    TITEL = 'Technische Dokumentation nach § 86a Abs. 2 Nr. 6 BauO Bln'; abteilen(teile, 'd-2-2-6', 'D 3 ' + TITEL, 'd-3', 'D 3', TITEL)
-    d3 = next(t for t in teile if t['schluessel'] == 'd-3'); d3['gliederung'] = d3['gliederung'][:1]
-
-
 def zerlegt(teil, anfang, muster):
     """Ein Absatz, der mehrere Einträge enthält: Vor jeder Stelle, auf die «muster» passt, beginnt ein neuer."""
     for a in teil['inhalt']:
@@ -1456,24 +1873,182 @@ def punkte_abc(teil, danach=''):
     raise SystemExit(f"{teil['schluessel']}: keine Aufzählung a. b.")
 
 
-def formeln_sh(inhalt):
-    """Anhang 12 Anlage 1: Die Brüche der Gleichungen (1) bis (4) stehen im Blatt über- und nebeneinander. Es sind Wort für Wort die der MVV TB; ihr Satz wird übernommen, sobald auch alle anderen Wörter dieselben sind."""
-    muster = next(t for t in json.load(open(os.path.join(HIER, '..', '..', 'vorschriften-texte', 'bund-mvvtb.json'), encoding='utf-8'))['teile'] if t['schluessel'] == 'anhang-12-anlage-1')['inhalt']
-    texte = lambda k: [y for x in k for y in (texte(x[2]) if x[0] == 'a' else [x[1]] if x[0] == 'p' else [z for p in x[1] for z in texte(p[1])] if x[0] == 'l' else [])]
-    worte = lambda k: Counter(w for t in texte(k) for w in re.findall(r'(?<![_\w])[A-Za-zÄÖÜäöüß]{4,}(?![_\w])', t) if not re.match(r'(max|HRd|HE|fctk)', w))
-    neu = [x for x in muster[0][2] if x[0] == 'p']; a, b = worte(inhalt), worte([['a', '', neu]]); fremd = {w: (a[w], b[w]) for w in set(a) | set(b) if a[w] != b[w]}
-    if fremd != {'dürfen': (2, 1), 'darf': (0, 1), 'Rahmenmodell': (4, 3), 'Modell': (4, 3), 'durchgehenden': (6, 5), 'Streben': (9, 8), 'Balkenmodell': (5, 4), 'Statische': (1, 0), 'Modelle': (4, 3), 'horizontale': (2, 1), 'Scherkräfte': (1, 0)}: raise SystemExit('Schleswig-Holstein, Anhang 12 Anlage 1 lautet anders: ' + str(fremd))
-    bild = [x for x in (y for k in inhalt for y in k[2]) if x[0] == 'b']; r = []
-    for x in neu:
-        r.append(['p', x[1].replace('es darf keine Zugspannung', 'es dürfen keine Zugspannung')])
-        for anfang, n in (('c) Balkenmodell', 0), ('0,40 + 0,60', 1), ('Der Bemessungswiderstand H_Rd,2 des Modells', 2)):
-            if x[1].startswith(anfang): r.append(bild[n])
-    if len(bild) != 3 or sum(x[0] == 'b' for x in r) != 3: raise SystemExit('Schleswig-Holstein, Anhang 12 Anlage 1: die Zeichnungen')
-    return [['a', '', r]]
+# Was unter den drei Zeichnungen von Anhang 12 Anlage 1 steht; beim Muster gehört es zum Titel des Bilds.
+UNTERSCHRIFTEN_12 = 'Statische Modelle für horizontale Scherkräfte Rahmenmodell Modell durchgehenden Streben Balkenmodell Bezeichnungen Höhe einer durchgehenden Strebe'
+STELLEN_12 = (('c) Balkenmodell', 1), ('0,40 + 0,60', 2), ('Der Bemessungswiderstand H_Rd,2 des Modells', 3))
+
+
+def formeln_12(mehr='', fehlt='', tausch=()):
+    """Anhang 12 Anlage 1: Die Brüche der Gleichungen (1) bis (4) stehen in den Listen der Länder über- und nebeneinander, manche Zeichen sind ein Bild. Es sind Wort für Wort die der MVV TB: Ihr
+    Satz wird übernommen, sobald auch alle anderen Wörter dieselben sind. mehr, fehlt: was das Land anders schreibt; seine eigenen Zeichnungen bleiben, wo es sie als Bild gibt."""
+    def um(inhalt):
+        muster = next(t for t in json.load(open(os.path.join(HIER, '..', '..', 'vorschriften-texte', 'bund-mvvtb.json'), encoding='utf-8'))['teile'] if t['schluessel'] == 'anhang-12-anlage-1')['inhalt'][0][2]
+        texte = lambda k: [y for x in k for y in (texte(x[2]) if x[0] == 'a' else [x[1]] if x[0] == 'p' else [z for p in x[1] for z in texte(p[1])] if x[0] == 'l' else [])]
+        worte = lambda k: Counter(w for t in texte(k) for w in re.findall(r'(?<![_\w])[A-Za-zÄÖÜäöüß]{4,}(?![_\w])', t) if not re.match(r'(max|HRd|HE|fctk)', w)); viel = lambda x: Counter(w for w in x.split() if len(w) > 3)
+        neu = [x for x in muster if x[0] == 'p']; a, b = worte(inhalt), worte([['a', '', neu]])
+        if a - b - viel(UNTERSCHRIFTEN_12 + ' ' + mehr) or b - a != viel(fehlt): raise SystemExit(f'Anhang 12 Anlage 1 lautet anders: zu viel {dict(a - b - viel(UNTERSCHRIFTEN_12 + " " + mehr))}, zu wenig {dict(b - a)}')
+        eigene = [x for k in inhalt for x in k[2] if x[0] == 'b']; bild = {n: next((x for l in (eigene, muster) for x in l if x[0] == 'b' and x[2].startswith(f'Abb. {n}')), None) for n in (1, 2, 3)}; r = []
+        for x in neu:
+            y = x[1]
+            for alt, dafuer in tausch: y = y.replace(alt, dafuer)
+            r.append(['p', y]); r += [bild[n] for anfang, n in STELLEN_12 if y.startswith(anfang)]
+        if None in bild.values() or sum(x[0] == 'b' for x in r) != 3: raise SystemExit('Anhang 12 Anlage 1: die Zeichnungen')
+        return [['a', '', r]] + ([['a', '', noten]] if (noten := [x for k in inhalt for x in k[2] if x[0] == 'f']) else [])
+    return um
+
+
+def gleichungen_bw(inhalt):
+    """Anlage A 1.2.4/8 in Baden-Württemberg berichtigt zwei Gleichungen einer Norm; im Blatt stehen sie als Bruch, gelesen kommen sie als Buchstabenreihe an."""
+    n = 0
+    for a in inhalt:
+        for k in a[2]:
+            if k[0] == 'p' and '𝑀𝑟,𝐸𝐷' in k[1]: k[1] = 'M_r,ED = r_k · β · N_2,ED / (2 · (3 + β²)) ersetzt.'; n += 1
+            elif k[0] == 'p' and '𝑀𝐹,𝐸𝐷' in k[1]: k[1] = 'M_F,ED = + (p_v,Ed · r³ / (2 · tan α)) · (β / sin β − 1) ersetzt.'; n += 1
+    if n != 2: raise SystemExit(f'Anlage A 1.2.4/8: {n} Gleichungen')
+    return inhalt
+
+
+GLEICHE = str.maketrans('⁰¹²³⁴⁵⁶⁷⁸⁹₀₁₂₃₄₅₆₇₈₉⋅∙•×ФϕΦµ', '01234567890123456789···xφφφμ')
+buchstaben = lambda x: re.sub(r'[\W_ʺ]', '', unicodedata.normalize('NFKC', x.translate(GLEICHE))).lower()
+
+
+def zerteilt(text, stellen):
+    """Einen Absatz dort trennen, wo so viele Buchstaben gezählt sind. → die Teile in den eigenen Worten und Zeichen"""
+    r = []; ab = zahl = 0
+    for ziel in sorted(stellen):
+        i = ab
+        while zahl < ziel: zahl += len(buchstaben(text[i])); i += 1
+        while i < len(text) and not text[i].isspace(): i += 1  # der Punkt und die Klammer am Ende gehören dazu
+        r.append(text[ab:i].strip()); ab = i
+    return [x for x in r + [text[ab:].strip()] if x]
+
+
+def grenzen_im(text, grenzen):
+    """Wo in diesem Absatz endet im Muster einer und beginnt der nächste? Die Buchstaben davor und danach müssen dieselben sein; ein kurzer («Standsicherheit») zählt nur am Anfang."""
+    b = buchstaben(text); r = set()
+    for ende, anfang, kurz in grenzen:
+        i = b.find(ende + anfang)
+        while i >= 0:
+            if not kurz or i == 0 or i in r: r.add(i + len(ende))
+            i = b.find(ende + anfang, i + 1)
+    return r
+
+
+def nach_muster(teile):
+    """Die Listen der Länder sind im Wesentlichen die MVV TB, Wort für Wort. Wo ein Absatz endet und welche Zeichnung wohin gehört, sagt deren digitale Ausgabe sicherer als der Satz einer Seite:
+    Stehen an derselben Stelle dieselben Buchstaben, wird der Absatz wie dort geteilt oder zusammengezogen, und eine Bildunterschrift ohne Bild bekommt die Zeichnung des Musters."""
+    muster = {t['schluessel']: t for t in json.load(open(os.path.join(HIER, '..', '..', 'vorschriften-texte', 'bund-mvvtb.json'), encoding='utf-8'))['teile']}; zahl = Counter()
+
+    def folgen(l):  # die Absätze, die nacheinander stehen, und die Bilder
+        lauf = []
+        for x in l + [['', '']]:
+            if x[0] == 'p': lauf.append(x[1]); continue
+            if lauf: yield lauf; lauf = []
+            if x[0] == 'a': yield from folgen(x[2])
+            elif x[0] == 'l':
+                for _, k in x[1]: yield from folgen(k)
+    alle_bilder = lambda l: [y for x in l for y in ([x] if x[0] == 'b' else alle_bilder(x[2]) if x[0] == 'a' else [z for _, k in x[1] for z in alle_bilder(k)] if x[0] == 'l' else [])]
+    alle_tabellen = lambda l: [y for x in l for y in ([x] if x[0] == 't' else alle_tabellen(x[2]) if x[0] == 'a' else [z for _, k in x[1] for z in alle_tabellen(k)] if x[0] == 'l' else [])]
+    for t in teile:
+        m = muster.get(t['schluessel'])
+        if not m: continue
+        laeufe = list(folgen(m['inhalt'])); einzeln = {buchstaben(x) for l in laeufe for x in l if len(buchstaben(x)) > 12} | {buchstaben(b[2]) for b in alle_bilder(m['inhalt']) if len(buchstaben(b[2])) > 12}
+        grenzen = [(a[-14:], b[:14], len(a) < 14) for l in laeufe for a, b in zip(map(buchstaben, l), map(buchstaben, l[1:])) if a and b and len(a) + len(b) > 18]
+        koepfe = {k for x in alle_tabellen(m['inhalt']) for r in x[1] for c in r if (k := buchstaben(c[0]))}
+        zeichnungen_ = {} if alle_bilder(t['inhalt']) else {buchstaben(b[2]): b for b in alle_bilder(m['inhalt'])}
+        for b in alle_bilder(t['inhalt']):  # Dieselbe Zeichnung ist dort mit Worten beschrieben; hier stehen nur die Buchstaben, die im Bild gedruckt sind.
+            wie = next((x for x in alle_bilder(m['inhalt']) if len(buchstaben(b[2])) > 12 and buchstaben(x[2]).startswith(buchstaben(b[2])) and x[3]), None)
+            if wie: b[3] = wie[3]
+
+        def geh(l):
+            i = 0
+            while i < len(l):
+                x = l[i]
+                if x[0] == 'a': geh(x[2])
+                elif x[0] == 'l':
+                    for _, k in x[1]: geh(k)
+                elif x[0] == 't' and not x[1] and koepfe:  # der Kopf ist hier nicht fett gedruckt
+                    wie = lambda a: a in koepfe or any(len(k) > 5 and len(a) > 5 and (a.startswith(k) or k.startswith(a)) for k in koepfe)
+                    ist = lambda r: (z := [buchstaben(c[0]) for c in r if c[0]]) and sum(map(wie, z)) >= .6 * len(z)
+                    n = 0
+                    while n < min(4, len(x[2]) - 1) and ist(x[2][n]): n += 1
+                    if n: x[1] = x[2][:n]; x[2] = x[2][n:]; zahl['Kopf'] += 1
+                elif x[0] in 'pf' and x[0]:
+                    zeichen = re.match(r'(?:\*+\)?|[⁰¹²³⁴-⁹]+⁾?) ', x[1]) if x[0] == 'f' else None; text = x[1]
+                    if (s := grenzen_im(text, grenzen)) and len(z := zerteilt(text, s)) > 1:
+                        l[i:i + 1] = [['p', y] for y in z] if x[0] == 'p' else [['p', y] for y in z[1:]] + [['f', z[0]]]; zahl['geteilt'] += 1; continue
+                    if x[0] == 'p':
+                        for n in (2, 3, 4):
+                            k = l[i:i + n]
+                            if len(k) == n and all(y[0] == 'p' for y in k) and ''.join(buchstaben(y[1]) for y in k) in einzeln: l[i:i + n] = [['p', verbinde([y[1] for y in k])]]; zahl['zusammen'] += 1; break
+                        text = l[i][1]; b = next((b for u, b in zeichnungen_.items() if buchstaben(text).endswith(u) and len(buchstaben(text)) - len(u) < 14), None)  # «≥ 750 ≥ 750 Bild: …»: Maße aus der Zeichnung
+                        mehr = next(([b, c] for u, b in zeichnungen_.items() for v, c in zeichnungen_.items() if buchstaben(text) == u + v), None)  # zwei Unterschriften nebeneinander
+                        if mehr: l[i:i + 1] = mehr; zahl['Bild'] += 2; i += 2; continue
+                        if b:
+                            vor = [y for y in l[max(0, i - 1):i] if y[0] == 'p' and re.fullmatch(r'(?:[≥≤\d,. ]|mm|ϕ|φ)+', y[1])]; l[i] = b; zahl['Bild'] += 1
+                            if vor: del l[i - 1]; i -= 1
+                i += 1
+        geh(t['inhalt']); fehlt = [b[2] for u, b in zeichnungen_.items() if b[1] not in {y[1] for y in alle_bilder(t['inhalt'])}]
+        if fehlt: zahl['ohne Bild'] += len(fehlt); print('  ohne Zeichnung:', t['nr'], fehlt)
+    print('  nach dem Muster:', dict(zahl))
+
+
+def summe(teile):
+    """Industriebaurichtlinie 7.4: Das Summenzeichen steht mit seinen Grenzen in drei Zeilen, gelesen kommen sie einzeln an."""
+    for t in teile:
+        for a in t['inhalt']:
+            for k in a[2]:
+                if k[0] == 'p': k[1] = re.sub(r'^n zul A_bew > A_G [•∙] F_H1 [•∙] F_A1 \+ ?∑? ?A ?_?Ei [•∙] F_Hi [•∙] F_Ai(?: ∑)? i ?= ?2$', 'zul A_bew > A_G · F_H1 · F_A1 + Σ (i = 2 … n) A_Ei · F_Hi · F_Ai', k[1])
+
+
+def brueche(teile):
+    """Vier Gleichungen der Liste stehen als Bruch da: Gelesen kommen Zähler und Nenner als eigene Zeilen an, oder die Gleichung ist ein Bild. Hier stehen sie als Zeile, wie in der digitalen Ausgabe des Musters."""
+    rein = lambda x: re.sub(r'[\s_]', '', x); fertig = Counter()
+
+    def geh(l):
+        i = 0
+        while i < len(l):
+            x = l[i]
+            if x[0] == 'l':
+                for _, k in x[1]: geh(k)
+            elif x[0] == 'p':
+                x[1], n = re.subn(r'(erhält Formel \(87\) folgende Fassung:)\s*M ?_?pl_?, ?Verb_?, ?i(?:\s*Ω_?i ?= ?M_?sdi)?', r'\1 Ω_i = M_pl,Verb,i / M_sdi', x[1]); fertig['Ω'] += n
+                if fertig['Ω'] and rein(x[1]) == 'Ωi=Msdi': del l[i]; continue
+                x[1], n = re.subn(r'indem der (?:S )?Erddruckbeiwert (?:k )?ersetzt wird durch [^“]*“(?: g)?', 'indem der Erddruckbeiwert k ersetzt wird durch k_e = k + a_g · γ_I · S / g.“', x[1]); fertig['k'] += n
+                if m := re.match(r'RFläche[⋅·×]nFläche([+×])RFuge[⋅·×]nFugeRd=\S{2,14}?(mit)?$', rein(x[1])):  # In Bayern steht «×» zwischen den beiden Produkten.
+                    x[1] = 'R_d = (R_Fläche · n_Fläche + R_Fuge · n_Fuge) / γ_M,S' if m[1] == '+' else 'R_d = (R_Fläche × n_Fläche × R_Fuge × n_Fuge) / γ_M,S'; fertig['R'] += 1
+                    if m[2]: l.insert(i + 1, ['p', 'mit'])
+                elif re.fullmatch(r'Rd=γ(?:M,?S)?', rein(x[1])): x[1] = 'R_d = (R_Fläche · n_Fläche + R_Fuge · n_Fuge) / γ_M,S'; fertig['R'] += 1  # in Hessen ist der Zähler ein Bild
+            i += 1
+    for t in teile:
+        if t['schluessel'] == 'anlage-b-2-2-1-2':
+            r = rein(' '.join(x[1] for a in t['inhalt'] for x in a[2] if x[0] == 'p'))
+            if not re.fullmatch(r'ZuAbschnitt5\.4\.2:(?:d)?Gleichung\(11\)musswiefolgtlauten:(?:d)?VRk,red=VRk·(?:d\+2[⋅·]zA)?', r): raise SystemExit('Anlage B 2.2.1/2 lautet anders: ' + r)
+            t['inhalt'] = [['a', '', [['p', 'Zu Abschnitt 5.4.2:'], ['p', 'Gleichung (11) muss wie folgt lauten: V_Rk,red = V_Rk · d / (d + 2 · z_A)']]]]
+        elif t['schluessel'] in ('anlage-a-1-2-9-1', 'anhang-11-2-1'):
+            davor = sum(fertig.values())
+            for a in t['inhalt']: geh(a[2])
+            if sum(fertig.values()) == davor: raise SystemExit(t['schluessel'] + ': keine Gleichung gefunden')
+
+
+def zeichen_tb(teile):
+    """Was in den Listen der Länder als Bild oder aus einer Formelschrift im Satz steht, mit den Zeichen, die gemeint sind."""
+    for t in teile:
+        for k in (k for a in t['inhalt'] for k in a[2] if k[0] == 'p' and re.search(r'Abminderungsbeiwerte?s \S+ im Bereich des bezogenen Schlankheitsgrade?s zwischen', k[1])):
+            k[1] = re.sub(r'(Abminderungsbeiwerte?s) \S+ im', r'\1 χ_x im', re.sub(r'(Schlankheitsgrade?s) zwischen \S+ und \S+ darf', r'\1 zwischen λ₀ und λ_p darf', re.sub(r'Abschnitt 𝜆 𝜆 (?=5)', 'Abschnitt ', k[1])))
+            k[1], n = re.subn(r'der Wert von \S+ nicht kleiner (\S+) als \S+ = 1,2\.', r'der Wert von γ_M1 nicht kleiner \1 als γ_M1 = 1,2.', k[1])
+            if n != 1: raise SystemExit(t['nr'] + ' lautet anders: ' + k[1][-160:])
+        if t['schluessel'].startswith('anhang-12'):
+            t['titel'] = re.sub(r'(?<=horizontale Einwirkungen )\( ?[^() ]{0,6} ?\)', '(H_Ed)', t['titel'])
+            for k in (k for a in t['inhalt'] for k in a[2] if k[0] == 'p'): k[1] = re.sub(r'(?<=horizontale Einwirkungen )\( ?[^() ]{0,6} ?\)', '(H_Ed)', k[1])
 
 
 def sh_nachlesen(teile):
     """Schleswig-Holstein setzt den Titel eines Anhangs unter einen Strich; Anhang 12 zählt mit Buchstaben, und was hinter dem letzten Punkt eines Anhangs steht, ist mager überschrieben."""
+    # Hinter D 3 steht das Verzeichnis der Anhänge mit ihren Seiten; das erste hängt noch am Absatz davor.
+    k = next(t for t in teile if t['schluessel'] == 'd-3')['inhalt'][-1][2]; i = next(i for i, x in enumerate(k) if x[0] == 'p' and ' Anhang 1 zu ' in ' ' + x[1])
+    if not all(x[0] == 'p' and re.match(r'Anhang \d+ |– gestrichen', x[1]) for x in k[i + 1:]): raise SystemExit('Schleswig-Holstein, D 3: Hinter dem Verzeichnis der Anhänge steht noch Text')
+    k[i][1] = re.split(r'\s*(?:Anhänge\s+)?Anhang 1 zu ', k[i][1])[0]; k[i + (1 if k[i][1] else 0):] = []
     for t in teile:
         if t['nr'].startswith('Anhang') and t['titel'].startswith('- '): t['titel'] = t['titel'][2:]
         t['gliederung'] = [re.sub(r'^(Anhang \d+ · )- ', r'\1', x) for x in t['gliederung']]
@@ -1507,14 +2082,39 @@ def sh_nachlesen(teile):
     je = {t['schluessel']: t for t in teile}; b2 = je['anhang-12-b2']; satz = b2['inhalt'][0][2].pop(0); fuss = []
     for t in teile:
         for a in t['inhalt'] if re.match(r'anhang-12(-[a-e]\d?|-literatur)?$', t['schluessel']) else (): fuss += [x for x in a[2] if x[0] == 'f']; a[2][:] = [x for x in a[2] if x[0] != 'f']
+    fuss = list({x[1]: x for x in fuss}.values())
     if not satz[1].startswith('Zusätzlich zu DIN EN 1992-1-1') or not satz[1].endswith('gilt Folgendes:'): raise SystemExit('Schleswig-Holstein: Anhang 12 B2 steht anders da')
     if [x[1][:44] for x in fuss] != ['¹ In Deutschland umgesetzt durch DIN EN 1543', '² In Deutschland umgesetzt durch DIN EN 1549', '¹ In Deutschland umgesetzt durch DIN EN 1316', '² Bei der sinngemäßen Anwendung der TR „WDVS']: raise SystemExit('Schleswig-Holstein: die Fußnoten in Anhang 12: ' + str(fuss))
     b2['titel'] = satz[1]
     for k, welche in (('anhang-12', fuss[:2]), ('anhang-12-b1', fuss[:2]), ('anhang-12-c2', fuss[2:])): je[k]['inhalt'][-1][2].extend([list(x) for x in welche])
 
 
+def absatzlisten(k):
+    """Alle Listen von Knoten in einem Inhalt: die der Absätze und die der Punkte in Aufzählungen"""
+    for x in k:
+        if x[0] == 'a': yield x[2]; yield from absatzlisten(x[2])
+        elif x[0] == 'l':
+            for y in x[1]: yield y[1]; yield from absatzlisten(y[1])
+
+
+def ohne_anhangzeile(teile):
+    """Niedersachsen setzt über jeden Anhang «A n h a n g 2» an den rechten Rand; gelesen steht es am Ende des Abschnitts davor."""
+    n = 0
+    for t in teile:
+        for l in absatzlisten(t['inhalt']):
+            weg = [x for x in l if x[0] == 'p' and re.fullmatch(r'A n h a n g +\d', x[1])]; n += len(weg)
+            for x in weg: l.remove(x)
+    if n != 4: raise SystemExit(f'Holzbaurichtlinie Niedersachsen: {n} Zeilen «A n h a n g»')
+
+
 def he_nachlesen(teile):
     he_tabelle_a22(teile); je = {t['schluessel']: t for t in teile}; p = lambda x: ['p', x]
+    je['anhang-he-3']['titel'] = je['anhang-he-3']['titel'].replace('Leitungsanlagen¹ ', 'Leitungsanlagen ')  # Die Fußnote sagt nur, dass die Richtlinie der Kommission gemeldet ist.
+    t = je['c-2-16']; t['titel'] = t['titel'].removesuffix('¹⁰')  # Die Fußnote dazu hat Hessen gestrichen, ihr Zeichen blieb stehen.
+    for l in absatzlisten(je['anlage-a-1-2-9-1']['inhalt']):  # die Zeichen k, k_e und der Bruch sind Bilder
+        i = next((i for i, x in enumerate(l[1:], 1) if x == p('Erddruckbeiwert ersetzt wird durch γ .“') and l[i - 1][1].endswith(' indem der')), None)
+        if i: l[i - 1][1] += ' Erddruckbeiwert k ersetzt wird durch k_e = k + a_g · γ_I · S / g.“'; del l[i]; break
+    else: raise SystemExit('Anlage A 1.2.9/1 in Hessen: die Gleichung für k_e')
     # Fett gesetzte Anlagen kommen als Überschrift an
     t = je['anlage-a-2-2-1-15-1']; t['inhalt'] = [['a', '', [p(t['titel'])] + (t['inhalt'][0][2] if t['inhalt'] else [])]] + t['inhalt'][1:]; t['titel'] = ''
     t = je['anlage-a-2-2-2-2-1']; vor, erster = t['titel'].split(' zu beachten: • '); weiter = t['inhalt'][0][2]; liste = weiter[1]
@@ -1527,13 +2127,38 @@ def he_nachlesen(teile):
     k[:] = [x for x in k if not (x[0] == 'p' and x[1].startswith('C 1 Allgemeines C 2 '))]; teile.insert(i + 1, {**teile[i], 'schluessel': 'anlage-b-4-2-4', 'nr': 'Anlage B 4.2/4', 'titel': '', 'inhalt': [['a', '', [p(rest)]]]})
 
 
+    k = next(a[2] for a in je['anhang-he-13-7']['inhalt'] if any(x[0] == 'b' and x[2] == 'Formel zum Faktor F' for x in a[2])); i = next(i for i, x in enumerate(k) if x[0] == 'b' and x[2] == 'Formel zum Faktor F')
+    k[i] = p('zul A_bew > A_G · F_H1 · F_A1 + Σ (i = 2 … n) A_Ei · F_Hi · F_Ai')  # im Druck ein Bild, dieselbe Gleichung wie im Muster
+    # Tabelle 7 der Industriebau-Richtlinie: Die beiden letzten Zeilen haben keine Linien, zwei Fußnotenzeichen stehen eine Zeile tiefer.
+    toiletten(je['anhang-he-10-12']['inhalt']); lueftung_2_1(je['anhang-he-14-2-1']['inhalt'])  # beide Tafeln ohne Linien
+    k = next(a[2] for a in je['anhang-14-7-5']['inhalt'] if p('1 2 3 4 5') in a[2]); i = k.index(p('1 2 3 4 5')); fuss = k[i - 1][2][-1][0]; stuecke = re.split(r' (?=je nach )', fuss[0])  # Die Nummern der Erläuterungen stehen links neben der Tabelle.
+    if len(stuecke) != 5: raise SystemExit('Tabelle 4 in 14.7.5 in Hessen: ' + str(stuecke)[:300])
+    fuss[0] = '\n'.join(f'{n} {x}' for n, x in enumerate(stuecke, 1)); del k[i]
+    industrie_6_2(je['anhang-he-13-6']['inhalt']); t = je['anhang-he-13-7']; a = next(a for a in t['inhalt'] if any(x[0] == 'p' and x[1].startswith('Mindestgröße der Wärme') for x in a[2])); i = next(i for i, x in enumerate(a[2]) if x[0] == 'p' and x[1].startswith('Mindestgröße der Wärme')); tab = a[2][i - 1]
+    if a[2][i][1] != 'Mindestgröße der Wärme-1 2 3 4 abzugsflächen in % nach DIN 18230-1 Zulässige Breite des 80 60 50 40 Industriebaus in m' or tab[0] != 't' or tab[2][-1][0][0] != 'K 4': raise SystemExit('Tabelle 7 der Industriebau-Richtlinie in Hessen: ' + str(a[2][i])[:200])
+    tab[2] += [[[x, 1, 1] for x in ('Mindestgröße der Wärmeabzugsflächen in % nach DIN 18230-1', '1', '2', '3', '4')], [[x, 1, 1] for x in ('Zulässige Breite des Industriebaus in m', '80', '60', '50', '40')]]; del a[2][i]
+    for z in tab[2]:
+        for c in z: c[0] = re.sub(r' 2\)$', '²⁾', c[0])
+    k = je['anhang-he-13-anhang-1']['inhalt'][-1][2]; x = next(x for x in k if x[0] == 'p' and x[1].startswith('DIN 18009: ')); x[:] = ['f', '¹ ' + x[1]]  # Die Zahl vor der Fußnote fehlt im Druck.
+    # Die schematischen Darstellungen der Lüftungsanlagen-Richtlinie hängen am letzten Abschnitt: Jede wird ein eigener Teil wie im Muster.
+    i = next(i for i, t in enumerate(teile) if t['schluessel'] == 'anhang-he-6-10'); t = teile[i]; n = next(n for n, a in enumerate(t['inhalt']) if a[1] == '1'); bilder_ = t['inhalt'][n:]; t['inhalt'] = t['inhalt'][:n]; neu = []; ueber_ = {}
+    if t['inhalt'][-1][2][-1] == p('Schematische Darstellungen'): t['inhalt'][-1][2].pop()
+    if bilder_[-1][1] == '6.3': letzte = bilder_.pop(); bilder_[-1][2] += [p('6.3 ' + letzte[2][0][1])] + letzte[2][1:]
+    for a in bilder_:
+        titel = a[2][0][1]; ueber_[a[1]] = f'Darstellung {a[1]} · {titel}'
+        if len(a[2]) == 1 and '.' not in a[1]: continue
+        k = [['a', '', a[2][1:]]]; neu.append({**t, 'schluessel': 'anhang-he-6-darstellung-' + a[1].replace('.', '-'), 'nr': f'Anhang HE 6, Darstellung {a[1]}', 'titel': titel, 'gliederung': t['gliederung'][:1] + ['Schematische Darstellungen'] + ([ueber_[a[1].split('.')[0]]] if '.' in a[1] else []), 'inhalt': schachtloesung(k) if a[1] == '6' else k})
+    for t in teile:  # Das Zeichen gehört zur Meldung nach Brüssel, die hier wegfällt.
+        if t['schluessel'] == 'anhang-he-13' or t['gliederung'][:1] and t['gliederung'][0].startswith('Anhang HE 13 '): t['titel'] = re.sub(r'(im Industriebau)¹$', r'\1', t['titel']); t['gliederung'] = [re.sub(r'(im Industriebau)¹$', r'\1', g) for g in t['gliederung']]
+    if [x['schluessel'][24:] for x in neu] != ['1-1', '1-2', '2', '3', '4', '5', '6']: raise SystemExit('Darstellungen der Lüftungsanlagen-Richtlinie in Hessen: ' + str([x['schluessel'] for x in neu]))
+    teile[i + 1:i + 1] = neu
+
+
 def he_tabelle_a22(teile):
-    """Hessen führt die Tabelle zu A 2.2 über drei Seiten und wiederholt auf jeder die Überschrift: Die Zeilen gehören zu A 2.2.1, ab «A 2.2.2» zu einer eigenen Nummer.
-    Die Zeile zu den Leitungsanlagen steht am Seitenende ohne untere Linie und kommt deshalb als Text an."""
+    """Hessen führt die Tabelle zu A 2.2 über drei Seiten und wiederholt auf jeder die Überschrift: Die Zeilen gehören zu A 2.2.1, ab «A 2.2.2» zu einer eigenen Nummer."""
     je = {t['schluessel']: t for t in teile}; eins, zwei, drei, vier = (je['a-2-2-' + n] for n in '1234'); folge = lambda x: '*¹²³⁴'.index(x[1][0]) + len(x[1].split(' ')[0]) / 9
     alle = lambda t: t['inhalt'][-1][2]; tab = lambda t: next(x for x in alle(t) if x[0] == 't')[2]; fuss = lambda t: [x for x in alle(t) if x[0] == 'f']
-    lar = next(x for x in alle(eins) if x[0] == 'p' and x[1].startswith('A 2.2.1.8 Leitungsanlagen')); alle(eins).remove(lar)
-    tab(eins).append([[x, 1, 1] for x in ('A 2.2.1.8', 'Leitungsanlagen', 'Muster-Richtlinie über brandschutztechnische Anforderungen an Leitungsanlagen (Muster-Leitungsanlagenrichtlinie – MLAR): Fassung 10.02.2015, zuletzt geändert durch Beschluss der Fachkommission Bauaufsicht vom 03.09.2020⁴', '', 'Anhang HE 3')])
+    if tab(eins)[-1][0][0] != 'A 2.2.1.8': raise SystemExit('Tabelle A 2.2 in Hessen endet auf der ersten Seite mit ' + str(tab(eins)[-1])[:120])
     schluss = tab(zwei).pop()
     if schluss[0][0] != 'A 2.2.2 Garagen, Fliegende Bauten und Sonderbauten': raise SystemExit('Tabelle A 2.2 in Hessen: ' + str(schluss)[:120])
     tab(eins).extend(tab(zwei)); da = [x[1] for x in fuss(eins)]; alle(eins).extend(x for x in fuss(zwei) if x[1] not in da)
@@ -1541,6 +2166,7 @@ def he_tabelle_a22(teile):
     tab(drei).extend(tab(vier)); da = [x[1] for x in fuss(drei)]; alle(drei).extend(x for x in fuss(vier) if x[1] not in da)
     teile.remove(zwei); teile.remove(vier); drei.update(schluessel='a-2-2-2', nr='A 2.2.2', titel='Garagen, Fliegende Bauten und Sonderbauten', gliederung=list(eins['gliederung']))
     alle(drei)[:] = [x for x in alle(drei) if x[0] != 'f'] + sorted(fuss(drei), key=folge)
+    for t in (eins, drei): text = text_von(['a', '', [x for x in alle(t) if x[0] != 'f']]); alle(t)[:] = [x for x in alle(t) if x[0] != 'f' or re.search(r'(?<!\*)' + re.escape(x[1].split(' ')[0].rstrip(')')) + r'(?!\*)', text)]
 
 
 ARGE = 'Bauministerkonferenz (is-argebau.de, Mustervorschriften, Bauaufsicht)'
@@ -1552,7 +2178,7 @@ def ohne_hessen(teile):
         nonlocal n
         k[:] = [x for x in k if not (x[0] == 'f' and re.search(r' MBO siehe § .* HBO$', x[1]))]
         for x in k:
-            if x[0] == 'p': x[1], m = re.subn(r'(?<=\bMBO)\d(?!\d)', '', x[1]); n += m
+            if x[0] == 'p': x[1], m = re.subn(r'(?<=\bMBO)(?:\d(?!\d)|[¹²³⁴-⁹]+)', '', x[1]); n += m
             elif x[0] == 'a': geh(x[2])
             elif x[0] == 'l': [geh(y[1]) for y in x[1]]
     for t in teile: geh(t['inhalt'])
@@ -1566,54 +2192,53 @@ HVVTB = {'giltAb': '2025-11-20', 'quelle': 'Hessisches Ministerium für Wirtscha
 # art: 'paragraf' §§, 'nummer' Richtlinie mit 1, 2.1, 'tb' Technische Baubestimmungen. fett: Schriften ohne sprechenden Namen, die fett sind; mager: Überschriften sind
 # nicht fett; bilder: wo der Titel einer Zeichnung steht; dann: ein Anhang mit eigener Zählung.
 DOKUMENTE = {
-    'by-baytb': {'art': 'tb', 'ohne_seiten': (1, 2, 3), 'kopf_bis': 52, 'lesung': 2, 'giltAb': '2025-11-20', 'stand': 'Ausgabe November 2025 (BayMBl. 2025 Nr. 480)', 'quelle': 'BAYERN.RECHT, BayVV_2132_3_B_15282'},
-    'by-hhr': {'art': 'nummer', 'lesung': 1, 'vorspann_ab': r'^Vorbemerkung$', 'giltAb': '2015-10-01', 'stand': 'Fassung März 2015 (AllMBl. 2015 S. 274)', 'quelle': 'BAYERN.RECHT, BayVwV306092'},
+    'by-baytb': {'art': 'tb', 'ohne_seiten': (1, 2, 3, 153), 'kopf_bis': 52, 'lesung': 3, 'aendern': {'anhang-12-anlage-1': formeln_12()}, 'fuss_ab': 790, 'zweispaltig': {n: (315, 323) for n in range(352, 357)}, 'gliedern': {'bezugsquellennachweis': bezugsquellen}, 'giltAb': '2025-11-20', 'stand': 'Ausgabe November 2025 (BayMBl. 2025 Nr. 480)', 'quelle': 'BAYERN.RECHT, BayVV_2132_3_B_15282'},
+    'by-hhr': {'art': 'nummer', 'lesung': 2, 'vorspann_ab': r'^Vorbemerkung$', 'giltAb': '2015-10-01', 'stand': 'Fassung März 2015 (AllMBl. 2015 S. 274)', 'quelle': 'BAYERN.RECHT, BayVwV306092'},
     'mv-lbauo': {'art': 'paragraf', 'anziehen': [('2', 'Gebäude mit einer Höhe bis zu 7 m und nicht mehr als zwei'), ('2', 'sonstige Gebäude mit einer Höhe bis zu 7 m'), ('2', 'Gebäude mit einer Höhe bis zu 13 m'), ('2', 'sonstige Gebäude einschließlich unterirdischer'), ('32', 'Solaranlagen, die mit maximal 30 cm Höhe')], 'absetzen': [('26', 'Baustoffe, die nicht mindestens normalentflammbar'), ('63', 'ausgenommen Sonderbauten, prüft die')], 'aendern': {'38': umwehrung_mv, '86': klima_mv,
         '59': noten_mv('Beschlossen ist ein Absatz 4: Die §§ 42a und 42b des Landesverwaltungsverfahrensgesetzes finden auf dieses Gesetz keine Anwendung (Artikel 15 des Gesetzes vom 8. Juli 2026, GVOBl. M-V S. 719). Er gilt erst mit einem Bundesgesetz, frühestens ab dem 1. Juli 2027.', '3'),
         '72': noten_mv('Beschlossen ist, dass statt der Schriftform auch die elektronische Form nach § 3b des Landesverwaltungsverfahrensgesetzes genügt (Artikel 15 des Gesetzes vom 8. Juli 2026, GVOBl. M-V S. 719). Das gilt erst mit einem Bundesgesetz, frühestens ab dem 1. Juli 2027.', '3')},
         'kuenftig': ab_2027_mv, 'giltAb': '2026-07-18', 'stand': 'in der Fassung der Bekanntmachung vom 15. Oktober 2015 (GVOBl. M-V S. 344), zuletzt geändert durch Artikel 5 des Gesetzes vom 8. Juli 2026 (GVOBl. M-V S. 659)', 'quelle': 'Land Mecklenburg-Vorpommern (land-mv.de), Ausgabe des Ministeriums; Gesetz- und Verordnungsblatt Nr. 16 und 20/2026'},
     # GVBl. 2025 Nr. 66: «Erweiterte» (§ 64a), «rechtmäßig bestehender Gebäude» (§ 73 Abs. 1 Satz 2 Nr. 1) und «Radfahrer» (Anlage, Abschnitt I Nr. 1.10.1)
-    'he-hbo': {'lesung': 1, 'absetzen': [('67', 'sind auch Berufsangehörige, welche')], 'aendern': {'89': hbo_89}, 'berichtigt': [('anlage', 'bis 50 m3 Brutto', 'bis 50 m³ Brutto'), ('64a', 'Erweitere Genehmigungsfreistellung', 'Erweiterte Genehmigungsfreistellung'), ('73', 'die der Weiternutzung bestehender Gebäude dienen', 'die der Weiternutzung rechtmäßig bestehender Gebäude dienen'), ('anlage', 'für Wanderer und Radwanderer, wenn', 'für Wanderer und Radfahrer, wenn')], 'art': 'paragraf', 'ohne_unicode': True, 'schluss': r'^Herausgeber:$', 'gliedern': {'anlage': anlage_he}, 'glaetten': hessen, 'stand': 'vom 28. Mai 2018 (GVBl. S. 198), zuletzt geändert durch Gesetz vom 14. Oktober 2025 (GVBl. 2025 Nr. 66)', 'giltAb': '2025-10-14', 'quelle': 'Hessisches Ministerium für Wirtschaft, Energie, Verkehr, Wohnen und ländlichen Raum (wirtschaft.hessen.de), HBO-Broschüre'},
+    'he-hbo': {'lesung': 2, 'absetzen': [('67', 'sind auch Berufsangehörige, welche')], 'berichtigt': [('89', 'sowie die führung und ergänzende', 'sowie die Durchführung und ergänzende'), ('anlage', 'bis 50 m3 Brutto', 'bis 50 m³ Brutto'), ('64a', 'Erweitere Genehmigungsfreistellung', 'Erweiterte Genehmigungsfreistellung'), ('73', 'die der Weiternutzung bestehender Gebäude dienen', 'die der Weiternutzung rechtmäßig bestehender Gebäude dienen'), ('anlage', 'für Wanderer und Radwanderer, wenn', 'für Wanderer und Radfahrer, wenn')], 'art': 'paragraf', 'ohne_unicode': True, 'schluss': r'^Herausgeber:$', 'gliedern': {'anlage': anlage_he}, 'glaetten': hessen, 'stand': 'vom 28. Mai 2018 (GVBl. S. 198), zuletzt geändert durch Gesetz vom 14. Oktober 2025 (GVBl. 2025 Nr. 66)', 'giltAb': '2025-10-14', 'quelle': 'Hessisches Ministerium für Wirtschaft, Energie, Verkehr, Wohnen und ländlichen Raum (wirtschaft.hessen.de), HBO-Broschüre'},
     # Die Richtlinien des Landes Hessen stehen als Anhänge in der H-VV TB; je Anhang ein Auszug der Seiten (qpdf): HE 8 474–479, HE 9 480–494, HE 10 495–523, HE 11 524–527, HE 12 528–540.
     'he-hber': {'art': 'paragraf', 'einzug': 26, 'noten_abc': True, 'aendern': {'12': rettungswegen}, **HVVTB, 'stand': 'Anhang HE 8 der H-VV TB vom 10. November 2025 (StAnz. S. 1280)'},
     'he-hvkr': {'art': 'paragraf', **HVVTB, 'stand': 'Anhang HE 9 der H-VV TB vom 10. November 2025 (StAnz. S. 1280)'},
     'he-hvstaettr': {'art': 'paragraf', 'aendern': {'12': toiletten}, **HVVTB, 'stand': 'Anhang HE 10 der H-VV TB vom 10. November 2025 (StAnz. S. 1280)'},
-    'he-mschulbaur': {'art': 'nummer', 'noten_abc': True, **HVVTB, 'stand': 'Fassung April 2009, Anhang HE 11 der H-VV TB vom 10. November 2025 (StAnz. S. 1280)'},
+    'he-mschulbaur': {'lesung': 1, 'art': 'nummer', 'noten_abc': True, **HVVTB, 'stand': 'Fassung April 2009, Anhang HE 11 der H-VV TB vom 10. November 2025 (StAnz. S. 1280)'},
     'he-hhhr': {'art': 'nummer', **HVVTB, 'stand': 'Anhang HE 12 der H-VV TB vom 10. November 2025 (StAnz. S. 1280)'},
     # Bauvorlagenerlass Hessen: Anlage 2, Seiten 7–35 der Datei (qpdf); Anlage 1 zählt nur die Vordrucke auf.
-    'he-bverl': {'art': 'nummer', 'lesung': 1, 'absetzen': [('1', 'Für einen Vorbescheid sind diejenigen Bauvorlagen')], 'aendern': {'1': bverl_1, '2': bverl_2, '25': bverl_25}, 'giltAb': '', 'stand': 'vom 4. August 2026, Anlage 2', 'quelle': 'Hessisches Ministerium für Wirtschaft, Energie, Verkehr, Wohnen und ländlichen Raum'},
-    'bw-vwvtb': {'art': 'tb', 'fett_auch': (156, r'D 3 Technische Dokumentation'), 'aendern': {'teil-e': bezuege_bw}, 'zweispaltig': {n: (300, 312) for n in range(157, 164)}, 'giltAb': '2026-01-12', 'stand': 'vom 10. Dezember 2025 (GABl. 2025 Nr. 12 S. 1182)', 'quelle': MLW},
-    'bw-holzbaurl': {'art': 'nummer', 'bilder': 'unten', 'bilder_fest': {7: [((66, 172, 530, 413), 'Tabelle 1'), ((66, 493, 530, 734), 'Tabelle 2')], 8: [((66, 443, 530, 662), 'Tabelle 3')], 9: [((66, 87, 530, 310), 'Tabelle 4'), ((66, 523, 530, 732), 'Tabelle 5')],
+    'he-bverl': {'art': 'nummer', 'lesung': 2, 'berichtigt': [('1', '¹⁰ Ggf. zukünftig', '¹⁰⁾ Ggf. zukünftig')], 'absetzen': [('1', 'Für einen Vorbescheid sind diejenigen Bauvorlagen')], 'aendern': {'2': bverl_2, '25': bverl_25}, 'giltAb': '', 'stand': 'vom 4. August 2026, Anlage 2', 'quelle': 'Hessisches Ministerium für Wirtschaft, Energie, Verkehr, Wohnen und ländlichen Raum'},
+    'bw-vwvtb': {'lesung': 1, 'art': 'tb', 'noten_fest': ('teil-e',), 'fett_auch': (156, r'D 3 Technische Dokumentation'), 'aendern': {'teil-e': bezuege_bw, 'anlage-a-1-2-4-8': gleichungen_bw}, 'zweispaltig': {n: (300, 312) for n in range(157, 164)}, 'giltAb': '2026-01-12', 'stand': 'vom 10. Dezember 2025 (GABl. 2025 Nr. 12 S. 1182)', 'quelle': MLW},
+    'bw-holzbaurl': {'lesung': 1, 'art': 'nummer', 'als_bild': ('Tabelle 6',), 'bilder': 'unten', 'bilder_fest': {7: [((66, 172, 530, 413), 'Tabelle 1'), ((66, 493, 530, 734), 'Tabelle 2')], 8: [((66, 443, 530, 662), 'Tabelle 3')], 9: [((66, 87, 530, 310), 'Tabelle 4'), ((66, 523, 530, 732), 'Tabelle 5')],
         17: [((66, 77, 540, 545), 'Tabelle 6')], 22: [((66, 570, 530, 690), 'Tabelle A 1.4.1')], 23: [((66, 213, 530, 433), 'Tabelle A 1.4.2'), ((66, 480, 530, 728), 'Tabelle A 1.4.3')],
         25: [((66, 228, 530, 312), 'Prinzipskizze A 2.1: Darstellung Fußbodenaufbau – Zuweisung d₁/d₂ (Horizontalschnitt)'), ((66, 394, 540, 735), 'Tabelle A 2.1')], 27: [((66, 85, 530, 529), 'Tabelle A 3.1')]}, 'dann': [{'ab': r'^A 1 +Nachweis', 'vor': 'A ', 'wurzel': 'Anhänge'}], 'stand': 'Fassung November 2025', 'quelle': MLW},
-    'ni-holzbaurl': {'art': 'nummer', 'ohne_unicode': True, 'kopf_bis': 60, 'kopf_auch': r'Nds\. MBl\. 2025', 'ersetzen': [(r'A n h a n g +(\d) ?(?=[ ,])', r'Anhang \1')], 'berichtigt': [('4-3', ') Tabelle 4', 'Tabelle 4')], 'aendern': {'4-3': buchstabe_a}, 'ohne_seiten': (1, 2), 'bilder': 'unten', 'bilder_fest': {7: [((66, 107, 530, 335), 'Tabelle 1'), ((66, 427, 530, 655), 'Tabelle 2')], 8: [((66, 366, 530, 572), 'Tabelle 3')], 9: [((66, 96, 530, 304), 'Tabelle 4'), ((66, 529, 530, 739), 'Tabelle 5')],
+    'ni-holzbaurl': {'lesung': 1, 'art': 'nummer', 'als_bild': ('Tabelle 6',), 'nach': ohne_anhangzeile, 'ohne_unicode': True, 'kopf_bis': 60, 'kopf_auch': r'Nds\. MBl\. 2025', 'ersetzen': [(r'A n h a n g +(\d) ?(?=[ ,])', r'Anhang \1')], 'aendern': {'4-3': buchstabe_a}, 'ohne_seiten': (1, 2), 'bilder': 'unten', 'bilder_fest': {7: [((66, 107, 530, 335), 'Tabelle 1'), ((66, 427, 530, 655), 'Tabelle 2')], 8: [((66, 366, 530, 572), 'Tabelle 3')], 9: [((66, 96, 530, 304), 'Tabelle 4'), ((66, 529, 530, 739), 'Tabelle 5')],
         17: [((66, 84, 540, 551), 'Tabelle 6')], 22: [((66, 572, 530, 710), 'Tabelle A 1.4.1')], 23: [((66, 200, 530, 419), 'Tabelle A 1.4.2'), ((66, 467, 530, 731), 'Tabelle A 1.4.3')],
         25: [((66, 236, 530, 334), 'Prinzipskizze A 2.1: Darstellung Fußbodenaufbau – Zuweisung d₁/d₂ (Horizontalschnitt)'), ((66, 412, 540, 783), 'Tabelle A 2.1')], 27: [((66, 84, 530, 547), 'Tabelle A 3.1')]}, 'dann': [{'ab': r'^A 1 +Nachweis', 'vor': 'A ', 'wurzel': 'Anhänge'}],
         'giltAb': '2025-11-21', 'stand': 'Fassung 11/2025, Anlage 2 zum Runderlass vom 20. November 2025 (Nds. MBl. 2025 Nr. 550)', 'quelle': 'Niedersächsisches Ministerialblatt (mw.niedersachsen.de)'},
     'bw-lar': {'art': 'nummer', 'stand': 'Fassung November 2025', 'quelle': MLW},
     # Die Zeichnungen der LüAR sind Linien, keine Bilder: Ausschnitt und Titel von Hand.
-    'bw-luear': {'art': 'nummer', 'bilder': 'oben', 'bilder_fest': {14: [((66, 168, 552, 580), 'Bild 1.1: Schottlösung Brandschutzklappen an den Durchdringungsstellen der feuerwiderstandsfähigen Decken')],
+    'bw-luear': {'lesung': 1, 'art': 'nummer', 'bilder': 'oben', 'bilder_fest': {14: [((66, 168, 552, 580), 'Bild 1.1: Schottlösung Brandschutzklappen an den Durchdringungsstellen der feuerwiderstandsfähigen Decken')],
         15: [((66, 92, 552, 432), 'Bild 1.2: Schachtlösung Brandschutzklappen an den Durchdringungsstellen der feuerwiderstandsfähigen Schachtwände')],
         16: [((66, 100, 600, 382), 'Bild 1.3: Lüftungsanlagen mit getrennten Haupt- und getrennten Außenluft- oder Fortluftleitungen ohne Absperrvorrichtungen'), ((66, 465, 600, 782), 'Bild 1.4: Lüftungsanlagen mit getrennten Hauptleitungen und gemeinsamer Außenluft- oder Fortluftleitung mit Rauchschutzklappe')],
         17: [((60, 400, 552, 635), 'Bild 2.1: Schottlösung')], 18: [((60, 85, 560, 330), 'Bild 2.2: Schachtlösung')], 19: [((66, 150, 560, 620), 'Bild 3.1: notwendiger Flur unbelüftet')], 20: [((66, 84, 600, 694), 'Bild 3.2: notwendiger Flur belüftet')],
         21: [((66, 140, 590, 690), 'Abluftanlagen mit Leitungen und Ventilatoren aus brennbaren Baustoffen ohne Absperrvorrichtungen')],
         22: [((66, 128, 552, 330), 'Bild 5.1: Begrenzung der Krafteinleitung mit Leitungsverziehung'), ((66, 360, 552, 592), 'Bild 5.2: Begrenzung der Krafteinleitung mit Bogen')],
         23: [((66, 120, 552, 460), 'Bild 6.1: Lüftungsanlagen zur Be- und Entlüftung von Wohnungen bzw. abgeschlossene Nutzungseinheiten max. 200 m²'), ((66, 575, 552, 705), 'Bild 6.2: Beispiel für Schottlösung für Lüftungsanlagen nach DIN 18017-3:2022-05 maximaler Anschlussquerschnitt der Absperrvorrichtungen: 350 cm²')],
-        24: [((66, 84, 680, 280), 'Bild 6.3.1 Bild 6.3.2 Bild 6.3.3')]}, 'dann': [{'ab': r'^Schematische Darstellungen$', 'name_nr': 'Darstellung ', 'wurzel': 'Schematische Darstellungen'}], 'aendern': {'darstellung-6': schachtloesung}, 'stand': 'Fassung November 2025', 'quelle': MLW},
-    'bw-indbaurl': {'art': 'nummer', 'lesung': 1, 'nach': halbe_noten, 'aendern': {'6-2': industrie_bw}, 'stand': 'Fassung November 2025', 'quelle': MLW},
-    'bw-sysboer': {'art': 'nummer', 'stand': 'Fassung November 2025', 'quelle': MLW},
+        24: [((66, 84, 780, 280), 'Bild 6.3.1 Bild 6.3.2 Bild 6.3.3')]}, 'dann': [{'ab': r'^Schematische Darstellungen$', 'name_nr': 'Darstellung ', 'wurzel': 'Schematische Darstellungen'}], 'aendern': {'darstellung-6': schachtloesung}, 'stand': 'Fassung November 2025', 'quelle': MLW},
+    'bw-indbaurl': {'art': 'nummer', 'lesung': 2, 'nach': halbe_noten, 'aendern': {'6-2': industrie_bw}, 'stand': 'Fassung November 2025', 'quelle': MLW},
+    'bw-sysboer': {'lesung': 1, 'art': 'nummer', 'stand': 'Fassung November 2025', 'quelle': MLW},
     'bw-feuerwehr': {'art': 'nummer', 'vorspann_ab': r'^I\.$', 'schnitte': {'1': (3, (60, 375, 322, 605)), '2': (5, (60, 462, 500, 650)), '3': (7, (60, 72, 450, 246))}, 'aendern': {
         '3-1': flaechen_bw('1', 'Bild 1: Kurven in Zu- und Durchfahrten', 'Kurve: Außenradius 10,50 m, Breite mindestens 5 m; davor und dahinter mindestens 11 m Übergangsbereich auf 3 m Breite; Fahrspuren je mindestens 1,10 m, Zwischenraum 0,80 m', True),
         '4-2': flaechen_bw('2', 'Bild 2: Aufstellflächen entlang der Außenwand bzw. rechtwinklig zur Außenwand', 'Entlang der Außenwand: mindestens 5 m breit, 8 m über die letzte Anleiterstelle hinaus, Abstand mindestens 3 m bis höchstens 9 m, ab Brüstungshöhe 18 m bis höchstens 6 m. Rechtwinklig: mindestens 5 m breit und 11 m lang, Abstand höchstens 1 m, seitlich höchstens 9 m bzw. 6 m bis zur entferntesten Stelle'),
         '5': flaechen_bw('3', 'Bild 3: Bewegungsflächen', 'Bewegungsflächen mindestens 7 m x 12 m, neben der Zufahrt mit Übergangsbereichen von mindestens 4 m oder an ihrem Ende')},
         'berichtigt': [('6-1', 'herzustelle#n', 'herzustellen')], 'giltAb': '2026-01-12', 'stand': 'vom 7. November 2025 (Az. MLW21-26-11/5)', 'quelle': MLW},
-    'ni-vvtb': {'art': 'tb', 'mager': True, 'ohne_unicode': True, 'davor': erlass_ni, 'berichtigt': [('anlage-a-1-2-4-1-1', 'Abminderungsbeiwerts XX im Bereich des bezogenen Schlankheitsgrads zwischen 0 und p darf', 'Abminderungsbeiwerts X_X im Bereich des bezogenen Schlankheitsgrads zwischen λ₀ und λ_p darf'),
-        ('anlage-a-1-2-4-1-1', '(Meridianλ λ beulen)', '(Meridianbeulen)'), ('a-2-2-1', '1996-063)', '1996-06³⁾'), ('a-2-2-1', 'Leitungsanlagen-Richtlinie\n– LAR', 'Leitungsanlagen-Richtlinie – LAR'), ('a-2-2-1', '– Holz-BauRL', '– HolzBauRL'),
-        ('anlage-a-1-2-4-1-1', 'γM¹', 'γ_M1', 2), ('anlage-a-1-2-1-4', '2 Anzusetzende Schneelast: s_k = 5,5 KN/m.', 'Anzusetzende Schneelast: s_k = 5,5 KN/m².')],
+    'ni-vvtb': {'lesung': 1, 'art': 'tb', 'mager': True, 'ohne_unicode': True, 'davor': erlass_ni, 'aendern': {'anlage-a-1-2-1-4': schnee_ni}, 'berichtigt': [('anlage-a-1-2-4-1-1', '(Meridianλ λ beulen)', '(Meridianbeulen)'), ('a-2-2-1', '1996-063)', '1996-06³⁾'), ('a-2-2-1', 'Leitungsanlagen-Richtlinie\n– LAR', 'Leitungsanlagen-Richtlinie – LAR'), ('a-2-2-1', '– Holz-BauRL', '– HolzBauRL'),
+        ('anlage-a-1-2-1-4', '2 Anzusetzende Schneelast: s_k = 5,5 KN/m.', 'Anzusetzende Schneelast: s_k = 5,5 KN/m².')],
         'ohne_seiten': (1, 2, 3), 'giltAb': '2025-11-21', 'stand': 'Fassung November 2025, Runderlass vom 20. November 2025 (Nds. MBl. 2025 Nr. 550)', 'quelle': 'Niedersächsisches Ministerialblatt (mw.niedersachsen.de)'},
     # Niedersachsen druckt seine eigenen Fassungen in den Anlagenbänden des Ministerialblatts
     'ni-lar': {'art': 'nummer', 'seiten': (423, 430), 'kopf_bis': 60, 'spiegel': dict(enumerate((77, 82, 77, 99, 77, 99, 77, 99), 1)), 'ohne_verzeichnis': True, 'start': 2, 'mager': True, 'kopf_tiefe': 1, 'stand': 'Fassung März 2021 (Nds. MBl. 2021 Nr. 23, 3. Anlagenband, S. 421)', 'quelle': NDS_MBL},
-    'ni-luear': {'art': 'nummer', 'seiten': (431, 452), 'kopf_bis': 50, 'spiegel': dict(enumerate((72, 82, 77, 82, 77, 82, 77, 71, 63, 85, 74), 1)), 'ohne_verzeichnis': True, 'ohne_seiten': (22,), 'bilder': 'oben', 'bilder_fest': {
+    'ni-luear': {'lesung': 1, 'art': 'nummer', 'seiten': (431, 452), 'kopf_bis': 50, 'spiegel': dict(enumerate((72, 82, 77, 82, 77, 82, 77, 71, 63, 85, 74), 1)), 'ohne_verzeichnis': True, 'ohne_seiten': (22,), 'bilder': 'oben', 'bilder_fest': {
         12: [((76, 130, 552, 640), 'Bild 1.1: Schottlösung Brandschutzklappen an den Durchdringungsstellen der feuerwiderstandsfähigen Decken')], 13: [((66, 52, 552, 440), 'Bild 1.2: Schachtlösung Brandschutzklappen an den Durchdringungsstellen der feuerwiderstandsfähigen Schachtwände')],
         14: [((66, 52, 560, 372), 'Bild 1.3: Lüftungsanlagen mit getrennten Haupt- und getrennten Außenluft- oder Fortluftleitungen ohne Absperrvorrichtungen')], 15: [((60, 51, 560, 460), 'Bild 1.4: Lüftungsanlagen mit getrennten Hauptleitungen und gemeinsamer Außenluft- oder Fortluftleitung mit Rauchschutz')],
         16: [((70, 162, 552, 460), 'Bild 2.1: Schottlösung'), ((70, 474, 552, 760), 'Bild 2.2: Schachtlösung')], 17: [((60, 85, 552, 580), 'Bild 3.1: notwendiger Flur, unbelüftet')], 18: [((70, 52, 560, 672), 'Bild 3.2: notwendiger Flur, belüftet')],
@@ -1622,35 +2247,39 @@ DOKUMENTE = {
         'schnitte': {'quer': (22, (93, 78, 270, 664))}, 'quer': ('ni-luear-quer',), 'dann': [{'ab': r'^Schematische Darstellungen$', 'name_nr': 'Darstellung ', 'wurzel': 'Schematische Darstellungen'}], 'aendern': {'darstellung-1-1': getrennt(r' (?=zu [23]\) )'), 'darstellung-5': getrennt(r' (?=\* Es gilt )'), 'darstellung-6': schacht_ni}, 'stand': 'Fassung März 2021 (Nds. MBl. 2021 Nr. 23, 3. Anlagenband, S. 429)', 'quelle': NDS_MBL},
     # Der Text steht in abschriften/ni-feuerwehr.txt: Im Heft haben die Schriften keine lesbaren Zeichen. Von hier kommen nur die gescannten Zeichnungen.
     'ni-feuerwehr': {'art': 'nummer', 'nur_bilder': True, 'seiten': (161, 166), 'schnitte': {'1': (4, (50, 305, 512, 640)), '2': (5, (105, 44, 548, 358)), '3': (5, (145, 392, 485, 634)), '4': (6, (56, 44, 480, 246))}},
-    'be-vvtb': {'art': 'tb', 'lesung': 1, 'nach': be_nachlesen, 'aendern': {'anhang-c-1': loeschwasser_be}, 'ersetzen': [('\uf06cv', 'ℓv'), (r'EI 90 \(i\uf06co\)', 'EI 90 (i→o)'), (r'EI 90-ef \(i\uf06co\)', 'EI 90-ef (i←o)'), ('\uf074', '⧫')], 'anhang_abc': True, 'kopf_bis': 56, 'ohne_seiten': (1, 2, 3, 8, 185), 'giltAb': '2026-05-16', 'stand': 'vom 29. April 2026 (ABl. S. 1210)', 'quelle': 'Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen (berlin.de)'},
-    'sh-vvtb': {'art': 'tb', 'davor': erlass_sh, 'ersetzen': [('\uf074', '⧫'), ('Nicht besetzt Hinweis:', 'Nicht besetzt\nHinweis:')], 'noten_je_seite': True, 'nach': sh_nachlesen, 'berichtigt': [('a-2-2-2', 'Beherbergungsstätten-verordnung', 'Beherbergungsstättenverordnung'), ('anhang-8-anlage-2', 'mono-npropylether', 'mono-n-propylether'), ('anhang-8-anlage-2', 'mono-nbutylether', 'mono-n-butylether', 2), ('anhang-8-anlage-2', 'mono-tbutylether', 'mono-t-butylether'),
-        ('anhang-8-anlage-2', '/clinventory-database', '/cl-inventory-database'), ('anhang-10-4', 'Geringfügigkeits-schwellen', 'Geringfügigkeitsschwellen'), ('anhang-11-2-1', 'ober-flächenbündig', 'oberflächenbündig'), ('anhang-14-10-3', 'Betriebs-zuverlässigkeit', 'Betriebszuverlässigkeit', 5), ('anhang-17-4-3', 'Auffang-wannen', 'Auffangwannen')],
-        'aendern': {'anhang-12-anlage-1': formeln_sh}, 'ohne_seiten': (1, 2, 3, 329, 330, 331, 332, 333), 'kopf_bis': 56, 'kopf_klein': True, 'fett_zeilen': r'Abkürzungsverzeichnis|Literatur- und Normenverzeichnis|Literatur', 'ohne_kopf': True, 'bilder_fest': {
+    'be-vvtb': {'art': 'tb', 'davor': erlass(1, r'Auf Grund des § 86a', r'Senatsverwaltung für Stadtentwicklung', 'vom 29. April 2026 (ABl. S. 1210)'), 'berichtigt': [('anhang-c-5', 'nicht- brennbaren', 'nichtbrennbaren')], 'lesung': 2, 'fuss_ab': 780, 'aendern': {'anhang-c-1': loeschwasser_be, 'anhang-c-3': loeschwasser_hinweis, 'anhang-c-4': loeschwasser_hinweis, 'anhang-12-anlage-1': formeln_12('Beton Durchbrüche Kernbeton durch Stege Schalungssteine Riegel Stütze tons', 'Betons')}, 'zweispaltig': {n: (315, 323) for n in range(384, 388)}, 'gliedern': {'bezugsquellennachweis': bezugsquellen}, 'ersetzen': [('\uf06cv', 'ℓv'), (r'EI 90 \(i\uf06co\)', 'EI 90 (i→o)'), (r'EI 90-ef \(i\uf06co\)', 'EI 90-ef (i←o)'), ('\uf074', '⧫')], 'anhang_abc': True, 'kopf_bis': 56, 'ohne_seiten': (1, 2, 3, 8, 185), 'giltAb': '2026-05-16', 'stand': 'vom 29. April 2026 (ABl. S. 1210)', 'quelle': 'Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen (berlin.de)'},
+    'sh-vvtb': {'lesung': 1, 'art': 'tb', 'davor': erlass_sh, 'ersetzen': [('\uf074', '⧫'), ('Nicht besetzt Hinweis:', 'Nicht besetzt\nHinweis:')], 'noten_je_seite': True, 'nach': sh_nachlesen, 'berichtigt': [('a-2-2-2', 'Beherbergungsstätten-verordnung', 'Beherbergungsstättenverordnung'), ('anhang-8-anlage-2', 'mono-npropylether', 'mono-n-propylether'), ('anhang-8-anlage-2', 'mono-nbutylether', 'mono-n-butylether', 2), ('anhang-8-anlage-2', 'mono-tbutylether', 'mono-t-butylether'),
+        ('anhang-8-anlage-2', '/clinventory-database', '/cl-inventory-database'), ('anhang-10-3', 'Geringfügigkeits-schwellen', 'Geringfügigkeitsschwellen'), ('anhang-11-2-1', 'ober-flächenbündig', 'oberflächenbündig'), ('anhang-14-10-3', 'Betriebs-zuverlässigkeit', 'Betriebszuverlässigkeit', 5), ('anhang-17-4-3', 'Auffang-wannen', 'Auffangwannen')],
+        'aendern': {'anhang-12-anlage-1': formeln_12('dürfen', 'darf', (('es darf keine Zugspannung', 'es dürfen keine Zugspannung'),))}, 'ohne_seiten': (1, 2, 3), 'zweispaltig': {n: (315, 323) for n in range(329, 334)}, 'gliedern': {'bezugsquellennachweis': bezugsquellen}, 'kopf_bis': 56, 'kopf_klein': True, 'fett_zeilen': r'Abkürzungsverzeichnis|Literatur- und Normenverzeichnis|Literatur', 'ohne_kopf': True, 'bilder_fest': {
         26: [((106, 550, 305, 624), 'Bild: Vertikale Stoßfuge in Wandebene bei Brandwänden')], 148: [((66, 106, 330, 264), 'Bild 1: Übergreifungsstoß mit bestehender Bewehrung für Bewehrungsanschlüsse von Platten und Balken'),
         ((66, 303, 330, 500), 'Bild 2: Übergreifungsstoß mit bestehender Bewehrung einer biegebeanspruchten Stütze oder Wand an ein Fundament. Die Bewehrungsstäbe sind zugbeansprucht.'), ((66, 553, 380, 700), 'Bild 3: Endverankerung von Platten oder Balken')],
         149: [((66, 64, 300, 262), 'Bild 4: Bewehrungsanschlüsse überwiegend auf Druck beanspruchter Bauteile'), ((66, 300, 420, 464), 'Bild 5: Verankerung von Bewehrung zur Abdeckung der Zugkraftlinie im auf Biegung beanspruchten Bauteil')],
         150: [((66, 100, 530, 316), 'Bild 6: Abstände zwischen existierenden und nachträglich zu installierenden Bewehrungsstäben und Abstand zum (parallelen) Rand.')], 196: [((66, 243, 530, 597), 'Abbildung 1: Ansicht und Grundriss des Prüfstandes')],
         197: [((60, 78, 530, 655), 'Abbildung 2: Messstellen am Prüfstand')], 221: [((66, 66, 548, 268), 'Abbildung 1: Beispiel einer Gruppeneinteilung')], 259: [((66, 265, 530, 446), 'Abb. 1: Statische Modelle für horizontale Scherkräfte H_Ed')],
         260: [((66, 332, 300, 474), 'Abb. 2: Bezeichnungen')], 261: [((66, 118, 372, 402), 'Abb. 3: Höhe d_c einer durchgehenden Strebe')], 316: [((66, 79, 240, 356), 'Bild 1. Kennzeichnung')]}, 'satz_darunter': r'[\n ](?=§ 85a Abs\. 1 Satz 3 LBO gilt nicht|Bauliche Anlagen müssen nach § 13|Grundstücksentwässerungsanlagen müssen so)', 'giltAb': '2025-06-05', 'stand': 'Ausgabe März 2025, Erlass vom 5. Mai 2025 (Amtsbl. Schl.-H. 2025/206)', 'quelle': 'Ministerium für Inneres, Kommunales, Wohnen und Sport des Landes Schleswig-Holstein (schleswig-holstein.de)'},
-    'he-vvtb': {'art': 'tb', 'lesung': 1, 'durchgestrichen': True, 'nach': he_nachlesen, 'bilder_fest': {
+    'he-vvtb': {'art': 'tb', 'davor': erlass(2, r'Auf Grund des § 90', r'Seite 1 von', 'Einführungserlass vom 10. November 2025 (StAnz. S. 1280)'), 'lesung': 2, 'noten_abc': ('anhang-he-8', 'anhang-he-11'), 'als_bild': ('Tabelle 6', 'Tabelle zu Kurven, Bild 1'), 'aendern': {'anhang-12-anlage-1': formeln_12()}, 'fuss_ab': 780, 'durchgestrichen': True, 'fuss_heraus': (121, 132, 760), 'zweispaltig': {n: (308, 315) for n in range(596, 602)}, 'gliedern': {'bezugsquellennachweis': bezugsquellen}, 'nach': he_nachlesen, 'bilder_fest': {
         195: [((70, 116, 320, 273), 'Bild 1'), ((70, 339, 285, 531), 'Bild 2'), ((70, 606, 375, 747), 'Bild 3')], 196: [((70, 71, 280, 261), 'Bild 4'), ((70, 319, 395, 478), 'Bild 5')], 197: [((69, 106, 500, 313), 'Bild 6')], 280: [((70, 64, 542, 261), 'Abbildung 1: Beispiel einer Gruppeneinteilung')], 330: [((68, 333, 541, 524), 'Abb. 1: Statische Modelle')],
-        332: [((62, 70, 250, 218), 'Abb. 2: Bezeichnungen')], 407: [((69, 351, 176, 540), 'Bild 1: Kennzeichnung')], 426: [((69, 62, 547, 705), 'Tabelle zu Kurven, Bild 1')], 427: [((69, 62, 547, 706), 'Bilder zu Zufahrten und Aufstellflächen')], 428: [((69, 62, 547, 705), 'Bilder zu Aufstellflächen')], 459: [((60, 205, 545, 600), 'Bild 1.1: Schottlösung')],
-        460: [((60, 62, 545, 790), 'Bild 1.2: Schachtlösung')], 461: [((60, 62, 545, 790), 'Bild 1.3')], 463: [((60, 185, 545, 745), 'Bilder 2.1 und 2.2: Brandschutz im Dachraum')], 464: [((60, 110, 545, 790), 'Bild 3.1: Leitungsführung durch raumabschließende Bauteile')], 465: [((60, 62, 545, 790), 'Bild 3.2: notwendiger Flur')],
-        466: [((60, 110, 545, 790), 'Bild 4: Abluftanlagen aus brennbaren Baustoffen ohne Absperrvorrichtungen')], 467: [((60, 110, 545, 790), 'Bild 5: Begrenzung der Krafteinleitung')], 468: [((60, 110, 545, 790), 'Bilder 6.1 und 6.2')], 469: [((60, 62, 545, 790), 'Bild 6.3: Schachtlösung')], 523: [((60, 62, 545, 735), 'Muster des Befähigungszeugnisses')],
+        332: [((62, 70, 250, 223), 'Abb. 2: Bezeichnungen')], 407: [((69, 351, 176, 540), 'Bild 1: Kennzeichnung')], 426: [((69, 62, 547, 705), 'Tabelle zu Kurven, Bild 1')], 427: [((69, 62, 547, 706), 'Bilder zu Zufahrten und Aufstellflächen')], 428: [((69, 62, 547, 705), 'Bilder zu Aufstellflächen')], 459: [((60, 211, 545, 602), 'Bild 1.1: Schottlösung Brandschutzklappen an den Durchdringungsstellen der feuerwiderstandsfähigen Decken')],
+        460: [((60, 128, 545, 470), 'Bild 1.2: Schachtlösung Brandschutzklappen an den Durchdringungsstellen der feuerwiderstandsfähigen Schachtwände')],
+        461: [((60, 112, 562, 396), 'Bild 1.3: Lüftungsanlagen mit getrennten Haupt- und getrennten Außenluft- oder Fortluftleitungen ohne Absperrvorrichtungen'), ((60, 452, 562, 748), 'Bild 1.4: Lüftungsanlagen mit getrennten Hauptleitungen und gemeinsamer Außenluft- oder Fortluftleitung mit Rauchschutz')],
+        463: [((52, 218, 545, 440), 'Bild 2.1: Schottlösung'), ((52, 494, 545, 734), 'Bild 2.2: Schachtlösung')], 464: [((60, 165, 545, 650), 'Bild 3.1: notwendiger Flur unbelüftet')], 465: [((40, 98, 545, 732), 'Bild 3.2: notwendiger Flur belüftet')],
+        466: [((60, 158, 574, 718), 'Bild 4: Abluftanlagen aus brennbaren Baustoffen ohne Absperrvorrichtungen')], 467: [((60, 143, 545, 344), 'Bild 5.1: Begrenzung der Krafteinleitung mit Leitungsverziehung'), ((60, 376, 545, 550), 'Bild 5.2: Begrenzung der Krafteinleitung mit Bogen')],
+        468: [((60, 140, 545, 470), 'Bild 6.1: Lüftungsanlagen zur Be- und Entlüftung von Wohnungen bzw. abgeschlossene Nutzungseinheiten max. 200 m²'), ((60, 560, 545, 690), 'Bild 6.2: Beispiel für Schottlösung für Lüftungsanlagen nach DIN 18017-3:2009-09 maximaler Anschlussquerschnitt der Absperrvorrichtungen: 350 cm²')],
+        469: [((66, 84, 800, 282), 'Bild 6.3.1 Bild 6.3.2 Bild 6.3.3')], 523: [((60, 62, 545, 735), 'Muster des Befähigungszeugnisses')],
         559: [((117, 295, 349, 339), 'Formel zum Faktor F')], 578: [((69, 202, 509, 477), 'Prinzipskizze 1')], 579: [((69, 308, 236, 416), 'Prinzipskizze 2'), ((69, 466, 236, 573), 'Prinzipskizze 3')], 580: [((69, 70, 346, 249), 'Prinzipskizze 4'), ((69, 393, 467, 618), 'Prinzipskizze 5')], 583: [((69, 70, 526, 464), 'Prinzipskizze 6')], 584: [((66, 93, 535, 566), 'Tabelle 6')],
-        585: [((69, 70, 315, 241), 'Prinzipskizze 7'), ((69, 385, 315, 556), 'Prinzipskizze 8')], 586: [((69, 149, 527, 308), 'Prinzipskizze 9'), ((69, 426, 232, 590), 'Prinzipskizze 10')], 590: [((69, 556, 488, 636), 'Prinzipskizze A 2.1')], 591: [((66, 95, 535, 350), 'Tabelle A 2.1')], 592: [((69, 70, 418, 213), 'Prinzipskizze A 3.1'), ((69, 258, 448, 318), 'Prinzipskizze A 3.1, Draufsicht')],
-        593: [((69, 580, 506, 715), 'Prinzipskizze A 3.2')], 594: [((69, 149, 290, 280), 'Prinzipskizze A 3.3'), ((69, 371, 290, 495), 'Prinzipskizze A 3.4')], 595: [((69, 70, 290, 196), 'Prinzipskizze A 3.5')]},
+        585: [((69, 70, 315, 241), 'Prinzipskizze 7'), ((69, 385, 315, 556), 'Prinzipskizze 8')], 586: [((69, 149, 527, 308), 'Prinzipskizze 9'), ((69, 426, 232, 590), 'Prinzipskizze 10')], 590: [((69, 556, 488, 636), 'Prinzipskizze A 2.1')], 591: [((66, 95, 535, 350), 'Tabelle A 2.1')], 592: [((69, 70, 448, 318), 'Prinzipskizze A 3.1')],
+        593: [((69, 585, 506, 715), 'Prinzipskizze A 3.2')], 594: [((69, 149, 290, 280), 'Prinzipskizze A 3.3'), ((69, 371, 290, 495), 'Prinzipskizze A 3.4')], 595: [((69, 70, 290, 196), 'Prinzipskizze A 3.5')]},
         'kopf_bis': 56, 'kopf_auch': r'Anhang HE \d+ [A-ZH]|Außenwandbekleidungen in Holzbauweise \(MHolzBauRL\)$', 'ohne_seiten': (1, 3, 4, 5, 6, 7, 11, 184, 185, 186), 'berichtigt': [('anhang-4-4-3', 'Brandschutzbekleid ung', 'Brandschutzbekleidung', 2), ('anhang-4-4-3', 'Brandschutzbekleidun g', 'Brandschutzbekleidung'), ('anhang-8-anlage-2', 'Dodecamethylcyclohexasilox an', 'Dodecamethylcyclohexasiloxan'), ('anhang-10-10-2', 'Kohlenwasserstof fe', 'Kohlenwasserstoffe')],
         'giltAb': '2025-11-20', 'stand': 'vom 10. November 2025 (StAnz. S. 1280)', 'quelle': 'Hessisches Ministerium für Wirtschaft, Energie, Verkehr, Wohnen und ländlichen Raum (wirtschaft.hessen.de)'},
     # Rheinland-Pfalz führt eigene Fassungen ein; vier stehen als Anhang bei seiner VV-TB, zwei kamen 2026 dazu.
-    'rp-schulbaur': {'art': 'nummer', 'stand': 'Fassung vom 29. Mai 2026', 'quelle': MKBWK},
+    'rp-schulbaur': {'lesung': 1, 'art': 'nummer', 'stand': 'Fassung vom 29. Mai 2026', 'quelle': MKBWK},
     'rp-dba': {'art': 'nummer', 'bilder': 'beide', 'mager': True, 'nach': anlage_dba, 'stand': 'Fassung vom 29. Mai 2026', 'quelle': MKBWK},
     'rp-lar': {'art': 'nummer', 'stand': 'Fassung September 2020, mit Berichtigung vom 14. März 2025 (Anhang A der VV-TB RP vom 8. Mai 2022)', 'quelle': MKBWK},
-    'rp-sysboer': {'art': 'nummer', 'stand': 'Fassung September 2005 (MinBl. 2006 S. 257)', 'quelle': MKBWK},
-    'rp-indbaurl': {'art': 'nummer', 'aendern': {'6-2': industrie_rp, '7-5': industrie_7_5_rp}, 'nach': halbe_noten, 'stand': 'Fassung Januar 2020 (Anhang C der VV-TB RP vom 8. Mai 2022)', 'quelle': MKBWK},
+    'rp-sysboer': {'lesung': 1, 'art': 'nummer', 'stand': 'Fassung September 2005 (MinBl. 2006 S. 257)', 'quelle': MKBWK},
+    'rp-indbaurl': {'lesung': 1, 'art': 'nummer', 'aendern': {'6-2': industrie_rp, '7-5': industrie_7_5_rp}, 'nach': halbe_noten, 'stand': 'Fassung Januar 2020 (Anhang C der VV-TB RP vom 8. Mai 2022)', 'quelle': MKBWK},
     'rp-feuerwehr': {'art': 'nummer', 'aendern': {'3': kurven_rp, '4': und_13}, 'bilder': 'unten', 'bilder_fest': {2: [((66, 365, 552, 757), 'Bild 1: Kurven in Zu- oder Durchfahrten')], 4: [((66, 200, 560, 578), 'Bild 2: Aufstellflächen entlang von Außenwänden')],
         5: [((66, 215, 552, 642), 'Bild 3: Aufstellflächen rechtwinklig zu Außenwänden')], 6: [((66, 300, 552, 534), 'Bild 4: Bewegungsflächen (im Blatt als Bild 3 bezeichnet)')]}, 'stand': 'Fassung Februar 2025 (Anhang C der VV-TB RP vom 20. Dezember 2024)', 'quelle': MKBWK},
-    'rp-luear': {'art': 'nummer', 'bilder': 'oben', 'bilder_fest': {15: [((66, 160, 552, 600), 'Bild 1.1: Schottlösung Brandschutzklappen an den Durchdringungsstellen der feuerwiderstandsfähigen Decken')],
+    'rp-luear': {'lesung': 1, 'art': 'nummer', 'bilder': 'oben', 'bilder_fest': {15: [((66, 160, 552, 600), 'Bild 1.1: Schottlösung Brandschutzklappen an den Durchdringungsstellen der feuerwiderstandsfähigen Decken')],
         16: [((66, 68, 552, 490), 'Bild 1.2: Schachtlösung Brandschutzklappen an den Durchdringungsstellen der feuerwiderstandsfähigen Schachtwände')],
         17: [((66, 68, 552, 780), 'Bild 1.3: Lüftungsanlagen mit getrennten Haupt- und getrennten Außenluft- oder Fortluftleitungen ohne Absperrvorrichtungen')],
         18: [((66, 68, 552, 556), 'Bild 1.4: Lüftungsanlagen mit getrennten Hauptleitungen und gemeinsamer Außenluft- oder Fortluftleitung mit Rauchschutz')],
@@ -1660,35 +2289,35 @@ DOKUMENTE = {
         24: [((66, 108, 552, 566), 'Bild 6.1: Lüftungsanlagen zur Be- und Entlüftung von Wohnungen bzw. abgeschlossene Nutzungseinheiten max. 200 m²'), ((66, 571, 552, 785), 'Bild 6.2: Beispiel für Schottlösung für Lüftungsanlagen nach DIN 18017-3:2009-09 maximaler Anschlussquerschnitt der Absperrvorrichtungen: 350 cm²')],
         25: [((66, 84, 825, 272), 'Bild 6.3.1 Bild 6.3.2 Bild 6.3.3')]}, 'dann': [{'ab': r'^Schematische Darstellungen$', 'name_nr': 'Darstellung ', 'wurzel': 'Schematische Darstellungen'}], 'aendern': {'darstellung-6': schachtloesung},
         'stand': 'Fassung September 2020 (Anhang B der VV-TB RP vom 8. Mai 2022)', 'quelle': MKBWK},
-    'bund-mvvtb': {'art': 'tb', 'kopf_bis': 60, 'lesung': 1, 'stand': 'Ausgabe 2025/1 vom 20. Mai 2025, mit Druckfehlerberichtigung vom 29. Juli 2025', 'quelle': ARGE},
+    'bund-mvvtb': {'art': 'tb', 'kopf_bis': 60, 'lesung': 3, 'stand': 'Ausgabe 2025/1 vom 20. Mai 2025, mit Druckfehlerberichtigung vom 29. Juli 2025', 'quelle': ARGE},
     'bund-mrflfw': {'art': 'nummer', 'ohne_seiten': (4, 5, 6, 7, 8), 'aendern': {'3': flaechen('3'), '9': flaechen('9'), '10': flaechen('10'), '13': flaechen('13')},
         'schnitte': {'1': (6, (64, 325, 545, 655)), '2': (7, (147, 50, 556, 378)), '3': (7, (147, 408, 490, 655)), '4': (8, (120, 155, 540, 372))}, 'stand': 'Fassung Februar 2007, zuletzt geändert Oktober 2009', 'quelle': ARGE},
     # Eingeführt ist überall die Fassung von 2020, auch nach der MVV TB 2026/1; die Bauministerkonferenz zeigt nur noch die neueste. Hessen druckt die von 2020 ab
     # (H-VV TB, Seiten 430–438) und sagt in Fußnoten, welcher Paragraf der HBO gemeint ist; die gehören nicht zum Muster.
     'bund-mlar': {'art': 'nummer', 'lesung': 1, 'nach': ohne_hessen, 'stand': 'Fassung vom 10. Februar 2015, zuletzt geändert am 3. September 2020', 'quelle': 'Bauministerkonferenz, abgedruckt als Anhang HE 3 der Hessischen Verwaltungsvorschrift Technische Baubestimmungen (StAnz. 2025 S. 1280)'},
-    'bund-mlar26': {'art': 'nummer', 'stand': 'Fassung vom 10. Februar 2015, zuletzt geändert am 24. April 2026', 'quelle': ARGE},
-    'bund-mluear': {'art': 'nummer', 'lesung': 2, 'aendern': {'darstellung-6': schachtloesung}, 'bilder': 'oben', 'bilder_fest': {24: [((66, 170, 532, 672), 'Bild 3.1: notwendiger Flur unbelüftet')], 25: [((66, 97, 532, 770), 'Bild 3.2: notwendiger Flur belüftet')],
+    'bund-mlar26': {'lesung': 1, 'art': 'nummer', 'stand': 'Fassung vom 10. Februar 2015, zuletzt geändert am 24. April 2026', 'quelle': ARGE},
+    'bund-mluear': {'art': 'nummer', 'lesung': 3, 'aendern': {'darstellung-6': schachtloesung}, 'bilder': 'oben', 'bilder_fest': {24: [((66, 170, 532, 672), 'Bild 3.1: notwendiger Flur unbelüftet')], 25: [((66, 97, 532, 770), 'Bild 3.2: notwendiger Flur belüftet')],
         26: [((66, 130, 532, 666), 'Abluftanlagen mit Leitungen und Ventilatoren aus brennbaren Baustoffen ohne Absperrvorrichtungen')]}, 'dann': [{'ab': r'^Schematische Darstellungen$', 'name_nr': 'Darstellung ', 'wurzel': 'Schematische Darstellungen'}], 'stand': 'Fassung vom 29. September 2005, zuletzt geändert am 3. September 2020', 'quelle': ARGE},
-    'bund-msysboer': {'art': 'nummer', 'lesung': 1, 'stand': 'Fassung September 2005', 'quelle': ARGE},
+    'bund-msysboer': {'art': 'nummer', 'lesung': 2, 'stand': 'Fassung September 2005', 'quelle': ARGE},
     # Die Tabellen der Holzbaurichtlinie haben graue Felder statt Linien und Schemaskizzen in den Zellen: Sie stehen als Bild da.
-    'bund-mholzbaurl': {'art': 'nummer', 'lesung': 1, 'berichtigt': [('7-2', 'Brands perre', 'Brandsperre')], 'bilder': 'unten', 'bilder_fest': {9: [((66, 108, 530, 330), 'Tabelle 1'), ((66, 401, 530, 624), 'Tabelle 2')], 10: [((66, 411, 530, 624), 'Tabelle 3')], 11: [((66, 98, 530, 312), 'Tabelle 4'), ((66, 490, 530, 685), 'Tabelle 5')],
+    'bund-mholzbaurl': {'art': 'nummer', 'als_bild': ('Tabelle 6',), 'lesung': 2, 'berichtigt': [('7-2', 'Brands perre', 'Brandsperre'), ('a-1-4', 'Brettschichtholz elemente [mm] -', 'Brettschichtholzelemente [mm]')], 'bilder': 'unten', 'bilder_fest': {9: [((66, 108, 530, 330), 'Tabelle 1'), ((66, 401, 530, 624), 'Tabelle 2')], 10: [((66, 411, 530, 624), 'Tabelle 3')], 11: [((66, 98, 530, 312), 'Tabelle 4'), ((66, 490, 530, 685), 'Tabelle 5')],
         18: [((66, 90, 530, 633), 'Tabelle 6')], 23: [((66, 415, 530, 517), 'Tabelle A 1.4.1')], 24: [((66, 88, 530, 244), 'Tabelle A 1.4.2'), ((66, 356, 530, 525), 'Tabelle A 1.4.3')],
         26: [((66, 213, 491, 298), 'Prinzipskizze A 2.1: Darstellung Fußbodenaufbau – Zuweisung d₁/d₂ (Horizontalschnitt)'), ((66, 372, 530, 675), 'Tabelle A 2.1')], 28: [((66, 90, 530, 401), 'Tabelle A 3.1')]}, 'dann': [{'ab': r'^A 1 +Nachweis', 'vor': 'A ', 'wurzel': 'Anhänge'}], 'stand': 'Fassung vom 24. September 2024', 'quelle': ARGE},
-    'bund-mindbaurl': {'art': 'nummer', 'lesung': 1, 'nach': halbe_noten, 'aendern': {'6-2': industrie_6_2}, 'stand': 'Fassung Mai 2019', 'quelle': ARGE},
+    'bund-mindbaurl': {'art': 'nummer', 'lesung': 2, 'nach': halbe_noten, 'aendern': {'6-2': industrie_6_2}, 'stand': 'Fassung Mai 2019', 'quelle': ARGE},
     'bund-mschulbaur': {'art': 'nummer', 'stand': 'Fassung vom 9. September 2025', 'quelle': ARGE},
     'bund-mhhr': {'art': 'nummer', 'stand': 'Fassung April 2008, zuletzt geändert Februar 2012', 'quelle': ARGE},
     'bund-mlueftung': {'art': 'nummer', 'aendern': {'2-1': lueftung_2_1}, 'stand': 'Stand April 2009, zuletzt geändert am 1. Juli 2010', 'quelle': ARGE},
     'bund-mdba': {'art': 'nummer', 'lesung': 1, 'anlage_mager': True, 'nach': anlage_dba, 'bilder': 'beide', 'mager': True, 'stand': 'Stand 21. Oktober 2025', 'quelle': ARGE},
     'bund-mwr': {'art': 'nummer', 'stand': 'Fassung Mai 2012', 'quelle': ARGE},
-    'bund-mbo': {'art': 'paragraf', 'absetzen': [('34', 'sein. ⟨2⟩Tragende Teile von Außentreppen')], 'ohne_zeichen': ('23',), 'stand': 'Fassung November 2002, zuletzt geändert am 26./27. September 2024', 'quelle': ARGE},
-    'bund-mbauvorlv': {'lesung': 1, 'art': 'paragraf', 'bilder': 'beide', 'bilder_fest': {10: [((60, 172, 530, 725), 'Zeichen und Farben für Bauvorlagen')]}, 'stand': 'Fassung Februar 2007, zuletzt geändert am 25. September 2020', 'quelle': ARGE},
-    'bund-mgarvo': {'art': 'paragraf', 'lesung': 1, 'stand': 'Fassung vom 14. Juli 2022, zuletzt geändert am 10. Dezember 2024', 'quelle': ARGE},
-    'bund-mvstaettvo': {'lesung': 2, 'art': 'paragraf', 'aendern': {'12': toiletten}, 'stand': 'Fassung Juni 2005, zuletzt geändert Juli 2014', 'quelle': ARGE},
-    'bund-mvkvo': {'art': 'paragraf', 'stand': 'Fassung September 1995, zuletzt geändert Juli 2014', 'quelle': ARGE},
-    'bund-mfeuv': {'art': 'paragraf', 'lesung': 1, 'stand': 'Stand September 2007, zuletzt geändert am 28. November 2023', 'quelle': ARGE},
+    'bund-mbo': {'lesung': 1, 'art': 'paragraf', 'absetzen': [('34', 'sein. ⟨2⟩Tragende Teile von Außentreppen')], 'ohne_zeichen': ('23',), 'stand': 'Fassung November 2002, zuletzt geändert am 26./27. September 2024', 'quelle': ARGE},
+    'bund-mbauvorlv': {'lesung': 2, 'art': 'paragraf', 'bilder': 'beide', 'bilder_fest': {10: [((60, 172, 530, 725), 'Zeichen und Farben für Bauvorlagen')]}, 'stand': 'Fassung Februar 2007, zuletzt geändert am 25. September 2020', 'quelle': ARGE},
+    'bund-mgarvo': {'art': 'paragraf', 'lesung': 2, 'stand': 'Fassung vom 14. Juli 2022, zuletzt geändert am 10. Dezember 2024', 'quelle': ARGE},
+    'bund-mvstaettvo': {'lesung': 3, 'art': 'paragraf', 'aendern': {'12': toiletten}, 'stand': 'Fassung Juni 2005, zuletzt geändert Juli 2014', 'quelle': ARGE},
+    'bund-mvkvo': {'lesung': 1, 'art': 'paragraf', 'stand': 'Fassung September 1995, zuletzt geändert Juli 2014', 'quelle': ARGE},
+    'bund-mfeuv': {'art': 'paragraf', 'lesung': 2, 'stand': 'Stand September 2007, zuletzt geändert am 28. November 2023', 'quelle': ARGE},
     'bund-meltbauvo': {'art': 'paragraf', 'mager': True, 'stand': 'Stand Januar 2009, zuletzt geändert am 22. Februar 2022', 'quelle': ARGE},
-    'bund-bauturbo': {'art': 'nummer', 'stand': 'Beschluss der Fachkommission Städtebau vom 18. März 2026', 'quelle': 'Bauministerkonferenz (is-argebau.de, Mustererlasse, Städtebau)'},
-    'bund-voba': {'art': 'paragraf', 'lesung': 1, 'spiegel': True, 'zwischen': (r'^Abschnitt 1$', r'^Abschnitt 2$'), 'wurzel': 'Abschnitt 1 Basisparagrafen', 'aendern': {'3a': voba_3a}, 'dazu': ('bund-vobaeu', 'bund-vobavs'),
+    'bund-bauturbo': {'lesung': 1, 'art': 'nummer', 'stand': 'Beschluss der Fachkommission Städtebau vom 18. März 2026', 'quelle': 'Bauministerkonferenz (is-argebau.de, Mustererlasse, Städtebau)'},
+    'bund-voba': {'art': 'paragraf', 'lesung': 2, 'spiegel': True, 'zwischen': (r'^Abschnitt 1$', r'^Abschnitt 2$'), 'wurzel': 'Abschnitt 1 Basisparagrafen', 'aendern': {'3a': voba_3a}, 'dazu': ('bund-vobaeu', 'bund-vobavs'),
         'stand': 'Abschnitt 1 von 2019 (BAnz AT 19.02.2019 B2), § 3a ab 1. Januar 2026 (BAnz AT 16.12.2025 B7); Abschnitte 2 und 3 Ausgabe 2026 (BAnz AT 24.08.2026 B6), anzuwenden seit 8. September 2026', 'quelle': 'Fachinformation Bundesbau (fib-bund.de) und Bundesanzeiger'},
     'bund-vobaeu': {'art': 'paragraf', 'nach': 'EU', 'allein': True, 'zwischen': (r'^Abschnitt 2$', r'^Abschnitt 3$'), 'wurzel': 'Abschnitt 2 Vergabebestimmungen im Anwendungsbereich der Richtlinie 2014/24/EU (VOB/A – EU)'},
     'bund-vobavs': {'art': 'paragraf', 'nach': 'VS', 'allein': True, 'zwischen': (r'^Abschnitt 3$', None), 'wurzel': 'Abschnitt 3 Vergabebestimmungen im Anwendungsbereich der Richtlinie 2009/81/EG (VOB/A – VS)'},
@@ -1707,4 +2336,4 @@ if __name__ == '__main__':
         for t in teile: print('\n##', t['nr'], t['titel'], '·', ' › '.join(t['gliederung'])); zeige(t['inhalt'], 0)
     if '--bilder' in sys.argv: zeichnungen(sys.argv[1], dok, sys.argv[2], sys.argv[sys.argv.index('--bilder') + 1])
     if not {'--schau', '--text', '--bilder'} & set(sys.argv):
-        os.makedirs(ZIEL, exist_ok=True); json.dump(ausgabe(sys.argv[1], dok, teile), open(os.path.join(ZIEL, sys.argv[1] + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        os.makedirs(ZIEL, exist_ok=True); json.dump(ohne_trennrest(ausgabe(sys.argv[1], dok, teile)), open(os.path.join(ZIEL, sys.argv[1] + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

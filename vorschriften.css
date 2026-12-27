@@ -137,6 +137,8 @@
 .vs-wortlaut>.meta{margin:0 0 4px}
 .vs-text{font-size:15.5px;line-height:1.62;overflow-wrap:break-word;hyphens:auto}
 .vs-text p{margin:0 0 7px}
+/* Formelzeichen: hoch und tief, ohne die Zeile zu dehnen */
+:is(.vs-text,.vs-artikel h2,#vsBlattTitel,[data-stelle]) :is(sub,sup:not(.vs-satz)){font-size:.72em;line-height:0}
 .vs-abs{margin:0 0 10px}
 .vs-abs[data-abs]{display:grid;grid-template-columns:40px minmax(0,1fr)}
 .vs-abs-nr{color:var(--m-ink-faint);font-variant-numeric:tabular-nums}

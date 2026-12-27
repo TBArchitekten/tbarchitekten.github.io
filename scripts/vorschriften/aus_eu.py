@@ -7,7 +7,7 @@ Schreibt vorschriften-texte/<id>.json wie aus_pdf.py: Artikel mit Absätzen, Auf
 import html.parser, json, os, re, sys
 
 ZIEL = os.environ.get('VORSCHRIFTEN_ZIEL') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'vorschriften-texte')
-DOKUMENTE = {'bund-dsgvo': {'giltAb': '2018-05-25', 'stand': 'Verordnung (EU) 2016/679 vom 27. April 2016 (ABl. L 119 vom 4.5.2016, S. 1), berichtigt ABl. L 314 vom 22.11.2016, S. 72, ABl. L 127 vom 23.5.2018, S. 2, und ABl. L 74 vom 4.3.2021, S. 35',
+DOKUMENTE = {'bund-dsgvo': {'giltAb': '2018-05-25', 'lesung': 1, 'stand': 'Verordnung (EU) 2016/679 vom 27. April 2016 (ABl. L 119 vom 4.5.2016, S. 1), berichtigt ABl. L 314 vom 22.11.2016, S. 72, ABl. L 127 vom 23.5.2018, S. 2, und ABl. L 74 vom 4.3.2021, S. 35',
     'quelle': 'Amt für Veröffentlichungen der EU, CELEX 02016R0679-20160504'}}
 LEER = {'br', 'col', 'hr', 'img', 'link', 'meta'}
 
@@ -30,7 +30,7 @@ class Baum(html.parser.HTMLParser):
 
 
 klasse = lambda x: set((x['a'].get('class') or '').split()) if isinstance(x, dict) else set()
-glatt = lambda t: re.sub(r'\s+', ' ', t.replace('\u00a0', ' ')).strip()
+glatt = lambda t: re.sub(r'\s+', ' ', t.replace('\u00a0', ' ').replace(' _Artikels', ' Artikels')).strip()  # Art. 65 Abs. 6 der DSGVO: ein Strich zu viel im Amtsblatt der EU
 
 
 def text(x):

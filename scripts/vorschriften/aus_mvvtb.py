@@ -15,8 +15,8 @@ ABLAGE = os.environ.get('VORSCHRIFTEN_ZIEL') or os.path.join(HIER, '..', '..', '
 # Anhang 15 (Abdichtung) kommt 2025/1 in zehn Stücken, jedes für sich gezählt; dort bleibt, was aus der Druckfassung gelesen ist («bleibt»). Seit 2026/1 ist er gestrichen.
 QUELLE = 'Deutsches Institut für Bautechnik, digitale MVV TB (mvvtb.dibt.de)'
 AUSGABEN = {
-    'bund-mvvtb': {'ausgabe': '2025/1', 'stand': 'Ausgabe 2025/1 vom 20. Mai 2025, digitale Ausgabe vom 24. Oktober 2025', 'quelle': QUELLE + '; Anhang 15 aus der Druckfassung (is-argebau.de)', 'bleibt': 'anhang-15', 'lesung': 2},
-    'bund-mvvtb26': {'ausgabe': '2026/1', 'stand': 'Ausgabe 2026/1 vom 18. Dezember 2026', 'lesung': 1},
+    'bund-mvvtb': {'ausgabe': '2025/1', 'stand': 'Ausgabe 2025/1 vom 20. Mai 2025, digitale Ausgabe vom 24. Oktober 2025', 'quelle': QUELLE + '; Anhang 15 aus der Druckfassung (is-argebau.de)', 'bleibt': 'anhang-15', 'lesung': 3},
+    'bund-mvvtb26': {'ausgabe': '2026/1', 'stand': 'Ausgabe 2026/1 vom 18. Dezember 2026', 'lesung': 2},
 }
 
 
@@ -96,7 +96,11 @@ GRIECHISCH = {'alpha': 'α', 'beta': 'β', 'gamma': 'γ', 'delta': 'δ', 'epsilo
               'leftrightarrow': '↔', 'circ': '°', 'ell': 'ℓ', 'emptyset': 'Ø', 'varnothing': 'Ø', 'varnothing ': 'Ø', 'dots': '…', 'ldots': '…', 'quad': ' ', 'qquad': ' ', 'mid': '|', 'prime': '′', 'sqrt': '√', 'space': ' ', 'bullet': '·', 'ast': '·'}
 
 
-def hoch(t): return t.translate(HOCH) if re.fullmatch(r'[\d+-]+', t) else '^' + t if t.strip() else t
+ABC = dict(zip('abcdefghijkA', 'ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏᴬ'))  # Fußnoten mit Buchstaben
+def hoch(t):
+    if not t.strip() or re.fullmatch(r'\*+\)?|°', t): return t
+    if re.fullmatch(r'[\d+\-(),*#°†:⬧♦ ]+', t): return t.translate(HOCH).replace('(', '⁽').replace(')', '⁾')
+    return ABC.get(t) or ('^(' + t + ')' if '/' in t else '^' + t)
 def tief(t): return t.translate(TIEF) if re.fullmatch(r'\d+', t) else '_' + t if t.strip() else t
 
 
@@ -116,7 +120,7 @@ def formel(t):
         if t.startswith('\\frac', i) or t.startswith('\\dfrac', i): a, i = gruppe(i + (5 if t[i + 1] == 'f' else 6)); b, i = gruppe(i); aus += klammer(formel(a)) + ' / ' + klammer(formel(b)) + (' · ' if re.match(r'\s*(?:\\(?:d?frac|sqrt|[A-Za-z]*(?:alpha|beta|gamma|eta|lambda|mu|psi|sigma|tau|rho|text|mathrm))|[A-Za-zα-ωΑ-Ω(])', t[i:]) else ''); continue
         if t.startswith('\\sqrt', i): a, i = gruppe(i + 5); aus += '√' + klammer(formel(a)); continue
         if m := re.compile(r'\\(?:text|mathrm|mathit|mathbf|operatorname|textit|textbf|textrm)').match(t, i): a, i = gruppe(m.end()); aus += formel(a); continue
-        if m := re.compile(r'\\(?:left|right|big|Big|bigg|Bigg|displaystyle|limits|,|;|:|!|\s)').match(t, i): i = m.end(); aus += ' ' if m[0][1] in ',;: ' else ''; continue
+        if m := re.compile(r'\\(?:(?:left|right|big|Big|bigg|Bigg|displaystyle|limits)(?![A-Za-z])|,|;|:|!|\s)').match(t, i): i = m.end(); aus += ' ' if m[0][1] in ',;: ' else ''; continue
         if m := re.compile(r'\\([A-Za-z]+)').match(t, i): aus += GRIECHISCH.get(m[1], m[1]); i = m.end(); continue
         if t[i] in '^_':
             a, j = gruppe(i + 1); a = formel(a).replace(' ', ''); z = hoch(a) if t[i] == '^' else tief(a); aus += z; i = j
@@ -126,11 +130,12 @@ def formel(t):
         if t[i] == '\\': aus += t[i + 1:i + 2]; i += 2; continue
         if t[i] in '{}': i += 1; continue
         aus += t[i]; i += 1
+    aus = re.sub(r'(\^\([^)]*\))(_[\w,;]+)', r'\2\1', aus)  # «f_ck^(2/3)»: der Index vor der Hochzahl
     return re.sub(r' {2,}', ' ', re.sub(r'\bmax(?=[A-Z])', 'max ', re.sub(r'\s*([=≤≥±<>·])\s*', r' \1 ', aus))).strip()
 
 
 class Leser:
-    def __init__(self, kennung, bilder): self.kennung, self.bilder, self.offen, self.namen = kennung, bilder, set(), {}
+    def __init__(self, kennung, bilder): self.kennung, self.bilder, self.offen, self.namen, self.gebraucht = kennung, bilder, set(), {}, []
 
     # Eine Formel steht im Satz: Fehlt dort das Leerzeichen zum Wort davor oder danach, kommt es dazu («s_k anzunehmen»).
     ist_formel = staticmethod(lambda x: isinstance(x, dict) and 'math-equation' in x['a'].get('class', ''))
@@ -146,7 +151,7 @@ class Leser:
         if art in ('GeneralFootnote', 'Footnote'):
             z = fuss.get(a.get('data-ref-id')) or (re.match(r'(\d+) - ', a.get('data-rte-display') or '') or [None, None])[1]
             if z is None: self.offen.add('Fußnote ' + str(a.get('data-rte-display'))[:60]); return ''
-            return hoch(str(z))
+            self.gebraucht.append(a.get('data-ref-id')); return hoch(str(z))
         t = ''; vor = None
         for k in x['k']: t = self.dazu(t, k, vor, fuss); vor = k
         if n in ('sup', 'sub') and t.strip():
@@ -304,10 +309,10 @@ def baue(kennung, vor, teile, anhaenge):
         stand = f" (Stand: {MONATE[stuecke[0]['versionDateMonth'] - 1]} {stuecke[0]['versionDateYear']})" if stuecke[0].get('versionDateMonth') else ''; titel = glatt(stuecke[0]['title'].split('\n')[0]); kopf = f'Anhang {n} · {titel}'; eigene = {}
         dazu(f'anhang-{n}', f'Anhang {n}', titel + stand, [], [['a', '', [['p', z] for z in dict.fromkeys(glatt(a['note']) for a in stuecke) if z]]]); erster = len(aus) - 1; oben = {}
         for a in stuecke:
-            f = noten(a)
+            f = noten(a); zu = []  # Die Fußnoten eines Anhangs stehen an seinem Ende: Jede kommt zu den Abschnitten, in denen ihr Zeichen steht.
             for s in a['sections']:
-                i = s['inhalt']; nr = (i.get('number') or s['sequenceNumber'] or '').strip('. '); t = glatt(i.get('title')); g = {**f, **noten(i)}; k = lies(i.get('content'), g) + bilder_zu(i)
-                if not nr: aus[erster]['inhalt'].append(['a', '', ([['p', t]] if t else []) + k]); continue
+                L.gebraucht = []; i = s['inhalt']; nr = (i.get('number') or s['sequenceNumber'] or '').strip('. '); t = glatt(i.get('title')); g = {**f, **noten(i)}; k = lies(i.get('content'), g) + bilder_zu(i)
+                if not nr: aus[erster]['inhalt'].append(['a', '', ([['p', t]] if t else []) + k]); zu.append((aus[erster], L.gebraucht)); continue
                 tiefe = nr.count('.') + 1
                 if t and tiefe <= 2:
                     oben[nr] = t; dazu(f'anhang-{n}-{schl(nr)}', f'Anhang {n} Nr. {nr}', t, [kopf] + ([f"{nr.split('.')[0]} · {oben[nr.split('.')[0]]}"] if tiefe == 2 and nr.split('.')[0] in oben else []), [['a', '', k]]); eigene[nr] = aus[-1]
@@ -315,13 +320,18 @@ def baue(kennung, vor, teile, anhaenge):
                     m = nr
                     while m and m not in eigene: m = m.rsplit('.', 1)[0] if '.' in m else ''
                     (eigene[m] if m else aus[erster])['inhalt'].append(['a', nr, ([['p', t]] if t else []) + k])
+                zu.append((eigene.get(nr) or (eigene[m] if m else aus[erster]), L.gebraucht))
                 eigen = unten(i)
                 if eigen: (eigene.get(nr) or aus[-1])['inhalt'][-1][2].extend(eigen)
             for s in a['attachments']:
-                i = s['inhalt']; t = glatt(i.get('title')); z = re.sub(r'^Anlagen? ?', '', str(i.get('number') or s.get('sequenceNumber') or s.get('number') or s['order']).strip()); g = {**f, **noten(i)}
+                L.gebraucht = []; i = s['inhalt']; t = glatt(i.get('title')); z = re.sub(r'^Anlagen? ?', '', str(i.get('number') or s.get('sequenceNumber') or s.get('number') or s['order']).strip()); g = {**f, **noten(i)}
                 anlage = not re.search(r'[A-Za-zäöü]{4}', z)  # «Anhang A», «Literatur» heißen selbst so
-                dazu(f'anhang-{n}' + ('-anlage' if anlage else '') + (f'-{schl(z)}' if z else ''), f"Anhang {n} {'Anlage ' if anlage else ''}{z}".strip(), t, [kopf, 'Anlagen'], mit_noten([['a', '', lies(i.get('content'), g) + bilder_zu(i)]], i))
-            if unten(a): aus[-1]['inhalt'][-1][2].extend(unten(a))
+                dazu(f'anhang-{n}' + ('-anlage' if anlage else '') + (f'-{schl(z)}' if z else ''), f"Anhang {n} {'Anlage ' if anlage else ''}{z}".strip(), t, [kopf, 'Anlagen'], mit_noten([['a', '', lies(i.get('content'), g) + bilder_zu(i)]], i)); zu.append((aus[-1], L.gebraucht))
+            je_teil = {}
+            for t, l in zu: je_teil.setdefault(id(t), (t, set()))[1].update(l)
+            for t, l in je_teil.values(): t['inhalt'][-1:] = mit_noten(t['inhalt'][-1:], {'footnotes': [x for x in a.get('footnotes') or [] if x['hashCode'] in l]})
+            rest = [x for x in a.get('footnotes') or [] if not any(x['hashCode'] in l for _, l in je_teil.values())]
+            if rest: mit_noten(aus[-1]['inhalt'][-1:], {'footnotes': rest}); print(f'  Anhang {n}: ohne Zeichen', [(x['number'], x['text'][:60]) for x in rest])
     for t in aus: t['inhalt'] = [x for x in t['inhalt'] if x[0] != 'a' or x[2]]
     return aus, bilder, sorted(L.offen)
 
@@ -347,14 +357,18 @@ def main():
             if b.width > 1500: b = b.resize((1500, round(b.height * 1500 / b.width)), Image.LANCZOS)
             b.quantize(16).save(os.path.join(BILDER, name + '.png'), optimize=True)
     from aus_pdf import benannt
-    from ordnen import ordne
-    for t in teile: t['nr'] = benannt(t['nr']); ordne(t['inhalt'])
+    from ordnen import ohne_trennrest, ordne
+    def klassen(k):  # Die digitale Ausgabe schreibt die Feuerwiderstandsklasse «EI 30» mit einem kleinen L («El 30»); wer nach EI 30 sucht, fände sie nicht.
+        for i, x in enumerate(k):
+            if isinstance(x, list): klassen(x)
+            elif isinstance(x, str): k[i] = re.sub(r'\bEl (?=(?:30|60|90|120) \(v)', 'EI ', x).replace('v_eh_o', 'v_e h_o')
+    for t in teile: t['nr'] = benannt(t['nr']); ordne(t['inhalt']); klassen(t['inhalt'])
     if b := g.get('bleibt'):
         hier = lambda t: re.match(b + r'(?:-|$)', t['schluessel']); alt = [t for t in json.load(open(os.path.join(HIER, '..', '..', 'vorschriften-texte', kennung + '.json'), encoding='utf-8'))['teile'] if hier(t)]
         i = next(i for i, t in enumerate(teile) if hier(t)); teile = [t for t in teile[:i] if not hier(t)] + alt + [t for t in teile[i:] if not hier(t)]
     doppelt = {t['schluessel'] for t in teile if sum(x['schluessel'] == t['schluessel'] for x in teile) > 1}
     if doppelt: raise SystemExit('zweimal da: ' + ', '.join(sorted(doppelt)))
-    json.dump({'giltAb': g.get('giltAb', ''), 'stand': g['stand'], 'quelle': g.get('quelle', QUELLE), **({'lesung': g['lesung']} if g.get('lesung') else {}), 'teile': teile}, open(os.path.join(ABLAGE, kennung + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print('→', os.path.join(ABLAGE, kennung + '.json'))
+    json.dump({'giltAb': g.get('giltAb', ''), 'stand': g['stand'], 'quelle': g.get('quelle', QUELLE), **({'lesung': g['lesung']} if g.get('lesung') else {}), 'teile': ohne_trennrest(teile)}, open(os.path.join(ABLAGE, kennung + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print('→', os.path.join(ABLAGE, kennung + '.json'))
 
 
 if __name__ == '__main__': main()
