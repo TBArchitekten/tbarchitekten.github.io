@@ -5,7 +5,7 @@
 // Was aus einem PDF stammt (art 'ablage'), ändert sich selten: Es ist einmal in der Woche dran. Steht auf der amtlichen Seite eine andere Ausgabe, hält
 // fehler das fest («neue_ausgabe …»); der bisherige Text bleibt, und die Seite sagt es dazu.
 // Danach liest sie im Bundesgesetzblatt weiter (gesetzblatt.mjs), bis nichts Neues mehr kommt: höchstens drei Seiten je Aufruf, mit der Pause, die die
-// Seite verlangt, und in den Gesetzblättern der sechs Länder, die es Maschinen erlauben (landesblatt.mjs). Und sie hält fest, welche Sätze (vorschriften-themen.js) und Zahlen (vorschriften-werte.js) im geltenden Wortlaut keinen Halt mehr
+// Seite verlangt, und in den Gesetzblättern der acht Länder, die es Maschinen erlauben (landesblatt.mjs). Und sie hält fest, welche Sätze (vorschriften-themen.js) und Zahlen (vorschriften-werte.js) im geltenden Wortlaut keinen Halt mehr
 // haben (ohne_halt).
 //   {secret, nur?: ["by-baybo"], warten?: true}   nur: diese und auch, wenn sie heute schon geprüft sind; warten: antwortet mit dem Bericht
 //   {secret, probe: true, nur: […]}               liest und zählt, schreibt nichts
@@ -51,10 +51,10 @@ async function holeRobots(url: string) {
   return {status: r.status, text: (await r.text()).slice(0, 2e5)};
 }
 // Eine Adresse rufen: zuerst robots.txt ihres Hauses, auch nach jeder Weiterleitung.
-async function rufe(url: string, frage?: unknown) {
+async function rufe(url: string, frage?: unknown, formular = false) {
   for (let i = 0; i < 6; i++) {
     if (!url.startsWith("https://raw.githubusercontent.com/")) { const grund = await grundDagegen(url, holeRobots, haeuser); if (grund) throw new Error(grund); }
-    const r = await fetch(url, {headers: frage ? {...KOPF, "Content-Type": "application/json"} : KOPF, redirect: "manual", signal: AbortSignal.timeout(25000), ...(frage ? {method: "POST", body: JSON.stringify(frage)} : {})}), weiter = r.headers.get("location");
+    const r = await fetch(url, {headers: frage ? {...KOPF, ...(formular ? {"X-Requested-With": "XMLHttpRequest"} : {}), "Content-Type": formular ? "application/x-www-form-urlencoded; charset=UTF-8" : "application/json"} : KOPF, redirect: "manual", signal: AbortSignal.timeout(25000), ...(frage ? {method: "POST", body: formular ? new URLSearchParams(frage as Record<string, string>).toString() : JSON.stringify(frage)} : {})}), weiter = r.headers.get("location");
     if (r.status < 300 || r.status > 399 || !weiter) return r;
     await r.body?.cancel();url = new URL(weiter, url).href;
   }
@@ -145,8 +145,8 @@ async function pdfText(b: Uint8Array) {
 }
 const HAUS = {
   warte: (ms: number) => new Promise(ok => setTimeout(ok, ms)),
-  text: async (url: string, frage?: unknown) => {
-    const r = await rufe(url, frage);if (r.status === 404) { await r.body?.cancel();return null; }
+  text: async (url: string, frage?: unknown, formular = false) => {
+    const r = await rufe(url, frage, formular);if (r.status === 404) { await r.body?.cancel();return null; }
     if (!r.ok) { await r.body?.cancel();throw new Error("landesblatt_" + r.status); }
     return (await r.text()).slice(0, 12e6);
   },

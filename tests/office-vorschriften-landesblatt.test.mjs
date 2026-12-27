@@ -12,8 +12,8 @@ const haus=(seiten,rufe=[])=>({warte:async()=>{},text:async(u,f)=>{rufe.push(f?[
 
 test('Jedes Gesetz eines Landes, dessen Blatt das Office mitliest, wird dort auch gesucht; Richtlinien nicht, sie stehen im Ministerialblatt',()=>{
   assert.deepEqual([...K.MITGELESEN].sort(),[...B.LAENDER].sort());
-  for(const land of B.LAENDER){const soll=VORSCHRIFTEN.filter(v=>v.land===land&&K.blattgesetz(K.kopf(v))).map(v=>v.id).sort();assert.deepEqual(Object.keys(B.NAMEN[land]).sort(),soll,land);assert.ok(B.ANFANG[land].nr>0&&/^2026-12-/.test(B.ANFANG[land].am));assert.match(B.QUELLE[land],/^https:/)}
-  assert.ok(B.WACHT.includes('bw-lbo')&&!B.WACHT.includes('bw-lar')&&!B.WACHT.includes('by-baybo'));assert.equal(K.blattgesetz({id:'bw-lar',land:'BW'}),false);assert.equal(K.blattgesetz({id:'sl-lbo',land:'SL'}),false);
+  for(const land of B.LAENDER){const soll=VORSCHRIFTEN.filter(v=>v.land===land&&K.blattgesetz(K.kopf(v))).map(v=>v.id).sort();assert.deepEqual(Object.keys(B.NAMEN[land]).sort(),soll,land);assert.ok(B.ANFANG[land].nr>0&&/^2026-(?:07|12)-/.test(B.ANFANG[land].am));assert.match(B.QUELLE[land],/^https:/)}
+  assert.ok(B.WACHT.includes('bw-lbo')&&!B.WACHT.includes('bw-lar')&&!B.WACHT.includes('by-baybo'));assert.equal(K.blattgesetz({id:'bw-lar',land:'BW'}),false);assert.equal(K.blattgesetz({id:'sl-lbo',land:'SL'}),false);assert.equal(K.blattgesetz({id:'mv-garvo',land:'MV'}),false,'Schwerin führt nur Hefte mit Gesetzen');
 });
 
 test('Fünf Formen, in denen ein Blatt ein Gesetz ändert; wer es nur nennt, ändert es nicht',()=>{
@@ -59,6 +59,20 @@ test('Listen: Berlin, Hamburg, Niedersachsen und Rheinland-Pfalz, jede in ihrer 
   assert.deepEqual(r.neu.map(x=>[x.nr,x.am,x.titel,x.betrifft.join(),x.url]),[[12,'2030-02-12','Gesetz 12','ni-nbauo',s+'/ndsgvbl/2030/12'],[13,'2030-02-13','Gesetz 13','',s+'/ndsgvbl/2030/13']]);assert.equal(gefragt[0][1].bool.must[1].range['metaData.proclamation_date'].gte,'2030-02-11');
   const rp=(n,t)=>'<li class="ckan__result"><h2 class="h4 promulgation__header">'+t+'</h2><p>Vom 1. Februar 2030</p><h6>Jahrgang</h6><div>2030</div><h6>Nummer</h6><div>'+n+'</div><h6>Verkündungsdatum</h6><div>0'+n+'.02.2030</div><a href="https://upload.open.rlp.de/x/gvbl-'+n+'.pdf">Download</a></li>',pfalz=[];
   r=await B.weiterlesen('RP',{jahr:2030,nr:4},'2030-03-01',haus({[B.QUELLE.RP]:rp(5,'Landesgesetz zur &Auml;nderung der Landesbauordnung Rheinland-Pfalz')+rp(4,'Alt')},pfalz));assert.deepEqual(r.neu.map(x=>[x.nr,x.am,x.betrifft.join(),x.url]),[[5,'2030-02-05','rp-lbauo','https://upload.open.rlp.de/x/gvbl-5.pdf']]);assert.deepEqual(pfalz,[B.QUELLE.RP],'die Datei selbst holt das Office nicht');
+});
+
+test('Parlamentsdokumentation: Thüringen und Mecklenburg-Vorpommern, das neueste Heft zuerst; Schwerin bekommt eine lange Pause und ein Heft je Abruf',async()=>{
+  const heft=(id,nr,jahr,date)=>({id,title:'Gesetz- und Verordnungsblatt Nr. '+nr+'/'+jahr,date,kind:'Gesetz- und Verordnungsblatt',number:String(nr)}),antwort=l=>JSON.stringify({success:true,data:JSON.stringify({count:l.length,docs:l})});
+  const lauf=async(land,letzte,l,texte)=>{const pausen=[],gefragt=[],b=B.QUELLE[land],r=await B.weiterlesen(land,letzte,'2031-02-01',{warte:async ms=>{pausen.push(ms)},text:async(u,f,formular)=>{gefragt.push([u,JSON.parse(f.data),formular]);return antwort(l)},pdf:async u=>texte[u.replace(b+'dokument/','')]??null});return {...r,pausen,gefragt}};
+  let r=await lauf('TH',{jahr:2030,nr:11},[heft(904,2,2031,'20.01.2031'),heft(903,1,2031,'05.01.2031'),heft(902,12,2030,'23.12.2030'),heft(901,11,2030,'27.11.2030')],{902:'Verordnung über Muster',903:'Artikel 7\nÄnderung der Thüringer Bauordnung',904:'Gesetz'});
+  assert.deepEqual(r.neu.map(x=>[x.jahr+'/'+x.nr,x.am,x.titel,x.betrifft.join(),x.url]),[['2030/12','2030-12-23','','',B.QUELLE.TH+'dokument/902'],['2031/1','2031-01-05','Änderung der Thüringer Bauordnung','th-thuerbo',B.QUELLE.TH+'dokument/903'],['2031/2','2031-01-20','','',B.QUELLE.TH+'dokument/904']]);assert.equal(r.fertig,true);
+  assert.equal(r.gefragt.length,1);assert.equal(r.gefragt[0][0],B.QUELLE.TH+'Fulltext/Search');assert.equal(r.gefragt[0][2],true);assert.deepEqual([r.gefragt[0][1].sort,r.gefragt[0][1].tags[0].id],[2,'4']);
+  // Zwischen den Heften fehlen Nummern: Schwerin führt nur die mit einem Gesetz.
+  r=await lauf('MV',{jahr:2030,nr:21},[heft(72,27,2030,'22.09.2030'),heft(71,23,2030,'31.07.2030'),heft(70,21,2030,'21.07.2030')],{71:'Das Denkmalschutzgesetz in der Fassung der Bekanntmachung vom 6. Januar 2020 (GVOBl. M-V S. 12), das zuletzt durch Gesetz vom 4. Dezember 2029 (GVOBl. M-V S. 7) geändert worden ist, wird wie folgt geändert:'});
+  assert.deepEqual([kurz(r.neu),r.neu[0].betrifft,r.fertig,r.pausen],[['2030/23'],['mv-dschg'],false,[75000]]);
+  await assert.rejects(lauf('TH',{jahr:2030,nr:11},[],{}),/landesblatt_unlesbar: TH/);
+  // Zwei Gesetze warten auf ein Bundesgesetz: Die Migration legt das Heft dazu an, und ihr Text reicht nur bis zu dem davor.
+  for(const id of ['mv-lbauo','mv-dschg']){const v=VORSCHRIFTEN.find(x=>x.id===id);assert.equal(v.bis,'2026/20');assert.equal(B.mitBlatt(v,[],[{land:'MV',jahr:2026,nr:21,titel:'Erstes Gesetz',am:'2026-07-21',betrifft:[id],url:'https://example.invalid/'}]).length,1)}
 });
 
 test('Am Gesetz steht, was seit seiner Fassung verkündet ist; eingearbeitet (bis), verschwindet es; seine eigenen Ankündigungen mit Tag bleiben',()=>{

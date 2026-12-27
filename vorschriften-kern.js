@@ -126,8 +126,8 @@ const HVV='aus der Hessischen Verwaltungsvorschrift Technische Baubestimmungen',
 // Ob spätere Änderungen erst ankommen, wenn sie jemand einarbeitet: Landesrecht, dessen Quelle das Office nicht jede Nacht liest
 const vonHand=v=>v?.id==='bw-lbo'||!['BUND','BY'].includes(v?.land)&&ABLAGE.has(v?.id);
 /* Länder, deren Gesetz- und Verordnungsblatt das Office jede Nacht weiterliest (office-vorschriften/landesblatt.mjs): Dort steht am Gesetz, was verkündet und hier noch nicht
-   eingearbeitet ist. blattgesetz(v): eines der Gesetze, für die das gilt; Richtlinien stehen im Ministerialblatt. */
-const MITGELESEN=new Set('BW BE HE HH NI RP'.split(' ')),MINISTERIALBLATT=new Set('he-hber he-hvkr he-hvstaettr'.split(' ')),blattgesetz=v=>MITGELESEN.has(v?.land)&&vonHand(v)&&!REGELWERK.has(v?.id)&&!MINISTERIALBLATT.has(v?.id);
+   eingearbeitet ist. blattgesetz(v): eines der Gesetze, für die das gilt; Richtlinien stehen im Ministerialblatt, und Schwerin führt nur Hefte mit Gesetzen. */
+const MITGELESEN=new Set('BW BE HE HH NI RP TH MV'.split(' ')),NICHT_IM_BLATT=new Set('he-hber he-hvkr he-hvstaettr mv-garvo'.split(' ')),blattgesetz=v=>MITGELESEN.has(v?.land)&&vonHand(v)&&!REGELWERK.has(v?.id)&&!NICHT_IM_BLATT.has(v?.id);
 /* Warum «Prüfen» in einem Land nicht rechnet. da: Die Bauordnung steht hier im Wortlaut, nur ihre Zahlen fehlen. */
 const ohneWortlaut=land=>'Für '+land+' hat das Office die Bauordnung gerade nicht im Wortlaut, deshalb rechnet es dort nicht.';
 const fassungLang=v=>v?.id==='bw-lbo'?'Neufassung vom 16.03.2026':fassung(v)+(HERKUNFT[v?.id]?', '+HERKUNFT[v.id]:'');

@@ -27,6 +27,10 @@ revoke all on public.office_landesblatt from public, anon, authenticated, servic
 grant select on public.office_landesblatt to authenticated;
 grant select, insert, update on public.office_landesblatt to service_role;
 create policy office_landesblatt_lesen on public.office_landesblatt for select to authenticated using ((select private.office_is_member()));
+-- Schon verkündet, in den Texten hier noch nicht: Schwerin schließt für Bauordnung und Denkmalschutz die Genehmigungsfiktion des
+-- Verwaltungsverfahrensgesetzes aus, sobald das Bundesgesetz dazu gilt.
+insert into public.office_landesblatt (land, jahr, nr, titel, am, betrifft, url) values
+  ('MV', 2026, 21, 'Erstes Gesetz zur Bürokratieentlastung in Mecklenburg-Vorpommern, für dieses Gesetz nicht vor dem 01.07.2027', '2026-07-21', array['mv-lbauo', 'mv-dschg'], 'https://www.dokumentation.landtag-mv.de/parldok/dokument/72069');
 comment on table public.office_landesblatt is 'Gesetz- und Verordnungsblätter der Länder, Nummer für Nummer mitgelesen: welche Nummer eine unserer Vorschriften ändert.';
 
 commit;
