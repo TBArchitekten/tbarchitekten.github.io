@@ -1,0 +1,43 @@
+{
+ "name": "Villa am Hang",
+ "dateien": [
+  {
+   "name": "Lageplan mit Abstandsflächen 1-200.pdf",
+   "am": "2026-12-04",
+   "seiten": [
+    "Lageplan | 1:200\n04.12.2026\nHaldenweg 5, 72076 Tübingen\n±0,00 = 402,30 m ü. NHN\n-0,40\n-0,55\n-2,10\n-2,35\nAbstandsfläche 4,20 m\nAbstandsfläche 3,90 m\nFlst. 2214/3\nZufahrt Tiefgarage\nDargestellt (von der KI beschrieben): Lageplan mit einem Baukörper am Hang; das Gelände fällt nach Süden. An den vier Ecken des Hauses stehen Höhen. Die Abstandsflächen liegen auf dem Grundstück."
+   ]
+  },
+  {
+   "name": "Grundrisse 1-100.pdf",
+   "am": "2026-12-04",
+   "seiten": [
+    "Grundriss UG 2 | 1:100\nTIEFGARAGE 260,00 m2\nSCHLEUSE 8,40 m2\nTECHNIK 34,20 m2\nLAGER 26,10 m2\nAUFZUG\n-6,60",
+    "Grundriss UG 1 | 1:100\nSPA 62,30 m2\nPOOL 58,40 m2\nFITNESS 41,20 m2\nHAUSTECHNIK 28,70 m2\nWEIN 16,20 m2\nAUFZUG\n-3,40",
+    "Grundriss EG | 1:100\nWOHNEN 71,20 m2\nESSEN 32,40 m2\nKÜCHE 36,80 m2\nBACK-KÜCHE 9,40 m2\nFOYER 28,10 m2\nAUFZUG\n±0,00\nTERRASSE 88,00 m2",
+    "Grundriss 1. OG | 1:100\nMASTER 42,10 m2\nBAD 24,30 m2\nANKLEIDE 28,20 m2\nKIND 1 26,40 m2\nKIND 2 26,40 m2\nAUFZUG\n+3,45",
+    "Grundriss 2. OG | 1:100\nSTUDIO 58,30 m2\nGAST 31,20 m2\nBAD GAST 14,10 m2\nAUFZUG\n+6,95"
+   ]
+  },
+  {
+   "name": "Schnitt Q 1-100.pdf",
+   "am": "2026-12-04",
+   "seiten": [
+    "Schnitt Q | 1:100\n04.12.2026\n+10,45\n+6,95\n+3,45\n±0,00\n-3,40\n-6,60\nTiefgarage\nPool\nWohnen\nMaster\nStudio\nDargestellt (von der KI beschrieben): Querschnitt durch ein Haus am Hang mit zwei Untergeschossen und drei Geschossen darüber."
+   ]
+  },
+  {
+   "name": "Nachweis GRZ GFZ.pdf",
+   "am": "2026-12-04",
+   "seiten": [
+    "Nachweis GRZ und GFZ\nBebauungsplan «Halde», WR, GRZ 0,25, GFZ 0,50\nGrundstück 1.480,00 m2\nGeschossfläche EG 240,00 m2\nGeschossfläche 1. OG 250,00 m2\nGeschossfläche 2. OG 200,00 m2\nSumme 690,00 m2\nGFZ 0,47"
+   ]
+  }
+ ],
+ "wissen": [
+  {
+   "titel": "Vorentwurf",
+   "text": "# Haus\n\nVilla für eine Familie, Neubau am Hang, mit Tiefgarage im zweiten Untergeschoss, Spa und Pool im ersten. Ein Aufzug verbindet alle Geschosse. Die Treppe ist offen. Leistungsphase 2.\n\n# Bebauungsplan\n\nEs gilt der Bebauungsplan «Halde». Der Entwurf hält GRZ, GFZ und Baugrenzen ein."
+  }
+ ]
+}

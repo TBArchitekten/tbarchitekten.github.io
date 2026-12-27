@@ -1,0 +1,27 @@
+{
+ "name": "Villa am Park",
+ "dateien": [
+  {
+   "name": "Vorentwurf Villa am Park V2.1.pdf",
+   "am": "2026-12-10",
+   "seiten": [
+    "Vorentwurf\nVilla am Park\n10.12.2026",
+    "Perspektive Garten\nDargestellt (von der KI beschrieben): Blick aus dem Garten auf ein dreigeschossiges Wohnhaus mit großen Fenstern.",
+    "Lageplan | 1:200\n10.12.2026\nParkweg 9, 81479 München\n±0,00 = 518,65 m ü. NHN\n518,40\n518,55\n518,45\n518,50\n6,10\n7,25\n12,40\nGarage\nDargestellt (von der KI beschrieben): Lageplan mit einem quadratischen Neubau im Norden des Grundstücks; die Nachbarhäuser sind grau.",
+    "Grundriss UG | 1:100\nSchnitt 1\nSchnitt 1\nTECHNIK 22,30 m2\nLAGER 31,20 m2\nWEIN 14,80 m2\nSAUNA 12,60 m2\nFITNESS 38,40 m2\nFLUR 12,20 m2",
+    "Grundriss EG | 1:100\nSchnitt 1\nSchnitt 1\nFOYER 32,40 m2\nKÜCHE 38,20 m2\nBACK-KÜCHE 7,10 m2\nESSEN 26,50 m2\nWOHNEN 48,30 m2\nGÄSTE-WC 3,90 m2\nGARDEROBE 8,60 m2\nGARAGE 36,50 m2\nTERRASSE SÜD 42,10 m2\nRasen 310,00 m2\nDargestellt (von der KI beschrieben): Erdgeschoss mit Foyer, offener Treppe und einem Luftraum über dem Foyer.",
+    "Grundriss 1. OG | 1:100\nSchnitt 1\nSchnitt 1\nSCHLAFEN 28,40 m2\nANKLEIDE 18,20 m2\nBAD 16,30 m2\nKIND 1 22,10 m2\nKIND 2 22,60 m2\nBAD KINDER 9,20 m2\nGALERIE 14,20 m2\nLuftraum",
+    "Grundriss 2. OG | 1:100\nSchnitt 1\nSchnitt 1\nBÜRO 36,40 m2\nBIBLIOTHEK 41,20 m2\nGAST 24,60 m2\nBAD GAST 11,80 m2\nDACHTERRASSE 52,00 m2",
+    "Ansicht Süd | 1:100\n10.12.2026\n+9,75\n+6,60\n+3,30\n±0,00\n+518,65",
+    "Ansicht Ost | 1:100\n10.12.2026\n+9,75\n+6,60\n±0,00",
+    "Schnitt 1 | 1:100\n10.12.2026\n+9,75\n+6,60\n+3,30\n±0,00\n-3,20\nFitness\nFoyer\nSchlafen\nBibliothek\nDargestellt (von der KI beschrieben): Schnitt durch drei Geschosse und ein Untergeschoss. Eine offene Treppe verbindet alle Geschosse."
+   ]
+  }
+ ],
+ "wissen": [
+  {
+   "titel": "Vorentwurf",
+   "text": "# Raumprogramm\n\nVilla für ein Paar mit zwei Kindern, Neubau. Hauptküche mit Back-Küche, Bibliothek und Gästezimmer im 2. OG. Die Treppe steht offen im Foyer und verbindet alle Geschosse; das gehört für die Bauherrschaft zum Haus.\n\n# Planungsrecht\n\nFür das Grundstück gibt es keinen Bebauungsplan; es liegt im Innenbereich nach § 34 BauGB. Leistungsphase 2."
+  }
+ ]
+}

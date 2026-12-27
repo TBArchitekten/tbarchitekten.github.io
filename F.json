@@ -1,0 +1,42 @@
+{
+ "name": "Kontor Rheinseite",
+ "dateien": [
+  {
+   "name": "Lageplan 1-500.pdf",
+   "am": "2026-11-15",
+   "seiten": [
+    "Lageplan | 1:500\n15.11.2026\nHafenstraße 22, 50678 Köln\n-0,15\n-0,15\n-0,20\n-0,10\nDargestellt (von der KI beschrieben): Lageplan mit einem rechteckigen Bürohaus an der Straße."
+   ]
+  },
+  {
+   "name": "Grundrisse 1-100.pdf",
+   "am": "2026-11-15",
+   "seiten": [
+    "Grundriss EG | 1:100\nEMPFANG 64,00 m2\nBÜRO 210,00 m2\nTEEKÜCHE 12,00 m2\n±0,00",
+    "Grundriss 1. OG | 1:100\nBÜRO 240,00 m2\nBESPRECHUNG 42,00 m2\n+3,60",
+    "Grundriss 2. OG | 1:100\nBÜRO 240,00 m2\nBESPRECHUNG 42,00 m2\n+7,00",
+    "Grundriss 3. OG | 1:100\nBÜRO 220,00 m2\nKANTINE 58,00 m2\n+10,40"
+   ]
+  },
+  {
+   "name": "Schnitt 1-100.pdf",
+   "am": "2026-11-15",
+   "seiten": [
+    "Schnitt | 1:100\n+14,10\n+10,40\n+7,00\n+3,60\n±0,00"
+   ]
+  },
+  {
+   "name": "Flächenberechnung BGF.pdf",
+   "am": "2026-11-15",
+   "seiten": [
+    "Flächenberechnung\nBGF EG 380,00 m2\nBGF 1. OG 380,00 m2\nBGF 2. OG 380,00 m2\nBGF 3. OG 380,00 m2\nSumme 1.520,00 m2"
+   ]
+  }
+ ],
+ "wissen": [
+  {
+   "titel": "Projektstand",
+   "text": "# Haus\n\nBürohaus für einen einzigen Nutzer, Neubau, vier Geschosse ohne Keller. Leistungsphase 3.\n\n# Planungsrecht\n\nDer Bebauungsplan «Rheinseite» setzt ein Gewerbegebiet fest; der Entwurf hält ihn ein."
+  }
+ ]
+}

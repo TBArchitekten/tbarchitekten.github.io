@@ -1,0 +1,36 @@
+{
+ "name": "Wohnen am Bach",
+ "dateien": [
+  {
+   "name": "Lageplan 1-500.pdf",
+   "am": "2026-11-28",
+   "seiten": [
+    "Lageplan | 1:500\n28.11.2026\nBachstraße 18, 79115 Freiburg im Breisgau\n-0,10\n-0,05\n-0,15\n-0,10\nSpielplatz\nStellplätze\nFahrräder\nDargestellt (von der KI beschrieben): Lageplan mit einem länglichen Neubau parallel zur Straße; hinter dem Haus liegt eine Freifläche."
+   ]
+  },
+  {
+   "name": "Grundrisse 1-100.pdf",
+   "am": "2026-11-28",
+   "seiten": [
+    "Grundriss UG | 1:100\nKELLER 118,00 m2\nTECHNIK 24,00 m2\nFAHRRÄDER 46,00 m2\nWASCHEN 18,00 m2\n-2,90",
+    "Grundriss EG | 1:100\nWohnung 1\nBGF 128,00 m2\nWOHNEN 32,10 m2\nWohnung 2\nBGF 142,00 m2\nWOHNEN 36,40 m2\nTREPPENHAUS 18,20 m2\n±0,00",
+    "Grundriss 1. OG | 1:100\nWohnung 3\nBGF 128,00 m2\nWohnung 4\nBGF 142,00 m2\nTREPPENHAUS 18,20 m2\n+3,00",
+    "Grundriss 2. OG | 1:100\nWohnung 5\nBGF 128,00 m2\nWohnung 6\nBGF 142,00 m2\nTREPPENHAUS 18,20 m2\n+6,00",
+    "Grundriss 3. OG | 1:100\nWohnung 7\nBGF 128,00 m2\nWohnung 8\nBGF 142,00 m2\nTREPPENHAUS 18,20 m2\n+9,00"
+   ]
+  },
+  {
+   "name": "Schnitt B-B 1-100.pdf",
+   "am": "2026-11-28",
+   "seiten": [
+    "Schnitt B-B | 1:100\n+12,20\n+9,00\n+6,00\n+3,00\n±0,00\n-2,90\nDargestellt (von der KI beschrieben): Schnitt durch vier Geschosse mit Keller und flachem Dach."
+   ]
+  }
+ ],
+ "wissen": [
+  {
+   "titel": "Projektstand",
+   "text": "# Haus\n\nMehrfamilienhaus mit acht Wohnungen, Neubau, vier Geschosse und Keller, ohne Aufzug. Ein Treppenraum erschließt zwei Wohnungen je Geschoss. Leistungsphase 3.\n\n# Planungsrecht\n\nDer Bebauungsplan «Am Bach» setzt ein allgemeines Wohngebiet mit vier Vollgeschossen fest; der Entwurf hält ihn ein."
+  }
+ ]
+}

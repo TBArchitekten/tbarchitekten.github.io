@@ -1,0 +1,41 @@
+{
+ "name": "Haus am Anger",
+ "dateien": [
+  {
+   "name": "Lageplan 1-200.pdf",
+   "am": "2026-11-20",
+   "seiten": [
+    "Lageplan | 1:200\n20.11.2026\nAm Anger 4, 86989 Steingaden\nFl.Nr. 311/4\nBebauungsplan Nr. 12 «Am Anger», WA\nBaugrenze\n±0,00 = 748,20 m ü. NHN\n-0,10\n-0,15\n-0,20\n-0,15\n5,20\n6,40\n4,85\n11,30\nStellplätze\nDargestellt (von der KI beschrieben): Lageplan mit einem rechteckigen Neubau in der Mitte des Grundstücks. Alle vier Seiten haben Abstand zur Grenze; zwei Stellplätze liegen an der Straße im Westen."
+   ]
+  },
+  {
+   "name": "Grundrisse 1-100.pdf",
+   "am": "2026-11-20",
+   "seiten": [
+    "Grundriss KG | 1:100\nA\nA\nHOBBY 28,40 m2\nTECHNIK 14,20 m2\nLAGER 22,60 m2\nWASCHEN 12,10 m2\nFLUR 11,80 m2\n-2,75",
+    "Grundriss EG | 1:100\nA\nA\nWOHNEN 34,20 m2\nESSEN 15,80 m2\nKOCHEN 13,40 m2\nSPEIS 3,10 m2\nWC 2,20 m2\nDIELE 13,90 m2\nBÜRO 10,60 m2\n±0,00\nTERRASSE 28,00 m2",
+    "Grundriss OG | 1:100\nA\nA\nSCHLAFEN 17,20 m2\nANKLEIDE 8,10 m2\nBAD 11,40 m2\nKIND 1 16,30 m2\nKIND 2 16,30 m2\nDUSCHE 5,20 m2\nFLUR 13,40 m2\n+2,95\nBALKON 7,50 m2"
+   ]
+  },
+  {
+   "name": "Schnitt A-A 1-100.pdf",
+   "am": "2026-11-20",
+   "seiten": [
+    "Schnitt A-A | 1:100\n20.11.2026\n+8,10\n+5,35\n+2,95\n±0,00\n-0,15\n-2,75\nHobby\nWohnen\nSchlafen\nNeigung 32°\nDargestellt (von der KI beschrieben): Schnitt durch ein Haus mit Keller, zwei Geschossen und Satteldach. Der Dachraum ist nicht ausgebaut."
+   ]
+  },
+  {
+   "name": "Flächenberechnung.pdf",
+   "am": "2026-11-20",
+   "seiten": [
+    "Flächenberechnung\nGrundstück 742,00 m2\nBGF KG 118,00 m2\nBGF EG 118,00 m2\nBGF OG 118,00 m2\nGRZ 0,24 (zulässig 0,30)\nGFZ 0,32 (zulässig 0,50)"
+   ]
+  }
+ ],
+ "wissen": [
+  {
+   "titel": "Entwurf und Planungsrecht",
+   "text": "# Entwurf\n\nEinfamilienhaus für eine Familie mit zwei Kindern, Neubau mit Keller, Erdgeschoss und Obergeschoss. Das Dach bleibt kalt.\n\n# Bebauungsplan\n\nDer Bebauungsplan Nr. 12 «Am Anger» setzt ein allgemeines Wohngebiet, höchstens zwei Vollgeschosse und eine GRZ von 0,30 fest. Der Entwurf hält alle Festsetzungen ein; eine Befreiung ist nicht nötig. Leistungsphase 3, der Antrag ist für Februar 2027 vorgesehen."
+  }
+ ]
+}

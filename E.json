@@ -1,0 +1,24 @@
+{
+ "name": "Galerie am Markt",
+ "dateien": [
+  {
+   "name": "Vorentwurf Galerie am Markt.pdf",
+   "am": "2026-12-08",
+   "seiten": [
+    "Vorentwurf\nGalerie am Markt\n08.12.2026",
+    "Lageplan | 1:200\nMarktplatz 7, 86316 Friedberg\n8,40\n12,60\nDargestellt (von der KI beschrieben): Lageplan mit einem Neubau zwischen zwei Nachbarhäusern an einem Platz.",
+    "Grundriss UG | 1:100\nAUSSTELLUNG 190,00 m2\nLAGER 22,40 m2\nWC D 8,10 m2\nWC H 7,90 m2\nTECHNIK 12,60 m2",
+    "Grundriss EG | 1:100\nCAFÉ 48,00 m2\nKÜCHE 12,40 m2\nEMPFANG 21,30 m2\nRWC 5,60 m2",
+    "Grundriss OG | 1:100\nAUSSTELLUNG 2 74,00 m2\nBÜRO 16,20 m2",
+    "Ansicht Platz | 1:100\nDargestellt (von der KI beschrieben): Schmale Fassade mit einem großen Fenster im Erdgeschoss.",
+    "Schnitt | 1:100\nLRH 3,30 m\nLRH 2,90 m\nLRH 2,70 m\nAusstellung\nCafé\nAusstellung 2\nDargestellt (von der KI beschrieben): Schnitt durch ein Untergeschoss und zwei Geschosse darüber mit geneigtem Dach."
+   ]
+  }
+ ],
+ "wissen": [
+  {
+   "titel": "Vorentwurf",
+   "text": "# Haus\n\nGalerie mit Café, Neubau in einer Baulücke. Die Ausstellung liegt im Untergeschoss; bei Vernissagen sind dort bis zu 120 Personen. Das Café hat 32 Sitzplätze.\n\n# Planungsrecht\n\nKein Bebauungsplan, Innenbereich. Leistungsphase 2."
+  }
+ ]
+}
