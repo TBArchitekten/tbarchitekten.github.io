@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {createRequire} from 'node:module';
+import {ausAblage} from '../supabase/functions/office-vorschriften/lesen.mjs';
 const require=createRequire(import.meta.url),wo=p=>new URL('../'+p,import.meta.url),K=require('../vorschriften-kern.js');
 const texte=fs.readdirSync(wo('vorschriften-texte')).filter(f=>f.endsWith('.json')).map(f=>[f.slice(0,-5),JSON.parse(fs.readFileSync(wo('vorschriften-texte/'+f),'utf8'))]);
 // Die LBO von Baden-Württemberg liegt bei der Funktion; auch sie kommt aus einem Blatt.
@@ -154,4 +155,8 @@ test('Überschriften sind ganz, und keine steht am Ende des Paragrafen davor',()
   assert.deepEqual([teil('bw-nrg','22').gliederung.at(-1),teil('bw-nrg','23').gliederung.at(-1)],['1. Abstände','2. Überragende Zweige und eingedrungene Wurzeln']);
   assert.deepEqual(teil('he-hvstaettr','47').gliederung,['Teil 7 Schlussvorschriften']);
   for(const [s,x] of [['anhang-he-8','Hessische Beherbergungsstättenrichtlinie (H-BeR)ᵃ'],['anhang-he-14','Bauaufsichtliche Richtlinie über die Lüftung fensterloser Küchen, Bäder und Toilettenräume in Wohnungen¹']])assert.equal(teil('he-vvtb',s).titel,x);
+});
+
+test('Ein Text aus der Ablage kommt so ins Office, wie er in der Datei steht: Beim Lesen verschiebt sich kein Zeichen',()=>{
+  let n=0;for(const [id,d] of texte){if(id==='bw-lbo')continue;const r=ausAblage(d,'2026-12-27'),da=new Map((d.kuenftig||[]).filter(k=>k.ab<='2026-12-27').flatMap(k=>k.teile).map(t=>[t.schluessel,t]));for(const t of r.teile){const q=da.get(t.schluessel)||d.teile.find(x=>x.schluessel===t.schluessel);if(!q)continue;n++;assert.deepEqual([t.titel,t.inhalt],[q.titel||'',q.inhalt],id+' '+t.nr)}}assert.ok(n>8000,String(n));
 });

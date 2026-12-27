@@ -22,6 +22,7 @@ import {MODELL, VERSION, checkLauf} from "../_office/projekt-check.mjs";
 import {MODELL as HAUS_MODELL} from "../_office/haus-lesen.mjs";
 import {rufeModell} from "../_office/haus-modell.mjs";
 import {probieren} from "../_office/baurecht-pruefen.mjs";
+import {lesen, probelauf} from "../_office/baurecht-probe.mjs";
 import {verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
 
 // Vergleich in gleicher Zeit, damit die Antwortzeit nichts über das Geheimnis verrät.
@@ -80,6 +81,15 @@ Deno.serve(async req => {
       const {data: p} = await sb.from("office_projects").select("id,number,name").eq("id", String(body.projekt || "")).maybeSingle();
       if (!p) return antwort(404, {error: "project_not_found"});
       return antwort(200, await probieren(sb, p, baurecht.module, {...body.baurecht, rufe: baurecht.rufe}));
+    } catch (e) { return antwort(500, {error: String((e as Error)?.message || e).slice(0, 200)}); }
+  }
+  // Ein erdachtes Haus denselben Weg gehen lassen oder die Unterlagen eines Projekts mit einem anderen Auftrag lesen (baurecht-probe.mjs). Abgelegt wird nichts.
+  if (body?.probe === true && (body?.erdacht || body?.lesen)) {
+    try {
+      if (body.erdacht) return antwort(200, await probelauf(sb, baurecht.module, body.erdacht, {rufe: baurecht.rufe, landAus: haus.landAus}));
+      const {data: p} = await sb.from("office_projects").select("id,number,name").eq("id", String(body.projekt || "")).maybeSingle();
+      if (!p) return antwort(404, {error: "project_not_found"});
+      return antwort(200, await lesen(sb, p, {P: haus.P, landAus: haus.landAus, rufe: haus.rufe, auftrag: body.lesen}));
     } catch (e) { return antwort(500, {error: String((e as Error)?.message || e).slice(0, 200)}); }
   }
   if (body?.probe === true || body?.warten === true) {

@@ -518,12 +518,13 @@ export function volltext(inhalt,{saetze=true}={}){
 /* Wo in der Quelle ein Umbruch verloren ging, fehlt ein Abstand: «undAlarmzentrale», «Abs.1», «§14», «Bäume,Sträucher». */
 const abstand=t=>t.replace(/(§§?|\b(?:Abs|Nr)\.|\b(?:Absatz|Satz|Nummer))(?=\d)/g,'$1 ').replace(/(?<![\wäöüÄÖÜß-])(und|oder|von|für|der|die|das|den|dem|des|zur|zum|mit|deren|im|in|auf|aus|bei|nach)(?=[A-ZÄÖÜ][a-zäöüß]{2,})/g,'$1 ').replace(/(?<=[a-zäöüß]{2}),(?=[A-Za-zÄÖÜäöüß]{3,})/g,', ');
 const ueberall=(x,f)=>typeof x==='string'?f(x):Array.isArray(x)?x.map(y=>ueberall(y,f)):x;
-function fertig(v){
+/* putzen: Einer Webseite fehlt manchmal ein Leerzeichen («(zu § 34 Absatz 4)Grundleistungen»). Ein Text aus der eigenen Ablage ist schon durchgesehen; dort gehört
+   «t_ch,frame» in einer Formel zusammen und bleibt, wie es ist. */
+function fertig(v,putzen=true){
   const gesehen=new Set();
   v.teile=v.teile.filter(t=>{let k=t.schluessel,i=2;while(gesehen.has(k))k=t.schluessel+'-'+i++;gesehen.add(k);t.schluessel=k;return true});
   // Für die Suche ohne die Nummern der Sätze: «¹Rettungswege» wäre ein anderes Wort als «Rettungswege».
-  // «(zu § 34 Absatz 4)Grundleistungen»: In der Quelle steht dort ein Umbruch.
-  for(const t of v.teile){t.gliederung=ueberall(t.gliederung||[],abstand);t.inhalt=ueberall(t.inhalt,abstand);t.titel=abstand(s(t.titel)).replace(/\)(?=[A-ZÄÖÜ][a-zäöüß])/g,') ');t.volltext=volltext(t.inhalt,{saetze:false})}
+  for(const t of v.teile){t.gliederung=t.gliederung||[];if(putzen){t.gliederung=ueberall(t.gliederung,abstand);t.inhalt=ueberall(t.inhalt,abstand);t.titel=abstand(s(t.titel)).replace(/\)(?=[A-ZÄÖÜ][a-zäöüß])/g,') ')}else t.titel=s(t.titel);t.volltext=volltext(t.inhalt,{saetze:false})}
   return v;
 }
 /* Ein Text aus der eigenen Ablage (vorschriften-texte/<id>.json, aus dem amtlichen PDF gelesen): {giltAb, stand, teile:[…], kuenftig?}.
@@ -545,7 +546,7 @@ export function ausAblage(d,heute=''){
     for(const [x,t] of neu){const davor=s(k.nach?.[x]),i=davor?teile.findIndex(y=>y.schluessel===davor):-1;if(davor&&i<0)throw new Error('ablage_kuenftig_ohne_platz');teile.splice(i+1,0,t)}
     giltAb=k.ab;if(k.stand)stand=s(k.stand);
   }
-  return fertig({giltAb,stand,angekuendigt,lesung:Number(d.lesung)||0,teile:teile.map(t=>({schluessel:t.schluessel,nr:t.nr,titel:t.titel,gliederung:t.gliederung||[],inhalt:t.inhalt}))});
+  return fertig({giltAb,stand,angekuendigt,lesung:Number(d.lesung)||0,teile:teile.map(t=>({schluessel:t.schluessel,nr:t.nr,titel:t.titel,gliederung:t.gliederung||[],inhalt:t.inhalt}))},false);
 }
 /* Was auf einer Seite steht, ohne Auszeichnung: um nachzusehen, ob dort noch dieselbe Ausgabe liegt (quellen.mjs, wache). Links bleiben stehen. */
 export function seitentext(html){

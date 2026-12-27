@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Baurecht: Sätze aus den Verordnungen von Baden-Württemberg, und ein Haus zum Ausprobieren · Claude
+- Qué cambió y por qué: Gari will, dass «Baurecht» in jedem Projekt wirklich stimmt, und danach Proben mit erdachten Häusern. Beim Durchgehen fiel zuerst auf, was fehlt:
+  - **Baden-Württemberg:** Zu Garagen, Nachbarn, Bauvorlagen, Nachweisen, Versammlungsstätten, Läden und der Prüfung technischer Anlagen gab es keinen oder fast keinen Satz, obwohl die Verordnungen seit gestern im Wortlaut da sind. Ein Haus mit Tiefgarage bekam deshalb keine Regel zur Rampe, zur Sicherheitsschleuse oder zu ihren Rettungswegen. Jetzt stehen dort 62 neue Sätze, jeder an seinem Paragrafen geprüft. Auf der Seite «Vorschriften» stand bei sechs Themen noch «Nicht im Office», was längst da ist.
+  - **Bayern:** ergänzt um die Sicherheitsschleuse, die Rettungswege und die Lüftung von Garagen, die Ausnahme für Ausstellungsräume in Museen und die Abweichung, die ein Prüfsachverständiger bescheinigt.
+  - **Beide:** zwei Kellergeschosse übereinander (jedes braucht zwei Ausgänge) und die Trennwände zwischen Aufenthaltsräumen und anderen Räumen im Keller.
+  - **Abgelegte Texte:** Beim Einlesen schob das Office in fünfzehn Formeln und einer Überschrift ein Leerzeichen ein («tch, frame» statt «tch,frame»). Ein Text aus der eigenen Ablage bleibt jetzt, wie er ist.
+  - **Ausprobieren:** `office-projekt-check` lässt ein erdachtes Haus denselben Weg gehen wie ein Projekt (lesen, rechnen, Regeln einordnen) und liest die Unterlagen eines Projekts auf Wunsch mit einem anderen Auftrag. Abgelegt wird dabei nichts.
+- Archivos: `vorschriften-themen.js` mit Kopie, `_office/baurecht-probe.mjs` (neu), `office-projekt-check/index.ts`, `office-vorschriften/lesen.mjs`, elf Dateien in `vorschriften-texte/` (nur die Zahl der Lesung), `scripts/vorschriften/{aus_pdf,aus_mvvtb}.py`, `tests/office-baurecht-probe.test.mjs` (neu), `tests/office-vorschriften-{themen,wortlaut}.test.mjs`, Technik.
+- Base de datos: keine Änderung am Aufbau; elf Texte liest die Funktion neu ein, ohne daraus eine neue Fassung zu machen.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`; noch nicht geschehen.
+- Cómo se probó: Alle 819 Sätze gegen den Wortlaut: 773 gelten, 46 gelten ab einem späteren Tag, keiner ohne Halt. Jeder abgelegte Text Zeichen für Zeichen gegen seine Datei. Das erdachte Haus ohne Modell in den Tests.
+- Aprendizaje: Kommt ein Gesetz neu ins Office, fehlen noch die Sätze dazu; die Seite zeigt es dann, aber «Baurecht» liest es nicht. Ein Test hält jetzt beides zusammen.
+- Quedó pendiente o sin probar: Das Lesen der Häuser selbst (Höhe über dem Gelände, Einfamilienhaus, Regeln für mehrere Wohnungen) folgt in einem eigenen Schritt, mit Proben an erdachten Häusern.
+- Nachtrag: PR #506 wurde am 27.12.2026 um 20:46 zusammengeführt und ausgeliefert; die 98 berichtigten Texte sind seit 20:51 abgelegt, kein Satz und keine Zahl hat ihren Halt verloren.
+- PR: #507
+
+---
+
 ### 2026-12-27 · Vorschriften: Zweite Lesung aller Gesetze, und der Bund aus dem amtlichen XML · Claude
 - Qué cambió y por qué: Nach der ersten Durchsicht (unten) sind alle 215 Texte ein zweites Mal gelesen worden, diesmal auch die von amtlichen Seiten und jeder auf mehreren Wegen. Sie fand noch einmal Fehler, die man einem Text nicht ansieht:
   - **Bundesgesetze:** Der Abzug, aus dem sie bisher kamen, stellt Wörter nach einer inneren Aufzählung an die falsche Stelle (BauGB §§ 24, 26, 35, 246c, WHG § 103, HOAI Anlage 1) und verliert jede amtliche Fußnote und verbundene Zellen. Jetzt gilt das amtliche XML; der Abzug bleibt daneben, weil er schneller nachkommt, und trägt nur bei, was neues Recht ist.
