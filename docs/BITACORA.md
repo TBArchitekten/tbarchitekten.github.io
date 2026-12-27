@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein Test, der nur in einem Browser und nur manchmal scheitert, hatte zwei Ursachen: Er klickte auf eine Karte, die gerade neu gezeichnet wurde, und dahinter lag ein wirklicher Fehler.
 - Quedó pendiente o sin probar: 22 Gesetze und Verordnungen und acht Listen. Die Probe aus #497 hat gezeigt, dass die Funktion die Listen von Nordrhein-Westfalen, Schleswig-Holstein und Hamburg lesen darf und kann; ob sie es regelmäßig tun soll, entscheidet Gari. Bis dahin ruft diese Probe niemand auf.
 - Nachtrag: PR #497 wurde am 27.12.2026 um 03:07 zusammengeführt; die neun Funktionen sind ausgeliefert (401 ohne Anmeldung), 26 Dateien live gleich. Die vier neuen Texte hat die Funktion ohne Fehler gelesen, kein Satz verlor seinen Halt.
-- PR: (siehe Merge)
+- PR: #498
 
 ---
 
