@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Vorschriften: Die Technischen Baubestimmungen von Nordrhein-Westfalen, Hamburg und Schleswig-Holstein · Claude
+- Qué cambió y por qué: Welche technische Regel in einem Land gilt und wie das Land sie anpasst, steht in seiner Liste der Technischen Baubestimmungen. Für diese drei Länder stand bisher nur ein Link da. Jetzt stehen sie im Wortlaut da, mit Tabellen, Formeln und Zeichnungen, und über jeder Richtlinie steht, mit welcher Nummer das Land sie eingeführt hat und welche Anlage sie ändert.
+  - **Nordrhein-Westfalen:** der Runderlass und seine Anlage. Eine Nummer, die dort nicht steht, führt ins Muster aller Länder.
+  - **Hamburg:** Das Original zeigt auch, was die Stadt streicht, durchgestrichen mitten im Satz. Wer es nur als Text liest, hält Gestrichenes für geltend. Das Programm erkennt den Strich und lässt diese Stellen weg; über dem Text steht es.
+  - **Schleswig-Holstein:** der Erlass vom 5. Mai 2025 und die ganze Ausgabe vom März 2025. Das Land folgt noch dem Muster 2024/1. Für Lüftungsanlagen und Schulen gilt dort eine ältere Fassung der Richtlinie; das steht jetzt darüber. Das Heft zählt seine Fußnoten auf jeder Seite neu: Jede steht nun bei der Seite, zu der sie gehört.
+- Archivos: neu `vorschriften-texte/{nw,hh,sh}-vvtb.json`, 14 Zeichnungen `vorschriften-bilder/sh-vvtb-*.png`, `scripts/vorschriften/laender_nw.py`; `laender_hh.py`, `laender.py`, `aus_pdf.py`; `vorschriften-{laender,verweis,kern}.js` mit Kopien, `office-vorschriften/quellen.mjs`, Anleitung, Technik, ESTADO, Tests.
+- Base de datos: keine Änderung am Aufbau; die drei Texte legt die Funktion ab.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`; noch nicht geschehen.
+- Cómo se probó: Nordrhein-Westfalen Wort für Wort gegen das PDF; in Hamburg jedes nicht gestrichene Wort; in Schleswig-Holstein fehlt kein Zeichen, Teile, Tabellen und Formeln sind mit dem Muster verglichen. Jeder Verweis in den Texten führt an eine Stelle, die es gibt; vier davon hatten es nicht getan.
+- Aprendizaje: Ein PDF als Text gelesen verliert, was nur gezeichnet ist: den Strich durch ein Wort, die Seite einer Fußnote.
+- Quedó pendiente o sin probar: die Verordnungen von Schleswig-Holstein; dort liegt jeder Jahrgang des Gesetzblatts seit 1947 offen.
+- Nachtrag: PR #502 wurde am 27.12.2026 um 08:11 zusammengeführt und ausgeliefert. Das Amtsblatt des Saarlandes antwortet jetzt; frei liegen dort aber nur die neuesten Nummern, das Archiv schließt Maschinen aus. In Schleswig-Holstein reicht die Datei eines Jahrgangs bis 848 MB; der Server holt davon nur das Stück mit den gesuchten Seiten.
+- PR: #503
+
+---
+
 ### 2026-12-27 · Vorschriften: Das Amtsblatt des Saarlandes erkennt das Office · Claude
 - Qué cambió y por qué: Das Amtsblatt des Saarlandes erlaubt Maschinen seine Dateien, gab dem Server aber nur eine leere Seite für alte Telefone: Es konnte dessen Kennung nicht einordnen. Dort nennt sich das Office jetzt in der üblichen Schreibweise für Programme, mit demselben Namen. Und wer eine Adresse bestellt, die woandershin führt, erfährt, wohin. Schleswig-Holstein hat sein Gesetz- und Verordnungsblatt seit 1947 im Netz, je Jahrgang eine Datei; davon holt der Server jetzt auch nur ein Stück.
 - Archivos: `supabase/functions/office-vorschriften/index.ts`, `docs/technik/VORSCHRIFTEN.md`, `tests/office-vorschriften-robots.test.mjs`.

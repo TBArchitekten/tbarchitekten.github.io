@@ -80,7 +80,7 @@ def pfade(a):
 
 def zeichen(t):
     """Im Blatt steht das untere halbe Anführungszeichen oft als Komma: ,substanziell‘ → ‚substanziell‘; und «Abs.2» ohne Abstand."""
-    t = re.sub(r'(?<![A-Za-z])((?:[A-Za-zÄÖÜäöüß]*)[Ff][li]) (?=[a-zäöüß]{2})', r'\1', t)  # «Verkehrsfl ächen»: Die Ligatur trennt das Wort.
+    t = re.sub(r'(?<![A-Za-z_])(?<!_f,)((?:[A-Za-zÄÖÜäöüß]*)[Ff][li]) (?=[a-zäöüß]{2})', r'\1', t)  # «Verkehrsfl ächen»: Die Ligatur trennt das Wort; der Index in p_fi nicht.
     t = re.sub(r'\b(Abs|Nrn?|Art|Buchst|S)\.(?=\d)', r'\1. ', t); t = re.sub(r'\bBuchst\.(?=[a-z]\b)', 'Buchst. ', t); t = re.sub(r'(?<=\d\.)(?=(?:' + E.MONATE + r')\b)', ' ', t)
     return re.sub(r'(?<![\w.)]),(?=[A-Za-zÄÖÜäöü][^,‘‚]{1,90}‘)', '‚', t)
 

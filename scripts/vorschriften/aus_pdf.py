@@ -7,7 +7,7 @@ Was je Dokument anders ist, steht in DOKUMENTE. Gelesen wird Zeichen für Zeiche
 Absätzen und Aufzählungen, Linien zu Tabellen, hochgestellte Zahlen zu Satznummern (⟨2⟩), Einheiten (m²) oder Fußnoten. Am Ende zählt das Programm nach:
 Jeder Buchstabe des PDF muss im Ergebnis stehen oder als weggelassen genannt sein.
 Die Knoten sind die von supabase/functions/office-vorschriften/lesen.mjs."""
-import json, os, re, sys, unicodedata
+import copy, json, os, re, sys, unicodedata
 from collections import Counter
 import pdfplumber
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -200,7 +200,7 @@ def tabellen(seite, nr):
                 if text: dick.setdefault(o, []).append(f)
         reihen = sorted(zeilen_); inhalt = [[zeilen_[o][a] for a in sorted(zeilen_[o])] for o in reihen]
         if not any(z[0] for r_ in inhalt for z in r_): continue
-        r.append({'kasten': t.bbox, 'zeilen': inhalt, 'spalten': len(xs) - 1, 'seite': nr, 'xs': xs, 'fett': [bool(dick.get(o)) and all(dick[o]) for o in reihen]})
+        r.append({'kasten': t.bbox, 'zeilen': inhalt, 'spalten': len(xs) - 1, 'seite': nr, 'seiten': [nr] * len(inhalt), 'xs': xs, 'fett': [bool(dick.get(o)) and all(dick[o]) for o in reihen]})
     return r
 
 
@@ -225,7 +225,25 @@ def weiter(alt, neu):
         for a, b in zip(letzte, rest[0]):
             if b[0]: a[0] = verbinde([a[0], b[0]]) if a[0] else b[0]
         rest = rest[1:]; fett_ = fett_[1:]
-    alt['zeilen'] += rest; alt['fett'] += fett_; alt['bis'] = neu['seite']; return True
+    alt['zeilen'] += rest; alt['fett'] += fett_; alt['seiten'] += [neu['seite']] * len(rest); alt['bis'] = neu['seite']; return True
+
+
+# Manche Hefte zählen die Fußnoten auf jeder Seite neu: Dasselbe Zeichen heißt dann auf der nächsten Seite etwas anderes (Angabe noten_je_seite).
+notenkern = lambda x: re.sub(r'\W+', '', x.lower())
+
+
+def mehrdeutig(noten):
+    """Steht dasselbe Zeichen für verschiedene Fußnoten? noten: [[Seite, Zeichen, Text]]"""
+    je = {}
+    for _, m, x in noten: je.setdefault(m, set()).add(notenkern(x))
+    return any(len(x) > 1 for x in je.values())
+
+
+def seitenweise(alt, neu):
+    """Eine Tabelle, deren Fußnoten auf der nächsten Seite neu zählen, bleibt je Seite eine eigene: mit demselben Kopf; eine zerschnittene Zeile bleibt auf der Seite, auf der sie beginnt."""
+    a, n = copy.deepcopy(alt), copy.deepcopy(neu); k = kopfzeilen(alt) if 'kopf' not in alt else alt['kopf']; lang = len(alt['zeilen'])
+    if not weiter(a, n): return
+    alt['zeilen'][-1] = a['zeilen'][lang - 1]; neu['zeilen'] = copy.deepcopy(alt['zeilen'][:k]) + a['zeilen'][lang:]; neu['fett'] = alt['fett'][:k] + a['fett'][lang:]; neu['seiten'] = [neu['seite']] * len(neu['zeilen']); neu['kopf'] = k
 
 
 def nah(l, d=5):
@@ -318,6 +336,7 @@ def folge(pdf, dok, bericht):
         for z in l:
             rand = z.oben < .12 * h or z.unten > .88 * h
             if re.match(r'(§|Art\.) ?\d', z.text) or z.fett and z.g > 11.5 and re.fullmatch(r'Anhang \d+', z.text): bleibt.append(z); continue
+            if dok.get('kopf_klein') and z.oben < dok['kopf_bis'] and z.g < 11 and not z.fett: bericht['weg'].append(f'S. {nr}: {z.text}'); continue  # über dem Text steht auf jeder Seite, wo man ist
             if dok.get('kopf_auch') and z.oben < dok['kopf_bis'] and re.match(dok['kopf_auch'], z.text): bericht['weg'].append(f'S. {nr}: {z.text}'); continue
             if dok.get('kopf_bis') and z.oben < dok['kopf_bis'] and (z.g < 9.6 or z.text in ('Teil', 'Anlagen | Teil')) and re.match(r'(Teil|Anhang (?:HE )?\d+)\b|(Anlagen \| Teil|Bezugsquellennachweis)$', z.text) and (len(z.text) < 8 or z.g < 8.6 or not z.fett or z.text == 'Anlagen | Teil'): bericht['weg'].append(f'S. {nr}: {z.text}'); continue
             if rand and (wie[norm(z.text)] >= grenze or re.fullmatch(r'(Seite )?[-–]? ?\d{1,3} ?[-–]?( (von|/) \d+)?', z.text)): bericht['weg'].append(f'S. {nr}: {z.text}'); continue
@@ -337,10 +356,14 @@ def folge(pdf, dok, bericht):
         elemente = [('z', z.unten, z) for z in bleibt] + [('t', t['kasten'][1], t) for t in tab] + [('b', b['kasten'][1], b) for b in bild]; elemente.sort(key=lambda e: e[1])
         r += [(a, x) for a, _, x in elemente]; r += [('f', [nr, m, re.sub(r' +Seite \d+ von \d+$', '', verbinde(t))]) for m, t in noten]
     # Eine Tabelle, die auf der nächsten Seite weitergeht, ist eine.
-    aus = []
+    aus = []; je = {}
+    for a, x in r if dok.get('noten_je_seite') else ():
+        if a == 'f': je.setdefault(x[0], []).append(x)
     for a, x in r:
         vor = next((y for y in reversed(aus) if y[0] != 'f'), None)
-        if a == 't' and vor and vor[0] == 't' and weiter(vor[1], x): continue
+        if a == 't' and vor and vor[0] == 't':
+            if je and mehrdeutig(je.get(vor[1].get('bis', vor[1]['seite']), []) + je.get(x['seite'], [])): seitenweise(vor[1], x)
+            elif weiter(vor[1], x): continue
         aus.append((a, x))
     return aus
 
@@ -501,6 +524,18 @@ def erlass_ni(datei):
     return aus
 
 
+def erlass_sh(datei):
+    """Der Erlass aus dem Amtsblatt (eigene Datei daneben): Nummern 1 bis 9, darunter ab wann und für welche laufenden Verfahren die Ausgabe gilt."""
+    with pdfplumber.open(re.sub(r'\.pdf$', '-erlass.pdf', datei)) as pdf: z = [x.text for nr, s in enumerate(pdf.pages, 1) for x in zeilen(s.chars, nr) if not re.match(r'\d$|Amtsblatt für Schleswig-Holstein|Nummer 2025/206$|vom 5\. Juni 2025$', x.text)]
+    i = next(i for i, x in enumerate(z) if x.startswith('1. Auf Grund des § 85a')); j = next(j for j, x in enumerate(z) if re.match(r'\*+\)? ?Gl\.', x)); nummern = []
+    for x in z[i:j]:
+        if re.match(str(len(nummern) + 1) + r'\. +[A-ZÄÖÜ]', x): nummern.append([x.split(' ', 1)[1].strip()])
+        else: nummern[-1].append(x)
+    if len(nummern) != 9: raise SystemExit(f'Erlass Schleswig-Holstein: {len(nummern)} Nummern')
+    # Der Hinweis «*) Gl.Nr. 2130.126» nennt nur die Ordnungsnummer der alten Liste.
+    return [{'schluessel': str(n), 'nr': str(n), 'titel': '', 'gliederung': ['Erlass vom 5. Mai 2025'], 'inhalt': [['a', '', [['p', re.sub(r' \*\)', '', verbinde(l))]]]]} for n, l in enumerate(nummern, 1)]
+
+
 def magere_titel(l, dok):
     """Niedersachsen setzt nur die Teile und ihre Kapitel fett. Mager stehen «A 1.1 Allgemeines», die Reihen «A 1.2.1 …» über die ganze Tabelle und rechts am Rand «Anlage A 1.2.1/1»."""
     # Unter einem Strich stehen die Fußnoten einer Anlage, mitten auf der Seite.
@@ -533,12 +568,12 @@ def magere_titel(l, dok):
 
 def baubestimmungen(l, dok, bericht):
     """Die Technischen Baubestimmungen: Teile A bis D mit Tabellen, dahinter ihre Anlagen, am Schluss die Anhänge."""
-    kap = re.compile(r'^([A-D]) ?(\d+(?:\.\d+)*)\.? +(\S.*)$'); anlage = re.compile(r'^Anlage ([A-D]) ?(\d[\d.]*/(?:BW ?)?\d+(?: ?Bay)?)\b[: ]*(.*)$'); anhang = re.compile(r'^Anhang ((?:HE )?\d+)$'); innen = re.compile(r'^(\d{1,2}(?:\.\d{1,2}){0,3})\.? +(\S.*)$'); innenanlage = re.compile(r'^Anlage (\d+)\b[: ]*(.*)$', re.I)
+    kap = re.compile(r'^([A-D]) ?(\d+(?:\.\d+)*)\.? +(\S.*)$'); anlage = re.compile(r'^Anlage ([A-D]) ?(\d[\d.]*/(?:BW ?)?\d+(?: ?Bay)?|(?<=C )(?:2\.\d+\.\d+|[34]\.\d+(?:\.\d+)?))\b[: ]*(.*)$'); anhang = re.compile(r'^Anhang ((?:HE )?\d+)$'); innen = re.compile(r'^(\d{1,2}(?:\.\d{1,2}){0,3})\.? +(\S.*)$'); innenanlage = re.compile(r'^Anlage (\d+)\b[: ]*(.*)$', re.I)
     teile = []; name = {}; buch = {}; akt = None; art = ''; an = None; i = 0; letzte = ''; inhalt = False
     schl = lambda t: re.sub(r'-+', '-', re.sub(r'[^a-z0-9]+', '-', t.lower())).strip('-')
     if dok.get('mager'): magere_titel(l, dok)
     for x, z in l:
-        if x == 'z' and z.seite == dok.get('fett_auch', (0, ''))[0] and re.match(dok['fett_auch'][1], z.text): z.fett = True  # eine Überschrift, die mager gesetzt ist
+        if x == 'z' and (z.seite == dok.get('fett_auch', (0, ''))[0] and re.match(dok['fett_auch'][1], z.text) or re.fullmatch(dok.get('fett_zeilen', r'(?!)'), z.text)): z.fett = True  # eine Überschrift, die mager gesetzt ist
 
     def neu(nr, titel, glied, ab=None):
         nonlocal akt
@@ -579,7 +614,7 @@ def baubestimmungen(l, dok, bericht):
             titel = verbinde([m[3]] + r); name[b + ' ' + n] = b + ' ' + n + ' · ' + titel; neu(b + ' ' + n, titel, ([buch[b]] if b in buch else []) + oben(b, n)); art = 'teil'; i = j; continue
         if a == 'z' and z.fett and art != 'anhang' and (m := anlage.match(z.text)):
             r, j = fortsetzung(i + 1, z, 3.2); b, n = m[1], m[2].replace(' ', ''); titel = verbinde(([m[3]] if m[3] and not re.fullmatch(r'\*+\)', m[3]) else []) + r)
-            neu('Anlage ' + b + ' ' + n, titel, ([buch[b]] if b in buch else []) + oben(b, n.split('/')[0])[:2] + ['Anlagen']); i = j; continue
+            neu('Anlage ' + b + ' ' + n, titel, ([buch[b]] if b in buch else []) + oben(b, n.split('/')[0] if '/' in n else n.rpartition('.')[0])[:2] + ['Anlagen']); i = j; continue
         if a == 'z' and art == 'anhang' and z.fett and (m := innen.match(z.text)) and m[1].count('.') <= dok.get('tiefe_anhang', 1) and folgt_nummer(letzte, m[1]):
             r, j = fortsetzung(i + 1, z); letzte = m[1]; titel = verbinde([m[2]] + r); name[f'Anhang {an}, {m[1]}'] = m[1] + ' · ' + titel
             glied = [name['Anhang ' + an]] + ([name[f"Anhang {an}, {m[1].split('.')[0]}"]] if '.' in m[1] and f"Anhang {an}, {m[1].split('.')[0]}" in name else []); neu(f'Anhang {an}, {m[1]}', titel, glied); i = j; continue
@@ -589,19 +624,22 @@ def baubestimmungen(l, dok, bericht):
         if a == 'z' and z.fett and art != 'anhang' and (m := re.match(r'^([EF])\s+(Bezugsquellennachweis|Inkrafttreten, Außerkrafttreten)$', z.text)): neu('Teil ' + m[1], m[2], []); art = 'teil'; i += 1; continue
         if a == 't' and art == 'teil':
             # Eine Tabelle der Teile A bis D: Jede fette Zeile mit Nummer beginnt einen eigenen Abschnitt.
-            k = kopfzeilen(z); kopf = z['zeilen'][:k]; stueck = None; hier = []
-            for r, f in zip(z['zeilen'][k:], z['fett'][k:]):
+            k = 0 if dok.get('ohne_kopf') and re.match(r'[A-D] ?\d+(?:\.\d+)+\s', z['zeilen'][0][0][0]) else kopfzeilen(z); kopf = z['zeilen'][:k]; stueck = None; hier = []
+            for r, f, seite in zip(z['zeilen'][k:], z['fett'][k:], z['seiten'][k:]):
                 ganz = r[0][0] if r and r[0][1] >= z['spalten'] - 1 else r[0][0] + ' ' + r[1][0] if len(r) > 1 and r[1][1] >= 2 else ''; m = re.match(r'^([A-D]) ?(\d+(?:\.\d+)*)\s+(\S[\s\S]*)$', ganz)
-                if m and f:
-                    nr = m[1] + ' ' + m[2]; satz = re.search(r'\n(?=[^\n]*(?:\n[^\n]*)?\bmüssen\b)', m[3]) if dok.get('mager') else None; titel = (m[3][:satz.start()] if satz else m[3]).replace('\n', ' '); name[nr] = nr + ' · ' + titel; neu(nr, titel, ([buch[m[1]]] if m[1] in buch else []) + oben(m[1], m[2])); stueck = None
+                satz = m and re.search(r'\n(?=[^\n]*(?:\n[^\n]*)?\bmüssen\b)' if dok.get('mager') else dok.get('satz_darunter', r'(?!)'), m[3])
+                if m and (f or satz and not dok.get('mager')):
+                    nr = m[1] + ' ' + m[2]; titel = (m[3][:satz.start()] if satz else m[3]).replace('\n', ' '); name[nr] = nr + ' · ' + titel; neu(nr, titel, ([buch[m[1]]] if m[1] in buch else []) + oben(m[1], m[2])); stueck = None
                     if satz: akt['vorsatz'] = verbinde(m[3][satz.end():].split('\n'))
                     continue
-                if stueck is None: stueck = {**z, 'zeilen': list(kopf), 'fett': [True] * k, 'kopf': k}; akt['zeilen'].append(('t', stueck)); hier.append((akt, stueck))
-                stueck['zeilen'].append(r); stueck['fett'].append(f)
+                if stueck is None: stueck = {**z, 'seite': seite, 'zeilen': list(kopf), 'fett': [True] * k, 'seiten': [seite] * k, 'kopf': k}; akt['zeilen'].append(('t', stueck)); hier.append((akt, stueck))
+                stueck['zeilen'].append(r); stueck['fett'].append(f); stueck['seiten'].append(seite)
             # Die Fußnoten aller Seiten dieser Tabelle stehen dahinter: Jede kommt zu den Abschnitten, in deren Zeilen ihr Zeichen steht.
             i += 1; rest = []
             while i < len(l) and l[i][0] == 'f':
-                zeichen = l[i][1][1]; wo = [t for t, st in hier if re.search(r'(?<![m⁰¹²³⁴-⁹])' + re.escape(zeichen) + r'(?![⁰¹²³⁴-⁹])', ' '.join(c[0] for r in st['zeilen'] for c in r))]
+                zeichen = l[i][1][1]; trifft = lambda st, seiten: re.search(r'(?<![m⁰¹²³⁴-⁹])' + re.escape(zeichen) + r'(?![⁰¹²³⁴-⁹])', ' '.join(c[0] for r, s in zip(st['zeilen'], st['seiten']) if not seiten or s in seiten for c in r))
+                wo = [t for t, st in hier if trifft(st, ())]
+                if dok.get('noten_je_seite'): wo = [t for t, st in hier if trifft(st, (l[i][1][0],))] or [t for t, st in hier if trifft(st, (l[i][1][0] - 1,))] or wo  # auf derselben Seite; eine zerschnittene Zeile beginnt auf der davor
                 for t in wo: t['zeilen'].append(l[i])
                 if not wo: rest.append(l[i])
                 i += 1
@@ -637,7 +675,12 @@ def knoten(l, dok, noten, unter=''):
         if akt is None: absatz('')
         (stapel[-1]['punkt'][1] if stapel else akt[2]).append(kn)
     letzte = ''; offen = None  # der Absatz, der noch weitergeht: Liste seiner Zeilen
-    texte = []
+    texte = []; einzeln = dok.get('noten_je_seite') and mehrdeutig(noten); wo = {}; seite = None
+
+    def merke():  # auf welcher Seite ein Absatz, eine Tabelle oder ein Punkt beginnt
+        for k in absaetze[-1][2] if einzeln and absaetze else ():
+            wo.setdefault(id(k), seite)
+            for x in k[1] if k[0] == 'l' else (): wo.setdefault(id(x), seite)
 
     def neu(text, ziel):
         nonlocal offen
@@ -645,6 +688,7 @@ def knoten(l, dok, noten, unter=''):
     for a, z in l:
         if a == 'f':
             continue
+        merke(); seite = z.seite if a == 'z' else z.get('seite', seite)
         if a == 'b':
             if akt is None: absatz('')
             stapel = []; dok['abbildungen'].append(z); akt[2].append(['b', z.setdefault('name', f"{dok['name']}-{len(dok['abbildungen'])}"), z['titel'], beschriftung(z)]); offen = None; vor = None; continue
@@ -683,7 +727,7 @@ def knoten(l, dok, noten, unter=''):
             if rest: neu(rest, punkt[1])
             else: offen = None; stapel[-1]['leer'] = True
             vor = z; continue
-        frisch = offen is None or t.startswith('⟨1⟩') or gleich and luecke > dok['zeile'] + .42 * z.g or not gleich and endet and not voll or endet and re.match(r'⟨\d+⟩', t) and stapel and z.x0 < stapel[-1]['ab'] - 3
+        frisch = offen is None or re.fullmatch(dok.get('fett_zeilen', r'(?!)'), t) or t.startswith('⟨1⟩') or gleich and luecke > dok['zeile'] + .42 * z.g or not gleich and endet and not voll or endet and re.match(r'⟨\d+⟩', t) and stapel and z.x0 < stapel[-1]['ab'] - 3
         if stapel:
             s = stapel[-1]
             if s.get('leer'): s['leer'] = False; s['ab'] = z.x0; neu(t, s['punkt'][1]); vor = z; continue
@@ -697,12 +741,37 @@ def knoten(l, dok, noten, unter=''):
         if frisch: neu(t, stapel[-1]['punkt'][1] if stapel else akt[2])
         else: offen.append(t)
         vor = z
+    merke()
     for k in texte: k[1] = verbinde(k[1])
     for x in absaetze: putze(x[2])
     r = [x for x in absaetze if x[2]]
+    if einzeln: noten_einordnen(r, noten, wo); return r
     gesehen = {n[1] for n in noten}
     for n in noten: r[-1][2].append(['f', n[1] + ' ' + n[2]]) if r else None
     return r
+
+
+def noten_einordnen(r, noten, wo):
+    """Zählen die Fußnoten auf jeder Seite neu, steht jede hinter dem letzten Absatz, der auf ihrer Seite beginnt; eine Aufzählung über zwei Seiten wird dort geteilt."""
+    mit = {n[0] for n in noten}
+    for a in r:
+        neu = []
+        for k in a[2]:
+            if k[0] != 'l': neu.append((wo[id(k)], k)); continue
+            punkte = []
+            for x in k[1]:
+                s = wo[id(x)]
+                if punkte and (s == punkte[-1][0] or not mit & set(range(punkte[-1][0], s))): punkte[-1][1].append(x)
+                else: punkte.append((s, [x]))
+            neu += [(s, ['l', x]) for s, x in punkte]
+        a[2][:] = [k for _, k in neu]; wo.update({id(k): s for s, k in neu})
+    gilt = {}
+    for nr, m, x in noten:
+        if all(gilt.get(n[1]) == notenkern(n[2]) for n in noten if n[0] == nr): continue  # Diese Seite wiederholt nur, was schon dasteht
+        a, i = next(((a, i) for a in reversed(r) for i in range(len(a[2]) - 1, -1, -1) if a[2][i][0] != 'f' and wo[id(a[2][i])] <= nr), (r[0], -1))
+        while i + 1 < len(a[2]) and a[2][i + 1][0] == 'f': i += 1
+        a[2].insert(i + 1, ['f', m + ' ' + x])
+        if (nr, m, x) == tuple([n for n in noten if n[0] == nr][-1]): gilt.update({n[1]: notenkern(n[2]) for n in noten if n[0] == nr})
 
 
 rangfolge = lambda w: {'z': 1, 'k': 1, 'b': 2, 'b2': 3}.get(w, 4)
@@ -828,7 +897,7 @@ def lies(kennung, datei):
     eigene = dok['davor'](datei) if dok.get('davor') else []
     if dok.get('bis'): teile = teile[:next(i for i, t in enumerate(teile) if t['schluessel'] == dok['bis']) + 1]
     for t in teile:
-        noten = [z for a, z in t['zeilen'] if a == 'f' and (re.search(r'Kultus', z[2]) or not re.search(r'2015/1535|98/34/EG', z[2]))]; noten = [z for n, z in enumerate(noten) if z[1:] not in [x[1:] for x in noten[:n]]]
+        noten = [z for a, z in t['zeilen'] if a == 'f' and (re.search(r'Kultus', z[2]) or not re.search(r'2015/1535|98/34/EG', z[2]))]; noten = noten if dok.get('noten_je_seite') and mehrdeutig(noten) else [z for n, z in enumerate(noten) if z[1:] not in [x[1:] for x in noten[:n]] and not (dok.get('noten_je_seite') and (z[1], notenkern(z[2])) in [(x[1], notenkern(x[2])) for x in noten[:n]])]
         if dok['art'] == 'nummer' and t['titel'].startswith('⟨1⟩') and t['zeilen'] and t['zeilen'][0][0] == 'z': t['titel'] = t['titel'][3:]; t['zeilen'][0][1].text = '⟨1⟩' + t['zeilen'][0][1].text
         t['inhalt'] = knoten(t['zeilen'], dok, noten, t.get('zahl', '') if dok['art'] == 'nummer' else '*' if dok['art'] == 'tb' and t['nr'].startswith('An') else '')
         if t.get('vorsatz'): t['inhalt'].insert(0, ['a', '', [['p', t['vorsatz']]]])  # was in der Reihe mit der Überschrift steht
@@ -1360,6 +1429,90 @@ def be_nachlesen(teile):
     d3 = next(t for t in teile if t['schluessel'] == 'd-3'); d3['gliederung'] = d3['gliederung'][:1]
 
 
+def zerlegt(teil, anfang, muster):
+    """Ein Absatz, der mehrere Einträge enthält: Vor jeder Stelle, auf die «muster» passt, beginnt ein neuer."""
+    for a in teil['inhalt']:
+        for i, x in enumerate(a[2]):
+            if x[0] == 'p' and x[1].startswith(anfang):
+                stuecke = re.split(r' (?=(?:' + muster + r'))', x[1])
+                if len(stuecke) < 2: break
+                a[2][i:i + 1] = [['p', y] for y in stuecke]; return
+    raise SystemExit(f"{teil['schluessel']}: «{anfang}» lässt sich nicht teilen")
+
+
+def punkte_abc(teil, danach=''):
+    """«a. … b. … c. …» in einem Absatz: davor die Einleitung, dann die Aufzählung, dahinter, was mit «danach» beginnt."""
+    for a in teil['inhalt']:
+        for i, x in enumerate(a[2]):
+            m = re.search(r'(?:^| )a\. ', x[1]) if x[0] == 'p' and re.search(r'(?:^| )a\. .* b\. ', x[1]) else None
+            if not m: continue
+            vor, rest = x[1][:m.start()], x[1][m.end():]; rest, _, nach = rest.partition(' ' + danach) if danach else (rest, '', ''); l = []
+            for b in 'bcdefgh':
+                teil_, s, weiter = rest.partition(f' {b}. ')
+                l.append(teil_)
+                if not s: break
+                rest = weiter
+            a[2][i:i + 1] = ([['p', vor]] if vor else []) + [['l', [[z + '.', [['p', y]]] for z, y in zip('abcdefgh', l)]]] + ([['p', danach + nach]] if danach else []); return
+    raise SystemExit(f"{teil['schluessel']}: keine Aufzählung a. b.")
+
+
+def formeln_sh(inhalt):
+    """Anhang 12 Anlage 1: Die Brüche der Gleichungen (1) bis (4) stehen im Blatt über- und nebeneinander. Es sind Wort für Wort die der MVV TB; ihr Satz wird übernommen, sobald auch alle anderen Wörter dieselben sind."""
+    muster = next(t for t in json.load(open(os.path.join(HIER, '..', '..', 'vorschriften-texte', 'bund-mvvtb.json'), encoding='utf-8'))['teile'] if t['schluessel'] == 'anhang-12-anlage-1')['inhalt']
+    texte = lambda k: [y for x in k for y in (texte(x[2]) if x[0] == 'a' else [x[1]] if x[0] == 'p' else [z for p in x[1] for z in texte(p[1])] if x[0] == 'l' else [])]
+    worte = lambda k: Counter(w for t in texte(k) for w in re.findall(r'(?<![_\w])[A-Za-zÄÖÜäöüß]{4,}(?![_\w])', t) if not re.match(r'(max|HRd|HE|fctk)', w))
+    neu = [x for x in muster[0][2] if x[0] == 'p']; a, b = worte(inhalt), worte([['a', '', neu]]); fremd = {w: (a[w], b[w]) for w in set(a) | set(b) if a[w] != b[w]}
+    if fremd != {'dürfen': (2, 1), 'darf': (0, 1), 'Rahmenmodell': (4, 3), 'Modell': (4, 3), 'durchgehenden': (6, 5), 'Streben': (9, 8), 'Balkenmodell': (5, 4), 'Statische': (1, 0), 'Modelle': (4, 3), 'horizontale': (2, 1), 'Scherkräfte': (1, 0)}: raise SystemExit('Schleswig-Holstein, Anhang 12 Anlage 1 lautet anders: ' + str(fremd))
+    bild = [x for x in (y for k in inhalt for y in k[2]) if x[0] == 'b']; r = []
+    for x in neu:
+        r.append(['p', x[1].replace('es darf keine Zugspannung', 'es dürfen keine Zugspannung')])
+        for anfang, n in (('c) Balkenmodell', 0), ('0,40 + 0,60', 1), ('Der Bemessungswiderstand H_Rd,2 des Modells', 2)):
+            if x[1].startswith(anfang): r.append(bild[n])
+    if len(bild) != 3 or sum(x[0] == 'b' for x in r) != 3: raise SystemExit('Schleswig-Holstein, Anhang 12 Anlage 1: die Zeichnungen')
+    return [['a', '', r]]
+
+
+def sh_nachlesen(teile):
+    """Schleswig-Holstein setzt den Titel eines Anhangs unter einen Strich; Anhang 12 zählt mit Buchstaben, und was hinter dem letzten Punkt eines Anhangs steht, ist mager überschrieben."""
+    for t in teile:
+        if t['nr'].startswith('Anhang') and t['titel'].startswith('- '): t['titel'] = t['titel'][2:]
+        t['gliederung'] = [re.sub(r'^(Anhang \d+ · )- ', r'\1', x) for x in t['gliederung']]
+    if any(t['titel'].startswith(('- ', '– ')) for t in teile if t['nr'].startswith('Anhang ') and ',' not in t['nr']): raise SystemExit('Schleswig-Holstein: ein Anhang mit Strich im Titel')
+    abteilen(teile, 'anhang-4-10-3', 'Anlage zu Anhang 4:', 'anhang-4-anlage', 'Anhang 4 Anlage'); abteilen(teile, 'anhang-10-10-2', 'Anhang A – Obergrenzen', 'anhang-10-anhang-a', 'Anhang 10 Anhang A', 'Obergrenzen')
+    abteilen(teile, 'anhang-9-2-4', 'Abkürzungsverzeichnis', 'anhang-9-abkuerzungsverzeichnis', 'Anhang 9 Abkürzungsverzeichnis'); abteilen(teile, 'anhang-9-abkuerzungsverzeichnis', 'Literatur- und Normenverzeichnis', 'anhang-9-literatur-und-normenverzeichnis', 'Anhang 9 Literatur- und Normenverzeichnis')
+    je = {t['schluessel']: t for t in teile}; t = je['anhang-4-anlage']; erste = t['inhalt'][0][2]; t['titel'] = erste.pop(0)[1]
+    for t in teile:  # was so abgeteilt ist, gehört nicht mehr zu dem Punkt davor
+        if t['schluessel'] in ('anhang-4-anlage', 'anhang-10-anhang-a', 'anhang-9-abkuerzungsverzeichnis', 'anhang-9-literatur-und-normenverzeichnis'): t['gliederung'] = t['gliederung'][:1]
+    # Die Fußnote zu 2.4 steht hinter dem Verzeichnis der Normen
+    von, zu = je['anhang-9-2-4']['inhalt'][-1][2], next(t for t in teile if t['schluessel'] == 'anhang-9-literatur-und-normenverzeichnis')['inhalt'][-1][2]; von += [x for x in zu if x[0] == 'f']; zu[:] = [x for x in zu if x[0] != 'f']
+    for k, anfang in (('anlage-a-1-2-5-1', 'DIN 20000-1:'), ('anlage-a-1-2-5-1', 'DIN 20000-4:'), ('anlage-a-1-2-6-1', 'DIN 20000-401:')): zerlegt(je[k], anfang, r'DIN 20000-\d+:\S+ (?:und|Anwendung)|DIN 18580:')
+    zerlegt(je['anhang-17-6'], 'DIN 4149:', r'DIN (?:EN |ISO )*[\d-]+:\d{4}-\d{1,2} [A-ZÄÖÜ]|AwSV Verordnung|RAL-GZ|Z-30\.3-6'); k = je['anlage-a-1-2-5-1']['inhalt']; i, j = next((i, j) for i, a in enumerate(k) for j, x in enumerate(a[2]) if x[0] == 'p' and x[1].startswith('1a In Ermangelung'))
+    k[i + 1:i + 1] = [['a', '1a', [['p', k[i][2][j][1][3:]]] + k[i][2][j + 1:]]]; del k[i][2][j:]
+    punkte_abc(je['anlage-b-2-2-1-1']); punkte_abc(je['anhang-4-5-3'], 'Fahrschachttüren mit der Klassifizierung'); punkte_abc(je['anhang-14-1-7'])
+    vor = 'anhang-12'
+    for k, anfang, titel in (('a', 'A Spezielle Definitionen', 'Spezielle Definitionen'), ('b', 'B Standsicherheit und Gebrauchstauglichkeit', 'Standsicherheit und Gebrauchstauglichkeit'), ('b1', 'B1 Bemessung, Konstruktion und Ausführung', 'Bemessung, Konstruktion und Ausführung'), ('b2', 'B2 ', ''),
+            ('c', 'C Brandschutz', 'Brandschutz'), ('c1', 'C1 Feuerwiderstand', 'Feuerwiderstand'), ('c2', 'C2 Brandverhalten', 'Brandverhalten'), ('d', 'D Schallschutz', 'Schallschutz'), ('e', 'E Wärmeschutz', 'Wärmeschutz'), ('literatur', 'Literatur', '')):
+        if k == 'b': vor = 'anhang-12-4'
+        neu = 'anhang-12-' + k; abteilen(teile, vor, anfang, neu, 'Anhang 12 ' + (k.upper() if len(k) < 3 else 'Literatur'), titel); vor = neu
+    a = next(t for t in teile if t['schluessel'] == 'anhang-12-a'); wurzel = a['gliederung'] = ['Anhang 12 · ' + je['anhang-12']['titel']]
+    for n in '1234':
+        t = je['anhang-12-' + n]; a['inhalt'].append(['a', n, [['p', t['titel']]] + [x for y in t['inhalt'] for x in y[2]]]); teile.remove(t)
+    for t in teile:
+        if m := re.fullmatch(r'anhang-12-([b-e])(\d)?', t['schluessel']): t['gliederung'] = wurzel + ([m[1].upper() + ' · ' + next(x['titel'] for x in teile if x['schluessel'] == 'anhang-12-' + m[1])] if m[2] else [])
+        if t['schluessel'] == 'anhang-12-literatur':
+            t['gliederung'] = wurzel; zerlegt(t, '[1] ', r'\[\d+\] ')
+            for x in t['inhalt'][0][2]:  # zwei Normen stehen dort in zwei Zeilen neben ihrem Titel
+                x[1] = re.sub(r'^\[7\] (DIN \S+ \S+) (.*) (DIN EN 1992-1-1/A1:2015-03) (.*)$', r'[7] \1, \3 \2 \4', x[1]); x[1] = re.sub(r'^\[8\] (DIN EN 1992-1-1/NA) Nationaler Anhang: (2013-04) - (.*) (DIN EN 1992-1-1/NA/A1:2015-12) (.*)$', r'[8] \1:\2, \4 \3 \5', x[1])
+    # B2 ist ein fett gesetzter Satz. Die Fußnoten gehören zum Anfang des Anhangs (B1 nennt sie noch einmal) und zu C2.
+    je = {t['schluessel']: t for t in teile}; b2 = je['anhang-12-b2']; satz = b2['inhalt'][0][2].pop(0); fuss = []
+    for t in teile:
+        for a in t['inhalt'] if re.match(r'anhang-12(-[a-e]\d?|-literatur)?$', t['schluessel']) else (): fuss += [x for x in a[2] if x[0] == 'f']; a[2][:] = [x for x in a[2] if x[0] != 'f']
+    if not satz[1].startswith('Zusätzlich zu DIN EN 1992-1-1') or not satz[1].endswith('gilt Folgendes:'): raise SystemExit('Schleswig-Holstein: Anhang 12 B2 steht anders da')
+    if [x[1][:44] for x in fuss] != ['¹ In Deutschland umgesetzt durch DIN EN 1543', '² In Deutschland umgesetzt durch DIN EN 1549', '¹ In Deutschland umgesetzt durch DIN EN 1316', '² Bei der sinngemäßen Anwendung der TR „WDVS']: raise SystemExit('Schleswig-Holstein: die Fußnoten in Anhang 12: ' + str(fuss))
+    b2['titel'] = satz[1]
+    for k, welche in (('anhang-12', fuss[:2]), ('anhang-12-b1', fuss[:2]), ('anhang-12-c2', fuss[2:])): je[k]['inhalt'][-1][2].extend([list(x) for x in welche])
+
+
 def he_nachlesen(teile):
     he_tabelle_a22(teile); je = {t['schluessel']: t for t in teile}; p = lambda x: ['p', x]
     # Fett gesetzte Anlagen kommen als Überschrift an
@@ -1470,6 +1623,15 @@ DOKUMENTE = {
     # Der Text steht in abschriften/ni-feuerwehr.txt: Im Heft haben die Schriften keine lesbaren Zeichen. Von hier kommen nur die gescannten Zeichnungen.
     'ni-feuerwehr': {'art': 'nummer', 'nur_bilder': True, 'seiten': (161, 166), 'schnitte': {'1': (4, (50, 305, 512, 640)), '2': (5, (105, 44, 548, 358)), '3': (5, (145, 392, 485, 634)), '4': (6, (56, 44, 480, 246))}},
     'be-vvtb': {'art': 'tb', 'lesung': 1, 'nach': be_nachlesen, 'aendern': {'anhang-c-1': loeschwasser_be}, 'ersetzen': [('\uf06cv', 'ℓv'), (r'EI 90 \(i\uf06co\)', 'EI 90 (i→o)'), (r'EI 90-ef \(i\uf06co\)', 'EI 90-ef (i←o)'), ('\uf074', '⧫')], 'anhang_abc': True, 'kopf_bis': 56, 'ohne_seiten': (1, 2, 3, 8, 185), 'giltAb': '2026-05-16', 'stand': 'vom 29. April 2026 (ABl. S. 1210)', 'quelle': 'Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen (berlin.de)'},
+    'sh-vvtb': {'art': 'tb', 'davor': erlass_sh, 'ersetzen': [('\uf074', '⧫'), ('Nicht besetzt Hinweis:', 'Nicht besetzt\nHinweis:')], 'noten_je_seite': True, 'nach': sh_nachlesen, 'berichtigt': [('a-2-2-2', 'Beherbergungsstätten-verordnung', 'Beherbergungsstättenverordnung'), ('anhang-8-anlage-2', 'mono-npropylether', 'mono-n-propylether'), ('anhang-8-anlage-2', 'mono-nbutylether', 'mono-n-butylether', 2), ('anhang-8-anlage-2', 'mono-tbutylether', 'mono-t-butylether'),
+        ('anhang-8-anlage-2', '/clinventory-database', '/cl-inventory-database'), ('anhang-10-4', 'Geringfügigkeits-schwellen', 'Geringfügigkeitsschwellen'), ('anhang-11-2-1', 'ober-flächenbündig', 'oberflächenbündig'), ('anhang-14-10-3', 'Betriebs-zuverlässigkeit', 'Betriebszuverlässigkeit', 5), ('anhang-17-4-3', 'Auffang-wannen', 'Auffangwannen')],
+        'aendern': {'anhang-12-anlage-1': formeln_sh}, 'ohne_seiten': (1, 2, 3, 329, 330, 331, 332, 333), 'kopf_bis': 56, 'kopf_klein': True, 'fett_zeilen': r'Abkürzungsverzeichnis|Literatur- und Normenverzeichnis|Literatur', 'ohne_kopf': True, 'bilder_fest': {
+        26: [((106, 550, 305, 624), 'Bild: Vertikale Stoßfuge in Wandebene bei Brandwänden')], 148: [((66, 106, 330, 264), 'Bild 1: Übergreifungsstoß mit bestehender Bewehrung für Bewehrungsanschlüsse von Platten und Balken'),
+        ((66, 303, 330, 500), 'Bild 2: Übergreifungsstoß mit bestehender Bewehrung einer biegebeanspruchten Stütze oder Wand an ein Fundament. Die Bewehrungsstäbe sind zugbeansprucht.'), ((66, 553, 380, 700), 'Bild 3: Endverankerung von Platten oder Balken')],
+        149: [((66, 64, 300, 262), 'Bild 4: Bewehrungsanschlüsse überwiegend auf Druck beanspruchter Bauteile'), ((66, 300, 420, 464), 'Bild 5: Verankerung von Bewehrung zur Abdeckung der Zugkraftlinie im auf Biegung beanspruchten Bauteil')],
+        150: [((66, 100, 530, 316), 'Bild 6: Abstände zwischen existierenden und nachträglich zu installierenden Bewehrungsstäben und Abstand zum (parallelen) Rand.')], 196: [((66, 243, 530, 597), 'Abbildung 1: Ansicht und Grundriss des Prüfstandes')],
+        197: [((60, 78, 530, 655), 'Abbildung 2: Messstellen am Prüfstand')], 221: [((66, 66, 548, 268), 'Abbildung 1: Beispiel einer Gruppeneinteilung')], 259: [((66, 265, 530, 446), 'Abb. 1: Statische Modelle für horizontale Scherkräfte H_Ed')],
+        260: [((66, 332, 300, 474), 'Abb. 2: Bezeichnungen')], 261: [((66, 118, 372, 402), 'Abb. 3: Höhe d_c einer durchgehenden Strebe')], 316: [((66, 79, 240, 356), 'Bild 1. Kennzeichnung')]}, 'satz_darunter': r'[\n ](?=§ 85a Abs\. 1 Satz 3 LBO gilt nicht|Bauliche Anlagen müssen nach § 13|Grundstücksentwässerungsanlagen müssen so)', 'giltAb': '2025-06-05', 'stand': 'Ausgabe März 2025, Erlass vom 5. Mai 2025 (Amtsbl. Schl.-H. 2025/206)', 'quelle': 'Ministerium für Inneres, Kommunales, Wohnen und Sport des Landes Schleswig-Holstein (schleswig-holstein.de)'},
     'he-vvtb': {'art': 'tb', 'lesung': 1, 'durchgestrichen': True, 'nach': he_nachlesen, 'bilder_fest': {
         195: [((70, 116, 320, 273), 'Bild 1'), ((70, 339, 285, 531), 'Bild 2'), ((70, 606, 375, 747), 'Bild 3')], 196: [((70, 71, 280, 261), 'Bild 4'), ((70, 319, 395, 478), 'Bild 5')], 197: [((69, 106, 500, 313), 'Bild 6')], 280: [((70, 64, 542, 261), 'Abbildung 1: Beispiel einer Gruppeneinteilung')], 330: [((68, 333, 541, 524), 'Abb. 1: Statische Modelle')],
         332: [((62, 70, 250, 218), 'Abb. 2: Bezeichnungen')], 407: [((69, 351, 176, 540), 'Bild 1: Kennzeichnung')], 426: [((69, 62, 547, 705), 'Tabelle zu Kurven, Bild 1')], 427: [((69, 62, 547, 706), 'Bilder zu Zufahrten und Aufstellflächen')], 428: [((69, 62, 547, 705), 'Bilder zu Aufstellflächen')], 459: [((60, 205, 545, 600), 'Bild 1.1: Schottlösung')],

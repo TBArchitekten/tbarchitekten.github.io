@@ -95,6 +95,8 @@ export const VORSCHRIFTEN=Object.freeze([
   nw('wtgdvo','31/nw-31159.md','WTG DVO','Verordnung zur Durchführung des Wohn- und Teilhabegesetzes (bauliche Anforderungen)','pflege'),
   nw('nachbg','26/nw-26658.md','NachbG NRW','Nachbarrechtsgesetz','nachbar'),
   nw('dschg','33/nw-33502.md','DSchG NRW','Denkmalschutzgesetz','denkmal'),
+  // Die Seite zählt die Fassungen des Runderlasses: Kommt eine vierte dazu, steht «3 Fassungen» dort nicht mehr.
+  ablage('nw-vvtb','VV TB NRW','Verwaltungsvorschrift Technische Baubestimmungen NRW','technik',{url:'https://recht.nrw.de/taxonomy/term/33148',seite:'https://recht.nrw.de/lrmb/verwaltungsvorschrift/01072021-verwaltungsvorschrift-technische-baubestimmungen-nrw-vv-tb-nrw/',wache:'3 Fassungen'}),
   bb('bbgbo','24/bb-240062','gesetze/bbgbo_2016','BbgBO','Brandenburgische Bauordnung','bauordnung'),
   bb('bauvorlv','24/bb-241474','verordnungen/bbgbauvorlv','BbgBauVorlV','Brandenburgische Bauvorlagenverordnung','bauordnung'),
   bb('sgpruefv','21/bb-212241','verordnungen/bbgsgpruefv','BbgSGPrüfV','Verordnung über die wiederkehrende Prüfung sicherheitstechnischer Gebäudeausrüstungen','bauordnung'),
@@ -154,6 +156,7 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('hh-vkvo','VkVO','Verkaufsstättenverordnung','sonderbau',{url:HH_B}),
   ablage('hh-wbg','HmbWBG','Hamburgisches Wohn- und Betreuungsqualitätsgesetz','pflege',{url:'https://www.landesrecht-hamburg.de/'}),
   ablage('hh-dschg','DSchG','Denkmalschutzgesetz','denkmal',{url:'https://www.landesrecht-hamburg.de/'}),
+  ablage('hh-vvtb','VV TB HH','Verwaltungsvorschrift Technische Baubestimmungen','technik',{url:HH_B.replace('start-bauordnungsrecht-1120124','techn-baubest-190662'),seite:HH_B,wache:'190622/b2f5cbc2ad3ae413d8119d099f516c45'}),
   ablage('ni-nbauo','NBauO','Niedersächsische Bauordnung','bauordnung',{url:'https://voris.wolterskluwer-online.de/browse/document/cite/102e3c10-c202-3644-a645-fbdef33f301f'}),
   ablage('ni-dvonbauo','DVO-NBauO','Allgemeine Durchführungsverordnung zur Niedersächsischen Bauordnung','bauordnung',{url:'https://voris.wolterskluwer-online.de/'}),
   ablage('ni-nbauvorlvo','NBauVorlVO','Niedersächsische Bauvorlagenverordnung','bauordnung',{url:'https://voris.wolterskluwer-online.de/browse/document/cite/38f1a963-6f5a-3345-b4f4-5b98a611eb6f'}),
@@ -183,6 +186,7 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('sh-lbo','LBO','Landesbauordnung für das Land Schleswig-Holstein','bauordnung',{url:'https://www.gesetze-rechtsprechung.sh.juris.de/'}),
   ablage('sh-dschg','DSchG','Denkmalschutzgesetz','denkmal',{url:'https://www.gesetze-rechtsprechung.sh.juris.de/'}),
   ablage('sh-sbstg','SbStG','Selbstbestimmungsstärkungsgesetz','pflege',{url:'https://www.gesetze-rechtsprechung.sh.juris.de/'}),
+  ablage('sh-vvtb','VV TB SH','Verwaltungsvorschrift Technische Baubestimmungen Schleswig-Holstein','technik',{url:'https://www.schleswig-holstein.de/mm/downloads/MILIG/0325_VVTBSH.pdf',seite:'https://www.schleswig-holstein.de/DE/landesregierung/themen/planen-bauen-wohnen/bauen/Bautechnik',wache:'0325_VVTBSH.pdf'}),
   // Die Ingenieurkammer führt die bereinigten Fassungen; ihre Dateinamen nennen die letzte Änderung.
   sl('lbo','LBO','Landesbauordnung Saarland','bauordnung','LBO_zuletzt-geaendert-durch-das-Gesetz-vom-27.-August-2025.pdf'),
   sl('bauvorlvo','BauVorlVO','Bauvorlagenverordnung','bauordnung','Bauvorlagenverordnung-geaendert-am-16_02_2022.pdf'),

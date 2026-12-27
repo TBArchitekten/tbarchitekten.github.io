@@ -26,7 +26,7 @@ const LAENDER=Object.freeze({
   BB:{bauordnung:'bb-bbgbo',vorlagen:'bb-bauvorlv',garagen:'bb-gstv',versammlung:'bb-vstaettv',verkauf:'bb-vbauv',beherbergung:'bb-bebauv',technik:'bb-vvtb',nachbar:'bb-nrg',denkmal:'bb-dschg',pflege:'bb-pbwog'},
   HB:{bauordnung:'hb-bremlbo',vorlagen:['BremBauVorlV','Bremische Bauvorlagenverordnung',HB_B],garagen:'bund-mgarvo',versammlung:'bund-mvstaettvo',technik:['MVV TB HB','Einführungserlass zur MVV TB, mit den bremischen Abweichungen',HB_B],nachbar:'bund-bgb',denkmal:'hb-dschg',pflege:'hb-wobeg'},
   HH:{bauordnung:'hh-hbauo',vorlagen:'hh-bauvorlvo',garagen:'hh-garvo',versammlung:'hh-vstaettvo',verkauf:'hh-vkvo',beherbergung:'hh-bevo',
-    technik:['VV TB','Verwaltungsvorschrift Technische Baubestimmungen','https://www.hamburg.de/politik-und-verwaltung/behoerden/behoerde-fuer-stadtentwicklung-und-wohnen/themen/wohnen/bauen/wege-zur-baugenehmigung/techn-baubest-190662'],nachbar:'bund-bgb',denkmal:'hh-dschg',pflege:'hh-wbg'},
+    technik:'hh-vvtb',nachbar:'bund-bgb',denkmal:'hh-dschg',pflege:'hh-wbg'},
   HE:{bauordnung:'he-hbo',vorlagen:'he-bverl',garagen:'he-gav',versammlung:'he-hvstaettr',
     verkauf:'he-hvkr',beherbergung:'he-hber',hochhaus:'he-hhhr',schulen:'he-mschulbaur',technik:'he-vvtb',
     nachbar:'he-nachbrg',denkmal:'he-dschg',pflege:'he-hgbp'},
@@ -34,13 +34,13 @@ const LAENDER=Object.freeze({
   NI:{bauordnung:'ni-nbauo',vorlagen:'ni-nbauvorlvo',garagen:['GaStplVO','Garagen- und Stellplatzverordnung',VORIS+'a1436113-54df-34f7-a714-238a75c3fc1e'],versammlung:'ni-nvstaettvo',
     verkauf:['VKVO','Verkaufsstättenverordnung',VORIS+'27fc1b90-7693-3569-b9e1-8e64a5b4e4df'],beherbergung:'ni-nbestaettvo',schulen:'ni-schulbaur',technik:'ni-vvtb',
     nachbar:'ni-nnachbg',denkmal:'ni-dschg',pflege:'ni-nuwg'},
-  NW:{bauordnung:'nw-bauo',vorlagen:'nw-baupruefvo',garagen:'nw-sbauvo#Teil 5',versammlung:'nw-sbauvo#Teil 1',verkauf:'nw-sbauvo#Teil 3',beherbergung:'nw-sbauvo#Teil 2',hochhaus:'nw-sbauvo#Teil 4',technik:['VV TB NRW','Verwaltungsvorschrift Technische Baubestimmungen'],nachbar:'nw-nachbg',denkmal:'nw-dschg',pflege:'nw-wtg'},
+  NW:{bauordnung:'nw-bauo',vorlagen:'nw-baupruefvo',garagen:'nw-sbauvo#Teil 5',versammlung:'nw-sbauvo#Teil 1',verkauf:'nw-sbauvo#Teil 3',beherbergung:'nw-sbauvo#Teil 2',hochhaus:'nw-sbauvo#Teil 4',technik:'nw-vvtb',nachbar:'nw-nachbg',denkmal:'nw-dschg',pflege:'nw-wtg'},
   RP:{bauordnung:'rp-lbauo',vorlagen:'rp-bauuntpruefvo',garagen:'rp-garstellvo',versammlung:'rp-vstaettvo',verkauf:'rp-vkvo',
     beherbergung:'rp-beherbergung',schulen:'rp-schulbaur',technik:'rp-vvtb',nachbar:'rp-lnrg',denkmal:'rp-dschg',pflege:'rp-lwtg'},
   SL:{bauordnung:'sl-lbo',vorlagen:'sl-bauvorlvo',garagen:['GarVO','Garagenverordnung'],versammlung:'sl-vstaettvo',hochhaus:'sl-hochhvo',technik:['VVTB','Verwaltungsvorschrift Technische Baubestimmungen','https://www.ing-saarland.de/de/service/VVTB_Muster-Verwaltungsvorschrift.pdf'],nachbar:'sl-nachbg',denkmal:['SDSchG','Saarländisches Denkmalschutzgesetz'],pflege:['Pflegequalität','Saarländisches Wohn-, Betreuungs- und Pflegequalitätsgesetz']},
   SN:{bauordnung:'sn-saechsbo',vorlagen:'sn-dvosaechsbo',garagen:'sn-garstellplvo',versammlung:'sn-vstaettvo',technik:'sn-vwvtb',nachbar:'sn-nrg',denkmal:'sn-dschg',pflege:'sn-wtg'},
   ST:{bauordnung:'st-bauo',vorlagen:['BauVorlVO','Bauvorlagenverordnung'],garagen:['GaVO','Garagenverordnung'],versammlung:['VStättVO','Versammlungsstättenverordnung'],technik:['VV TB','Verwaltungsvorschrift Technische Baubestimmungen'],nachbar:'st-nbg',denkmal:['DenkmSchG LSA','Denkmalschutzgesetz des Landes Sachsen-Anhalt'],pflege:['WTG LSA','Wohn- und Teilhabegesetz']},
-  SH:{bauordnung:'sh-lbo',vorlagen:['BauVorlVO','Bauvorlagenverordnung',SH_B],garagen:['GarVO','Garagenverordnung',SH_B],versammlung:['VStättVO','Versammlungsstättenverordnung',SH_B],verkauf:['VkVO','Verkaufsstättenverordnung',SH_B],beherbergung:['BeVO','Beherbergungsstättenverordnung',SH_B],technik:['VV TB SH','Verwaltungsvorschrift Technische Baubestimmungen',SH_B],nachbar:['NachbG','Nachbarrechtsgesetz für das Land Schleswig-Holstein'],denkmal:'sh-dschg',pflege:'sh-sbstg'},
+  SH:{bauordnung:'sh-lbo',vorlagen:['BauVorlVO','Bauvorlagenverordnung',SH_B],garagen:['GarVO','Garagenverordnung',SH_B],versammlung:['VStättVO','Versammlungsstättenverordnung',SH_B],verkauf:['VkVO','Verkaufsstättenverordnung',SH_B],beherbergung:['BeVO','Beherbergungsstättenverordnung',SH_B],technik:'sh-vvtb',nachbar:['NachbG','Nachbarrechtsgesetz für das Land Schleswig-Holstein'],denkmal:'sh-dschg',pflege:'sh-sbstg'},
   TH:{bauordnung:'th-thuerbo',vorlagen:'th-bauvorlvo',garagen:'th-garvo',verkauf:'th-vkvo',technik:['ThürVVTB','Verwaltungsvorschrift zur Einführung Technischer Baubestimmungen'],nachbar:'th-nrg',denkmal:'th-dschg',pflege:'th-wtg'}
 });
 /* Bauordnungen: Paragrafen zur selben Sache, deren Überschriften sich nicht gleichen (sonst findet sie K.verwandt). Leer: Das Land hat dazu keinen eigenen. */
@@ -78,7 +78,7 @@ const TB=Object.freeze({BW:['GABl. 2025 Nr. 12 S. 1182','2025/1'],BY:['BayMBl. 2
 const heuteHier=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
 function tbStand(land,heute=heuteHier()){const [fundstelle='',ausgabe='',dann=null]=TB[land]||[];return dann&&heute>=dann[0]?{fundstelle,ausgabe:dann[1],dann:null}:{fundstelle,ausgabe,dann}}
 /* Welche Richtlinie ein Land unter welcher Nummer seiner Technischen Baubestimmungen einführt und in welcher Anlage es sie ändert, soweit das Office diese im
-   Wortlaut hat. eigen: Das Land hat eine eigene Fassung mit Wortlaut hier. dort: der Anhang seiner Technischen Baubestimmungen, der die Richtlinie abdruckt. anders: worin sich der Text hier von der eingeführten Fassung
+   Wortlaut hat. aus: Die Anlage steht nicht beim Land, sondern im Muster. eigen: Das Land hat eine eigene Fassung mit Wortlaut hier. dort: der Anhang seiner Technischen Baubestimmungen, der die Richtlinie abdruckt. anders: worin sich der Text hier von der eingeführten Fassung
    unterscheidet (am 25.12.2026 verglichen). */
 const RP_2026='der Bekanntmachung vom 24.06.2026 (MinBl. 2026 Nr. 13)';
 const EINGEFUEHRT=Object.freeze({BY:{tb:'by-baytb',je:{'bund-mrflfw':{nr:'A 2.2.1.1',anlage:'A 2.2.1.1/1Bay'},'bund-mholzbaurl':{nr:'A 2.2.1.4',anlage:'A 2.2.1.4/1Bay'},'bund-msysboer':{nr:'A 2.2.1.9',anlage:'A 2.2.1.9/1Bay'},'bund-mluear':{nr:'A 2.2.1.11',anlage:'A 2.2.1.11/1Bay'},'bund-mindbaurl':{nr:'A 2.2.1.15',anlage:'A 2.2.1.15/1Bay'},'bund-mlueftung':{nr:'A 3.2.6',anlage:'A 3.2/5Bay'},'by-hhr':{nr:'A 2.2.2.7',anlage:''},
@@ -94,7 +94,12 @@ const EINGEFUEHRT=Object.freeze({BY:{tb:'by-baytb',je:{'bund-mrflfw':{nr:'A 2.2.
     'ni-schulbaur':{durch:'dem Runderlass vom 12.11.2012 (Nds. MBl. S. 997)'}}},
   // Rheinland-Pfalz führt fünf eigene Fassungen mit seiner VV-TB ein, zwei weitere mit einer Bekanntmachung.
   RP:{tb:'rp-vvtb',je:{'bund-mrflfw':{nr:'A 2.2.1.1',eigen:'rp-feuerwehr'},'bund-mlar':{nr:'A 2.2.1.8',eigen:'rp-lar'},'bund-msysboer':{nr:'A 2.2.1.9',eigen:'rp-sysboer'},'bund-mluear':{nr:'A 2.2.1.11',eigen:'rp-luear'},'bund-mindbaurl':{nr:'A 2.2.1.15',eigen:'rp-indbaurl'},'bund-mschulbaur':{durch:RP_2026,eigen:'rp-schulbaur'},'bund-mdba':{durch:RP_2026,eigen:'rp-dba'},
-    'rp-feuerwehr':{nr:'A 2.2.1.1',anlage:''},'rp-lar':{nr:'A 2.2.1.8',anlage:''},'rp-sysboer':{nr:'A 2.2.1.9',anlage:''},'rp-luear':{nr:'A 2.2.1.11',anlage:''},'rp-indbaurl':{nr:'A 2.2.1.15',anlage:''},'rp-schulbaur':{durch:RP_2026},'rp-dba':{durch:RP_2026}}}});
+    'rp-feuerwehr':{nr:'A 2.2.1.1',anlage:''},'rp-lar':{nr:'A 2.2.1.8',anlage:''},'rp-sysboer':{nr:'A 2.2.1.9',anlage:''},'rp-luear':{nr:'A 2.2.1.11',anlage:''},'rp-indbaurl':{nr:'A 2.2.1.15',anlage:''},'rp-schulbaur':{durch:RP_2026},'rp-dba':{durch:RP_2026}}},
+  NW:{tb:'nw-vvtb',je:{'bund-mrflfw':{nr:'A 2.2.1.1',anlage:'A 2.2.1.1/1'},'bund-mholzbaurl':{nr:'A 2.2.1.4',anlage:'A 2.2.1.4/1'},'bund-mlar':{nr:'A 2.2.1.8',anlage:'A 2.2.1.8/1'},'bund-msysboer':{nr:'A 2.2.1.9',anlage:'A 2.2.1.9/1'},'bund-mluear':{nr:'A 2.2.1.11',anlage:'A 2.2.1.11/1'},'bund-mindbaurl':{nr:'A 2.2.2.8',anlage:'A 2.2.2.8/1'},'bund-mlueftung':{nr:'A 3.2.6',anlage:'A 3.2/5'}}},
+  HH:{tb:'hh-vvtb',je:{'bund-mrflfw':{nr:'A 2.2.1.1',anlage:'A 2.2.1.1/1',aus:'bund-mvvtb'},'bund-mholzbaurl':{nr:'A 2.2.1.4',anlage:'A 2.2.1.4/1'},'bund-mlar':{nr:'A 2.2.1.8',anlage:''},'bund-msysboer':{nr:'A 2.2.1.9',anlage:''},'bund-mluear':{nr:'A 2.2.1.11',anlage:''},'bund-mindbaurl':{nr:'A 2.2.1.15',anlage:''}}},
+  // Schleswig-Holstein folgt noch der Ausgabe 2024/1 des Musters; zwei Richtlinien gelten dort in einer älteren Fassung.
+  SH:{tb:'sh-vvtb',je:{'bund-mrflfw':{nr:'A 2.2.1.1',anlage:'A 2.2.1.1/1'},'bund-mholzbaurl':{nr:'A 2.2.1.4',anlage:'A 2.2.1.4/1'},'bund-mlar':{nr:'A 2.2.1.8',anlage:''},'bund-msysboer':{nr:'A 2.2.1.9',anlage:''},'bund-mluear':{nr:'A 2.2.1.11',anlage:'',anders:'Eingeführt ist die Fassung vom 11.12.2015; der Text hier enthält auch die Änderung vom 03.09.2020.'},'bund-mindbaurl':{nr:'A 2.2.1.15',anlage:''},'bund-mlueftung':{nr:'A 3.2.6',anlage:''},
+    'bund-mschulbaur':{nr:'A 2.2.2.5',anlage:'',anders:'Eingeführt ist die Fassung von April 2009, im Wortlaut unter MSchulbauR HE; der Text hier ist vom 09.09.2025.'},'bund-mhhr':{nr:'A 2.2.2.7',anlage:''}}}});
 /* Dieselbe Stelle in der eigenen Fassung des Landes, sonst die des Musters: {v, s}. paare: wo die eigene Fassung anders zählt. */
 const eigeneStelle=(v,x,land,da=null)=>{const b=EINGEFUEHRT[land]?.je[v];return b?.eigen&&(!da||da.has(b.eigen))?{v:b.eigen,s:b.paare?.[x]||x}:{v,s:x}};
 /* Eine neuere Fassung des Musters, auf die noch keine Ausgabe der MVV TB verweist: In den Ländern gilt weiter die bisherige. */
@@ -121,7 +126,7 @@ function rolle(v,land,da=null,heute=heuteHier()){
   // Die Richtlinie eines Landes gilt dort, gleich welches Land gerade gewählt ist.
   const wo=s(v).startsWith('bund-')?land:s(v).slice(0,2).toUpperCase(),ein=EINGEFUEHRT[wo],b=ein?.je[v],stelle=x=>ein.tb+':'+schluessel(x);
   const nr=b?.nr||'',ort={land:wo,tb:ein?.tb,nr,stelle:nr?stelle(nr.replace(/\.\d+$/,'')):'',...(b?.durch?{durch:b.durch}:{})};
-  if(b)return b.eigen?{art:'eigene',...ort,v:b.eigen}:{art:'eingefuehrt',...ort,...(neuer&&!b.anders?{neuer}:{}),anlage:b.anlage||'',anlageStelle:b.anlage?stelle('anlage-'+b.anlage):'',dort:b.dort||'',dortStelle:b.dort?stelle('anhang-'+b.dort):'',anders:b.anders||''};
+  if(b)return b.eigen?{art:'eigene',...ort,v:b.eigen}:{art:'eingefuehrt',...ort,...(neuer&&!b.anders?{neuer}:{}),anlage:b.anlage||'',anlageStelle:b.anlage?(b.aus?b.aus+':'+schluessel('anlage-'+b.anlage):stelle('anlage-'+b.anlage)):'',...(b.aus?{anlageAus:b.aus}:{}),dort:b.dort||'',dortStelle:b.dort?stelle('anhang-'+b.dort):'',anders:b.anders||''};
   if(MUSTER[v]!==undefined){
     const m=MUSTER[v],e=Array.isArray(m)?((x=>x?{v:x,teil:''}:null)(m.find(x=>x.startsWith(s(land).toLowerCase()+'-')&&(!da||da.has(x))))):eigen(m);
     return {art:'muster',land,eigene:e&&e.v!==v?e:null,angewandt:e?.v===v,...(AUSGABE[v]&&e?tbStand(land,heute):{})};
@@ -136,7 +141,7 @@ function rolleSatz(r,koepfe){
   if(!r)return [];const land=NAMEN[r.land],im=r.land==='SL'?'Im Saarland':'In '+land,k=v=>koepfe?.get?.(v)?.kuerzel||v,ziel=e=>e.v?[k(e.v),{gesetz:e.v+(e.teil?':'+e.teil:'')}]:[e.kuerzel,{url:e.url}];
   const mit=r.durch||['Nr. '+r.nr+' '+k(r.tb),{stelle:r.stelle}],neuer=r.neuer?[' Eine neuere Fassung des Musters, auf die auch die MVV TB 2026/1 noch nicht verweist: ',[k(r.neuer),{gesetz:r.neuer}],'.']:[];
   if(r.art==='neuer')return ['Die neueste Fassung des Musters. Auch die MVV TB 2026/1 verweist noch auf die vorige; '+im.toLowerCase().slice(0,1)+im.slice(1)+' gilt ',[k(r.v),{gesetz:r.v}],'.'];
-  if(r.art==='eingefuehrt')return [im+' eingeführt mit ',mit,...(r.anlage?[', angepasst durch ',['Anlage '+r.anlage,{stelle:r.anlageStelle}]]:[]),...(r.dort?['; abgedruckt in ',['Anhang '+r.dort,{stelle:r.dortStelle}]]:[]),'.',...(r.anders?[' '+r.anders]:[]),...neuer];
+  if(r.art==='eingefuehrt')return [im+' eingeführt mit ',mit,...(r.anlage?[', angepasst durch ',['Anlage '+r.anlage+(r.anlageAus?' der '+k(r.anlageAus):''),{stelle:r.anlageStelle}]]:[]),...(r.dort?['; abgedruckt in ',['Anhang '+r.dort,{stelle:r.dortStelle}]]:[]),'.',...(r.anders?[' '+r.anders]:[]),...neuer];
   if(r.art==='eigene')return [im+' gilt die eigene Fassung des Landes: ',[k(r.v),{gesetz:r.v}],', eingeführt mit ',mit,'.'];
   if(r.art==='anhang')return [im+' eingeführt als Anhang '+r.anhang,...(r.tb?[' der ',ziel(r.tb)]:[]),...(r.fundstelle?[' ('+r.fundstelle+')']:[]),'.'];
   if(r.art==='richtlinie')return [im+' gilt die Fassung, die das Land mit seinen Technischen Baubestimmungen einführt',...(r.tb?[': ',ziel(r.tb),...(r.fundstelle?[' ('+r.fundstelle+')']:[])]:[]),...(r.ausgabe?[nachAusgabe(r)]:[]),'.',...neuer];
