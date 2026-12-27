@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Die Seite der Bauministerkonferenz zeigt nur die neueste Fassung eines Musters. Welche gilt, steht in der Liste des Landes, nicht dort. Und ein Neusatz kann Zeilen verlieren: Ein zweiter Druck desselben Gesetzes zeigt es.
 - Quedó pendiente o sin probar: 21 Gesetze und Verordnungen und acht Listen. Ob die Funktion amtliche Seiten liest, die der Arbeitsplatz nicht erreicht, entscheidet Gari; bis dahin geschieht es nicht.
 - Nachtrag: PR #498 wurde am 27.12.2026 um 03:34 zusammengeführt; fünf Dateien live gleich. Beide Ausgaben der MVV TB hat die Funktion ohne Fehler gelesen (612 und 623 Teile), kein Satz verlor seinen Halt.
-- PR: (siehe Merge)
+- PR: #499
 
 ---
 
