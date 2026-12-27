@@ -15,8 +15,8 @@ ABLAGE = os.environ.get('VORSCHRIFTEN_ZIEL') or os.path.join(HIER, '..', '..', '
 # Anhang 15 (Abdichtung) kommt 2025/1 in zehn Stücken, jedes für sich gezählt; dort bleibt, was aus der Druckfassung gelesen ist («bleibt»). Seit 2026/1 ist er gestrichen.
 QUELLE = 'Deutsches Institut für Bautechnik, digitale MVV TB (mvvtb.dibt.de)'
 AUSGABEN = {
-    'bund-mvvtb': {'ausgabe': '2025/1', 'stand': 'Ausgabe 2025/1 vom 20. Mai 2025, digitale Ausgabe vom 24. Oktober 2025', 'quelle': QUELLE + '; Anhang 15 aus der Druckfassung (is-argebau.de)', 'bleibt': 'anhang-15', 'lesung': 4},
-    'bund-mvvtb26': {'ausgabe': '2026/1', 'stand': 'Ausgabe 2026/1 vom 18. Dezember 2026', 'lesung': 3},
+    'bund-mvvtb': {'ausgabe': '2025/1', 'stand': 'Ausgabe 2025/1 vom 20. Mai 2025, digitale Ausgabe vom 24. Oktober 2025', 'quelle': QUELLE + '; Anhang 15 aus der Druckfassung (is-argebau.de)', 'bleibt': 'anhang-15', 'lesung': 5},
+    'bund-mvvtb26': {'ausgabe': '2026/1', 'stand': 'Ausgabe 2026/1 vom 18. Dezember 2026', 'lesung': 4},
 }
 
 

@@ -18,6 +18,8 @@ test('Jeder Satz hat eine Fundstelle, die es gibt, mindestens einen Anker und li
     const wo=t.id+' '+l+' '+i;assert.ok(z.v&&z.s,wo+': Fundstelle');assert.ok(ids.has(z.v),wo+': '+z.v+' steht nicht in quellen.mjs');assert.ok(z.v.startsWith(l.toLowerCase()+'-')||l!=='BUND'&&K.REGELWERK.has(z.v)&&z.v.startsWith('bund-'),wo+': im Land nur sein eigenes Recht und die Richtlinien, die es einführt');
     assert.ok(z.anker.length>=1&&z.anker.every(a=>a.trim().length>=4&&a.length<140),wo+': Anker');assert.match(z.satz,/^[A-ZÄÖÜ0-9«].*[.]$/,wo+': '+z.satz);assert.ok(z.satz.length<=290,wo+': '+z.satz.length+' Zeichen');assert.doesNotMatch(z.satz,/\b(du|dein|dich|ihr müsst)\b|\s\s|;;|\.\./i,wo);
   }
+  // «Nicht im Office» steht nur bei Vorschriften, deren Wortlaut es wirklich nicht hat.
+  for(const t of T.THEMEN)for(const [l,namen] of Object.entries(t.verweis||{}))for(const n of namen){const k=/\(([^)]+)\)/.exec(n)?.[1];if(k)assert.ok(!LISTE.some(v=>v.land===l&&(v.kuerzel===k||v.kuerzel.startsWith(k+' ')||k.startsWith(v.kuerzel+' '))),t.id+': '+n+' steht im Office')}
   // Normen nennt das Office nur beim Namen: kein Maß aus ihnen, weil ihr Text nicht frei ist.
   for(const t of T.THEMEN)for(const n of t.normen||[])assert.match(n,/^(DIN|ASR)/,t.id);
 });
@@ -27,6 +29,8 @@ test('Richtlinien, BayTB, VOB und DSGVO: Jeder Anker steht im Text, der hier lie
   for(const {t,z,l:land} of l){assert.ok(da.has(z.v+' '+z.s),t.id+': '+z.v+' '+z.s);assert.equal(K.pruefe(z,da,'2026-12-25'),'gilt',t.id+' '+land+': '+z.satz)}
   // Baden-Württemberg hat eigene Fassungen: Aus dem Muster steht dort nur, was seine VwV TB unverändert übernimmt.
   assert.deepEqual([...new Set(alle.filter(x=>x.l==='BW'&&x.z.v.startsWith('bund-')).map(x=>x.z.v))].sort(),['bund-mlueftung','bund-mvvtb']);
+  // Garage, Nachbar, Denkmal, Bauvorlagen, Nachweise, Versammlung und Läden: Dort hat Baden-Württemberg eigene Verordnungen, und jede ist vertreten.
+  for(const [th,v] of [['garage','bw-gavo'],['nachbar','bw-nrg'],['denkmal','bw-dschg'],['bauvorlagen','bw-lbovvo'],['nachweise','bw-lbovvo'],['versammlung','bw-vstaettvo'],['verkauf','bw-vkvo'],['technikpruefung','bw-gavo']])assert.ok(K.zeilen(th,'BW').filter(z=>z.v===v).length>=(th==='technikpruefung'?1:3),th);
   for(const v of ['bw-lar','bw-luear','bw-holzbaurl','bw-indbaurl','bw-feuerwehr','bw-vwvtb'])assert.ok(alle.some(x=>x.l==='BW'&&x.z.v===v),v);
   // Was das Muster zu Nr. 1 der Holzbaurichtlinie sagt (höchstens 400 m²), gilt dort nicht.
   assert.ok(!K.zeilen('holzbau','BW').some(z=>/400 m²/.test(z.satz)));assert.ok(K.zeilen('holzbau','BY').some(z=>/400 m²/.test(z.satz)));
