@@ -189,8 +189,9 @@ test('Ein Gesetz ändert sich, nach dem geplant wird: Die Karte nennt den Tag un
     office_projekt_angaben:[{project_id:P,schluessel:'ort',wert:{land:'BY'},stand:'angegeben'}],office_projekt_fragen:[{id:'q9',project_id:P,schluessel:x.schluessel,art:x.art,titel:x.titel,text:x.text,warum:x.warum,gewicht:99,bezug:{...x.bezug,antworten:x.antworten},status:'offen',belege:[]}]}),'2026-12-28');
   try{
     const k=page.locator('[data-bs^="recht:"]');await k.waitFor();assert.match(await k.innerText(),/Ab 01\.01\.2027 gelten die BayBO, das GModG und das GEIG in neuer Fassung[\s\S]*Ladepunkt[\s\S]*Tag des Bauantrags[\s\S]*Was sich ändert[\s\S]*Ist berücksichtigt/);await foto('braucht-recht');
-    await k.locator('[data-bs-antwort="recht"]').click();const f=page.frameLocator('#officeWerkzeugRahmen');await f.getByText('Was sich am 01.01.2027 ändert').waitFor({timeout:15000});assert.equal(await f.locator('.vs-tag').count(),3);await foto('braucht-recht-werkzeug');
-    await page.goBack();await k.waitFor();await k.locator('[data-bs-antwort="gesehen"]').click();await k.waitFor({state:'detached'});assert.equal((await db('office_projekt_fragen')).find(q=>q.id==='q9').status,'beantwortet');assert.deepEqual(fehler,[]);
+    // Zurück aus dem Werkzeug lädt das Panorama neu; geklickt wird erst auf die neue Karte.
+    await k.evaluate(e=>{e.dataset.vorher='1'});await k.locator('[data-bs-antwort="recht"]').click();const f=page.frameLocator('#officeWerkzeugRahmen');await f.getByText('Was sich am 01.01.2027 ändert').waitFor({timeout:15000});assert.equal(await f.locator('.vs-tag').count(),3);await foto('braucht-recht-werkzeug');
+    await page.goBack();await page.locator('[data-bs^="recht:"]:not([data-vorher])').waitFor();await k.locator('[data-bs-antwort="gesehen"]').click();await k.waitFor({state:'detached'});assert.equal((await db('office_projekt_fragen')).find(q=>q.id==='q9').status,'beantwortet');assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
 
@@ -201,6 +202,16 @@ test('Das Office ist das Baurecht durchgegangen: Der Widerspruch steht als Karte
   try{
     const k=page.locator('[data-bs="baurecht:w:rechnung-vstaettv"]');await k.waitFor();assert.match(await k.innerText(),/Baurecht: Versammlungsstättenverordnung[\s\S]*240 m²[\s\S]*Nächster Schritt: Die Bestuhlung klären[\s\S]*Im Baurecht öffnen/);await foto('braucht-baurecht');
     await k.locator('[data-bs-antwort="baurecht"]').click();const rahmen=page.locator('[data-work-tool-pane=baurecht] iframe');await rahmen.waitFor({timeout:15000});assert.match(await rahmen.getAttribute('src'),new RegExp('vorschriften\\.html\\?projekt='+P+'&pruefen=1$'));assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+test('Laden zwei Läufe zugleich, zeichnet nur der jüngste: Eine beantwortete Karte kommt nicht zurück (27.12.2026)',async()=>{
+  const {ctx,page,fehler}=await panorama(db0({office_projekt_fragen:[{id:'q7',project_id:P,schluessel:'frage:hof',art:'frage',titel:'Bleibt der Hof offen?',text:'Zwei Pläne widersprechen sich.',warum:'',gewicht:80,bezug:{},status:'offen',belege:[]}]}),'2027-02-05');
+  try{
+    const k=page.locator('[data-bs="frage:hof"]');await k.waitFor();
+    // Der erste Lauf liest die Frage noch offen, seine Antwort braucht lange; inzwischen ist sie beantwortet und der zweite Lauf fertig.
+    await page.evaluate(()=>{window.__spaet={office_projekt_fragen:[900]};void window.MINDS_WORK.render()});await page.waitForFunction(()=>!window.__spaet.office_projekt_fragen.length);
+    await page.evaluate(()=>{window.__db.office_projekt_fragen.find(q=>q.id==='q7').status='beantwortet';void window.MINDS_WORK.render()});await page.locator('#brauchtSie').waitFor();assert.equal(await k.count(),0);
+    await page.waitForTimeout(1300);assert.equal(await k.count(),0,'der ältere Lauf hat nicht mehr gezeichnet');assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
 test('Nichts offen, und ohne die Tabellen: das Panorama steht trotzdem; iPhone ohne Überlauf',async()=>{

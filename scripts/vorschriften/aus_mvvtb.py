@@ -12,10 +12,11 @@ from html.parser import HTMLParser
 HIER = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HIER)
 WEG = 'https://mvvtb.dibt.de/backend/api/mvvtb/'; KOPF = {'User-Agent': 'TBA-Office/1.0 (Titus Bernhard Architekten; Baurecht-Abgleich)', 'Accept': 'application/json'}; PAUSE = 1.2
 ABLAGE = os.environ.get('VORSCHRIFTEN_ZIEL') or os.path.join(HIER, '..', '..', 'vorschriften-texte'); BILDER = os.environ.get('VORSCHRIFTEN_BILDER') or os.path.join(HIER, '..', '..', 'vorschriften-bilder')
-# Anhang 15 (Abdichtung) kam 2025/1 in zehn Stücken und ist seit 2026/1 gestrichen.
+# Anhang 15 (Abdichtung) kommt 2025/1 in zehn Stücken, jedes für sich gezählt; dort bleibt, was aus der Druckfassung gelesen ist («bleibt»). Seit 2026/1 ist er gestrichen.
 QUELLE = 'Deutsches Institut für Bautechnik, digitale MVV TB (mvvtb.dibt.de)'
 AUSGABEN = {
-    'bund-mvvtb26': {'ausgabe': '2026/1', 'stand': 'Ausgabe 2026/1 vom 18. Dezember 2026'},
+    'bund-mvvtb': {'ausgabe': '2025/1', 'stand': 'Ausgabe 2025/1 vom 20. Mai 2025, digitale Ausgabe vom 24. Oktober 2025', 'quelle': QUELLE + '; Anhang 15 aus der Druckfassung (is-argebau.de)', 'bleibt': 'anhang-15', 'lesung': 2},
+    'bund-mvvtb26': {'ausgabe': '2026/1', 'stand': 'Ausgabe 2026/1 vom 18. Dezember 2026', 'lesung': 1},
 }
 
 
@@ -92,7 +93,7 @@ class Baum(HTMLParser):
 HOCH = str.maketrans('0123456789+-', '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻'); TIEF = str.maketrans('0123456789', '₀₁₂₃₄₅₆₇₈₉')
 GRIECHISCH = {'alpha': 'α', 'beta': 'β', 'gamma': 'γ', 'delta': 'δ', 'epsilon': 'ε', 'varepsilon': 'ε', 'eta': 'η', 'theta': 'θ', 'vartheta': 'ϑ', 'lambda': 'λ', 'mu': 'μ', 'nu': 'ν', 'xi': 'ξ', 'pi': 'π', 'rho': 'ρ', 'sigma': 'σ', 'tau': 'τ', 'phi': 'φ', 'varphi': 'φ', 'chi': 'χ',
               'psi': 'ψ', 'omega': 'ω', 'Delta': 'Δ', 'Omega': 'Ω', 'Sigma': 'Σ', 'Phi': 'Φ', 'Psi': 'Ψ', 'cdot': '·', 'times': '×', 'le': '≤', 'leq': '≤', 'ge': '≥', 'geq': '≥', 'pm': '±', 'sum': 'Σ', 'infty': '∞', 'approx': '≈', 'neq': '≠', 'to': '→', 'rightarrow': '→', 'leftarrow': '←',
-              'leftrightarrow': '↔', 'circ': '°', 'ell': 'ℓ', 'emptyset': 'Ø', 'varnothing': 'Ø', 'varnothing ': 'Ø', 'dots': '…', 'ldots': '…', 'quad': ' ', 'qquad': ' ', 'mid': '|', 'prime': '′', 'sqrt': '√'}
+              'leftrightarrow': '↔', 'circ': '°', 'ell': 'ℓ', 'emptyset': 'Ø', 'varnothing': 'Ø', 'varnothing ': 'Ø', 'dots': '…', 'ldots': '…', 'quad': ' ', 'qquad': ' ', 'mid': '|', 'prime': '′', 'sqrt': '√', 'space': ' ', 'bullet': '·', 'ast': '·'}
 
 
 def hoch(t): return t.translate(HOCH) if re.fullmatch(r'[\d+-]+', t) else '^' + t if t.strip() else t
@@ -101,7 +102,7 @@ def tief(t): return t.translate(TIEF) if re.fullmatch(r'\d+', t) else '_' + t if
 
 def formel(t):
     """LaTeX als Zeile: \\frac{a}{b} → a / b, Hoch- und Tiefgestelltes als Zeichen, sonst mit ^ und _"""
-    t = html.unescape(t); i = 0
+    t = html.unescape(t).replace('$', ''); i = 0
 
     def gruppe(i):
         while i < len(t) and t[i] == ' ': i += 1
@@ -112,20 +113,30 @@ def formel(t):
         m = re.compile(r'\\[A-Za-z]+|\\.|.').match(t, i); return (m[0], m.end()) if m else ('', i)
     klammer = lambda x: x if re.fullmatch(r'[\wα-ωΑ-Ω₀-₉⁰-⁹²³¹,._^′ ]*', x) and ' ' not in x.strip() else '(' + x + ')'; aus = ''
     while i < len(t):
-        if t.startswith('\\frac', i) or t.startswith('\\dfrac', i): a, i = gruppe(i + (5 if t[i + 1] == 'f' else 6)); b, i = gruppe(i); aus += klammer(formel(a)) + ' / ' + klammer(formel(b)); continue
+        if t.startswith('\\frac', i) or t.startswith('\\dfrac', i): a, i = gruppe(i + (5 if t[i + 1] == 'f' else 6)); b, i = gruppe(i); aus += klammer(formel(a)) + ' / ' + klammer(formel(b)) + (' · ' if re.match(r'\s*(?:\\(?:d?frac|sqrt|[A-Za-z]*(?:alpha|beta|gamma|eta|lambda|mu|psi|sigma|tau|rho|text|mathrm))|[A-Za-zα-ωΑ-Ω(])', t[i:]) else ''); continue
         if t.startswith('\\sqrt', i): a, i = gruppe(i + 5); aus += '√' + klammer(formel(a)); continue
         if m := re.compile(r'\\(?:text|mathrm|mathit|mathbf|operatorname|textit|textbf|textrm)').match(t, i): a, i = gruppe(m.end()); aus += formel(a); continue
         if m := re.compile(r'\\(?:left|right|big|Big|bigg|Bigg|displaystyle|limits|,|;|:|!|\s)').match(t, i): i = m.end(); aus += ' ' if m[0][1] in ',;: ' else ''; continue
         if m := re.compile(r'\\([A-Za-z]+)').match(t, i): aus += GRIECHISCH.get(m[1], m[1]); i = m.end(); continue
-        if t[i] in '^_': a, j = gruppe(i + 1); a = formel(a).replace(' ', ''); aus += hoch(a) if t[i] == '^' else tief(a); i = j; continue
+        if t[i] in '^_':
+            a, j = gruppe(i + 1); a = formel(a).replace(' ', ''); z = hoch(a) if t[i] == '^' else tief(a); aus += z; i = j
+            # «V_Ed,r l_r» ist ein Produkt; ohne Zeichen dazwischen liefe der nächste Buchstabe in den Index.
+            if z[:1] == '_' and re.match(r'\s*(?:[A-Za-zα-ωΑ-Ω]|\\(?:d?frac|sqrt|alpha|beta|gamma|eta|lambda|mu|psi|sigma|tau|rho)\b)', t[i:]): aus += ' · '
+            continue
         if t[i] == '\\': aus += t[i + 1:i + 2]; i += 2; continue
         if t[i] in '{}': i += 1; continue
         aus += t[i]; i += 1
-    return re.sub(r' {2,}', ' ', re.sub(r'\s*([=≤≥±<>])\s*', r' \1 ', aus)).strip()
+    return re.sub(r' {2,}', ' ', re.sub(r'\bmax(?=[A-Z])', 'max ', re.sub(r'\s*([=≤≥±<>·])\s*', r' \1 ', aus))).strip()
 
 
 class Leser:
     def __init__(self, kennung, bilder): self.kennung, self.bilder, self.offen, self.namen = kennung, bilder, set(), {}
+
+    # Eine Formel steht im Satz: Fehlt dort das Leerzeichen zum Wort davor oder danach, kommt es dazu («s_k anzunehmen»).
+    ist_formel = staticmethod(lambda x: isinstance(x, dict) and 'math-equation' in x['a'].get('class', ''))
+
+    def dazu(self, aus, x, vorher, fuss):
+        s = self.text(x, fuss); return aus + (' ' if self.ist_formel(vorher) and re.match(r'[^\W\d_]{2}', s) or self.ist_formel(x) and re.search(r'[^\W\d_]{2}$', aus) else '') + s
 
     def text(self, x, fuss):
         if isinstance(x, str): return re.sub(r'[\s\u00a0\u202f\u2009]+', ' ', x).replace('\u00ad', '').replace('\u200b', '').replace('\u2011', '-').replace('\u2010', '-')
@@ -136,7 +147,8 @@ class Leser:
             z = fuss.get(a.get('data-ref-id')) or (re.match(r'(\d+) - ', a.get('data-rte-display') or '') or [None, None])[1]
             if z is None: self.offen.add('Fußnote ' + str(a.get('data-rte-display'))[:60]); return ''
             return hoch(str(z))
-        t = ''.join(self.text(k, fuss) for k in x['k'])
+        t = ''; vor = None
+        for k in x['k']: t = self.dazu(t, k, vor, fuss); vor = k
         if n in ('sup', 'sub') and t.strip():
             # Steht nur eine Fußnote oder ein Komma dazwischen, ist es schon hochgestellt.
             if re.fullmatch(r'[⁰¹²³⁴-⁹, )]+', t): return t
@@ -147,7 +159,7 @@ class Leser:
 
     def knoten(self, k, fuss, ebene=0):
         """Die Kinder eines Blocks als Knoten der Ablage"""
-        r = []; lose = ''
+        r = []; lose = ''; vor = None
 
         def ab():
             nonlocal lose
@@ -171,7 +183,8 @@ class Leser:
                 else: r.extend(['p', z] for z in self.zeilen(self.text(x, fuss)))
             elif n == 'img' or n and self.bild_von(x): ab(); r.append(self.bild(x))
             elif n == 'span' and any(isinstance(q, dict) and self.hat_block(q) for q in x['k']): ab(); r.extend(self.knoten(x['k'], fuss, ebene))
-            else: lose += self.text(x, fuss)
+            else: lose = self.dazu(lose, x, vor, fuss)
+            vor = x
         ab(); return r
 
     def hat_block(self, x): return x['n'] in ('p', 'div', 'table', 'ul', 'ol', 'img') or any(isinstance(q, dict) and self.hat_block(q) for q in x['k'])
@@ -336,7 +349,12 @@ def main():
     from aus_pdf import benannt
     from ordnen import ordne
     for t in teile: t['nr'] = benannt(t['nr']); ordne(t['inhalt'])
-    json.dump({'giltAb': g.get('giltAb', ''), 'stand': g['stand'], 'quelle': QUELLE, 'teile': teile}, open(os.path.join(ABLAGE, kennung + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print('→', os.path.join(ABLAGE, kennung + '.json'))
+    if b := g.get('bleibt'):
+        hier = lambda t: re.match(b + r'(?:-|$)', t['schluessel']); alt = [t for t in json.load(open(os.path.join(HIER, '..', '..', 'vorschriften-texte', kennung + '.json'), encoding='utf-8'))['teile'] if hier(t)]
+        i = next(i for i, t in enumerate(teile) if hier(t)); teile = [t for t in teile[:i] if not hier(t)] + alt + [t for t in teile[i:] if not hier(t)]
+    doppelt = {t['schluessel'] for t in teile if sum(x['schluessel'] == t['schluessel'] for x in teile) > 1}
+    if doppelt: raise SystemExit('zweimal da: ' + ', '.join(sorted(doppelt)))
+    json.dump({'giltAb': g.get('giltAb', ''), 'stand': g['stand'], 'quelle': g.get('quelle', QUELLE), **({'lesung': g['lesung']} if g.get('lesung') else {}), 'teile': teile}, open(os.path.join(ABLAGE, kennung + '.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print('→', os.path.join(ABLAGE, kennung + '.json'))
 
 
 if __name__ == '__main__': main()

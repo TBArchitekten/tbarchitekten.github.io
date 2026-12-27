@@ -55,7 +55,8 @@
     b.or=t=>{const l=String(t).split(',').map(x=>/^(\w+)\.ilike\.%(.*)%$/.exec(x)).filter(Boolean).map(m=>[m[1],m[2].toLowerCase()]);if(l.length)st.f.push(['or',null,l]);return b};
     for(const k of ['ilike','match','filter','textSearch','overlaps','abortSignal'])b[k]=()=>b;
     b.single=()=>{st.single='genau';return b};b.maybeSingle=()=>{st.single='einer';return b};// window.__traege={tabelle:ms}: Die Antwort kommt später, wie über ein langsames Netz.
-    b.then=(ja,nein)=>(window.__traege?.[table]?new Promise(ok=>setTimeout(ok,window.__traege[table])).then(run):Promise.resolve(run())).then(ja,nein);return b;
+    // window.__spaet={tabelle:[ms,…]}: je Abfrage einmal; die Antwort ist die von jetzt und kommt erst später an, nach neueren.
+    b.then=(ja,nein)=>(st.op==='select'&&window.__spaet?.[table]?.length?(r=>new Promise(ok=>setTimeout(()=>ok(r),window.__spaet[table].shift())))(run()):window.__traege?.[table]?new Promise(ok=>setTimeout(ok,window.__traege[table])).then(run):Promise.resolve(run())).then(ja,nein);return b;
   }
   const client={auth:{getSession:async()=>({data:{session},error:null}),getUser:async()=>({data:{user:session.user},error:null}),onAuthStateChange:cb=>{setTimeout(()=>cb('INITIAL_SESSION',session),0);return {data:{subscription:{unsubscribe(){}}}}},signOut:async()=>({error:null}),refreshSession:async()=>({data:{session},error:null})},
     from,rpc:async(name,args)=>{window.__rpc.push([name,kopie(args)]);const f=window.__fakeRpc?.[name];return typeof f==='function'?await f(args):{data:null,error:null}},

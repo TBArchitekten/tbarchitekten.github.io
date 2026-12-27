@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Vorschriften: Die MVV TB 2025/1 sauber gelesen; das Panorama zeichnet nur den jüngsten Lauf · Claude
+- Qué cambió y por qué: Drei Dinge, die beim Durchsehen auffielen.
+  - **MVV TB 2025/1** kommt jetzt wie 2026/1 aus der digitalen Ausgabe des Deutschen Instituts für Bautechnik. Aus dem PDF gelesen stand A 2.2.2 (Garagen und Sonderbauten) noch in A 2.2.1, und die Vorbemerkungen liefen durcheinander; zwölf Zeichnungen fehlten. Anhang 15 bleibt aus dem PDF, weil ihn die digitale Ausgabe in zehn Stücke teilt.
+  - **Formeln** in beiden Ausgaben: Aus «3/2 · H/L» war «3 / 2H / L» geworden, und nach einer Formel klebte das nächste Wort. 19 Stellen in der Ausgabe 2026/1 sind berichtigt.
+  - **Panorama:** Laden zwei Läufe zugleich, zeichnete auch der ältere, wenn seine Antwort später kam; eine gerade beantwortete Karte in «Braucht Sie» stand dann wieder da. Jetzt zeichnet nur der jüngste.
+- Archivos: `vorschriften-texte/{bund-mvvtb,bund-mvvtb26}.json`, `vorschriften-bilder/bund-mvvtb-*.png`, `scripts/vorschriften/aus_mvvtb.py`, `app/work.js`, Technik, Tests.
+- Base de datos: keine Migration.
+- Deploy de funciones: keiner; die Funktion liest die beiden Texte nach dem Zusammenführen einmal von Hand.
+- Cómo se probó: Satz für Satz beide Lesungen der Ausgabe 2025/1 gegeneinander; alle Verweise und Anker; ein Test im Browser stellt die beiden Läufe nach und schlägt ohne die Änderung fehl; `office-braucht-sie` auch in WebKit.
+- Aprendizaje: Ein Test, der nur in einem Browser und nur manchmal scheitert, hatte zwei Ursachen: Er klickte auf eine Karte, die gerade neu gezeichnet wurde, und dahinter lag ein wirklicher Fehler.
+- Quedó pendiente o sin probar: 22 Gesetze und Verordnungen und acht Listen. Die Probe aus #497 hat gezeigt, dass die Funktion die Listen von Nordrhein-Westfalen, Schleswig-Holstein und Hamburg lesen darf und kann; ob sie es regelmäßig tun soll, entscheidet Gari. Bis dahin ruft diese Probe niemand auf.
+- Nachtrag: PR #497 wurde am 27.12.2026 um 03:07 zusammengeführt; die neun Funktionen sind ausgeliefert (401 ohne Anmeldung), 26 Dateien live gleich. Die vier neuen Texte hat die Funktion ohne Fehler gelesen, kein Satz verlor seinen Halt.
+- PR: #498
+
+---
+
 ### 2026-12-27 · Vorschriften: Vier weitere Texte im Wortlaut, und der Lauf der Nacht fragt zuerst robots.txt · Claude
 - Qué cambió y por qué: Von den Texten, die bisher nur als Link da waren, stehen vier mehr im Wortlaut (vorher 34 Links, jetzt 30, davon acht Listen der Technischen Baubestimmungen).
   - **Niedersachsen:** Nachbarrechtsgesetz und Schulbaurichtlinie. Dort fehlen nur noch die Verordnungen für Garagen und Verkaufsstätten.
