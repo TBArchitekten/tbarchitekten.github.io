@@ -77,6 +77,10 @@ test('Das Haus in Worten: ein Einfamilienhaus heißt so, seine Geschosse stehen 
   assert.deepEqual(hebel.map(x=>[x.klasse,x.um]),[[4,'80 m² weniger Fläche'],[3,'0,40 m tiefer']]);assert.match(R.hebelText(hebel),/^Klasse 4 wäre es, wenn das Haus ohne Keller höchstens 400 m² Brutto-Grundfläche hätte \(80 m² weniger Fläche\)\. Dann: .+hochfeuerhemmend statt/);
   const p=R.katalog(o).pakete.find(x=>x.id==='treppen');assert.match(R.eingabe(p,{haus:text,ergebnisse:o.ergebnisse,koepfe,teile,hebel}),/<gerechnet>[\s\S]+Klasse 3 wäre es, wenn der oberste Fußboden[\s\S]+<\/gerechnet>/);
 });
+test('Ein Gartengeschoss ist kein Kellergeschoss: So steht es auch in den Worten für das Modell',()=>{
+  const text=R.hausText({name:'Haus 1',kurz:'Mietshaus am Hang',massnahme:'neubau',werte:{nutzung:'wohnen',hoehe:5.9,ab_eg:true,hang:3.1,wohnungen:4,summe:780},namen:{},raeume:[],hoehen:{geschosse:[{n:'UG',e:-2,b:-6,k:1},{n:'GG',e:-1,b:-3.1,h:1},{n:'EG',e:0,b:0},{n:'DG',e:2,b:5.9}]}},{land:'Baden-Württemberg',phase:'LPH2'});
+  assert.match(text,/UG −6,00 m \(Kellergeschoss\), GG −3,10 m \(auf einer Seite auf der Höhe des Gartens\), EG ±0,00 m/);
+});
 test('Für das Modell: jede Regel einmal mit Fundstelle, der Wortlaut eines Paragrafen einmal, nichts aus den Unterlagen bricht aus seinem Rahmen aus',()=>{
   const o=lage(WOHNHAUS),k=R.katalog(o),p=k.pakete.find(x=>x.id==='treppen'),t=R.eingabe(p,{projekt:'2701 Haus am Hang',heute:TAG,haus:'Wohnhaus',ergebnisse:o.ergebnisse,festgehalten:[{stand:'offen',satz:'Aufzug noch offen'}],antworten:[{frage:'Steht es frei?',text:'ja'}],stellen:[{nr:1,name:'Plan "A"<b>',stelle:'Seite 1',am:'2026-12-01',text:'Treppe 1,10 m'}],koepfe,teile});
   for(const r of p.regeln)assert.equal(t.split('<regel nr="'+r.n+'"').length,2,r.ref);for(const s of new Set(p.regeln.map(r=>K.zitat(koepfe.get(r.v),teile.get(r.v+' '+r.s),''))))assert.equal(t.split('<wortlaut stelle="'+s+'"').length,2,s);

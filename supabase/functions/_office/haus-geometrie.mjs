@@ -39,10 +39,13 @@ export function vermessungIm(text) {
   return { n: l.length, von: l[Math.floor(l.length * .1)], bis: l[Math.ceil(l.length * .9) - 1], mitte: l[Math.floor(l.length / 2)] };
 }
 
+/* Ein Geschoss unter dem Erdgeschoss, das sich zum Garten öffnet: Auf dieser Seite liegt das Gelände so tief wie sein Fußboden, auch wenn keine Höhe daran steht. */
+const HANG = /garten|hang|souterrain|parterre|talgeschoss|talseit|seegeschoss|(?<!\p{L})gg(?!\p{L})/iu;
+
 /** h: ein Haus aus der Antwort des Modells {geschosse:[{name, ebene, boden, licht, flaeche, aufenthalt, grundriss}], hoehen_bezug, null_meer, gelaende:[…]};
     beleg(x) → {s, z} oder null (haus-lesen.mjs); text(nr): der Text einer Stelle; nutzung: die Hauptnutzung; vermessung: {von, bis, mitte, s} aus vermessungIm()
     → {hoehe, geschosse, summe, groesstes: je {n, b:{s, z, r?, h?, x?, u?}} oder null, hoehen: was die Seite davon zeigt, oder null}
-    b.x: höchstens so hoch · b.u: über dem Erdgeschoss gemessen, weil das Gelände fehlt */
+    b.x: höchstens so hoch · b.u: über dem Erdgeschoss gemessen, weil das Gelände fehlt · b.t: so viel tiefer reicht es auf einer Seite */
 export function geometrie(h, { beleg, text = () => '', nutzung = 'wohnen', vermessung = null }) {
   const kote = w => { const n = alsZahl(w?.zahl); if (n === null) return null; const b = beleg(w), x = b && koteIm(b.z, n); return x === null || !b ? null : { n: x, b }; };
   const g = [], da = new Set();
@@ -66,14 +69,17 @@ export function geometrie(h, { beleg, text = () => '', nutzung = 'wohnen', verme
   // Steht am Haus keine Höhe, sagt die Vermessung wenigstens, ob ±0,00 zum Grundstück passt; auf einem ebenen Grundstück lässt sich damit auch rechnen.
   const v = meer && vermessung && !nimm.length ? { von: rund(vermessung.von - meer.n), bis: rund(vermessung.bis - meer.n), mitte: rund(vermessung.mitte - meer.n) } : null; let ausVermessung = false;
   if (v && (v.von > GRENZEN.ueber || v.bis < -GRENZEN.unter)) wider = { null: rund(meer.n), gelaende: rund(vermessung.mitte), s: vermessung.s, z: '' }; else if (v && v.bis - v.von <= GRENZEN.eben) { mittel = v.mitte; ausVermessung = true; }
+  // Am Hang: Kennt man das Gelände nur auf der hohen Seite, liegt die Mitte zwischen ihm und dem Gartengeschoss. Kennt man es gar nicht, steht wenigstens fest, wie tief es auf einer Seite reicht.
+  const hang = wider || ausVermessung ? null : g.filter(x => x.e < 0 && x.boden && x.boden.n < -1 && x.auf !== 'nein' && HANG.test(x.n)).at(-1) || null, gemittelt = !!hang && mittel !== null && nimm.length < 4 && nimm.every(x => x.n > hang.boden.n + .8);
+  if (gemittelt) mittel = rund((mittel + hang.boden.n) / 2);
   const art = nimm.length && nimm.every(x => x.art === nimm[0].art) && nimm[0].art !== 'offen' ? nimm[0].art : '', wieviel = nimm.length === 1 ? 'einer Höhe' : (WORT[nimm.length] || nimm.length) + ' Höhen';
 
   // ----- Der oberste Fußboden
   const unterGelaende = x => { const d = g.find(y => y.e === x.e + 1)?.boden; return d && mittel !== null ? rund(d.n - mittel) : null; };
   const oben = [...g].reverse().find(x => x.e >= 0 && x.auf !== 'nein') || null; let hoehe = null;
   if (oben?.boden) {
-    if (mittel !== null) hoehe = { n: Math.max(0, rund(oben.boden.n - mittel)), b: { ...oben.boden.b, r: oben.n + ' ' + mitZeichen(oben.boden.n) + ' m, Gelände im Mittel ' + mitZeichen(mittel) + ' m', h: ausVermessung ? 'Das Gelände kommt aus der Vermessung des ganzen Grundstücks, in der Mitte ' + de(vermessung.mitte) + ' m; es zählen die Ecken des Hauses' : ('Gelände aus ' + wieviel + (art ? ' des ' + (art === 'geplant' ? 'geplanten' : 'vorhandenen') + ' Geländes' : '') + (nimm.length > 1 ? ' am Haus' : '')) + (nimm.length < 4 ? '; genauer mit allen Ecken des Hauses' : '') } };
-    else hoehe = { n: Math.max(0, rund(oben.boden.n - (eg?.boden?.n || 0))), b: { ...oben.boden.b, u: 1, h: wider ? 'Gerechnet ab dem Fußboden des Erdgeschosses: ±0,00 liegt laut Plan auf ' + de(wider.null) + ' m, das Gelände laut Vermessung auf ' + de(wider.gelaende) + ' m. Der Höhenbezug passt noch nicht' : 'Das Gelände ist nicht beschriftet; gerechnet ist ab dem Fußboden des Erdgeschosses' } };
+    if (mittel !== null) hoehe = { n: Math.max(0, rund(oben.boden.n - mittel)), b: { ...oben.boden.b, r: oben.n + ' ' + mitZeichen(oben.boden.n) + ' m, Gelände im Mittel ' + mitZeichen(mittel) + ' m', h: ausVermessung ? 'Das Gelände kommt aus der Vermessung des ganzen Grundstücks, in der Mitte ' + de(vermessung.mitte) + ' m; es zählen die Ecken des Hauses' : ('Gelände aus ' + wieviel + (art ? ' des ' + (art === 'geplant' ? 'geplanten' : 'vorhandenen') + ' Geländes' : '') + (nimm.length > 1 ? ' am Haus' : '')) + (gemittelt ? ' und dem Fußboden im ' + hang.n + ', das sich auf seiner Seite zum Gelände öffnet' : '') + (nimm.length < 4 ? '; genauer mit allen Ecken des Hauses' : '') } };
+    else hoehe = { n: Math.max(0, rund(oben.boden.n - (eg?.boden?.n || 0))), b: { ...oben.boden.b, u: 1, ...(hang ? { t: rund(-hang.boden.n) } : {}), h: wider ? 'Gerechnet ab dem Fußboden des Erdgeschosses: ±0,00 liegt laut Plan auf ' + de(wider.null) + ' m, das Gelände laut Vermessung auf ' + de(wider.gelaende) + ' m. Der Höhenbezug passt noch nicht' : 'Das Gelände ist nicht beschriftet; gerechnet ist ab dem Fußboden des Erdgeschosses' + (hang ? '. ' + hang.n + ' liegt ' + de(-hang.boden.n) + ' m tiefer: Auf seiner Seite reicht das Gelände bis dorthin' : '') } };
   } else if (oben) {
     // Ohne Fußbodenhöhen: Aus lichten Höhen oder der Zahl der Geschosse folgt eine Obergrenze. Sie zählt nur, wenn sie unter der ersten Grenze bleibt.
     const unten = g.filter(x => x.e >= 0 && x.e < oben.e), je = x => x.licht ? x.licht.n + GRENZEN.decke : GRENZEN.ohneLicht[nutzung] || GRENZEN.sonst;
@@ -84,17 +90,17 @@ export function geometrie(h, { beleg, text = () => '', nutzung = 'wohnen', verme
   }
 
   // ----- Geschosse und Flächen
-  for (const x of g) { const u = x.e < 0 ? unterGelaende(x) : null; x.unten = x.e < 0 && !(u !== null && u > GRENZEN.keller + 1e-6); x.u = u; }
-  const oberirdisch = g.filter(x => !x.unten), luecke = oben && g.filter(x => x.e >= 0 && x.e <= oben.e).length !== oben.e + 1, grenze = g.find(x => x.u !== null && x.u !== undefined && Math.abs(x.u - GRENZEN.keller) <= GRENZEN.knapp) || null, keller = g.filter(x => x.unten).length;
+  for (const x of g) { const u = x.e < 0 ? unterGelaende(x) : null; x.unten = x.e < 0 && !(u !== null && u > GRENZEN.keller + 1e-6); x.u = u; x.hang = x === hang && mittel === null; }
+  const oberirdisch = g.filter(x => !x.unten), luecke = oben && g.filter(x => x.e >= 0 && x.e <= oben.e).length !== oben.e + 1, grenze = g.find(x => x.u !== null && x.u !== undefined && Math.abs(x.u - GRENZEN.keller) <= GRENZEN.knapp) || null, keller = g.filter(x => x.unten && !x.hang).length, amHang = g.some(x => x.hang);
   const maass = (oben?.boden || oberirdisch.find(x => x.boden)?.boden || oberirdisch.find(x => x.licht)?.licht)?.b || null;
   // Nur nach den Grundrissen gezählt: Fehlt einer, wären es zu wenige. Dann ist es eine Untergrenze.
-  const zaehlt = !luecke && oberirdisch.length ? { n: oberirdisch.length, b: maass || (oben?.plan ? { s: oben.plan, z: '', m: 1, h: 'Gezählt nach den Grundrissen, die da sind' } : null) } : null;
+  const zaehlt = !luecke && oberirdisch.length ? { n: oberirdisch.length, b: maass ? amHang ? { ...maass, m: 1, h: 'Ohne ' + hang.n + ': Es zählt dazu, wenn seine Decke im Mittel mehr als 1,40 m über dem Gelände liegt' } : maass : (oben?.plan ? { s: oben.plan, z: '', m: 1, h: 'Gezählt nach den Grundrissen, die da sind' } : null) } : null;
   const mitFlaeche = oberirdisch.length > 0 && !luecke && oberirdisch.every(x => x.flaeche), summe = mitFlaeche ? { n: rund(oberirdisch.reduce((a, x) => a + x.flaeche.n, 0)), b: { ...oberirdisch.at(-1).flaeche.b, ...(oberirdisch.length > 1 ? { r: oberirdisch.map(x => x.n + ' ' + de(x.flaeche.n)).join(' + ') + ' m²' } : {}) } } : null;
   const groesstes = mitFlaeche ? oberirdisch.reduce((a, x) => x.flaeche.n > a.flaeche.n ? x : a) : null;
   const netto = oberirdisch.filter(x => x.plan).map(x => { const l = raeumeIm(text(x.plan)); return { g: x.n, q: rund(l.reduce((a, r) => a + r.q, 0)), n: l.length, s: x.plan }; }).filter(x => x.n > 1);
   const hoehen = g.length || nimm.length || wider ? {
-    geschosse: g.map(x => ({ n: x.n, e: x.e, ...(x.boden ? { b: rund(x.boden.n) } : {}), ...(x.licht ? { l: rund(x.licht.n) } : {}), ...(x.unten ? { k: 1 } : {}), ...(x.auf === 'nein' ? { a: 0 } : {}) })),
-    ...(mittel !== null ? { gelaende: { m: mittel, ...(art ? { art } : {}), s: ausVermessung ? vermessung.s : nimm[0].b.s, k: nimm.map(x => [x.n, x.wo]), ...(ausVermessung ? { v: 1 } : {}) } } : {}), ...(meer ? { meer: rund(meer.n) } : {}), ...(wider ? { wider } : {}), ...(grenze ? { grenze: { n: grenze.n, u: grenze.u } } : {}), ...(schief ? { schief: 1 } : {}), ...(keller ? { keller } : {}), ...(netto.length ? { netto } : {})
+    geschosse: g.map(x => ({ n: x.n, e: x.e, ...(x.boden ? { b: rund(x.boden.n) } : {}), ...(x.licht ? { l: rund(x.licht.n) } : {}), ...(x.hang ? { h: 1 } : x.unten ? { k: 1 } : {}), ...(x.auf === 'nein' ? { a: 0 } : {}) })),
+    ...(mittel !== null ? { gelaende: { m: mittel, ...(art ? { art } : {}), s: ausVermessung ? vermessung.s : nimm[0].b.s, k: [...nimm.map(x => [x.n, x.wo]), ...(gemittelt ? [[rund(hang.boden.n), hang.n]] : [])], ...(ausVermessung ? { v: 1 } : {}) } } : {}), ...(meer ? { meer: rund(meer.n) } : {}), ...(wider ? { wider } : {}), ...(grenze ? { grenze: { n: grenze.n, u: grenze.u } } : {}), ...(schief ? { schief: 1 } : {}), ...(keller ? { keller } : {}), ...(netto.length ? { netto } : {})
   } : null;
   return { hoehe, geschosse: zaehlt, summe, groesstes: groesstes ? { n: groesstes.flaeche.n, b: groesstes.flaeche.b } : null, hoehen };
 }

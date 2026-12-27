@@ -156,6 +156,19 @@ test('In einer großen Stadt Bayerns fragt die Seite zuerst, was die Umgebung pr
     assert.ok(await s.breit()<=0);assert.deepEqual(s.fehler,[]);await s.foto('baurecht-stadt');
   }finally{await s.ctx.close()}
 });
+test('Ein Mietshaus am Hang: Das Gartengeschoss sagt, wie tief das Gelände auf einer Seite liegt; entscheidet das über die Klasse, bleibt sie offen, und danach fragt die Seite zuerst',async()=>{
+  const v=structuredClone(VILLA),h=v.haeuser[0];h.name='Haus 1';h.kurz='Mehrfamilienhaus mit vier Wohnungen';h.werte={nutzung:'wohnen',wohnungen:4,einheiten:4,summe:780,hoehe:5.9,geschosse:3,plan:'ja'};
+  h.belege={'nutzung.wohnen':h.belege['nutzung.wohnen'],wohnungen:{s:4,z:'4 Wohnungen'},summe:{s:4,z:'Summe 780 m2'},hoehe:{s:2,z:'+5,90',u:1,t:3.1,h:'Das Gelände ist nicht beschriftet; gerechnet ist ab dem Fußboden des Erdgeschosses. GG liegt 3,10 m tiefer: Auf seiner Seite reicht das Gelände bis dorthin'},geschosse:{s:2,z:'+5,90',m:1,h:'Ohne GG: Es zählt dazu, wenn seine Decke im Mittel mehr als 1,40 m über dem Gelände liegt'}};
+  h.hoehen={geschosse:[{n:'GG',e:-1,b:-3.1,h:1},{n:'EG',e:0,b:0},{n:'OG',e:1,b:3},{n:'DG',e:2,b:5.9}]};
+  const s=await seite(grund([ORT,angabe('haus_gelesen',v)]),{viewport:{width:390,height:844}}),{f}=s;
+  try{
+    await s.klasse(/^Gebäudeklasse 3 oder 4$/);assert.match(glatt(await f.locator('.vs-fazit').innerText()),/^Das Gartengeschoss liegt 3,10 m tiefer als das Erdgeschoss, auf seiner Seite also auch das Gelände\. Liegt es im Mittel mehr als 1,10 m unter dem Erdgeschoss, ist es Klasse 4, sonst Klasse 3\./);
+    assert.match(glatt(await f.locator('.vs-fragen').innerText()),/Wie hoch liegt der oberste Fußboden über dem Gelände\?/);assert.equal(await f.locator('.vs-fragen input').first().inputValue(),'','die Höhe ab dem Erdgeschoss ist keine Antwort');
+    assert.equal(glatt(await s.fakt('hoehe').locator('b').first().innerText()),'5,90 m über dem Erdgeschoss, die Höhe des Geländes fehlt');const g=s.fakt('geschosse');await g.locator('summary').click();assert.deepEqual((await g.locator('.vs-hoehen li').allInnerTexts()).map(glatt),['DG +5,90 m','OG +3,00 m','EG ±0,00 m','GG, auf einer Seite auf Höhe des Gartens −3,10 m']);
+    await f.locator('.vs-fragen input').first().fill('7,6');await f.locator('.vs-fragen input').first().press('Enter');await s.melde('Gespeichert');await s.klasse(/^Gebäudeklasse 4$/);assert.deepEqual(await s.eigen(),{hoehe:7.6});await s.alle();assert.match(glatt(await s.erg('klasse').innerText()),/4 Wohnungen mit zusammen 780 m²\. Klasse 5 wäre es nur mit einer Wohnung von mehr als 400 m²\./);assert.doesNotMatch(glatt(await f.locator('.vs-projekt').innerText()),/größte (?:Nutzungs)?einheit\?/i);
+    assert.ok(await s.breit()<=0);assert.deepEqual(s.fehler,[]);await s.foto('baurecht-hang');
+  }finally{await s.ctx.close()}
+});
 test('Passt ±0,00 nicht zum Gelände, steht der Widerspruch oben; fehlt das Gelände, sagt die Seite, ab wann es eine andere Klasse wäre',async()=>{
   const v=structuredClone(VILLA),h=v.haeuser[0];Object.assign(h.werte,{hoehe:6.4,summe:451});h.belege.hoehe={s:3,z:'+6,40',u:1,h:'Gerechnet ab dem Fußboden des Erdgeschosses'};h.hoehen={geschosse:h.hoehen.geschosse,meer:410,wider:{null:410,gelaende:411.2,s:1,z:''},keller:1};
   const s=await seite(grund([ORT,angabe('haus_gelesen',v)]),{viewport:{width:390,height:844}}),{f}=s;

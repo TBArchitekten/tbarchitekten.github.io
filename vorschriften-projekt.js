@@ -49,7 +49,7 @@ const kote=n=>(Math.abs(n)<.005?'±':n>0?'+':'−')+Math.abs(n).toLocaleString('
 /* Was das Office in den Plänen an Höhen gefunden hat: die Geschosse von oben nach unten und das Gelände, aus dem die Höhe des Hauses folgt */
 function hoehen(k){
   const x=h.quelle.hoehen;if(!x)return '';const zeile=(a,b)=>'<li><span>'+esc(a)+'</span><b>'+fest(b)+'</b></li>';
-  if(k==='geschosse')return x.geschosse?.length>1?'<ul class="vs-hoehen">'+[...x.geschosse].reverse().map(g=>zeile(g.n+(g.k?', Kellergeschoss':''),g.b!==undefined?kote(g.b)+' m':g.l!==undefined?'lichte Höhe '+meter(g.l):'')).join('')+'</ul>'+(x.grenze?'<small>'+fest(x.grenze.n+': Seine Decke liegt '+meter(x.grenze.u)+' über dem Gelände. Ab mehr als 1,40 m ist es kein Kellergeschoss, sondern ein oberirdisches Geschoss')+'.</small>':''):'';
+  if(k==='geschosse')return x.geschosse?.length>1?'<ul class="vs-hoehen">'+[...x.geschosse].reverse().map(g=>zeile(g.n+(g.k?', Kellergeschoss':g.h?', auf einer Seite auf Höhe des Gartens':''),g.b!==undefined?kote(g.b)+' m':g.l!==undefined?'lichte Höhe '+meter(g.l):'')).join('')+'</ul>'+(x.grenze?'<small>'+fest(x.grenze.n+': Seine Decke liegt '+meter(x.grenze.u)+' über dem Gelände. Ab mehr als 1,40 m ist es kein Kellergeschoss, sondern ein oberirdisches Geschoss')+'.</small>':''):'';
   if(k!=='hoehe')return '';
   if(x.wider)return '<ul class="vs-hoehen">'+zeile('±0,00 laut Plan',meter(x.wider.null)+' ü. NHN')+zeile('Gelände laut Vermessung',meter(x.wider.gelaende)+' ü. NHN')+'</ul>';
   const g=x.gelaende;return g?'<ul class="vs-hoehen">'+zeile('Gelände im Mittel',kote(g.m)+' m')+g.k.map(([n,wo],i)=>zeile(wo||'Höhe '+(i+1),kote(n)+' m')).join('')+'</ul>'+quelleKurz(h.gelesen?.stellen?.[g.s]?{aus:'gelesen',...h.gelesen.stellen[g.s]}:null):'';

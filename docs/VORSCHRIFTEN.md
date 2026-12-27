@@ -58,6 +58,7 @@ Das Ergebnis ist so gut wie die Unterlagen. Vor dem Bauantrag gehört jede Angab
 
 - **Die Höhe** des obersten Fußbodens entscheidet über die Gebäudeklasse. Sie zählt ab dem Gelände im Mittel, nicht ab dem Erdgeschoss. Das Office rechnet sie aus den Fußböden im Schnitt und den Höhen an den Ecken des Hauses im Lageplan; aufgeklappt stehen alle Geschosse und Ecken da.
 - **Fehlt das Gelände,** rechnet es ab dem Erdgeschoss und sagt, ab wann es eine andere Klasse wäre. Passt ±0,00 nicht zur Vermessung, steht der Widerspruch oben. Fehlt jede Höhe, warten Rettungswege, Bauteile und Treppen; alles andere steht schon da.
+- **Am Hang:** Ein Gartengeschoss sagt, wie tief das Gelände auf seiner Seite liegt. Entscheidet das über die Gebäudeklasse, bleibt sie offen («3 oder 4»); die Seite nennt die Grenze und fragt zuerst nach der Höhe.
 - **Ein Einfamilienhaus** ist eine einzige Wohnung. Was nur zwischen Wohnungen gilt, steht unter «Betrifft dieses Haus nicht». Rettungswege und Treppenraum gelten auch dort; oben steht, warum.
 - **Was eine niedrigere Klasse ändern würde:** Liegt das Haus knapp über einer Grenze, zeigt die Zeile unter dem Ergebnis, um wie viel und welche Anforderungen dann wegfielen.
 - **Knapp an einer Grenze:** Liegen nur Zentimeter zwischen zwei Gebäudeklassen, steht oben, was auf der anderen Seite gälte.
