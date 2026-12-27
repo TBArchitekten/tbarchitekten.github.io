@@ -1,8 +1,9 @@
 // robots.txt, bevor das Office nachts eine amtliche Seite holt (27.12.2026). Erfundene Häuser, nichts ruft ein Netz auf.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {darf,grundDagegen,lesen} from '../supabase/functions/office-vorschriften/robots.mjs';
-import {blatt,links} from '../supabase/functions/office-vorschriften/aus-pdf.mjs';
+import {nurHier} from '../supabase/functions/office-vorschriften/quellen.mjs';
 const A='https://amt.example';
 
 test('Die Gruppe mit unserem Namen geht vor; die längste passende Regel gilt, bei gleicher Länge die, die erlaubt',()=>{
@@ -21,9 +22,11 @@ test('Ohne lesbare robots.txt wird nichts geholt; nur wo es keine gibt, ist alle
   let n=0;const merk=new Map(),hole=async()=>{n++;return {status:200,text:'User-agent: *\nDisallow: /b'}};assert.deepEqual([await grundDagegen(A+'/a',hole,merk),await grundDagegen(A+'/b',hole,merk),n],['','robots_verbietet',1]);
 });
 
-test('Die Verweise einer Seite: ganze Adressen, jede einmal, mit ihren Worten; ein Blatt sagt, was wo steht',async()=>{
-  const seite='<!-- <a href="/alt.pdf">alt</a> --><a class="x" href="/mm/liste.pdf?a=1&amp;b=2#seite=3"><span>Liste der</span>\n Baubestimmungen</a><a href=\'liste.pdf\' title="G&uuml;ltige Fassung"><img></a><a href="mailto:a@b.example">Post</a><a name="hier">Anker</a><a href="/mm/liste.pdf?a=1&b=2">noch einmal</a>';
-  assert.deepEqual(links(seite,A+'/bau/index.html'),[[A+'/mm/liste.pdf?a=1&b=2','Liste der Baubestimmungen'],[A+'/bau/liste.pdf','Gültige Fassung']]);assert.deepEqual(links('',A),[]);
-  const pdf={getPage:async()=>({view:[0,0,595.3,841.9],getTextContent:async()=>({items:[{str:'§ 1',transform:[1,0,0,1,70.04,800],height:9.96,width:14.31},{str:' ',transform:[1,0,0,1,0,0],height:0,width:0}]})})};
-  assert.deepEqual(await blatt(pdf,1),{n:1,breit:595.3,hoch:841.9,stuecke:[[70,41.9,10,14.3,'§ 1']]});
+test('Weitergereicht wird nur Bestelltes: drei Listen und drei amtliche Blätter, auch nach einer Weiterleitung nichts sonst; geschrieben wird dabei nichts',()=>{
+  const ja=['https://recht.nrw.de/system/files/2025-11/liste.pdf','https://dokumente.hamburg.de/resource/blob/1/a/liste.pdf','https://www.schleswig-holstein.de/mm/downloads/MILIG/GVOBl/GVOBl_1.pdf','https://verkuendungsportal.schleswig-holstein.de/gvobl/','https://gvbl.sachsen-anhalt.de/2026/12','https://www.amtsblatt.saarland.de/jportal/docs/a.pdf'],
+    nein=['http://www.amtsblatt.saarland.de/a.pdf','https://www.schleswig-holstein.de/DE/Impressum','https://www.hamburg.de/','https://recht.nrw.de/suche?q=x','https://amtsblatt.saarland.de.amt.example/a.pdf','https://amt.example/a.pdf','https://name@gvbl.sachsen-anhalt.de/','https://gvbl.sachsen-anhalt.de:8443/','file:///etc/passwd','liste.pdf',''];
+  assert.deepEqual(ja.map(nurHier),ja.map(()=>true));assert.deepEqual(nein.map(nurHier),nein.map(()=>false));
+  const quelle=fs.readFileSync(new URL('../supabase/functions/office-vorschriften/index.ts',import.meta.url),'utf8'),rufe=quelle.slice(quelle.indexOf('async function rufe('),quelle.indexOf('async function hole(')),weiter=quelle.slice(quelle.indexOf('async function amtlich('),quelle.indexOf('async function lies('));
+  assert.ok(rufe.indexOf('for (')<rufe.indexOf('!nur(url)')&&rufe.indexOf('!nur(url)')<rufe.indexOf('grundDagegen(')&&rufe.indexOf('grundDagegen(')<rufe.indexOf('await fetch('),'bei jeder Adresse zuerst: bestellt?, dann robots.txt, dann holen');
+  assert.match(weiter,/rufe\(adresse, undefined, false, nurHier\)/);assert.ok(!/\bsb\b|from\(/.test(weiter));assert.ok(quelle.indexOf('geheimnisPasst(String(body?.secret')<quelle.indexOf('amtlich(String(body.amtlich))'));
 });
