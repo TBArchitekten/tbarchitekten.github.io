@@ -11,7 +11,7 @@
 //   {secret, probe: true, nur: […]}               liest und zählt, schreibt nichts
 //   {secret, probe: true, blatt: [2026, 426]}     liest eine Nummer des Bundesgesetzblatts, schreibt nichts
 //   {secret, landesblatt: "BW", probe?: true, ab?: [2026, 120]}   liest im Gesetzblatt eines Landes weiter; mit probe ab einer Nummer, ohne etwas zu schreiben
-//   {secret, amtlich: "https://…"}   reicht eine Seite oder Datei der Häuser weiter, die nur hier antworten (nurHier in quellen.mjs); schreibt nichts
+//   {secret, amtlich: "https://…", bytes?: "0-999999"}   reicht eine Seite oder Datei der Häuser weiter, die nur hier antworten (nurHier in quellen.mjs), oder ein Stück davon; schreibt nichts
 // Vor jeder amtlichen Seite liest sie robots.txt (robots.mjs) und nennt sich beim Namen; was ein Haus nicht erlaubt, holt sie nicht.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {LESUNG, ausAblage, ausByrecht, ausMarkdown, ausRevosax, ausZip, auswahl, seitentext, volltext} from "./lesen.mjs";
@@ -30,6 +30,9 @@ import bwLbo from "./bw-lbo.json" with {type: "json"};
 const ABLAGE = "https://raw.githubusercontent.com/TBArchitekten/tbarchitekten.github.io/main/vorschriften-texte/";
 const JE_LAUF = 4, RUHE = 20 * 3600e3, WOCHE = 6.5 * 864e5, BLATT_RUHE = 12 * 3600e3, DATEIEN: Record<string, unknown> = {"bw-lbo.json": bwLbo};
 const KOPF = {"User-Agent": "TBA-Office (Titus Bernhard Architekten; naechtlicher Abgleich)"};
+// Das Amtsblatt des Saarlandes gibt Programmen, deren Kennung es nicht einordnen kann, eine leere Seite für alte Telefone. In der üblichen Schreibweise für Programme liest es denselben Namen.
+const KOPF_UEBLICH = {"User-Agent": "Mozilla/5.0 (compatible; TBA-Office/1.0; Titus Bernhard Architekten, naechtlicher Abgleich)"};
+const kopf = (url: string) => new URL(url).hostname === "www.amtsblatt.saarland.de" ? KOPF_UEBLICH : KOPF;
 // deno-lint-ignore no-explicit-any
 const VORSCHRIFTEN = LISTE as readonly any[], K = (globalThis as any).TBA_VORSCHRIFTEN, heuteHier = () => new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
 
@@ -46,15 +49,15 @@ const antwort = (status: number, body: unknown) => new Response(JSON.stringify(b
 // Was ein Haus erlaubt, gilt für einen Aufruf. Unsere eigene Ablage und die offenen Sammlungen auf GitHub fragt niemand.
 let haeuser = new Map();
 async function holeRobots(url: string) {
-  const r = await fetch(url, {headers: KOPF, redirect: "follow", signal: AbortSignal.timeout(12000)});
+  const r = await fetch(url, {headers: kopf(url), redirect: "follow", signal: AbortSignal.timeout(12000)});
   return {status: r.status, text: (await r.text()).slice(0, 2e5)};
 }
-// Eine Adresse rufen: zuerst robots.txt ihres Hauses, auch nach jeder Weiterleitung. nur: welche Adressen überhaupt gemeint sind.
-async function rufe(url: string, frage?: unknown, formular = false, nur?: (adresse: string) => boolean) {
+// Eine Adresse rufen: zuerst robots.txt ihres Hauses, auch nach jeder Weiterleitung. nur: welche Adressen überhaupt gemeint sind. stueck: nur diese Bytes («0-999999»).
+async function rufe(url: string, frage?: unknown, formular = false, nur?: (adresse: string) => boolean, stueck = "") {
   for (let i = 0; i < 6; i++) {
-    if (nur && !nur(url)) throw new Error("nicht_bestellt");
+    if (nur && !nur(url)) throw new Error("nicht_bestellt: " + url.slice(0, 160));
     if (!url.startsWith("https://raw.githubusercontent.com/")) { const grund = await grundDagegen(url, holeRobots, haeuser); if (grund) throw new Error(grund); }
-    const r = await fetch(url, {headers: frage ? {...KOPF, ...(formular ? {"X-Requested-With": "XMLHttpRequest"} : {}), "Content-Type": formular ? "application/x-www-form-urlencoded; charset=UTF-8" : "application/json"} : KOPF, redirect: "manual", signal: AbortSignal.timeout(25000), ...(frage ? {method: "POST", body: formular ? new URLSearchParams(frage as Record<string, string>).toString() : JSON.stringify(frage)} : {})}), weiter = r.headers.get("location");
+    const r = await fetch(url, {headers: frage ? {...kopf(url), ...(formular ? {"X-Requested-With": "XMLHttpRequest"} : {}), "Content-Type": formular ? "application/x-www-form-urlencoded; charset=UTF-8" : "application/json"} : {...kopf(url), ...(stueck ? {Range: "bytes=" + stueck} : {})}, redirect: "manual", signal: AbortSignal.timeout(25000), ...(frage ? {method: "POST", body: formular ? new URLSearchParams(frage as Record<string, string>).toString() : JSON.stringify(frage)} : {})}), weiter = r.headers.get("location");
     if (r.status < 300 || r.status > 399 || !weiter) return r;
     await r.body?.cancel();url = new URL(weiter, url).href;
   }
@@ -68,13 +71,17 @@ async function hole(url: string, grenze: number) {
   return b;
 }
 // Eine Seite oder Datei der bestellten Häuser, wie sie dort liegt: Text als Text, alles andere in base64. Was sie ist, steht im Kopf der Antwort.
-async function amtlich(adresse: string) {
-  const r = await rufe(adresse, undefined, false, nurHier), art = r.headers.get("content-type") || "", b = new Uint8Array(await r.arrayBuffer());
-  if (b.length > 25e6) throw new Error("quelle_zu_gross");
+// Ein ganzer Jahrgang ist zu groß für einen Aufruf: Dann nennt die Antwort die Größe, und stueck holt nur einen Teil («0-999999», «-999999» das Ende).
+async function amtlich(adresse: string, stueck = "") {
+  if (stueck && !/^(\d{1,10}-\d{0,10}|-\d{1,8})$/.test(stueck)) throw new Error("stueck_unklar");
+  const r = await rufe(adresse, undefined, false, nurHier, stueck), art = r.headers.get("content-type") || "", lang = Number(r.headers.get("content-length")) || 0;
+  if (lang > 25e6) { await r.body?.cancel(); throw new Error("quelle_zu_gross: " + lang); }
+  const b = new Uint8Array(await r.arrayBuffer());
+  if (b.length > 25e6) throw new Error("quelle_zu_gross: " + b.length);
   let inhalt = "";
   if (/^(text\/|application\/(json|xml|xhtml))/i.test(art)) inhalt = new TextDecoder(/iso-8859/i.test(art) ? "windows-1252" : "utf-8").decode(b);
   else for (let i = 0; i < b.length; i += 32766) inhalt += btoa(String.fromCharCode(...b.subarray(i, i + 32766)));
-  return new Response(inhalt, {headers: {"Content-Type": "text/plain; charset=utf-8", "X-Quelle": [r.status, b.length, art.replace(/[^ -~]/g, "").slice(0, 80)].join(" · ").replace(/·/g, "|")}});
+  return new Response(inhalt, {headers: {"Content-Type": "text/plain; charset=utf-8", "X-Quelle": [r.status, b.length, art.replace(/[^ -~]/g, "").slice(0, 80), (r.headers.get("content-range") || "").replace(/[^ -~]/g, "").slice(0, 60)].join(" | ")}});
 }
 // deno-lint-ignore no-explicit-any
 async function lies(v: any) {
@@ -287,7 +294,7 @@ Deno.serve(async req => {
     if (!probe && !nur && (blatt === null || (blatt as {fehler?: string}).fehler)) try { land = await landesblatt(sb); } catch (e) { const grund = String((e as Error)?.message || e).slice(0, 200);console.error("landesblatt", grund);land = {fehler: grund}; }
     return {ok: true, bericht, blatt, land};
   };
-  if (body?.amtlich) { try { return await amtlich(String(body.amtlich)); } catch (e) { return antwort(200, {ok: false, grund: String((e as Error)?.message || e).slice(0, 200)}); } }
+  if (body?.amtlich) { try { return await amtlich(String(body.amtlich), String(body.bytes || "")); } catch (e) { return antwort(200, {ok: false, grund: String((e as Error)?.message || e).slice(0, 200)}); } }
   if (body?.landesblatt) {
     const land = String(body.landesblatt);if (!LANDESBLAETTER.includes(land)) return antwort(400, {error: "landesblatt"});
     const [jahr, nr] = (Array.isArray(body?.ab) ? body.ab : []).map(Number);
