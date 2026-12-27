@@ -455,8 +455,10 @@ function cockpitMarkup(m){
     '<div class="cockpit-row is-top">'+officeRegister(m)+officeDesktop(m)+'</div>'+
     (m.partial?'<p class="cockpit-foot">Teilweise geladen: eine Quelle hat nicht geantwortet. Bitte das Panorama gleich noch einmal öffnen.</p>':'')+'</div>';
 }
+// Wer antwortet, während noch geladen wird, startet einen zweiten Lauf: Nur der jüngste zeichnet, sonst käme eine beantwortete Karte zurück (27.12.2026).
+let overviewLauf=0;
 async function renderOverview(){
-  const body=$('#workBody'),projectId=project.id;
+  const body=$('#workBody'),projectId=project.id,lauf=++overviewLauf,vorbei=()=>lauf!==overviewLauf||view!=='overview'||project?.id!==projectId;
   body.classList.add('work-overview-host');
   body.innerHTML='<div class="work-empty">Lade den Projektstand …</div>';
   const today=localIso(),horizon=cockpitAddDays(today,15);
@@ -474,7 +476,7 @@ async function renderOverview(){
     OFFICE?sb.from('office_terminplan_instances').select('id,phase,state,created_at,updated_at').eq('project_id',projectId).eq('is_archived',false).order('updated_at',{ascending:false}):none,
     wissen?.panorama?wissen.panorama({sb,project:{id:projectId}}):none
   ]);
-  if(view!=='overview'||project?.id!==projectId)return;
+  if(vorbei())return;
   const ok=r=>r.status==='fulfilled'&&!r.value?.error?r.value:null;
   const taskQ=ok(t),claimQ=ok(c),fileQ=ok(f),memQ=ok(a),pflegeQ=ok(pf),threadQ=ok(th),eventQ=ok(ev),planQ=ok(pl),wissenQ=ok(wi);
   const mem=memQ?.data||[],tasks=taskQ?.data||[],claims=claimQ?.data||[];
@@ -493,7 +495,7 @@ async function renderOverview(){
     // Für die nächste Abgabe zählen auch die erledigten Karten: der Standard einer Abgabe sind alle.
     const fertig=await sb.from('isabella_tasks').select('id,title,due_date,completed_at,archived_at,metadata').eq('project_id',projectId).not('completed_at','is',null).is('archived_at',null).limit(400).then(r=>r.data||[],()=>[]);
     m.brauchtSie=await window.TBA_BRAUCHT_SIE.laden(sb,projectId,{plaene:m.plans,karten:[...tasks,...fertig],heute:today}).catch(()=>null);
-    if(view!=='overview'||project?.id!==projectId)return;
+    if(vorbei())return;
   }
   body.innerHTML=cockpitMarkup(m);
   $$('[data-work-go]').forEach(button=>button.onclick=()=>document.querySelector('[data-work-view="'+button.dataset.workGo+'"]')?.click());
