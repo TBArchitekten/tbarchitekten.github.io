@@ -28,6 +28,6 @@ test('Weitergereicht wird nur Bestelltes: drei Listen und drei amtliche Blätter
   assert.deepEqual(ja.map(nurHier),ja.map(()=>true));assert.deepEqual(nein.map(nurHier),nein.map(()=>false));
   const quelle=fs.readFileSync(new URL('../supabase/functions/office-vorschriften/index.ts',import.meta.url),'utf8'),rufe=quelle.slice(quelle.indexOf('async function rufe('),quelle.indexOf('async function hole(')),weiter=quelle.slice(quelle.indexOf('async function amtlich('),quelle.indexOf('async function lies('));
   assert.ok(rufe.indexOf('for (')<rufe.indexOf('!nur(url)')&&rufe.indexOf('!nur(url)')<rufe.indexOf('grundDagegen(')&&rufe.indexOf('grundDagegen(')<rufe.indexOf('await fetch('),'bei jeder Adresse zuerst: bestellt?, dann robots.txt, dann holen');
-  assert.match(weiter,/rufe\(adresse, undefined, false, nurHier\)/);assert.ok(!/\bsb\b|from\(/.test(weiter));assert.ok(quelle.indexOf('geheimnisPasst(String(body?.secret')<quelle.indexOf('amtlich(String(body.amtlich))'));
+  assert.match(weiter,/rufe\(adresse, undefined, false, nurHier, stueck\)/);assert.ok(!/\bsb\b|from\(/.test(weiter));assert.ok(quelle.indexOf('geheimnisPasst(String(body?.secret')<quelle.indexOf('amtlich(String(body.amtlich)'));
   for(const m of quelle.matchAll(/"User-Agent": "([^"]+)"/g))assert.match(m[1],/TBA-Office.*Titus Bernhard Architekten/,'das Office nennt überall seinen Namen');
 });
