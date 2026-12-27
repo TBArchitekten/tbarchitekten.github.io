@@ -143,6 +143,12 @@ test('Fragen sind Fragen, ein Grund ohne Halt zählt nicht',()=>{
 // ---------- Die Seite ----------
 const x=(r,st,ph='LPH3',g='mittel',mehr={})=>({r:[].concat(r),t:'T '+r,h:'H',st,ph,g,wer:'buero',...mehr}),PAKETE=[{paket:'rettung',ergebnis:{punkte:[x('a','beachten'),x('b','offen','LPH3','hoch'),x('c','offen','LPH5','niedrig'),x('d','eingehalten')],gerechnet:[{r:['g'],e:'klasse'}],fraglich:[{r:['f1'],a:'saal',f:'Wie groß?',wv:'Rettungswege'}],nicht:[{r:['n1','n2'],g:'Keine Garage'}]}},
   {paket:'technik-2',ergebnis:{punkte:[x('e','widerspricht','LPH4','mittel'),x('h','widerspricht','LPH5','hoch'),x('i','beachten','LPH8')],gerechnet:[],fraglich:[{r:['f2','f3'],a:'saal',f:'Welche Fläche?',wv:'Sicherheitslicht'},{r:['f4'],a:'andere',f:'Gibt es eine Küche?'}],nicht:[{r:['n3'],g:'Keine Garage'}]}}];
+test('Ein Tag, der erst kommt: «ab», nicht «seit», auch in dem, was schon abgelegt ist; ist er da, bleibt der Satz',()=>{
+  const paket={paket:'technik',ergebnis:{punkte:[{r:['a'],t:'Solaranlage',h:'Seit 01.01.2027 ist sie Pflicht; seit dem 1.3.2023 gilt anderes.',w:'seit 01.01.2027 gefordert',st:'offen',ph:'LPH3',g:'hoch',wer:'buero'}],bedingt:[{r:['b'],w:'Wenn es nicht geht',d:'Seit 01.01.2027 entfällt sie.'}],gerechnet:[],fraglich:[],nicht:[],stellen:{}}};
+  const a=heute=>{const x=B.ansicht({pakete:[paket],gesamt:{satz:'Seit 01.01.2027 zählt das Dach.'},phase:'LPH3',heute});return [x.jetzt[0].h,x.jetzt[0].w,x.bedingt[0].h,x.satz]};
+  assert.deepEqual(a('2026-12-28'),['Ab 01.01.2027 ist sie Pflicht; seit dem 1.3.2023 gilt anderes.','ab 01.01.2027 gefordert','Ab 01.01.2027 entfällt sie.','Ab 01.01.2027 zählt das Dach.']);
+  assert.deepEqual(a('2027-01-01'),['Seit 01.01.2027 ist sie Pflicht; seit dem 1.3.2023 gilt anderes.','seit 01.01.2027 gefordert','Seit 01.01.2027 entfällt sie.','Seit 01.01.2027 zählt das Dach.']);assert.match(R.ANWEISUNG,/mit «ab», nie mit «seit»/);
+});
 test('Ansicht: erst was jetzt zu klären ist, dann was gilt, dann was später kommt; dieselbe Angabe wird einmal gefragt; die Zahlen gehen auf',()=>{
   const a=B.ansicht({pakete:PAKETE,phase:'LPH3',vorab:[{grund:'Neubau',refs:['v1','v2','v3']}],anzahl:18});
   assert.deepEqual(a.jetzt.map(p=>p.r[0]),['h','b'],'was den Entwurf ändern kann, auch wenn es erst später fällig ist; das Gewichtige zuerst');assert.deepEqual(a.gruppen.map(g=>[g.name,g.punkte.map(p=>p.r[0])]),[['Einordnung und Rettungswege',['a','d']]]);

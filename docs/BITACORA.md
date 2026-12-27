@@ -22,12 +22,13 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - **Größte Wohnung:** Über 7 m Höhe entscheidet, ob eine Wohnung mehr als 400 m² hat. Danach fragte die Seite auch bei fünf Wohnungen auf vier Geschossen zu 240 m² und bei fünfen, deren Räume in den Grundrissen zusammen 330 m² haben. Jetzt sagen es die Gesamtfläche, das größte Geschoss oder die Räume; der Satz nennt, wann es Klasse 5 wäre.
   - **Erdbebengebiet in Baden-Württemberg:** Die KI fragte, ob die Gemeinde auf der Liste steht. Die Liste liegt im Office. Es sieht jetzt selbst nach, auch bei Gemeinden, die nur mit einzelnen Gemarkungen darauf stehen, und das Ergebnis zum Standsicherheitsnachweis sagt es.
   - **Mehrere Häuser:** Bei gleicher Höhe begann die Seite mit dem ersten, nicht mit dem strengeren. Jetzt zählt am Hang mit, wie tief das Gelände reicht, und sonst die Größe.
+  - **«Ab», nicht «seit»:** Gelesen wird mit dem Recht, das beim Bauantrag gilt. Drei Sätze sagten deshalb «Seit 01.01.2027 ist … Pflicht». Die Seite schreibt jetzt «ab», solange der Tag noch kommt, auch in dem, was schon abgelegt ist.
   - **Amtsblatt des Saarlandes:** Wer von Hand zurückblättert, findet jetzt auch Hefte, die es nur mit Buchstaben gibt («49A» ohne «49»).
-- Archivos: `vorschriften-{pruefen,werte}.js` mit Kopien, `office-vorschriften/landesblatt.mjs`, `scripts/vorschriften/auszug.mjs`, `tests/office-vorschriften-{pruefen,landesblatt}.test.mjs`, `tests/browser/fixtures/vorschriften-zahlen.json`, Anleitung, Technik.
+- Archivos: `vorschriften-{pruefen,werte}.js` und `baurecht-kern.js` mit Kopien, `_office/baurecht-regeln.mjs`, `office-vorschriften/landesblatt.mjs`, `scripts/vorschriften/auszug.mjs`, `tests/office-vorschriften-{pruefen,landesblatt}.test.mjs`, `tests/office-baurecht-pruefen.test.mjs`, `tests/browser/fixtures/vorschriften-zahlen.json`, Anleitung, Technik.
 - Base de datos: keine Änderung.
 - Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`; noch nicht geschehen.
 - Cómo se probó: beide Häuser vor und nach der Änderung auf der Seite angesehen; die Liste mit elf Orten, darunter Ortsteile und eine Adresse ohne Postleitzahl; alle Tests.
-- Aprendizaje: Erst aufschreiben, was herauskommen muss, dann laufen lassen. Beide Fragen wären sonst als vernünftig durchgegangen.
+- Aprendizaje: Erst aufschreiben, was herauskommen muss, dann laufen lassen. Beide Fragen wären sonst als vernünftig durchgegangen. Und «Seit 01.01.2027» hatte ich beim ersten Nachlesen einer Seite übersehen.
 - Quedó pendiente o sin probar: die älteren Hefte des Saarlands nach der Auslieferung.
 - Nachtrag: PR #511 wurde am 28.12.2026 um 00:08 zusammengeführt, die Spalte `offen` gleich danach angelegt, die Funktionen bis 00:10 ausgeliefert. Beide Texte des Saarlands sind gelesen, alle 217 Texte stimmen mit dem Repo überein, beide Amtsblätter antworten.
 - PR: (siehe Merge)
