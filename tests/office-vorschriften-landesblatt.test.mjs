@@ -13,7 +13,7 @@ const haus=(seiten,rufe=[])=>({warte:async()=>{},text:async(u,f)=>{rufe.push(f?[
 test('Jedes Gesetz eines Landes, dessen Blatt das Office mitliest, wird dort auch gesucht; Richtlinien nicht, sie stehen im Ministerialblatt',()=>{
   assert.deepEqual([...K.MITGELESEN].sort(),[...B.LAENDER].sort());
   for(const land of B.LAENDER){const soll=VORSCHRIFTEN.filter(v=>v.land===land&&K.blattgesetz(K.kopf(v))).map(v=>v.id).sort();assert.deepEqual(Object.keys(B.NAMEN[land]).sort(),soll,land);assert.ok(B.ANFANG[land].nr>0&&/^2026-(?:07|12)-/.test(B.ANFANG[land].am));assert.match(B.QUELLE[land],/^https:/)}
-  assert.ok(B.WACHT.includes('bw-lbo')&&!B.WACHT.includes('bw-lar')&&!B.WACHT.includes('by-baybo'));assert.equal(K.blattgesetz({id:'bw-lar',land:'BW'}),false);assert.equal(K.blattgesetz({id:'sl-lbo',land:'SL'}),false);assert.equal(K.blattgesetz({id:'mv-garvo',land:'MV'}),false,'Schwerin führt nur Hefte mit Gesetzen');
+  assert.ok(B.WACHT.includes('bw-lbo')&&!B.WACHT.includes('bw-lar')&&!B.WACHT.includes('by-baybo'));assert.equal(K.blattgesetz({id:'bw-lar',land:'BW'}),false);assert.equal(K.blattgesetz({id:'st-bauo',land:'ST'}),false);assert.equal(K.blattgesetz({id:'sh-vvtb',land:'SH'}),false);assert.equal(K.blattgesetz({id:'mv-garvo',land:'MV'}),false,'Schwerin führt nur Hefte mit Gesetzen');
 });
 
 test('Fünf Formen, in denen ein Blatt ein Gesetz ändert; wer es nur nennt, ändert es nicht',()=>{
@@ -31,7 +31,8 @@ test('Fünf Formen, in denen ein Blatt ein Gesetz ändert; wer es nur nennt, än
   for(const [land,t] of [['BW','nach § 2 Absatz 9 der Landesbauordnung in der Fassung vom 5. März 2030 (GBl. S. 3), zuletzt geändert am 1. Mai 2031, in der jeweils geltenden Fassung. § 4 wird wie folgt geändert:'],
     ['HE','berücksichtigt das dritte Gesetz zur Änderung der Hessischen Bauordnung (GVBl. 2030 Nr. 66)'],['HH','Die Verordnung zum Hamburgischen Wohn- und Betreuungsqualitätsgesetz vom 26. Juli 2030 (HmbGVBl. S. 3) wird wie folgt geändert:'],
     ['HE','werden die Wörter „Garagenverordnung vom 13. Mai 2030 (GVBl. Nr. 18), geändert durch Verordnung vom 1. Dezember 2031 (GVBl. Nr. 90),“ gestrichen. Nr. 18 wird wie folgt geändert:'],['BW','Die Landesbauordnung gilt entsprechend.']])assert.deepEqual(ids(land,t),[],t.slice(0,60));
-  assert.deepEqual(ids('SL','Änderung der Landesbauordnung'),[]);
+  assert.deepEqual(ids('ST','Änderung der Bauordnung'),[],'dieses Blatt liest niemand');
+  assert.deepEqual([ids('SH','Artikel 3 Änderung des Selbstbestimmungsstärkungsgesetzes'),ids('SH','Landesverordnung\nüber den Bau und Betrieb von Garagen\n(Garagenverordnung - GarVO)\nVom 2. Mai 2031'),ids('SL','Gesetz Nr. 2301 zur Änderung des Saarländischen Denkmalschutzgesetzes')],[['sh-sbstg'],['sh-garvo'],['sl-dschg']]);
 });
 
 test('Feste Adressen: weiter nach der letzten Nummer, über eine Lücke hinweg, höchstens vier; nach dem Jahreswechsel mit der ersten',async()=>{
@@ -80,4 +81,53 @@ test('Am Gesetz steht, was seit seiner Fassung verkündet ist; eingearbeitet (bi
   let l=B.mitBlatt(v,eigen,zeilen);assert.deepEqual(l.map(x=>x.fundstelle),['GBl. 2026 Nr. 99','GBl. 2027 Nr. 5','GBl. 2027 Nr. 3']);assert.deepEqual(l[1],{titel:'Änderung',vom:'',am:'2027-02-05',fundstelle:'GBl. 2027 Nr. 5',url:'https://example.invalid/5',da:false});
   l=B.mitBlatt({...v,bis:'2027/3'},eigen,zeilen);assert.deepEqual(l.map(x=>x.fundstelle),['GBl. 2026 Nr. 99','GBl. 2027 Nr. 5']);assert.deepEqual(B.mitBlatt({...v,bis:'2027/5'},[],zeilen),[]);
   assert.deepEqual(B.mitBlatt({id:'by-baybo',land:'BY'},eigen,zeilen),eigen);assert.deepEqual(B.mitBlatt({id:'bw-lar',land:'BW'},undefined,zeilen),[]);
+});
+
+/* Die Tabelle office_landesblatt im Speicher, dazu die Köpfe der Gesetze */
+const datenbank=(blatt=[],koepfe=[])=>{const T={office_landesblatt:blatt,office_vorschriften:koepfe},b=(name)=>{const f=[],o=[];let n=1e9,tu=null;const q={
+  select:()=>q,eq:(k,v)=>(f.push(x=>x[k]===v),q),neq:(k,v)=>(f.push(x=>!(v==='{}'&&!(x[k]||[]).length)),q),gte:(k,v)=>(f.push(x=>x[k]>=v),q),in:(k,v)=>(f.push(x=>v.includes(x[k])),q),is:(k,v)=>(f.push(x=>(x[k]??null)===v),q),order:(k,{ascending=true}={})=>(o.push([k,ascending?1:-1]),q),limit:x=>(n=x,q),
+  upsert:z=>{tu=()=>{const l=T[name],da=l.find(x=>x.land===z.land&&x.jahr===z.jahr&&x.nr===z.nr);if(da)Object.assign(da,z);else l.push({offen:false,geprueft_am:null,...z})};return q},update:w=>{tu=()=>T[name].filter(x=>f.every(g=>g(x))).forEach(x=>Object.assign(x,w));return q},
+  then:(ok,nein)=>{if(tu){tu();return Promise.resolve({data:null,error:null}).then(ok,nein)}const l=T[name].filter(x=>f.every(g=>g(x))).sort((x,y)=>{for(const [k,r] of o)if(x[k]!==y[k])return (x[k]>y[k]?1:-1)*r;return 0}).slice(0,n);return Promise.resolve({data:structuredClone(l),error:null}).then(ok,nein)}};return q};return {from:b,T}};
+const frueher=h=>new Date(Date.now()-h*36e5).toISOString(),kiel=(nr,tag,titel,monat='01')=>'<div class="c-announcement__item" role="listitem"> <p class="c-announcement__topline"> GVOBl. Schl.-H. 2031/'+nr+' vom '+tag+'<span class="aural">: </span> </p> <p class="c-announcement__title"> <a href="https://verkuendungsportal.schleswig-holstein.de/home/gvobl/veroeffentlichungen/2031/2031_'+monat+'/2031-'+nr+'_x?nn=1"> '+titel+'</a> </p> <p class="c-announcement__date"> Vom 1. Januar 2031</p> </div>',kielPdf=(nr,monat='01')=>'https://verkuendungsportal.schleswig-holstein.de/home/gvobl/veroeffentlichungen/2031/2031_'+monat+'/2031-'+nr+'_x.pdf?__blob=publicationFile&v=1';
+const saar=l=>l.map(([nr,tag])=>'<a href="/jportal/portal/t/x">Ausgabe Nr. '+nr+' vom '+tag+' / Amtsblatt des Saarlandes Teil I</a>').join('\n'),saarPdf=(nr,j=2031)=>'https://www.amtsblatt.saarland.de/jportal/docs/news_anlage/sl/pdf/VerkBl/ABl/ads_'+nr+'-'+j+'_teil_I_signed.pdf';
+
+test('Schleswig-Holstein: die Nummern erscheinen nicht der Reihe nach; ein Lauf merkt vor, was neu ist, jeder folgende liest eines',async()=>{
+  const seiten={[B.QUELLE.SH]:kiel(9,'14. Januar 2031','Gesetz zur &Auml;nderung der Landesbauordnung')+kiel(12,'10. Januar 2031','Gesetz zur Entlastung von Bürokratie')},rufe=[],h=haus(seiten,rufe),db=datenbank([],[{id:'sh-lbo',angekuendigt:[]},{id:'sh-sbstg',angekuendigt:[]}]),lauf=()=>B.landesblatt(db,{nur:'SH',heute:'2031-01-15',haus:h});
+  let r=await lauf();assert.deepEqual([r.gelesen,r.offen,r.fertig,rufe],[[],['2031/12','2031/9'],false,[B.QUELLE.SH]]);assert.deepEqual(r.betrifft,['sh-lbo'],'sagt es schon der Titel, steht es gleich am Gesetz');assert.deepEqual(db.T.office_vorschriften[0].angekuendigt.map(x=>[x.fundstelle,x.titel]),[['GVOBl. Schl.-H. 2031/9','Gesetz zur Änderung der Landesbauordnung']]);
+  assert.deepEqual(K.blattStand('SH',db.T.office_landesblatt),null,'noch nichts gelesen');
+  // Jeder Lauf eine Anfrage, das älteste zuerst; auch wo der Titel nichts sagt
+  seiten[kielPdf(12)]='Artikel 3\nÄnderung des Selbstbestimmungsstärkungsgesetzes';r=await lauf();assert.deepEqual([r.gelesen,r.betrifft,r.fertig,rufe.length],[['2031/12'],['sh-sbstg'],false,2]);assert.deepEqual(K.blattStand('SH',db.T.office_landesblatt),{am:'2031-01-10',nr:''});
+  // Das andere lässt sich nicht holen: Es bleibt vorgemerkt, und die Seite sagt nicht, es sei gelesen.
+  r=await lauf();assert.deepEqual([r.gelesen,r.offen,rufe.at(-1)],[[],['2031/9'],kielPdf(9)]);r=await lauf();assert.deepEqual([r.gelesen,r.offen,r.fertig,rufe.at(-1)],[[],[],true,B.QUELLE.SH]);assert.deepEqual(K.blattStand('SH',db.T.office_landesblatt).am,'2031-01-10');
+  // Am nächsten Tag wieder
+  for(const z of db.T.office_landesblatt)if(z.geprueft_am)z.geprueft_am=frueher(26);seiten[kielPdf(9)]='Gesetz zur Änderung der Landesbauordnung';r=await lauf();assert.deepEqual(r.gelesen,['2031/9']);assert.deepEqual(K.blattStand('SH',db.T.office_landesblatt).am,'2031-01-14');
+  assert.equal(B.ausKiel(kiel(7,'22. Februar 2031','Landesverordnung über Muster')+'<div class="c-announcement__item">ohne Nummer</div>').length,1);
+});
+
+test('Saarland: Hefte mit Buchstaben, je Lauf zwei; was fehlt, bleibt vorgemerkt; geprüft wird nur, was der Name des Heftes hergibt',async()=>{
+  const seiten={'https://www.amtsblatt.saarland.de/':saar([['3A','17. Januar 2031'],['3','16. Januar 2031'],['2','9. Januar 2031']])+' Ausgabe Nr. 3 vom 16. Januar 2031 / Amtsblatt des Saarlandes Teil II',[saarPdf('2')]:'Verordnung über Muster',[saarPdf('3A')]:'Gesetz Nr. 2301 zur Änderung der Landesbauordnung\nVom 10. Januar 2031'},rufe=[],h=haus(seiten,rufe),db=datenbank([],[{id:'sl-lbo',angekuendigt:[]}]),lauf=()=>B.landesblatt(db,{nur:'SL',heute:'2031-01-20',haus:h});
+  let r=await lauf();assert.deepEqual([r.gelesen,r.offen,r.fertig],[['2031/20'],['2031/30'],false]);assert.deepEqual(rufe,['https://www.amtsblatt.saarland.de/',saarPdf('2'),saarPdf('3')]);
+  r=await lauf();assert.deepEqual([r.gelesen,r.betrifft,r.fertig],[['2031/31'],['sl-lbo'],true]);assert.equal(db.T.office_vorschriften[0].angekuendigt[0].fundstelle,'Amtsbl. I 2031 Nr. 3A');
+  assert.deepEqual(K.blattStand('SL',db.T.office_landesblatt),{am:'2031-01-09',nr:'2'},'Nr. 3 steht noch aus');for(const z of db.T.office_landesblatt)if(z.geprueft_am)z.geprueft_am=frueher(26);seiten[saarPdf('3')]='Bekanntmachung';r=await lauf();assert.deepEqual(r.gelesen,['2031/30']);assert.deepEqual(K.blattStand('SL',db.T.office_landesblatt),{am:'2031-01-17',nr:'3A'});
+  for(const n of [1,20,31,492,529])assert.equal(K.heftNr('SL',n),B.heftNr('SL',n));assert.deepEqual([B.heftNr('SL',492),B.heftNr('SL',490),B.heftNr('BW',492),B.fundstelle('BW',2031,7)],['49B','49','492','GBl. 2031 Nr. 7']);
+  // Nachsehen, was früher erschien: Nummer für Nummer, mit den Buchstaben
+  const alt={[saarPdf('7',2030)]:'Inhalt\nGesetz Nr. 2300. Vom 2. Januar 2030\n1369_2 Amtsblatt des Saarlandes Teil I vom 14. Februar 2030\nText',[saarPdf('7A',2030)]:'Änderung des Denkmalschutzgesetzes',[saarPdf('9',2030)]:'Nr. 9'};r=await B.weiterlesen('SL',{jahr:2030,nr:69,am:'2030-01-01',ab:true},'2031-01-20',haus(alt));assert.deepEqual([kurz(r.neu),r.neu.map(x=>x.betrifft.join()),r.fertig],[['2030/70','2030/71','2030/90'],['','sl-dschg',''],true]);assert.equal(r.neu[0].am,'2030-02-14','der Tag des Heftes, nicht der des Gesetzes');
+});
+
+test('Ein Land je Lauf, das am längsten wartet; antwortet eines nicht, kommen die anderen trotzdem dran, und seine vorgemerkten Hefte am nächsten Tag',async()=>{
+  const zeile=(land,x={})=>({land,jahr:2031,nr:1,am:'2031-01-02',titel:'',url:'https://example.invalid/',betrifft:[],offen:false,geprueft_am:frueher(1),...x}),alle=()=>B.LAENDER.map(l=>zeile(l));
+  assert.equal(await B.landesblatt(datenbank(alle()),{heute:'2031-01-20',haus:haus({})}),null,'alle in den letzten zwölf Stunden angesehen');
+  const l=alle();l.find(x=>x.land==='HE').geprueft_am=frueher(20);l.find(x=>x.land==='BW').geprueft_am=frueher(30);let r=await B.landesblatt(datenbank(l),{heute:'2031-01-20',haus:haus({})});assert.deepEqual([r.land,r.fertig],['BW',true]);
+  // Etwas Vorgemerktes in Schleswig-Holstein geht vor; scheitert der Abruf, steht es zurück und das Land wartet vierzig Minuten.
+  const m=alle();m.push(zeile('SH',{nr:4,am:'2031-01-05',url:kielPdf(4),offen:true,geprueft_am:null}));const db=datenbank(m),kaputt={...haus({}),pdf:async()=>{throw Error('landesblatt_503')}};await assert.rejects(B.landesblatt(db,{heute:'2031-01-20',haus:kaputt}),/^Error: SH landesblatt_503$/);
+  const sh=db.T.office_landesblatt.filter(x=>x.land==='SH');assert.ok(sh.every(x=>x.geprueft_am));assert.ok(sh.some(x=>x.offen));assert.equal(await B.landesblatt(db,{heute:'2031-01-20',haus:kaputt}),null,'heute nicht noch einmal gleich');
+  // Ein Land, von dem noch keine Nummer da ist, beginnt mit der, bis zu der von Hand nachgesehen wurde.
+  const neu=datenbank([]);r=await B.landesblatt(neu,{nur:'SH',heute:'2026-12-28',haus:haus({[B.QUELLE.SH]:kiel(3,'2. Januar 2020','Alt')})});assert.equal(r.fertig,true);assert.deepEqual(neu.T.office_landesblatt.map(x=>[x.land,x.jahr,x.nr,x.am,!!x.geprueft_am]),[['SH',2026,112,'2026-12-22',true]]);
+  await assert.rejects(B.landesblatt(datenbank([]),{nur:'SL',heute:'2026-12-28',haus:haus({})}),/landesblatt_unlesbar: SL/);
+});
+
+test('In Schleswig-Holstein zählt der Tag, nicht die Nummer: auch am Gesetz und bei dem, was eingearbeitet ist',()=>{
+  const z=(nr,am)=>({land:'SH',jahr:2027,nr,titel:'Gesetz '+nr,am,betrifft:['sh-lbo'],url:'https://example.invalid/'+nr}),zeilen=[z(9,'2027-03-04'),z(40,'2027-02-01'),{...z(143,'2026-12-16'),jahr:2026}];
+  assert.deepEqual(B.mitBlatt({id:'sh-lbo',land:'SH'},[],zeilen).map(x=>x.fundstelle),['GVOBl. Schl.-H. 2027/9','GVOBl. Schl.-H. 2027/40']);assert.deepEqual(B.mitBlatt({id:'sh-lbo',land:'SH',bis:'2027-02-01'},[],zeilen).map(x=>x.fundstelle),['GVOBl. Schl.-H. 2027/9']);
+  assert.deepEqual([K.blattStand('BW',[{jahr:2026,nr:127,am:'2026-12-23'},{jahr:2027,nr:3,am:'2027-01-12'}]),K.blattStand('RP',[]),K.blattStand('BE',null)],[{am:'2027-01-12',nr:'3'},null,null]);
 });

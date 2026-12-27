@@ -77,7 +77,7 @@ test('Die Technischen Baubestimmungen weiterer Länder: ganz oder nur, was sie a
   // Ein Kürzel in der Tabelle meint die Verordnung dieses Landes, nie die eines anderen.
   const liste=[...KOPF.values()],offen=(id,k)=>[...new Set([...K.html(teil(id,k).inhalt,{eigen:id,hier:k,liste}).matchAll(/data-gesetz="([^"]+)"/g)].map(m=>m[1]))];
   assert.deepEqual(offen('he-vvtb','a-2-2-2').filter(v=>!v.startsWith('bund-')).sort(),['he-gav','he-hber','he-hhhr','he-hvkr','he-hvstaettr','he-mschulbaur']);assert.deepEqual(offen('bb-vvtb','anlage-1').sort(),['bb-bebauv','bb-eltbauv','bb-feuv','bb-gstv','bb-vbauv','bb-vstaettv']);assert.deepEqual(offen('ni-vvtb','a-2-2-1'),['ni-feuerwehr','ni-holzbaurl','ni-lar','ni-sysboer','ni-luear']);
-  for(const id of ['be-vvtb','he-vvtb','ni-vvtb','bb-vvtb','rp-vvtb'])for(const t of g(id).teile)for(const v of offen(id,t.schluessel))assert.ok(v.startsWith('bund-')||v.startsWith(id.slice(0,3)),id+' '+t.nr+' '+v);
+  for(const id of ['be-vvtb','he-vvtb','ni-vvtb','bb-vvtb','rp-vvtb','sl-vvtb'])for(const t of g(id).teile)for(const v of offen(id,t.schluessel))assert.ok(v.startsWith('bund-')||v.startsWith(id.slice(0,3)),id+' '+t.nr+' '+v);
 });
 
 test('Jede Zeichnung ist da, und keine liegt herum',()=>{
@@ -200,7 +200,7 @@ test('Im Wortlaut: eigene Zeichnungen, Nummern ohne Klammer, und eine Tabelle de
   assert.match(h('bund-mlar','4-1'),/data-abs="4\.1\.2"><span class="vs-abs-nr ist-nr">4\.1\.2<\/span>/);const t=h('by-baytb','a-2-2-1');for(const v of ['bund-mrflfw','bund-mholzbaurl','bund-mlar','bund-msysboer','bund-mluear','bund-mindbaurl'])assert.ok(t.includes('data-gesetz="'+v+'"'),v);
   const s=h('by-baytb','a-2-2-2');for(const v of ['by-gastellv','by-bstaettv','by-vkv','by-vstaettv','by-hhr','by-eltbauv','by-feuv'])assert.ok(s.includes('data-gesetz="'+v+'"'),v);assert.ok(!/data-gesetz="bund-m(garvo|feuv)/.test(s+t));
   // In der Liste eines Landes öffnet derselbe Name die Fassung dieses Landes
-  const offen=(id,k)=>new Set([...h(id,k).matchAll(/data-gesetz="([^"]+)"/g)].map(m=>m[1]));for(const v of ['ni-feuerwehr','ni-holzbaurl','ni-lar','ni-sysboer','ni-luear'])assert.ok(offen('ni-vvtb','a-2-2-1').has(v),v);for(const v of ['rp-feuerwehr','rp-lar','rp-sysboer','rp-luear','rp-indbaurl'])assert.ok(offen('rp-vvtb','a-2-2-1').has(v),v);for(const id of ['ni-vvtb','rp-vvtb'])assert.ok(![...offen(id,'a-2-2-1')].some(v=>/^bund-m(?:rflfw|lar|luear|sysboer)/.test(v)),id);
+  const offen=(id,k)=>new Set([...h(id,k).matchAll(/data-gesetz="([^"]+)"/g)].map(m=>m[1]));for(const v of ['ni-feuerwehr','ni-holzbaurl','ni-lar','ni-sysboer','ni-luear'])assert.ok(offen('ni-vvtb','a-2-2-1').has(v),v);for(const v of ['rp-feuerwehr','rp-lar','rp-sysboer','rp-luear','rp-indbaurl'])assert.ok(offen('rp-vvtb','a-2-2-1').has(v),v);for(const v of ['sl-hochhvo','sl-vstaettvo'])assert.ok(offen('sl-vvtb','3-1').has(v),v);for(const id of ['ni-vvtb','rp-vvtb'])assert.ok(![...offen(id,'a-2-2-1')].some(v=>/^bund-m(?:rflfw|lar|luear|sysboer)/.test(v)),id);
   assert.match(K.text(TEXTE.get('bund-mrflfw').teile.find(t=>t.schluessel==='3').inhalt),/\[Bild: Bild 1/);
 });
 

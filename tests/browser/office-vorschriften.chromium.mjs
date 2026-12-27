@@ -280,7 +280,7 @@ test('Eine Richtlinie: ihre Nummern, die Zeichnung, was sie in Bayern gilt; und 
 });
 
 test('Das Gesetzblatt des Landes: Am Gesetz und am Paragrafen steht, was verkündet und hier noch nicht eingearbeitet ist, und bis wohin das Office gelesen hat',async()=>{
-  const db=structuredClone(grund);db.office_landesblatt=[{land:'BW',jahr:2026,nr:127,am:'2026-12-23'},{land:'BW',jahr:2027,nr:17,am:'2027-02-03'},{land:'HE',jahr:2027,nr:90,am:'2027-03-01'}];
+  const db=structuredClone(grund);db.office_landesblatt=[{land:'BW',jahr:2026,nr:127,am:'2026-12-23'},{land:'BW',jahr:2027,nr:17,am:'2027-02-03'},{land:'BW',jahr:2027,nr:18,am:'2027-02-10',offen:true},{land:'HE',jahr:2027,nr:90,am:'2027-03-01'}];
   db.office_vorschriften.find(v=>v.id==='bw-lbo').angekuendigt=[{titel:'Gesetz zur Änderung der Landesbauordnung',vom:'',am:'2027-02-03',fundstelle:'GBl. 2027 Nr. 17',url:'https://example.invalid/17.pdf',da:false},{titel:'Änderung',vom:'',am:'2027-01-20',fundstelle:'GBl. 2027 Nr. 9',url:'https://example.invalid/9.pdf',da:false}];
   const {ctx,page,fehler,foto,breit}=await seite('?projekt='+P2+'&gesetz=bw-lbo',{db,viewport:{width:390,height:844}}),eine=async q=>(await page.locator(q).innerText()).replace(/\s+/g,' ');
   try{

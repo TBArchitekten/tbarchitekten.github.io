@@ -214,6 +214,8 @@ export const VORSCHRIFTEN=Object.freeze([
   sl('vstaettvo','VStättVO','Versammlungsstättenverordnung','sonderbau','VStaettVO-vom-16_03_2022.pdf'),
   sl('hochhvo','HochhVO','Hochhausverordnung','sonderbau','HochhausVO-vom-16_03_2022.pdf'),
   ablage('sl-nachbg','NachbG','Saarländisches Nachbarrechtsgesetz','nachbar',{url:'https://recht.saarland.de/'}),
+  ablage('sl-vvtb','VVTB SL','Verwaltungsvorschrift Technische Baubestimmungen Saarland','technik',{url:'https://www.saarland.de/SharedDocs/Downloads/DE/mibs/tp_bauen_und_wohnen/ba_bt_gesetze/bauprodukte/VVTB_Muster-Verwaltungsvorschrift.pdf?__blob=publicationFile&v=2'}),
+  ablage('sl-dschg','SDSchG','Saarländisches Denkmalschutzgesetz','denkmal',{url:'https://recht.saarland.de/'}),
   ablage('st-bauo','BauO LSA','Bauordnung des Landes Sachsen-Anhalt','bauordnung',{url:'https://www.landesrecht.sachsen-anhalt.de/'}),
   ablage('st-nbg','NbG','Nachbarschaftsgesetz Sachsen-Anhalt','nachbar',{url:'https://www.landesrecht.sachsen-anhalt.de/'}),
   ablage('rp-lbauo','LBauO','Landesbauordnung Rheinland-Pfalz','bauordnung',{url:'https://www.landesrecht.rlp.de/bsrp/document/jlr-NNLRP00005B3E'}),

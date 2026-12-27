@@ -1,4 +1,4 @@
--- Abnahme: Vorschriften im Wortlaut (25.12.2026; Migrationen 20261225070000_office_vorschriften.sql, 20261225120000_office_gesetzblatt.sql, 20261225160000_office_rechtsprechung.sql und 20261227060000_office_landesblatt.sql). Nur der Dienst legt ab; gleicher Text bleibt,
+-- Abnahme: Vorschriften im Wortlaut (25.12.2026; Migrationen 20261225070000_office_vorschriften.sql, 20261225120000_office_gesetzblatt.sql, 20261225160000_office_rechtsprechung.sql 20261227060000_office_landesblatt.sql und 20261227221000_office_landesblatt_offen.sql). Nur der Dienst legt ab; gleicher Text bleibt,
 -- geänderter bekommt eine neue Fassung, die alte bleibt lesbar; Mitglieder lesen und suchen. Erfundenes Gesetz, eine Transaktion, zurückgerollt.
 begin;
 do $test$
@@ -60,6 +60,9 @@ begin
   insert into public.office_landesblatt (land, jahr, nr, titel, am, url) values ('HE', 2099, 7, 'Gelesen', '2099-01-15', 'https://example.invalid/00007.pdf') on conflict (land, jahr, nr) do update set titel = excluded.titel;
   update public.office_landesblatt set geprueft_am = now() where land = 'HE' and jahr = 2099 and nr = 7;
   select count(*) into n from public.office_landesblatt where betrifft <> '{}' and jahr = 2099;select count(*) into m from public.office_landesblatt where jahr = 2099;if n <> 1 or m <> 2 then raise exception 'Landesblätter % %', n, m; end if;
+  -- Vorgemerkt, bis der Text gelesen ist (20261227221000_office_landesblatt_offen.sql)
+  insert into public.office_landesblatt (land, jahr, nr, titel, am, url, offen) values ('SH', 2099, 7, 'Vorgemerkt', '2099-01-15', 'https://example.invalid/2099-7.pdf', true);update public.office_landesblatt set offen = false where land = 'SH' and jahr = 2099;
+  if (select offen from public.office_landesblatt where land = 'BW' and jahr = 2099 and nr = 7) or (select offen from public.office_landesblatt where land = 'SH' and jahr = 2099) then raise exception 'offen'; end if;
   begin insert into public.office_landesblatt (land, jahr, nr, am, url) values ('Bayern', 2099, 8, '2099-01-15', 'https://example.invalid/'); raise exception 'Land ohne Kürzel'; exception when check_violation then null; end;
   begin insert into public.office_landesblatt (land, jahr, nr, am, url) values ('NI', 2099, 8, '2099-01-15', 'http://example.invalid/'); raise exception 'ungesicherte Adresse'; exception when check_violation then null; end;
   begin delete from public.office_landesblatt where jahr = 2099; raise exception 'der Dienst löscht ein Blatt'; exception when insufficient_privilege then null; end;
@@ -91,7 +94,7 @@ begin
   select count(*) into n from public.office_gesetzblatt where jahr = 2099;if n <> 1 then raise exception 'Mitglied sieht % Nummern', n; end if;
   begin insert into public.office_gesetzblatt (jahr, nr, titel, am, url) values (2099, 9, 'Eigene', '2099-01-15', 'https://www.recht.bund.de/bgbl/1/2099/9/VO.html'); raise exception 'Mitglied schreibt das Gesetzblatt'; exception when insufficient_privilege then null; end;
   begin update public.office_gesetzblatt set titel = 'x x' where jahr = 2099; raise exception 'Mitglied ändert das Gesetzblatt'; exception when insufficient_privilege then null; end;
-  select count(*) into n from public.office_landesblatt where jahr = 2099;if n <> 2 then raise exception 'Mitglied sieht % Landesblätter', n; end if;
+  select count(*) into n from public.office_landesblatt where jahr = 2099;if n <> 3 then raise exception 'Mitglied sieht % Landesblätter', n; end if;
   begin insert into public.office_landesblatt (land, jahr, nr, am, url) values ('RP', 2099, 9, '2099-01-15', 'https://example.invalid/'); raise exception 'Mitglied schreibt ein Landesblatt'; exception when insufficient_privilege then null; end;
   begin update public.office_landesblatt set betrifft = '{}' where jahr = 2099; raise exception 'Mitglied ändert ein Landesblatt'; exception when insufficient_privilege then null; end;
   begin perform 1 from public.office_rechtsprechung; raise exception 'Mitglied liest, wonach andere gesucht haben'; exception when insufficient_privilege then null; end;
