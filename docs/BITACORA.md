@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Vorschriften: Der Server reicht amtliche Listen und Blätter weiter · Claude
+- Qué cambió y por qué: Für 29 Vorschriften steht noch nur der Verweis da. Drei Listen der Technischen Baubestimmungen (Nordrhein-Westfalen, Hamburg, Schleswig-Holstein) und die Blätter von Schleswig-Holstein, Sachsen-Anhalt und dem Saarland liegen in Häusern, die dem Server des Office antworten, dem Rechner, an dem die Texte entstehen, aber nicht. Auf ausdrücklichen Wunsch von Gari (heute, 07:23) holt der Server sie dort und reicht sie zum Einarbeiten weiter.
+  - **Nur das Bestellte:** Eine feste Liste von zehn Häusern, einige nur mit dem Teil, in dem die Dokumente liegen. Jede andere Adresse lehnt er ab, auch nach einer Weiterleitung. robots.txt gilt wie überall, und er nennt sich beim Namen.
+  - Es ersetzt die Probe von heute Nacht, die nur zeigte, was auf einem Blatt wo steht.
+- Archivos: `supabase/functions/office-vorschriften/{index.ts,quellen.mjs}`, dort `aus-pdf.mjs` entfernt; Technik, Test.
+- Base de datos: nichts.
+- Deploy de funciones: `office-vorschriften`; noch nicht geschehen.
+- Cómo se probó: `tests/office-vorschriften-robots.test.mjs` mit bestellten und fremden Adressen; die Reihenfolge bestellt, robots.txt, holen im Quelltext geprüft; `deno check`.
+- Aprendizaje: Eine Sicherheitsprüfung hatte diesen Weg in der Nacht angehalten, solange niemand ihn verlangt hatte. Er stand als Frage im Bericht, mit dem Satz, der ihn erlaubt.
+- Quedó pendiente o sin probar: ob die Blätter von Sachsen-Anhalt antworten.
+- Nachtrag: PR #500 wurde am 27.12.2026 um 07:06 zusammengeführt; Tabelle angelegt, neun Funktionen ausgeliefert (401 ohne Anmeldung), 21 Dateien live gleich. Alle acht Blätter hat die Funktion gelesen: sieben sind auf dem neuesten Stand, Mecklenburg-Vorpommern folgt Nummer für Nummer. Die tägliche Prüfung meldet jetzt auch, wenn ein Blatt eines der Gesetze ändert.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-27 · Vorschriften: Das Office liest die Gesetzblätter von acht Ländern mit · Claude
 - Qué cambió y por qué: In zwölf Ländern hat das Office die Gesetze einmal aus dem Gesetzblatt oder einer amtlichen Ausgabe zusammengesetzt. Ändert sich dort eines, stand es bisher weiter in der alten Fassung da, ohne dass es jemand merkte.
   - **Jede Nacht weiter:** Baden-Württemberg, Berlin, Hamburg, Hessen, Niedersachsen, Thüringen und Mecklenburg-Vorpommern geben ihr Blatt für Maschinen frei. Das Office liest jede neue Nummer und erkennt, welches unserer Gesetze sie ändert, aufhebt oder neu erlässt. In Rheinland-Pfalz liegen die Dateien in einem Haus, das Maschinen ausschließt; dort zählt nur der Titel.

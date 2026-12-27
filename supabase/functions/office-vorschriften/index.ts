@@ -11,13 +11,12 @@
 //   {secret, probe: true, nur: […]}               liest und zählt, schreibt nichts
 //   {secret, probe: true, blatt: [2026, 426]}     liest eine Nummer des Bundesgesetzblatts, schreibt nichts
 //   {secret, landesblatt: "BW", probe?: true, ab?: [2026, 120]}   liest im Gesetzblatt eines Landes weiter; mit probe ab einer Nummer, ohne etwas zu schreiben
-//   {secret, probe: true, liste: "nw-vvtb", blaetter?: [1, 2]}   ob sich eine Liste der KANDIDATEN hier lesen lässt, und wie ihre Seiten gesetzt sind; schreibt nichts
+//   {secret, amtlich: "https://…"}   reicht eine Seite oder Datei der Häuser weiter, die nur hier antworten (nurHier in quellen.mjs); schreibt nichts
 // Vor jeder amtlichen Seite liest sie robots.txt (robots.mjs) und nennt sich beim Namen; was ein Haus nicht erlaubt, holt sie nicht.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {LESUNG, ausAblage, ausByrecht, ausMarkdown, ausRevosax, ausZip, auswahl, seitentext, volltext} from "./lesen.mjs";
-import {KANDIDATEN, VORSCHRIFTEN as LISTE} from "./quellen.mjs";
+import {VORSCHRIFTEN as LISTE, nurHier} from "./quellen.mjs";
 import {grundDagegen} from "./robots.mjs";
-import {blatt as einBlatt, links} from "./aus-pdf.mjs";
 import {getDocumentProxy} from "npm:unpdf@1.8.1";
 import {angekuendigtVon, ausSeite, betroffen, seiteVon, weiterlesen} from "./gesetzblatt.mjs";
 import {ANFANG, LAENDER as LANDESBLAETTER, QUELLE, mitBlatt, weiterlesen as landWeiter} from "./landesblatt.mjs";
@@ -50,9 +49,10 @@ async function holeRobots(url: string) {
   const r = await fetch(url, {headers: KOPF, redirect: "follow", signal: AbortSignal.timeout(12000)});
   return {status: r.status, text: (await r.text()).slice(0, 2e5)};
 }
-// Eine Adresse rufen: zuerst robots.txt ihres Hauses, auch nach jeder Weiterleitung.
-async function rufe(url: string, frage?: unknown, formular = false) {
+// Eine Adresse rufen: zuerst robots.txt ihres Hauses, auch nach jeder Weiterleitung. nur: welche Adressen überhaupt gemeint sind.
+async function rufe(url: string, frage?: unknown, formular = false, nur?: (adresse: string) => boolean) {
   for (let i = 0; i < 6; i++) {
+    if (nur && !nur(url)) throw new Error("nicht_bestellt");
     if (!url.startsWith("https://raw.githubusercontent.com/")) { const grund = await grundDagegen(url, holeRobots, haeuser); if (grund) throw new Error(grund); }
     const r = await fetch(url, {headers: frage ? {...KOPF, ...(formular ? {"X-Requested-With": "XMLHttpRequest"} : {}), "Content-Type": formular ? "application/x-www-form-urlencoded; charset=UTF-8" : "application/json"} : KOPF, redirect: "manual", signal: AbortSignal.timeout(25000), ...(frage ? {method: "POST", body: formular ? new URLSearchParams(frage as Record<string, string>).toString() : JSON.stringify(frage)} : {})}), weiter = r.headers.get("location");
     if (r.status < 300 || r.status > 399 || !weiter) return r;
@@ -66,6 +66,15 @@ async function hole(url: string, grenze: number) {
   const b = new Uint8Array(await r.arrayBuffer());
   if (b.length > grenze) throw new Error("quelle_zu_gross");
   return b;
+}
+// Eine Seite oder Datei der bestellten Häuser, wie sie dort liegt: Text als Text, alles andere in base64. Was sie ist, steht im Kopf der Antwort.
+async function amtlich(adresse: string) {
+  const r = await rufe(adresse, undefined, false, nurHier), art = r.headers.get("content-type") || "", b = new Uint8Array(await r.arrayBuffer());
+  if (b.length > 25e6) throw new Error("quelle_zu_gross");
+  let inhalt = "";
+  if (/^(text\/|application\/(json|xml|xhtml))/i.test(art)) inhalt = new TextDecoder(/iso-8859/i.test(art) ? "windows-1252" : "utf-8").decode(b);
+  else for (let i = 0; i < b.length; i += 32766) inhalt += btoa(String.fromCharCode(...b.subarray(i, i + 32766)));
+  return new Response(inhalt, {headers: {"Content-Type": "text/plain; charset=utf-8", "X-Quelle": [r.status, b.length, art.replace(/[^ -~]/g, "").slice(0, 80)].join(" · ").replace(/·/g, "|")}});
 }
 // deno-lint-ignore no-explicit-any
 async function lies(v: any) {
@@ -278,16 +287,7 @@ Deno.serve(async req => {
     if (!probe && !nur && (blatt === null || (blatt as {fehler?: string}).fehler)) try { land = await landesblatt(sb); } catch (e) { const grund = String((e as Error)?.message || e).slice(0, 200);console.error("landesblatt", grund);land = {fehler: grund}; }
     return {ok: true, bericht, blatt, land};
   };
-  if (probe && body?.liste) {
-    // deno-lint-ignore no-explicit-any
-    const k: any = KANDIDATEN.find(x => x.id === String(body.liste));if (!k) return antwort(400, {error: "liste"});
-    try {
-      if (k.seite) return antwort(200, {ok: true, id: k.id, links: links(new TextDecoder().decode(await hole(k.seite, 8e6)), k.seite).filter(([u, w]) => /pdf|download|blob|verordnung|baubestimm|gesetz/i.test(u + " " + w)).slice(0, 120)});
-      const b = await hole(k.pdf, 15e6), groesse = b.length, pdf = await getDocumentProxy(b), seiten = (Array.isArray(body?.blaetter) ? body.blaetter : [1]).map(Number).filter((n: number) => Number.isInteger(n) && n > 0 && n <= pdf.numPages).slice(0, 8), blaetter = [];
-      for (const n of seiten) blaetter.push(await einBlatt(pdf, n));
-      return antwort(200, {ok: true, id: k.id, groesse, seiten: pdf.numPages, blaetter});
-    } catch (e) { return antwort(200, {ok: false, id: k.id, grund: String((e as Error)?.message || e).slice(0, 200)}); }
-  }
+  if (body?.amtlich) { try { return await amtlich(String(body.amtlich)); } catch (e) { return antwort(200, {ok: false, grund: String((e as Error)?.message || e).slice(0, 200)}); } }
   if (body?.landesblatt) {
     const land = String(body.landesblatt);if (!LANDESBLAETTER.includes(land)) return antwort(400, {error: "landesblatt"});
     const [jahr, nr] = (Array.isArray(body?.ab) ? body.ab : []).map(Number);

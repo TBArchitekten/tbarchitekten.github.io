@@ -256,11 +256,19 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('bund-mvvtb26','MVV TB 2026/1','Muster-Verwaltungsvorschrift Technische Baubestimmungen, Ausgabe 2026/1','muster',{land:'BUND',url:'https://mvvtb.dibt.de/',seite:'https://mvvtb.dibt.de/backend/api/mvvtb/versions',wache:'"publishingDate":"2026-12-18T14:47:02.3193096","documentType":"Published","inObjectionUntil":null}]'})
 ].map((v,i)=>Object.freeze({teil:'',...v,sortierung:(i+1)*10})));
 
-/* Was es nur als PDF auf der Seite eines Landes gibt. Ob das Office es nachts selbst lesen kann, prüft die Funktion (probe, liste): Eine Seite nennt ihre
-   Dateien, ein PDF zeigt seine Blätter. Erst was sie liest, kommt nach VORSCHRIFTEN. */
-export const KANDIDATEN=Object.freeze([
-  {id:'nw-vvtb',pdf:'https://recht.nrw.de/system/files/2025-11/mbl2025-168-1anlage.pdf'},
-  {id:'sh-vvtb',pdf:'https://www.schleswig-holstein.de/mm/downloads/MILIG/0325_VVTBSH.pdf'},
-  {id:'sh-seite',seite:'https://www.schleswig-holstein.de/DE/landesregierung/themen/planen-bauen-wohnen/bauen/Bauordnungsrecht/Bauordnungsrecht_node.html'},
-  {id:'hh-seite',seite:'https://www.hamburg.de/politik-und-verwaltung/behoerden/behoerde-fuer-stadtentwicklung-und-wohnen/themen/wohnen/bauen/wege-zur-baugenehmigung/techn-baubest-190662'}
-]);
+/* Häuser, die dem Server antworten, dem Rechner, an dem die Texte entstehen, aber nicht. Von dort reicht er weiter, was Gari bestellt hat (27.12.2026),
+   und nur das: die Listen der Technischen Baubestimmungen von Nordrhein-Westfalen, Hamburg und Schleswig-Holstein und die amtlichen Blätter von Schleswig-Holstein,
+   Sachsen-Anhalt und dem Saarland. Daraus werden die Texte in vorschriften-texte/. */
+const NUR_HIER=Object.freeze({
+  'recht.nrw.de':/^\/(system\/files|lrmb)\//,
+  'www.hamburg.de':/^\/(resource\/blob|politik-und-verwaltung\/behoerden\/behoerde-fuer-stadtentwicklung-und-wohnen)\//,
+  'dokumente.hamburg.de':/^\/resource\/blob\//,
+  'www.schleswig-holstein.de':/^\/(mm\/downloads\/MILIG\/|DE\/landesportal\/service\/Landesrecht|DE\/landesregierung\/themen\/planen-bauen-wohnen\/bauen\/)/,
+  'schleswig-holstein.de':/^\/mm\/downloads\/MILIG\//,
+  'verkuendungsportal.schleswig-holstein.de':/^\//,
+  'gesetz-und-verordnungsblatt.schleswig-holstein.de':/^\//,
+  'gvbl.sachsen-anhalt.de':/^\//,
+  'mbl.sachsen-anhalt.de':/^\//,
+  'www.amtsblatt.saarland.de':/^\//
+});
+export const nurHier=adresse=>{try{const u=new URL(adresse);return u.protocol==='https:'&&!u.username&&!u.port&&!!NUR_HIER[u.hostname]?.test(u.pathname)}catch{return false}};
