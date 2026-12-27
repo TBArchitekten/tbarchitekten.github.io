@@ -27,7 +27,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Base de datos: keine Migration.
 - Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`, nach dem Zusammenführen; noch nicht geschehen.
 - Cómo se probó: jeder Anker an drei Tagen (27.12.2026, 20.01.2027, 05.04.2028); erfundene Häuser in allen Ländern, jedes Ergebnis am Gesetz gelesen; `tests/office-vorschriften-pruefen.test.mjs` mit sieben neuen Prüfungen, darunter jede Zahl eines Satzes steht im selben Absatz; Machbarkeit und «Prüfen» rechnen in allen sechzehn gleich; Browser am Rechner und am Telefon.
-- Aprendizaje: Ein Satz, der im Gesetz eines anderen Landes gleich klingt, meint nicht immer dasselbe. Drei von selbst gefundene Entsprechungen waren falsch; übernommen wird nur, was im Absatz selbst gelesen ist.
+- Aprendizaje: Ein Satz, der im Gesetz eines anderen Landes gleich klingt, meint nicht immer dasselbe. Beim Giebel im Saarland hätte die von selbst gefundene Entsprechung falsch gerechnet; übernommen wird nur, was im Absatz selbst gelesen ist.
 - Quedó pendiente o sin probar: 26 Gesetze und Verordnungen und acht Listen stehen weiter nur als Link da.
 - Nachtrag: PR #495 wurde am 27.12.2026 um 01:06 zusammengeführt; die neun Funktionen sind ausgeliefert (401 ohne Anmeldung), 32 Dateien live gleich. Die elf neuen Texte hat die Funktion ohne Fehler gelesen, kein Satz verlor seinen Halt.
 - PR: (siehe Merge)
