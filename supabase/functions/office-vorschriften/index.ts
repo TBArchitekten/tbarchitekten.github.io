@@ -30,6 +30,9 @@ import bwLbo from "./bw-lbo.json" with {type: "json"};
 const ABLAGE = "https://raw.githubusercontent.com/TBArchitekten/tbarchitekten.github.io/main/vorschriften-texte/";
 const JE_LAUF = 4, RUHE = 20 * 3600e3, WOCHE = 6.5 * 864e5, BLATT_RUHE = 12 * 3600e3, DATEIEN: Record<string, unknown> = {"bw-lbo.json": bwLbo};
 const KOPF = {"User-Agent": "TBA-Office (Titus Bernhard Architekten; naechtlicher Abgleich)"};
+// Das Amtsblatt des Saarlandes gibt Programmen, deren Kennung es nicht einordnen kann, eine leere Seite für alte Telefone. In der üblichen Schreibweise für Programme liest es denselben Namen.
+const KOPF_UEBLICH = {"User-Agent": "Mozilla/5.0 (compatible; TBA-Office/1.0; Titus Bernhard Architekten, naechtlicher Abgleich)"};
+const kopf = (url: string) => new URL(url).hostname === "www.amtsblatt.saarland.de" ? KOPF_UEBLICH : KOPF;
 // deno-lint-ignore no-explicit-any
 const VORSCHRIFTEN = LISTE as readonly any[], K = (globalThis as any).TBA_VORSCHRIFTEN, heuteHier = () => new Date().toLocaleDateString("sv-SE", {timeZone: "Europe/Berlin"});
 
@@ -46,15 +49,15 @@ const antwort = (status: number, body: unknown) => new Response(JSON.stringify(b
 // Was ein Haus erlaubt, gilt für einen Aufruf. Unsere eigene Ablage und die offenen Sammlungen auf GitHub fragt niemand.
 let haeuser = new Map();
 async function holeRobots(url: string) {
-  const r = await fetch(url, {headers: KOPF, redirect: "follow", signal: AbortSignal.timeout(12000)});
+  const r = await fetch(url, {headers: kopf(url), redirect: "follow", signal: AbortSignal.timeout(12000)});
   return {status: r.status, text: (await r.text()).slice(0, 2e5)};
 }
 // Eine Adresse rufen: zuerst robots.txt ihres Hauses, auch nach jeder Weiterleitung. nur: welche Adressen überhaupt gemeint sind.
 async function rufe(url: string, frage?: unknown, formular = false, nur?: (adresse: string) => boolean) {
   for (let i = 0; i < 6; i++) {
-    if (nur && !nur(url)) throw new Error("nicht_bestellt");
+    if (nur && !nur(url)) throw new Error("nicht_bestellt: " + url.slice(0, 160));
     if (!url.startsWith("https://raw.githubusercontent.com/")) { const grund = await grundDagegen(url, holeRobots, haeuser); if (grund) throw new Error(grund); }
-    const r = await fetch(url, {headers: frage ? {...KOPF, ...(formular ? {"X-Requested-With": "XMLHttpRequest"} : {}), "Content-Type": formular ? "application/x-www-form-urlencoded; charset=UTF-8" : "application/json"} : KOPF, redirect: "manual", signal: AbortSignal.timeout(25000), ...(frage ? {method: "POST", body: formular ? new URLSearchParams(frage as Record<string, string>).toString() : JSON.stringify(frage)} : {})}), weiter = r.headers.get("location");
+    const r = await fetch(url, {headers: frage ? {...kopf(url), ...(formular ? {"X-Requested-With": "XMLHttpRequest"} : {}), "Content-Type": formular ? "application/x-www-form-urlencoded; charset=UTF-8" : "application/json"} : kopf(url), redirect: "manual", signal: AbortSignal.timeout(25000), ...(frage ? {method: "POST", body: formular ? new URLSearchParams(frage as Record<string, string>).toString() : JSON.stringify(frage)} : {})}), weiter = r.headers.get("location");
     if (r.status < 300 || r.status > 399 || !weiter) return r;
     await r.body?.cancel();url = new URL(weiter, url).href;
   }
