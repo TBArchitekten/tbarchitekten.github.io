@@ -7,7 +7,7 @@ Der amtliche Wortlaut der Gesetze und Verordnungen, mit denen das Büro plant, l
 | Land | Quelle | Weg |
 | --- | --- | --- |
 | Bayern | Bürgerservice BAYERN.RECHT, `https://www.gesetze-bayern.de/Content/Zip/<Kennung>` | Zip mit XML (Form `byrecht-norm`), täglich neu gebaut. Die Nutzungsbedingungen geben Texte und Anlagen zur Weiterverwendung frei, auch gewerblich. |
-| Bund | Bundesrecht als Markdown, jede Nacht aus `gesetze-im-internet.de` abgezogen: `raw.githubusercontent.com/Gesetze-fuer-KI/bundesrecht` | Das Portal des Bundes antwortet weder Supabase noch den Prüfläufen (geprüft am 25.12.2026). Der amtliche Link steht trotzdem bei jedem Paragrafen. |
+| Bund | Das amtliche XML (Form `gii-norm`) von `gesetze-im-internet.de` aus dem Archiv `raw.githubusercontent.com/QuantLaw/gesetze-im-internet`, daneben ein zweiter Abzug als Markdown: `raw.githubusercontent.com/Gesetze-fuer-KI/bundesrecht` (unten, «Zwei Abzüge») | Das Portal des Bundes antwortet weder Supabase noch den Prüfläufen (geprüft am 25.12.2026). Der amtliche Link steht trotzdem bei jedem Paragrafen. |
 | Nordrhein-Westfalen, Brandenburg | Landesrecht als Markdown, jede Nacht aus RECHT.NRW und BRAVORS abgezogen: `raw.githubusercontent.com/Gesetze-fuer-KI/landesrecht-nw` und `-bb` | Der Abzug hält die Regeln der Portale für Maschinen ein. Der Kopf der Datei nennt den Tag, ab dem die Fassung gilt. Brandenburg erlaubt nur eine Anfrage alle 20 Sekunden; sein Text kann zwei Tage alt sein. |
 | Sachsen | REVOSax, `https://www.revosax.sachsen.de/vorschrift/<Nummer>` | HTML der amtlichen Seite, eine Seite je Gesetz; die Regeln für Maschinen erlauben es. |
 | Baden-Württemberg | Neufassung der LBO vom 16.03.2026, Gesetzblatt 2026 Nr. 44 (PDF des Landtags) | Einmal gelesen mit `scripts/vorschriften/gesetzblatt_bw.py`. Das Landesportal schließt das automatische Lesen aus; Änderungen daher von Hand. |
@@ -48,6 +48,17 @@ Für die übrigen Gesetze der Länder steht in `vorschriften-laender.js`, welche
 
 Gesetze und Verordnungen sind gemeinfrei (§ 5 Abs. 1 UrhG), ebenso, was ein Ministerium im Bundesanzeiger oder Ministerialblatt bekannt macht (VOB/A, VOB/B, BayTB). Muster und Richtlinien der Bauministerkonferenz sind amtliche Werke (§ 5 Abs. 2 UrhG): Quelle nennen, nichts ändern. Normen (DIN) und VOB/C sind nicht frei: Das Office nennt sie beim Namen und verlinkt, mehr nicht.
 
+## Bundesrecht: zwei Abzüge
+
+Das XML trägt alles, was das Gesetz hat: die Ordnung der Aufzählungen, verbundene Zellen, amtliche Fußnoten. Sein Archiv steht manchmal still. Das Markdown kommt jede Nacht, verliert aber Fußnoten und verbundene Zellen und stellt Wörter nach einer inneren Aufzählung an die falsche Stelle. `lies` in `index.ts` holt deshalb beide, `ausBeiden` in `lesen.mjs` entscheidet:
+
+- Derselbe Stand, oder das XML ist nicht älter: Es gilt das XML.
+- Das Markdown ist neuer: Paragrafen, die dort dieselben Wörter haben (`gleicheWorte`: Wörter und Zahlen ohne Ordnung, ohne Fußnotenzeichen), bleiben aus dem XML; die anderen sind neues Recht und kommen aus dem Markdown. Anlagen, die dort immer schon anders stehen, kennt `abzug` in `quellen.mjs`; `node scripts/vorschriften/bund-abzug.mjs` schreibt diese Liste neu.
+- `besserGelesen` vergleicht mit dem, was abgelegt ist: Sagt ein Paragraf dasselbe in richtiger Ordnung, wird er ersetzt, ohne dass eine neue Fassung entsteht; an einem Tag mit neuem Recht ändert sich nur das neue Recht. Die abgelegte `lesung` springt dann um 100 000.
+- `ausGii` liest das XML. Nummerierte Anlagen (ArbStättV, HOAI Anlage 1, ROG Anlage 2) werden je Nummer ein Abschnitt. Eine leere Zeile fällt aus der Tabelle; was von oben in sie hineinreicht, wird um sie kürzer (`ohneLeerzeilen`), sonst rückt die nächste Zeile im Browser zur Seite.
+
+`berichtigt` an einem Eintrag in `quellen.mjs` richtet einzelne Stellen eines Abzugs (ein Wort ohne Abstand, ein stehen gebliebener Trennstrich, eine fehlende Überschrift), jede mit dem, was dasteht, und dem, was im amtlichen Blatt steht. Findet sich eine Stelle nicht mehr, nennt sie `ohne`.
+
 ## Aus Gesetzblättern
 
 `scripts/vorschriften/laender.py <id> --pdf <Ordner>` nimmt die erste Fassung und arbeitet jede spätere Änderung ein, so wie sie im Gesetzblatt steht: «In § 7 Absatz 1 Satz 1 wird das Wort „oder“ durch das Wort „und“ ersetzt». Bleibt eine Anweisung offen, schreibt es nichts. `--quellen` nennt die Hefte mit ihrer Adresse.
@@ -78,6 +89,10 @@ Gesetze und Verordnungen sind gemeinfrei (§ 5 Abs. 1 UrhG), ebenso, was ein Min
 - **Fußnoten** gehören zum Zeichen, nicht zur Seite: `noten_einordnen` und `noten_verteilen` legen jede in den Teil, in dem ihr Zeichen steht; auf einer Seite mit mehreren Anlagen zählt jede neu. Hinweise auf eine Meldung an die Kommission (98/34/EG) bleiben weg.
 - **Tabellen** ohne gedruckte Linien liest `randlos` an den Spalten; ein Kopf, der auf jeder Seite wieder steht, kommt einmal (`weiter`), einer mit zwei Zeilen wird geteilt (`kopf_teilen`).
 - **Listen der Länder** folgen dem Muster: `nach_muster` nimmt aus `bund-mvvtb.json`, wo ein Absatz endet, die Beschreibung einer Zeichnung und, wo das Land sie unverändert abdruckt, die Zeichnung selbst. `ohne_inhalt` lässt das Inhaltsverzeichnis einer abgedruckten Richtlinie weg, `erlass` stellt den Erlass davor.
+- **Gitter der Tabellen:** Jede Zeile füllt ihre Tabelle genau, und der Kopf schließt mit seiner letzten Zeile. `tafel` in `ordnen.py` kürzt eine Zelle, die zu weit herunterreicht, und nimmt eine Zeile zum Kopf, wenn eine Kopfzelle in sie hineinreicht; passt es nicht, bricht das Lesen ab.
+- **Trennstrich oder Bindestrich:** Am Zeilenende fällt der Strich weg, außer er gehört zum Wort (`echt`): in einer Adresse, hinter einem Kürzel oder einer Klammer («PCP-belasteter»), zwischen zwei Eigenschaftswörtern («materiell-rechtlich») und wo dasselbe Wort im Text sonst mit Strich steht.
+- **Ziffern, die der Satz nicht hochstellt:** Fußnotenzeichen in der Größe des Textes («ausgeht.2», «A1:20111») werden hochgestellt, sonst liest man sie als Zahl, und die Fußnote rutscht in den nächsten Abschnitt. Jahre und Monate erkennt `zeile`, Quadratmeter `ohne_trennrest`; die übrigen Stellen nennt `ziffern_hoch` mit Seite und Wort davor.
+- **Überschriften über mehrere Zeilen,** die an einer Fußnotenziffer oder einer Zeichnung abreißen, nennt `titel_fest` ganz; was davon im Text stand, fällt weg.
 - `tests/office-vorschriften-wortlaut.test.mjs` hält fest, was beim Lesen schiefgehen kann und keine Zählung der Paragrafen zeigt: getrennte Wörter, Kopfzeilen im Satz, Buchstabenreihen statt Gleichungen, Fußnoten ohne ihr Zeichen, leere Abschnitte.
 - Wird ein Text besser gelesen, bekommt sein Eintrag in `DOKUMENTE` eine höhere `lesung`. Dann ersetzt der nächste Lauf nur ihn, ohne eine neue Fassung daraus zu machen.
 - In `quellen.mjs` ist jede eine Zeile `ablage(…)`, die der Bauministerkonferenz `arge(…)`. Der Lauf der Nacht holt die Datei aus dem Repo (`main`), sobald der letzte Abgleich 6,5 Tage her ist.
@@ -237,7 +252,14 @@ Probe ohne Schreiben: `{secret, probe: true, blatt: [2026, 426]}`.
 
 - Sätze: jeder Anker gegen den Wortlaut vom 25.12.2026 und gegen BayBO, GModG und GEIG, wie sie ab 01.01.2027 lauten (von Hand übertragen aus GVBl. 2026 S. 745 und BGBl. 2026 I Nr. 226). Ebenso die zehn Paragrafen von BauGB und BauNVO, auf denen Sätze beruhen, nach BR-Drs. 737/26: vorher und nachher trägt jeder Satz.
 - Bayern: zwanzig Gesetze und Verordnungen, jedes Wort des XML gegen die gelesene Form. Es fehlen nur Unterschriften am Schluss.
-- Bund: dreizehn Gesetze gegen das amtliche XML vom 13.12.2026, die sechs dazugekommenen gegen den Abzug, jedes Wort. Unterschiede nur in Fundstellen der Anlagen und in Tabellen (Aufzählungen in einer Zelle).
+- Bund: alle einundzwanzig Gesetze gegen das amtliche XML vom 13.12.2026, jedes Wort und in seiner Ordnung (27.12.2026). Es fehlen nur die Beschreibungen der Bilder und die Schreibweise der Formeln.
+- **Zweite Lesung aller Texte (27.12.2026).** Jede Prüfung sieht etwas anderes, keine reicht allein:
+  1. Wort für Wort, Seite für Seite gegen das Original; bei gescannten und schwierigen Blättern gegen eine zweite Texterkennung der gedruckten Seite.
+  2. Zählung: Fehlt in einer Liste zwischen A 1.2.3.1 und A 1.2.3.3 eine Nummer?
+  3. Wörter, die es nur einmal gibt und kein Wörterbuch kennt; Wörter, die zwei zusammengeklebte sind; Wörter ohne Bindestrich, die sonst einen haben, und umgekehrt.
+  4. **Einer gegen viele:** Dieselbe Stelle steht in den Bauordnungen und Listen der Länder. Sind links und rechts vier Wörter gleich und steht dazwischen in einem Text allein etwas anderes als in drei anderen, wird es am Blatt nachgesehen. So fallen falsche Ziffern, verlorene Wörter und Reste der Seite auf, die für sich gelesen richtig aussehen.
+  5. Gitter jeder Tabelle, Anfang und Ende jeder Überschrift, Schlusszeichen jedes Absatzes, jede Zeichnung neben dem Druck, jede Zahl von «Prüfen» am Paragrafen.
+  Nicht geprüft werden konnten die elf Gesetze aus Nordrhein-Westfalen gegen die amtliche Seite: Das Portal antwortet hier nicht. Ihr Text ist nur in sich geprüft.
 - Nordrhein-Westfalen (11), Brandenburg (13) und Sachsen (10): jedes Wort der Quelle gegen die gelesene Form. Es fehlen nur Unterschriften, Hinweise auf EU-Richtlinien und Links auf PDF-Anlagen.
 - Die Tabelle der Paare: alle 328 Paragrafen gibt es im geltenden Text.
 - Baden-Württemberg: 175.764 Zeichen, gleich mit dem Text des PDF; 97 Paragrafen und zwei Anhänge, Absätze und Aufzählungen ohne Lücke.
@@ -255,7 +277,7 @@ Probe ohne Schreiben: `{secret, probe: true, blatt: [2026, 426]}`.
 ## Grenzen
 
 - Maßgeblich ist die amtliche Veröffentlichung; jeder Paragraf verlinkt sie.
-- Tabellen der Anlagen zum Bundesrecht können in der Umwandlung Zeichen verlieren (Formeln, Fußnoten in Zellen).
+- Ist das Markdown des Bundes neuer als das XML, können in einer neu gefassten Anlage Fußnoten und verbundene Zellen fehlen, bis das XML nachkommt.
 - Abbildungen in Gesetzen (Planzeichen) stehen nur als Hinweis da, mit dem Link zum Original; die Zeichnungen der Richtlinien sind da.
 - Die Bauordnung steht für alle sechzehn Länder da. Einzelne andere Gesetze fehlen, die meisten in Mecklenburg-Vorpommern, Sachsen-Anhalt und im Saarland; `vorschriften-laender.js` nennt sie mit der amtlichen Seite.
 - Eine Richtlinie steht in der jüngsten Ausgabe da. Hat ein Land eine ältere eingeführt, sagt es der Satz darüber; für die neun Länder in `EINGEFUEHRT` ist jede Abweichung einzeln genannt.

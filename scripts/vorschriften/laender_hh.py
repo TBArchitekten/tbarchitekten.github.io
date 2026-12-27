@@ -18,11 +18,11 @@ def anlage_hbauo(g, pdf):
 
 Q = 'Hamburgisches Gesetz- und Verordnungsblatt, Teil I (luewu.de)'
 
-gesetz('hh-hbauo', giltAb='2026-09-26', stand='vom 6. Januar 2025 (HmbGVBl. S. 93), zuletzt geändert am 9. September 2026 (HmbGVBl. S. 243)', quelle=Q,
+gesetz('hh-hbauo', lesung=1, giltAb='2026-09-26', stand='vom 6. Januar 2025 (HmbGVBl. S. 93), zuletzt geändert am 9. September 2026 (HmbGVBl. S. 243)', quelle=Q,
     stamm=dict(heft='hh-2025-02', seiten=(1, 36), ab=r'^\(HBauO\)$', bis=r'^Artikel 2$', **H), stamm_hand=anlage_hbauo,
     aenderungen=[dict(titel='Verordnung vom 19. August 2025, Artikel 4', heft='hh-2025-29', seiten=(1, 8), ab=r'^Artikel 4$', bis=r'^Artikel 5$', dezimal=True, einstieg={'par': 'anlage-1'}, kopf=84),
         dict(titel='Gesetz vom 18. November 2025, Artikel 3', heft='hh-2025-41', seiten=(1, 6), ab=r'^Änderung der Hamburgischen Bauordnung$', bis=r'^Artikel 4$', dezimal=True, kopf=84),
-        dict(titel='Gesetz vom 9. September 2026', heft='hh-2026-29', seiten=(1, 8), ab=r'^zur Änderung der Hamburgischen Bauordnung$', bis=r'^Ausgefertigt', dezimal=True, kopf=84)], worte={'Bauaufsichtsb ehörde': 'Bauaufsichtsbehörde'})
+        dict(titel='Gesetz vom 9. September 2026', heft='hh-2026-29', seiten=(1, 8), ab=r'^zur Änderung der Hamburgischen Bauordnung$', bis=r'^Ausgefertigt', dezimal=True, kopf=84)], worte={'zurück nehmen': 'zurücknehmen', 'Bauaufsichtsb ehörde': 'Bauaufsichtsbehörde'})
 
 def tabelle_garvo(g, pdf):
     """§ 5 Absatz 2: Die Tabelle der Fahrgassen steht im Blatt in Spalten ohne Linien (S. 363)."""
@@ -111,12 +111,12 @@ def enteignung_dschg(g, pdf):
     assert t['titel'] == kopf + ' ' + satz, t['titel']; t['titel'] = kopf; t['inhalt'][0][2].insert(0, ['p', satz])
 
 
-gesetz('hh-dschg', giltAb='2025-11-29', stand='vom 5. April 2013 (HmbGVBl. S. 142), zuletzt geändert am 18. November 2025 (HmbGVBl. S. 679, 680)', quelle=Q, stamm=dict(heft='hh-2013-14', ab=r'^Denkmalschutzgesetz', bis=r'^Artikel 2$', **D), stamm_hand=enteignung_dschg,
+gesetz('hh-dschg', lesung=1, giltAb='2025-11-29', stand='vom 5. April 2013 (HmbGVBl. S. 142), zuletzt geändert am 18. November 2025 (HmbGVBl. S. 679, 680)', quelle=Q, stamm=dict(heft='hh-2013-14', ab=r'^Denkmalschutzgesetz', bis=r'^Artikel 2$', **D), stamm_hand=enteignung_dschg,
     aenderungen=[dict(titel='Gesetz vom 26. Juni 2020, Artikel 14', heft='hh-2020-36', ab=r'^Änderung des Denkmalschutzgesetzes$', bis=r'^Artikel 15$', **D2),
         dict(titel='Gesetz vom 19. November 2024, Artikel 6', heft='hh-2024-33', ab=r'^Änderung des Denkmalschutzgesetzes$', bis=r'^Artikel 7$', **D2),
         dict(titel='Gesetz vom 5. März 2025, Artikel 7', heft='hh-2025-11', ab=r'^Änderung des Denkmalschutzgesetzes$', bis=r'^Artikel 8$', **D2),
         dict(titel='Gesetz vom 18. November 2025, Artikel 6', heft='hh-2025-41', ab=r'^Änderung des Denkmalschutzgesetzes$', bis=r'^Artikel 7$', **D2)])
-gesetz('hh-wbg', giltAb='2018-10-13', stand='vom 15. Dezember 2009 (HmbGVBl. S. 494), zuletzt geändert am 4. Oktober 2018 (HmbGVBl. S. 336)', quelle=Q, stamm=dict(heft='hh-2009-56', ab=r'^Betreuungsqualitätsgesetz – HmbWBG\)$', bis=r'^Artikel 2$', schnitt={23: 505}, **D),
+gesetz('hh-wbg', lesung=1, giltAb='2018-10-13', stand='vom 15. Dezember 2009 (HmbGVBl. S. 494), zuletzt geändert am 4. Oktober 2018 (HmbGVBl. S. 336)', quelle=Q, stamm=dict(heft='hh-2009-56', ab=r'^Betreuungsqualitätsgesetz – HmbWBG\)$', bis=r'^Artikel 2$', schnitt={23: 505}, **D),
     aenderungen=[dict(titel='Gesetz vom 17. April 2018, Artikel 5', heft='hh-2018-15', ab=r'^Änderung des Hamburgischen Wohn-', bis=r'^Artikel 6$', **D2),
         dict(titel='Gesetz vom 4. Oktober 2018', heft='hh-2018-39',  # Nummer 29.2 zitiert «aufrechtzuhalten»; im Gesetz steht «aufrechtzuerhalten».
             hand={'29.2': lambda g: g.ersetze('34/2', 'geeignete Leitung eingesetzt', 'geeignete Leitung eingesetzt oder wurde ein Betrieb nicht ordnungsgemäß abgewickelt oder übertragen').ersetze('34/2', 'Wohneinrichtung aufrechtzuerhalten', 'Wohneinrichtung aufrechtzuerhalten oder ordnungsgemäß abzuwickeln')}, ab=r'^zur Änderung des Hamburgischen Wohn- und Betreuungsqualitätsgesetzes$', bis=r'^Ausgefertigt', **D2)], worte={'Au - gust': 'August', 'Me - thoden': 'Methoden'})

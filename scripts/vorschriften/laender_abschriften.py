@@ -16,7 +16,7 @@ def aus_datei(name):
 
 
 heft('bund-mbevo', 'https://www.is-argebau.de/verzeichnis.aspx?id=991&o=759O986O991')
-gesetz('bund-mbevo', giltAb='', stand='Fassung Dezember 2000, zuletzt geändert Mai 2014', quelle='Bauministerkonferenz (is-argebau.de, Mustervorschriften, Bauaufsicht)', lies=lambda pdf: (aus_datei('bund-mbevo'), {}))
+gesetz('bund-mbevo', lesung=1, giltAb='', stand='Fassung Dezember 2000, zuletzt geändert Mai 2014', quelle='Bauministerkonferenz (is-argebau.de, Mustervorschriften, Bauaufsicht)', lies=lambda pdf: (aus_datei('bund-mbevo'), {}))
 
 
 def richtlinie(name):

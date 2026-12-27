@@ -1,6 +1,6 @@
 // TBA Office · Vorschriften lesen (25.12.2026, Claude). Aus den amtlichen Quellen wird eine Form für alle: Zip und XML des Bürgerservice
-// BAYERN.RECHT (byrecht-norm), Bundesgesetze und das Landesrecht von Brandenburg und Nordrhein-Westfalen als Markdown (Abzug der amtlichen
-// Portale) und die Seiten von REVOSax (Sachsen). Rein, ohne Netz und Datenbank.
+// BAYERN.RECHT (byrecht-norm), Bundesgesetze als amtliches XML (gii-norm) und daneben als Markdown (ausBeiden), das Landesrecht von Brandenburg und
+// Nordrhein-Westfalen als Markdown (Abzug der amtlichen Portale) und die Seiten von REVOSax (Sachsen). Rein, ohne Netz und Datenbank.
 //
 //   Vorschrift {giltAb, stand, angekuendigt:[{titel, vom, fundstelle}], teile:[Teil]}
 //   Teil       {schluessel:'31', nr:'Art. 31', titel, gliederung:[…], inhalt:[Knoten], volltext}
@@ -12,7 +12,7 @@
 export const LESUNG=7;
 
 const s=v=>v===null||v===undefined?'':String(v);
-const HOCH=Object.fromEntries([...'0123456789+-–−()nia¹²³'].map((c,i)=>[c,[...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾ⁿⁱᵃ¹²³'][i]]));
+const HOCH=Object.fromEntries([...'0123456789+-–−()niax¹²³'].map((c,i)=>[c,[...'⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁻⁻⁽⁾ⁿⁱᵃˣ¹²³'][i]]));
 const TIEF=Object.fromEntries([...'0123456789+-–−()aeijoruvx'].map((c,i)=>[c,[...'₀₁₂₃₄₅₆₇₈₉₊₋₋₋₍₎ₐₑᵢⱼₒᵣᵤᵥₓ'][i]]));
 const gestellt=(t,m,auf)=>{t=s(t).trim();return !t?'':[...t].every(c=>m[c])?[...t].map(c=>m[c]).join(''):auf+t};
 export const hoch=t=>gestellt(t,HOCH,'^'),tief=t=>gestellt(t,TIEF,'_');
@@ -192,7 +192,7 @@ export function listen(k){
 }
 /* Und seine Überschriften stehen am Ende des Paragrafen davor: «Dritter Teil», «Bauliche Anlagen». Wo ein Inhaltsverzeichnis da ist, sagt es, welcher
    Paragraf wohin gehört; sonst zählen die fetten Zeilen. Buch, Teil, Kapitel, Abschnitt, Unterabschnitt. */
-const RANG={buch:0,teil:1,kapitel:2,abschnitt:3,unterabschnitt:4,titel:4},GLIEDERT=/^(?:(?:Erst|Zweit|Dritt|Viert|Fünft|Sechst|Sieb(?:en)?t|Acht|Neunt|Zehnt|Elft|Zwölft)er\s+)?(Buch|Teil|Kapitel|Abschnitt|Unterabschnitt|Titel)\b(?:\s+[\dIVX]+[a-z]?\b)?/;
+const RANG={buch:0,teil:1,kapitel:2,abschnitt:3,unterabschnitt:4,titel:4},GLIEDERT=/^(?:[IVX]+\.\s+)?(?:(?:Erst|Zweit|Dritt|Viert|Fünft|Sechst|Sieb(?:en)?t|Acht|Neunt|Zehnt|Elft|Zwölft)er\s+)?(Buch|Teil|Kapitel|Abschnitt|Unterabschnitt|Titel)\b(?:\s+[\dIVX]+[a-z]?\b)?/;
 const zeileOhne=z=>glatt(entzeichnet(flach(z.replace(/^\s*\*\*|\*\*\s*$/g,'')))),kenn=z=>zeileOhne(z).toLowerCase().replace(/[^a-zäöüß0-9]/g,'');
 function rein(pfad,m,text){const rang=RANG[m[1].toLowerCase()];while(pfad.length&&pfad[pfad.length-1].rang>=rang)pfad.pop();pfad.push({rang,text})}
 function inhaltsverzeichnis(l){
@@ -206,7 +206,9 @@ function inhaltsverzeichnis(l){
   return {wohin,zeilen};
 }
 function ueberschriften(l,ab,bis,bekannt){
-  let e=bis;while(e>ab&&(!l[e-1].trim()||/^>/.test(l[e-1])||/^\*\*[^*]+\*\*\s*$/.test(l[e-1])||bekannt.has(kenn(l[e-1]))))e--;
+  // Ohne Inhaltsverzeichnis und ohne Fettdruck steht nur «VI. Abschnitt» da und darunter, über eine oder zwei Zeilen, wie er heißt (Nachbarrechtsgesetz).
+  const block=i=>{let a=i;while(a>ab&&l[a-1].trim())a--;return /^[IVX]+\. (?:Abschnitt|Teil|Kapitel)\s*$/.test(l[a])&&i-a<4?a:-1};
+  let e=bis;for(;e>ab;){const z=l[e-1];if(!z.trim()||/^>/.test(z)||/^\*\*[^*]+\*\*\s*$/.test(z)||bekannt.has(kenn(z))){e--;continue}const a=block(e-1);if(a<0)break;e=a}
   const r=[];for(const z of l.slice(e,bis)){if(!z.trim()||/^>/.test(z))continue;const f=zeileOhne(z),m=GLIEDERT.exec(f);if(m)r.push([m,f]);else if(r.length)r[r.length-1][1]+=' '+f}
   return {ende:r.length?e:bis,l:r};
 }
@@ -248,8 +250,17 @@ export function buchstaben(k,tiefe=0){
     return ['l',x[1].map(([z,n],i)=>[um?marke(i):z,buchstaben(n,/^\d+\.$/.test(z)?tiefe+1:0)])];
   });
 }
-export function ausMarkdown(md,{land='',heute=new Date().toISOString().slice(0,10)}={}){
-  const t=s(md).replace(/\r/g,''),kopf=/^---\n([\s\S]*?)\n---\n/.exec(t);if(!kopf)throw Error('kein_kopf');
+/* Fußnoten stehen im Abzug als Absätze: «____» und darunter «¹) Stichproben …», in Nordrhein-Westfalen «^[1] Notifiziert …». */
+const alsNoten=k=>k.map(x=>{
+  if(x[0]!=='p')return x;
+  const m=/^_{6,}\n?([\s\S]+)$/.exec(x[1]),t=m?m[1]:x[1],z=/^(?:([⁰¹²³⁴-⁹]+)\)|\^\[(\d{1,2})\])\s+([\s\S]*)$/.exec(t);
+  return z?['f',(z[1]?z[1]+'⁾':hoch(z[2]))+' '+z[3]]:m?['f',t]:x;
+});
+/* berichtigt: [[steht da, richtig]…], wo der Abzug vom amtlichen Text abweicht (quellen.mjs). Findet sich eine Stelle nicht mehr, nennt ohne sie. */
+export function ausMarkdown(md,{land='',heute=new Date().toISOString().slice(0,10),berichtigt=[]}={}){
+  // Unsichtbar geblieben: weiche Trennstriche («Er\u00adkenntnisse», aus Word als \u0002) und «&nbsp» ohne Strichpunkt
+  const ohne=[];let t=s(md).replace(/[\r\u0002\u00ad\u200b\ufeff]/g,'').replace(/&nbsp;?/g,' ');for(const [a,b] of berichtigt){if(t.includes(a))t=t.split(a).join(b);else ohne.push(a)}
+  const kopf=/^---\n([\s\S]*?)\n---\n/.exec(t);if(!kopf)throw Error('kein_kopf');
   const feld=k=>(new RegExp('^'+k+':\\s*(.*)$','m').exec(kopf[1])||[])[1]?.trim().replace(/^'(.*)'$/,'$1').replace(/^"(.*)"$/,'$1')||'';
   const bau=feld('builddate'),ab=feld('gilt_ab'),teile=[],pfad=[],raenge=[],l=t.slice(kopf[0].length).split('\n').filter(z=>land!=='BB'||z.trim()!=='Einzelnorm');let i=0,vorspann='',anlage=null;
   const erster=l.findIndex(z=>/^#+\s+§\s*\d/.test(z)),verz=land==='NW'?inhaltsverzeichnis(l.slice(0,Math.max(0,erster))):{wohin:new Map(),zeilen:new Set()};
@@ -262,22 +273,22 @@ export function ausMarkdown(md,{land='',heute=new Date().toISOString().slice(0,1
     else if(u){
       const m=/^((?:§§?|Art\.?|Artikel)\s*\d+[a-z]*(?:\s*(?:bis|und|,)\s*§?\s*\d+[a-z]*)*)\s*([\s\S]*)$/.exec(titel),a=/^(Anlage|Anhang)\s*([\dIVX]+[a-z]?)?\b\s*([\s\S]*)$/.exec(titel);
       if(m||a){
-        const k=bloecke(l.slice(j+1,ende)),nr=m?m[1].replace(/\s+/g,' '):(a[1]+(a[2]?' '+a[2]:'')),schluessel=m?nummerAus(nr).toLowerCase():a[1].toLowerCase()+(a[2]?'-'+a[2].toLowerCase():''),inhalt=m?absaetze(k):k.length?abschnitte(k):[];
+        const k=alsNoten(bloecke(l.slice(j+1,ende))),nr=m?m[1].replace(/\s+/g,' '):(a[1]+(a[2]?' '+a[2]:'')),schluessel=m?nummerAus(nr).toLowerCase():a[1].toLowerCase()+(a[2]?'-'+a[2].toLowerCase():''),inhalt=m?absaetze(k):k.length?abschnitte(k):[];
         teile.push({schluessel,nr,titel:(m?m[2]:a[3]).trim(),gliederung:land==='NW'?verz.wohin.get(schluessel)||raenge.map(x=>x.text):[...pfad],inhalt:land==='NW'?inhalt.map(x=>[x[0],x[1],listen(x[2])]):inhalt});
       }
       // Brandenburg: was ohne Nummer auf den Kopf der Anlage folgt, gehört zu ihr
-      else if(anlage&&!/^Anlagen$|^Fußnoten$/.test(titel)){const k=bloecke(l.slice(j+1,ende)),a=anlage.inhalt[0]||(anlage.inhalt[0]=['a','',[]]);if(!anlage.titel)anlage.titel=titel+(anlage.zu?' '+anlage.zu:'');else a[2].push(['p',titel]);a[2].push(...k)}
+      else if(anlage&&!/^Anlagen$|^Fußnoten$/.test(titel)){const k=alsNoten(bloecke(l.slice(j+1,ende))),a=anlage.inhalt[0]||(anlage.inhalt[0]=['a','',[]]);if(!anlage.titel)anlage.titel=titel+(anlage.zu?' '+anlage.zu:'');else a[2].push(['p',titel]);a[2].push(...k)}
       // «Abschnitt 1» und darunter, als eigener Eintrag ohne Text, wie er heißt
       else if(pfad.length&&/^(Buch|Teil|Kapitel|Abschnitt|Unterabschnitt|Titel)\s+[\dIVX]+[a-z]?$/.test(pfad[pfad.length-1])&&!l.slice(j+1,ende).join('').trim())pfad[pfad.length-1]+=' '+titel;
       else if(!teile.length)vorspann+=l.slice(j+1,ende).join('\n')+'\n';
     }
     for(const [m,f] of danach.l)rein(raenge,m,f);
-    if(an&&an.name){anlage={schluessel:an.name.toLowerCase()+(an.nr?'-'+an.nr.toLowerCase():''),nr:an.name+(an.nr?' '+an.nr:''),titel:'',zu:an.zu,gliederung:[],inhalt:[]};const k=bloecke(l.slice(an.nach,grenze));if(k.length)anlage.inhalt.push(['a','',k]);teile.push(anlage)}
+    if(an&&an.name){anlage={schluessel:an.name.toLowerCase()+(an.nr?'-'+an.nr.toLowerCase():''),nr:an.name+(an.nr?' '+an.nr:''),titel:'',zu:an.zu,gliederung:[],inhalt:[]};const k=alsNoten(bloecke(l.slice(an.nach,grenze)));if(k.length)anlage.inhalt.push(['a','',k]);teile.push(anlage)}
     i=grenze;
   }
   for(const x of teile){delete x.zu;if(land==='BB')x.inhalt=buchstaben(x.inhalt)}
   // Das Land nennt den ersten Tag dieser Fassung; ein späterer als heute ist noch nicht ihrer.
-  return fertig({giltAb:/^\d{4}-\d{2}-\d{2}$/.test(ab)&&ab<=heute?ab:'',stand:feld('stand').replace(/\[(Nr\. ?\d+)\]/g,'$1').replace(/\bS\.(?=\d)/g,'S. '),bau:/^\d{8}/.test(bau)?bau.slice(0,4)+'-'+bau.slice(4,6)+'-'+bau.slice(6,8):'',angekuendigt:land==='BB'?hinweise(vorspann).filter(x=>x.ab>heute):[],teile});
+  return fertig({giltAb:/^\d{4}-\d{2}-\d{2}$/.test(ab)&&ab<=heute?ab:'',stand:feld('stand').replace(/\[(Nr\. ?\d+)\]/g,'$1').replace(/\bS\.(?=\d)/g,'S. '),bau:/^\d{8}/.test(bau)?bau.slice(0,4)+'-'+bau.slice(4,6)+'-'+bau.slice(6,8):'',angekuendigt:land==='BB'?hinweise(vorspann).filter(x=>x.ab>heute):[],teile,...(ohne.length?{ohne}:{})});
 }
 
 // ---------- Sachsen ----------
@@ -361,7 +372,7 @@ export function ausRevosax(html,{heute=new Date().toISOString().slice(0,10),numm
     teile.push({schluessel:m?m[2].toLowerCase():a[1].toLowerCase()+(a[2]?'-'+a[2].toLowerCase():''),nr,titel:glatt(m?m[3]:a[3]),gliederung:pfad.map(x=>x[1]),inhalt:m?absaetze(k):k.length?[['a','',k]]:[]});
   };
   const geh=e=>{for(const x of e.k)if(x.n==='section'){
-    const titel=glatt(s(x.a.title).replace(/\s+/g,' ')),ebene=Number(x.a['data-level'])||1,m=/^(§|Art\.?|Artikel)\s*(\d+\s?[a-z]?)\b\s*([\s\S]*)$/.exec(titel),a=/^(Anlage|Anhang)\s*([\dIVX]+[a-z]?)?\b\s*([\s\S]*)$/.exec(titel);
+    const titel=glatt(s(x.a.title).replace(/<br\s*\/?>/gi,' ').replace(/\s+/g,' ')),ebene=Number(x.a['data-level'])||1,m=/^(§|Art\.?|Artikel)\s*(\d+\s?[a-z]?)\b\s*([\s\S]*)$/.exec(titel),a=/^(Anlage|Anhang)\s*([\dIVX]+[a-z]?)?\b\s*([\s\S]*)$/.exec(titel);
     if(m)m[2]=m[2].replace(/\s/g,'');while(pfad.length&&pfad[pfad.length-1][0]>=ebene)pfad.pop();
     const v=nummern&&!m&&!a&&ROEMISCH.exec(titel);
     if(v)teile.push({schluessel:v[1].toLowerCase(),nr:'Abschnitt '+v[1],titel:glatt(v[2]),gliederung:pfad.map(x=>x[1]),inhalt:[['a','',rvKnoten({k:x.k.filter(y=>y.n!=='section'&&y.n!=='footer')}).filter(y=>!(y[0]==='p'&&/^Dresden, (?:den|am) |^Der Staatsminister|^Die Staatsministerin/.test(y[1])))]]});
@@ -371,6 +382,123 @@ export function ausRevosax(html,{heute=new Date().toISOString().slice(0,10),numm
   }else if(x.n)geh(x)};
   geh(text);if(!teile.length)throw Error('revosax_ohne_paragrafen');
   return fertig({giltAb:ab&&ab<=heute?ab:'',stand:glatt(zitat?rvZeile(zitat):'').replace(/^Vollzitat:\s*/,''),angekuendigt:[],teile});
+}
+
+// ---------- Bund: das amtliche XML ----------
+/* gesetze-im-internet.de gibt jedes Gesetz als XML aus (gii-norm). Es sagt, was der Abzug als Markdown nicht sagen kann: was nach einer inneren Aufzählung noch zum Satz
+   gehört («… oder der Seelsorge gekauft wird»), welche Zellen einer Tabelle verbunden sind und welche Aufzählung in einer Zelle steht.
+   teil: nur diese Paragrafen («631-650v»); alles andere wird nicht erst gelesen. */
+const GII_ZEICHEN={BR:'\n',QuoteL:'„',QuoteR:'“'},GII_STUMM=new Set(['FnArea','noindex','Footnotes','Footnote','kommentar']),GII_BLOCK=new Set(['DL','table','P','Title','Ident','IMG','FILE','pre','TOC','Content','Revision','Split','Citation']);
+function giiZeile(e,noten){
+  let t='';
+  for(const x of e.k){
+    if(typeof x==='string')t+=x.replace(/\s+/g,' ');
+    else if(x.n in GII_ZEICHEN)t+=GII_ZEICHEN[x.n];
+    else if(x.n==='SUP'){const h=giiZeile(x,noten);t+=/^[\d\s,;]+$/.test(h)&&/[,;]/.test(h)?[...h].map(c=>HOCH[c]||c).join(''):hoch(h)}
+    else if(x.n==='SUB')t+=tief(giiZeile(x,noten));
+    else if(x.n==='FnR'){const z=noten?.zeichen.get(x.a.ID);if(z){noten.gerufen.add(x.a.ID);t+=z}}
+    else if(!GII_STUMM.has(x.n))t+=giiZeile(x,noten);
+  }
+  return t;
+}
+/* Der Inhalt eines Elements in seiner Reihenfolge: Text, Aufzählung, Tabelle, Abbildung; was nach einer Aufzählung noch kommt, steht danach. */
+function giiKnoten(e,noten){
+  const r=[];let lauf=[];
+  const zu=()=>{const t=glatt(giiZeile({k:lauf},noten)).replace(/\n{2,}/g,'\n');lauf=[];if(t)r.push(['p',t])};
+  for(const x of e.k){
+    if(typeof x==='string'||!GII_BLOCK.has(x.n)&&!x.k.some(y=>y.n&&GII_BLOCK.has(y.n))){if(typeof x==='string'||!GII_STUMM.has(x.n))lauf.push(x);continue}
+    zu();
+    if(x.n==='DL')r.push(...giiListe(x,noten));
+    else if(x.n==='table')r.push(...giiTabelle(x,noten));
+    else if(x.n==='IMG')r.push(['b',s(x.a.alt).trim()||'Abbildung']);
+    else if(x.n==='pre'){const t=giiZeile({k:x.k.map(y=>typeof y==='string'?{n:'x',k:[y]}:y)},noten).split('\n').map(z=>z.replace(/[ \t]+/g,' ').trim()).join('\n').trim();if(t)r.push(['p',t])}
+    else if(x.n!=='TOC')r.push(...giiKnoten(x,noten));
+  }
+  zu();return r;
+}
+function giiListe(e,noten){
+  const l=[];let z='';
+  for(const x of e.k){
+    if(x.n==='DT')z=glatt(giiZeile(x,noten)).replace(/^[-−]$/,'–');
+    else if(x.n==='DD'){const k=[];for(const y of x.k){if(y.n==='LA')k.push(...giiKnoten(y,noten));else if(y.n)k.push(...giiKnoten({k:[y]},noten));else if(y.trim())k.push(['p',glatt(y)])}l.push([z,k]);z=''}
+  }
+  // Eine Aufzählung ohne Zeichen um eine zweite ist nur Einrückung.
+  if(l.length===1&&!l[0][0]&&l[0][1].length&&l[0][1].every(x=>x[0]==='l'))return l[0][1];
+  return [['l',l.map(([z2,k])=>[z2||'–',k])]];
+}
+/* Eine Zelle ist Text: Jeder Punkt einer Aufzählung beginnt eine Zeile, der innere eingerückt durch sein Zeichen. */
+function giiText(k){return k.map(x=>x[0]==='p'?x[1]:x[0]==='l'?x[1].map(([z,n])=>{const t=giiText(n);return z==='–'&&!t?'':(z+' '+t).trim()}).join('\n'):x[0]==='b'?'['+x[1]+']':x[0]==='t'?[...x[1],...x[2]].map(r=>r.map(c=>c[0]).join(' ')).join('\n'):'').filter(Boolean).join('\n')}
+// Eine leere Zeile fällt weg. Eine Zelle, die von oben in sie hineinreicht, wird dann um diese Zeile kürzer, sonst schiebt sie die nächste Zeile zur Seite (HOAI, Anlage 10: «LPH 6»).
+function ohneLeerzeilen(zeilen){
+  const bleibt=zeilen.map(z=>z.some(c=>c[0]||c[2]>1));
+  return zeilen.map((z,i)=>z.map(([t,c,w])=>[t,c,1+bleibt.slice(i+1,i+w).filter(Boolean).length])).filter((_,i)=>bleibt[i]);
+}
+function giiTabelle(e,noten){
+  const r=[],titel=kind(e,'Title');if(titel)r.push(...giiKnoten(titel,noten));
+  for(const g of kinder(e,'tgroup')){
+    const namen=kinder(g,'colspec').map((c,i)=>c.a.colname||'col'+(i+1)),stelle=n=>namen.indexOf(n),zeilen=b=>kinder(b,'row').map(tr=>kinder(tr,'entry').map(z=>{const a=stelle(z.a.namest),b2=stelle(z.a.nameend);return [glatt(giiText(giiKnoten(z,noten))).replace(/\n{2,}/g,'\n'),a>=0&&b2>a?b2-a+1:1,1+(Number(z.a.morerows)||0)]}));
+    // Spalten, die nur Abstand sind, gibt es in den alten Honorartafeln: in keiner Zeile steht etwas darin.
+    const kopf=kinder(g,'thead').flatMap(zeilen),koerper=kinder(g,'tbody').flatMap(zeilen),fuss=kinder(g,'tfoot').flatMap(zeilen);
+    r.push(['t',ohneLeerzeilen(kopf),ohneLeerzeilen([...koerper,...fuss])]);
+  }
+  for(const f of alle(e,'Footnote')){const z=noten.zeichen.get(f.a.ID),t=glatt(giiText(giiKnoten(f,noten)).replace(/\n/g,' '));if(t){r.push(['f',(z?z+' ':'')+t]);noten.steht.add(f.a.ID)}}
+  return r;
+}
+/* Eine Anlage, die ihre Abschnitte wie eine Aufzählung setzt (HOAI, Anlage 1: «1.2.2», darunter «(1) …»; Arbeitsstättenverordnung: «1.8 Verkehrswege», danach der Text):
+   Jede Nummer wird ein Abschnitt für sich. Steht das Inhaltsverzeichnis davor, bleibt es weg: Es sagt nichts, was nicht über den Abschnitten steht. */
+function giiAbschnitte(k){
+  const zahl=l=>l.filter(([z])=>/^\d{1,2}(?:\.\d{1,2})+\.?$/.test(z)).length,kopf=x=>x[0]==='l'&&x[1].every(([z,n])=>/^\d{1,2}(?:\.\d{1,2})*$/.test(z)&&n.length===1&&n[0][0]==='p'&&n[0][1].length<200),einzeln=k.filter(kopf).length>4,r=[];
+  if(einzeln&&k[0]?.[0]==='t'&&k[0][2].every(z=>/^\d{1,2}(?:\.\d{1,2})*$/.test(z[0]?.[0]||'')))k=k.slice(1);
+  // «3.3 Ausstattung» steht in der Quelle am Ende des letzten Punkts davor.
+  if(einzeln)k=k.flatMap(x=>{const n=x[0]==='l'&&!kopf(x)?x[1].at(-1)[1]:null;return n?.length>1&&kopf(n.at(-1))?[['l',[...x[1].slice(0,-1),[x[1].at(-1)[0],n.slice(0,-1)]]],n.at(-1)]:[x]});
+  for(const x of k.flatMap(x=>x[0]==='p'&&/\n\(\d+[a-z]?\) /.test(x[1])?x[1].split(/\n(?=\(\d+[a-z]?\) )/).map(t=>['p',t]):[x])){
+    if(einzeln&&kopf(x))for(const [z,n] of x[1])r.push(['a',/\./.test(z)?z:z+'.',[...n]]);
+    else if(!einzeln&&x[0]==='l'&&zahl(x[1])>=Math.max(3,x[1].length*.8))for(const [z,n] of x[1])r.push(['a',/\.\d/.test(z)?z.replace(/\.$/,''):z.replace(/\.?$/,'.'),n]);
+    else{const u=r[r.length-1];if(u&&(einzeln||!u[1]))u[2].push(x);else r.push(['a','',[x]])}
+  }
+  return r;
+}
+export function ausGii(xml,{teil=''}={}){
+  const t=s(xml),kopf=/<dokumente\b[^>]*\bbuilddate="(\d{8})\d*"/.exec(t),teile=[],pfad=[];if(!kopf)throw Error('kein_gii');
+  let stand='';const drin=teil?bereich(teil):null;
+  for(const m of t.matchAll(/<norm\b[\s\S]*?<\/norm>/g)){
+    const roh_=m[0],enbez=glatt(entzeichnet((/<enbez>([\s\S]*?)<\/enbez>/.exec(roh_)||[])[1]||'')),g=/<gliederungskennzahl>(\d+)<\/gliederungskennzahl>/.exec(roh_);
+    if(!enbez&&!g){if(!stand){const w=baum(roh_);stand=alle(w,'standangabe').filter(x=>/^Stand$/i.test(glatt(roh(kind(x,'standtyp')||''))))
+      .map(x=>glatt(roh(kind(x,'standkommentar')||''))).join('; ')}continue}
+    if(g&&!enbez){const w=baum(roh_),e=alle(w,'gliederungseinheit')[0],n=Math.max(1,Math.round(g[1].length/3)),text=[kind(e,'gliederungsbez'),kind(e,'gliederungstitel')].map(x=>x?glatt(giiZeile(x,null).replace(/\n/g,' ')):'').filter(Boolean).join(' ');pfad.length=Math.min(pfad.length,n-1);if(text)pfad.push(text);continue}
+    const p=/^((?:§§?|Art\.?|Artikel)\s*\d+[a-z]*(?:\s*(?:bis|und|,)\s*§?\s*\d+[a-z]*)*)$/.exec(enbez),an=/^(Anlage|Anhang)\s*([\dIVX]+[a-z]?)?\b\s*([\s\S]*)$/.exec(enbez);if(!p&&!an)continue;
+    const schluessel=p?nummerAus(enbez).toLowerCase():an[1].toLowerCase()+(an[2]?'-'+an[2].toLowerCase():'');if(drin&&!drin(schluessel))continue;
+    const w=baum(roh_),titel=glatt(giiZeile(alle(w,'titel')[0]||{k:[]},null).replace(/\n/g,' ')),inhalt=kind(alle(w,'textdaten')[0],'text','Content'),noten={zeichen:new Map(),gerufen:new Set(),steht:new Set()};
+    for(const f of alle(w,'Footnote')){const z=s(f.a.FnZ).trim();if(z)noten.zeichen.set(f.a.ID,/^\d+$/.test(z)?hoch(z+(f.a.Postfix||'')):z+(f.a.Postfix||''))}
+    const k=inhalt?giiKnoten(inhalt,noten):[],unten=alle(kind(alle(w,'textdaten')[0],'text')||{k:[]},'Footnotes').flatMap(x=>kinder(x,'Footnote')).filter(f=>noten.gerufen.has(f.a.ID)&&!noten.steht.has(f.a.ID))
+      .map(f=>['f',(noten.zeichen.get(f.a.ID)+' '+glatt(giiText(giiKnoten(f,noten)))).trim()]);
+    teile.push({schluessel,nr:p?p[1].replace(/\s+/g,' '):an[1]+(an[2]?' '+an[2]:''),titel:(p?titel:[s(an[3]).trim(),titel].filter(Boolean).join(' ')).replace(/ Inhaltsübersicht$/,'').trim(),gliederung:[...pfad],inhalt:[...(p?absaetze(k):giiAbschnitte(k)),...unten]});
+  }
+  if(!teile.length)throw Error('gii_ohne_teile');
+  return fertig({giltAb:'',stand,bau:kopf[1].replace(/^(\d{4})(\d{2})(\d{2})$/,'$1-$2-$3'),angekuendigt:[],teile});
+}
+
+/* Zwei Lesungen desselben Paragrafen: dieselben Wörter und Zahlen, nur anders geordnet oder gesetzt? Fußnoten und ihre Zeichen zählen nicht, die eine Sammlung nennt sie, die andere nicht;
+   die Nummern der Absätze zählen nur bei Paragrafen, in Anlagen ist es einmal ein Abschnitt und einmal ein Punkt. */
+const GELESEN=t=>{const r=[],zaehlt=/^(?:§|Art)/.test(s(t.nr)),geh=k=>{for(const x of k||[]){if(x[0]==='a'){if(zaehlt)r.push(x[1]);geh(x[2])}else if(x[0]==='p')r.push(x[1]);else if(x[0]==='l')for(const [z,n] of x[1]){r.push(z);geh(n)}else if(x[0]==='t')for(const z of [...x[1],...x[2]])for(const c of z)r.push(c[0])}};
+  geh(t.inhalt);return (s(t.titel)+' '+r.join(' ')).replace(/[⁰¹²³⁴-⁹ˣ⁾*]|\[Abbildung[^\]]*\]|⟨\d+[a-z]?⟩/g,' ').normalize('NFKC').toLowerCase().match(/\p{L}+|\p{N}+/gu)?.sort().join(' ')||''};
+export const gleicheWorte=(a,b)=>GELESEN(a)===GELESEN(b);
+/* Ein kurzes Kennzeichen dieser Wörter (FNV-1a mit 64 Bit). */
+export function kennzeichen(t){let h=0xcbf29ce484222325n;for(const b of new TextEncoder().encode(GELESEN(t)))h=(h^BigInt(b))*0x100000001b3n&0xffffffffffffffffn;return h.toString(36)}
+/* Das Archiv des amtlichen XML ist manchmal älter als die zweite Sammlung (Markdown). Nennen beide denselben Stand, gilt das genauere XML. Sonst gilt, was die neuere sagt;
+   wo sie nichts anderes sagt, bleibt das XML. bekannt: {schluessel: kennzeichen} der Anlagen, die die zweite Sammlung nicht vollständig wiedergibt, solange sie dort unverändert stehen. */
+export function ausBeiden(xml,md,bekannt={}){
+  if(!md||xml&&(xml.bau>=md.bau||xml.stand===md.stand))return xml;
+  if(!xml)return md;
+  const alt=new Map(xml.teile.map(t=>[t.schluessel,t]));
+  return {...md,teile:md.teile.map(t=>{const a=alt.get(t.schluessel);return a&&(gleicheWorte(a,t)||bekannt[t.schluessel]&&bekannt[t.schluessel]===kennzeichen(t))?{...a,gliederung:t.gliederung}:t})};
+}
+/* Was ist neues Recht, was nur besser gelesen? gespeichert: die Teile, wie sie dastehen; neu: wie sie heute gelesen sind. Ändert sich etwas wirklich, bleibt heute alles andere, wie es ist;
+   sonst wird ersetzt, ohne dass eine neue Fassung entsteht (nurLesung). */
+export function besserGelesen(gespeichert,neu){
+  const da=new Map(gespeichert.map(t=>[t.schluessel,t])),eins=t=>s(t.nr)+' '+s(t.titel)+' '+s(t.volltext).replace(/\s+/g,' ').trim(),anders=neu.filter(t=>da.has(t.schluessel)&&eins(da.get(t.schluessel))!==eins(t)),besser=new Set(anders.filter(t=>gleicheWorte(da.get(t.schluessel),t)).map(t=>t.schluessel));
+  const echt=anders.length>besser.size||neu.some(t=>!da.has(t.schluessel))||gespeichert.some(t=>!neu.some(n=>n.schluessel===t.schluessel));
+  return {nurLesung:!echt&&besser.size>0,teile:echt&&besser.size?neu.map(t=>{const a=besser.has(t.schluessel)&&da.get(t.schluessel);return a?{...t,nr:a.nr,titel:a.titel,inhalt:a.inhalt,volltext:a.volltext}:t}):neu};
 }
 
 // ---------- Gemeinsam ----------
@@ -387,12 +515,15 @@ export function volltext(inhalt,{saetze=true}={}){
   }};
   geh(inhalt,'');return r.join('\n');
 }
+/* Wo in der Quelle ein Umbruch verloren ging, fehlt ein Abstand: «undAlarmzentrale», «Abs.1», «§14», «Bäume,Sträucher». */
+const abstand=t=>t.replace(/(§§?|\b(?:Abs|Nr)\.|\b(?:Absatz|Satz|Nummer))(?=\d)/g,'$1 ').replace(/(?<![\wäöüÄÖÜß-])(und|oder|von|für|der|die|das|den|dem|des|zur|zum|mit|deren|im|in|auf|aus|bei|nach)(?=[A-ZÄÖÜ][a-zäöüß]{2,})/g,'$1 ').replace(/(?<=[a-zäöüß]{2}),(?=[A-Za-zÄÖÜäöüß]{3,})/g,', ');
+const ueberall=(x,f)=>typeof x==='string'?f(x):Array.isArray(x)?x.map(y=>ueberall(y,f)):x;
 function fertig(v){
   const gesehen=new Set();
   v.teile=v.teile.filter(t=>{let k=t.schluessel,i=2;while(gesehen.has(k))k=t.schluessel+'-'+i++;gesehen.add(k);t.schluessel=k;return true});
   // Für die Suche ohne die Nummern der Sätze: «¹Rettungswege» wäre ein anderes Wort als «Rettungswege».
   // «(zu § 34 Absatz 4)Grundleistungen»: In der Quelle steht dort ein Umbruch.
-  for(const t of v.teile){t.titel=s(t.titel).replace(/\)(?=[A-ZÄÖÜ][a-zäöüß])/g,') ');t.volltext=volltext(t.inhalt,{saetze:false})}
+  for(const t of v.teile){t.gliederung=ueberall(t.gliederung||[],abstand);t.inhalt=ueberall(t.inhalt,abstand);t.titel=abstand(s(t.titel)).replace(/\)(?=[A-ZÄÖÜ][a-zäöüß])/g,') ');t.volltext=volltext(t.inhalt,{saetze:false})}
   return v;
 }
 /* Ein Text aus der eigenen Ablage (vorschriften-texte/<id>.json, aus dem amtlichen PDF gelesen): {giltAb, stand, teile:[…], kuenftig?}.
@@ -423,10 +554,13 @@ export function seitentext(html){
     .replace(/&([a-z]+);/gi,(g,n)=>({auml:'ä',ouml:'ö',uuml:'ü',Auml:'Ä',Ouml:'Ö',Uuml:'Ü',szlig:'ß',nbsp:' ',amp:'&',quot:'"',ndash:'–',shy:''})[n]??g).replace(/\s+/g,' ');
 }
 /* Nur ein Teil eines Gesetzes: '631-650v' (Paragrafen in der Reihenfolge des Gesetzes). */
-export function auswahl(v,bereich){
-  if(!bereich)return v;
-  const zahl=k=>{const m=/^(\d+)([a-z]*)$/.exec(k);return m?Number(m[1])*1000+(m[2]?m[2].charCodeAt(0)-96:0):NaN},g=s(bereich).split(',').map(b=>b.trim().split('-').map(zahl)),drin=n=>g.some(([a,b])=>n>=a&&n<=(b??a));
-  return {...v,teile:v.teile.filter(t=>drin(zahl(t.schluessel)))};
+function bereich(teil){
+  const zahl=k=>{const m=/^(\d+)([a-z]*)$/.exec(k);return m?Number(m[1])*1000+(m[2]?m[2].charCodeAt(0)-96:0):NaN},g=s(teil).split(',').map(b=>b.trim().split('-').map(zahl));
+  return k=>{const n=zahl(k);return g.some(([a,b])=>n>=a&&n<=(b??a))};
+}
+export function auswahl(v,teil){
+  if(!teil)return v;
+  const drin=bereich(teil);return {...v,teile:v.teile.filter(t=>drin(t.schluessel))};
 }
 
 // ---------- Zip ----------

@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-27 · Vorschriften: Zweite Lesung aller Gesetze, und der Bund aus dem amtlichen XML · Claude
+- Qué cambió y por qué: Nach der ersten Durchsicht (unten) sind alle 215 Texte ein zweites Mal gelesen worden, diesmal auch die von amtlichen Seiten und jeder auf mehreren Wegen. Sie fand noch einmal Fehler, die man einem Text nicht ansieht:
+  - **Bundesgesetze:** Der Abzug, aus dem sie bisher kamen, stellt Wörter nach einer inneren Aufzählung an die falsche Stelle (BauGB §§ 24, 26, 35, 246c, WHG § 103, HOAI Anlage 1) und verliert jede amtliche Fußnote und verbundene Zellen. Jetzt gilt das amtliche XML; der Abzug bleibt daneben, weil er schneller nachkommt, und trägt nur bei, was neues Recht ist.
+  - **Listen der Technischen Baubestimmungen:** fünf Nummern in Niedersachsen, Zeilen in Bayern und Hessen und die Zeile für Brandwände in beiden Mustern fehlten. In 34 Tabellen stand eine Zeile des Kopfs im Körper und damit unter der falschen Spalte.
+  - **Fußnoten:** Ziffern, die das Blatt so groß setzt wie den Text, standen als Teil einer Zahl da («A1:20111»), und zwei Fußnoten deshalb im falschen Abschnitt.
+  - **Überschriften:** In Nordrhein-Westfalen klebten die dreizehn Abschnitte des Nachbarrechtsgesetzes am Paragrafen davor; in Hessen, Brandenburg und Baden-Württemberg waren Überschriften gerissen oder fehlten.
+  - **Bindestriche:** Am Ende einer Zeile fiel auch der Strich weg, der zum Wort gehört. Damit waren Adressen im Netz tot und Wörter wie «öffentlich-rechtlich» falsch, auch an sechs Stellen der LBO von Baden-Württemberg.
+  - **Scans:** Fünf Stellen waren falsch erkannt, darunter ein «8» statt «§».
+  - **Absätze:** In der Beherbergungsstättenrichtlinie der hessischen Liste liefen alle Absätze in einem.
+- Archivos: `office-vorschriften/{lesen.mjs,quellen.mjs,index.ts,bw-lbo.json}`, `scripts/vorschriften/` (vor allem `ordnen.py`, `aus_pdf.py`; neu `bund-abzug.mjs`), 58 Dateien in `vorschriften-texte/`, zwei Zeichnungen, `tests/office-vorschriften-bund.test.mjs` (neu), `tests/office-vorschriften-wortlaut.test.mjs`, Technik, ESTADO.
+- Base de datos: keine Änderung am Aufbau. Die Funktion liest die berichtigten Texte neu ein, ohne daraus eine neue Fassung zu machen (`besserGelesen`).
+- Deploy de funciones: `office-vorschriften`; noch nicht geschehen.
+- Cómo se probó: Bund und Bayern Wort für Wort gegen das amtliche XML, Brandenburg und Sachsen gegen die amtlichen Seiten, die 53 Texte aus PDF Seite für Seite, die gescannten Gesetze mit drei Texterkennungen nebeneinander. Dazu quer durch alle Texte: 3,1 Millionen Wörter, 762 425 Stellen, die in mehreren Texten vorkommen; wo einer allein anders lautet, wurde im Druck nachgesehen. Jede Tabelle füllt ihr Gitter, jede Zahl von «Prüfen» steht in ihrem Paragrafen (2 091), jeder Satz der Themen hat seinen Halt (747), jede der 211 Zeichnungen ist neben dem Druck angesehen. Druckfehler der Quelle bleiben stehen.
+- Aprendizaje: Eine Prüfung findet, wonach sie fragt. Dass jede Zeile des Drucks irgendwo im Text steht, sagt nichts darüber, ob sie am richtigen Ort steht. Am meisten fand der Vergleich derselben Stelle in vielen Ländern.
+- Quedó pendiente o sin probar: Die elf Gesetze aus Nordrhein-Westfalen sind nur in sich geprüft; das amtliche Portal antwortet hier nicht.
+- Nachtrag: PR #505 wurde am 27.12.2026 um 16:50 zusammengeführt und ausgeliefert; die 52 Texte sind seit 17:05 abgelegt und stimmen mit den Dateien überein.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-27 · Vorschriften: Die gespeicherten Texte noch einmal gegen den Druck gelesen · Claude
 - Qué cambió y por qué: Beim Einlesen neuer Listen fielen Stellen auf, an denen ältere Texte im Office anders dastehen als im Druck. Darum sind alle 137 Texte, die aus einer Datei kommen, noch einmal gelesen und Zeile für Zeile verglichen worden. 46 waren an wenigstens einer Stelle falsch oder unvollständig, sechs weitere (vom Bund und aus Brandenburg) hatten Wörter mit einem Trennstrich mitten in der Zeile.
   - **Es fehlte etwas:** im Wohnformen- und Teilhabegesetz von Mecklenburg-Vorpommern dreizehn Zeilen an Seitengrenzen; in Berlin die Hochzahl an Quadrat- und Kubikmetern der Löschwasser-Richtlinie («1600 m» statt «1600 m²»), der Erlass vor der Liste und einige Zeilen aus Teil D; in Hessen der Erlass; in Schleswig-Holstein die Bezugsquellen.

@@ -4,13 +4,13 @@
 //   node scripts/vorschriften/anker.mjs [Tag, für den geprüft wird, z. B. 2027-01-01]
 import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
-import {VORSCHRIFTEN} from '../../supabase/functions/office-vorschriften/quellen.mjs';
-import {ausAblage,ausByrecht,ausMarkdown,ausZip,auswahl} from '../../supabase/functions/office-vorschriften/lesen.mjs';
+import {VORSCHRIFTEN,bundAdressen} from '../../supabase/functions/office-vorschriften/quellen.mjs';
+import {ausAblage,ausBeiden,ausByrecht,ausGii,ausMarkdown,ausZip,auswahl} from '../../supabase/functions/office-vorschriften/lesen.mjs';
 const K=createRequire(import.meta.url)('../../vorschriften-kern.js'),TAG=process.argv[2]||new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
 const hole=async u=>{const r=await fetch(u);if(!r.ok)throw Error(r.status+' '+u);return new Uint8Array(await r.arrayBuffer())},text=b=>new TextDecoder().decode(b);
 async function lies(v){
   if(v.art==='byrecht')return auswahl(ausByrecht(text(await ausZip(await hole('https://www.gesetze-bayern.de/Content/Zip/'+v.quelle),n=>/^bayportalnorm\/.*\.xml$/i.test(n)))),v.teil);
-  if(v.art==='bund')return auswahl(ausMarkdown(text(await hole('https://raw.githubusercontent.com/Gesetze-fuer-KI/bundesrecht/main/'+v.quelle.slice(0,2)+'/'+v.quelle+'.md'))),v.teil);
+  if(v.art==='bund'){const a=bundAdressen(v);return ausBeiden(ausGii(text(await hole(a.xml)),{teil:v.teil||''}),auswahl(ausMarkdown(text(await hole(a.md))),v.teil),v.abzug)}
   if(v.art==='ablage')return ausAblage(JSON.parse(readFileSync(new URL('../../vorschriften-texte/'+v.quelle,import.meta.url))));
   return {giltAb:v.giltAb,teile:JSON.parse(readFileSync(new URL('../../supabase/functions/office-vorschriften/'+v.quelle,import.meta.url)))};
 }

@@ -72,8 +72,9 @@ def lies(text):
             if not ziel or ziel[-1][0] != 'l': ziel.append(['l', []])
             k = []; ziel[-1][1].append([zeichen, k]); stapel.append(dict(ein=ein, k=k, z=zeichen)); offen = neuer_knoten(k, 'p', p.group(2))
         elif offen is not None and (not leer or (wechsel and not re.search(r'[.:;,]$', offen[1]) and not (stapel and ein <= stapel[-1]['ein'])) or (wechsel and not stapel and offen[1].endswith(','))):
-            # Fortsetzung der Zeile; ein Trennstrich am Zeilenende bleibt nur vor «und», «oder» und Großem
-            if re.search(r'[a-zäöüß]-$', offen[1]) and re.match(r'^(?!und\b|oder\b|bzw|sowie\b)[a-zäöüß]', t): offen[1] = offen[1][:-1] + t
+            # Fortsetzung der Zeile; ein Trennstrich am Zeilenende bleibt nur vor «und», «oder» und Großem und zwischen zwei Eigenschaftswörtern («öffentlich-rechtlich»)
+            if re.search(r'(?:lich|isch|iell|mell)-$', offen[1]) and re.match(r'^[a-zäöüß]+(?:lich|isch|ig|iv)(?:e[mnrs]?)?\b', t): offen[1] += t
+            elif re.search(r'[a-zäöüß]-$', offen[1]) and re.match(r'^(?!und\b|oder\b|bzw|sowie\b)[a-zäöüß]', t): offen[1] = offen[1][:-1] + t
             elif re.search(r'[A-Za-zäöüß]-$', offen[1]) and re.match(r'^[A-ZÄÖÜ]', t): offen[1] += t
             else: offen[1] += ' ' + t
         else:

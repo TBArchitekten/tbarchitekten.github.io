@@ -56,7 +56,7 @@ def beschlossen_2026(g):
 
 Q = 'Schleswig-Holsteinischer Landtag: beschlossene Fassungen (Drucksachen 19/3365, 20/1878, 20/2644, 20/5135)'
 
-gesetz('sh-lbo', lesung=1, rand_weg=r'^GesetzzurÄnderungderLandesbauordnung', giltAb='', absetzen=[('66', 'muss der Standsicherheitsnachweis durch ein Prüfamt')], worte={'[Datum des Inkrafttretens des Gesetzes]': '5. Juli 2024', 'Übergangsvorschiften': 'Übergangsvorschriften', 'Ingenieurkammergesetzeseingetragen': 'Ingenieurkammergesetzes eingetragen', '305/ 2011': '305/2011'}, stand='in der Fassung vom 5. Juli 2024 (GVOBl. Schl.-H. S. 504), geändert durch Artikel 5 des Gesetzes vom 13. Dezember 2024 (GVOBl. Schl.-H. S. 875)', quelle=Q,
+gesetz('sh-lbo', lesung=2, rand_weg=r'^GesetzzurÄnderungderLandesbauordnung', giltAb='', absetzen=[('66', 'muss der Standsicherheitsnachweis durch ein Prüfamt')], worte={'Bauvorhabens,die': 'Bauvorhabens, die', '[Datum des Inkrafttretens des Gesetzes]': '5. Juli 2024', 'Übergangsvorschiften': 'Übergangsvorschriften', 'Ingenieurkammergesetzeseingetragen': 'Ingenieurkammergesetzes eingetragen', '305/ 2011': '305/2011'}, stand='in der Fassung vom 5. Juli 2024 (GVOBl. Schl.-H. S. 504), geändert durch Artikel 5 des Gesetzes vom 13. Dezember 2024 (GVOBl. Schl.-H. S. 875)', quelle=Q,
     stamm=dict(heft=drs(19, 3365), spalten=1, seiten=(3, 115), kopf=60, fuss=48, klein=9.6, synopse=dict(links=76.3, rechts=302.8), feste=(302.8, 521.5), einzug=30, versetzt=10, ab=r'^\(Landesbauordnung – LBO\)$', bis=r'^Artikel 2$', gelesen={r'^72a$': '§ 72a'}), stamm_hand=fussnote_2021,
     aenderungen=[dict(titel='20.03.2024 Artikel 1', heft=drs(20, 1878), spalten=1, seiten=(3, 28), kopf=114, fuss=46, synopse=dict(links=76.3, rechts=299.4), feste=(299.4, 511.9), einzug=30, versetzt=10, ab=r'^Artikel 1$', bis=r'^Artikel 2$',
         gelesen={r'^durch die Wörter “entfällt, ersetzt oder$': 'durch die Wörter „entfällt, ersetzt oder', r'^men\.$': 'men.“'}, hand=VON_2024),
@@ -248,7 +248,7 @@ def tabelle_12(g):
 gesetz('sh-bevo', giltAb='2022-09-01', stand='vom 22. März 2022 (GVOBl. Schl.-H. S. 452)', quelle=QV, stamm=dict(heft='sh-gvobl-2022', seiten=(573, 576), ab=r'^\(Beherbergungsstättenverordnung', bis=ENDE), aenderungen=[],
     stamm_hand=geputzt(('2/1', ' 1 Die Verpflichtungen aus der Richtlinie 98/34/EG', '|'), ('17', 'S. 175)*) außer', 'S. 175) außer'), danach=lambda g: ohne_fussnote(g.teil('2')['inhalt'][0][2][0])))
 gesetz('sh-vkvo', giltAb='2022-09-01', stand='vom 7. Juni 2022 (GVOBl. Schl.-H. S. 686)', quelle=QV, stamm=dict(heft='sh-gvobl-2022', seiten=(809, 818), ab=r'^\(Verkaufsstättenverordnung', bis=ENDE), aenderungen=[], stamm_hand=geputzt(('33', 'S. 536)*) außer', 'S. 536) außer'), danach=ueberschrift_32))
-gesetz('sh-vstaettvo', giltAb='2022-09-23', stand='vom 6. September 2022 (GVOBl. Schl.-H. S. 810)', quelle=QV, stamm=dict(heft='sh-gvobl-2022', seiten=(939, 956), ab=r'^\(Versammlungsstättenverordnung', bis=ENDE), aenderungen=[],
+gesetz('sh-vstaettvo', lesung=1, worte={'Feuerw ehr': 'Feuerwehr'}, giltAb='2022-09-23', stand='vom 6. September 2022 (GVOBl. Schl.-H. S. 810)', quelle=QV, stamm=dict(heft='sh-gvobl-2022', seiten=(939, 956), ab=r'^\(Versammlungsstättenverordnung', bis=ENDE), aenderungen=[],
     stamm_hand=geputzt(('10/1', 'mite inander', 'miteinander'), ('44', 'mindestens 1: 200', 'mindestens 1:200'), ('49', '(GVOBl. Schl.- H. S. 245)*), geändert', '(GVOBl. Schl.-H. S. 245), geändert'), danach=tabelle_12))
 # Die GarVO liegt dem Blatt als Scan bei: am Bild nachgelesen.
 GARVO_BILD = {r'^[8S] ?(?=\d{1,2} [A-ZÄÖÜ])': '§ ', r'Innenwände\.und': 'Innenwände und', r'(?<![\d,.])\b8 (?=\d{1,2} (?:Absatz|LBO|Ab-|der\b))': '§ ', r'(?<![\d,.])\b88 (?=\d{1,2} und )': '§§ ', r'& (?=\d)': '§ ', r'^84(?: \|)?$': '§ 4', r'GVOBI': 'GVOBl', r' ?\|$': '', r' °$': '', r'^l: Dienst': '1. Dienst', r'^3: Betriebs': '3. Betriebs', r'FIä-$': 'Flä-', r'als 10\.m': 'als 10 m', r'^RE, 2,30': '1. 2,30', r'^; 2,40': '2. 2,40',
@@ -268,7 +268,7 @@ def tabelle_6(g, pdf):
     note('18', '4', 'Im Gesetzblatt folgt auf die Nummer 1 die Nummer 3.')(g)
 
 
-gesetz('sh-garvo', giltAb='2023-07-28', stand='vom 3. Juli 2023 (GVOBl. Schl.-H. S. 315)', quelle=QV, stamm=dict(heft='sh-gvobl-2023', seiten=(352, 379), bild=True, spalten=1, kopf=80, je_seite=lambda s: (297, GARVO_RAND[int(s)], GARVO_RAND[int(s)], 450), mittig=9, versetzt=20, gelesen=GARVO_BILD, ab=r'^\(Garagen- und Stellplatzverordnung', bis=ENDE), stamm_hand=tabelle_6, aenderungen=[])
+gesetz('sh-garvo', lesung=1, worte={'unmiittelbar': 'unmittelbar'}, giltAb='2023-07-28', stand='vom 3. Juli 2023 (GVOBl. Schl.-H. S. 315)', quelle=QV, stamm=dict(heft='sh-gvobl-2023', seiten=(352, 379), bild=True, spalten=1, kopf=80, je_seite=lambda s: (297, GARVO_RAND[int(s)], GARVO_RAND[int(s)], 450), mittig=9, versetzt=20, gelesen=GARVO_BILD, ab=r'^\(Garagen- und Stellplatzverordnung', bis=ENDE), stamm_hand=tabelle_6, aenderungen=[])
 # Betriebsräume und Feuerungsanlagen: Die VV TB SH nennt sie (A 2.2.1.10, A 2.2.1.12).
 def notifiziert(g):
     """§ 2 Absatz 1 Nummer 2 FeuVO: Die Fußnote der Überschrift steht am Fuß der Spalte, mitten im Satz."""
@@ -286,7 +286,7 @@ gesetz('sh-feuvo', giltAb='2022-09-23', stand='vom 2. September 2022 (GVOBl. Sch
 
 # Das Nachbarrechtsgesetz: der erste Text von 1971 und sechs Änderungen. Aus den alten Jahrgängen (Scans, bis 900 MB) liegen nur die Seiten bei, die es braucht.
 for j, s in ((1971, '054'), (1973, '122'), (1982, '256'), (2005, '168'), (2016, 'art4')): heft(f'sh-gvobl-{j}-{s}', V + f'mm/gvobl_jahrgang_{j}/GVOBl_{j}.pdf')
-NACHBG_BILD = {r'^[8&$] ?(?=\d{1,2} [A-ZÄÖÜ])': '§ ', r'\bDie 884 bis 43\b': 'Die §§ 4 bis 43', r'anzubauen, Für\b': 'anzubauen. Für', r'& ?7 Abs': '§ 7 Abs', r'\b86 Abs\. 2 und': '§ 6 Abs. 2 und', r' \|$': '', r'^2 keine erhebliche': '2. keine erhebliche', r'\bÖffentliche(?=[nr] Verkehr)|(?<=zu )Öffentliche(?=n$)': 'öffentliche',
+NACHBG_BILD = {r'^8 17 benutzt': '§ 17 benutzt', r'^[8&$] ?(?=\d{1,2} [A-ZÄÖÜ])': '§ ', r'\bDie 884 bis 43\b': 'Die §§ 4 bis 43', r'anzubauen, Für\b': 'anzubauen. Für', r'& ?7 Abs': '§ 7 Abs', r'\b86 Abs\. 2 und': '§ 6 Abs. 2 und', r' \|$': '', r'^2 keine erhebliche': '2. keine erhebliche', r'\bÖffentliche(?=[nr] Verkehr)|(?<=zu )Öffentliche(?=n$)': 'öffentliche',
     r'entsprechend\.\.$': 'entsprechend.', r'(?<=gemäß )8 17': '§ 17', r'Absätze1 und': 'Absätze 1 und', r'Kalender-\.$': 'Kalender-', r'^8 (?=37 gilt|56 Abs)': '§ ', r'(?<=nach )8 42': '§ 42', r'\b88 (?=\d)': '§§ ', r'\b810 WHG': '§ 10 WHG', r'\b813 dieses': '§ 13 dieses'}
 
 
@@ -328,7 +328,7 @@ def nachbg_2016(g):
     g.ersetze('37/2', '§ 24 Abs. 3 des Landschaftspflegegesetzes', '§ 39 Absatz 5 Nummer 2 des Bundesnaturschutzgesetzes')
 
 
-gesetz('sh-nachbg', giltAb='2021-10-15', stand='vom 24. Februar 1971 (GVOBl. Schl.-H. S. 54), zuletzt geändert am 15. September 2021 (GVOBl. Schl.-H. S. 1067)', quelle=QV, stamm=dict(heft='sh-gvobl-1971-054', seiten=(1, 9), bild=True, gelesen=NACHBG_BILD, bis=r'^Das vorstehende Gesetz'), stamm_hand=nachbg_1971,
+gesetz('sh-nachbg', lesung=1, giltAb='2021-10-15', stand='vom 24. Februar 1971 (GVOBl. Schl.-H. S. 54), zuletzt geändert am 15. September 2021 (GVOBl. Schl.-H. S. 1067)', quelle=QV, stamm=dict(heft='sh-gvobl-1971-054', seiten=(1, 9), bild=True, gelesen=NACHBG_BILD, bis=r'^Das vorstehende Gesetz'), stamm_hand=nachbg_1971,
     aenderungen=[dict(titel='Gesetz vom 16. April 1973, § 77', nur=nachbg_1973), dict(titel='Gesetz vom 19. November 1982, Artikel 4', nur=nachbg_1982), dict(titel='Gesetz vom 15. Februar 2005, Artikel 4', nur=nachbg_2005), dict(titel='Gesetz vom 27. Mai 2016, Artikel 4', nur=nachbg_2016),
         dict(titel='Gesetz vom 13. November 2019, Artikel 8', heft='sh-gvobl-2019', seiten=(506, 507), ab=r'^Änderung des Nachbarrechtsgesetzes für das Land', bis=r'^Artikel 9$', danach=note('35', '2', 'Die Änderung von 2019 ersetzt im Gesetzblatt auch das Wort „nach“ vor dem Paragrafen; gemeint ist die Unterhaltungspflicht nach § 30 des Landeswassergesetzes.')),
         dict(titel='Gesetz vom 15. September 2021, Artikel 1', heft='sh-gvobl-2021', seiten=(1113, 1114), ab=r'^Änderung des Nachbarrechtsgesetzes', bis=r'^Artikel 2$', hand={'3.a': lambda g: g.titel('15', 'Einseitige Grenzwand; Wärmeschutzüberbau'),
