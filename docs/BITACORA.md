@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: ein erfundenes Heft mit fünf Seiten, zwei je Lauf, das zwei Gesetze ändert; ein Lauf, der mitten im Lesen hängen bleibt, in einem Land mit Liste und in einem mit festen Adressen; die Rechenzeit an echten Heften gemessen (rund 7 ms je Seite).
 - Aprendizaje: Ein `catch` hilft nur, wenn der Lauf noch lebt. Was einen Abbruch überstehen soll, muss vorher geschrieben sein.
 - Quedó pendiente o sin probar: die älteren Hefte des Saarlands nach der Auslieferung.
-- PR: (siehe Merge)
+- PR: #514
 
 ---
 
