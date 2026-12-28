@@ -2,8 +2,8 @@
 import re
 U = 'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/'
 # Bis GBl. 2026 Nr. 127 vom 23.12.2026 durchgesehen; Nr. 69 bis 72 und 100 bis 103 fehlen im Archiv.
-for n in ('1995-033', '1996-003', '1997-004', '1997-015=bw-gavo-1997', '2001-003', '2003-005', '2004-008=bw-vstaettvo-2004', '2004-010', '2004-017', '2005-016', '2007-009', '2010-002', '2011-001', '2012-003', '2014-003', '2017-005', '2020-028', '2020-045',
-          '2021-003', '2022-001', '2022-039', '2023-002', '2023-020', '2025-025', '2025-053', '2026-011'):
+for n in ('1995-033', '1996-003', '1997-004', '1997-015=bw-gavo-1997', '2001-003', '2003-005', '2004-008=bw-vstaettvo-2004', '2004-010', '2004-017', '2005-016', '2007-009', '2010-002', '2011-001', '2012-003', '2014-003', '2017-005', '2020-028', '2020-045', '2020-046',
+          '2021-003', '2021-031', '2022-001', '2022-016', '2022-038', '2022-039', '2023-002', '2023-020', '2025-025', '2025-053', '2025-077', '2026-011'):
     n, _, name = n.partition('='); j, h = n.split('-'); heft(name or 'bw-' + n, f'{U}{j}/GBl{j}{int(h):0{3 if int(j) >= 2024 else 2}d}.pdf')
 T = dict(spalten=1, kopf=55, fuss=42, feste=((43, 363), (57, 377)), fett=True, mittig=8)
 heft('dschg-tokio', 'https://tobunken.repo.nii.ac.jp/record/9278')
@@ -228,3 +228,65 @@ gesetz('bw-nrg', lesung=1, stamm_hand=zwischentitel_nrg, giltAb='2022-12-21', st
         dict(titel='Gesetz vom 4. Februar 2014, Artikel 1', heft='bw-2014-003', seiten=(1, 2), kopf=80, ab=r'^Artikel 1$', bis=r'^Artikel 2$', hand={'2': nrg_2014}),
         dict(titel='Gesetz vom 6. Dezember 2022, Artikel 15', heft='bw-2022-039', ab=r'^Artikel 15$', bis=r'^Artikel 16$')],
     worte={'Ausblick aufsein': 'Ausblick auf sein', 'Eber eschen': 'Ebereschen', 'Weiß buchen': 'Weißbuchen', 'ähn licher': 'ähnlicher', 'Beschaffenlieit': 'Beschaffenheit', 'Äbwendung': 'Abwendung', 'Grundstükken': 'Grundstücken', 'auf2 m': 'auf 2 m', 'auf einen Öffentlichen Weg': 'auf einen öffentlichen Weg', '§§ 13,15, 16': '§§ 13, 15, 16', 'der Erhöhung gleichkommt,': 'der Erhöhung gleichkommt.'})
+
+
+
+# Das Blatt von 2025 setzt nach dem ersten Buchstaben eines Punkts manchmal einen Abstand
+N = dict(spalten=1, kopf=60, fuss=60, feste=((71, 525), (71, 525)))
+ABSTAND = {r'^((?:\d+[a-z]?\.|[a-z]{1,2}\)|§ \d+[a-z]?) )([A-Za-zÄÖÜäöü]) (?=[a-zäöüß])': r'\1\2'}
+
+
+def klimag_2023(g, pdf):
+    """Die Anlagen (GBl. 2023 S. 40) liegen im Blatt doppelt übereinander: am Bild abgelesen. In einigen Überschriften steht nach dem ersten Buchstaben ein Abstand."""
+    for t in g.teile: t['titel'] = re.sub(r'^([A-ZÄÖÜ]) (?=[a-zäöü])', r'\1', t['titel']).replace('Klima wandels', 'Klimawandels').replace('Gemeinde verbände', 'Gemeindeverbände')
+    assert [t['schluessel'] for t in g.teile if not t['schluessel'].isdigit()] == ['anlage-1', 'anlage-2', 'anlage-1']; g.teile[:] = [t for t in g.teile if t['schluessel'].isdigit()]
+    c = lambda *x: [[y, 1, 1] for y in x]
+    ziele = [('Energiewirtschaft', '75', 'Umweltministerium'), ('Industrie', '62', 'Wirtschaftsministerium'), ('Verkehr', '55', 'Verkehrsministerium'), ('Gebäude', '49', 'Ministerium für Landesentwicklung und Wohnen'), ('Landwirtschaft', '39', 'Ministerium Ländlicher Raum'),
+             ('Abfallwirtschaft und Sonstiges', '88', 'Umweltministerium'), ('Landnutzung, Landnutzungsänderung und Forstwirtschaft', '-4,4', 'Ministerium Ländlicher Raum')]
+    flaechen = [('Stuttgart', '3 653,56'), ('Heilbronn-Franken', '4 764,76'), ('Ostwürttemberg', '2 138,53'), ('Mittlerer Oberrhein', '2 137,03'), ('Rhein-Neckar', '2 441,30'), ('Nordschwarzwald', '2 339,28'), ('Südlicher Oberrhein', '4 071,45'),
+                ('Schwarzwald-Baar-Heuberg', '2 529,14'), ('Hochrhein-Bodensee', '2 755,76'), ('Neckar-Alb', '2 529,17'), ('Donau-Iller', '2 886,75'), ('Bodensee-Oberschwaben', '3 501,08')]
+    g.teile += [
+        {'schluessel': 'anlage-1', 'nr': 'Anlage 1', 'titel': 'Sektorziele für das Jahr 2030 (zu § 10 Absatz 2 und § 14 Absatz 2 Satz 1 Nummer 1)', 'gliederung': [], 'inhalt': [['a', '', [['t', [c('Sektor', 'Zielsetzung*', 'Zuständigkeit**')], [c(*z) for z in ziele]],
+            ['f', '* Minderungsziele in Prozent jeweils im Vergleich zu den Treibhausgasemissionen des Jahres 1990; für den Sektor »Landnutzung, Landnutzungsänderung und Forstwirtschaft« Senkenleistung in Millionen Tonnen Kohlenstoffdioxid-Äquivalent'],
+            ['f', '** Federführende Verantwortlichkeit im Sinne von § 10 Absatz 2 Satz 2 und § 14 Absatz 2 Satz 1 Nummer 1']]]]},
+        {'schluessel': 'anlage-2', 'nr': 'Anlage 2', 'titel': 'Regionsflächen (zu § 20 Absatz 1 und § 21 Satz 1)', 'gliederung': [], 'inhalt': [['a', '', [['t', [c('Region', 'Regionsfläche beziehungsweise baden-württembergischer Anteil (in km²)*')], [c(*z) for z in flaechen]],
+            ['f', '* Entsprechend Statistisches Landesamt Baden-Württemberg, Daten aus dem Statistischen Bericht Baden-Württemberg: Flächenerhebung nach Art der tatsächlichen Nutzung 2020, Stand: 31. Dezember 2020']]]]}]
+
+
+def klimag_15a(g):
+    """Der neue § 15a hat keine Zeile bis zum Rand; das Programm sieht seine Überschrift deshalb nicht."""
+    i = next(i for i, t in enumerate(g.teile) if t['schluessel'] == '15')
+    g.teile.insert(i + 1, {'schluessel': '15a', 'nr': '§ 15a', 'titel': 'Klimaangepasste Landesliegenschaften', 'gliederung': list(g.teile[i]['gliederung']), 'inhalt': [['a', '', [['p', 'Das Land setzt sich zum Ziel, die Liegenschaften des Landes an die Folgen des Klimawandels anzupassen. Bei der Errichtung und Modernisierung von Gebäuden im Eigentum des Landes werden angemessene Maßnahmen ergriffen. Ein Bewertungssystem für das nachhaltige Bauen entsprechend § 7 KAnG soll dazu in geeigneter Form angewendet werden.']]]]})
+
+
+def klimag_abschnitte(g):
+    """Nummern 8, 9, 12, 15, 16 und 17: Aus fünf Abschnitten werden neun."""
+    neu = (('18', 'Abschnitt 4 Energieverbrauchserfassung'), ('19', 'Abschnitt 5 Erneuerbare Energien'), ('27', 'Abschnitt 6 Wärmeplanung'), ('28', 'Abschnitt 7 Nachhaltige Mobilität'), ('29a', 'Abschnitt 8 Kommunale Klimawandelanpassung'), ('30', 'Abschnitt 9 Ergänzende Bestimmungen'))
+    ab = dict(neu); jetzt = None
+    for t in g.teile:
+        jetzt = None if t['schluessel'].startswith('anlage') else ab.pop(t['schluessel'], jetzt)
+        if jetzt: t['gliederung'] = [jetzt]
+    assert not ab, ab
+    # Die Überschrift von § 15 hat zwei Zeilen; die zweite hing am Text.
+    t = g.teil('15'); p = t['inhalt'][0][2][0]; zeile = 'Folgen des Klimawandels '; assert p[1].startswith(zeile); t['titel'] += ' ' + zeile.strip(); p[1] = p[1][len(zeile):]
+
+
+# § 8a steht im Blatt als «§ 8 a»
+KSG = {r'(?<=§ )8 ([a-e])(?![a-zäöü])': r'8\1', r'\b8 ([bc])(?= KSG| des)': r'8\1'}
+gesetz('bw-klimag', lesung=1, giltAb='2025-08-06', stand='vom 7. Februar 2023 (GBl. S. 26), geändert am 29. Juli 2025 (GBl. 2025 Nr. 77)', quelle='', rand_weg=r'Wohngebäuden|Solarnutzung|Stellplätzen', stamm=dict(heft='bw-2023-002', ab=r'^Baden-Württemberg \(KlimaG BW\)$', bis=r'^Artikel 2$'), stamm_hand=klimag_2023,
+    aenderungen=[dict(titel='Gesetz vom 29. Juli 2025, Artikel 1', heft='bw-2025-077', **N, ab=r'^Das Klimaschutz- und Klimawandelanpassungsgesetz Baden-Württemberg vom', bis=r'^Artikel 2$', gelesen={**ABSTAND, r'“berichten“': '„berichten“', r'^(16\. ?Nach § 29) wird folgender Abschnitt 8 eingefügt:$': r'\1 werden die folgenden §§ 29a bis 29f eingefügt:',
+            r'^„ABSCHNITT 8$': '', r'^Kommunale Klimawandelanpassung$': '', r'^§ 29a$': '„§ 29a'}, hand={'1': lambda g: None, '6': klimag_15a, '8': lambda g: None, '9': lambda g: None, '12': lambda g: None, '15': lambda g: None, '17': lambda g: None}, danach=klimag_abschnitte)],
+    worte={a + ' ' + b: a + b for a, b in (x.split('|') for x in 'A|bwärme Ab|sätze Ent|stehung Ge|bäudeenergiegesetzes Install|ation Lade|infrastruktur Landese|bene ak|tuell be|stehende ent|sprechen insbeson|dere planungsverantwortl|ichen verbind|liche veröffent|lichen'.split())})
+# Zwei Verweise auf § 23 sind schon im Änderungsgesetz unvollständig («§ 23 Absatz Satz 1», «§ 23 Satz 3»); so gelten sie.
+gesetz('bw-pvpfvo', lesung=1, giltAb='2025-08-06', stand='vom 11. Oktober 2021 (GBl. S. 847), zuletzt geändert am 29. Juli 2025 (GBl. 2025 Nr. 77)', quelle='', stamm=dict(heft='bw-2021-031', ab=r'^PVPf-VO\)$', bis=r'^[Ss][Tt][Uu][Tt][Tt][Gg][Aa][Rr][Tt], den 11\. Oktober 2021', gelesen=KSG),
+    aenderungen=[dict(titel='Verordnung vom 29. März 2022, Artikel 1', heft='bw-2022-016', ab=r'^Die Photovoltaik-Pflicht-Verordnung vom 11\. Oktober', bis=r'^Artikel 2$', gelesen={**KSG, r'^(ragende Dachüberstände\.)$': r'\1«', r'(?<=Absatz 8 wird )neu gefasst:$': 'wie folgt gefasst:'},
+            # 5.d meint den bisherigen Absatz 2, der gerade Absatz 3 geworden ist
+            hand={'5.d': lambda g: tausche(g, '6', '3', 'nach Absatz 1 ist im Einzelfall', 'nach Absatz 1 und Absatz 2 ist im Einzelfall'), '6.d.bb.aaa': lambda g: tausche(g, '7', '4', 'nach Satz 1 sind insbesondere', 'nach Satz 1 sind insbesondere:'), '6.g.bb': lambda g: (tausche(g, '7', '6', 'Die zuständige Behörde kann als Nachweis', 'Die zuständige Behörde kann außerdem als Nachweis'), tausche(g, '7', '6', 'der Absätze 1 und 2', 'von Absatz 2 Satz 1 und Absatz 3')),
+                '6.g.cc': lambda g: tausche(g, '7', '6', 'Qualifizierte Sachverstände nach Satz 1 sind', 'Qualifizierte Sachverständige nach Satz 2 sind insbesondere')}),
+        dict(titel='Verordnung vom 21. November 2022, Artikel 1', heft='bw-2022-038', ab=r'^§ 7 der Photovoltaik-Pflicht-Verordnung vom 11\. Okto', bis=r'^Artikel 2$', gelesen=KSG, einstieg={'par': '7'}),
+        dict(titel='Gesetz vom 29. Juli 2025, Artikel 4', heft='bw-2025-077', **N, ab=r'^Die Photovoltaik-Pflicht-Verordnung vom 11\. Oktober 2021', bis=r'^Artikel 5$', gelesen=ABSTAND)], worte={'Solar nutzung': 'Solarnutzung', 'nach § § 23': 'nach § 23'})
+gesetz('bw-lkreiwig', lesung=1, rand_weg=r'Wohngebäuden|Solarnutzung|Stellplätzen', giltAb='2023-02-11', stand='vom 17. Dezember 2020 (GBl. S. 1233), geändert am 7. Februar 2023 (GBl. S. 26, 44)', quelle='', stamm=dict(heft='bw-2020-046', ab=r'^\W?\(Landes-Kreislaufwirtschaftsgesetz – LKreiWiG\)$', bis=r'^Artikel 2$'),
+    aenderungen=[dict(titel='Gesetz vom 7. Februar 2023, Artikel 10', heft='bw-2023-002', ab=r'^Änderung des Landes-Kreislaufwirtschaftsgesetzes$', bis=r'^Artikel 11$')], worte={'Abfallentsorgungs anlagen': 'Abfallentsorgungsanlagen', 'ers tellen': 'erstellen'})
+gesetz('bw-feuvo', lesung=1, giltAb='2025-06-28', stand='vom 8. Dezember 2020 (GBl. S. 1182, 1184), zuletzt geändert am 12. Juni 2025 (GBl. 2025 Nr. 53)', quelle='', stamm=dict(heft='bw-2020-045', ab=r'^\(Feuerungsverordnung.*FeuVO\)', bis=r'^Artikel 3$'),
+    aenderungen=[dict(titel='Verordnung vom 21. Dezember 2021, Artikel 155', heft='bw-2022-001', ab=r'^Artikel 155$', bis=r'^Artikel 156$', hand={'': lambda g: None}),  # nur die Überschrift
+        dict(titel='Verordnung vom 12. Juni 2025, Artikel 4', heft='bw-2025-053', **N, ab=r'^Änderung der Feuerungsverordnung$', bis=r'^Artikel 5$', gelesen=ABSTAND)], worte={'Schäch ten': 'Schächten', 'raumluftabs augenden': 'raumluftabsaugenden', 'HEIZÖLLAGE-RUNG': 'HEIZÖLLAGERUNG', 'FLÜS-SIGGASANLAGE': 'FLÜSSIGGASANLAGE', '8 m 3 und': '8 m³ und'})

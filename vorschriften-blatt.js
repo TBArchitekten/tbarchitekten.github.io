@@ -13,7 +13,7 @@
 'use strict';
 const WURZEL=new URL('./',document.currentScript?.src||location.href),adresse=n=>new URL(n,WURZEL).href;
 // Reihenfolge und Fassungen wie in vorschriften.html (Test)
-const SKRIPTE=['vorschriften-themen.js?v=18','vorschriften-verweis.js?v=17','vorschriften-kern.js?v=30','vorschriften-laender.js?v=16'],STIL='vorschriften.css?v=18';
+const SKRIPTE=['vorschriften-themen.js?v=19','vorschriften-verweis.js?v=18','vorschriften-kern.js?v=31','vorschriften-laender.js?v=16'],STIL='vorschriften.css?v=18';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
 // Die Verbindung zum Office, wie in jeder Seite, die eine hat; ohne Anmeldung liest niemand den Wortlaut (RLS).
 const VERBINDUNG=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js','office-config.js?v=1','shared/netz.js?v=1','shared/supabase-client.js?v=office7'];
@@ -39,7 +39,7 @@ async function rechnet(land){
   await Promise.all([...P.gebraucht([l])].map(async([v,x])=>{
     const offen=[...x].filter(y=>!teile.has(v+' '+y));if(!offen.length||!koepfe.has(v))return;
     const r=muss(await window.MINDS_SUPABASE.from('office_vorschrift_teile').select('vorschrift_id,schluessel,nr,inhalt,gilt_ab').eq('vorschrift_id',v).is('gilt_bis',null).in('schluessel',offen))||[];for(const y of offen)teile.set(v+' '+y,r.find(t=>t.schluessel===y)||null)}));
-  return {K,P,land:l,ort:z=>[K.kurz(koepfe.get(z.v),teile.get(z.v+' '+z.s),z.a)+' '+koepfe.get(z.v).kuerzel,[z.v,z.s,z.a].filter(Boolean).join(':')]};
+  return {K,P,land:l,ort:z=>[K.kurz(koepfe.get(z.v),teile.get(z.v+' '+z.s),z.a)+' '+K.beim(koepfe.get(z.v)),[z.v,z.s,z.a].filter(Boolean).join(':')]};
 }
 /* → {P, land, buch, w(id) → {zahlen, satz, stelle: [Text, Stelle]} oder null, wo das Land dazu nichts sagt} oder null, wenn das Office das Land nicht im Wortlaut hat */
 async function zahlenVon(land){
@@ -108,7 +108,7 @@ async function zeige(){
   }catch(e){if(meins!==lauf)return;clearTimeout(warte);console.error('Vorschriften',e);innen.innerHTML='<h2 id="vsBlattTitel">Der Wortlaut ist gerade nicht erreichbar.</h2><p><button type="button" class="vs-link" data-blatt-nochmal>Noch einmal</button></p>'}
 }
 /* stelle: 'by-baybo:6' oder 'by-baybo:6:5a'; href: der Link, aus dem es kam (Projekt und Karte bleiben, wenn man von hier in das Werkzeug geht) */
-function oeffne(stelle,href=''){if(!/^[a-z]+-[a-z]+:[0-9a-z-]+(:[0-9a-z.]+)?$/.test(s(stelle)))return false;weg.length=0;weg.push({stelle:s(stelle),href});void zeige();return true}
+function oeffne(stelle,href=''){if(!/^[a-z]+-[a-z0-9]+:[0-9a-z-]+(:[0-9a-z.]+)?$/.test(s(stelle)))return false;weg.length=0;weg.push({stelle:s(stelle),href});void zeige();return true}
 // Vor den übrigen Klicks der Seite: Sonst öffnete die App das Werkzeug statt des Blatts. Mit Strg, Umschalt oder der mittleren Taste bleibt es ein Link.
 document.addEventListener('click',e=>{const l=e.target.closest?.('a[data-vorschrift]');if(!l||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;if(!oeffne(l.dataset.vorschrift,l.href))return;e.preventDefault();e.stopImmediatePropagation()},true);
 /* Fundstellen im Text eines Elements zu Links machen, ohne es neu zu bauen: Knöpfe, Felder und Links darin bleiben, wie sie sind. */

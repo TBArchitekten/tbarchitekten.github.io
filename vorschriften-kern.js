@@ -14,7 +14,7 @@ const FACH=Object.freeze([['planung','Planungsrecht'],['bauordnung','Bauordnung 
 const REGELWERK=new Set(V.GESETZE.filter(l=>l.einheit==='Nr.').map(l=>l.id)),kopf=v=>v&&REGELWERK.has(v.id)?{...v,einheit:'Nr.'}:v;
 /* Vom Office zusammengesetzt, weil das Portal des Landes Maschinen ausschließt (scripts/vorschriften/laender.py): die Fassung im Gesetzblatt und jede spätere
    Änderung. Beim Denkmalschutz ist der Anfang bei fünf Ländern eine Textsammlung von 2023. */
-const GESETZBLATT='bw-lbovvo bw-gavo bw-vstaettvo bw-vkvo bw-nrg hh-hbauo hh-garvo hh-vstaettvo hh-bevo hh-vkvo hh-wbg hh-dschg ni-nbauo ni-dvonbauo ni-nbauvorlvo ni-nvstaettvo ni-nbestaettvo ni-nuwg th-thuerbo th-bauvorlvo th-garvo th-vkvo th-wtg th-nrg rp-garstellvo rp-vstaettvo rp-vkvo rp-lwtg he-gav he-hgbp be-bauvorlv be-betrvo be-wtg be-nachbg mv-wotg sh-bauvorlvo sh-garvo sh-feuvo sh-eltbauvo sh-vstaettvo sh-vkvo sh-bevo sh-nachbg'.split(' '),SAMMLUNG='bw-dschg be-dschg mv-dschg ni-dschg th-dschg'.split(' ');
+const GESETZBLATT='bw-lbovvo bw-gavo bw-vstaettvo bw-vkvo bw-nrg bw-feuvo bw-klimag bw-pvpfvo bw-lkreiwig hh-hbauo hh-garvo hh-vstaettvo hh-bevo hh-vkvo hh-wbg hh-dschg ni-nbauo ni-dvonbauo ni-nbauvorlvo ni-nvstaettvo ni-nbestaettvo ni-nuwg th-thuerbo th-bauvorlvo th-garvo th-vkvo th-wtg th-nrg rp-garstellvo rp-vstaettvo rp-vkvo rp-lwtg he-gav he-hgbp be-bauvorlv be-betrvo be-wtg be-nachbg mv-wotg sh-bauvorlvo sh-garvo sh-feuvo sh-eltbauvo sh-vstaettvo sh-vkvo sh-bevo sh-nachbg'.split(' '),SAMMLUNG='bw-dschg be-dschg mv-dschg ni-dschg th-dschg'.split(' ');
 // Aus dem amtlichen PDF gelesen (quellen.mjs, art 'ablage'): einmal in der Woche, nicht jede Nacht mit der Quelle verglichen. Sachsens Liste liest das Office von der Seite des Landes.
 const ABLAGE=new Set([...[...REGELWERK].filter(v=>v!=='sn-vwvtb'),...GESETZBLATT,...SAMMLUNG,...'bund-dsgvo bund-voba bund-vobb mv-lbauo he-hbo he-dschg be-bauobln bw-tpqg hh-bauvorlvo rp-dschg rp-lbauo rp-bauuntpruefvo rp-lnrg he-nachbrg he-hber he-hvkr he-hvstaettr hb-bremlbo hb-dschg hb-wobeg ni-nnachbg sh-lbo sh-dschg sh-sbstg sl-lbo sl-bauvorlvo sl-vstaettvo sl-hochhvo sl-nachbg sl-dschg st-bauo st-nbg mv-garvo bund-mbo bund-mbauvorlv bund-mgarvo bund-mvstaettvo bund-mvkvo bund-mbevo bund-mfeuv bund-meltbauvo'.split(' ')]);
 // Eine Richtlinie der Bauministerkonferenz, die jedes Land mit seinen Technischen Baubestimmungen einführt; und ob ein Thema auf eine zurückgreift
@@ -28,7 +28,7 @@ const OFFEN='?';
 /* '36/1' → {v:'by-baybo', s:'36', a:'1', ab:'', bis:''}; ab: gilt erst ab diesem Tag, bis: gilt nur bis zum Tag davor; beide auch OFFEN.
    'bund-mlar:4-1/4.1.2': eine Richtlinie des Bundes der Länder, die das Land eingeführt hat */
 function stelle(ref,land){
-  const m=/^(?:([a-z]+(?:-[a-z0-9]+)?):)?([a-z0-9-]+)\/([0-9a-z.]*)(?:([@~])(\d{4}-\d{2}-\d{2}|\?))?$/.exec(s(ref));if(!m)return null;
+  const m=/^(?:([a-z][a-z0-9]*(?:-[a-z0-9]+)?):)?([a-z0-9-]+)\/([0-9a-z.]*)(?:([@~])(\d{4}-\d{2}-\d{2}|\?))?$/.exec(s(ref));if(!m)return null;
   const v=m[1]?m[1].includes('-')?m[1]:land.toLowerCase()+'-'+m[1]:T.BAUORDNUNG[land];return v?{v,s:m[2],a:m[3],ab:m[4]==='@'?m[5]:'',bis:m[4]==='~'?m[5]:''}:null;
 }
 // «GK 4», «GK 2 und 3», «GK 1 bis 3» am Anfang eines Satzes → [4], [2,3], [1,2,3]
@@ -107,8 +107,8 @@ function ausschnitt(k,anker,grenze=700){
 const titelVon=t=>{const m=/^\((zu [^()]*(?:\([^()]*\)[^()]*)*)\)\s*(\S.*)$/.exec(eins(t?.titel));return m?[m[2],m[1]]:[s(t?.titel),'']};
 const phaseKurz=p=>(p.nr?' Nr. '+p.nr:'')+' LPH '+p.n+(p.l?' '+[...p.l].map(x=>x+')').join(', '):'');
 const kurz=(v,teil,a='')=>phaseVon(a)?eins(s(teil?.nr)+phaseKurz(phaseVon(a))):/\./.test(s(a))?(/^(?:Anhang|Anlage) (?:\d+|[A-D] \S+)/.exec(s(teil?.nr))?.[0]||'').concat(' Nr. '+a).trim():eins([teil?.nr||'',a?(v?.einheit==='Nr.'?'Nr. ':'Abs. ')+a:''].join(' '));
-/* «Art. 36 Abs. 2 BayBO» */
-const zitat=(v,teil,a='')=>eins(kurz(v,teil,a)+' '+s(v?.kuerzel));
+/* «Art. 36 Abs. 2 BayBO», «§ 19 Abs. 1 der 1. BImSchV» */
+const beim=v=>(/^\d/.test(s(v?.kuerzel))?'der ':'')+s(v?.kuerzel),zitat=(v,teil,a='')=>eins(kurz(v,teil,a)+' '+beim(v));
 const AUSGABE=/^(?:Fassung|Ausgabe|Stand|Beschluss|Abschnitt) /;
 /* In welcher Fassung: Bayern nennt den Tag, der Bund die letzte Änderung; wer nichts nennt, bekommt den Tag, an dem das Office zuletzt gelesen hat. */
 function fassung(v,teil=null){
@@ -265,7 +265,7 @@ function direkt(frage,liste,land='BY'){
   // Kürzel mit einem Leerzeichen («BauO NRW») zuerst, das längste vor dem kürzeren; «Bauordnung» ohne Land meint die des Landes
   let v=null,t=' '+eins(frage).toLowerCase().replace(/[,;]/g,' ')+' ';const klein=l=>' '+l.kuerzel.toLowerCase()+' ',lang=liste.filter(l=>l.kuerzel.includes(' ')&&t.includes(klein(l))).sort((a,b)=>b.kuerzel.length-a.kuerzel.length)[0];
   if(lang){v=lang;t=t.replace(klein(lang),' ')}const worte=t.trim().split(/\s+/),name=g=>/^(landes)?bauordnung$/.test(g)&&T.BAUORDNUNG[land]||!/^m/.test(g)&&EIGENE[land]?.[nameVon(g)]||nameVon(g);
-  const rest=worte.filter(w=>{const g=w.replace(/[.()]/g,''),x=liste.find(l=>l.kuerzel.toLowerCase()===g&&(l.land===land||!EIGENE[l.land]||!Object.values(EIGENE[l.land]).includes(l.id)))||liste.find(l=>l.id===name(g));if(x&&!v){v=x;return false}return true}).join(' ');
+  const ohneGesetz=worte.filter(w=>{const g=w.replace(/[.()]/g,''),x=liste.find(l=>l.kuerzel.toLowerCase()===g&&(l.land===land||!EIGENE[l.land]||!Object.values(EIGENE[l.land]).includes(l.id)))||liste.find(l=>l.id===name(g));if(x&&!v){v=x;return false}return true}),rest=(v?ohneGesetz.filter(w=>!/^(?:de[rsm]|nach|gemäß)$/.test(w)):ohneGesetz).join(' ');
   // «LüAR 5.2.1», «BayTB A 2.2.1», «Anlage A 4.2/3Bay»: die Nummern einer Richtlinie
   if(v?.einheit==='Nr.'||REGELWERK.has(v?.id)){
     const n=/^(?:nr\.?|abschnitt|kapitel|lfd\.?|nummer|ziffer|\s)*((?:[a-d] ?)?\d{1,2}(?:\.\d{1,2})*)$/.exec(rest),l=/^anlagen? ([a-d] ?\d+(?:\.\d+)*\/(?:bw ?)?\d+ ?(?:bay)?)$/.exec(rest),h=/^anhang (\d{1,2})(?:\s(?:nr\.?|abschnitt)?\s*(\d{1,2}(?:\.\d{1,2})*))?$/.exec(rest),k=x=>x.replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -421,5 +421,5 @@ const kuerzel=id=>V.GESETZE.find(l=>l.id===id)?.kuerzel||'';
 const namen=liste=>(Array.isArray(liste)?liste:s(liste).split(',')).map(x=>THEMA.get(x)).filter(Boolean);
 /* Welche Länder ein Projekt betreffen: das eigene und der Bund. Ein Land, dessen Wortlaut das Office nicht hat, gibt nur den Bund. */
 const laender=land=>[T.BAUORDNUNG[land]?land:null,'BUND'].filter(Boolean);
-return Object.freeze({falte,zeichen,kopf,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,PHASEN:T.PHASEN,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,zuWenige,kurz,zitat,fundstelle,fassung,fassungLang,ohneWortlaut,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,vonHand,MITGELESEN,blattgesetz,blattStand,heftNr,aenderungen,wasSichAendert,amtlich,datum,themen,hatSache,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
+return Object.freeze({falte,zeichen,kopf,beim,ABLAGE,REGELWERK,richtlinie,mitRichtlinie,stueckName,hierher,finde,GRUPPEN:T.GRUPPEN,THEMEN:T.THEMEN,THEMA,FACH,verwandt,gegenueber,BAUORDNUNG:T.BAUORDNUNG,PORTAL:T.PORTAL,WECHSEL:T.WECHSEL,PHASEN:T.PHASEN,stelle,klassen,zeilen,gebraucht,text,absatz,phaseVon,phasen,gemeint,titelVon,LEISTUNGSBILDER,ausschnitt,OFFEN,pruefe,gkPasst,zuWenige,kurz,zitat,fundstelle,fassung,fassungLang,ohneWortlaut,abschnitt,seit,kommend,ankunft,abWann,wann,quelle,wechsel,wechselHtml,ansage,vonHand,MITGELESEN,blattgesetz,blattStand,heftNr,aenderungen,wasSichAendert,amtlich,datum,themen,hatSache,wandel,direkt,gesetzeZu,urteilsfrage,verweise,klasseAus,html,betone,auszug,suchfrage,unterschied,kuerzel,namen,laender,esc});
 });

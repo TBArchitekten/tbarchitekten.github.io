@@ -15,7 +15,7 @@ const s=v=>v===null||v===undefined?'':String(v),norm=t=>s(t).toLowerCase().repla
 /* In der Reihenfolge der Arbeit. Jedes Thema außer denen zu Vertrag und Vergabe gehört zu genau einem (Test). */
 const PAKETE=Object.freeze([['planung','Planungsrecht','zulaessig befreiung nutzung mass vollgeschoss baufenster'],
   ['grundstueck','Grundstück und Nachbarn','abstand zufahrt gruen stellplatz garage nachbar'],
-  ['umgebung','Denkmal, Natur und Bestand','denkmal natur hochwasser umbau ortsrecht'],
+  ['umgebung','Denkmal, Natur, Wasser und Bestand','denkmal natur hochwasser umbau ortsrecht'],
   ['rettung','Einordnung und Rettungswege','gebaeudeklasse sonderbau rettungsweg treppenraum flur'],
   ['bauteile','Bauteile und Brandschutz','tragwerk aussenwand holzbau trennwand dach'],
   ['treppen','Treppen, Aufzug, Barrierefreiheit','treppe umwehrung aufzug barrierefrei'],

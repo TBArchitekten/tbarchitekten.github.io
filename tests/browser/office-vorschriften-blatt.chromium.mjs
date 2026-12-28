@@ -9,7 +9,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {VORSCHRIFTEN} from '../../supabase/functions/office-vorschriften/quellen.mjs';
 const root=fileURLToPath(new URL('../../',import.meta.url)),types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png'},geholt=[];
-const HTML='<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/shared/minds-design-tokens.css"><body style="font:16px sans-serif;min-height:1800px"><h1>Studie</h1><div id="t"></div><script src="/__sb.js"></script><script>window.MINDS_SUPABASE=window.supabase.createClient()</script><script src="/vorschriften-verweis.js?v=17"></script><script src="/vorschriften-blatt.js?v=40"></script></body></html>';
+const HTML='<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/shared/minds-design-tokens.css"><body style="font:16px sans-serif;min-height:1800px"><h1>Studie</h1><div id="t"></div><script src="/__sb.js"></script><script>window.MINDS_SUPABASE=window.supabase.createClient()</script><script src="/vorschriften-verweis.js?v=18"></script><script src="/vorschriften-blatt.js?v=41"></script></body></html>';
 const server=http.createServer((req,res)=>{
   const p=decodeURIComponent(req.url.split('?')[0]);geholt.push(p);if(p==='/ordner/studie.html'){res.writeHead(200,{'content-type':'text/html; charset=utf-8'});res.end(HTML);return}
   const file=p==='/__sb.js'?path.join(root,'tests/browser/fixtures/fake-supabase-db.js'):path.join(root,p);if(!file.startsWith(root)){res.writeHead(403);res.end();return}
@@ -48,6 +48,9 @@ test('Ein Klick zeigt den Absatz im Wortlaut, mit Fassung und Ankündigung; Verw
 test('Was das Office nicht im Wortlaut hat, sagt es mit dem amtlichen Link; ohne Verbindung lässt es sich noch einmal versuchen',async()=>{
   const a=await seite('<p>Siehe Art. 77 Abs. 2 BayBO.</p>');
   try{await a.page.locator('#t a').click();await a.blatt.locator('h2',{hasText:'Art. 77 BayBO'}).waitFor();assert.match(await a.blatt.innerText(),/hat das Office nicht im Wortlaut/);assert.match(await a.blatt.locator('.vs-blatt-innen a').getAttribute('href'),/BayBO-77$/);await a.blatt.locator('[data-blatt-zu]').click();await a.blatt.waitFor({state:'detached'});assert.deepEqual(a.fehler,[])}finally{await a.ctx.close()}
+  // Eine Vorschrift, deren Kennung eine Zahl trägt, öffnet ihr Blatt wie jede andere.
+  const z=await seite('<p>Für Holz gilt § 19 Abs. 1 der 1. BImSchV.</p>');
+  try{await z.page.locator('#t a').click();await z.blatt.locator('h2').waitFor();assert.match(await z.blatt.innerText(),/hat das Office nicht im Wortlaut/);assert.deepEqual(z.fehler,[])}finally{await z.ctx.close()}
   const b=await seite(TEXT,{fehlt:['office_vorschrift_teile']});
   try{await b.page.locator('#t a').first().click();await b.blatt.locator('h2',{hasText:'gerade nicht erreichbar'}).waitFor();assert.ok(await b.blatt.locator('[data-blatt-nochmal]').isVisible());assert.deepEqual(b.fehler,[])}finally{await b.ctx.close()}
 });

@@ -99,7 +99,16 @@ Oben führen fünf Wege hinein: **Themen**, **Prüfen**, **Gesetze**, **Länder*
 - **Länder** beginnt mit den **Zahlen**: eine Zeile je Regel, etwa «Aufzug nötig» oder «Fenster als Rettungsweg», und jedes Land an seiner Stelle. Ein Kürzel öffnet den Wortlaut. Das Land des Projekts steht zuerst. Was ab einem bekannten Tag gilt, steht mit diesem Tag darunter. Die Worte sind genau zu nehmen: «ab» schließt die Zahl ein, «über» nicht; «soll» und «in der Regel» stehen, wo auch das Gesetz «soll» schreibt.
 - Daneben zeigt «Länder» eine Sache in allen sechzehn: Bauordnungen, Bauvorlagen, Garagen, Versammlungs-, Verkaufs- und Beherbergungsstätten, Hochhäuser, Schulen, Technische Baubestimmungen, Nachbarrecht, Denkmalschutz, Wohnen mit Pflege. Ein blauer Name öffnet den Text hier, ein Pfeil führt zur amtlichen Seite.
 
-Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze. In den anderen vierzehn Ländern nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. Die Bauordnung steht für jedes der sechzehn Länder da.
+Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze, auch aus dem Recht neben der Bauordnung:
+
+- **Kamin oder Ofen für Holz:** Im Neubau steht der Schornstein nah am First und überragt ihn um 40 cm (§ 19 der 1. BImSchV). Auf einem Flachdach zählt ein gedachter First mit 20° Neigung: Bei einem 12 m tiefen Haus endet der Schornstein rund 2,60 m über dem Dach, wenn keine Berechnung nach VDI 3781 Blatt 4 weniger erlaubt. Das gehört früh in die Ansichten.
+- **Keller und Tiefgarage:** Wer Grundwasser abpumpt oder mit dem Bau aufstaut, braucht die Erlaubnis der Wasserbehörde, auch nur für die Baugrube. Aushub, der auf das Grundwasser wirken kann, ist einen Monat vorher anzuzeigen; in Bayern gilt der Bauantrag als Anzeige.
+- **Lage des Grundstücks:** Seeufer, Biotop, Natura-2000-Gebiet, Wasserschutzgebiet, Altlasten, Sanierungsgebiet, Erhaltungssatzung, Veränderungssperre, in Bayern auch der Abstand zu Staats- und Kreisstraßen.
+- **Garten und Technik:** Nebenanlagen wie Schwimmbecken und Gartenhaus, Geräusche der Wärmepumpe.
+- **Eigentumswohnungen:** Aufteilungsplan und Abgeschlossenheitsbescheinigung.
+- **Baden-Württemberg:** die Solarpflicht jedes Neubaus mit ihren Maßen, die Feuerungsverordnung und das Abfallverwertungskonzept, das bei mehr als 500 m³ Aushub zum Bauantrag gehört.
+
+In den anderen vierzehn Ländern nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. Die Bauordnung steht für jedes der sechzehn Länder da.
 
 ## Richtlinien und Technische Baubestimmungen
 
