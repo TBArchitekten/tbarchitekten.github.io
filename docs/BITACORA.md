@@ -17,6 +17,19 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-28 · Baurecht: Eine Frage weniger · Claude
+- Qué cambió y por qué: In einem Projekt mit Ausstellung und Café fragte die Seite nach dem größten Raum für Veranstaltungen, nach den Personen darin und nach den Gastplätzen, und die KI danach noch einmal nach allem zusammen. Ihre Frage wartet jetzt, bis die nach dem Raum beantwortet ist: Mit der Antwort liest sie den Bereich ohnehin neu.
+- Archivos: `baurecht-seite.js`, `tests/browser/office-baurecht-regeln.chromium.mjs`.
+- Base de datos: keine Änderung.
+- Deploy de funciones: keiner.
+- Cómo se probó: ein Test, der ohne die Änderung fehlschlägt; alle offenen Fragen der Projekte durchgesehen, eine nach der anderen.
+- Aprendizaje: Eine Liste von Fragen muss man als Ganzes lesen, nicht nur die erste.
+- Quedó pendiente o sin probar: nichts.
+- Nachtrag: PR #512 wurde am 28.12.2026 um 00:39 zusammengeführt, die Funktionen bis 00:41 ausgeliefert; alle neun antworten, die Seite ist auf dem Stand des Repos.
+- PR: #513
+
+---
+
 ### 2026-12-28 · Baurecht: Nicht fragen, was die Unterlagen schon sagen · Claude
 - Qué cambió y por qué: Zwei erdachte Häuser, deren Ergebnis vorher aufgeschrieben war, und das Nachlesen der Projekte nach #510. Die Seite stellte zwei Fragen, deren Antwort schon da lag.
   - **Größte Wohnung:** Über 7 m Höhe entscheidet, ob eine Wohnung mehr als 400 m² hat. Danach fragte die Seite auch bei fünf Wohnungen auf vier Geschossen zu 240 m² und bei fünfen, deren Räume in den Grundrissen zusammen 330 m² haben. Jetzt sagen es die Gesamtfläche, das größte Geschoss oder die Räume; der Satz nennt, wann es Klasse 5 wäre.
