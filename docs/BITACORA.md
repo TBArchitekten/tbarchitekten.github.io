@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein Satz, der für sich stimmt, führt in die Irre, wenn ein anderes Gesetz mehr verlangt.
 - Quedó pendiente o sin probar: in Baden-Württemberg die Bauprüfverordnung und das Verbot der Schottergärten; die Solargesetze von Berlin, Bremen, Hamburg, Nordrhein-Westfalen, Rheinland-Pfalz und Schleswig-Holstein.
 - Nachtrag: PR #517 wurde am 28.12.2026 um 03:02 zusammengeführt, `office-baurecht-ai` und `office-projekt-check` gleich danach ausgeliefert (401 ohne Anmeldung), drei Dateien live gleich.
-- PR: (siehe Merge)
+- PR: #518
 
 ---
 
