@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Archivos: `vorschriften-texte/bund-talaerm.json`, `scripts/vorschriften/aus_pdf.py` (`laerm`, `absatz_ab`), `vorschriften-{themen,verweis,kern}.js` (und Kopien), `office-vorschriften/quellen.mjs`, Tests, `docs/VORSCHRIFTEN.md`, `docs/technik/VORSCHRIFTEN.md`.
 - Base de datos: keine Migration; den Text liest die Funktion nach dem Deploy ein.
 - Deploy de funciones: die neun, die die Vorschriften lesen; noch nicht geschehen.
-- Cómo se probó: Jeder Buchstabe des PDF steht im Ergebnis. Wort für Wort mit einem zweiten amtlichen Abdruck verglichen: gleich. Alle rund 25 700 Verweise vor und nach der Änderung nebeneinander; anders sind nur die, die ein anderes Regelwerk nennen. Am Telefon angesehen: Tabelle, Gleichungen, Fußnoten.
+- Cómo se probó: Jeder Buchstabe des PDF steht im Ergebnis. Wort für Wort mit einem zweiten amtlichen Abdruck verglichen: gleich. Alle rund 25 700 Verweise vor und nach der Änderung nebeneinander; anders sind nur die, die ein anderes Regelwerk nennen. Am Telefon angesehen: Tabelle, Gleichungen, Fußnoten. Dazu ein Test des Avatars ruhiger gemacht: Er verlangte fünf Bilder in zwei Sekunden und fiel auf einem beladenen Rechner durch; jetzt wartet er auf sie.
 - Aprendizaje: Ein Satz, der nur auf eine Vorschrift zeigt, hilft beim Entwerfen nicht; die Zahl gehört in den Satz.
 - Quedó pendiente o sin probar: Straßengesetz und Bauprüfverordnung von Baden-Württemberg; Solarpflichten weiterer Länder.
 - PR: #521

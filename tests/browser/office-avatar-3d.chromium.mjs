@@ -130,9 +130,8 @@ test('Telefon: der Avatar über dem Chat zeichnet in 3D, bewegt sich selbst und 
     await bereit(page,sel);
     assert.equal(await page.locator(sel).evaluate(e=>getComputedStyle(e).animationName),'none');
     const box=await page.locator(sel).boundingBox();assert.deepEqual([box.width,box.height],[72,72]);
-    // Rund 20 Bilder je Sekunde, solange sichtbar; in Software-WebGL unter Last weniger, darum ein großzügiges Fenster.
-    const vorher=await page.evaluate(()=>window.__bilder);await page.waitForTimeout(2000);
-    assert.ok(await page.evaluate(()=>window.__bilder)-vorher>=5,'bewegt sich');
+    // Rund 20 Bilder je Sekunde, solange sichtbar. Ein beladener Rechner zeichnet in Software weit weniger: Es zählt, dass von selbst immer neue Bilder kommen, nicht wie schnell.
+    const vorher=await page.evaluate(()=>window.__bilder);await page.waitForFunction(v=>window.__bilder-v>=5,vorher,{timeout:20000});
     assert.deepEqual([...new Set(anfragen.map(a=>a.split('?')[0]))].sort(),['cube.glb','office-avatar-3d.js'],'ohne Editor nur das Modell der gewählten Form');
     if(FOTOS)await page.locator('.assistant-identity').screenshot({path:FOTOS+'/3d-telefon.png'});
     assert.deepEqual(errors,[]);
