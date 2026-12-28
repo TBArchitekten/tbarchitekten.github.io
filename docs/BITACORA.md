@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-28 · Kosten: Die Seite zeigt, was wirklich ausgegeben wird, und einmal Gelesenes kostet weniger · Claude
+- Qué cambió y por qué: Zwischen der Schätzung unter «Kosten» und dem Konto bei OpenAI fehlte rund ein Siebtel. Der Grund: Seit GPT-5.6 merkt sich OpenAI ungefragt jede Eingabe für eine halbe Stunde und berechnet dieses Merken mit dem 1,25-Fachen. Bei Gesprächen lohnt es sich, weil der Anfang gleich wiederkommt. Ein Plan, ein Haus oder eine Seite wird aber nur einmal gelesen, und der Aufschlag war verloren.
+  - **«Kosten» rechnet den Aufschlag mit,** auch für die Wochen davor und für den Assistenten. Dort sieht Gari nach, was wofür ausgegeben wird, und passt an.
+  - **Gemerkt wird nur noch der Auftrag:** Baurecht, Dateien lesen, Machbarkeit, Wissenspflege, Projekt-Check, Fristenabgleich, Gespräche und Skizzenbuch zahlen für das Gelesene den einfachen Preis; der Auftrag davor kostet beim nächsten Aufruf ein Zwanzigstel.
+  - **Neue Dateien liest der Server mit GPT-6.1 Terra** statt 5.6 Terra (beschlossen am 12.12.2026; Motor aus Window, dort PR #399). Eine Datei kostet damit weniger als die Hälfte.
+- Archivos: `_office/ki-anfrage.mjs` (neu), `_office/{haus-modell,ki-verbrauch}.mjs`, sieben Funktionen, Motor (`_shared/{work-lesefassung,work-ingest-core,work-source-proposals,credit-model}`), `office-uebersicht.js`, Migration, Tests, `docs/technik/OFFICE-SYSTEM.md`.
+- Base de datos: `20261228063000_office_ki_nutzung_gemerkt.sql`: `office_ki_nutzung` nennt je Zeile, wie viel gemerkt wurde (dieselbe Funktion, ein Feld mehr); noch nicht angewendet.
+- Deploy de funciones: `office-abgleich`, `office-baurecht-ai`, `office-besprechung-ai`, `office-datei-lesen`, `office-machbarkeit-ai`, `office-projekt-check`, `office-skizzen-ai`, `office-wissen-pflege`, `isabella-work-ingest-runner`; noch nicht geschehen.
+- Cómo se probó: Mit dem Aufschlag trifft die Schätzung der letzten sechs Tage das Konto auf ein Prozent genau; ohne ihn fehlten 14. Form der Anfrage, Verbrauch mit und ohne Angabe, Summe in der Datenbank (genannt, ungenannt, Motor), Preis auf der Seite. Die Preise am 27.12.2026 mit der Seite von OpenAI verglichen.
+- Aprendizaje: Eine Differenz, die man einem anderen Programm zuschreibt, erst nachrechnen: Hier war es der eigene Aufschlag. Und: Ein Monatsbudget für die Arbeit im Hintergrund (PR #522) hat Gari abgelehnt. Eine Grenze hält die Arbeit an; gebraucht wird eine Zahl, der man glauben kann.
+- Quedó pendiente o sin probar: die erste wirkliche Anfrage nach dem Deploy.
+- Nachtrag: PR #520 wurde am 28.12.2026 um 05:31 zusammengeführt, PR #521 um 05:43. Beide Male die neun Funktionen ausgeliefert (401 ohne Anmeldung), 24 und 22 Dateien live gleich. In der Datenbank stehen 230 Texte, 147 davon mit den Dateien des Repositoriums verglichen und gleich, kein Satz ohne Halt. PR #522 und #523 sind ohne Merge geschlossen.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-28 · Vorschriften: Die TA Lärm mit ihren Richtwerten · Claude
 - Qué cambió y por qué: Zur Wärmepumpe sagte das Baurecht nur, was beim Nachbarn ankommen darf, stehe in der TA Lärm. Die Werte entscheiden aber früh, wo ein Gerät steht. Die Vorschrift steht jetzt ganz da, mit Anhang und Gleichungen.
   - **Sieben Sätze:** 55 dB(A) am Tag und 40 nachts im allgemeinen Wohngebiet, 50 und 35 im reinen, 60 und 45 im Dorf- und Mischgebiet; gemessen 0,5 m vor dem offenen Fenster nebenan; nachts zählt die lauteste Stunde; Ruhezeiten mit Zuschlag; wann eine Schallprognose zum Bauantrag gehört; Autos auf dem Grundstück eines Betriebs; Café-Terrasse und Baustelle sind ausgenommen.

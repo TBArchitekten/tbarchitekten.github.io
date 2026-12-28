@@ -195,6 +195,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 
 - **Leitfaden ausgeschaltet**, bis die Büroleitung zugestimmt hat und das OpenAI-Konto auf das Büro läuft. Gari schaltet ihn frei.
 - **Was real hochgeladen wird** (Kundendaten, vertrauliche Dokumente) ist mit der Büroleitung noch nicht vereinbart.
+- **Kosten der KI** (28.12.2026): «Kosten» rechnet den Aufschlag mit, den OpenAI seit GPT-5.6 für gemerkten Text nimmt (25 %). Was das Office nur einmal liest, zahlt ihn nicht mehr (`_office/ki-anfrage.mjs`). Neue Dateien liest der Server mit GPT-6.1 Terra. Ein Monatsbudget für die Arbeit im Hintergrund gibt es bewusst nicht (Gari, 28.12.2026): Er sieht unter «Kosten» nach, was wofür ausgegeben wird, und passt an.
 - **OpenAI-Konto**: Office und Window teilen dasselbe Konto; Monatsbudget des Assistenten nicht vereinbart. Den Admin-Schlüssel nur zum Lesen (`OPENAI_ADMIN_KEY`) für echte Kosten legt Gari an; bis dahin Ablesung plus Schätzung.
 - **Modelle des Motors** (Hintergrund, Präsenz, Traum, Pflege) kommen aus Secrets `OPENAI_*_MODEL`, die nur Gari setzt: nicht gesetzt (geprüft am 08.12.2026, es gelten die Vorgaben des Motors); Vorschlag: so lassen. `OPENAI_DEEP_MODEL` bleibt ungesetzt (entschieden am 08.12.2026).
 - **Migrations-Workflow** `apply-migration.yml`: dem Token fehlt das Recht für Migrationen; Migrationen werden bisher über den Supabase-Connector angewendet. Ein neues Token kann nur Gari anlegen.

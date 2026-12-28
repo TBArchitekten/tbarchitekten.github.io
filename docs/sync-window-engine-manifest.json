@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "a7369221dab0a67a00ba907a3ce60f59f82c622d",
+  "source_sha": "6a048a68a3fe47d01540a63a2aed586fe1844f84",
   "mode": "engine",
   "files": [
     {
@@ -126,8 +126,8 @@
     {
       "source": "supabase/functions/_shared/credit-model.mjs",
       "target": "supabase/functions/_shared/credit-model.mjs",
-      "sha": "ac54372bc958465db12f600a8b81ecad6d3738e9",
-      "bytes": 6416
+      "sha": "cf0444db207fc5dea8f4b3a2914cdac5b7c53bc7",
+      "bytes": 6500
     },
     {
       "source": "supabase/functions/_shared/direct-calendar-contract.mjs",
@@ -432,8 +432,8 @@
     {
       "source": "supabase/functions/_shared/work-ingest-core.ts",
       "target": "supabase/functions/_shared/work-ingest-core.ts",
-      "sha": "ff018250e35504dc0728e72515e768c76fac387a",
-      "bytes": 15426
+      "sha": "faa359582557cdebff9f0d2e51a4a326003547a2",
+      "bytes": 15491
     },
     {
       "source": "supabase/functions/_shared/work-ingest-policy.mjs",
@@ -444,8 +444,8 @@
     {
       "source": "supabase/functions/_shared/work-lesefassung.mjs",
       "target": "supabase/functions/_shared/work-lesefassung.mjs",
-      "sha": "703915cec4177e9c7bbb5ce5fd0997d33dd2646c",
-      "bytes": 7706
+      "sha": "51fc52185ae110a2688da9877748f8650d16404e",
+      "bytes": 8053
     },
     {
       "source": "supabase/functions/_shared/work-model-prefetch.mjs",
@@ -486,8 +486,8 @@
     {
       "source": "supabase/functions/_shared/work-source-proposals.ts",
       "target": "supabase/functions/_shared/work-source-proposals.ts",
-      "sha": "b2814ee8dab78e7f0e8e0db0fb52bcc8bc9d4ef1",
-      "bytes": 3589
+      "sha": "d10973af4349bdc01d906b6738dd6169677cda55",
+      "bytes": 3679
     },
     {
       "source": "supabase/functions/_shared/work-text-segments.mjs",
