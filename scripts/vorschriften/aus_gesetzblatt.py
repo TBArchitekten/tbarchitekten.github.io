@@ -107,8 +107,10 @@ def nah_dran(l, links):
     return sum(1 for x in l if x.x0 < links - 6) <= max(1, .06 * len(l))
 
 
-def leerzeichen(cs):
-    """Manche Hefte schreiben das Leerzeichen als Zeichen 7 und setzen dasselbe an jede mögliche Trennstelle; dort beginnt der nächste Buchstabe an derselben Stelle."""
+def leerzeichen(cs, trennstellen=False):
+    """Manche Hefte schreiben das Leerzeichen als Zeichen 7 und setzen dasselbe an jede mögliche Trennstelle; dort beginnt der nächste Buchstabe an derselben Stelle.
+    Andere setzen an die Trennstelle ein gewöhnliches Leerzeichen (trennstellen): «Ab satz», und das «s» beginnt, wo der Abstand beginnt."""
+    if trennstellen: cs = [c for c, n in zip(cs, cs[1:] + [None]) if not (c['text'] == ' ' and n is not None and n['text'].strip() and abs(n['bottom'] - c['bottom']) < 2 and abs(n['x0'] - c['x0']) < .8)]
     if not any(c['text'] == '\x07' for c in cs): return cs
     r = []
     for i, c in enumerate(cs):
@@ -122,7 +124,7 @@ def leerzeichen(cs):
 
 def teile_seite(s, nr, dok):
     """Seite → Liste von Spalten: [(zeichen, x_von, x_bis)] in Lesereihenfolge."""
-    h = s.height; oben, unten = dok['kopf'], h - dok['fuss']; alle = leerzeichen(s.chars)
+    h = s.height; oben, unten = dok['kopf'], h - dok['fuss']; alle = leerzeichen(s.chars, dok.get('trennstellen'))
     z = [c for c in alle if oben <= c['top'] and c['bottom'] <= unten and c.get('upright', True) and c['x0'] < (dok.get('bis_x') or 1e4)]  # bis_x: von einer Gegenüberstellung nur die linke Spalte
     rand = {}
     for c in alle:
@@ -160,8 +162,8 @@ def abgeschnitten(dok):
     return [(s, t) for s, t in l if len(re.sub(r'[^a-zäöüß]', '', t)) > 3 and not KOPFZEILE.search(t) and n[form(t)] < 2]
 
 
-def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, steg=3, einheit='§', mitte_x=None, ohne=(), titel=None, nur_g=None, tabellen=False, zeichen=None, anhang=True, erster='1', zuerst=0, letzte=None, mittig=4.5, klein=0, schnitt=None, feste=None, fett=False, bild=False, gelesen=None, einschub=None, je_seite=None, einspaltig=None, bis_x=None, buchseiten=False, bildzahlen=None, einzug=None, versetzt=0, seitenmitte=False, synopse=None, luecke=.19):
-    dok = {'spalten': spalten, 'einspaltig': einspaltig, 'bis_x': bis_x, 'schnitt': schnitt, 'fett': fett, 'einzug': einzug or (14 if spalten == 2 else 24), 'versetzt': versetzt, 'seitenmitte': seitenmitte, 'mittig': mittig, 'kopf': kopf, 'fuss': fuss, 'steg': steg, 'mitte_x': mitte_x, 'abbildungen': [], 'name': os.path.basename(datei)}; bericht = {'weg': [], 'hinweis': []}
+def lies(datei, seiten=None, ab=None, bis=None, spalten=2, kopf=60, fuss=40, steg=3, einheit='§', mitte_x=None, ohne=(), titel=None, nur_g=None, tabellen=False, zeichen=None, anhang=True, erster='1', zuerst=0, letzte=None, mittig=4.5, klein=0, schnitt=None, feste=None, fett=False, bild=False, gelesen=None, einschub=None, je_seite=None, einspaltig=None, bis_x=None, buchseiten=False, bildzahlen=None, einzug=None, versetzt=0, seitenmitte=False, synopse=None, luecke=.19, trennstellen=False):
+    dok = {'trennstellen': trennstellen, 'spalten': spalten, 'einspaltig': einspaltig, 'bis_x': bis_x, 'schnitt': schnitt, 'fett': fett, 'einzug': einzug or (14 if spalten == 2 else 24), 'versetzt': versetzt, 'seitenmitte': seitenmitte, 'mittig': mittig, 'kopf': kopf, 'fuss': fuss, 'steg': steg, 'mitte_x': mitte_x, 'abbildungen': [], 'name': os.path.basename(datei)}; bericht = {'weg': [], 'hinweis': []}
     P.FETT.clear(); P.MIT_STRICH.clear(); P.ENG = True; P.LUECKE = luecke; spaltenliste = []
     with pdfplumber.open(datei) as pdf:
         von, bis_s = seiten or (1, len(pdf.pages)); g = Counter()

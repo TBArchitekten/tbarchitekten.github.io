@@ -103,10 +103,12 @@ Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze, auch
 
 - **Kamin oder Ofen für Holz:** Im Neubau steht der Schornstein nah am First und überragt ihn um 40 cm (§ 19 der 1. BImSchV). Auf einem Flachdach zählt ein gedachter First mit 20° Neigung: Bei einem 12 m tiefen Haus endet der Schornstein rund 2,60 m über dem Dach, wenn keine Berechnung nach VDI 3781 Blatt 4 weniger erlaubt. Das gehört früh in die Ansichten.
 - **Keller und Tiefgarage:** Wer Grundwasser abpumpt oder mit dem Bau aufstaut, braucht die Erlaubnis der Wasserbehörde, auch nur für die Baugrube. Aushub, der auf das Grundwasser wirken kann, ist einen Monat vorher anzuzeigen; in Bayern gilt der Bauantrag als Anzeige.
-- **Lage des Grundstücks:** Seeufer, Biotop, Natura-2000-Gebiet, Wasserschutzgebiet, Altlasten, Sanierungsgebiet, Erhaltungssatzung, Veränderungssperre, in Bayern auch der Abstand zu Staats- und Kreisstraßen.
+- **Altes Haus auf dem Grundstück:** In Orten mit Zweckentfremdungssatzung, etwa in München, ist auch der Abbruch von Wohnraum geregelt: Er braucht die Genehmigung der Gemeinde oder folgt ihren Regeln für den Ersatzwohnraum. Das gehört vor den Abbruch, nicht in den Bauantrag.
+- **Lage des Grundstücks:** Seeufer, Biotop, Natura-2000-Gebiet, Wasserschutzgebiet, Altlasten, Sanierungsgebiet, Erhaltungssatzung, Veränderungssperre, der Abstand zu Bundesstraßen und Autobahnen, in Bayern auch zu Staats- und Kreisstraßen, dort außerdem die Rodung von Wald.
 - **Garten und Technik:** Nebenanlagen wie Schwimmbecken und Gartenhaus, Geräusche der Wärmepumpe.
+- **Licht an der Fassade:** In Baden-Württemberg wird keine Fassade angestrahlt, von April bis September gar nicht, von Oktober bis März nicht zwischen 22 und 6 Uhr. In Bayern gilt das nach 23 Uhr für Gebäude der öffentlichen Hand. Das gehört in das Lichtkonzept.
 - **Eigentumswohnungen:** Aufteilungsplan und Abgeschlossenheitsbescheinigung.
-- **Baden-Württemberg:** die Solarpflicht jedes Neubaus mit ihren Maßen, die Feuerungsverordnung und das Abfallverwertungskonzept, das bei mehr als 500 m³ Aushub zum Bauantrag gehört.
+- **Baden-Württemberg:** die Solarpflicht jedes Neubaus mit ihren Maßen, die Feuerungsverordnung und das Abfallverwertungskonzept, das bei mehr als 500 m³ Aushub zum Bauantrag gehört. Dazu das Wassergesetz (Gewässerrandstreifen, Erdsonden, Überschwemmungsgebiete, die ohne Verordnung gelten) und das Naturschutzgesetz: keine Schottergärten, Streuobstwiesen ab 1 500 m² nur mit Genehmigung.
 
 In den anderen vierzehn Ländern nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. Die Bauordnung steht für jedes der sechzehn Länder da.
 

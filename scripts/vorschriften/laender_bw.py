@@ -1,9 +1,10 @@
 """Baden-Württemberg: Gesetzblatt für Baden-Württemberg, Archiv des Landtags (landtag-bw.de)."""
-import re
+import os, re
+from collections import Counter
 U = 'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/'
 # Bis GBl. 2026 Nr. 127 vom 23.12.2026 durchgesehen; Nr. 69 bis 72 und 100 bis 103 fehlen im Archiv.
-for n in ('1995-033', '1996-003', '1997-004', '1997-015=bw-gavo-1997', '2001-003', '2003-005', '2004-008=bw-vstaettvo-2004', '2004-010', '2004-017', '2005-016', '2007-009', '2010-002', '2011-001', '2012-003', '2014-003', '2017-005', '2020-028', '2020-045', '2020-046',
-          '2021-003', '2021-031', '2022-001', '2022-016', '2022-038', '2022-039', '2023-002', '2023-020', '2025-025', '2025-053', '2025-077', '2026-011'):
+for n in ('1995-033', '1996-003', '1997-004', '1997-015=bw-gavo-1997', '2001-003', '2003-005', '2004-008=bw-vstaettvo-2004', '2004-010', '2004-017', '2005-016', '2007-009', '2010-002', '2011-001', '2012-003', '2013-017', '2013-018', '2014-003', '2014-015', '2014-024', '2015-014', '2017-005', '2017-023', '2018-019', '2020-027', '2020-028', '2020-045', '2020-046',
+          '2021-003', '2021-005', '2021-031', '2022-001', '2022-016', '2022-038', '2022-039', '2023-002', '2023-020', '2025-025', '2025-053', '2025-077', '2025-124', '2026-011', '2026-020'):
     n, _, name = n.partition('='); j, h = n.split('-'); heft(name or 'bw-' + n, f'{U}{j}/GBl{j}{int(h):0{3 if int(j) >= 2024 else 2}d}.pdf')
 T = dict(spalten=1, kopf=55, fuss=42, feste=((43, 363), (57, 377)), fett=True, mittig=8)
 heft('dschg-tokio', 'https://tobunken.repo.nii.ac.jp/record/9278')
@@ -290,3 +291,96 @@ gesetz('bw-lkreiwig', lesung=1, rand_weg=r'Wohngebäuden|Solarnutzung|Stellplät
 gesetz('bw-feuvo', lesung=1, giltAb='2025-06-28', stand='vom 8. Dezember 2020 (GBl. S. 1182, 1184), zuletzt geändert am 12. Juni 2025 (GBl. 2025 Nr. 53)', quelle='', stamm=dict(heft='bw-2020-045', ab=r'^\(Feuerungsverordnung.*FeuVO\)', bis=r'^Artikel 3$'),
     aenderungen=[dict(titel='Verordnung vom 21. Dezember 2021, Artikel 155', heft='bw-2022-001', ab=r'^Artikel 155$', bis=r'^Artikel 156$', hand={'': lambda g: None}),  # nur die Überschrift
         dict(titel='Verordnung vom 12. Juni 2025, Artikel 4', heft='bw-2025-053', **N, ab=r'^Änderung der Feuerungsverordnung$', bis=r'^Artikel 5$', gelesen=ABSTAND)], worte={'Schäch ten': 'Schächten', 'raumluftabs augenden': 'raumluftabsaugenden', 'HEIZÖLLAGE-RUNG': 'HEIZÖLLAGERUNG', 'FLÜS-SIGGASANLAGE': 'FLÜSSIGGASANLAGE', '8 m 3 und': '8 m³ und'})
+def zelle_wg(z):
+    """Die Zeilen einer Zelle: Ein Strich am Ende trennt eine Silbe, außer vor einem großen Buchstaben und in «baden-württembergisch»."""
+    r = ''
+    for x in (z or '').split('\n'):
+        x = re.sub(r'\s+', ' ', x.replace('\xad', '-')).strip()
+        r = x if not r else r + x if r.endswith('-') and (x[:1].isupper() or r.endswith('baden-')) else r[:-1] + x if r.endswith('-') and x[:1].islower() and not re.match(r'(?:und|oder)\b', x) else r + ' ' + x
+    return re.sub(r'(?<=[a-zäöüßIVX])([1-4])$', lambda m: '¹²³⁴'[int(m[1]) - 1], r)
+
+
+def anlagen_wg(g, pdf):
+    """Die fünf Anlagen (GBl. 2013 S. 427 bis 439): Verzeichnisse mit Linien, außen offen; Anlage 2 ist eine Karte."""
+    import pdfplumber
+    def tafel(seiten, spalten):
+        z = []
+        for nr in seiten:
+            s = blatt.pages[nr - 1]; q = [e for e in s.edges if e['orientation'] == 'h' and e['x1'] - e['x0'] > 60 and 45 < e['top'] and e['x0'] > 60]; haeufig = lambda l: [x for x, n in sorted(Counter(l).items()) if n > 8]
+            v = haeufig(round(e['x0']) for e in s.edges if e['orientation'] == 'v' and 105 < e['x0'] < 540); v = [x for k, x in enumerate(v) if not k or x - v[k - 1] > 3]; assert len(v) == spalten - 1, (nr, v)
+            unten = max(e['bottom'] for e in s.edges if e['orientation'] == 'v' and abs(e['x0'] - v[-1]) < 2); li = min(e['x0'] for e in q if abs(e['x1'] - v[0]) < 3) if spalten == 3 else v[0] - 38; re_ = max(e['x1'] for e in q if abs(e['x0'] - v[-1]) < 3)
+            h = sorted(e['top'] for e in q if any(abs(e['x0'] - x) < 3 for x in [li, *v]) and e['top'] < unten + 2); h = [x for k, x in enumerate(h) if not k or x - h[k - 1] > 4]
+            if unten - h[-1] > 6: h.append(unten)
+            for a, b in zip(h, h[1:]): z.append([zelle_wg(s.filter(lambda o: o['object_type'] == 'char' and a <= (o['top'] + o['bottom']) / 2 < b and x <= (o['x0'] + o['x1']) / 2 < y).extract_text(x_tolerance=1.5, y_tolerance=4)) for x, y in zip([li - 2, *v], [*v, re_ + 2])])
+        return [x for x in z if any(x)]
+    c = lambda l: [[x, 1, 1] for x in l]
+    blatt = pdfplumber.open(pdf + '/bw-2013-017.pdf'); noten = {
+        1: ['¹ Durchgehender Altrheinzug.', 'Der durchgehende Altrheinzug beginnt am Einlaufbauwerk bei Rhein-km 228,35 auf der Markung Breisach a. Rh. und endet an seiner Mündung in den Rhein bei Rhein-km 292,00 auf Markung Kehl. Er umfasst alle damit zusammenhängenden Wasserläufe zwischen dem Rhein und dem Hauptdamm III, dem Hochgestade von der Burg Sponeck bis Sasbach, den Hauptdämmen IV, V, VI, VII, VIII, IX und XII.',
+            'Dazu gehören auch der Wasserlauf vom Düker unter dem Leopoldskanal bis zur Mündung in den Inneren Rhein (Altrhein-Leopoldskanal-Kappel) und der Parallelgraben zum Hauptdamm X vom Einlaufbauwerk auf Höhe Rhein-km 281,00 bis zur Mündung in den Altenheimer Mühlbach auf Höhe Rhein-km 295,00. Ausgenommen sind die Seitengräben entlang der Seitendämme, das Blauwasser (Altrhein-Burkheim-Rhein), der Jechtinger Dorfbach (Altrhein-Jechtingen-Rhein), der Sasbacher Abwasservorfluter (Altrhein-Sasbach-Rhein), der neue Weisweiler Mühlbach (vom Einlaufbauwerk bei Rhein-km 242,80 bis zur Kreuzung mit dem alten Weisweiler Mühlbach), der Ottenheimer Mühlbach vom Abzweig bei Rhein-km 264,70 bis zur Mündung in das Entenwasser, der Meißenheimer Mühlbach vom Regulierbauwerk im Meißenheimer Faschinat bis zur Mündung in den Holländer-Rhein und der Altenheimer Mühlbach vom Altenheimer Faschinat bis zum Hauptdamm X. Weiterhin sind ausgenommen alle Baggerseen einschließlich deren Zu- und Abläufe.'],
+        4: ['¹ Auf den für die Schifffahrt bestimmten Gewässern ist neben den in dieser Spalte zugelassenen Verkehrsarten der Verkehr mit Fahrzeugen der Polizei, der Wasserwirtschaftsverwaltung und sonstiger Stellen, soweit die Erfüllung ihrer hoheitlichen Aufgaben es erfordert, sowie mit Fahrzeugen der für die Gewässerstrecke eingerichteten Rettungsdienste zulässig.', '² Gewerbsmäßige Beförderung von Fahrgästen gegen Entgelt.'],
+        5: ['¹ Abgetragen.', '² Der Hauptdamm ist bis auf ein Reststück von rund 200 Metern, das nicht mehr als Schutzdamm dient, abgetragen.', '³ Ausgenommen die Strecke auf dem Gebiet von Rheinland-Pfalz.', '⁴ Ausgenommen die Strecke auf dem Gebiet von Rheinland-Pfalz.']}
+    # Die Anmerkungen stehen so im Blatt: Fehlt ein Wort oder ist eines falsch geschrieben, bricht das Programm ab.
+    eng = lambda x: re.sub(r'[\W_¹²³⁴]+', '', x); blaetter = {n: eng(''.join((blatt.pages[s - 1].extract_text(x_tolerance=1.5) or '') for s in seiten)) for n, seiten in ((1, [40]), (4, [48]), (5, [50, 51]))}
+    for n, l in noten.items():
+        for x in l: assert eng(x) in blaetter[n], (n, x[:80])
+    def dazu(n, titel, inhalt): g.teile.append({'schluessel': f'anlage-{n}', 'nr': f'Anlage {n}', 'titel': titel, 'gliederung': [], 'inhalt': [['a', '', inhalt]]})
+    for n, titel, seiten, spalten in ((1, 'Verzeichnis der Gewässer erster Ordnung (zu § 4 Satz 3)', range(39, 44), 3), (2, '', (), 0), (3, 'Verzeichnis der Gewässer zweiter Ordnung in der Unterhaltung des Landes (zu § 32 Absatz 2 Satz 2)', range(45, 48), 3),
+                                      (4, 'Verzeichnis der für die Schifffahrt bestimmten Gewässer (zu § 39 Absatz 1 Satz 2)', range(48, 50), 4), (5, 'Verzeichnis der Hauptdämme (zu § 61 Absatz 2)', range(50, 52), 3)):
+        if n == 2: dazu(2, 'Einzugsgebiete der Flussgebietseinheiten und Bearbeitungsgebiete in Baden-Württemberg (zu § 13 Absatz 1 Satz 2)', [['f', 'Die Karte steht im GBl. 2013 S. 432.']]); continue
+        z = tafel(seiten, spalten); kopf = {3: ['Dammsystem' if n == 5 else 'Gewässer', 'von', 'bis'], 4: ['lfd. Nr.', 'Bezeichnung der für die Schifffahrt bestimmten Gewässer', 'Begrenzung', 'Zugelassene Verkehrsart¹']}[spalten]; z = [x for x in z if x != kopf]
+        if n == 1:  # vier Gewässer in einer Zelle, jedes in seiner Zeile
+            x = next(x for x in z if x[0] == 'Salemer Aach Kleiner Riedgraben Schwarzer Graben Stefansfelder Kanal'); assert x[2] == 'Abzweigung des Kleinen Riedgrabens Zusammenfluss mit der Deggenhauser Aach', x
+            x[0] = 'Salemer Aach\nKleiner Riedgraben\nSchwarzer Graben\nStefansfelder Kanal'; x[2] = 'Abzweigung des Kleinen Riedgrabens\nZusammenfluss mit der Deggenhauser Aach'
+        assert len(z) == {1: 72, 3: 59, 4: 18, 5: 52}[n], (n, len(z)); dazu(n, titel, [['t', [c(kopf)], [c(x) for x in z]], *[['f', x] for x in noten.get(n, ())]])
+
+
+# Rechte und linke Seiten des Blatts haben andere Ränder: (Mitte, linker Rand der ersten und der zweiten Spalte, Breite)
+BLATT_2013 = lambda nr: (315, 88.5, 324.5, 217) if nr % 2 else (327, 100.5, 336.5, 217)
+gesetz('bw-wg', lesung=1, stamm_hand=anlagen_wg, rand_weg=r'Wohngebäuden|Solarnutzung|Stellplätzen', giltAb='2026-02-28', stand='vom 3. Dezember 2013 (GBl. S. 389), zuletzt geändert am 10. Februar 2026 (GBl. 2026 Nr. 20)', quelle='', stamm=dict(heft='bw-2013-017', seiten=(3, 38), trennstellen=True, je_seite=BLATT_2013, kopf=40, ab=r'^Anlage 5', bis=r'^Artikel 2$', gelesen=ABSTAND),
+    aenderungen=[dict(titel='Gesetz vom 29. Juli 2014, Artikel 5', heft='bw-2014-015', seiten=(3, 3), je_seite=BLATT_2013, kopf=40, ab=r'^für Baden-Württemberg$', bis=r'^Artikel 6$'),
+        dict(titel='Gesetz vom 16. Dezember 2014, Artikel 2', heft='bw-2014-024', seiten=(9, 9), je_seite=BLATT_2013, kopf=88, ab=r'^Änderung des Wassergesetzes$', bis=r'^Artikel 3$'),
+        dict(titel='Verordnung vom 23. Februar 2017, Artikel 65', heft='bw-2017-005', seiten=(10, 11), je_seite=BLATT_2013, kopf=88, ab=r'^Artikel 65$', bis=r'^Artikel 66$'),
+        dict(titel='Gesetz vom 28. November 2018, Artikel 3', heft='bw-2018-019', seiten=(9, 11), ab=r'^Änderung des Wassergesetzes$', bis=r'^Artikel 4$'),
+        dict(titel='Gesetz vom 17. Dezember 2020, Artikel 4', heft='bw-2020-046', ab=r'^Änderung des Wassergesetzes für Baden-Württemberg$', bis=r'^Artikel 5$'),
+        dict(titel='Gesetz vom 7. Februar 2023, Artikel 9', heft='bw-2023-002', ab=r'^Änderung des Wassergesetzes für Baden-Württemberg$', bis=r'^Artikel 10$'),
+        dict(titel='Gesetz vom 18. November 2025, Artikel 3', heft='bw-2025-124', **N, ab=r'^Änderung des Wassergesetzes für Baden-Württemberg$', bis=r'^Artikel 4$', gelesen=ABSTAND),
+        dict(titel='Gesetz vom 10. Februar 2026, Artikel 96', heft='bw-2026-020', **N, ab=r'^Änderung des Wassergesetzes für Baden-Württemberg$', bis=r'^Artikel 97$', gelesen=ABSTAND)], worte={'Bürgerl ichen': 'Bürgerlichen', 'Über nahme': 'Übernahme', 'm indestens': 'mindestens', 'd ie Folgen': 'die Folgen', 'd ie Gewässer': 'die Gewässer'})
+def natschg_anlagen(g, pdf):
+    """Anlage 1 ist eine Karte. Anlage 2 ändert das Gesetz vom 21. November 2017 an elf Stellen, die Überschriften darin haben keine eigene Form:
+    Sie steht in abschriften/ in der Fassung, die gilt; jede Zeile muss Buchstabe für Buchstabe in einem der beiden Hefte stehen."""
+    import pdfplumber
+    eng = lambda x: re.sub(r'[\W_¹²³⁴]+', '', x); 
+    def heft_(n, von, bis, kopf, mitte):
+        r = ''
+        for s in pdfplumber.open(f'{pdf}/{n}.pdf').pages[von - 1:bis]:
+            for a in (0, 1): r += s.filter(lambda o: o['object_type'] == 'char' and o['top'] > kopf and ((o['x0'] + o['x1']) / 2 >= mitte(s.page_number)) == bool(a)).extract_text(x_tolerance=1.5) or ''
+        return eng(r)
+    hefte = heft_('bw-2015-014', 26, 28, 40, lambda nr: BLATT_2013(nr)[0]) + '|' + heft_('bw-2017-023', 5, 7, 60, lambda nr: 291.5 if nr % 2 else 303.5); zeilen = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'abschriften', 'bw-natschg-anlage2.txt'), encoding='utf-8').read().strip().split('\n')
+    geaendert = ('# 1 ', '# 2 ', '# 6 ', '# 6.2', '# 6.3', '# 6.4')  # Hier ist nur ein Wort neu oder die Ziffer.
+    for z in zeilen:
+        x = eng(re.sub(r'^(?:# |[–|] |\d\. )', '', z))
+        if not z.startswith(geaendert) and x not in hefte and not all(eng(y) in hefte for y in re.split(r'(?<=[.:;,)]) ', z)): raise SystemExit('steht nicht im Blatt: ' + z[:160])
+    p = g.teil('37'); erste = p['inhalt'][0][2].pop(0); assert not p['titel'] and erste[1] == 'Allgemeine Schutzvorschriften, Verschlechterungsverbot (zu § 33 BNatSchG)', erste; p['titel'] = erste[1]  # die Überschrift hing am Text
+    g.teil('anlage-1').update(titel='Kleine Naturräume Dritter Ordnung in Baden-Württemberg zur Durchführung von Ersatzmaßnahmen (zu § 15 Absatz 1)', inhalt=[['a', '', [['f', 'Die Karte steht im GBl. 2015 S. 610.']]]])
+    g.teil('anlage-2').update(titel='Definitionen der gesetzlich geschützten Biotope (zu § 33 Absatz 1)', inhalt=aus_text('\n'.join(re.sub(r'^# ', '| ', z) for z in zeilen)))
+
+
+nichts = lambda g: None
+
+
+def natschg_berichtigung(g):
+    """Berichtigungen des Gesetzes von 2017 (GBl. 2017 S. 643 und 2018 S. 4); die dritte steht schon in der Überschrift von Anlage 2."""
+    tausche(g, '58', '3', '§ 40 c Absatz 1 bis 3 BNatSchG.', '§ 40 c Absatz 1 bis 3 BNatSchG,')
+    p = next(x for x in E.texte(g.teil('71')['inhalt'][0][2]) if 'Für Verfahren zum' in x[1]); i = p[1].index('Für Verfahren zum')
+    p[1] = p[1][:i] + 'Für Verfahren zum Erlass von Rechtsverordnungen nach § 23 Absatz 2 bis 5, § 44 Absatz 5 und § 47 Absatz 2 gelten die Sätze 1 und 2 jeweils ab der Einleitung der Anhörung nach § 24 Absatz 1.'
+gesetz('bw-natschg', lesung=1, rand_weg=r'Wohngebäuden|Solarnutzung|Stellplätzen', giltAb='2025-12-03', stand='vom 23. Juni 2015 (GBl. S. 585), zuletzt geändert am 18. November 2025 (GBl. 2025 Nr. 124)', quelle='', stamm=dict(heft='bw-2015-014', trennstellen=True, je_seite=BLATT_2013, seiten=(1, 30), kopf=40, ab=r'^Anlage 2', bis=r'^Artikel 2$', gelesen={**ABSTAND, r'^3 Kohärenzsicherungsmaßnahmen': '3. Kohärenzsicherungsmaßnahmen'}), stamm_hand=natschg_anlagen,
+    aenderungen=[dict(titel='Gesetz vom 21. November 2017, Artikel 1', heft='bw-2017-023', mittig=9, ab=r'^Änderung des Naturschutzgesetzes$', bis=r'^Artikel 2$', danach=natschg_berichtigung,
+            hand={'4': nichts, '17.b': lambda g: tausche(g, '60', '2', 'erstellen.', 'erstellen,'), '23': nichts, **{'24.' + x: nichts for x in ('a.aa', 'a.bb', 'b.aa', 'b.bb', 'b.cc', 'b.dd', 'c', 'd', 'e.aa', 'e.bb')}}),
+        dict(titel='Gesetz vom 23. Juli 2020, Artikel 1', heft='bw-2020-027', ab=r'^Änderung des Naturschutzgesetzes$', bis=r'^Artikel 2$', hand={'5.c.cc': lambda g: tausche(g, '18', '3', 'Absatz 5 Satz 3 BNatSchG und', 'Absatz 5 Satz 3 BNatSchG,'),
+            '5.c.ff': lambda g: tausche(g, '18', '3', 'zu erfassen sind. Abweichend', 'im Verzeichnis zu erfassen und hierzu von den jeweiligen Zulassungsbehörden und Gemeinden sowie dem Naturschutzfonds zu übermitteln sind. Abweichend'),
+            '8.d': lambda g: (tausche(g, '22', '3', 'Fachplan Landesweiter Biotopverbund dargestellten', 'Fachplan Landesweiter Biotopverbund einschließlich des Generalwildwegeplans dargestellten'), tausche(g, '22', '3', 'zu ergänzen, den Biotopverbund', 'zu ergänzen, den funktionalen Biotopverbund'))}),
+        dict(titel='Gesetz vom 17. Dezember 2020, Artikel 8', heft='bw-2020-046', ab=r'^Änderung des Naturschutzgesetzes$', bis=r'^Artikel 9$'),
+        dict(titel='Gesetz vom 7. Februar 2023, Artikel 11', heft='bw-2023-002', ab=r'^Änderung des Naturschutzgesetzes$', bis=r'^Artikel 12$'),
+        dict(titel='Gesetz vom 18. November 2025, Artikel 5', heft='bw-2025-124', **N, ab=r'^Änderung des Naturschutzgesetzes$', bis=r'^Artikel 6$', gelesen={**ABSTAND, r'^\( (\d)\)': r'(\1)'}, hand={'1.b': nichts}, danach=lambda g: g.teil('8')['inhalt'][0].__setitem__(1, ''))], worte={'D ie Naturschutzbehörde': 'Die Naturschutzbehörde', **{a + ' ' + b: a + b for a, b in (x.split('|') for x in 'Ab|weichend De|zember Rechtsv|erbindlich Stellungn|ahme Tü|bingen betrof|fenen eins|chließlich kos|tenlosen so|weit verurs|achen'.split())}})
+gesetz('bw-zwewg', lesung=1, giltAb='2021-02-16', stand='vom 19. Dezember 2013 (GBl. S. 484), geändert am 4. Februar 2021 (GBl. S. 116)', quelle='', stamm=dict(heft='bw-2013-018', trennstellen=True, je_seite=BLATT_2013, seiten=(4, 5), kopf=40, ohne=(r'^Nr\. 18\b',), ab=r'^ZwEWG\)$', bis=r'^Das vorstehende Gesetz wird', gelesen=ABSTAND),
+    aenderungen=[dict(titel='Gesetz vom 4. Februar 2021, Artikel 1', heft='bw-2021-005', ab=r'^Änderung des Zweckentfremdungsverbotsgesetzes$', bis=r'^Artikel 2$')], worte={})
