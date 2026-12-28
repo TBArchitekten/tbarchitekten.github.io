@@ -22,6 +22,7 @@ const PREISE_STAND='2026-11-27';
 const PREISE=[
   {id:'gpt-6.1-terra',input:1,cached:0.05,output:5},
   {id:'gpt-6.2-sol',input:2,cached:0.10,output:10},
+  {id:'gpt-6.3-astra',input:8,cached:0.40,output:40},
   {id:'gpt-6.2-astra',input:8,cached:0.40,output:40},
   {id:'gpt-6-luna',input:0.10,cached:0.01,output:0.50},
   {id:'gpt-6-astra',input:10,cached:1,output:50},

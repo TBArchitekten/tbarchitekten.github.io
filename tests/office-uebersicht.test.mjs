@@ -23,6 +23,7 @@ test('Preise: Modelle, datierte Fassungen, unbekannte Modelle', () => {
   assert.deepEqual(M.preisFuer('gpt-6.2-sol'), {id: 'gpt-6.2-sol', input: 2, cached: 0.10, output: 10});
   assert.equal(M.preisFuer('gpt-6-luna').output, 0.50);
   assert.equal(M.preisFuer('gpt-6.2-astra').input, 8);
+  assert.deepEqual(M.preisFuer('gpt-6.3-astra-2026-12-11'), {id: 'gpt-6.3-astra', input: 8, cached: 0.4, output: 40});
   assert.equal(M.preisFuer('gpt-6-astra').input, 10);
   assert.equal(M.preisFuer('gpt-99'), null);
   assert.equal(M.preisFuer(''), null);

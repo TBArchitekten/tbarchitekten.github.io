@@ -7,7 +7,7 @@ import { alle } from './alle.mjs';
 /** Dollar je Kalendermonat und, wo genannt, in 24 Stunden: Ändert sich eine Regel für alle Häuser, ist nicht in einer Nacht der ganze Monat verbraucht. */
 export const BUDGET = Object.freeze({ baurecht: Object.freeze({ monat: 3, tag: .5 }), wissen_pflege: Object.freeze({ monat: 3 }), projekt_check: Object.freeze({ monat: 1 }) });
 // Dollar je Million Tokens: gelesen, wiederholt gelesen, geschrieben
-export const PREISE = Object.freeze({ 'gpt-6.1-terra': [1, .05, 5], 'gpt-6.2-sol': [2, .1, 10], 'gpt-6.2-astra': [8, .4, 40], 'gpt-6-luna': [.1, .01, .5], 'gpt-6-astra': [10, 1, 50], 'gpt-5.6-luna': [.2, .02, 1.2], 'gpt-5.6-terra': [2, .2, 12], 'gpt-5.6-sol': [4, .4, 20] });
+export const PREISE = Object.freeze({ 'gpt-6.1-terra': [1, .05, 5], 'gpt-6.2-sol': [2, .1, 10], 'gpt-6.3-astra': [8, .4, 40], 'gpt-6.2-astra': [8, .4, 40], 'gpt-6-luna': [.1, .01, .5], 'gpt-6-astra': [10, 1, 50], 'gpt-5.6-luna': [.2, .02, 1.2], 'gpt-5.6-terra': [2, .2, 12], 'gpt-5.6-sol': [4, .4, 20] });
 const NACH_LAENGE = Object.keys(PREISE).sort((a, b) => b.length - a.length), TEUER = [10, 1, 50], z = v => Math.max(0, Number(v) || 0);
 /** Was ein Aufruf gekostet hat. Ein unbekanntes Modell zählt wie das teuerste: lieber zu früh aufhören als zu spät. */
 export function dollar(x) {
