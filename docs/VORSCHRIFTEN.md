@@ -102,6 +102,9 @@ Oben führen fünf Wege hinein: **Themen**, **Prüfen**, **Gesetze**, **Länder*
 Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze, auch aus dem Recht neben der Bauordnung:
 
 - **Kamin oder Ofen für Holz:** Im Neubau steht der Schornstein nah am First und überragt ihn um 40 cm (§ 19 der 1. BImSchV). Auf einem Flachdach zählt ein gedachter First mit 20° Neigung: Bei einem 12 m tiefen Haus endet der Schornstein rund 2,60 m über dem Dach, wenn keine Berechnung nach VDI 3781 Blatt 4 weniger erlaubt. Das gehört früh in die Ansichten.
+- **Keller und Tiefgarage:** Wer Grundwasser abpumpt oder mit dem Bau aufstaut, braucht die Erlaubnis der Wasserbehörde, auch nur für die Baugrube. Aushub, der auf das Grundwasser wirken kann, ist einen Monat vorher anzuzeigen; in Bayern gilt der Bauantrag als Anzeige.
+- **Lage des Grundstücks:** Seeufer, Biotop, Natura-2000-Gebiet, Wasserschutzgebiet, Sanierungsgebiet, Erhaltungssatzung.
+- **Eigentumswohnungen:** Aufteilungsplan und Abgeschlossenheitsbescheinigung.
 - **Baden-Württemberg:** die Solarpflicht jedes Neubaus mit ihren Maßen, die Feuerungsverordnung und das Abfallverwertungskonzept, das bei mehr als 500 m³ Aushub zum Bauantrag gehört.
 
 In den anderen vierzehn Ländern nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. Die Bauordnung steht für jedes der sechzehn Länder da.
