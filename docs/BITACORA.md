@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein Fehler an einer Stelle ist eine Frage an alle anderen.
 - Quedó pendiente o sin probar: die erste Nacht.
 - Nachtrag: PR #515 wurde am 28.12.2026 um 02:05 zusammengeführt, die neun Funktionen gleich danach ausgeliefert (401 ohne Anmeldung), 31 Dateien live gleich. Die vier Texte sind gelesen: in der Bauordnung des Saarlands 43 Paragrafen geändert und einer entfallen, im Denkmalschutzgesetz fünf; kein Satz und keine Zahl verlor ihren Halt, alle 217 Texte stimmen mit dem Repo überein.
-- PR: (siehe Merge)
+- PR: #516
 
 ---
 
