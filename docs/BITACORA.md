@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-28 · Vorschriften: Die TA Lärm mit ihren Richtwerten · Claude
+- Qué cambió y por qué: Zur Wärmepumpe sagte das Baurecht nur, was beim Nachbarn ankommen darf, stehe in der TA Lärm. Die Werte entscheiden aber früh, wo ein Gerät steht. Die Vorschrift steht jetzt ganz da, mit Anhang und Gleichungen.
+  - **Sieben Sätze:** 55 dB(A) am Tag und 40 nachts im allgemeinen Wohngebiet, 50 und 35 im reinen, 60 und 45 im Dorf- und Mischgebiet; gemessen 0,5 m vor dem offenen Fenster nebenan; nachts zählt die lauteste Stunde; Ruhezeiten mit Zuschlag; wann eine Schallprognose zum Bauantrag gehört; Autos auf dem Grundstück eines Betriebs; Café-Terrasse und Baustelle sind ausgenommen.
+  - **Zwei Verweise der TA Lärm zählen seit 2017 einen Buchstaben zu wenig.** Das Bundesumweltministerium hat es selbst geschrieben; es steht als Fußnote unter Nr. 6.5 und Nr. 7.4.
+  - **Verweise zwischen Richtlinien:** «Anhang 8 der MVV TB» in der Liste eines Landes führte zu dessen eigenem Anhang 8, «Nr. 4.3 der M-LAR» in der Lüftungsanlagen-Richtlinie zu deren eigener Nummer. Jetzt entscheidet der Name, der dabeisteht.
+- Archivos: `vorschriften-texte/bund-talaerm.json`, `scripts/vorschriften/aus_pdf.py` (`laerm`, `absatz_ab`), `vorschriften-{themen,verweis,kern}.js` (und Kopien), `office-vorschriften/quellen.mjs`, Tests, `docs/VORSCHRIFTEN.md`, `docs/technik/VORSCHRIFTEN.md`.
+- Base de datos: keine Migration; den Text liest die Funktion nach dem Deploy ein.
+- Deploy de funciones: die neun, die die Vorschriften lesen; noch nicht geschehen.
+- Cómo se probó: Jeder Buchstabe des PDF steht im Ergebnis. Wort für Wort mit einem zweiten amtlichen Abdruck verglichen: gleich. Alle rund 25 700 Verweise vor und nach der Änderung nebeneinander; anders sind nur die, die ein anderes Regelwerk nennen. Am Telefon angesehen: Tabelle, Gleichungen, Fußnoten. Dazu ein Test des Avatars ruhiger gemacht: Er verlangte fünf Bilder in zwei Sekunden und fiel auf einem beladenen Rechner durch; jetzt wartet er auf sie.
+- Aprendizaje: Ein Satz, der nur auf eine Vorschrift zeigt, hilft beim Entwerfen nicht; die Zahl gehört in den Satz.
+- Quedó pendiente o sin probar: Straßengesetz und Bauprüfverordnung von Baden-Württemberg; Solarpflichten weiterer Länder.
+- PR: #521
+
+---
+
 ### 2026-12-28 · Vorschriften: Sieben Gesetze neben der Bauordnung · Claude
 - Qué cambió y por qué: Im Baurecht der Projekte in Baden-Württemberg stand zum Wasser nur ein Hinweis auf ein Gesetz, das das Office nicht hatte, und zum Naturschutz nur das Recht des Bundes. Beide Gesetze stehen jetzt im Wortlaut da, aus dem Gesetzblatt zusammengesetzt (Wassergesetz von 2013 mit acht Änderungen, Naturschutzgesetz von 2015 mit fünf und zwei Berichtigungen), mit allen Anlagen. Dazu fünf Gesetze für Fragen, die kein Projekt stellte: was mit dem alten Haus auf dem Grundstück geschieht, mit Wald, mit der Bundesstraße daneben und mit dem Licht an einem öffentlichen Gebäude. 23 Sätze sagen, was sie beim Entwerfen bedeuten:
   - **Fassaden werden nicht angestrahlt:** Seit 2023 gilt das für jedes Gebäude, von April bis September ganz, von Oktober bis März zwischen 22 und 6 Uhr. Das Lichtkonzept eines Hauses hängt daran, und kein Projekt sagte es. In Bayern gilt es nach 23 Uhr für Gebäude der öffentlichen Hand (BayImSchG).
@@ -31,7 +46,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Jede Änderung ging ganz auf, sonst schreibt das Programm nichts. Die Verzeichnisse der Gewässer sind nach ihren Linien gelesen und gezählt (72, 59, 18 und 52 Zeilen), die Anlage der Biotope Buchstabe für Buchstabe mit beiden Heften verglichen. Beide offenen Sammlungen geben das Bundesfernstraßengesetz gleich wieder. Jeder Satz hat seinen Anker im geltenden Absatz; Verweise führen an eine Stelle, die es gibt, und eine alte Fassung («in der bis … geltenden Fassung») ist kein Link mehr auf das geltende Gesetz.
   - **Zweite Lesung der Sätze:** alle Sätze der Nacht neben ihrem Absatz gelesen, fünf davon geschärft: Der Abstand zur Autobahn gilt auch innerorts, der Gewässerrandstreifen auch am See, die Erlaubnis im Grundwasser für jede Bohrung, die Erlaubnis am Ufer auch wegen der Natur, und eine Gemeinde kann bei der Zweckentfremdung eine eigene Frist bekannt machen.
 - Aprendizaje: Fehlt am Rand einer Seite eine Zeile, fehlt vielleicht gerade die wichtigste: Beim ersten Lesen fiel das Bauverbot im Gewässerrandstreifen heraus, und nur die Kontrolle des Rands zeigte es.
-- Quedó pendiente o sin probar: Straßengesetz und Bauprüfverordnung von Baden-Württemberg, die Werte der TA Lärm. Die Nummern 69 bis 72 und 100 bis 103 des Gesetzblatts 2026 fehlen im Archiv des Landtags.
+- Quedó pendiente o sin probar: Straßengesetz und Bauprüfverordnung von Baden-Württemberg. Die Nummern 69 bis 72 und 100 bis 103 des Gesetzblatts 2026 fehlen im Archiv des Landtags.
 - Nachtrag: PR #519 wurde am 28.12.2026 um 04:29 zusammengeführt, die neun Funktionen bis 04:31 ausgeliefert (401 ohne Anmeldung), 19 Dateien live gleich. In der Datenbank stehen 222 Texte, 143 davon mit den Dateien des Repositoriums verglichen und gleich, kein Satz ohne Halt. Zehn Pakete warten auf Guthaben; ihr Versuch zählt nicht mehr.
 - PR: #520
 

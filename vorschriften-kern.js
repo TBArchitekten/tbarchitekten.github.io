@@ -306,12 +306,12 @@ const marke=n=>'<sup class="vs-satz">'+esc(n)+'</sup>';
 /* Ein Textstück: Satznummern hochgestellt, Verweise als Knöpfe, belegte Stellen markiert. o: {eigen, liste, marken:[…]} */
 /* Ein Verweis im Text ist ein Link (er bricht um wie Text und lässt sich in einem neuen Fenster öffnen); Seite und Blatt nehmen den Klick selbst. */
 const link=(o,art,[v,x='',a=''],text)=>'<a class="vs-verweis" href="'+esc((o.wo||'./vorschriften.html')+'?'+(art==='gesetz'?'gesetz='+v:'stelle='+[v,x,a].filter(Boolean).join(':')))+'" data-'+art+'="'+esc(art==='gesetz'?v:[v,x,a].join(' ').trim())+'">'+text+'</a>';
-// «A 2.2.1», «Nr. 5», «§ 34» bleiben in einer Zeile.
-const zusammen=t=>t.replace(/(?<![\wÄÖÜäöüß])([A-D]|§§?|Art\.|Nr\.|Nrn\.|Abs\.) (?=\d)/g,'$1\u00a0');
+// «A 2.2.1», «Nr. 5», «§ 34», «40 dB(A)» bleiben in einer Zeile.
+const zusammen=t=>t.replace(/(?<![\wÄÖÜäöüß])([A-D]|§§?|Art\.|Nr\.|Nrn\.|Abs\.) (?=\d)/g,'$1\u00a0').replace(/(?<=\d) (?=dB\(A\))/g,'\u00a0');
 /* Formelzeichen: «q_k», «Q_max,k», «A2_fl» stehen im Text mit einem Strich vor dem, was tiefer sitzt, «f_ck^(2/3)» mit einem Dach vor dem, was höher sitzt.
-   Dateinamen («Plan_V1») und Adressen bleiben, wie sie sind. h: schon maskiert */
+   «10^(0,1·(L_r−L_V))» darf im Hochgestellten eine Klammer haben. Dateinamen («Plan_V1») und Adressen bleiben, wie sie sind. h: schon maskiert */
 const TIEFER=/(?<![A-Za-z0-9ÄÖÜäöüß\u0370-\u03ff_])([A-Za-z\u0370-\u03ffℓ]{1,5}\d?(?:['’′]|&#39;)?)_([A-Za-z0-9ÄÖÜäöüß]{1,9}(?:[,;][A-Za-z0-9ÄÖÜäöüß]{1,9})*)(?![A-Za-z0-9ÄÖÜäöüß_])/g;
-const formel=h=>/[_^]/.test(h)?h.replace(/\S*[_^]\S*/g,w=>/:\/\/|www\.|__|\.(?:pdf|html?|docx?|xlsx?)\b/.test(w)?w:w.replace(TIEFER,'$1<sub>$2</sub>').replace(/\^\(([^()\s]{1,8})\)/g,'<sup>$1</sup>')):h;
+const formel=h=>/[_^]/.test(h)?h.replace(/\S*[_^]\S*/g,w=>/:\/\/|www\.|__|\.(?:pdf|html?|docx?|xlsx?)\b/.test(w)?w:w.replace(/\^\(((?:[^()\s]|\([^()\s]*\)){1,60})\)/g,'<sup>$1</sup>').replace(TIEFER,'$1<sub>$2</sub>')):h;
 const zeichen=t=>formel(esc(t));
 function stueck(t,o){
   t=s(t);if(o.anders)return nurHier(t,o.anders);const stellen=[];

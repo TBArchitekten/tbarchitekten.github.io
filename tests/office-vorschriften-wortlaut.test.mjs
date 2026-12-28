@@ -39,13 +39,14 @@ test('Kein Satz trägt, was am Rand der Seite steht: Kopfzeile, Seitenzahl, Ausg
 
 test('Formeln stehen als Zeichen da: kein LaTeX, keine Formelschrift, kein Bruch als Buchstabenreihe',()=>{
   assert.deepEqual(funde(/\\(?:frac|left|right|text|mathrm|cdot)|rightarrow|\$|\(cid:\d|[\u{1d400}-\u{1d7ff}\ue000-\uf8ff]/u,'Tptf'),[]);
-  assert.deepEqual(funde(/\^(?!\([^()\s]{1,8}\))/,'Tptf'),[]); // ein Dach nur vor einer Klammer: «f_ck^(2/3)»
+  assert.deepEqual(funde(/\^(?!\((?:[^()\s]|\([^()\s]*\)){1,60}\))/,'Tptf'),[]); // ein Dach nur vor einer Klammer: «f_ck^(2/3)», «10^(0,1·(L_r−L_V))»
   const steht=(id,s,x)=>JSON.stringify(texte.find(([i])=>i===id)[1].teile.find(t=>t.schluessel===s)?.inhalt||'').includes(x);
   for(const id of ['bund-mvvtb','bund-mvvtb26','be-vvtb','he-vvtb','by-baytb','sh-vvtb','bw-vwvtb','ni-vvtb'])assert.ok(steht(id,'anlage-b-2-2-1-2','V_Rk,red = V_Rk · d / (d'),id+' B 2.2.1/2');
   for(const id of ['be-vvtb','he-vvtb','by-baytb','sh-vvtb','bw-vwvtb'])for(const x of ['Ω_i = M_pl,Verb,i / M_sdi','k_e = k + a_g · γ_I · S / g'])assert.ok(steht(id,'anlage-a-1-2-9-1',x),id+' '+x);
   for(const id of ['be-vvtb','he-vvtb','sh-vvtb'])assert.ok(steht(id,'anhang-11-2-1','R_d = (R_Fläche · n_Fläche + R_Fuge · n_Fuge) / γ_M,S'),id+' R_d');
   assert.ok(steht('by-baytb','anhang-11-2-1','R_d = (R_Fläche × n_Fläche × R_Fuge × n_Fuge) / γ_M,S')); // so steht es im Bayerischen Ministerialblatt
   for(const [id,s] of [['bund-mindbaurl','7-4'],['bw-indbaurl','7-4'],['rp-indbaurl','7-4'],['he-vvtb','anhang-he-13-7']])assert.ok(steht(id,s,'zul A_bew > A_G · F_H1 · F_A1 + Σ (i = 2 … n) A_Ei · F_Hi · F_Ai'),id+' Summe');
+  assert.ok(steht('bund-talaerm','a-1-2','L_G = 10 · lg (10^(0,1·L_V) + 10^(0,1·L_Z)) (G1)')&&steht('bund-talaerm','a-1-4','Σ (j = 1 … N) T_j · 10^(0,1·(L_Aeq,j−C_met+K_T,j+K_I,j+K_R,j))'),'TA Lärm');
 });
 
 test('Ein Text der Ablage ändert sich nur mit Grund: ein neuer Tag für neues Recht, eine höhere Lesung für eine Berichtigung',()=>{
