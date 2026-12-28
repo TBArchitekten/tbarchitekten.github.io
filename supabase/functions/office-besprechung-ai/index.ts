@@ -4,6 +4,7 @@
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {MODEL,VERSION,GRENZE,SCHEMA,SCHEMA_AUFTAKT,SCHEMA_KICKOFF,SCHEMA_UNTERLAGEN,SUCHWORTE,anweisungen,anweisungenUnterlagen,auftrag,auszuege,pruefe,pruefeUnterlagen} from "./core.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
+import {auftragUndInhalt} from "../_office/ki-anfrage.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
 const headers={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8"};
@@ -49,7 +50,7 @@ Deno.serve(async req=>{
     let provider:any;
     try{
       const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",signal:controller.signal,headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
-        body:JSON.stringify({model:MODEL,store:false,max_output_tokens:16000,reasoning:{effort:"medium"},instructions:o.instructions,input:[{role:"user",content:[{type:"input_text",text:o.text}]}],
+        body:JSON.stringify({model:MODEL,store:false,max_output_tokens:16000,reasoning:{effort:"medium"},...auftragUndInhalt(o.instructions,[{type:"input_text",text:o.text}]),
           text:{format:{type:"json_schema",name:o.name,strict:true,schema:o.schema}}})});
       if(!response.ok){console.error("Office meeting AI provider failed",response.status);return {fehler:respond(502,{error:"ai_provider_unavailable"})}}
       provider=await response.json();

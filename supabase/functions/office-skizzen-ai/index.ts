@@ -5,6 +5,7 @@
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {ANWEISUNG,GRENZE,LESEN_ANWEISUNG,LESEN_SCHEMA,LESEN_VERTRAG,MODEL,SCHEMA,VERSION,VERTRAG,eingabe,pruefeAntwort,pruefeAnzahl,pruefeBild,pruefeLesen,pruefeStand,pruefeWorte,validId} from "./core.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
+import {auftragUndInhalt} from "../_office/ki-anfrage.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
 const headers={
@@ -77,7 +78,7 @@ Deno.serve(async req=>{
   const frage=(streng:boolean)=>fetch("https://api.openai.com/v1/responses",{
     method:"POST",signal:controller.signal,headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
     body:JSON.stringify({
-      model:MODEL,store:false,max_output_tokens:8000,reasoning:{effort:"low"},instructions:streng?auftrag.anweisung:auftrag.anweisung+"\n\n"+auftrag.vertrag,input:[{role:"user",content:auftrag.inhalt}],
+      model:MODEL,store:false,max_output_tokens:8000,reasoning:{effort:"low"},...auftragUndInhalt(streng?auftrag.anweisung:auftrag.anweisung+"\n\n"+auftrag.vertrag,auftrag.inhalt),
       text:{format:streng?{type:"json_schema",name:auftrag.name,strict:true,schema:auftrag.schema}:{type:"json_object"}}
     })
   });

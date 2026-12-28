@@ -17,6 +17,20 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-28 · KI: Kein Aufschlag mehr für Text, der nur einmal gelesen wird · Claude
+- Qué cambió y por qué: Zwischen der Schätzung unter «Kosten» und dem Konto bei OpenAI fehlte rund ein Siebtel. Der Grund: Seit GPT-5.6 merkt sich OpenAI ungefragt jede Eingabe für eine halbe Stunde und berechnet dieses Merken mit dem 1,25-Fachen. Bei Gesprächen lohnt es sich, weil der Anfang gleich wiederkommt. Ein Plan, ein Haus oder eine Seite wird aber nur einmal gelesen, und der Aufschlag war verloren.
+  - **Gemerkt wird nur noch der Auftrag:** Baurecht, Dateien lesen, Machbarkeit, Wissenspflege, Projekt-Check, Fristenabgleich, Gespräche und Skizzenbuch zahlen für das Gelesene den einfachen Preis; der Auftrag davor kostet beim nächsten Aufruf ein Zwanzigstel.
+  - **«Kosten» rechnet den Aufschlag mit,** auch für die Wochen davor und für den Assistenten. Ebenso das Monatsbudget.
+- Archivos: `_office/ki-anfrage.mjs` (neu), `_office/{haus-modell,ki-budget,ki-verbrauch}.mjs`, sieben Funktionen, `office-uebersicht.js`, Migration, Tests, `docs/technik/OFFICE-SYSTEM.md`.
+- Base de datos: `20261228063000_office_ki_nutzung_gemerkt.sql`: `office_ki_nutzung` nennt je Zeile, wie viel gemerkt wurde (dieselbe Funktion, ein Feld mehr); noch nicht angewendet.
+- Deploy de funciones: `office-abgleich`, `office-baurecht-ai`, `office-besprechung-ai`, `office-datei-lesen`, `office-machbarkeit-ai`, `office-projekt-check`, `office-skizzen-ai`, `office-wissen-pflege`; noch nicht geschehen.
+- Cómo se probó: Mit dem Aufschlag trifft die Schätzung der letzten sechs Tage das Konto auf ein Prozent genau; ohne ihn fehlten 14. Form der Anfrage, Verbrauch mit und ohne Angabe, Summe in der Datenbank (genannt, ungenannt, Motor), Preis auf der Seite und im Budget.
+- Aprendizaje: Eine Differenz, die man einem anderen Programm zuschreibt, erst nachrechnen: Hier war es der eigene Aufschlag.
+- Quedó pendiente o sin probar: die erste wirkliche Anfrage nach dem Deploy. Das Lesen neuer Dateien auf dem Server gehört zum Motor aus Window und kommt von dort.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-28 · KI: Ein Monatsbudget für alles, was das Office von sich aus liest · Claude
 - Qué cambió y por qué: Im Dezember hat das Baurecht im Hintergrund mehr gekostet als alle Fragen des Büros zusammen, weil jeder neue Satz jedes Haus noch einmal lesen ließ. Eine Grenze je Tag gab es seit heute früh; auf den Monat gerechnet war sie viel zu hoch. Jetzt gilt der Monat:
   - **Höchstens 7 $ im Kalendermonat** für das, was ohne Zutun liest: Baurecht 3 $ (und nie mehr als 0,50 $ in 24 Stunden), Wissenspflege 3 $, Projekt-Check 1 $. Ist es ausgegeben, geht es am Ersten weiter; die festen Regeln des Projekt-Checks laufen jede Nacht.

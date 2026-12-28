@@ -35,6 +35,8 @@ const PREISE=[
 const BUDGET={baurecht:3,wissen_pflege:3,projekt_check:1};
 // Werkzeuge kosten je Aufruf: Websuche 10 $ je 1000, ein Container (Dateien des Assistenten) 0,03 $ je Sitzung.
 const WEBSUCHE_USD=0.01,CONTAINER_USD=0.03;
+// Seit GPT-5.6 merkt sich OpenAI für eine halbe Stunde, was es liest, und berechnet das mit dem 1,25-Fachen (Feld gemerkt).
+const MERKEN=1.25;
 // Über 272 000 Eingabe-Tokens berechnet OpenAI die ganze Anfrage mit doppelter Eingabe und 1,5-facher Ausgabe.
 const LANG_INPUT=272000;
 const NACH_LAENGE=PREISE.slice().sort((a,b)=>b.id.length-a.id.length);
@@ -55,9 +57,9 @@ function kosten(z){
   let input=zahl(z.input);
   const output=zahl(z.output);
   if(!input&&!output)input=zahl(z.total);
-  const cached=Math.min(input,zahl(z.cached));
+  const cached=Math.min(input,zahl(z.cached)),gemerkt=p.output>0?Math.min(input-cached,zahl(z.gemerkt)):0;
   const lang=!!z.lang&&p.output>0,ein=lang?2:1,aus=lang?1.5:1;
-  return {usd:((input-cached)*p.input*ein+cached*p.cached*ein+output*p.output*aus)/1e6+extra,bepreist:true};
+  return {usd:((input-cached+gemerkt*(MERKEN-1))*p.input*ein+cached*p.cached*ein+output*p.output*aus)/1e6+extra,bepreist:true};
 }
 function tagPlus(tag,n){const d=new Date(tag+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
 
@@ -441,7 +443,7 @@ function openaiHtml(s,daten){
         <div class="card">${projektZeilen?`<table class="ki-liste"><thead><tr><th>Projekt</th><th class="zahl">Aufrufe</th><th class="zahl">Kosten</th></tr></thead><tbody>${projektZeilen}</tbody></table>`:'<p class="muted ki-leer-text">Noch kein Verbrauch der Werkzeuge.</p>'}</div>
       </section>
     </div>
-    <p class="muted ki-fuss">Schätzung nach den Listenpreisen von OpenAI (Stand ${esc(datumLang(s.preiseStand))}), mit Websuchen (0,01 $ je Suche) und Containern für die Dateien des Assistenten (0,03 $). Chat, Präsenz und nächtliche Pflege des Assistenten gehören zu keinem Projekt. Was außerhalb des Office über dasselbe OpenAI-Konto läuft (Window), zählt im Guthaben und im Monatslimit nur über die Ablesungen oder den Admin-Schlüssel mit.${s.ohnePreis.aufrufe?' '+esc(ganz.format(s.ohnePreis.aufrufe))+' Aufrufe ohne bekannten Preis ('+esc(s.ohnePreis.modelle.join(', '))+') sind nur mit ihren Werkzeugen gezählt.':''}</p>`;
+    <p class="muted ki-fuss">Schätzung nach den Listenpreisen von OpenAI (Stand ${esc(datumLang(s.preiseStand))}), mit dem Aufschlag für Text, den OpenAI sich merkt (25 %), mit Websuchen (0,01 $ je Suche) und Containern für die Dateien des Assistenten (0,03 $). Chat, Präsenz und nächtliche Pflege des Assistenten gehören zu keinem Projekt. Was außerhalb des Office über dasselbe OpenAI-Konto läuft (Window), zählt im Guthaben und im Monatslimit nur über die Ablesungen oder den Admin-Schlüssel mit.${s.ohnePreis.aufrufe?' '+esc(ganz.format(s.ohnePreis.aufrufe))+' Aufrufe ohne bekannten Preis ('+esc(s.ohnePreis.modelle.join(', '))+') sind nur mit ihren Werkzeugen gezählt.':''}</p>`;
 }
 // Tatsächliche Kosten des Monats bei OpenAI; ohne Schlüssel oder bei einem Fehler null (die Seite schätzt dann).
 async function istKosten(sb){

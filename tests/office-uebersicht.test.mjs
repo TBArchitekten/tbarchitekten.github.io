@@ -73,6 +73,12 @@ const DATEN = {
   ]
 };
 
+test('Was sich OpenAI merkt, kostet ein Viertel mehr als das Lesen; bei Embeddings nichts', () => {
+  const zeile = o => M.kosten({modell: 'gpt-6.1-terra', input: 1e6, cached: 2e5, output: 0, ...o}).usd, nah = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ≠ ' + b);
+  nah(zeile({}), 0.8 + 0.01); nah(zeile({gemerkt: 8e5}), 0.8 * 1.25 + 0.01); nah(zeile({gemerkt: 4e5}), 0.9 + 0.01); nah(zeile({gemerkt: 5e6}), 1 + 0.01);
+  nah(zeile({gemerkt: 8e5, lang: true}), 2 + 0.02); nah(zeile({modell: 'text-embedding-3-small', cached: 0, gemerkt: 1e6}), 0.02);
+});
+
 test('Zusammenfassung: 30 Tage, Durchschnitt der sieben vollen Tage, Monat, Funktionen und Projekte', () => {
   const s = M.zusammenfassen(DATEN);
   const nah = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ≠ ' + b);

@@ -24,6 +24,7 @@ import {rufeModell} from "../_office/haus-modell.mjs";
 import {probieren} from "../_office/baurecht-pruefen.mjs";
 import {lesen, probelauf} from "../_office/baurecht-probe.mjs";
 import {verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
+import {auftragUndInhalt} from "../_office/ki-anfrage.mjs";
 
 // Vergleich in gleicher Zeit, damit die Antwortzeit nichts über das Geheimnis verrät.
 function geheimnisPasst(gegeben: string, erwartet: string) {
@@ -52,8 +53,8 @@ Deno.serve(async req => {
     if (!schluessel) return null;   // ohne KI laufen die Regeln trotzdem
     const r = await fetch("https://api.openai.com/v1/responses", {
       method: "POST", signal: AbortSignal.timeout(90000), headers: {"Authorization": "Bearer " + schluessel, "Content-Type": "application/json"},
-      body: JSON.stringify({model: modell, store: false, max_output_tokens: 8000, reasoning: {effort: "low"}, instructions: a.anweisung,
-        input: [{role: "user", content: [{type: "input_text", text: a.eingabe}]}], text: {format: {type: "json_schema", name: "office_check_" + a.aufgabe + "_v1", strict: true, schema: a.schema}}})
+      body: JSON.stringify({model: modell, store: false, max_output_tokens: 8000, reasoning: {effort: "low"},
+        ...auftragUndInhalt(a.anweisung, [{type: "input_text", text: a.eingabe}]), text: {format: {type: "json_schema", name: "office_check_" + a.aufgabe + "_v1", strict: true, schema: a.schema}}})
     });
     // Der Grund entscheidet, was zu tun ist: Guthaben, Schlüssel oder zu viele Anfragen (nie der Text der Anfrage).
     if (!r.ok) { const f = await r.json().catch(() => null); throw new Error(("modell_" + r.status + " " + String(f?.error?.code || f?.error?.type || "")).trim().slice(0, 80)); }

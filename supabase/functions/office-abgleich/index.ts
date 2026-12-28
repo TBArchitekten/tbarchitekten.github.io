@@ -9,6 +9,7 @@
 // gibt die Befunde nur zurück. Sie ändert nie einen Terminplan, eine Seite oder eine Aufgabe.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
+import {auftragUndInhalt} from "../_office/ki-anfrage.mjs";
 import {ANWEISUNG, SCHEMA, auswahl, befundePruefen, eingabe, erledigtGrund, fristenAus, heuteBerlin, meilensteine, schluessel} from "../_office/fristen-wissen.mjs";
 
 const MODELL = Deno.env.get("TBA_OFFICE_ABGLEICH_MODEL") || "gpt-6-luna";
@@ -29,8 +30,7 @@ async function modellFragen(schluesselOpenAI: string, text: string) {
     headers: {"Authorization": "Bearer " + schluesselOpenAI, "Content-Type": "application/json"},
     body: JSON.stringify({
       model: MODELL, store: false, max_output_tokens: 1800, reasoning: {effort: "low"},
-      instructions: ANWEISUNG,
-      input: [{role: "user", content: [{type: "input_text", text}]}],
+      ...auftragUndInhalt(ANWEISUNG, [{type: "input_text", text}]),
       text: {format: {type: "json_schema", name: "office_abgleich_v1", strict: true, schema: SCHEMA}}
     })
   });

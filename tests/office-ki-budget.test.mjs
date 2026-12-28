@@ -4,13 +4,15 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { BUDGET, PREISE, budget, dollar, monatsBeginn } from '../supabase/functions/_office/ki-budget.mjs';
 const M = createRequire(import.meta.url)('../office-uebersicht.js').modell, nah = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ≠ ' + b);
-const Z = (created_at, ein, aus = 0, mehr = {}) => ({ funktion: 'baurecht', modell: 'gpt-6.1-terra', input_tokens: ein, cached_input_tokens: 0, output_tokens: aus, created_at, ...mehr });
+const Z = (created_at, ein, aus = 0, mehr = {}) => ({ funktion: 'baurecht', modell: 'gpt-6.1-terra', input_tokens: ein, cached_input_tokens: 0, output_tokens: aus, gemerkt: 0, created_at, ...mehr });
 const sb = zeilen => ({ from: () => { let l = [...zeilen]; const q = { select: () => q, eq: (k, v) => { l = l.filter(x => x[k] === v); return q; }, gte: (k, v) => { l = l.filter(x => x[k] >= v); return q; }, order: () => q, range: (a, b) => Promise.resolve({ data: l.slice(a, b + 1), error: null }) }; return q; } });
 
 test('Was ein Aufruf kostet: nach Modell, mit wiederholtem Text und langen Anfragen; ein unbekanntes Modell zählt wie das teuerste', () => {
   nah(dollar(Z('', 200000, 50000)), .2 + .25); nah(dollar(Z('', 200000, 0, { cached_input_tokens: 100000 })), .1 + .005);
   nah(dollar(Z('', 300000, 100000)), .6 + .75); nah(dollar(Z('', 200000, 0, { modell: 'gpt-6-luna-2026-10-01' })), .02);
   nah(dollar(Z('', 100000, 10000, { modell: 'gpt-9' })), 1 + .5); assert.equal(dollar({}), 0);
+  // Was sich OpenAI merkt, kostet ein Viertel mehr; steht es nicht dabei, war es alles Neue ab 1024 Tokens.
+  nah(dollar(Z('', 200000, 0, { gemerkt: 80000 })), .2 + .02); nah(dollar(Z('', 200000, 0, { gemerkt: null, cached_input_tokens: 100000 })), .125 + .005); nah(dollar(Z('', 1000, 0, { gemerkt: null })), .001); nah(dollar(Z('', 200000, 0, { gemerkt: 9e9 })), .25);
 });
 test('Der Monat beginnt am Ersten um 0 Uhr in Berlin, im Winter wie im Sommer', () => {
   assert.equal(monatsBeginn('2026-12-28T04:30:00Z').toISOString(), '2026-11-30T23:00:00.000Z');
@@ -33,7 +35,7 @@ test('Die Seite «Kosten» rechnet mit denselben Preisen und zeigt dasselbe Budg
   for (const [id, [input, cached, output]] of Object.entries(PREISE)) assert.deepEqual(M.PREISE.find(p => p.id === id), { id, input, cached, output }, id);
   for (const p of M.PREISE) if (p.output) assert.ok(PREISE[p.id], p.id);
   assert.deepEqual(M.BUDGET, Object.fromEntries(Object.entries(BUDGET).map(([f, b]) => [f, b.monat])));
-  const zeile = (funktion, input, output, tag = '2026-12-20') => ({ tag, quelle: 'office', funktion, modell: 'gpt-6.1-terra', aufrufe: 1, input, cached: 0, output, total: input + output });
+  const zeile = (funktion, input, output, tag = '2026-12-20') => ({ tag, quelle: 'office', funktion, modell: 'gpt-6.1-terra', aufrufe: 1, input, cached: 0, output, gemerkt: 0, total: input + output });
   const s = M.zusammenfassen({ heute: '2026-12-28', stand: '2026-12-28T05:00:00Z', monat_beginn: '2026-12-01', zeilen: [zeile('baurecht', 1e6, 1812000), zeile('wissen_pflege', 1e6, 70000), zeile('baurecht', 5e6, 0, '2026-11-30'), zeile('projekt_check', 1e5, 30000), zeile('kosten', 1e6, 0)] });
   assert.equal(M.budgetText(s).replace(/\s/g, ' '), 'Von sich aus liest das Office im Monat für höchstens 7,00 $: Baurecht 3,00 $, Projektwissen 3,00 $, Projekt-Check 1,00 $. Im Dezember bisher: Baurecht 10,06 $ (aufgebraucht, weiter am 1. Januar), Projektwissen 1,35 $, Projekt-Check 0,25 $. Was Sie öffnen, fragen oder hochladen, läuft immer.');
 });

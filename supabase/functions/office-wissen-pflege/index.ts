@@ -7,6 +7,7 @@
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {GRENZEN, MODELL, VERSION, pflegeLauf} from "../_office/wissen-pflege.mjs";
 import {verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
+import {auftragUndInhalt} from "../_office/ki-anfrage.mjs";
 
 // Vergleich in gleicher Zeit, damit die Antwortzeit nichts über das Geheimnis verrät.
 function geheimnisPasst(gegeben: string, erwartet: string) {
@@ -58,8 +59,7 @@ Deno.serve(async req => {
         body: JSON.stringify({
           model: modell, store: false, max_output_tokens: a.aufgabe === "seite" ? 16000 : 8000,
           reasoning: {effort: a.aufwand === "medium" ? "medium" : "low"},
-          instructions: a.anweisung,
-          input: [{role: "user", content: [{type: "input_text", text: a.eingabe}]}],
+          ...auftragUndInhalt(a.anweisung, [{type: "input_text", text: a.eingabe}]),
           text: {format: {type: "json_schema", name: "office_wissen_" + a.aufgabe + "_v1", strict: true, schema: a.schema}}
         })
       });
