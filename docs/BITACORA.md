@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Differenz, die man einem anderen Programm zuschreibt, erst nachrechnen: Hier war es der eigene Aufschlag. Und: Ein Monatsbudget für die Arbeit im Hintergrund (PR #522) hat Gari abgelehnt. Eine Grenze hält die Arbeit an; gebraucht wird eine Zahl, der man glauben kann.
 - Quedó pendiente o sin probar: die erste wirkliche Anfrage nach dem Deploy.
 - Nachtrag: PR #520 wurde am 28.12.2026 um 05:31 zusammengeführt, PR #521 um 05:43. Beide Male die neun Funktionen ausgeliefert (401 ohne Anmeldung), 24 und 22 Dateien live gleich. In der Datenbank stehen 230 Texte, 147 davon mit den Dateien des Repositoriums verglichen und gleich, kein Satz ohne Halt. PR #522 und #523 sind ohne Merge geschlossen.
-- PR: (siehe Merge)
+- PR: #524
 
 ---
 
