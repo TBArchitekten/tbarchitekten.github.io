@@ -61,7 +61,7 @@ test('Am Hang: Ein Gartengeschoss sagt, wie tief das Gelände auf seiner Seite l
 });
 test('Ohne Fußbodenhöhen folgt nur eine Obergrenze, und nur solange sie unter 7 m bleibt; sonst fragt das Office',()=>{
   const licht=n=>({licht:W(n,'LRH '+String(n).replace('.',','))}),zwei=rechne({geschosse:[G('UG',-1,null,licht(3.3)),G('EG',0,null,licht(2.9)),G('OG',1,null,licht(2.7))]},{nutzung:'ausstellung'});
-  assert.deepEqual([zwei.hoehe.n,zwei.hoehe.b.x],[4.7,1]);assert.match(zwei.hoehe.b.h,/mehr als 4,7 m sind es bei zwei Geschossen mit diesen lichten Höhen nicht/);assert.equal(zwei.geschosse.n,2);
+  assert.deepEqual([zwei.hoehe.n,zwei.hoehe.b.x],[4.7,1]);assert.match(zwei.hoehe.b.h,/mehr als 4,70 m sind es bei zwei Geschossen mit diesen lichten Höhen nicht/);assert.equal(zwei.geschosse.n,2);
   assert.equal(rechne({geschosse:[G('EG',0,null,licht(2.6)),G('OG',1,null,licht(2.6)),G('DG',2,null,licht(2.6))]}).hoehe,null,'drei Geschosse: Sie könnten über 7 m liegen');
   assert.equal(rechne({geschosse:[G('EG',0,null),G('DG',2,null)]}).hoehe,null,'ein Geschoss fehlt');
   // Nur nach den Grundrissen gezählt, ist die Zahl der Geschosse eine Untergrenze.

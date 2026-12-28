@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-28 · Claude · Baurecht: Kein Satz nennt eine Nummer, die nur der Auftrag kennt
+
+- Qué cambió y por qué: Beim letzten Durchlesen aller fünf Projekte standen in sechs Sätzen Kürzel wie «gelten G5 und G6» oder «liegt nach G1 in Gebäudeklasse 1 bis 3». Es sind die Nummern, unter denen das Modell die gerechneten Ergebnisse bekommt; wer den Satz liest, kennt sie nicht.
+  - **Der Satz verliert die Nummer oder bekommt den Namen:** «nach G1 in Gebäudeklasse 3» wird «in Gebäudeklasse 3», «gelten G5 und G6» nennt die beiden Nachweise. F90 oder G30 bleiben, was sie sind. Der Auftrag an das Modell sagt es jetzt auch.
+  - **«Im Projekt entschieden» heißt nur, was entschieden ist:** Vorher stand es auch vor dem, was ein Bebauungsplan festsetzt oder eine Studie sagt. Das steht jetzt als «Im Projekt festgehalten».
+  - Eine Höhe stand im selben Satz einmal als 7,00 m und einmal als 7,0 m.
+- Archivos: `supabase/functions/_office/{baurecht-regeln,haus-geometrie}.mjs`, `vorschriften-projekt.js`, `docs/VORSCHRIFTEN.md`, `tests/office-baurecht-pruefen.test.mjs`, `tests/browser/office-baurecht-projekt.chromium.mjs`.
+- Base de datos: keine Migration. Die sechs abgelegten Sätze sind berichtigt; gelesen wird deshalb kein Haus neu.
+- Deploy de funciones: `office-baurecht-ai`, `office-projekt-check`; noch nicht geschehen.
+- Cómo se probó: die sechs Sätze selbst (ohne Projekt), dazu Nummern in Klammern, am Satzanfang und nach «richtet sich», und Bauteile wie F90; alle abgelegten Sätze der fünf Projekte danach durchsucht: keine Nummer mehr.
+- Aprendizaje: Nach jeder Lesung auch nach den Wörtern des Auftrags suchen, nicht nur nach falschen Aussagen.
+- Quedó pendiente o sin probar: Der geänderte Auftrag wirkt erst bei der nächsten Lesung eines Hauses.
+- Nachtrag: PR #516 wurde am 28.12.2026 um 02:29 zusammengeführt, `office-vorschriften` bis 02:30 ausgeliefert (401 ohne Anmeldung), 5 Dateien live gleich. Die beiden Texte mit der höheren Nummer hat der Server ersetzt, ohne eine Änderung des Gesetzes daraus zu machen. Beim Nachsehen fanden sich drei weitere solche Einträge vom 26.12. (zwei Hamburger Texte, die Thüringer Bauordnung); auch sie sind zurückgenommen, ohne etwas zu löschen.
+- PR: #517
+
+---
+
 ### 2026-12-28 · Vorschriften: In Rheinland-Pfalz zählt auch, was der Titel nicht sagt · Claude
 - Qué cambió y por qué: Das Gesetz im Saarland, dessen Titel weder Bauordnung noch Denkmalschutz nannte, warf dieselbe Frage für die anderen Länder auf.
   - **Rheinland-Pfalz:** Dort sind die Dateien für Maschinen gesperrt, gelesen wurde nur der Titel. Unter jedem Titel stehen aber die Nummern aller Vorschriften, die das Gesetz ändert («BS 213-1» ist die Bauordnung). Die liest das Office jetzt mit. Alle 40 Nummern seit Juli geprüft: keine ändert etwas von uns.

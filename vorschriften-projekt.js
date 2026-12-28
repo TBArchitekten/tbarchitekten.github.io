@@ -187,7 +187,7 @@ function grund(){
 const eigeneAntworten=()=>{const q=h.quelle,w=h.eigen||{};return (q.haeuser.length>1&&w.je?.[q.name]?.antworten)||w.antworten||{}};
 const antworten=()=>Object.entries(eigeneAntworten()).filter(([,x])=>x?.frage).map(([k,x])=>fakt('antwort:'+k,x.frage,x.text,{aus:'person'},'<form class="vs-antwort br-antwort" data-vp-form="antwort" data-k="'+esc(k)+'"><input id="vsA-'+esc(k)+'" autocomplete="off" enterkeyhint="done" maxlength="280" value="'+esc(x.text)+'" aria-label="'+esc(x.frage)+'"><button type="submit" class="btn btn-secondary">Ändern</button></form><button type="button" class="vs-link" data-vp="antwort-weg" data-wert="'+esc(k)+'">Antwort entfernen</button>')).join('');
 /* Was die Unterlagen selbst zum Baurecht sagen und an keinem Ergebnis steht */
-function festgehalten(){const r=rechne(),l=r&&(r.angaben.hoehe!==null||recht?.hat())?mitNotizen(r).rest:[...h.quelle.projekt];return l.length?'<details class="vs-fakt" data-fakt="fest"><summary><span class="vs-was">Im Projekt außerdem festgehalten</span><b>'+l.length+(l.length===1?' Notiz':' Notizen')+'</b></summary><div>'+l.map(x=>'<div class="vs-fest"><p class="vs-was">'+esc(P.SACHE[x.thema]?.[0]||'Außerdem')+'</p>'+notiz(x,r)+'</div>').join('')+'</div></details>':''}
+function festgehalten(){const r=rechne(),l=r&&(r.angaben.hoehe!==null||recht?.hat())?mitNotizen(r).rest:[...h.quelle.projekt];return l.length?'<details class="vs-fakt" data-fakt="fest"><summary><span class="vs-was">Im Projekt außerdem festgehalten</span><b>'+l.length+(l.length===1?' Notiz':' Notizen')+'</b></summary><div>'+l.map(x=>'<div class="vs-fest"><p class="vs-was">'+esc(P.SACHE[x.thema]?.[0]||'Außerdem')+'</p>'+notiz(x,r,true)+'</div>').join('')+'</div></details>':''}
 const modellText=()=>{const m=h.modell;if(!m)return '';const am=/^\d{4}-\d\d-\d\d/.exec(s(m.geschrieben))?.[0];return h.quelle?.haeuser.length>1&&!s(m.haus)?' Welches Haus das Modell «'+ohneEndung(m.name)+'» zeigt, steht noch nicht fest.':' Die Maße kommen aus dem Modell «'+ohneEndung(m.name)+'»'+(am?', Stand '+K.datum(am):'')+'.'};
 const zeitpunkt=t=>{const d=new Date(t);return d.toLocaleDateString('de-DE',{timeZone:'Europe/Berlin',day:'2-digit',month:'2-digit',year:'numeric'})+', '+d.toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'})};
 function standZeile(){
@@ -198,13 +198,15 @@ function standZeile(){
 // ---------- Was das Projekt selbst schon sagt ----------
 const ZU={gebaeudeklasse:['klasse'],sonderbau:['sonderbau'],versammlung:['vstaettv','sonderbau'],verfahren:['verfahren'],statik:['statik'],brandschutz:['brandschutz'],rettungsweg:['leiter','weg'],aufzug:['aufzug'],barrierefrei:['oeffentlich','barriere'],stellplatz:['stellplatz']};
 const STAND_WORT={entschieden:'Im Projekt entschieden',angenommen:'Im Projekt angenommen',offen:'Im Projekt offen'};
+/* Entschieden hat das Projekt, was als Entscheidung oder Festlegung abgelegt ist. Was ein Bebauungsplan, eine Studie oder die Angaben sagen, ist festgehalten. */
+const nurGesagt=x=>x.stand==='entschieden'&&x.beleg?.art!=='entscheidung'&&!/festlegung|entscheidung/i.test(s(x.beleg?.name));
 const quelleKurz=b=>b?'<span class="vs-quelle">'+esc(herkunft(b))+(b.art==='dokument'&&b.id?' <button type="button" class="vs-link" data-vp="datei" data-wert="'+esc(b.id)+'" data-seite="'+esc(s(b.stelle).replace(/\D+/g,''))+'">öffnen</button>':'')+'</span>':'';
 /* Nennt das Projekt eine andere Gebäudeklasse, als aus den Maßen folgt, oder schließt es eine Verordnung aus, die danach gelten kann, steht das daneben. */
 const anders=(x,r)=>{
   if(x.thema==='versammlung')return /versammlungsst/i.test(x.satz)&&/(?<!\p{L})nicht(?!\p{L})|(?<!\p{L})keine?(?!\p{L})/iu.test(x.satz)&&['ja','offen'].includes(r?.ergebnisse?.find(e=>e.id==='vstaettv')?.stand)?'Aus den Maßen folgt das nicht.':'';
   const k=x.thema==='gebaeudeklasse'?K.klasseAus(x.satz):0;return k&&r?.klasse&&(k<r.klasse.von||k>r.klasse.bis)?'Aus den Maßen folgt etwas anderes.':'';
 };
-const notiz=(x,r)=>'<p class="vs-notiz'+(x.stand==='offen'||anders(x,r)?' ist-frage':'')+'"><i>'+STAND_WORT[x.stand]+':</i> '+esc(x.satz)+(anders(x,r)?' <b>'+anders(x,r)+'</b>':'')+quelleKurz(x.beleg)+'</p>';
+const notiz=(x,r,liste=false)=>'<p class="vs-notiz'+(x.stand==='offen'||anders(x,r)?' ist-frage':'')+'">'+(nurGesagt(x)?liste?'':'<i>Im Projekt festgehalten:</i> ':'<i>'+STAND_WORT[x.stand]+':</i> ')+esc(x.satz)+(anders(x,r)?' <b>'+anders(x,r)+'</b>':'')+quelleKurz(x.beleg)+'</p>';
 function mitNotizen(r){
   const da=new Set(r.ergebnisse.map(e=>e.id)),je={},rest=[];for(const x of h.quelle.projekt){const id=(ZU[x.thema]||[]).find(k=>da.has(k));if(id)(je[id]||=[]).push(x);else rest.push(x)}
   return {je,rest};
