@@ -3,8 +3,8 @@ import os, re
 from collections import Counter
 U = 'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/'
 # Bis GBl. 2026 Nr. 127 vom 23.12.2026 durchgesehen; Nr. 69 bis 72 und 100 bis 103 fehlen im Archiv.
-for n in ('1995-033', '1996-003', '1997-004', '1997-015=bw-gavo-1997', '2001-003', '2003-005', '2004-008=bw-vstaettvo-2004', '2004-010', '2004-017', '2005-016', '2007-009', '2010-002', '2011-001', '2012-003', '2013-017', '2014-003', '2014-015', '2014-024', '2015-014', '2017-005', '2017-023', '2018-019', '2020-027', '2020-028', '2020-045', '2020-046',
-          '2021-003', '2021-031', '2022-001', '2022-016', '2022-038', '2022-039', '2023-002', '2023-020', '2025-025', '2025-053', '2025-077', '2025-124', '2026-011', '2026-020'):
+for n in ('1995-033', '1996-003', '1997-004', '1997-015=bw-gavo-1997', '2001-003', '2003-005', '2004-008=bw-vstaettvo-2004', '2004-010', '2004-017', '2005-016', '2007-009', '2010-002', '2011-001', '2012-003', '2013-017', '2013-018', '2014-003', '2014-015', '2014-024', '2015-014', '2017-005', '2017-023', '2018-019', '2020-027', '2020-028', '2020-045', '2020-046',
+          '2021-003', '2021-005', '2021-031', '2022-001', '2022-016', '2022-038', '2022-039', '2023-002', '2023-020', '2025-025', '2025-053', '2025-077', '2025-124', '2026-011', '2026-020'):
     n, _, name = n.partition('='); j, h = n.split('-'); heft(name or 'bw-' + n, f'{U}{j}/GBl{j}{int(h):0{3 if int(j) >= 2024 else 2}d}.pdf')
 T = dict(spalten=1, kopf=55, fuss=42, feste=((43, 363), (57, 377)), fett=True, mittig=8)
 heft('dschg-tokio', 'https://tobunken.repo.nii.ac.jp/record/9278')
@@ -379,3 +379,5 @@ gesetz('bw-natschg', lesung=1, rand_weg=r'Wohngebäuden|Solarnutzung|Stellplätz
         dict(titel='Gesetz vom 17. Dezember 2020, Artikel 8', heft='bw-2020-046', ab=r'^Änderung des Naturschutzgesetzes$', bis=r'^Artikel 9$'),
         dict(titel='Gesetz vom 7. Februar 2023, Artikel 11', heft='bw-2023-002', ab=r'^Änderung des Naturschutzgesetzes$', bis=r'^Artikel 12$'),
         dict(titel='Gesetz vom 18. November 2025, Artikel 5', heft='bw-2025-124', **N, ab=r'^Änderung des Naturschutzgesetzes$', bis=r'^Artikel 6$', gelesen={**ABSTAND, r'^\( (\d)\)': r'(\1)'}, hand={'1.b': nichts}, danach=lambda g: g.teil('8')['inhalt'][0].__setitem__(1, ''))], worte={'D ie Naturschutzbehörde': 'Die Naturschutzbehörde', **{a + ' ' + b: a + b for a, b in (x.split('|') for x in 'Ab|weichend De|zember Rechtsv|erbindlich Stellungn|ahme Tü|bingen betrof|fenen eins|chließlich kos|tenlosen so|weit verurs|achen'.split())}})
+gesetz('bw-zwewg', lesung=1, giltAb='2021-02-16', stand='vom 19. Dezember 2013 (GBl. S. 484), geändert am 4. Februar 2021 (GBl. S. 116)', quelle='', stamm=dict(heft='bw-2013-018', trennstellen=True, je_seite=BLATT_2013, seiten=(4, 5), kopf=40, ohne=(r'^Nr\. 18\b',), ab=r'^ZwEWG\)$', bis=r'^Das vorstehende Gesetz wird', gelesen=ABSTAND),
+    aenderungen=[dict(titel='Gesetz vom 4. Februar 2021, Artikel 1', heft='bw-2021-005', ab=r'^Änderung des Zweckentfremdungsverbotsgesetzes$', bis=r'^Artikel 2$')], worte={})

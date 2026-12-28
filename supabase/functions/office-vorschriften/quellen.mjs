@@ -19,7 +19,7 @@
 // gruppe: wo es in der Liste steht (FACH in vorschriften-kern.js). Ein neues Gesetz braucht eine Zeile hier und eine in vorschriften-verweis.js.
 const by=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'by-'+id,land:'BY',kuerzel,titel,einheit:x.einheit||'§',gruppe,art:'byrecht',quelle,url:'https://www.gesetze-bayern.de/Content/Document/'+quelle,muster:'https://www.gesetze-bayern.de/Content/Document/'+quelle+'-{nr}',...x});
 // Die Nummer, unter der gesetze-im-internet.de ein Gesetz führt: So heißt sein amtliches XML.
-const DOK=Object.freeze({arbst_ttv_2004:'BJNR217910004',bbaug:'BJNR003410960',baunvo:'BJNR004290962',baustellv:'BJNR128300998',bbodschg:'BJNR050210998',bgb:'BJNR001950896',bimschg:'BJNR007210974',bimschv_1_2010:'BJNR003800010',bnatschg_2009:'BJNR254210009',erbbauv:'BJNR000720919',geig:'BJNR035400021',geg:'BJNR172810020',gwb:'BJNR252110998',hoai_2013:'BJNR227600013',planzv_90:'BJNR000580991',rog_2008:'BJNR298610008',uvpg:'BJNR102050990',vgv_2016:'BJNR062410016',vwgo:'BJNR000170960',woeigg:'BJNR001750951',whg_2009:'BJNR258510009',woflv:'BJNR234610003'});
+const DOK=Object.freeze({arbst_ttv_2004:'BJNR217910004',bbaug:'BJNR003410960',baunvo:'BJNR004290962',baustellv:'BJNR128300998',bbodschg:'BJNR050210998',bgb:'BJNR001950896',bimschg:'BJNR007210974',bimschv_1_2010:'BJNR003800010',bnatschg_2009:'BJNR254210009',erbbauv:'BJNR000720919',fstrg:'BJNR009030953',geig:'BJNR035400021',geg:'BJNR172810020',gwb:'BJNR252110998',hoai_2013:'BJNR227600013',planzv_90:'BJNR000580991',rog_2008:'BJNR298610008',uvpg:'BJNR102050990',vgv_2016:'BJNR062410016',vwgo:'BJNR000170960',woeigg:'BJNR001750951',whg_2009:'BJNR258510009',woflv:'BJNR234610003'});
 // Jedes Bundesgesetz liegt zweimal offen: das amtliche XML, wie es ein Archiv von gesetze-im-internet.de übernimmt, und dasselbe Gesetz als Markdown in einer zweiten Sammlung.
 export const bundAdressen=v=>({xml:'https://raw.githubusercontent.com/QuantLaw/gesetze-im-internet/data/data/items/'+v.quelle+'/'+v.dok+'.xml',md:'https://raw.githubusercontent.com/Gesetze-fuer-KI/bundesrecht/main/'+v.quelle.slice(0,2)+'/'+v.quelle+'.md'});
 // Diese Anlagen gibt die zweite Sammlung nicht vollständig wieder (Kennzeichen ihrer Wörter, lesen.mjs, ausBeiden). Neu: node scripts/vorschriften/bund-abzug.mjs
@@ -79,6 +79,8 @@ export const VORSCHRIFTEN=Object.freeze([
   by('natschg','BayNatSchG','BayNatSchG','Bayerisches Naturschutzgesetz','umwelt',{einheit:'Art.'}),
   by('wg','BayWG','BayWG','Bayerisches Wassergesetz','umwelt',{einheit:'Art.'}),
   by('strwg','BayStrWG','BayStrWG','Bayerisches Straßen- und Wegegesetz','umwelt',{einheit:'Art.'}),
+  by('waldg','BayWaldG','BayWaldG','Bayerisches Waldgesetz','umwelt',{einheit:'Art.'}),
+  by('zwewg','BayZwEWG2008','ZwEWG','Zweckentfremdungsgesetz','wohnen',{einheit:'Art.'}),
   ablage('by-hhr','HHR','Hochhausrichtlinie (Richtlinie über die bauaufsichtliche Behandlung von Hochhäusern)','technik',{url:'https://www.gesetze-bayern.de/Content/Document/BayVwV306092'}),
   ablage('by-baytb','BayTB','Bayerische Technische Baubestimmungen','technik',{url:'https://www.gesetze-bayern.de/Content/Document/BayVV_2132_3_B_15282',wache:'BayMBl. Nr. 480'}),
   {id:'bw-lbo',land:'BW',kuerzel:'LBO',titel:'Landesbauordnung für Baden-Württemberg',einheit:'§',gruppe:'bauordnung',art:'datei',quelle:'bw-lbo.json',lesung:1,url:'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/2026/GBl2026044.pdf',muster:'',
@@ -103,6 +105,7 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('bw-lkreiwig','LKreiWiG','Landes-Kreislaufwirtschaftsgesetz','umwelt',{url:'https://www.landesrecht-bw.de/'}),
   ablage('bw-wg','WG','Wassergesetz für Baden-Württemberg','umwelt',{url:'https://www.landesrecht-bw.de/'}),
   ablage('bw-natschg','NatSchG','Naturschutzgesetz','umwelt',{url:'https://www.landesrecht-bw.de/'}),
+  ablage('bw-zwewg','ZwEWG','Zweckentfremdungsverbotsgesetz','wohnen',{url:'https://www.landesrecht-bw.de/'}),
   nw('bauo','32/nw-32203.md','BauO NRW','Landesbauordnung 2018','bauordnung',{lesung:1}),
   nw('baupruefvo','27/nw-27719.md','BauPrüfVO','Verordnung über bautechnische Prüfungen (Bauvorlagen)','bauordnung',{lesung:1,berichtigt:[['Bauantragim vereinfachten','Bauantrag im vereinfachten']]}),
   nw('pruefvo','29/nw-29993.md','PrüfVO NRW','Prüfverordnung (technische Anlagen, wiederkehrende Prüfungen)','bauordnung'),
@@ -258,6 +261,7 @@ export const VORSCHRIFTEN=Object.freeze([
   bund('bbodschg','bbodschg','BBodSchG','Bundes-Bodenschutzgesetz','umwelt',{fna:'2129-32'}),
   bund('bimschg','bimschg','BImSchG','Bundes-Immissionsschutzgesetz','umwelt',{fna:'2129-8'}),
   bund('bimschv1','bimschv_1_2010','1. BImSchV','Verordnung über kleine und mittlere Feuerungsanlagen','umwelt',{fna:'2129-8-1-3'}),
+  bund('fstrg','fstrg','FStrG','Bundesfernstraßengesetz','umwelt',{fna:'911-1'}),
   bund('uvpg','uvpg','UVPG','Gesetz über die Umweltverträglichkeitsprüfung','umwelt',{fna:'2129-20'}),
   bund('woflv','woflv','WoFlV','Wohnflächenverordnung','wohnen'),
   bund('weg','woeigg','WEG','Wohnungseigentumsgesetz','wohnen',{fna:'403-1'}),
