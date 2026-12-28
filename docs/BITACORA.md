@@ -22,13 +22,14 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - **Rheinland-Pfalz:** Dort sind die Dateien für Maschinen gesperrt, gelesen wurde nur der Titel. Unter jedem Titel stehen aber die Nummern aller Vorschriften, die das Gesetz ändert («BS 213-1» ist die Bauordnung). Die liest das Office jetzt mit. Alle 40 Nummern seit Juli geprüft: keine ändert etwas von uns.
   - **Bremen:** Dort liest das Office kein Blatt. Alle Gesetze, die die Bürgerschaft seit September beschlossen hat, sind geöffnet und durchsucht; nur das zum Wohnen und Betreuen betrifft uns, und das steht schon dabei. Die Novelle vom August nennt selbst die letzte Änderung der Bauordnung, und die war da.
   - **Hamburg, Berlin, Hessen, Niedersachsen, Baden-Württemberg, Thüringen, Schleswig-Holstein:** Hier liest das Office den ganzen Text, nicht den Titel.
-- Archivos: `office-vorschriften/landesblatt.mjs`, `tests/office-vorschriften-landesblatt.test.mjs`, Anleitung, Technik, ESTADO.
-- Base de datos: keine Änderung.
+  - **Eine Berichtigung ist kein neues Recht:** Zwei der drei verklebten Stellen von eben legte das Office als Änderung des Gesetzes ab, weil ich die Nummer der Lesung nicht erhöht hatte. In der Datenbank ist das zwei Minuten später berichtigt, die Nummern stehen jetzt höher, und ein Test verlangt künftig zu jedem geänderten Text einen Grund.
+- Archivos: `office-vorschriften/landesblatt.mjs`, `tests/office-vorschriften-{landesblatt,wortlaut}.test.mjs`, neu `scripts/vorschriften/lesungen.mjs` und `tests/vorschriften-lesungen.json`, `scripts/vorschriften/{aus_pdf,aus_synopse_be}.py`, `vorschriften-texte/{be-bauobln,sh-vvtb}.json` (nur die Nummer der Lesung), Anleitung, Technik, ESTADO.
+- Base de datos: keine Migration; bei zwei Vorschriften der falsche Eintrag «gelesen am 28.12.2026» zurückgenommen (nichts gelöscht: die beiden alten Fassungen liegen unter `alt-…`).
 - Deploy de funciones: `office-vorschriften`; noch nicht geschehen.
-- Cómo se probó: die echte Seite von heute (25 Nummern) und erfundene Einträge mit fremdem Titel, mit längeren Nummern, die unsere enthalten, und ohne Nummer.
+- Cómo se probó: die echte Seite von heute (25 Nummern) und erfundene Einträge mit fremdem Titel, mit längeren Nummern, die unsere enthalten, und ohne Nummer. Der neue Test schlägt mit den beiden Texten von vorher an.
 - Aprendizaje: Ein Fehler an einer Stelle ist eine Frage an alle anderen.
 - Quedó pendiente o sin probar: die erste Nacht.
-- Nachtrag: (PR #515)
+- Nachtrag: PR #515 wurde am 28.12.2026 um 02:05 zusammengeführt, die neun Funktionen gleich danach ausgeliefert (401 ohne Anmeldung), 31 Dateien live gleich. Die vier Texte sind gelesen: in der Bauordnung des Saarlands 43 Paragrafen geändert und einer entfallen, im Denkmalschutzgesetz fünf; kein Satz und keine Zahl verlor ihren Halt, alle 217 Texte stimmen mit dem Repo überein.
 - PR: (siehe Merge)
 
 ---
