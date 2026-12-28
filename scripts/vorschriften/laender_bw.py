@@ -357,6 +357,7 @@ def natschg_anlagen(g, pdf):
     for z in zeilen:
         x = eng(re.sub(r'^(?:# |[–|] |\d\. )', '', z))
         if not z.startswith(geaendert) and x not in hefte and not all(eng(y) in hefte for y in re.split(r'(?<=[.:;,)]) ', z)): raise SystemExit('steht nicht im Blatt: ' + z[:160])
+    p = g.teil('37'); erste = p['inhalt'][0][2].pop(0); assert not p['titel'] and erste[1] == 'Allgemeine Schutzvorschriften, Verschlechterungsverbot (zu § 33 BNatSchG)', erste; p['titel'] = erste[1]  # die Überschrift hing am Text
     g.teil('anlage-1').update(titel='Kleine Naturräume Dritter Ordnung in Baden-Württemberg zur Durchführung von Ersatzmaßnahmen (zu § 15 Absatz 1)', inhalt=[['a', '', [['f', 'Die Karte steht im GBl. 2015 S. 610.']]]])
     g.teil('anlage-2').update(titel='Definitionen der gesetzlich geschützten Biotope (zu § 33 Absatz 1)', inhalt=aus_text('\n'.join(re.sub(r'^# ', '| ', z) for z in zeilen)))
 
