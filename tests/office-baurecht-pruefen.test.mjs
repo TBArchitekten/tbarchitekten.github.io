@@ -140,6 +140,21 @@ test('Fragen sind Fragen, ein Grund ohne Halt zählt nicht',()=>{
   assert.deepEqual(e.fraglich,[{r:['treppe/by-baybo:32/5'],a:'saal',f:'Wie groß ist der Saal?',wv:'die Breite der Treppe',wo:'im Grundriss',such:['Saal','Foyer']}]);assert.deepEqual(e.nicht,[{r:['aufzug/by-baybo:37/4'],g:'Das Haus ist 9,30 m hoch'}]);assert.ok(e.punkte.some(p=>p.roh&&p.r.includes('treppe/by-baybo:32/6'))&&e.punkte.some(p=>p.r.includes('aufzug/by-baybo:37/5')));
 });
 
+test('Die Nummern des Auftrags stehen in keinem Satz: Wer ihn liest, kennt kein G1',()=>{
+  const n={G:['Gebäudeklasse','Sonderbau','Aufzug','Verfahren','Standsicherheitsnachweis','Brandschutznachweis','Statik','Tragende Wände'],P:['Treppe im Turm'],F:['Wie groß ist der Saal?']},o=t=>R.ohneNummern(t,n);
+  assert.equal(o('Das Haus ist nach G1 Gebäudeklasse 3 und kein Hochhaus.'),'Das Haus ist Gebäudeklasse 3 und kein Hochhaus.');assert.equal(o('Für das Haus kommt laut G1 nur Klasse 1 bis 3 in Betracht.'),'Für das Haus kommt nur Klasse 1 bis 3 in Betracht.');
+  assert.equal(o('Für Bauteile im Dachraum gilt der Feuerwiderstand nach Gebäudeklasse gemäß G8.'),'Für Bauteile im Dachraum gilt der Feuerwiderstand nach Gebäudeklasse.');assert.equal(o('Kein Sonderbau (G2, G4 und G5); ein Aufzug (siehe G3) kommt dazu.'),'Kein Sonderbau; ein Aufzug kommt dazu.');
+  // Trägt die Nummer den Satz, steht dort ihr Name.
+  assert.equal(o('Für die Prüfung gelten G5 und G6.'),'Für die Prüfung gelten „Standsicherheitsnachweis“ und „Brandschutznachweis“.');assert.equal(o('Der Umfang richtet sich nach G5 und dem Katalog.'),'Der Umfang richtet sich nach „Standsicherheitsnachweis“ und dem Katalog.');assert.equal(o('Laut G1 gilt Klasse 3.'),'Laut „Gebäudeklasse“ gilt Klasse 3.');assert.equal(o('Offen bleibt P1.'),'Offen bleibt „Treppe im Turm“.');
+  // Was der Auftrag nicht zählt, ist etwas anderes.
+  for(const t of ['Wände F90, Verglasung G30 (F30).','Türen nach F30 im Gang','Raum EG12 und UG1','GK 3','Haus ohne Nummer'])assert.equal(o(t),t);
+  const e=pr({punkte:[punkt([1,2],{titel:'Treppe nach G1 breit',heisst:'Die Treppe ist laut G1 mindestens 1,00 m breit.',warum:'das Haus ist nach G1 Klasse 3'}),punkt([5],{stand:'offen',heisst:'Eine Toilette je Wohnung.',schritt:'Lage gemäß G2 festlegen'})],gerechnet:[{regeln:[3],ergebnis:'G2'}],nicht:[{regeln:[4],grund:'Das Haus liegt nach G1 in Klasse 3'}]},{umfeld:'Klasse 3, Höhe 9,30 m'});einmal(e);
+  assert.deepEqual([e.punkte[0].t,e.punkte[0].h,e.punkte[0].w,e.punkte[1].sch,e.nicht[0].g,e.gerechnet[0].e],['Treppe breit','Die Treppe ist mindestens 1,00 m breit.','das Haus ist Klasse 3','Lage festlegen','Das Haus liegt in Klasse 3','aufzug']);
+  const g=R.sammle([{paket:'rettung',ergebnis:{punkte:[{r:['b'],t:'Treppe im Turm',h:'H',st:'offen',ph:'LPH3',g:'hoch',wer:'buero'}],fraglich:[]}}]),y=R.pruefeGesamt({satz:'Der Entwurf hängt nach G1 an der Treppe (P1).',klaeren:[{punkte:[1],ergebnis:'',stand:'offen',titel:'Treppe',heisst:'Sie ist laut G1 zu klären.',schritt:'P1 klären',wer:'buero'}],einfach:[],fragen:[],nebenfaelle:[]},g,'',[{id:'klasse',name:'Gebäudeklasse'}]);
+  assert.deepEqual([y.satz,y.klaeren[0].h,y.klaeren[0].sch],['Der Entwurf hängt an der Treppe.','Sie ist zu klären.','„Treppe im Turm“ klären']);
+  for(const a of [R.ANWEISUNG,R.ANWEISUNG_GESAMT])assert.match(a,/In einem Satz steht, was sie bedeuten/);
+});
+
 // ---------- Die Seite ----------
 const x=(r,st,ph='LPH3',g='mittel',mehr={})=>({r:[].concat(r),t:'T '+r,h:'H',st,ph,g,wer:'buero',...mehr}),PAKETE=[{paket:'rettung',ergebnis:{punkte:[x('a','beachten'),x('b','offen','LPH3','hoch'),x('c','offen','LPH5','niedrig'),x('d','eingehalten')],gerechnet:[{r:['g'],e:'klasse'}],fraglich:[{r:['f1'],a:'saal',f:'Wie groß?',wv:'Rettungswege'}],nicht:[{r:['n1','n2'],g:'Keine Garage'}]}},
   {paket:'technik-2',ergebnis:{punkte:[x('e','widerspricht','LPH4','mittel'),x('h','widerspricht','LPH5','hoch'),x('i','beachten','LPH8')],gerechnet:[],fraglich:[{r:['f2','f3'],a:'saal',f:'Welche Fläche?',wv:'Sicherheitslicht'},{r:['f4'],a:'andere',f:'Gibt es eine Küche?'}],nicht:[{r:['n3'],g:'Keine Garage'}]}}];

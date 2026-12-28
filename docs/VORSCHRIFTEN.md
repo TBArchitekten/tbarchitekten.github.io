@@ -47,7 +47,7 @@ Der Assistent antwortet mit demselben Ergebnis: «Was gilt für unser Haus?», �
 - **Jede Angabe** zum Haus steht mit ihrer Unterlage da. Aufgeklappt folgen das Zitat, die Rechnung und der Weg zum Plan.
 - **Aus dem Modell:** Liegt im Reiter «Modell» ein Stand, kommen Höhen, Geschosse und Flächen gemessen von dort.
 - **Berichtigen:** Ein Wert lässt sich ändern oder ergänzen. Er gilt sofort für das ganze Team und geht Unterlage und Modell vor. **Eintrag entfernen** nimmt ihn zurück. Dort stehen auch die Antworten auf Fragen.
-- **Im Projekt entschieden, angenommen oder offen:** Was Protokolle, Angebote und Pläne selbst zum Baurecht sagen, steht beim passenden Ergebnis. Folgt aus den Maßen etwas anderes, sagt es die Zeile.
+- **Im Projekt entschieden, angenommen, offen oder festgehalten:** Was Protokolle, Angebote und Pläne selbst zum Baurecht sagen, steht beim passenden Ergebnis. «Entschieden» ist, was als Entscheidung oder Festlegung abgelegt ist; was ein Bebauungsplan oder eine Studie sagt, ist festgehalten. Folgt aus den Maßen etwas anderes, sagt es die Zeile.
 - Bei mehreren Häusern steht zuerst das strengste da: das höchste, am Hang mit dem tieferen Gelände, sonst das größere. Oben wechselt man.
 - **Studien und Pläne anderer:** Aus einer Machbarkeitsstudie des Büros gilt die empfohlene Fassung. Eine frühere Planung anderer ist Hintergrund, kein eigenes Haus. Brandschutzkonzept, Statik, Vermessung und Bebauungsplan zählen ganz.
 - **Mit anderen Maßen durchspielen** öffnet das Formular mit den Werten des Projekts. Es ändert daran nichts, bis man sie übernimmt. **Alle Vorschriften** führt zu Themen, Gesetzen, Ländern und Urteilen.

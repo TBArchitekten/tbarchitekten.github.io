@@ -85,7 +85,7 @@ export function geometrie(h, { beleg, text = () => '', nutzung = 'wohnen', verme
     const unten = g.filter(x => x.e >= 0 && x.e < oben.e), je = x => x.licht ? x.licht.n + GRENZEN.decke : GRENZEN.ohneLicht[nutzung] || GRENZEN.sonst;
     if (unten.length === oben.e) {
       const bis = Math.ceil((unten.reduce((a, x) => a + je(x), 0) + (mittel !== null ? Math.max(0, -mittel) : GRENZEN.gelaendeUnbekannt)) * 10 - 1e-6) / 10, q = unten.find(x => x.licht)?.licht.b || { s: oben.plan || unten.find(x => x.plan)?.plan || 0, z: '' };
-      if (bis <= GRENZEN.klein + 1e-6 && q.s) hoehe = { n: bis, b: { ...q, x: 1, h: 'Die Pläne nennen keine Fußbodenhöhen; mehr als ' + de(bis, 1) + ' m sind es bei ' + (oben.e === 0 ? 'einem Geschoss' : (WORT[oben.e + 1] || oben.e + 1) + ' Geschossen') + (unten.some(x => x.licht) ? ' mit diesen lichten Höhen' : '') + ' nicht' } };
+      if (bis <= GRENZEN.klein + 1e-6 && q.s) hoehe = { n: bis, b: { ...q, x: 1, h: 'Die Pläne nennen keine Fußbodenhöhen; mehr als ' + de(bis) + ' m sind es bei ' + (oben.e === 0 ? 'einem Geschoss' : (WORT[oben.e + 1] || oben.e + 1) + ' Geschossen') + (unten.some(x => x.licht) ? ' mit diesen lichten Höhen' : '') + ' nicht' } };
     }
   }
 
