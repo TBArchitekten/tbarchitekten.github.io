@@ -1106,7 +1106,7 @@ def knoten(l, dok, noten, unter=''):
         gleich = vor is not None and vor.seite == z.seite; luecke = z.oben - vor.unten if gleich else None
         voll = vor is not None and vor.x1 > rechts - 60; endet = vor is None or re.search(r'[.:;,!?]$|\b(und|oder|sowie|wenn)$', vor.text) is not None
         m = MARKE.match(t)
-        if m and m[1] not in '−•▪■□' and vor is not None and not dok.get('frei') and voll and not endet and (luecke or 0) < dok['zeile'] + .42 * z.g and not (stapel and abs(z.x0 - stapel[-1]['x']) < 3): m = None
+        if m and m[1] not in '−•▪■□' and vor is not None and not dok.get('frei') and voll and not endet and (luecke or 0) < dok['zeile'] + dok.get('absatz_ab', .42 * z.g) and not (stapel and abs(z.x0 - stapel[-1]['x']) < 3): m = None
         # «- 2006/42/EG» am Zeilenanfang ist kein Punkt einer Liste, wenn der Satz davor nicht zu Ende ist
         if m:
             marke = m[1]; rest = t[m.end():].strip(); w = art_von(marke)
@@ -1128,7 +1128,7 @@ def knoten(l, dok, noten, unter=''):
         if lg and (lg[1] or not voll) or offen and t.startswith('⟨') and LEGENDE.match(offen[0]):
             if stapel and z.x0 <= stapel[-1]['x'] + 4 or t.startswith('mit '): stapel = []
             neu(t, stapel[-1]['punkt'][1] if stapel else akt[2]); vor = z; continue
-        frisch = offen is None or re.fullmatch(dok.get('fett_zeilen', r'(?!)'), t) or t.startswith('⟨1⟩') or gleich and luecke > dok['zeile'] + .42 * z.g or not gleich and endet and not voll or endet and re.match(r'⟨\d+⟩', t) and stapel and z.x0 < stapel[-1]['ab'] - 3
+        frisch = offen is None or re.fullmatch(dok.get('fett_zeilen', r'(?!)'), t) or t.startswith('⟨1⟩') or gleich and luecke > dok['zeile'] + dok.get('absatz_ab', .42 * z.g) or not gleich and endet and not voll or endet and re.match(r'⟨\d+⟩', t) and stapel and z.x0 < stapel[-1]['ab'] - 3
         if stapel:
             s = stapel[-1]
             if s.get('leer'): s['leer'] = False; s['ab'] = z.x0; neu(t, s['punkt'][1]); vor = z; continue
@@ -1850,8 +1850,8 @@ def zusammen(teile, dok):
 
 
 def benannt(nr):
-    """Wie man die Stelle nennt: «Nr. 5.2», «Nr. A 2.2.1», «Anhang 4 Nr. 1.1»; Paragrafen, Anlagen und Darstellungen heißen, wie sie heißen."""
-    if re.match(r'\d|[A-D] ?\d', nr): return 'Nr. ' + nr
+    """Wie man die Stelle nennt: «Nr. 5.2», «Nr. A 2.2.1», «Nr. A.1.3», «Anhang 4 Nr. 1.1»; Paragrafen, Anlagen und Darstellungen heißen, wie sie heißen."""
+    if re.match(r'\d|[A-D][ .]?\d', nr): return 'Nr. ' + nr
     return re.sub(r'^(Anhang (?:(?:HE )?\d+|[A-C])), (\d.*)$', r'\1 Nr. \2', nr)
 
 
@@ -2440,6 +2440,63 @@ def ohne_hessen(teile):
     if n != 6: sys.exit(f'{n} Fußnotenziffern statt sechs')
 
 
+GLEICHUNGEN_LAERM = {  # im Blatt ein Bild: (Abschnitt, Beginn des ersten und Ende des letzten Absatzes, der dafür gelesen wurde) → was dort steht
+    'a-1-2': (r'\(G1\)', r'.*lg\( 10 \+ 10 \)', ['L_G = 10 · lg (10^(0,1·L_V) + 10^(0,1·L_Z)) (G1)']),
+    'a-1-4': (r'\(G2\)', r'.*nach Maßgabe von Nummer 6\.4', ['L_r = 10 · lg [1/T_r · Σ (j = 1 … N) T_j · 10^(0,1·(L_Aeq,j−C_met+K_T,j+K_I,j+K_R,j))] (G2)', 'mit', 'T_r = Σ (j = 1 … N) T_j', '= 16 h tags', '= 1 h oder 8 h nachts nach Maßgabe von Nummer 6.4']),
+    'a-2-3': (r'LAFmax = 10 lg', r'.*∑ i', ['L_AFmax = 10 · lg Σ (i) 10^(0,1·L_AFmax,i) (G3)']),
+    'a-2-4': (r'\(G4\)', r'.*Schallleistungspegel der Schallquelle', ['L_Aeq(s_m) = L_WAeq + DI + K_0 − 20 · lg (s_m) − 11 dB (G4)', 'Darin bedeutet', 'L_WAeq der mittlere A-bewertete Schallleistungspegel der Schallquelle']),
+    'a-2-5': (r'\(G5\)$', r'.*Informationshaltigkeit K_T', ['L_Aeq,j = 10 · lg [1/T_j · Σ (k) T_E,k,j · 10^(0,1·L_Aeq,k,j)] (G5)', 'A.2.5.2 Zuschlag für Ton- und Informationshaltigkeit K_T']),
+    'a-3-3': (r'KI,j = LAFTeq,j', r'.*\(G6\)', ['K_I,j = L_AFTeq,j − L_Aeq,j (G6)'])}
+
+
+def laerm(teile):
+    """TA Lärm: Die Richtwerte sind eine Tabelle ohne Linien, die sechs Gleichungen Bilder. Die Sammlung hat zwei Hinweise für ihre Leser in die Überschriften geschrieben; die gehören nicht zur
+    Vorschrift. Was sie meinen, steht als Fußnote da: Seit 2017 zählen zwei Verweise auf Nummer 6.1 einen Buchstaben zu wenig."""
+    t = {x['schluessel']: x for x in teile}; verzeichnis = t['anhang']; teile.remove(verzeichnis)
+    namen = dict(re.fullmatch(r'(A\.\d\.\d\.\d) (.+)', y).groups() for a in verzeichnis['inhalt'] for x in a[2] for y in re.split(r' (?=A\.\d\.\d\.\d )', x[1]) if re.match(r'A\.\d\.\d\.\d ', y))
+    if len(namen) != 27: raise SystemExit(f'TA Lärm: {len(namen)} Unterabschnitte im Verzeichnis')
+    for nr, meint in (('6-5', 'e bis g'), ('7-4', 'c bis g')):
+        x = t[nr]; k = x['inhalt'][0][2]; x['titel'], hinweis = x['titel'].split(' (Hinweis der ZSV: ')
+        if not re.fullmatch(r'(?:vom )?18\.07\.2017 – Az\.: 4-8822\.10/137/39 Link zum Schreiben\)', k.pop(0)[1]): raise SystemExit(f'TA Lärm {nr}: der Hinweis der Sammlung')
+        k.append(['f', f'Redaktioneller Fehler: Seit die urbanen Gebiete eingefügt sind, sind die Buchstaben {meint} gemeint (Schreiben des Bundesumweltministeriums vom 7. Juli 2017).'])
+    worte = lambda k: ' '.join(z for x in k for z in ([x[1]] if x[0] == 'p' else [y[0] + ' ' + worte(y[1]) for y in x[1]]))
+    k = t['6-1']['inhalt'][0][2]; w = worte(k[1:-1]); zeilen_ = re.findall(r'([a-g]\) in .+?) (?:tags )?(\d\d dB\(A\))(?: nachts (\d\d dB\(A\)))?', w)
+    if [(a[:1], b[:2], c[:2]) for a, b, c in zeilen_] != [('a', '70', ''), ('b', '65', '50'), ('c', '63', '45'), ('d', '60', '45'), ('e', '55', '40'), ('f', '50', '35'), ('g', '45', '35')] or len(buchstaben(w)) != sum(len(buchstaben(a + b + c)) + (len('tagsnachts') if c else 0) for a, b, c in zeilen_): raise SystemExit('TA Lärm 6.1: ' + w)
+    k[1:-1] = [['t', [[['Immissionsort', 1, 1], ['tags', 1, 1], ['nachts', 1, 1]]], [[[a, 1, 1], [b, 1, 1], [c, 1, 1]] if c else [[a, 1, 1], [b, 2, 1]] for a, b, c in zeilen_]]]
+    for x in t['6-5']['inhalt'][0][2]:
+        if x[0] == 'l':
+            for y in x[1]: y[1][0][1] = y[1][0][1].replace(' Uhr ', ' Uhr\n').replace('tagen 0', 'tagen\n0')
+    for nr, (von, bis, gleichung) in GLEICHUNGEN_LAERM.items():
+        k = t[nr]['inhalt'][0][2]; i = [n for n, x in enumerate(k) if x[0] == 'p' and re.match(von, x[1])]; j = [n for n, x in enumerate(k) if x[0] == 'p' and re.fullmatch(bis, x[1]) and i and n >= i[0]]
+        if len(i) != 1 or not j or j[0] - i[0] > 3: raise SystemExit(f'TA Lärm {nr}: die Gleichung')
+        k[i[0]:j[0] + 1] = [['p', x] for x in gleichung]
+    index = [(r'\bL(?=(?:AFTeq|AFmax|AF95|WAeq|Weq|WOkt|Aeq|Ceq|WA)\b)', 'L_'), (r'\bT(?=E,k,j\b|j\b)', 'T_'), (r'\bK(?=[TIR],j\b)', 'K_'), (r'\bTe ilzeit\b', 'Teilzeit'), ('Lᵣ', 'L_r'), ('Tⱼ', 'T_j'), ('K₀', 'K_0'), (r'^Nummer 2\.7 Nummer', 'Nummer 2.7\nNummer')]
+    offen = lambda x: not re.search(r'[.:;,)\]]$|^A\.\d\.\d\.\d |^Tabelle|^mit$|^=|^Darin|[=·]|^(?:T_j|N|L_\w+(?:,j)?|C_met|K_\w(?:,j)?|DI|s_m) ', x)  # kein Satz zu Ende, keine Überschrift, keine Gleichung und keine Legende
+
+    def index_dazu(n):
+        for i, x in enumerate(n):
+            if isinstance(x, str):
+                for a, b in index: x = re.sub(a, b, x)
+                n[i] = x
+            elif isinstance(x, list): index_dazu(x)
+    gesehen = set()
+    for x in teile:
+        index_dazu(x['inhalt']); index_dazu(l := [x['titel']]); x['titel'] = l[0]; k = x['inhalt'][0][2]; i = 0
+        if not x['schluessel'].startswith('a-'): continue
+        while i < len(k) - 1:  # eine tiefgestellte Zeile rückt die nächste ab; der Satz geht weiter
+            if k[i][0] == k[i + 1][0] == 'p' and (offen(k[i][1]) or k[i + 1][1] == 'aufzusummieren.'): k[i][1] += ' ' + k.pop(i + 1)[1]
+            else: i += 1
+        neu = [['a', '', []]]
+        for y in k:
+            m = re.match(r'(A\.\d\.\d\.\d) ', y[1]) if y[0] == 'p' else None
+            if not m: neu[-1][2].append(y); continue
+            soll = buchstaben(namen[m[1]]); name, *rest = [z for z in zerteilt(y[1][m.end():], [len(soll)]) if z.strip()]; gesehen.add(m[1])
+            if buchstaben(name) != soll: raise SystemExit(f'TA Lärm {m[1]}: {name} statt {namen[m[1]]}')
+            neu.append(['a', m[1], [['p', z.strip()] for z in (name, *rest)]])
+        x['inhalt'] = [a for a in neu if a[2]]
+    if gesehen != set(namen): raise SystemExit(f'TA Lärm: ohne Unterabschnitt {set(namen) - gesehen}')
+
+
 NDS_MBL = 'Niedersächsisches Ministerialblatt (niedersachsen.de)'
 MKBWK = 'Ministerium für Kommunen, Bauen, Wohnen und Kultur Rheinland-Pfalz (mkbwk.rlp.de)'
 MLW = 'Ministerium für Landesentwicklung und Wohnen Baden-Württemberg (mlw.baden-wuerttemberg.de)'
@@ -2579,6 +2636,10 @@ DOKUMENTE = {
     'bund-mvkvo': {'lesung': 2, 'art': 'paragraf', 'stand': 'Fassung September 1995, zuletzt geändert Juli 2014', 'quelle': ARGE},
     'bund-mfeuv': {'art': 'paragraf', 'lesung': 3, 'stand': 'Stand September 2007, zuletzt geändert am 28. November 2023', 'quelle': ARGE},
     'bund-meltbauvo': {'titel_fest': {'8': ('Zusätzliche Anforderungen an elektrische Betriebsräume für Energiespeichersysteme', 'systeme')}, 'lesung': 1, 'art': 'paragraf', 'mager': True, 'stand': 'Stand Januar 2009, zuletzt geändert am 22. Februar 2022', 'quelle': ARGE},
+    # Das Umweltministerium zeigt nur die Fassung von 1998 und die Änderung; zusammengeführt steht sie in der Vorschriftensammlung der Gewerbeaufsicht.
+    'bund-talaerm': {'art': 'nummer', 'lesung': 1, 'absatz_ab': 1.2, 'nach': laerm, 'absetzen': [('1', 'Ist für eine nicht genehmigungsbedürftige Anlage'), ('a-3-2', 'Können wegen Erschwernissen')],
+        'berichtigt': [('1', 'BIm-SchG', 'BImSchG'), ('a-3-2', 'wer-den', 'werden'), ('a-3-3', 'vor-herrschende', 'vorherrschende'), ('a-3-5', 'Immissions-orte', 'Immissionsorte')], 'giltAb': '2017-06-09', 'dann': [{'ab': r'^A\.1 +Allgemeine Vorschriften', 'vor': 'A.', 'wurzel': 'Anhang Ermittlung der Geräuschimmissionen'}],
+        'stand': 'vom 26. August 1998 (GMBl S. 503), zuletzt geändert am 1. Juni 2017 (BAnz AT 08.06.2017 B5)', 'quelle': 'Vorschriftensammlung der Gewerbeaufsicht Baden-Württemberg, Nr. 4.1.1, Version 01/2017'},
     'bund-bauturbo': {'vorspann_ab': r'^Paragrafenangaben ohne', 'vorspann_mit': True, 'lesung': 2, 'art': 'nummer', 'stand': 'Beschluss der Fachkommission Städtebau vom 18. März 2026', 'quelle': 'Bauministerkonferenz (is-argebau.de, Mustererlasse, Städtebau)'},
     'bund-voba': {'art': 'paragraf', 'lesung': 3, 'spiegel': True, 'zwischen': (r'^Abschnitt 1$', r'^Abschnitt 2$'), 'wurzel': 'Abschnitt 1 Basisparagrafen', 'aendern': {'3a': voba_3a}, 'dazu': ('bund-vobaeu', 'bund-vobavs'),
         'stand': 'Abschnitt 1 von 2019 (BAnz AT 19.02.2019 B2), § 3a ab 1. Januar 2026 (BAnz AT 16.12.2025 B7); Abschnitte 2 und 3 Ausgabe 2026 (BAnz AT 24.08.2026 B6), anzuwenden seit 8. September 2026', 'quelle': 'Fachinformation Bundesbau (fib-bund.de) und Bundesanzeiger'},

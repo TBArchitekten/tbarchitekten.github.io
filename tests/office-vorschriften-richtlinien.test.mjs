@@ -134,7 +134,11 @@ test('Hessen, Berlin und Rheinland-Pfalz: Jede spätere Änderung steht drin, di
 test('Eine Richtlinie zählt anders als ein Gesetz: Nummern, Anlagen, Anhänge, und der Name des Regelwerks',()=>{
   const v=(t,e='',h='')=>V.verweise(t,e,V.GESETZE,h).filter(x=>x[1]).map(x=>x[0]+' → '+[x[1].v,x[1].s,x[1].a].join(':'));
   assert.deepEqual(v('gilt nicht für Abschnitt 5.1.1 und 6.4.4; § 40 Abs. 2 MBO','bund-mluear'),['Abschnitt 5.1.1 → bund-mluear:5-1:5.1.1','6.4.4 → bund-mluear:6-4:6.4.4','§ 40 Abs. 2 → bund-mbo:40:2']);
-  assert.deepEqual(v('nach DIN 4102-4:2016-05, Abschnitt 11.2.6.3, Satz 1 Nr. 2 und Nr. 6.1 TA Lärm','bund-mluear'),[],'Normen und Aufzählungen bleiben Text');
+  assert.deepEqual(v('nach DIN 4102-4:2016-05, Abschnitt 11.2.6.3, Satz 1 Nr. 2 und Nr. 6.1 TA Luft','bund-mluear'),[],'Normen und Aufzählungen bleiben Text');
+  // Nennt eine Richtlinie eine andere, führt die Nummer zu dieser; der Anhang der TA Lärm zählt «A.1.3».
+  for(const eigen of ['bund-mluear','by-baybo',''])assert.deepEqual(v('nach Nr. 6.1 TA Lärm, Nummer A.1.3 der TA Lärm und Nr. 4.3 der M-LAR',eigen),['Nr. 6.1 TA Lärm → bund-talaerm:6-1:','Nummer A.1.3 der TA Lärm → bund-talaerm:a-1-3:','Nr. 4.3 der M-LAR → bund-mlar:4-3:'],eigen);
+  assert.deepEqual(v('gemäß Anhang 8 der MVV TB und Abschnitt B.3 der Norm','bund-mvvtb26'),['Anhang 8 der MVV TB → bund-mvvtb26:anhang-8:']);assert.deepEqual(v('gemäß Anhang 8 der MVV TB','be-vvtb'),['Anhang 8 der MVV TB → bund-mvvtb:anhang-8:']);
+  assert.deepEqual(v('nach Nummer 6, den Nummern A.1.6 oder A.3 und Nummer A.2.3.4','bund-talaerm'),['Nummer 6 → bund-talaerm:6:','Nummern A.1.6 → bund-talaerm:a-1-6:','A.3 → bund-talaerm:a-3:','Nummer A.2.3.4 → bund-talaerm:a-2-3:A.2.3.4']);
   // Eine Reihe gehört dem, der hinter ihr steht; «Anlage 3 Nr. 3.2» zählt eine Anlage, die nicht hier steht.
   for(const x of ['vgl. auch Ziffern 4.1, 4.2 AVV Baulärm','siehe Hinweis in Anlage 3 Nr. 3.2 zur Checkliste','im Sinne der Nummern 18.7, 18.8 der Anlage 1 UVPG'])assert.deepEqual(v(x,'he-bverl'),[],x);
   assert.deepEqual(K.finde(['1','2','7'],'7-4'),{s:'7',a:'7.4'},'Nr. 7.4 ist ein Absatz von Nr. 7');

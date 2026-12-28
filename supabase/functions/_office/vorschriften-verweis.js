@@ -8,7 +8,7 @@
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // «Kürzel id»; ein Kürzel darf Leerzeichen haben («BauO NRW bauo»)
 const GESETZE=Object.freeze(Object.entries({BUND:{'§':'BauGB baugb,BauNVO baunvo,PlanZV planzv,ROG rog,VwGO vwgo,GModG gmodg,GEIG geig,BNatSchG bnatschg,WHG whg,BBodSchG bbodschg,BImSchG bimschg,1. BImSchV bimschv1,FStrG fstrg,UVPG uvpg,WoFlV woflv,WEG weg,ErbbauRG erbbaurg,ArbStättV arbstaettv,BaustellV baustellv,BGB bgb,HOAI hoai,VgV vgv,GWB gwb,VOB/A voba,VOB/B vobb,MBO mbo,MBauVorlV mbauvorlv,MGarVO mgarvo,MVStättVO mvstaettvo,MVkVO mvkvo,MBeVO mbevo,MFeuV mfeuv,M-EltBauVO meltbauvo','Art.':'DSGVO dsgvo',
-    'Nr.':'Feuerwehrflächen-RL mrflfw,M-LAR mlar,M-LAR 2026 mlar26,M-LüAR mluear,M-SysBöR msysboer,M-HolzBauRL mholzbaurl,M-IndBauRL mindbaurl,Lüftungs-RL mlueftung,MVV TB mvvtb,MVV TB 2026/1 mvvtb26,MHHR mhhr,MSchulbauR mschulbaur,MWR mwr,M-DBA-RL mdba,Bauturbo-Erlass bauturbo'},
+    'Nr.':'Feuerwehrflächen-RL mrflfw,M-LAR mlar,M-LAR 2026 mlar26,M-LüAR mluear,M-SysBöR msysboer,M-HolzBauRL mholzbaurl,M-IndBauRL mindbaurl,Lüftungs-RL mlueftung,MVV TB mvvtb,MVV TB 2026/1 mvvtb26,MHHR mhhr,MSchulbauR mschulbaur,MWR mwr,M-DBA-RL mdba,Bauturbo-Erlass bauturbo,TA Lärm talaerm'},
   BY:{'Art.':'BayBO baybo,BayVwVfG vwvfg,AGVwGO agvwgo,BayBGG bgg,PfleWoqG pflewoqg,AGBGB agbgb,BayDSchG dschg,BayNatSchG natschg,BayWG wg,BayStrWG strwg,BayWaldG waldg,BayImSchG imschg,ZwEWG zwewg','§':'BauVorlV bauvorlv,PrüfVBau pruefvbau,SPrüfV sprfv,GaStellV gastellv,FeuV feuv,EltBauV eltbauv,VStättV vstaettv,BStättV bstaettv,VkV vkv,SchulbauV schulbauv,AVPfleWoqG avpflewoqg','Nr.':'BayTB baytb,HHR hhr'},
   BW:{'§':'LBO lbo,LBOVVO lbovvo,GaVO gavo,VStättVO vstaettvo,VkVO vkvo,TPQG tpqg,NRG nrg,DSchG dschg,FeuVO feuvo,KlimaG BW klimag,PVPf-VO pvpfvo,LKreiWiG lkreiwig,WG wg,NatSchG natschg,ZwEWG zwewg','Nr.':'VwV TB vwvtb,VwV Feuerwehrflächen feuerwehr,HolzBauRL holzbaurl,LAR lar,LüAR luear,IndBauRL indbaurl,SysBöR sysboer'},
   NW:{'§':'BauO NRW bauo,BauPrüfVO baupruefvo,PrüfVO NRW pruefvo,StellplatzVO NRW stellplatzvo,FeuVO NRW feuvo,SBauVO sbauvo,SAN-VO NRW sanvo,WTG DVO wtgdvo,WTG wtg,NachbG NRW nachbg,DSchG NRW dschg','Nr.':'VV TB NRW vvtb'},
@@ -35,7 +35,7 @@ const VOLL=[[/^Baugesetzbuch/,'bund-baugb'],[/^Baunutzungsverordnung/,'bund-baun
   [/^Klimagesetz(?:es)? Baden-Württemberg/,'bw-klimag'],[/^Wassergesetz(?:es)? für Baden-Württemberg(?! in (?:der|seiner) bis)/,'bw-wg'],[/^Wassergesetz(?:es)?(?![\wäöüß-]| für| des| in (?:der|seiner) bis| vom (?!3\. Dezember 2013))/,{BW:'bw-wg'}],[/^Naturschutzgesetz(?:es)?(?![\wäöüß-]| für| des| in (?:der|seiner) bis| vom (?!23\. Juni 2015))/,{BW:'bw-natschg'}],[/^Garagenverordnung/,{BW:'bw-gavo',HH:'hh-garvo',HE:'he-gav',MV:'mv-garvo'}],[/^Garagen- und Stellplatzanlagenverordnung/,'rp-garstellvo'],[/^Garagen- und Stellplatzverordnung/,{SH:'sh-garvo'}],[/^Versammlungsstättenverordnung/,{BY:'by-vstaettv',BW:'bw-vstaettvo',HH:'hh-vstaettvo',RP:'rp-vstaettvo',SL:'sl-vstaettvo',SH:'sh-vstaettvo'}],[/^Verkaufsstättenverordnung/,{BY:'by-vkv',BW:'bw-vkvo',HH:'hh-vkvo',RP:'rp-vkvo',SH:'sh-vkvo'}],
   [/^Allgemeinen Durchführungsverordnung zur Niedersächsischen Bauordnung/,'ni-dvonbauo'],[/^Niedersächsischen Versammlungsstättenverordnung/,'ni-nvstaettvo'],[/^Niedersächsischen Bauvorlagenverordnung/,'ni-nbauvorlvo'],[/^Thüringer Bauvorlagenverordnung/,'th-bauvorlvo'],[/^Thüringer Garagenverordnung/,'th-garvo'],
   [/^Bauvorlagenverordnung/,{BY:'by-bauvorlv',HH:'hh-bauvorlvo',BE:'be-bauvorlv',SL:'sl-bauvorlvo',SH:'sh-bauvorlvo'}],[/^Hochhausverordnung/,{SL:'sl-hochhvo'}],[/^Betriebs-Verordnung/,{BE:'be-betrvo'}],[/^Wohnteilhabegesetz/,{BE:'be-wtg'}],[/^Landesnachbarrechtsgesetz/,{RP:'rp-lnrg'}],[/^Hessischen (?:Nachbarrechtsgesetz)/,'he-nachbrg'],[/^Hessischen Gesetzes über Betreuungs- und Pflegeleistungen/,'he-hgbp'],
-  [/^Raumordnungsgesetz/,'bund-rog'],[/^Verwaltungsgerichtsordnung/,'bund-vwgo'],[/^Bundes-Immissionsschutzgesetz/,'bund-bimschg'],[/^Verordnung über kleine und mittlere Feuerungsanlagen/,'bund-bimschv1'],[/^Bundes-Bodenschutzgesetz/,'bund-bbodschg'],[/^Bundesfernstraßengesetz/,'bund-fstrg'],[/^Zweckentfremdungsgesetz/,'by-zwewg'],[/^Zweckentfremdungsverbotsgesetz/,'bw-zwewg'],[/^(?:Bayerischen Waldgesetz|Waldgesetz(?:es)? für Bayern)/,'by-waldg'],[/^Bayerischen Immissionsschutzgesetz/,'by-imschg'],[/^Gesetzes über die Umweltverträglichkeitsprüfung/,'bund-uvpg'],[/^Erbbaurechtsgesetz/,'bund-erbbaurg'],[/^Wohnungseigentumsgesetz/,'bund-weg'],[/^Gesetzes gegen Wettbewerbsbeschränkungen/,'bund-gwb'],[/^Musterbauordnung/,'bund-mbo'],[/^Datenschutz-Grundverordnung/,'bund-dsgvo']];
+  [/^Raumordnungsgesetz/,'bund-rog'],[/^Verwaltungsgerichtsordnung/,'bund-vwgo'],[/^Bundes-Immissionsschutzgesetz/,'bund-bimschg'],[/^Verordnung über kleine und mittlere Feuerungsanlagen/,'bund-bimschv1'],[/^Technischen? Anleitung zum Schutz gegen Lärm/,'bund-talaerm'],[/^Bundes-Bodenschutzgesetz/,'bund-bbodschg'],[/^Bundesfernstraßengesetz/,'bund-fstrg'],[/^Zweckentfremdungsgesetz/,'by-zwewg'],[/^Zweckentfremdungsverbotsgesetz/,'bw-zwewg'],[/^(?:Bayerischen Waldgesetz|Waldgesetz(?:es)? für Bayern)/,'by-waldg'],[/^Bayerischen Immissionsschutzgesetz/,'by-imschg'],[/^Gesetzes über die Umweltverträglichkeitsprüfung/,'bund-uvpg'],[/^Erbbaurechtsgesetz/,'bund-erbbaurg'],[/^Wohnungseigentumsgesetz/,'bund-weg'],[/^Gesetzes gegen Wettbewerbsbeschränkungen/,'bund-gwb'],[/^Musterbauordnung/,'bund-mbo'],[/^Datenschutz-Grundverordnung/,'bund-dsgvo']];
 // Paragrafen, die ein anderes Gesetz ändern oder aufzählen, was daraus gilt: «In § 46 Satz 2 wird der Verweis …» meint dort nicht das eigene.
 const AENDERT=Object.freeze({'sh-nachbg':['45'],'bw-wg':['113','123'],'ni-dschg':['38'],'ni-nbauo':['87'],'rp-garstellvo':['27'],'rp-lwtg':['36','37'],'rp-vkvo':['33','34','35']});
 function verweise(t,eigen,liste,hier='',land=''){
@@ -47,7 +47,7 @@ function verweise(t,eigen,liste,hier='',land=''){
     // «§ 3a EU» gibt es nur in den Abschnitten 2 und 3 der VOB/A
     if(m[3])v=(k?.id==='bund-voba'||eigen==='bund-voba')&&liste.some(l=>l.id==='bund-voba')?'bund-voba':null;if(!v)continue;out.push([t.slice(ab,m.index)],[m[0],{v,s:m[2]+(m[3]?'-'+m[3].toLowerCase():''),a:m[4]||''}]);ab=m.index+m[0].length;
   }
-  out.push([t.slice(ab)]);const r=out.filter(x=>x[0]);return r.flatMap(x=>x[1]?[x]:e?.einheit==='Nr.'?innen(x[0],eigen,hier,liste):aussen(x[0],liste).flatMap(y=>y[1]?[y]:eigeneAnlage(y[0],eigen,hier)));
+  out.push([t.slice(ab)]);const r=out.filter(x=>x[0]);return r.flatMap(x=>x[1]?[x]:e?.einheit==='Nr.'?aussen(x[0],liste,eigen).flatMap(y=>y[1]?[y]:innen(y[0],eigen,hier,liste)):aussen(x[0],liste).flatMap(y=>y[1]?[y]:eigeneAnlage(y[0],eigen,hier)));
 }
 /* Ein Gesetz und seine eigenen Anlagen: «nach Anlage 2», «Anlage 1 Nummer 1.2», «in der Anlage zu dieser Verordnung». Folgt ein anderes Gesetz («Anlage 1 zum
    Gesetz über die Umweltverträglichkeitsprüfung»), bleibt es Text. ANLAGEN: wie viele es gibt; 0: eine ohne Nummer. «Anlage» allein heißt oft das Bauwerk; es
@@ -74,7 +74,7 @@ const ANLAGE_ZU=Object.freeze({'by-baytb':{'anlage-a-2-2-1-1-1bay':'bund-mrflfw'
 // Eigene Zählung in Anhängen: «A 1.2» der Holzbaurichtlinien, «Anhang 1» der Industriebaurichtlinien
 const HOLZBAU=new Set(['bund-mholzbaurl','bw-holzbaurl','ni-holzbaurl']),INDUSTRIE=new Set(['bund-mindbaurl','bw-indbaurl','rp-indbaurl']);
 const ZAHL='\\d{1,2}(?:\\.\\d{1,2}){0,4}(?![\\d/:]|\\.\\d)',WORT='(?:Abschnitte?n?|Kapitel|lfd\\. ?Nrn?\\.|Nrn?\\.|Nummern?|Ziffern?)',NORM=/(?:\b(?:DIN|EN|ISO|VDE|VDI|ETA|EAD|ETAG|Eurocode)\b|Norm)[^.;()„“]{0,80}$/,GEHOERT=/^\s?(?:de[rs]|von|in|aus|zu)?\s?(?:DIN|EN|Norm|VDI|VDE|Eurocode|TA|AVV|Anlage|UVPG)\b/;
-const INNEN=new RegExp('Anlagen?\\s([A-D] ?\\d+(?:\\.\\d+)*/(?:BW ?)?\\d+ ?(?:Bay)?)(?![\\w/])|Anhang\\s((?:HE )?\\d{1,2}|[A-C](?![\\wäöüß.]))(?![\\d.])(?:,? (?:Abschnitt|Nr\\.|Ziffer) ('+ZAHL+'))?|('+WORT+')\\s((?:[A-D] ?)?'+ZAHL+')|Anlagen?\\s(C ?\\d+(?:\\.\\d+)+)(?![\\w/]|\\.\\d)','g'),MEHR=new RegExp('(,? (?:und|oder|bis|sowie) |, )((?:[A-D] ?)?'+ZAHL+')','y'),WEITERE=new RegExp('^(?:(?:,? (?:und|oder|bis|sowie) |, )(?:[A-D] ?)?'+ZAHL+')+');
+const INNEN=new RegExp('Anlagen?\\s([A-D] ?\\d+(?:\\.\\d+)*/(?:BW ?)?\\d+ ?(?:Bay)?)(?![\\w/])|Anhang\\s((?:HE )?\\d{1,2}|[A-C](?![\\wäöüß.]))(?![\\d.])(?:,? (?:Abschnitt|Nr\\.|Ziffer) ('+ZAHL+'))?|('+WORT+')\\s((?:[A-D][ .]?)?'+ZAHL+')|Anlagen?\\s(C ?\\d+(?:\\.\\d+)+)(?![\\w/]|\\.\\d)','g'),MEHR=new RegExp('(,? (?:und|oder|bis|sowie) |, )((?:[A-D][ .]?)?'+ZAHL+')','y'),WEITERE=new RegExp('^(?:(?:,? (?:und|oder|bis|sowie) |, )(?:[A-D][ .]?)?'+ZAHL+')+');
 /* Drei Länder veröffentlichen nur, worin sie vom Muster abweichen: Eine Nummer darin ist die des Musters. Zwei drucken die Anhänge nicht ab,
    Niedersachsen auch die Teile C und D nicht. */
 const ABWEICHUNG=new Set(['bb-vvtb','rp-vvtb','sl-vvtb','sn-vwvtb']),OHNE_ANHANG=new Set(['bw-vwvtb','ni-vvtb','nw-vvtb','hh-vvtb']);
@@ -84,18 +84,20 @@ const TEILWEISE=Object.freeze({'nw-vvtb':/^(?:a-2(?:-[\d-]+)?|a-[3-6](?:-[\d-]+)
 const tbWo=(eigen,k)=>TEILWEISE[eigen]&&!TEILWEISE[eigen].test(k)?'bund-mvvtb':eigen;
 const alsSchluessel=x=>s(x).replace(/^([A-D])(?=\d)/,'$1 ').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 // «Nr. 5.2.1 M-LüAR», «Abschnitt 4.3 der M-LAR», «Anlage A 4.2/3Bay BayTB», «Anhang 6 Nr. 4 BayTB»: der Name des Regelwerks gehört zum Verweis.
-const REGELWERK=GESETZE.filter(l=>l.einheit==='Nr.').sort((a,b)=>b.kuerzel.length-a.kuerzel.length),AUSSEN=new RegExp('(?:'+WORT+'\\s((?:[A-D] ?)?'+ZAHL+')|Anlage\\s([A-D] ?\\d+(?:\\.\\d+)*/(?:BW ?)?\\d+ ?(?:Bay)?)|Anhang\\s(\\d{1,2})(?:\\sNr\\.\\s('+ZAHL+'))?)\\s(?:de[rs] |zu den |zur )?('+REGELWERK.map(l=>l.kuerzel).join('|')+')(?![\\wÄÖÜäöüß-])','g');
-function aussen(t,liste){
+const REGELWERK=GESETZE.filter(l=>l.einheit==='Nr.').sort((a,b)=>b.kuerzel.length-a.kuerzel.length),AUSSEN=new RegExp('(?:'+WORT+'\\s((?:[A-D][ .]?)?'+ZAHL+')|Anlage\\s([A-D] ?\\d+(?:\\.\\d+)*/(?:BW ?)?\\d+ ?(?:Bay)?)|Anhang\\s(\\d{1,2})(?:\\sNr\\.\\s('+ZAHL+'))?)\\s(?:de[rs] |zu den |zur )?('+REGELWERK.map(l=>l.kuerzel).join('|')+')(?![\\wÄÖÜäöüß-])','g');
+const BAUBESTIMMUNG=/(?:baytb|vwvtb|vvtb|mvvtb26)$/;  // ihre Nummern haben immer einen Buchstaben
+function aussen(t,liste,eigen=''){  // «Anhang 8 der MVV TB» in der Ausgabe 2026/1 meint sie selbst
   const out=[];let ab=0;
   for(const m of t.matchAll(AUSSEN)){
-    const v=REGELWERK.find(l=>l.kuerzel===m[5]&&liste.some(x=>x.id===l.id))?.id;if(!v)continue;const n=s(m[1]).split('.');
+    const w=REGELWERK.find(l=>l.kuerzel===m[5]&&liste.some(x=>x.id===l.id))?.id,v=w&&eigen.startsWith(w)?eigen:w;if(!v||m[1]&&/^\d/.test(m[1])&&BAUBESTIMMUNG.test(v))continue;const n=s(m[1]).split('.');
     out.push([t.slice(ab,m.index)],[m[0],m[2]?{v,s:'anlage-'+alsSchluessel(m[2]),a:''}:m[3]?{v,s:'anhang-'+m[3]+(m[4]?'-'+alsSchluessel(m[4]):''),a:''}:/^[A-D]/.test(m[1])?{v,s:alsSchluessel(m[1]),a:''}:{v,s:n.slice(0,2).join('-'),a:n.length>2?m[1]:''}]);ab=m.index+m[0].length;
   }
   out.push([t.slice(ab)]);return out.filter(x=>x[0]);
 }
 function innen(t,eigen,hier,liste){
-  const tb=/(?:baytb|vwvtb|vvtb|mvvtb26)$/.test(eigen),anhang=/^anhang-\d+/.exec(s(hier))?.[0]||'',regel=ANLAGE_ZU[eigen]?.[hier]||'',da=v=>liste.some(l=>l.id===v),out=[];let ab=0;INNEN.lastIndex=0;
+  const tb=BAUBESTIMMUNG.test(eigen),anhang=/^anhang-\d+/.exec(s(hier))?.[0]||'',regel=ANLAGE_ZU[eigen]?.[hier]||'',da=v=>liste.some(l=>l.id===v),out=[];let ab=0;INNEN.lastIndex=0;
   const nummer=n=>{
+    if(/^[A-D]\./.test(n))return eigen==='bund-talaerm'?{v:eigen,s:alsSchluessel(n.split('.').slice(0,3).join('.')),a:n.split('.').length>3?n:''}:null;  // «Abschnitt B.3» meint sonst eine Norm
     if(/^[A-D]/.test(n))return tb?{v:ABWEICHUNG.has(eigen)||eigen==='ni-vvtb'&&/^[CD]/.test(n)?'bund-mvvtb':tbWo(eigen,alsSchluessel(n)),s:alsSchluessel(n),a:''}:HOLZBAU.has(eigen)?{v:eigen,s:alsSchluessel(n.split('.').slice(0,2).join('.')),a:''}:null;
     const z=n.split('.');
     if(anhang&&TEILWEISE[eigen]){const dort=/^anhang-\d+-(\d+)/.exec(s(hier))?.[1];return dort&&dort!==z[0]?null:{v:'bund-mvvtb',s:anhang+'-'+z.slice(0,2).join('-'),a:''}}  // sie ändern einzelne Abschnitte eines Anhangs, der beim Muster steht
@@ -105,8 +107,8 @@ function innen(t,eigen,hier,liste){
   const anlage=x=>{const k='anlage-'+alsSchluessel(x);return {v:ABWEICHUNG.has(eigen)&&eigen!=='rp-vvtb'?'bund-mvvtb':tbWo(eigen,k),s:k,a:''}};
   for(let m;(m=INNEN.exec(t));){
     if(NORM.test(t.slice(Math.max(0,m.index-100),m.index)))continue;
-    // «Satz 1 Nr. 2» zählt eine Aufzählung; eine Nummer der Richtlinie hat einen Punkt.
-    if(m[4]&&/^N/.test(m[4])&&!m[5].includes('.')&&!/^[A-D]/.test(m[5]))continue;
+    // «Satz 1 Nr. 2» zählt eine Aufzählung; eine Nummer der Richtlinie hat einen Punkt. Die TA Lärm sagt «Nummer 6» und meint ihre.
+    if(m[4]&&/^N/.test(m[4])&&!m[5].includes('.')&&!/^[A-D]/.test(m[5])&&!(eigen==='bund-talaerm'&&m[4][1]==='u')||eigen==='bund-talaerm'&&s(m[4]).startsWith('lfd'))continue;
     // «Anlage 3 Nr. 3.2» zählt die Anlage. «Ziffern 4.1, 4.2 AVV Baulärm»: Wem die Reihe gehört, steht hinter ihrem Ende.
     if(m[4]&&(/\bAnlage \d{1,2},? $/.test(t.slice(0,m.index))||GEHOERT.test(t.slice(INNEN.lastIndex).replace(WEITERE,''))))continue;
     // «Anhang B» heißt nur in Berlin einer; die Technischen Baubestimmungen, die ihre Anhänge nicht abdrucken, meinen die des Musters.

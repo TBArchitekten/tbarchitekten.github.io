@@ -262,6 +262,8 @@ export const VORSCHRIFTEN=Object.freeze([
   bund('bbodschg','bbodschg','BBodSchG','Bundes-Bodenschutzgesetz','umwelt',{fna:'2129-32'}),
   bund('bimschg','bimschg','BImSchG','Bundes-Immissionsschutzgesetz','umwelt',{fna:'2129-8'}),
   bund('bimschv1','bimschv_1_2010','1. BImSchV','Verordnung über kleine und mittlere Feuerungsanlagen','umwelt',{fna:'2129-8-1-3'}),
+  // Die Sammlung der Gewerbeaufsicht führt die Fassung von 1998 und die Änderung von 2017 zusammen; ob sich etwas ändert, sagt die Seite des Bayerischen Landesamts für Umwelt.
+  ablage('bund-talaerm','TA Lärm','Technische Anleitung zum Schutz gegen Lärm','umwelt',{url:'https://gewerbeaufsicht.baden-wuerttemberg.de/documents/20121/54272/4_1_1.pdf',seite:'https://www.umweltpakt.bayern.de/laerm/recht/bund/119/ta-laerm-technische-anleitung-zum-schutz-gegen-laerm',wache:'in der geänderten Fassung vom 01. Juni 2017'}),
   bund('fstrg','fstrg','FStrG','Bundesfernstraßengesetz','umwelt',{fna:'911-1'}),
   bund('uvpg','uvpg','UVPG','Gesetz über die Umweltverträglichkeitsprüfung','umwelt',{fna:'2129-20'}),
   bund('woflv','woflv','WoFlV','Wohnflächenverordnung','wohnen'),
