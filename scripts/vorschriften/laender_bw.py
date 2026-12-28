@@ -328,6 +328,9 @@ def anlagen_wg(g, pdf):
                                       (4, 'Verzeichnis der für die Schifffahrt bestimmten Gewässer (zu § 39 Absatz 1 Satz 2)', range(48, 50), 4), (5, 'Verzeichnis der Hauptdämme (zu § 61 Absatz 2)', range(50, 52), 3)):
         if n == 2: dazu(2, 'Einzugsgebiete der Flussgebietseinheiten und Bearbeitungsgebiete in Baden-Württemberg (zu § 13 Absatz 1 Satz 2)', [['f', 'Die Karte steht im GBl. 2013 S. 432.']]); continue
         z = tafel(seiten, spalten); kopf = {3: ['Dammsystem' if n == 5 else 'Gewässer', 'von', 'bis'], 4: ['lfd. Nr.', 'Bezeichnung der für die Schifffahrt bestimmten Gewässer', 'Begrenzung', 'Zugelassene Verkehrsart¹']}[spalten]; z = [x for x in z if x != kopf]
+        if n == 1:  # vier Gewässer in einer Zelle, jedes in seiner Zeile
+            x = next(x for x in z if x[0] == 'Salemer Aach Kleiner Riedgraben Schwarzer Graben Stefansfelder Kanal'); assert x[2] == 'Abzweigung des Kleinen Riedgrabens Zusammenfluss mit der Deggenhauser Aach', x
+            x[0] = 'Salemer Aach\nKleiner Riedgraben\nSchwarzer Graben\nStefansfelder Kanal'; x[2] = 'Abzweigung des Kleinen Riedgrabens\nZusammenfluss mit der Deggenhauser Aach'
         assert len(z) == {1: 72, 3: 59, 4: 18, 5: 52}[n], (n, len(z)); dazu(n, titel, [['t', [c(kopf)], [c(x) for x in z]], *[['f', x] for x in noten.get(n, ())]])
 
 
