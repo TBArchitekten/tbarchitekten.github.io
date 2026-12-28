@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Jeder Buchstabe des PDF steht im Ergebnis. Wort für Wort mit einem zweiten amtlichen Abdruck verglichen: gleich. Alle rund 25 700 Verweise vor und nach der Änderung nebeneinander; anders sind nur die, die ein anderes Regelwerk nennen. Am Telefon angesehen: Tabelle, Gleichungen, Fußnoten.
 - Aprendizaje: Ein Satz, der nur auf eine Vorschrift zeigt, hilft beim Entwerfen nicht; die Zahl gehört in den Satz.
 - Quedó pendiente o sin probar: Straßengesetz und Bauprüfverordnung von Baden-Württemberg; Solarpflichten weiterer Länder.
-- PR: (siehe Merge)
+- PR: #521
 
 ---
 
