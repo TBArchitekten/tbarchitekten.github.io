@@ -37,6 +37,9 @@ export function verbrauchsZeile({funktion, modell, payload, projectId = null, de
     else if (typeof wert === "boolean") extra[schluessel] = wert;
     else if (typeof wert === "string" && wert) extra[schluessel] = wert.slice(0, 40);
   }
+  // Was sich OpenAI bei dieser Anfrage gemerkt hat; es kostet das 1,25-Fache (ki-anfrage.mjs). Auch eine Null zählt: Dann ist bekannt, dass nichts dazukommt.
+  const gemerkt = payload?.usage?.input_tokens_details?.cache_write_tokens;
+  if (Number.isFinite(gemerkt)) extra.gemerkt = ganz(gemerkt);
   const suchen = websuchen(payload);
   if (suchen) extra.websuchen = suchen;
   return {

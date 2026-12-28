@@ -4,6 +4,7 @@
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {MODEL,VERSION,GRENZE,SCHEMA,anweisungen,seitenAus,inhalt,pruefe} from "./core.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
+import {auftragUndInhalt} from "../_office/ki-anfrage.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
 const headers={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store","Content-Type":"application/json; charset=utf-8"};
@@ -54,7 +55,7 @@ Deno.serve(async req=>{
   let provider:any;
   try{
     const response=await fetch("https://api.openai.com/v1/responses",{method:"POST",signal:controller.signal,headers:{"Authorization":"Bearer "+secret,"Content-Type":"application/json"},
-      body:JSON.stringify({model:MODEL,store:false,max_output_tokens:16000,reasoning:{effort:"low"},instructions:anweisungen(),input:[{role:"user",content:inhalt(datei.name,seiten)}],
+      body:JSON.stringify({model:MODEL,store:false,max_output_tokens:16000,reasoning:{effort:"low"},...auftragUndInhalt(anweisungen(),inhalt(datei.name,seiten)),
         text:{format:{type:"json_schema",name:"office_datei_lesen_v1",strict:true,schema:SCHEMA}}})});
     if(!response.ok){console.error("Office file reading AI provider failed",response.status);return respond(502,{error:"ai_provider_unavailable"})}
     provider=await response.json();
