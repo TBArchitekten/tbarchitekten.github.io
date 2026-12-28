@@ -52,7 +52,24 @@ def toiletten(g, pdf):
         [c('bis 100', '3', '1', '2'), c('über 100 je weitere 100', '1,2', '0,4', '0,8'), c('über 1 000 je weitere 100', '0,9', '0,3', '0,6'), c('über 20 000 je weitere 100', '0,6', '0,2', '0,4')]], ['p', k[i][1][len(roh):]]]
 
 
-gesetz('sl-lbo', lesung=2, worte={'Absätze 2 und 3in Einklang': 'Absätze 2 und 3 in Einklang'}, giltAb='2025-10-15', absetzen=[('34', 'sein. Tragende Teile von Außentreppen')], stand='vom 18. Februar 2004 (Amtsbl. S. 822), zuletzt geändert durch Artikel 6 des Gesetzes vom 27. August 2025 (Amtsbl. I S. 854)', quelle='Ingenieurkammer des Saarlandes: bereinigte Fassung',
+# Das Amtsblatt gibt nur seine jüngsten Hefte heraus (Startseite, kein Archiv); gelesen hat es der Server des Office.
+# Artikel 52 Abs. 2 des Gesetzes lässt «Artikel 25 Ziffer 2, Buchstabe a und Ziffer 22, Buchstabe c» erst am 14. Januar 2027 gelten. Artikel 25 ändert nur einen Paragrafen des
+# Wohnungsaufsichtsgesetzes und hat keine Ziffern; gemeint ist Artikel 24: Dort nennen genau diese beiden Stellen die Maschinenverordnung (EU) 2023/1230.
+heft('sl-2026-48', 'https://www.amtsblatt.saarland.de/jportal/docs/news_anlage/sl/pdf/VerkBl/ABl/ads_48-2026_teil_I_signed.pdf')
+
+
+def erklaerung(g):
+    """§ 63 Abs. 5 Satz 4: Das Änderungsgesetz will «Absatz 2 Nummer 2» durch «Absatz 2 Nummer 3» ersetzen, im Satz steht aber «Absatz 2 Nummer 4». Gemeint ist die Erklärung der Gemeinde, jetzt Nummer 3."""
+    g.ersetze('63/5', 'Absatz 2 Nummer 4 als Bauantrag', 'Absatz 2 Nummer 3¹ als Bauantrag')
+    next(a for a in g.teil('63')['inhalt'] if a[1] == '5')[2].append(['f', '¹ Das Änderungsgesetz vom 19. November 2026 nennt als bisherige Angabe „Absatz 2 Nummer 2“; im Satz stand „Absatz 2 Nummer 4“.'])
+
+
+NOVELLE_2026 = {'20.e.bb': erklaerung,
+    '25.a': lambda g: g.ersetze('71/1', 'nach § 68 und vor der Erteilung von Befreiungen nach § 31 Abs. 2 des Baugesetzbuchs', 'nach § 68 Absatz 1 und vor der Erteilung von bauplanungsrechtlichen Befreiungen und Abweichungen'),
+    '28.b': lambda g: g.ersetze('78/6', 'Verordnung (EU) 305/2011', 'Verordnung (EU) 2024/3110')}  # Das Gesetz nennt «Nummer 305/2011»
+gesetz('sl-lbo', lesung=2, worte={'Absätze 2 und 3in Einklang': 'Absätze 2 und 3 in Einklang', 'Satz 2 oder 3zulässig': 'Satz 2 oder 3 zulässig'}, giltAb='2026-12-11', absetzen=[('34', 'sein. Tragende Teile von Außentreppen')], stand='vom 18. Februar 2004 (Amtsbl. S. 822), zuletzt geändert durch Artikel 24 des Gesetzes vom 19. November 2026 (Amtsbl. I S. 1111)', quelle='Ingenieurkammer des Saarlandes: bereinigte Fassung vom 27. August 2025, danach das Amtsblatt des Saarlandes',
+       aenderungen=[dict(titel='Gesetz Nr. 2231 vom 19. November 2026, Artikel 24', heft='sl-2026-48', seiten=(19, 28), ab=r'^Artikel 24$', bis=r'^Artikel 25$', gelesen={r'^21\. 64 wird wie folgt': '21. § 64 wird wie folgt'}, hand=NOVELLE_2026, spaeter={'2027-01-14': ['2.a', '22.c']})],
+       verkuendet={'2027-01-14': dict(vom='2026-11-19', fundstelle='Amtsbl. I 2026 S. 1111', titel='Gesetz vom 19. November 2026, Artikel 24 Nr. 2 Buchst. a und Nr. 22 Buchst. c', stand='vom 18. Februar 2004 (Amtsbl. S. 822), zuletzt geändert durch Artikel 24 des Gesetzes vom 19. November 2026 (Amtsbl. I S. 1111)')},
        stamm=dict(heft=heft('sl-lbo-2025', K + 'gesetze/LBO_zuletzt-geaendert-durch-das-Gesetz-vom-27.-August-2025.pdf'), spalten=1, seiten=(1, 57), kopf=52, fuss=50, klein=9.5, fett=True, feste=(56.7, 538.6)), stamm_hand=lbo)
 gesetz('sl-vstaettvo', lesung=1, giltAb='', stand='vom 21. Juni 2021 (Amtsbl. I S. 1684), geändert durch Gesetz vom 16. März 2022 (Amtsbl. I S. 648)', quelle='Ingenieurkammer des Saarlandes: bereinigte Fassung, ohne die Anlagen',
        stamm=dict(heft=heft('sl-vstaettvo-2022', K + 'VStaettVO-vom-16_03_2022.pdf'), spalten=1, seiten=(1, 21), kopf=52, fuss=50, klein=9.5, fett=True, feste=(56.7, 538.6)), stamm_hand=toiletten)

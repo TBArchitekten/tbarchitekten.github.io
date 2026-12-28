@@ -14,7 +14,7 @@ test('Jedes Land hat seine Bauordnung im Wortlaut; wo der Text nicht vom Portal 
   assert.equal(Object.keys(ORDNUNG).length,16);
   for(const [land,v] of Object.entries(ORDNUNG)){assert.equal(typeof v,'string',land);assert.equal(alle.get(v)?.land,land);assert.equal(alle.get(v).gruppe,'bauordnung');assert.ok(V.GESETZE.some(g=>g.id===v),v)}
   assert.match(lang('hb-bremlbo'),/vom Office aus den Drucksachen der Bürgerschaft zusammengestellt$/);assert.match(lang('sh-lbo'),/vom Office aus den Drucksachen des Landtags zusammengestellt$/);
-  for(const v of ['sl-lbo','sl-bauvorlvo','sl-vstaettvo','sl-hochhvo'])assert.match(lang(v),/aus der Ausgabe der Ingenieurkammer des Saarlandes$/);
+  for(const v of ['sl-bauvorlvo','sl-vstaettvo','sl-hochhvo'])assert.match(lang(v),/aus der Ausgabe der Ingenieurkammer des Saarlandes$/);assert.equal(lang('sl-lbo'),'Fassung ab 11.12.2026, vom Office aus der Ausgabe der Ingenieurkammer des Saarlandes und dem Amtsblatt zusammengestellt');
   assert.equal(lang('st-bauo'),'Fassung ab 01.08.2026, aus einer nicht amtlichen Abschrift, geprüft an der amtlichen Ausgabe von 2019');
 });
 
@@ -28,6 +28,16 @@ test('Bremen, Kiel, Saarbrücken, Magdeburg: Stichproben aus dem Gesetz, und was
   for(const v of ['hb-bremlbo','sh-lbo','sl-lbo','st-bauo']){const g=ausAblage(roh(v),HEUTE);assert.ok(g.teile.length>=90,v);for(const t of ['Begriffe','Abstandsflächen, Abstände','Brandwände','Umwehrungen','Barrierefreies Bauen','Genehmigungsfreistellung'])assert.ok(g.teile.some(x=>x.titel===t),v+' '+t)}
 });
 
+test('Saarland: das Gesetz vom 19. November 2026 ist eingearbeitet, und was erst im Januar gilt, kommt im Januar',()=>{
+  const da=roh('sl-lbo'),gibt=(s,tag)=>ausAblage(da,tag).teile.some(t=>t.schluessel===s);assert.deepEqual([da.giltAb,da.kuenftig.map(k=>[k.ab,k.teile.map(t=>t.nr)]),gibt('12b',HEUTE),gibt('12c',HEUTE)],['2026-12-11',[['2027-01-14',['§ 1','§ 67']]],true,false]);
+  assert.match(text('sl-lbo','8'),/insgesamt 18 m nicht überschreiten/);assert.match(text('sl-lbo','74'),/innerhalb von fünf Jahren nach ihrer Bekanntgabe/);assert.match(text('sl-lbo','76'),/Der Vorbescheid gilt fünf Jahre\./);assert.doesNotMatch(text('sl-lbo','3'),/^\(1\)/);
+  // § 46: Der Absatz zu den Abstellräumen ist gestrichen, die folgenden rücken auf und verweisen aufeinander.
+  assert.doesNotMatch(text('sl-lbo','46'),/Kinderwagen/);assert.match(text('sl-lbo','46'),/^\(3\) In Wohnungen müssen Schlafräume[\s\S]*^\(6\) Fallen rechtmäßig bestehende Gebäude[\s\S]*gilt Absatz 5 entsprechend[\s\S]*^\(7\) Absätze 5 und 6 finden keine Anwendung/m);
+  assert.match(text('sl-lbo','63'),/^2\. unter den Voraussetzungen von Absatz 2 Nummer 2 und 3 bis zum 31\. Dezember 2030/m);assert.match(text('sl-lbo','63'),/im Satz stand „Absatz 2 Nummer 4“\.$/m);assert.match(text('sl-lbo','61'),/^ *g\) Batterien, Batteriesätze/m);
+  // Das Inkrafttreten nennt für die beiden Stellen zur Maschinenverordnung den 14. Januar 2027.
+  for(const s of ['1','67']){assert.match(text('sl-lbo',s,'2027-01-13'),/Richtlinie 2006\/42\/EG/);assert.match(text('sl-lbo',s,'2027-01-14'),/Verordnung \(EU\) 2023\/1230/)}
+});
+
 test('Mecklenburg-Vorpommern und Sachsen-Anhalt: Garagen, Wohnen mit Pflege und Nachbarrecht stehen ganz da',()=>{
   const zahl=v=>roh(v).teile.length;assert.deepEqual(['mv-garvo','mv-wotg','st-nbg'].map(zahl),[25,25,45]);
   assert.match(text('mv-garvo','5'),/90/);assert.equal(roh('mv-wotg').giltAb,'2026-01-01');assert.match(text('mv-wotg','25'),/\S/);
@@ -36,8 +46,9 @@ test('Mecklenburg-Vorpommern und Sachsen-Anhalt: Garagen, Wohnen mit Pflege und 
   assert.doesNotMatch(JSON.stringify(roh('st-nbg')),/leist en|Grunds tücken|"[a-zä] [a-zä]{2,}/);
 });
 
-test('Saarland: Denkmalschutz mit der Änderung von 2021; vom Erlass zu den Technischen Baubestimmungen alle Abweichungen, und wo eine Seite fehlt, steht es',()=>{
-  const d=roh('sl-dschg').teile;assert.deepEqual([d.length,d[0].nr,d.at(-1).nr],[33,'§ 1','§ 33']);assert.match(text('sl-dschg','10'),/schriftlich oder elektronisch/);assert.match(text('sl-dschg','3'),/schriftlich oder elektronisch/);assert.match(text('sl-dschg','8'),/Bodendenkm/);assert.match(lang('sl-dschg'),/^Fassung ab 17\.12\.2021, aus einer Textsammlung von 2023, mit einer zweiten Wort für Wort verglichen$/);
+test('Saarland: Denkmalschutz mit den Änderungen von 2021 und 2026; vom Erlass zu den Technischen Baubestimmungen alle Abweichungen, und wo eine Seite fehlt, steht es',()=>{
+  const d=roh('sl-dschg').teile;assert.deepEqual([d.length,d[0].nr,d.at(-1).nr],[33,'§ 1','§ 33']);assert.match(text('sl-dschg','10'),/schriftlich oder elektronisch/);assert.match(text('sl-dschg','3'),/schriftlich oder elektronisch/);assert.match(text('sl-dschg','8'),/Bodendenkm/);assert.equal(lang('sl-dschg'),'Fassung ab 11.12.2026, vom Office aus einer Textsammlung von 2023 und dem Amtsblatt zusammengestellt');
+  assert.match(text('sl-dschg','6'),/^\(4\) Genehmigungsfrei sind abweichend von Absatz 1 und 2\n1\. an und in Baudenkmälern[\s\S]*^ *i\) unbedeutenden Anlagen[\s\S]*^4\. in der Umgebung von Baudenkmälern/m);assert.match(text('sl-dschg','24'),/^\(1\) Die Kommunen können .* informieren lassen\.\n\(2\) /);assert.match(text('sl-dschg','30'),/^\(4\) Orden und religiöse Genossenschaften/m);
   assert.equal(L.LAENDER.SL.denkmal,'sl-dschg');const e=roh('sl-vvtb').teile;assert.deepEqual(e.map(t=>t.schluessel),['eingang','1','2','3','3-1','3-2','3-3','3-4','3-5','3-6']);assert.match(text('sl-vvtb','1'),/in der Ausgabe 2025\/1 vom 20\. Mai 2025/);
   assert.match(text('sl-vvtb','3-3'),/nicht nur für Sonderbauten im Sinne des § 2 Absatz 4 der LBO, sondern auch für bauliche Anlagen/);assert.match(text('sl-vvtb','3-1'),/A 2\.2\.2\.1\s+Dritte Verordnung zur Landesbauordnung \(Garagenverordnung – GarVO\)/);assert.equal(e[2].inhalt[0][2].find(b=>b[0]==='t')[2].length,17);
   assert.match(text('sl-vvtb','2'),/\[Die Tabelle geht im Amtsblatt auf S\. 1030 weiter; diese Seite fehlt hier\.\]$/);assert.match(text('sl-vvtb','3-6'),/auf S\. 1032; diese Seite fehlt hier\.\]$/);assert.doesNotMatch(JSON.stringify(e),/ \.\d|\d \.|l I vom|A llg/);assert.match(lang('sl-vvtb'),/die beiden Seiten des Amtsblatts mit allen Abweichungen \(S\. 1029 und 1031\); zwei weitere fehlen$/);assert.match(roh('sl-vvtb').stand,/Auszug/);

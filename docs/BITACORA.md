@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-28 · Vorschriften: Bauordnung und Denkmalschutz im Saarland auf dem Stand vom 11. Dezember · Claude
+- Qué cambió y por qué: Beim Zurückblättern im Amtsblatt des Saarlandes stand in Nr. 48 vom 10. Dezember ein Gesetz zur Modernisierung der Verwaltung. Sein Titel nennt keines unserer Gesetze, es ändert aber 52 auf einmal, darunter 43 Paragrafen der Bauordnung und fünf des Denkmalschutzgesetzes. Beide standen hier seit dem 11. Dezember in der alten Fassung, und die Angabe, am Denkmalschutz habe sich nichts geändert, war falsch: Ich hatte dafür nur die Titel der Beschlüsse gelesen.
+  - **Eingearbeitet:** 86 Anweisungen in der Bauordnung, sieben im Denkmalschutzgesetz. Sechs ließen sich nicht wörtlich ausführen, weil das Gesetz selbst sich versieht oder anders abkürzt; an der einen Stelle, an der das etwas ausmacht (§ 63 Abs. 5), sagt es eine Fußnote. Zwei Stellen gelten erst ab dem 14. Januar 2027 und kommen dann von selbst.
+  - **«Prüfen» und «Zahlen» rechnen neu:** Bebauung an der Grenze zusammen 18 m statt 15 m. Baugenehmigung und Vorbescheid gelten fünf Jahre statt drei. Wohngebäude sind bis Ende 2030 auch im Innenbereich freigestellt, und eine Abweichung von der Bauordnung steht der Freistellung nicht mehr im Weg. Der Raum für Kinderwagen ist nicht mehr vorgeschrieben.
+  - **Das Amtsblatt** gibt nur seine jüngsten Hefte heraus. Alle davon sind jetzt gelesen, Nr. 45 A bis 49 B; nur Nr. 48 ändert etwas von uns. Dass davor nichts fehlt, sagt das Gesetz selbst: Es nennt für beide die letzte Änderung, und die war schon da.
+  - **Lesezeit:** 750 ms am Text brauchten im Betrieb bis zu 1 760 von 2 000 ms Rechenzeit. Jetzt sind es 400.
+  - **Drei verklebte Stellen** in anderen Texten («Satz 1durch» in Berlin, «oder 3zulässig» im Saarland, eine Fußnote in Schleswig-Holstein). Ein Test sieht jetzt in jedem Text nach. Offene Klammern gibt es auch; sie stehen alle amtlich so.
+- Archivos: `vorschriften-texte/{sl-lbo,sl-dschg,be-bauobln,sh-vvtb}.json`, `scripts/vorschriften/{laender_sl,laender_denkmal,aus_pdf,aus_synopse_be}.py`, `vorschriften-{werte,pruefen,kern}.js` mit Kopien, `machbarkeit-kern.js`, `office-vorschriften/index.ts`, `tests/office-vorschriften-{bauordnungen,pruefen,wortlaut}.test.mjs`, `tests/browser/fixtures/vorschriften-zahlen.json`, Anleitung, Technik, ESTADO.
+- Base de datos: keine Änderung.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`; noch nicht geschehen.
+- Cómo se probó: jeden geänderten Paragrafen neben dem Amtsblatt gelesen; alle 62 Zitate der Zahlen stehen in der Fassung von heute und in der vom 14. Januar; zwei erfundene Häuser im Saarland ganz durchgerechnet. Die verklebten Stellen und die Klammern mit den gedruckten Quellen verglichen.
+- Aprendizaje: Der Titel eines Gesetzes sagt nicht, was es ändert. Ob ein Text noch gilt, zeigt nur das Blatt selbst, Seite für Seite.
+- Quedó pendiente o sin probar: die Ingenieurkammer führt noch die Fassung vom August 2025; erscheint dort die neue, beide vergleichen.
+- Nachtrag: PR #513 wurde am 28.12.2026 um 01:00 zusammengeführt (nur die Seite), PR #514 um 01:13; die Spalte `seite` ist gleich danach angelegt, `office-vorschriften` um 01:14 ausgeliefert.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-28 · Vorschriften: Ein dickes Gesetzblatt hält die anderen nicht mehr auf · Claude
 - Qué cambió y por qué: Beim Zurückblättern im Amtsblatt des Saarlandes brach der Lauf ab. Eine Funktion hat zwei Sekunden Rechenzeit, und zwei Hefte dort brauchen mehr. Gestern Nacht hatte ich die nächtliche Lesung mit zwei Heften je Lauf ausgeliefert. Das erste dicke Heft hätte jede Nacht denselben Lauf abgebrochen, und weil nach einem Abbruch nichts mehr geschieht, wären auch die anderen neun Länder nicht mehr drangekommen. Gemerkt vor der ersten Nacht; es ist nichts passiert.
   - **Seite für Seite:** Ein Lauf liest, so weit seine Zeit reicht. Die Zeile hält die Seite fest, der nächste Lauf macht dort weiter. Vorher endete das Lesen bei Seite 150, ohne es zu sagen.

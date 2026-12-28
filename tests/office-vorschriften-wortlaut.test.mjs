@@ -47,6 +47,11 @@ test('Formeln stehen als Zeichen da: kein LaTeX, keine Formelschrift, kein Bruch
   for(const [id,s] of [['bund-mindbaurl','7-4'],['bw-indbaurl','7-4'],['rp-indbaurl','7-4'],['he-vvtb','anhang-he-13-7']])assert.ok(steht(id,s,'zul A_bew > A_G · F_H1 · F_A1 + Σ (i = 2 … n) A_Ei · F_Hi · F_Ai'),id+' Summe');
 });
 
+test('Kein Wort klebt an einer Zahl: «Satz 1durch», «Satz 2 oder 3zulässig», «zutreffend1»',()=>{
+  // Amtlich zusammen stehen nur ein Vielfaches («10facher Luftwechsel») und der Name eines Stoffs.
+  assert.deepEqual(funde(/(?<![\w\/.-])\d{1,4}(?!facher|pentandiol)[a-zäöüß]{4,}|[a-zäöüß]{4,}\d{1,3}(?!\w)/,'pt'),[]);
+});
+
 test('Zeichen, die gleich aussehen, sind dieselben: kein großes i für ein l, kein kyrillischer Buchstabe, keine Fußnote am Wort',()=>{
   assert.deepEqual(funde(/[\u0400-\u04ff]|KIassen|UmmanteIungen|\bEl (?:30|60|90|120)\b|Dícke|[´ʺ˚º∆]/),[]);
   assert.deepEqual(funde(/\b(?:MBO|LBO|BauO|HBO)[a-k]\b|\bIa ≤|Anforderungb\b|elemente[ab]\b/),[]);
