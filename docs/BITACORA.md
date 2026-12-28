@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-28 · KI: Ein Monatsbudget für alles, was das Office von sich aus liest · Claude
+- Qué cambió y por qué: Im Dezember hat das Baurecht im Hintergrund mehr gekostet als alle Fragen des Büros zusammen, weil jeder neue Satz jedes Haus noch einmal lesen ließ. Eine Grenze je Tag gab es seit heute früh; auf den Monat gerechnet war sie viel zu hoch. Jetzt gilt der Monat:
+  - **Höchstens 7 $ im Kalendermonat** für das, was ohne Zutun liest: Baurecht 3 $ (und nie mehr als 0,50 $ in 24 Stunden), Wissenspflege 3 $, Projekt-Check 1 $. Ist es ausgegeben, geht es am Ersten weiter; die festen Regeln des Projekt-Checks laufen jede Nacht.
+  - **Wer etwas öffnet, fragt oder hochlädt, wartet nie.** Was das kostet, zählt beim Baurecht mit, damit die Summe stimmt.
+  - **Der Stand steht unter «Kosten»:** wie viel vom Budget jede dieser drei Arbeiten im Monat schon ausgegeben hat.
+- Archivos: `_office/ki-budget.mjs` (neu), `_office/{baurecht-pruefen,projekt-check,wissen-pflege}.mjs`, `office-uebersicht.js`, Tests, `docs/OFFICE-SYSTEM.md`, `docs/VORSCHRIFTEN.md`, `docs/technik/{OFFICE-SYSTEM,PROJEKTWISSEN,VORSCHRIFTEN}.md`.
+- Base de datos: keine Migration; gerechnet wird aus `office_ki_verbrauch`.
+- Deploy de funciones: `office-projekt-check`, `office-baurecht-ai`, `office-wissen-pflege`; noch nicht geschehen.
+- Cómo se probó: Preise je Modell, wiederholter Text, lange Anfragen und ein unbekanntes Modell; der Erste um 0 Uhr in Berlin im Winter und im Sommer; Monat und Tag getrennt, auch über den Monatswechsel; mehr als tausend Aufrufe. In jeder der drei Arbeiten: Ist das Geld ausgegeben, kein Aufruf, nichts gilt als gelesen, und am Ersten wird nachgelesen. Die Preise und Beträge auf «Kosten» sind dieselben wie auf dem Server (Test).
+- Aprendizaje: Eine Grenze gehört in die Einheit, in der jemand plant: Er plant in Euro je Monat, nicht in Tokens je Tag.
+- Quedó pendiente o sin probar: der erste Monatswechsel mit wirklichen Zahlen (1. Januar).
+- Nachtrag: PR #520 wurde am 28.12.2026 um 05:31 zusammengeführt, PR #521 um 05:43. Beide Male die neun Funktionen ausgeliefert (401 ohne Anmeldung), 24 und 22 Dateien live gleich. In der Datenbank stehen 230 Texte, 147 davon mit den Dateien des Repositoriums verglichen und gleich, kein Satz ohne Halt.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-28 · Vorschriften: Die TA Lärm mit ihren Richtwerten · Claude
 - Qué cambió y por qué: Zur Wärmepumpe sagte das Baurecht nur, was beim Nachbarn ankommen darf, stehe in der TA Lärm. Die Werte entscheiden aber früh, wo ein Gerät steht. Die Vorschrift steht jetzt ganz da, mit Anhang und Gleichungen.
   - **Sieben Sätze:** 55 dB(A) am Tag und 40 nachts im allgemeinen Wohngebiet, 50 und 35 im reinen, 60 und 45 im Dorf- und Mischgebiet; gemessen 0,5 m vor dem offenen Fenster nebenan; nachts zählt die lauteste Stunde; Ruhezeiten mit Zuschlag; wann eine Schallprognose zum Bauantrag gehört; Autos auf dem Grundstück eines Betriebs; Café-Terrasse und Baustelle sind ausgenommen.

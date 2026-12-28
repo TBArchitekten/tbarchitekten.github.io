@@ -15,6 +15,7 @@
 // Eigener Ordner (_office): _shared enthält die Dateien des Motors aus Window.
 
 import { alle } from './alle.mjs';
+import { budget } from './ki-budget.mjs';
 
 export const VERSION = 'wissen-pflege-1';
 export const MODELL = 'gpt-6.1-terra';
@@ -632,6 +633,9 @@ export async function pflegeLauf({ sb, rufeModell, jetzt = () => new Date(), zei
   try {
     const regeln = await regelnLesen(sb);
     let verbraucht = await tokens24h(sb);
+    // Von selbst nur, solange das Geld für den Monat reicht; ein einzelnes Projekt auf Zuruf läuft immer.
+    const ohneGeld = !projekt && !(await budget(sb, 'wissen_pflege', jetzt().toISOString())).frei;
+    if (ohneGeld) zaehle(zahlen, 'monatsgrenze');
     const woche = istWochennacht(jetzt());
     const aktiv = new Set(projekte.map(p => p.id));
     const rufe = async a => {
@@ -640,7 +644,7 @@ export async function pflegeLauf({ sb, rufeModell, jetzt = () => new Date(), zei
       zaehle(zahlen, 'tokens', Number(r?.tokens) || 0);
       return { json: r?.json, tokens: Number(r?.tokens) || 0 };
     };
-    while (aktiv.size) {
+    while (aktiv.size && !ohneGeld) {
       for (const p of projekte) {
         if (!aktiv.has(p.id)) continue;
         if (uebrig() < GRENZEN.reserveMs || verbraucht >= GRENZEN.tokens24h) break;

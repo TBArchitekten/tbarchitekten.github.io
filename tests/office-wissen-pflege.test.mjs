@@ -6,6 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as W from '../supabase/functions/_office/wissen-pflege.mjs';
+import { monatsBeginn } from '../supabase/functions/_office/ki-budget.mjs';
 
 const read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const P1 = '11111111-1111-4111-8111-111111111111', P2 = '22222222-2222-4222-8222-222222222222';
@@ -355,6 +356,11 @@ test('Grenzen: ein laufender Lauf, die Tokens von 24 Stunden und die Zeit halten
   const r = await W.pflegeLauf({ sb, rufeModell: m.rufe, jetzt: JETZT });
   assert.equal(m.eingaben.length, 0, 'über der Grenze kein Aufruf');
   assert.equal(r.zahlen.tokengrenze, 1);
+  // Ist das Geld des Monats ausgegeben, ruht die Pflege bis zum Ersten; ein einzelnes Projekt auf Zuruf läuft.
+  db.office_ki_verbrauch.length = 0;
+  db.office_ki_verbrauch.push({ funktion: 'wissen_pflege', modell: 'gpt-6.1-terra', input_tokens: 0, output_tokens: 700000, total_tokens: 0, created_at: monatsBeginn(JETZT()).toISOString() });
+  const r2 = await W.pflegeLauf({ sb, rufeModell: m.rufe, jetzt: JETZT });
+  assert.deepEqual([m.eingaben.length, r2.zahlen.monatsgrenze, r2.status], [0, 1, 'teilweise']);
   db.office_ki_verbrauch.length = 0;
   let t = 0;
   const r3 = await W.pflegeLauf({ sb, rufeModell: m.rufe, jetzt: JETZT, uhr: () => (t += 200000) });

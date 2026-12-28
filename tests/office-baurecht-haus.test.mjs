@@ -18,7 +18,7 @@ function datenbank(t){
     let l=[...(db[name]||[])],art='lesen',wert=null,einzeln=false;const wahr=[],q={
       select(){return q},eq(k,v){if(art==='aendern')wahr.push([k,v]);l=l.filter(x=>x[k]===v);return q},in(k,v){l=l.filter(x=>v.includes(x[k]));return q},not(k,op,v){const w=v.slice(1,-1).split(',');l=l.filter(x=>!w.includes(x[k]));return q},
       or(f){const w=f.split(',').map(x=>x.replace(/^content\.ilike\./,'').replace(/%/g,'').toLowerCase());l=l.filter(x=>w.some(y=>x.content.toLowerCase().includes(y)));return q},
-      order(k,{ascending=true}={}){l.sort((a,b)=>(a[k]<b[k]?-1:a[k]>b[k]?1:0)*(ascending?1:-1));return q},limit(n){l=l.slice(0,n);return q},maybeSingle(){einzeln=true;return q},
+      order(k,{ascending=true}={}){l.sort((a,b)=>(a[k]<b[k]?-1:a[k]>b[k]?1:0)*(ascending?1:-1));return q},limit(n){l=l.slice(0,n);return q},gte(k,v){l=l.filter(x=>x[k]>=v);return q},range(a,b){l=l.slice(a,b+1);return q},maybeSingle(){einzeln=true;return q},
       upsert(z){art='speichern';wert=z;return q},update(z){art='aendern';wert=z;return q},
       then(f,g){
         if(art==='speichern'){const z=[].concat(wert);for(const y of z){const i=(db[name]||=[]).findIndex(x=>x.project_id===y.project_id&&x.schluessel===y.schluessel);if(i>=0)db[name][i]={...db[name][i],...y,updated_at:q.jetzt||'2026-12-28T10:00:00Z'};else db[name].push({...y,updated_at:q.jetzt||'2026-12-28T10:00:00Z'})}log.push([name,'speichern',z])}
@@ -162,6 +162,8 @@ test('Alle zehn Minuten: Liegen neue Unterlagen da, liest das Office ein Projekt
   assert.equal((await lauf(a,'2026-12-28T10:20:00Z',async()=>assert.fail('nichts Neues'))).haus,undefined);
   // Neuer Text, der am Haus nichts ändert: kein Aufruf, aber gemerkt, dass nachgesehen wurde.
   a.db.minds_work_source_text_receipts=[{project_id:PID,created_at:'2026-12-28T12:00:00Z'}];assert.equal((await lauf(a,'2026-12-28T12:10:00Z',async()=>assert.fail('unverändert'))).haus.status,'aktuell');assert.deepEqual(a.log.at(-1).slice(0,2),['office_projekt_angaben','aendern']);
+  // Ist das Geld des Monats für das Baurecht ausgegeben, wartet das Haus, bis jemand den Reiter öffnet.
+  const b0=datenbank({...TABELLEN,office_ki_verbrauch:[{funktion:'baurecht',modell:'gpt-6.1-terra',input_tokens:3100000,cached_input_tokens:0,output_tokens:0,created_at:'2026-12-05T10:00:00Z'}]});assert.deepEqual((await lauf(b0,'2026-12-28T08:05:00Z',async()=>assert.fail('kein Aufruf'))).haus,{projekt:'2701',status:'budget'});
   // Liest das Office inzwischen genauer, liest es jedes Haus noch einmal, auch ohne neue Unterlagen.
   const alt=a.db.office_projekt_angaben.find(x=>x.schluessel==='haus_gelesen');alt.wert={...alt.wert,version:'haus-lesen-0'};assert.equal((await lauf(a,'2026-12-28T13:00:00Z',gut(a))).haus.status,'gelesen');const neu=a.db.office_projekt_angaben.find(x=>x.schluessel==='haus_gelesen');assert.equal(neu.wert.version,H.VERSION);neu.updated_at='2026-12-28T13:00:10Z';assert.equal((await lauf(a,'2026-12-28T14:00:00Z',async()=>assert.fail('einmal genügt'))).haus,undefined);
   const b=datenbank(TABELLEN),schlecht=async()=>{throw Error('modell_429 insufficient_quota')};assert.deepEqual((await lauf(b,'2026-12-28T08:05:00Z',schlecht)).fehler,[{projekt:'2701',fehler:'haus modell_429 insufficient_quota'}]);

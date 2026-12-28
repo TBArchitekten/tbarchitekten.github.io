@@ -10,6 +10,7 @@ import { alle } from './alle.mjs';
 import { hausLesen, speichern as hausSpeichern, SCHLUESSEL as HAUS_SCHLUESSEL, VERSION as HAUS_VERSION } from './haus-lesen.mjs';
 import { nachpruefen, ohneGuthaben } from './baurecht-pruefen.mjs';
 import { baurechtAnsicht } from './baurecht-ansicht.mjs';
+import { budget } from './ki-budget.mjs';
 
 export const VERSION = 'projekt-check-4';
 export const MODELL = 'gpt-6.1-terra';
@@ -202,6 +203,7 @@ export async function projektCheck(p, c) {
   await regelnAblegen(p, c, live, fr, da, z, f => C.REGEL.test(f.schluessel) || C.REGEL_SERVER.test(f.schluessel));
 
   z.erledigt += await dauernAufraeumen(p, plaene, fr, c);
+  if (c.ohneGeld) return { ...z, budget: true };   // gelesen wird am Ersten: Was offen ist, bleibt als ungelesen vermerkt
 
   // 2 · Fragen, deren Antwort in einem Dokument stehen kann
   const kandidaten = [...fr.filter(f => f.status === 'offen' && /^(angabe|voraus):/.test(f.schluessel)),
@@ -367,6 +369,8 @@ export async function hausNachlesen(projekte, c, bericht) {
     // Liest das Office inzwischen genauer (neue Fassung), liest es jedes Haus noch einmal.
     const genauer = !!alt && !alt.fehler && alt.version !== HAUS_VERSION;
     if (!neu || am >= neu && !nochmal && !genauer || zeitVon(jetzt) - neu < RUHE) continue;
+    // Ist das Geld für den Monat ausgegeben, liest das Office ein Haus erst, wenn jemand den Reiter öffnet.
+    if (!probe && !(await budget(sb, 'baurecht', jetzt)).frei) { bericht.haus = { projekt: p.number, status: 'budget' }; return; }
     try {
       const r = await hausLesen(sb, p, { ...haus, alt, heute, jetzt });bericht.haus = { projekt: p.number, status: r.status, stellen: r.stellen };
       if (probe) return;
@@ -389,8 +393,11 @@ export async function checkLauf(c, { projekt = null, eilig = false } = {}) {
   const vorlagen = muss(await sb.from('office_terminplan_templates').select('phase,version,state').eq('is_active', true).limit(40), 'vorlagen') || [];
   // Die Köpfe der Vorschriften einmal je Lauf; fehlen sie, läuft alles andere trotzdem.
   let rechtKoepfe = [];if (c.V) { const r = await sb.from('office_vorschriften').select('id,land,kuerzel,gilt_ab,angekuendigt,fassungen'); if (r.error) bericht.fehler.push({ projekt: '', fehler: 'vorschriften' }); else rechtKoepfe = r.data || []; }
+  // Lesen mit KI hat je Monat ein Budget (ki-budget.mjs). Ist es ausgegeben, laufen nachts noch die Regeln; ein einzelnes Projekt auf Zuruf läuft ganz.
+  const ohneGeld = !projekt && !c.probe && !(await budget(sb, 'projekt_check', jetzt)).frei;
+  if (ohneGeld) bericht.budget = true;
   for (const p of projekte) {
-    if (projekt && p.id !== projekt) continue;
+    if (projekt ? p.id !== projekt : eilig && ohneGeld) continue;
     let merker = null;
     try {
       merker = muss(await sb.from('office_projekt_fragen').select('geprueft_am,bezug').eq('project_id', p.id).eq('schluessel', MERKER).limit(1), 'merker')?.[0] || null;
@@ -399,7 +406,7 @@ export async function checkLauf(c, { projekt = null, eilig = false } = {}) {
         const neu = zeitVon(muss(await sb.from('minds_work_source_text_receipts').select('created_at').eq('project_id', p.id).order('created_at', { ascending: false }).limit(1), 'neu')?.[0]?.created_at), gescheitert = zeitVon(b.gescheitert);
         if (gescheitert ? (fest ? neu <= gescheitert : zeitVon(jetzt) - gescheitert < PAUSE_MINUTEN * 60000) : !neu || zeitVon(merker?.geprueft_am) >= neu) continue;
       }
-      bericht.projekte.push(await projektCheck(p, { ...c, jetzt, heute, projekte, vorlagen, rechtKoepfe }));
+      bericht.projekte.push(await projektCheck(p, { ...c, jetzt, heute, projekte, vorlagen, rechtKoepfe, ohneGeld }));
     } catch (e) {
       const grund = s(e?.message || e).slice(0, 200);bericht.fehler.push({ projekt: p.number, fehler: grund });
       if (!c.probe) await merken(sb, p.id, { bezug: { ...(merker?.bezug || {}), gescheitert: jetzt, grund, versuche: Number(merker?.bezug?.versuche || 0) + 1 } }).catch(() => {});

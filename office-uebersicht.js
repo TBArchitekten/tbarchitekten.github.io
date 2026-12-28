@@ -30,6 +30,8 @@ const PREISE=[
   {id:'gpt-5.6-sol',input:4,cached:0.40,output:20},
   {id:'text-embedding-3-small',input:0.02,cached:0.02,output:0}
 ];
+// Was das Office von sich aus liest, hat je Monat ein Budget in Dollar (supabase/functions/_office/ki-budget.mjs, Test).
+const BUDGET={baurecht:3,wissen_pflege:3,projekt_check:1};
 // Werkzeuge kosten je Aufruf: Websuche 10 $ je 1000, ein Container (Dateien des Assistenten) 0,03 $ je Sitzung.
 const WEBSUCHE_USD=0.01,CONTAINER_USD=0.03;
 // Über 272 000 Eingabe-Tokens berechnet OpenAI die ganze Anfrage mit doppelter Eingabe und 1,5-facher Ausgabe.
@@ -123,14 +125,14 @@ function zusammenfassen(daten,ist=null){
   const zeilen=Array.isArray(daten&&daten.zeilen)?daten.zeilen:[];
   const monatBeginn=String(daten&&daten.monat_beginn||heute.slice(0,8)+'01');
   const tage30=Array.from({length:30},(_,i)=>tagPlus(heute,i-29)),imFenster=new Set(tage30);
-  const proTag=Object.fromEntries(tage30.map(t=>[t,0])),funktionen={},projekte={},ohnePreisModelle=new Set();
+  const proTag=Object.fromEntries(tage30.map(t=>[t,0])),funktionen={},projekte={},budget=Object.fromEntries(Object.keys(BUDGET).map(f=>[f,0])),ohnePreisModelle=new Set();
   let ohnePreis=0,seitStand=0,seitGuthaben=0,monatOffice=0;
   for(const z of zeilen){
     const k=kosten(z),aufrufe=zahl(z.aufrufe);
     if(!k.bepreist){ohnePreis+=aufrufe;ohnePreisModelle.add(String(z.modell||'?'))}
     if(z.nach_stand)seitStand+=k.usd;
     if(z.nach_guthaben)seitGuthaben+=k.usd;
-    if(String(z.tag)>=monatBeginn&&String(z.tag)<=heute)monatOffice+=k.usd;
+    if(String(z.tag)>=monatBeginn&&String(z.tag)<=heute){monatOffice+=k.usd;if(z.quelle==='office'&&z.funktion in budget)budget[z.funktion]+=k.usd}
     if(!imFenster.has(String(z.tag)))continue;
     proTag[z.tag]+=k.usd;
     const fk=String(z.quelle)+':'+String(z.funktion);
@@ -152,7 +154,7 @@ function zusammenfassen(daten,ist=null){
     summe30:tage30.reduce((s,t)=>s+proTag[t],0),monatOffice,
     nachFunktion:Object.values(funktionen).sort((a,b)=>b.usd-a.usd||b.aufrufe-a.aufrufe),
     nachProjekt:Object.values(projekte).sort((a,b)=>b.usd-a.usd||b.aufrufe-a.aufrufe),
-    monatslimit,guthaben,ist:ist&&typeof ist==='object'?ist:null,
+    monatslimit,guthaben,budget,ist:ist&&typeof ist==='object'?ist:null,
     ohnePreis:{aufrufe:ohnePreis,modelle:[...ohnePreisModelle].sort()},preiseStand:PREISE_STAND};
 }
 
@@ -398,6 +400,12 @@ function kostenHtml(daten,ist=null,posten=null){
     </section>
     ${openaiHtml(s,daten)}`;
 }
+// Was von selbst läuft und wie viel davon im Monat schon ausgegeben ist
+function budgetText(s){
+  const name={baurecht:'Baurecht',wissen_pflege:'Projektwissen',projekt_check:'Projekt-Check'},[j,m]=String(s.heute).split('-').map(Number),monat=n=>new Date(Date.UTC(j,n,1)).toLocaleDateString('de-DE',{timeZone:'UTC',month:'long'}),teile=Object.keys(BUDGET);
+  return 'Von sich aus liest das Office im Monat für höchstens '+usd(teile.reduce((n,f)=>n+BUDGET[f],0))+': '+teile.map(f=>name[f]+' '+usd(BUDGET[f])).join(', ')+'. Im '+monat(m-1)+' bisher: '
+    +teile.map(f=>name[f]+' '+usd(s.budget[f])+(s.budget[f]>=BUDGET[f]?' (aufgebraucht, weiter am 1. '+monat(m)+')':'')).join(', ')+'. Was Sie öffnen, fragen oder hochladen, läuft immer.';
+}
 function openaiHtml(s,daten){
   const projekte=Object.fromEntries((daten.projekte||[]).map(p=>[p.id,(p.nummer?p.nummer+' · ':'')+(p.name||'')]));
   const funktionZeilen=s.nachFunktion.map(f=>`<tr><td>${esc(funktionName(f.schluessel))}</td><td class="zahl">${esc(ganz.format(f.aufrufe))}</td><td class="zahl">${esc(usd(f.usd))}</td><td class="zahl">${s.summe30>0?esc(Math.round(f.usd/s.summe30*100)+' %'):'–'}</td></tr>`).join('');
@@ -413,6 +421,7 @@ function openaiHtml(s,daten){
         <div><p class="eyebrow">Diesen Monat · Office</p><p class="ki-wert">${esc(usd(s.monatOffice))}</p></div>
       </section>
     </div>
+    <p class="muted ki-hinweis" data-ki-budget>${esc(budgetText(s))}</p>
     <section class="section">
       <div class="section-title"><h2>Geschätzte Kosten pro Tag</h2><span class="count">30 Tage</span></div>
       <figure class="card ki-chart">
@@ -638,7 +647,7 @@ async function systemstatus(host,sb){
   host.querySelector('[data-status-neu]').onclick=()=>void systemstatus(host,sb);
 }
 
-const API={kiNutzung,systemstatus,kostenHtml,systemstatusHtml,modell:{kostenRechnen,postenWerte,faelligText,PREISE,PREISE_STAND,WEBSUCHE_USD,CONTAINER_USD,LANG_INPUT,preisFuer,kosten,zusammenfassen,monatslimitRechnen,guthabenRechnen,tageText,obereGrenze,funktionName,pruefungText,LIMIT_STUFE,GUTHABEN_STUFE}};
+const API={kiNutzung,systemstatus,kostenHtml,systemstatusHtml,modell:{kostenRechnen,postenWerte,faelligText,budgetText,BUDGET,PREISE,PREISE_STAND,WEBSUCHE_USD,CONTAINER_USD,LANG_INPUT,preisFuer,kosten,zusammenfassen,monatslimitRechnen,guthabenRechnen,tageText,obereGrenze,funktionName,pruefungText,LIMIT_STUFE,GUTHABEN_STUFE}};
 if(typeof module==='object'&&module.exports)module.exports=API;
 root.TBA_OFFICE_UEBERSICHT=API;
 })(typeof self!=='undefined'?self:globalThis);

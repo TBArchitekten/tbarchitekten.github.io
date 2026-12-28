@@ -216,6 +216,16 @@ test('Server: antwortet OpenAI nicht, laufen die Regeln, der Rest wartet eine St
   const texte=[];const r=await um('2027-01-20T07:20:00Z',async a=>{texte.push(a.eingabe);return a.aufgabe==='dauern'?{funde:[]}:{antworten:[]}});assert.deepEqual(r.fehler,[]);assert.ok(texte.some(t=>/am Hang/.test(t)),'was liegen blieb, wird gelesen');
   assert.equal(d.db.office_projekt_fragen.find(f=>f.schluessel===S.MERKER).bezug.gescheitert,undefined);assert.equal((await um('2027-01-20T07:30:00Z')).projekte.length,0);
 });
+test('Server: Ist das Geld des Monats ausgegeben, laufen nachts nur die Regeln, und am Ersten wird nachgelesen; ein einzelnes Projekt auf Zuruf läuft ganz (28.12.2026)',async()=>{
+  const d=datenbank(grund({office_ki_verbrauch:[{id:1,funktion:'projekt_check',modell:'gpt-6.1-terra',input_tokens:1000,cached_input_tokens:0,output_tokens:220000,created_at:'2027-01-05T10:00:00Z'}],
+    minds_work_source_segments:[{id:'s1',project_id:'p1',file_id:'f1',locator:{page:1},content:'Das Bauvorhaben liegt am Hang. Die Lieferzeit der Fenster beträgt zwölf Wochen.',created_at:'2027-01-19T10:00:00Z'}],minds_work_source_text_receipts:[{project_id:'p1',created_at:'2027-01-19T10:00:00Z'}]}));
+  const texte=[],rufe=async a=>{texte.push(a.eingabe);return a.aufgabe==='dauern'?{funde:[]}:{antworten:[]}},merker=()=>d.db.office_projekt_fragen.find(f=>f.schluessel===S.MERKER);
+  const tag=await lauf(d,rufe,{eilig:true});assert.deepEqual([tag.budget,tag.projekte,tag.fehler],[true,[],[]]);
+  const nacht=await lauf(d,rufe);assert.deepEqual(nacht.projekte.map(p=>p.budget),[true,true]);assert.deepEqual(nacht.fehler,[]);assert.equal(texte.length,0,'kein Aufruf');assert.equal(merker(),undefined,'nichts gilt als gelesen');
+  assert.ok(d.db.office_projekt_fragen.some(f=>f.quelle==='system'&&f.status==='offen'),'die Regeln laufen');
+  const zuruf=await lauf(d,rufe,{projekt:'p2'});assert.deepEqual([zuruf.budget,zuruf.projekte.length,zuruf.projekte[0].budget],[undefined,1,undefined]);
+  const n=texte.length,neu=await lauf(d,rufe,{eilig:true,c:{heute:'2027-02-01',jetzt:'2027-02-01T06:10:00Z'}});assert.equal(neu.budget,undefined);assert.equal(neu.projekte.length,1);assert.ok(texte.slice(n).some(t=>/am Hang/.test(t)),'im neuen Monat wird nachgelesen');assert.ok(merker());
+});
 test('Server: viele Fragen gehen in Teilen ans Modell, die Stellen je Teil neu gezählt; scheitert es dreimal gleich, wartet es auf neuen Text',async()=>{
   const satz=w=>'Zu '+w+' steht hier etwas.',woerter=['Bauherr','Flurstück','BGF','Budget','Bebauungsplan','Statiker','Vermessung','Baugrund','Grundbuch','Förderung'];
   const d=datenbank(grund({minds_work_source_segments:woerter.map((w,i)=>({id:'s'+i,project_id:'p1',file_id:'f1',locator:{page:i+1},content:satz(w),created_at:'2027-01-19T10:0'+i+':00Z'})),minds_work_source_text_receipts:[{project_id:'p1',created_at:'2027-01-19T10:00:00Z'}]}));

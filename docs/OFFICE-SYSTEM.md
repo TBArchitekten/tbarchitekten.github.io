@@ -424,6 +424,8 @@ In einzelnen Werkzeugen hilft eine eigene KI, die nur dort schreibt und nur nach
 
 Fällt die KI eine Nacht aus, geht nichts verloren: Die Unterlagen kommen in der nächsten Nacht wieder dran. Ob eine Nacht gelungen ist und woran es sonst lag, steht im Systemstatus (Admin).
 
+Was das Office von sich aus mit KI liest, hat je Monat ein Budget: das Baurecht, das Projektwissen und der Projekt-Check. Ist es ausgegeben, geht es am Ersten weiter; die festen Regeln laufen jede Nacht. Was jemand öffnet, fragt oder hochlädt, läuft immer. Den Stand zeigt «Kosten» (Admin).
+
 ## Wo das Team es sieht
 
 - **Heute**: eigene Aufgaben, Fristen der Projekte, Kalender, «Braucht Sie».

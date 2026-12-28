@@ -38,7 +38,7 @@ Ein Punkt sagt, was eine Regel für dieses Haus heißt. Aufgeklappt stehen der B
 | ohne | Die Regel gilt, die Unterlagen sagen dazu nichts. |
 | neu | In den letzten sieben Tagen hinzugekommen oder anders als vorher. |
 
-Neue Unterlagen, andere Angaben und neue Fassungen eines Gesetzes liest das Office von selbst und prüft nur, was davon abhängt. Beim ersten Mal dauert es einige Minuten; die Seite kann dabei geschlossen werden. Findet das Office für eine Aussage keinen Beleg, steht dort der allgemeine Satz der Regel.
+Neue Unterlagen, andere Angaben und neue Fassungen eines Gesetzes liest das Office von selbst und prüft nur, was davon abhängt. Beim ersten Mal dauert es einige Minuten; die Seite kann dabei geschlossen werden. Ist das Budget des Monats dafür ausgegeben, liest das Office, sobald jemand den Reiter öffnet. Findet das Office für eine Aussage keinen Beleg, steht dort der allgemeine Satz der Regel.
 
 Der Assistent antwortet mit demselben Ergebnis: «Was gilt für unser Haus?», «Was ist im Baurecht noch offen?», «Was heißt das für die Treppe?». Was einer Festlegung oder einem Plan widerspricht, steht außerdem im Panorama des Projekts unter «Braucht Sie».
 

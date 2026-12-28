@@ -12,20 +12,15 @@ import { nurJuengste, norm, planText, stellen as hausStellen, ohneDoppelte } fro
 import { bereinigen, istPrivat } from './wissen-pflege.mjs';
 import { landVon } from './vorschriften-lesen.mjs';
 import { regelwerk } from './baurecht-regeln.mjs';
+import { budget } from './ki-budget.mjs';
 
 export const TABELLE = 'office_baurecht', VORAB = 'vorab', GESAMT = 'gesamt';
-export const GRENZEN = Object.freeze({ stelle: 1700, jeSuche: 6, zeichenSuche: 9000, segmente: 60, worte: 14, ruheUnterlagen: 72 * 36e5, ruheOffen: 2 * 36e5, sperre: 4 * 6e4, jeLauf: 4, frist: 100000, gesamt: 132000, groesse: 118000, versuche: 3, aufwand24h: 2e6 });
+export const GRENZEN = Object.freeze({ stelle: 1700, jeSuche: 6, zeichenSuche: 9000, segmente: 60, worte: 14, ruheUnterlagen: 72 * 36e5, ruheOffen: 2 * 36e5, sperre: 4 * 6e4, jeLauf: 4, frist: 100000, gesamt: 132000, groesse: 118000, versuche: 3 });
 const s = v => v === null || v === undefined ? '' : String(v), zeit = t => { const n = Date.parse(s(t)); return Number.isFinite(n) ? n : 0; };
 const muss = (r, was) => { if (r?.error) throw new Error('baurecht_' + was); return r?.data || []; };
 const werk = m => m.R || (m.R = regelwerk(m));
 /** Ist das Guthaben bei OpenAI aufgebraucht, liegt es nicht am Haus: Der Versuch zählt nicht, und eine Stunde später geht es weiter. */
 export const ohneGuthaben = f => /^modell_(?:402|429)\b.*(?:credit|quota|billing|balance)/.test(s(f?.message || f));
-/* Was das Lesen des Baurechts in 24 Stunden gekostet hat, in gelesenen Tokens: wiederholte zählen ein Zehntel, geschriebene fünffach; eine Million ist bei OpenAI ein Dollar. Im
-   Hintergrund hört das Office bei GRENZEN.aufwand24h auf und liest am nächsten Tag weiter: Ändert sich eine Regel für alle Häuser, bleibt Guthaben für die Assistenten. */
-async function aufwand24h(sb, jetzt) {
-  const l = muss(await sb.from('office_ki_verbrauch').select('input_tokens,cached_input_tokens,output_tokens').eq('funktion', 'baurecht').gte('created_at', new Date(zeit(jetzt) - 864e5).toISOString()).limit(1000), 'verbrauch'), z = v => Number(v) || 0;
-  return l.reduce((n, x) => n + z(x.input_tokens) - .9 * z(x.cached_input_tokens) + 5 * z(x.output_tokens), 0);
-}
 const abdruck = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t))).slice(0, 8)].map(x => x.toString(16).padStart(2, '0')).join('');
 /* Woran man ohne Lesen sieht, dass sich an den Regeln etwas geändert hat: die Sätze des Office und die Fassungen der Gesetze dieses Landes */
 const rechtStand = (m, zeilen, land) => abdruck(JSON.stringify([m.B.VERSION, m.K.THEMEN, zeilen.filter(v => v.teile_anzahl && [land, 'BUND'].includes(v.land)).map(werk(m).ausgabe).sort()]));
@@ -197,7 +192,7 @@ export async function nachpruefen(sb, projekte, m, { rufe, heute = heuteBerlin()
     if (am && neu <= am && !(e.dran && zeit(e.dran) <= zeit(jetzt)) && (!!e.fehlt || e.recht === await rechtVon(e.land))) continue;
     const st = await stand(sb, p, m, { heute, jetzt, ablegen: !probe }); if (st.fehlt) { if (!probe) await lege(sb, p.id, st.haus || '', VORAB, { spur: 'fehlt', ergebnis: { v: 1, fehlt: st.fehlt, vorgabe: true, pakete: [], nicht: [], anzahl: 0 }, version: m.B.VERSION, fehler: null, versuche: 0, geprueft_am: jetzt, laeuft_seit: null }); continue; }
     const dran = st.pakete.filter(x => !x.ruht).slice(0, GRENZEN.jeLauf), zuletzt = !dran.length && !probe && ['haus', 'unterlagen'].includes(st.gesamt.status) && !st.gesamt.ruht;
-    if ((dran.length && !probe || zuletzt) && await aufwand24h(sb, jetzt) >= GRENZEN.aufwand24h) return { projekt: p.number, geprueft: [], offen: st.pakete.filter(x => x.status !== 'aktuell').length, grenze: true, fehler: [] };
+    if ((dran.length && !probe || zuletzt) && !(await budget(sb, 'baurecht', jetzt)).frei) return { projekt: p.number, geprueft: [], offen: st.pakete.filter(x => x.status !== 'aktuell').length, grenze: true, fehler: [] };
     if (zuletzt) { const r = await gesamtPruefen(sb, p, m, { haus: st.haus, rufe, heute, jetzt, s0: st, warte }).catch(f => ({ fehler: s(f?.message).slice(0, 80) })); return { projekt: p.number, geprueft: [GESAMT + ' ' + (r.status || r.fehler)], offen: 0, fehler: r.fehler ? [r.fehler] : [] }; }
     if (!dran.length || probe) { if (probe) return { projekt: p.number, offen: st.pakete.filter(x => x.status !== 'aktuell').length, pakete: st.pakete.map(x => ({ id: x.id, status: x.status, regeln: x.regeln })) }; continue; }
     const r = await Promise.allSettled(dran.map(x => paketPruefen(sb, p, m, { paket: x.id, haus: st.haus, rufe, heute, jetzt, s0: st, warte })));
