@@ -200,7 +200,7 @@ function verlinke(html,{land='',wo='./vorschriften.html'}={}){
   return r;
 }
 /* Eine amtliche Adresse, die das Office selbst im Wortlaut hat: gesetze-im-internet.de/hoai_2013/anlage_10.html → 'bund-hoai:anlage-10'; sonst ''. */
-const ANDERS={bbaug:'baugb',geg:'gmodg',woeigg:'weg',erbbauv:'erbbaurg',arbst_ttv:'arbstaettv',bo:'baybo',spruefv:'sprfv',gav:'gastellv'};
+const ANDERS={bimschv_1:'bimschv1',bbaug:'baugb',geg:'gmodg',woeigg:'weg',erbbauv:'erbbaurg',arbst_ttv:'arbstaettv',bo:'baybo',spruefv:'sprfv',gav:'gastellv'};
 function ausAdresse(url){
   const b=/gesetze-im-internet\.de\/([a-z0-9_]+)\/(?:__(\d+[a-z]*)|anlage(?:_(\d+[a-z]*))?)\.html/.exec(s(url)),y=b?null:/gesetze-bayern\.de\/Content\/Document\/Bay([A-Za-z]+)(?:2008)?-(\d+[a-z]*)(?![\w-])/.exec(s(url));if(!b&&!y)return '';
   const n=b?b[1].replace(/_\d+$/,''):y[1].toLowerCase(),id=(b?'bund-':'by-')+(ANDERS[n]||n);return GESETZE.some(l=>l.id===id)?id+':'+(b?b[2]||'anlage'+(b[3]?'-'+b[3]:''):y[2]):'';
