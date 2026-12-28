@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Fehlt am Rand einer Seite eine Zeile, fehlt vielleicht gerade die wichtigste: Beim ersten Lesen fiel das Bauverbot im Gewässerrandstreifen heraus, und nur die Kontrolle des Rands zeigte es.
 - Quedó pendiente o sin probar: Straßengesetz und Bauprüfverordnung von Baden-Württemberg, die Werte der TA Lärm. Die Nummern 69 bis 72 und 100 bis 103 des Gesetzblatts 2026 fehlen im Archiv des Landtags.
 - Nachtrag: PR #519 wurde am 28.12.2026 um 04:29 zusammengeführt, die neun Funktionen bis 04:31 ausgeliefert (401 ohne Anmeldung), 19 Dateien live gleich. In der Datenbank stehen 222 Texte, 143 davon mit den Dateien des Repositoriums verglichen und gleich, kein Satz ohne Halt. Zehn Pakete warten auf Guthaben; ihr Versuch zählt nicht mehr.
-- PR: (siehe Merge)
+- PR: #520
 
 ---
 
