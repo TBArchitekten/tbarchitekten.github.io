@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Nach jeder Lesung auch nach den Wörtern des Auftrags suchen, nicht nur nach falschen Aussagen.
 - Quedó pendiente o sin probar: Der geänderte Auftrag wirkt erst bei der nächsten Lesung eines Hauses.
 - Nachtrag: PR #516 wurde am 28.12.2026 um 02:29 zusammengeführt, `office-vorschriften` bis 02:30 ausgeliefert (401 ohne Anmeldung), 5 Dateien live gleich. Die beiden Texte mit der höheren Nummer hat der Server ersetzt, ohne eine Änderung des Gesetzes daraus zu machen. Beim Nachsehen fanden sich drei weitere solche Einträge vom 26.12. (zwei Hamburger Texte, die Thüringer Bauordnung); auch sie sind zurückgenommen, ohne etwas zu löschen.
-- PR: (siehe Merge)
+- PR: #517
 
 ---
 
