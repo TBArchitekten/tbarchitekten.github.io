@@ -101,6 +101,8 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('bw-klimag','KlimaG BW','Klimagesetz Baden-Württemberg (Klimaschutz- und Klimawandelanpassungsgesetz)','energie',{url:'https://www.landesrecht-bw.de/'}),
   ablage('bw-pvpfvo','PVPf-VO','Photovoltaik-Pflicht-Verordnung','energie',{url:'https://www.landesrecht-bw.de/'}),
   ablage('bw-lkreiwig','LKreiWiG','Landes-Kreislaufwirtschaftsgesetz','umwelt',{url:'https://www.landesrecht-bw.de/'}),
+  ablage('bw-wg','WG','Wassergesetz für Baden-Württemberg','umwelt',{url:'https://www.landesrecht-bw.de/'}),
+  ablage('bw-natschg','NatSchG','Naturschutzgesetz','umwelt',{url:'https://www.landesrecht-bw.de/'}),
   nw('bauo','32/nw-32203.md','BauO NRW','Landesbauordnung 2018','bauordnung',{lesung:1}),
   nw('baupruefvo','27/nw-27719.md','BauPrüfVO','Verordnung über bautechnische Prüfungen (Bauvorlagen)','bauordnung',{lesung:1,berichtigt:[['Bauantragim vereinfachten','Bauantrag im vereinfachten']]}),
   nw('pruefvo','29/nw-29993.md','PrüfVO NRW','Prüfverordnung (technische Anlagen, wiederkehrende Prüfungen)','bauordnung'),

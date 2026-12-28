@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-28 · Vorschriften: Wasser- und Naturschutzgesetz von Baden-Württemberg · Claude
+- Qué cambió y por qué: Im Baurecht der Projekte in Baden-Württemberg stand zum Wasser nur ein Hinweis auf ein Gesetz, das das Office nicht hatte, und zum Naturschutz nur das Recht des Bundes. Beide Gesetze stehen jetzt im Wortlaut da, aus dem Gesetzblatt zusammengesetzt (Wassergesetz von 2013 mit acht Änderungen, Naturschutzgesetz von 2015 mit fünf und zwei Berichtigungen), mit allen Anlagen. Elf Sätze sagen, was sie beim Entwerfen bedeuten:
+  - **Fassaden werden nicht angestrahlt:** Seit 2023 gilt das für jedes Gebäude, von April bis September ganz, von Oktober bis März zwischen 22 und 6 Uhr. Das Lichtkonzept eines Hauses hängt daran, und kein Projekt sagte es.
+  - **Am Wasser:** Gewässerrandstreifen (innerorts 5 m, außerorts 10 m ohne Bauten), Bauten am und über dem Gewässer, Überschwemmungsgebiete, die auch ohne Verordnung gelten.
+  - **Im Boden:** Aushub und Bohrungen ab 10 m Tiefe anzeigen, Erdsonden bis in das Grundwasser nur mit Erlaubnis, Arbeiten ruhen bei unerwartetem Grundwasser.
+  - **Im Garten:** keine Schottergärten, Streuobstwiesen ab 1 500 m² nur mit Genehmigung und Ausgleich, Hecken, Trockenmauern und das Ufer des Bodensees als Biotope.
+- Archivos: `vorschriften-texte/bw-{wg,natschg}.json`, `scripts/vorschriften/{laender_bw,aus_gesetzblatt}.py`, `scripts/vorschriften/abschriften/bw-natschg-anlage2.txt`, `vorschriften-{themen,verweis,kern}.js` (und Kopien), `office-vorschriften/{quellen,landesblatt}.mjs`, Tests, `docs/VORSCHRIFTEN.md`, `docs/technik/VORSCHRIFTEN.md`.
+- Base de datos: keine Migration; die zwei Texte liest die Funktion nach dem Deploy ein.
+- Deploy de funciones: die neun, die die Vorschriften lesen; noch nicht geschehen.
+- Cómo se probó: Jede Änderung ging ganz auf, sonst schreibt das Programm nichts. Die Verzeichnisse der Gewässer sind nach ihren Linien gelesen und gezählt (72, 59, 18 und 52 Zeilen), die Anlage der Biotope Buchstabe für Buchstabe mit beiden Heften verglichen. Jeder Satz hat seinen Anker im geltenden Absatz; Verweise in beiden Gesetzen führen an eine Stelle, die es gibt.
+- Aprendizaje: Fehlt am Rand einer Seite eine Zeile, fehlt vielleicht gerade die wichtigste: Beim ersten Lesen fiel das Bauverbot im Gewässerrandstreifen heraus, und nur die Kontrolle des Rands zeigte es.
+- Quedó pendiente o sin probar: Straßengesetz und Bauprüfverordnung von Baden-Württemberg, die Werte der TA Lärm. Die Nummern 69 bis 72 und 100 bis 103 des Gesetzblatts 2026 fehlen im Archiv des Landtags.
+- Nachtrag: PR #519 wurde am 28.12.2026 um 04:29 zusammengeführt, die neun Funktionen bis 04:31 ausgeliefert (401 ohne Anmeldung), 19 Dateien live gleich. In der Datenbank stehen 222 Texte, 143 davon mit den Dateien des Repositoriums verglichen und gleich, kein Satz ohne Halt. Zehn Pakete warten auf Guthaben; ihr Versuch zählt nicht mehr.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-28 · Baurecht: Das Lesen im Hintergrund lässt Guthaben übrig · Claude
 - Qué cambió y por qué: In der Nacht las das Office alle Häuser mit den neuen Sätzen noch einmal. Um 04:02 war das Guthaben bei OpenAI aufgebraucht, und mit ihm schwiegen die Assistenten. Mein Restbetrag war falsch gerechnet: Er kannte nur, was die Funktionen des Office schreiben, nicht die Gespräche und nicht Window.
   - **Grenze:** Im Hintergrund kostet das Baurecht höchstens 2 $ in 24 Stunden; danach geht es am nächsten Tag weiter. Wer den Reiter öffnet, wartet nicht.

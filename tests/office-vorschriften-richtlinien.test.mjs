@@ -101,6 +101,9 @@ test('Das Gesetz steht auch hinter «in Verbindung mit»; ein Paragraf, der ein 
   assert.deepEqual(v('In § 46 Satz 2 wird der Verweis ersetzt','rp-vkvo','34'),[]);assert.deepEqual(v('Nummer 3 gilt für Anlagen nach § 26 Abs. 1','rp-vkvo','32'),['§ 26 Abs. 1 → rp-vkvo:26:1']);
   assert.deepEqual(v('§ 95 Abs. 6 Nr. 1 bis 3 der Landesbauordnung für Rheinland-Pfalz vom 27. Februar 1974 (GVBl. S. 53)','rp-lbauo','64'),[]);assert.deepEqual(v('§ 88 Abs. 1 der Landesbauordnung Rheinland-Pfalz vom 24. November 1998 (GVBl. S. 365)','rp-garstellvo','27'),['§ 88 Abs. 1 → rp-lbauo:88:1']);
   assert.deepEqual(v('ein Anspruch nach § 19 Absatz 1 des Erneuerbare-Energien-Gesetzes vom 21. Juli 2014','bw-pvpfvo','6'),[]);assert.deepEqual(v('Pflicht nach § 23 Absatz 7 Satz 1 KlimaG BW und den §§ 23 und 31 Absatz 1 des Klimagesetzes Baden-Württemberg','bw-pvpfvo','1').map(x=>x.replace(/^.* → /,'')),['bw-klimag:23:7','bw-klimag:23:']);
+  // Wasser und Natur in Baden-Württemberg: das geltende Gesetz, nicht das von 2005; was § 113 WG aufzählt, steht in der Abgabenordnung.
+  const nur=(t,e,h='')=>v(t,e,h).map(x=>x.replace(/^.* → /,''));assert.deepEqual(nur('nach § 29 Absatz 3 des Wassergesetzes für Baden-Württemberg und § 33a des Naturschutzgesetzes','bw-lbo','4'),['bw-wg:29:3','bw-natschg:33a:']);
+  assert.deepEqual(nur('auf § 80 Absatz 1 Nummer 2 des Naturschutzgesetzes vom 13. Dezember 2005 (GBl. S. 745)','bw-natschg','69'),[]);assert.deepEqual(nur('die Verwaltungsakte nach § 129','bw-wg','113'),[]);assert.deepEqual(nur('das Anzeigeverfahren bestimmt sich nach § 92','bw-wg','43'),['bw-wg:92:']);
   assert.deepEqual(v('§ 9 DVO-NBauO, § 5 NBauO, § 7 ThürVStVO, § 4 GarStellVO'),['§ 9 → ni-dvonbauo:9:','§ 5 → ni-nbauo:5:','§ 7 → th-vkvo:7:','§ 4 → rp-garstellvo:4:']);
 });
 

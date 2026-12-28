@@ -106,7 +106,7 @@ Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze, auch
 - **Lage des Grundstücks:** Seeufer, Biotop, Natura-2000-Gebiet, Wasserschutzgebiet, Altlasten, Sanierungsgebiet, Erhaltungssatzung, Veränderungssperre, in Bayern auch der Abstand zu Staats- und Kreisstraßen.
 - **Garten und Technik:** Nebenanlagen wie Schwimmbecken und Gartenhaus, Geräusche der Wärmepumpe.
 - **Eigentumswohnungen:** Aufteilungsplan und Abgeschlossenheitsbescheinigung.
-- **Baden-Württemberg:** die Solarpflicht jedes Neubaus mit ihren Maßen, die Feuerungsverordnung und das Abfallverwertungskonzept, das bei mehr als 500 m³ Aushub zum Bauantrag gehört.
+- **Baden-Württemberg:** die Solarpflicht jedes Neubaus mit ihren Maßen, die Feuerungsverordnung und das Abfallverwertungskonzept, das bei mehr als 500 m³ Aushub zum Bauantrag gehört. Dazu das Wassergesetz (Gewässerrandstreifen, Erdsonden, Überschwemmungsgebiete, die ohne Verordnung gelten) und das Naturschutzgesetz: keine angestrahlten Fassaden von April bis September, keine Schottergärten, Streuobstwiesen ab 1 500 m² nur mit Genehmigung.
 
 In den anderen vierzehn Ländern nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. Die Bauordnung steht für jedes der sechzehn Länder da.
 
