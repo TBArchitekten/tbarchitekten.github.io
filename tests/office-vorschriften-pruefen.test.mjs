@@ -289,6 +289,15 @@ test('Ausnahmen, die im Satz daneben stehen: kleinere Sonderbauten, Gaststätten
   assert.deepEqual([flach(180).wert,flach(200).wert,flach(260).wert,flach(180,2).wert],['wird nicht geprüft','wird nicht geprüft','durch Prüfsachverständige bescheinigt','durch Prüfsachverständige bescheinigt']);assert.match(flach(180).satz,/^Eingeschossig, höchstens 200/);assert.match(flach(null).satz,/Eingeschossige Häuser bis 200\sm² Grundfläche brauchen es nicht/);assert.doesNotMatch(flach(null,2).satz,/Eingeschossige/);
 });
 
+test('Saarland seit Dezember 2026: Wohngebäude auch im Innenbereich freigestellt, eine Abweichung steht nicht mehr im Weg, kein Raum für Kinderwagen verlangt',()=>{
+  const h=a=>pruefe({...HAUS,...a},'SL').e;let v=h({plan:'34'}).verfahren;
+  assert.deepEqual([v.stand,v.wert],['offen','Genehmigungsfreistellung oder vereinfachtes Verfahren']);assert.match(v.satz,/wenn es nach § 34 BauGB zulässig ist; sonst/);assert.ok(v.z.some(z=>z.s==='63'&&z.a==='3'));
+  assert.equal(wert({nutzung:'buero',menge:90,hoehe:9,geschosse:3,einheiten:3,groesste:200,plan:'34'},'SL','verfahren'),'Vereinfachtes Verfahren','nur Wohngebäude');
+  v=h({plan:'ja'}).verfahren;assert.equal(v.wert,'Genehmigungsfreistellung möglich');assert.match(v.satz,/ohne Befreiung\. .* Eine Abweichung von der Bauordnung ist gesondert zu beantragen\./);assert.equal(h({plan:'befreiung'}).verfahren.wert,'Vereinfachtes Verfahren');
+  assert.equal(wert(HAUS,'SL','abstell'),undefined);assert.equal(wert(HAUS,'NI','abstell'),'Platz nötig');
+  const z=new Map(P.vergleich({tag:HEUTE,...da}).flatMap(x=>x.zeilen).map(x=>[x.id,x.je.SL]));assert.deepEqual([z.get('geltung').satz,z.get('vorbescheid').satz,z.get('grenze').satz.slice(-13),z.get('abstell')],['fünf Jahre; höchstens ein Jahr unterbrochen','fünf Jahre','zusammen 18 m',undefined]);
+});
+
 test('Hessen: bis zum Rohfußboden gemessen, Nachweisberechtigte, Freistellung auch im Innenbereich, Gasträume nach Fläche, die Abstandsfläche abgerundet',()=>{
   const h=(a,x)=>pruefe({...HAUS,...a},'HE',x).e;
   // Klasse 4 zählt je Geschoss wie in Nordrhein-Westfalen; an der Grenze steht, dass der rohe Boden zählt (§ 2 Abs. 4 HBO).
@@ -372,7 +381,7 @@ test('Fristen: Monate, Wochenenden und Feiertage des Landes; was ohne Bescheid g
 });
 
 test('Die Länder im Vergleich: gleiche Sätze fallen zusammen, fehlende Vorschriften sind genannt',()=>{
-  const g=P.vergleich({tag:HEUTE,...da}),z=new Map(g.flatMap(x=>x.zeilen).map(x=>[x.id,x]));assert.deepEqual(g.map(x=>x.gruppe),W.GRUPPEN.map(x=>x[0]));assert.equal(z.get('hochhaus').gleich,true);assert.equal(z.get('laden').gleich,false);assert.equal(z.get('laden').je.BW.satz,'über 400 m² Verkaufsfläche');assert.equal(z.get('statik').fehlt.BW,undefined);assert.equal(z.get('vstaettv').fehlt.MV,'VStättVO M-V');assert.equal(z.get('gasse').je.BW.satz,z.get('gasse').je.SN.satz);assert.deepEqual([z.get('beginn').je.BB.satz,z.get('beginn').je.BB.dann.ab,z.get('beginn').je.BB.dann.satz],['einem Monat, wenn das Amt es nicht untersagt','2027-01-01','sechs Wochen, wenn die Gemeinde kein Verfahren verlangt']);assert.equal(z.get('beginn').je.NW.dann,null);assert.deepEqual([Object.keys(z.get('innen').je).sort(),z.get('innen').kommt.BB.ab],[['BE','HE'],'2027-01-01'],'auch wo heute noch nichts steht');
+  const g=P.vergleich({tag:HEUTE,...da}),z=new Map(g.flatMap(x=>x.zeilen).map(x=>[x.id,x]));assert.deepEqual(g.map(x=>x.gruppe),W.GRUPPEN.map(x=>x[0]));assert.equal(z.get('hochhaus').gleich,true);assert.equal(z.get('laden').gleich,false);assert.equal(z.get('laden').je.BW.satz,'über 400 m² Verkaufsfläche');assert.equal(z.get('statik').fehlt.BW,undefined);assert.equal(z.get('vstaettv').fehlt.MV,'VStättVO M-V');assert.equal(z.get('gasse').je.BW.satz,z.get('gasse').je.SN.satz);assert.deepEqual([z.get('beginn').je.BB.satz,z.get('beginn').je.BB.dann.ab,z.get('beginn').je.BB.dann.satz],['einem Monat, wenn das Amt es nicht untersagt','2027-01-01','sechs Wochen, wenn die Gemeinde kein Verfahren verlangt']);assert.equal(z.get('beginn').je.NW.dann,null);assert.deepEqual([Object.keys(z.get('innen').je).sort(),z.get('innen').kommt.BB.ab],[['BE','HE','SL'],'2027-01-01'],'auch wo heute noch nichts steht');
   assert.ok(P.saetze('aufzug','NW').some(x=>x.satz==='Aufzug nötig: über drei oberirdische Geschosse, nicht bei Ein- und Zweifamilienhäusern'&&x.v==='nw-bauo'&&x.s==='39'));assert.deepEqual(P.saetze('holzbau','NW'),[]);assert.equal(P.hatThema('aufzug'),true);assert.equal(P.hatThema('holzbau'),false);
 });
 

@@ -157,7 +157,7 @@ async function gesetzblatt(sb: any) {
 // ---------- Gesetzblätter der Länder ----------
 // Ein PDF als Text, Spalte nach Spalte, wie es gesetzt ist. Ein Lauf hat zwei Sekunden Rechenzeit, und ein dickes Heft braucht mehr: Nach frist Millisekunden ist Schluss, und der
 // nächste Lauf liest ab dieser Seite weiter. Die letzte gelesene Seite liest er noch einmal, damit kein Satz an einer Seitengrenze verloren geht.
-const LESEZEIT = 750;
+const LESEZEIT = 400;
 async function pdfText(b: Uint8Array, ab: number, frist: number) {
   const t0 = performance.now(), pdf = await getDocumentProxy(b), von = Math.min(Math.max(1, ab), pdf.numPages);let t = "", n = von;
   // deno-lint-ignore no-explicit-any

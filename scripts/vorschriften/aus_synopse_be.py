@@ -19,7 +19,7 @@ QUELLE = 'Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen Berlin, Obers
 SPAETER = re.compile(r'^\(Fassung (?:der |des )?(.+?), die am (\d\d\.\d\d\.\d{4}) in Kraft tritt:\)$')
 GLIED = re.compile(r'^(?:Erster|Zweiter|Dritter|Vierter|Fünfter|Sechster|Siebter|Siebenter|Achter|Neunter|Zehnter) (Teil|Abschnitt)$')
 # Was in der Quelle offensichtlich verrutscht ist: ein Leerzeichen im Wort wird geschlossen, an der zweiten Stelle steht eine Fußnote; der Text bleibt.
-IM_WORT = {'raumab schließenden': 'raumabschließenden'}
+IM_WORT = {'raumab schließenden': 'raumabschließenden', 'nach Satz 1durch': 'nach Satz 1 durch'}
 # Einige Stellen der Synopse sind verrutscht (eine stehen gebliebene Seitenzahl, ein offener Platzhalter, Schreibfehler). Dort gilt das Gesetz- und Verordnungsblatt: 2026 S. 692, 2024 S. 614, 2023 S. 475.
 ABSETZEN = [('39', 'sein; Fahrschachtwände aus brennbaren Baustoffen'), ('26', 'entsprechen.')]  # Der Satz geht nach der Aufzählung weiter.
 NACH_DEM_GESETZBLATT = [
