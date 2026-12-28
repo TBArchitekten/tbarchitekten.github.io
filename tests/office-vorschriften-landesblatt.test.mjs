@@ -94,7 +94,7 @@ const saar=l=>l.map(([nr,tag])=>'<a href="/jportal/portal/t/x">Ausgabe Nr. '+nr+
 test('Schleswig-Holstein: die Nummern erscheinen nicht der Reihe nach; ein Lauf merkt vor, was neu ist, jeder folgende liest eines',async()=>{
   const seiten={[B.QUELLE.SH]:kiel(9,'14. Januar 2031','Gesetz zur &Auml;nderung der Landesbauordnung')+kiel(12,'10. Januar 2031','Gesetz zur Entlastung von Bürokratie')},rufe=[],h=haus(seiten,rufe),db=datenbank([],[{id:'sh-lbo',angekuendigt:[]},{id:'sh-sbstg',angekuendigt:[]}]),lauf=()=>B.landesblatt(db,{nur:'SH',heute:'2031-01-15',haus:h});
   let r=await lauf();assert.deepEqual([r.gelesen,r.offen,r.fertig,rufe],[[],['2031/12','2031/9'],false,[B.QUELLE.SH]]);assert.deepEqual(r.betrifft,['sh-lbo'],'sagt es schon der Titel, steht es gleich am Gesetz');assert.deepEqual(db.T.office_vorschriften[0].angekuendigt.map(x=>[x.fundstelle,x.titel]),[['GVOBl. Schl.-H. 2031/9','Gesetz zur Änderung der Landesbauordnung']]);
-  assert.deepEqual(K.blattStand('SH',db.T.office_landesblatt),null,'noch nichts gelesen');
+  assert.deepEqual(K.blattStand('SH',db.T.office_landesblatt),{am:'2026-12-22',nr:''},'bis dahin ist von Hand nachgesehen');
   // Jeder Lauf eine Anfrage, das älteste zuerst; auch wo der Titel nichts sagt
   seiten[kielPdf(12)]='Artikel 3\nÄnderung des Selbstbestimmungsstärkungsgesetzes';r=await lauf();assert.deepEqual([r.gelesen,r.betrifft,r.fertig,rufe.length],[['2031/12'],['sh-sbstg'],false,2]);assert.deepEqual(K.blattStand('SH',db.T.office_landesblatt),{am:'2031-01-10',nr:''});
   // Das andere lässt sich nicht holen: Es bleibt vorgemerkt, und die Seite sagt nicht, es sei gelesen.
@@ -104,14 +104,40 @@ test('Schleswig-Holstein: die Nummern erscheinen nicht der Reihe nach; ein Lauf 
   assert.equal(B.ausKiel(kiel(7,'22. Februar 2031','Landesverordnung über Muster')+'<div class="c-announcement__item">ohne Nummer</div>').length,1);
 });
 
-test('Saarland: Hefte mit Buchstaben, je Lauf zwei; was fehlt, bleibt vorgemerkt; geprüft wird nur, was der Name des Heftes hergibt',async()=>{
+test('Saarland: Hefte mit Buchstaben, je Lauf eines; was fehlt, bleibt vorgemerkt; geprüft wird nur, was der Name des Heftes hergibt',async()=>{
   const seiten={'https://www.amtsblatt.saarland.de/':saar([['3A','17. Januar 2031'],['3','16. Januar 2031'],['2','9. Januar 2031']])+' Ausgabe Nr. 3 vom 16. Januar 2031 / Amtsblatt des Saarlandes Teil II',[saarPdf('2')]:'Verordnung über Muster',[saarPdf('3A')]:'Gesetz Nr. 2301 zur Änderung der Landesbauordnung\nVom 10. Januar 2031'},rufe=[],h=haus(seiten,rufe),db=datenbank([],[{id:'sl-lbo',angekuendigt:[]}]),lauf=()=>B.landesblatt(db,{nur:'SL',heute:'2031-01-20',haus:h});
-  let r=await lauf();assert.deepEqual([r.gelesen,r.offen,r.fertig],[['2031/20'],['2031/30'],false]);assert.deepEqual(rufe,['https://www.amtsblatt.saarland.de/',saarPdf('2'),saarPdf('3')]);
-  r=await lauf();assert.deepEqual([r.gelesen,r.betrifft,r.fertig],[['2031/31'],['sl-lbo'],true]);assert.equal(db.T.office_vorschriften[0].angekuendigt[0].fundstelle,'Amtsbl. I 2031 Nr. 3A');
+  let r=await lauf();assert.deepEqual([r.gelesen,r.offen,r.fertig],[[],['2031/20','2031/30','2031/31'],false]);assert.deepEqual(rufe,['https://www.amtsblatt.saarland.de/']);
+  r=await lauf();assert.deepEqual([r.gelesen,r.offen],[['2031/20'],[]]);r=await lauf();assert.deepEqual([r.gelesen,r.offen],[[],['2031/30']],'gibt es noch nicht');r=await lauf();assert.deepEqual([r.gelesen,r.betrifft],[['2031/31'],['sl-lbo']]);assert.deepEqual(rufe.slice(1),[saarPdf('2'),saarPdf('3'),saarPdf('3A')]);assert.equal(db.T.office_vorschriften[0].angekuendigt[0].fundstelle,'Amtsbl. I 2031 Nr. 3A');
+  r=await lauf();assert.deepEqual([r.gelesen,r.fertig],[[],true]);
   assert.deepEqual(K.blattStand('SL',db.T.office_landesblatt),{am:'2031-01-09',nr:'2'},'Nr. 3 steht noch aus');for(const z of db.T.office_landesblatt)if(z.geprueft_am)z.geprueft_am=frueher(26);seiten[saarPdf('3')]='Bekanntmachung';r=await lauf();assert.deepEqual(r.gelesen,['2031/30']);assert.deepEqual(K.blattStand('SL',db.T.office_landesblatt),{am:'2031-01-17',nr:'3A'});
   for(const n of [1,20,31,492,529])assert.equal(K.heftNr('SL',n),B.heftNr('SL',n));assert.deepEqual([B.heftNr('SL',492),B.heftNr('SL',490),B.heftNr('BW',492),B.fundstelle('BW',2031,7)],['49B','49','492','GBl. 2031 Nr. 7']);
   // Nachsehen, was früher erschien: Nummer für Nummer, mit den Buchstaben
   const alt={[saarPdf('7',2030)]:'Inhalt\nGesetz Nr. 2300. Vom 2. Januar 2030\n1369_2 Amtsblatt des Saarlandes Teil I vom 14. Februar 2030\nText',[saarPdf('7A',2030)]:'Änderung des Denkmalschutzgesetzes',[saarPdf('9A',2030)]:'Nr. 9A'};r=await B.weiterlesen('SL',{jahr:2030,nr:69,am:'2030-01-01',ab:true},'2031-01-20',haus(alt));assert.deepEqual([kurz(r.neu),r.neu.map(x=>x.betrifft.join()),r.fertig],[['2030/70','2030/71','2030/91'],['','sl-dschg',''],true],'auch ein Heft, das es nur mit Buchstaben gibt');assert.equal(r.neu[0].am,'2030-02-14','der Tag des Heftes, nicht der des Gesetzes');
+});
+
+test('Ein dickes Heft füllt die Zeit eines Laufs: Der nächste liest ab der Seite weiter; was es ändert, sammelt sich an; bis dahin gilt es nicht als gelesen',async()=>{
+  // Seite für Seite, zwei je Lauf
+  const buch=['Gesetz über den Haushalt','Artikel 2\nÄnderung der Landesbauordnung','Tabellen','Tabellen','Artikel 9\nÄnderung der Garagenverordnung'],u=n=>'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/2031/GBl2031'+String(n).padStart(3,'0')+'.pdf',geholt=[];
+  const h=()=>{let voll=false;return {warte:async()=>{},text:async()=>null,voll:()=>voll,pdf:async(a,ab=0)=>{geholt.push([a,ab]);if(a===u(9))return {text:'GESETZBLATT Ausgegeben Stuttgart, 3. Februar 2031 Nr. 9\nVerordnung über Muster',seite:1,ganz:true};if(a!==u(8))return null;const von=Math.max(0,ab-1),bis=Math.min(buch.length,Math.max(ab,0)+2);voll=true;return {text:(von?'':'GESETZBLATT Ausgegeben Stuttgart, 1. Februar 2031 Nr. 8\n')+buch.slice(von,bis).join('\n'),seite:bis,ganz:bis===buch.length}}}};
+  const db=datenbank([{land:'BW',jahr:2031,nr:7,am:'2031-01-20',titel:'',url:'',betrifft:[],offen:false,seite:0,geprueft_am:frueher(30)}],[{id:'bw-lbo',angekuendigt:[]},{id:'bw-gavo',angekuendigt:[]}]),lauf=()=>B.landesblatt(db,{nur:'BW',heute:'2031-02-05',haus:h()}),acht=()=>db.T.office_landesblatt.find(x=>x.nr===8);
+  let r=await lauf();assert.deepEqual([r.gelesen,r.offen,r.betrifft,r.fertig],[[],['2031/8 bis S. 2'],['bw-lbo'],false],'nach einem dicken Heft ist Schluss');assert.deepEqual([acht().offen,acht().seite,acht().am,acht().geprueft_am],[true,2,'2031-02-01',null]);assert.equal(db.T.office_vorschriften[0].angekuendigt.length,1,'was schon zu sehen ist, steht gleich am Gesetz');assert.deepEqual(K.blattStand('BW',db.T.office_landesblatt),{am:'2031-01-20',nr:'7'});
+  r=await lauf();assert.deepEqual([r.offen,geholt.at(-1)],[['2031/8 bis S. 4'],[u(8),2]]);r=await lauf();assert.deepEqual([r.gelesen,r.offen,r.betrifft],[['2031/8'],[],['bw-lbo','bw-gavo']]);assert.deepEqual([acht().offen,acht().seite,acht().betrifft],[false,0,['bw-lbo','bw-gavo']]);assert.equal(db.T.office_vorschriften[1].angekuendigt.length,1);
+  r=await lauf();assert.deepEqual([r.gelesen,r.fertig],[['2031/9'],true]);assert.deepEqual(K.blattStand('BW',db.T.office_landesblatt),{am:'2031-02-03',nr:'9'});
+});
+
+test('Bricht ein Lauf mitten im Lesen ab, blockiert das Heft die anderen nicht: Es wartet bis zum nächsten Tag, sein Land vierzig Minuten',async()=>{
+  const zeile=(land,x={})=>({land,jahr:2031,nr:1,am:'2031-01-02',titel:'',url:'https://example.invalid/',betrifft:[],offen:false,seite:0,geprueft_am:frueher(1),...x}),haengt={...haus({}),pdf:()=>new Promise(()=>{})},bald=()=>new Promise(r=>setTimeout(r,30));
+  // Ein vorgemerktes Heft im Saarland, dazu Hessen, das seit gestern wartet
+  let l=B.LAENDER.map(x=>zeile(x));l.push(zeile('SL',{nr:20,am:'2031-01-09',url:saarPdf('2'),offen:true,geprueft_am:null}));l.find(x=>x.land==='HE').geprueft_am=frueher(30);let db=datenbank(l);B.landesblatt(db,{heute:'2031-01-20',haus:haengt});await bald();
+  const sl=db.T.office_landesblatt.find(x=>x.land==='SL'&&x.offen);assert.ok(sl.geprueft_am);let r=await B.landesblatt(db,{heute:'2031-01-20',haus:haus({})});assert.equal(r.land,'HE','die anderen kommen dran');assert.equal(await B.landesblatt(db,{heute:'2031-01-20',haus:haus({})}),null,'heute nicht noch einmal');
+  sl.geprueft_am=frueher(21);db.T.office_landesblatt.find(x=>x.land==='SL'&&!x.offen).geprueft_am=frueher(21);r=await B.landesblatt(db,{heute:'2031-01-21',haus:haus({[saarPdf('2')]:'Bekanntmachung'})});assert.deepEqual([r.land,r.gelesen],['SL',['2031/20']],'am nächsten Tag wieder');
+  // Eine Nummer mit fester Adresse, die niemand vorgemerkt hat
+  l=B.LAENDER.map(x=>zeile(x));l.find(x=>x.land==='BW').geprueft_am=frueher(40);l.find(x=>x.land==='HE').geprueft_am=frueher(30);db=datenbank(l);B.landesblatt(db,{heute:'2031-01-20',haus:haengt});await bald();r=await B.landesblatt(db,{heute:'2031-01-20',haus:haus({})});assert.equal(r.land,'HE');
+});
+
+test('Eine Datei, die es zu einer Nummer der Liste nicht gibt, gilt nicht als gelesen',async()=>{
+  const berlin='https://www.berlin.de/sen/justiz/service/gesetze-und-verordnungen/',a=(n,t)=>'<a href="/x/ausgabe-nr-'+n+'.pdf" class="link" title="Seiten 1 - 8 / Heft Nr. '+n+' vom '+t+'&#34; (PDF-Dokument)">Heft</a>',r=await B.weiterlesen('BE',{jahr:2030,nr:3},'2030-03-01',haus({[berlin+'2030/']:a(4,'3.2.2030')}));
+  assert.deepEqual(r.neu.map(x=>[x.nr,x.offen,!!x.geprueft_am]),[[4,true,true]]);
 });
 
 test('Ein Land je Lauf, das am längsten wartet; antwortet eines nicht, kommen die anderen trotzdem dran, und seine vorgemerkten Hefte am nächsten Tag',async()=>{

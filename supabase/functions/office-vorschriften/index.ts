@@ -10,7 +10,7 @@
 //   {secret, nur?: ["by-baybo"], warten?: true}   nur: diese und auch, wenn sie heute schon geprüft sind; warten: antwortet mit dem Bericht
 //   {secret, probe: true, nur: […]}               liest und zählt, schreibt nichts
 //   {secret, probe: true, blatt: [2026, 426]}     liest eine Nummer des Bundesgesetzblatts, schreibt nichts
-//   {secret, landesblatt: "BW", probe?: true, ab?: [2026, 120]}   liest im Gesetzblatt eines Landes weiter; mit probe ab einer Nummer, ohne etwas zu schreiben
+//   {secret, landesblatt: "BW", probe?: true, ab?: [2026, 120, 64]}   liest im Gesetzblatt eines Landes weiter; mit probe nach einer Nummer (und ab einer Seite), ohne etwas zu schreiben
 //   {secret, amtlich: "https://…", bytes?: "0-999999"}   reicht eine Seite oder Datei der Häuser weiter, die nur hier antworten (nurHier in quellen.mjs), oder ein Stück davon; schreibt nichts
 // Vor jeder amtlichen Seite liest sie robots.txt (robots.mjs) und nennt sich beim Namen; was ein Haus nicht erlaubt, holt sie nicht.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
@@ -155,29 +155,33 @@ async function gesetzblatt(sb: any) {
   return {gelesen: neu.map(b => b.jahr + "/" + b.nr), betrifft: ids, fertig};
 }
 // ---------- Gesetzblätter der Länder ----------
-// Ein PDF als Text, Spalte nach Spalte, wie es gesetzt ist
-async function pdfText(b: Uint8Array) {
-  const pdf = await getDocumentProxy(b);let t = "";
+// Ein PDF als Text, Spalte nach Spalte, wie es gesetzt ist. Ein Lauf hat zwei Sekunden Rechenzeit, und ein dickes Heft braucht mehr: Nach frist Millisekunden ist Schluss, und der
+// nächste Lauf liest ab dieser Seite weiter. Die letzte gelesene Seite liest er noch einmal, damit kein Satz an einer Seitengrenze verloren geht.
+const LESEZEIT = 750;
+async function pdfText(b: Uint8Array, ab: number, frist: number) {
+  const t0 = performance.now(), pdf = await getDocumentProxy(b), von = Math.min(Math.max(1, ab), pdf.numPages);let t = "", n = von;
   // deno-lint-ignore no-explicit-any
-  for (let n = 1; n <= Math.min(pdf.numPages, 150); n++) { for (const x of (await (await pdf.getPage(n)).getTextContent()).items as any[]) t += (x.str || "") + (x.hasEOL ? "\n" : "");t += "\n"; }
-  return t;
+  for (;; n++) { for (const x of (await (await pdf.getPage(n)).getTextContent()).items as any[]) t += (x.str || "") + (x.hasEOL ? "\n" : "");t += "\n";if (n >= pdf.numPages || n > von && performance.now() - t0 > frist) break; }
+  return {text: t, seite: n, ganz: n >= pdf.numPages};
 }
-const HAUS = {
+// Je Lauf eines: Seine Zeit zählt über alle Dateien.
+const haus = () => {let verbraucht = 0;return {
   warte: (ms: number) => new Promise(ok => setTimeout(ok, ms)),
   text: async (url: string, frage?: unknown, formular = false) => {
     const r = await rufe(url, frage, formular);if (r.status === 404) { await r.body?.cancel();return null; }
     if (!r.ok) { await r.body?.cancel();throw new Error("landesblatt_" + r.status); }
     return (await r.text()).slice(0, 12e6);
   },
-  // null: Diese Nummer gibt es nicht. Ein Blatt von mehr als 15 MB (Haushaltspläne, Karten) bleibt ungelesen und zählt trotzdem als gesehen.
-  pdf: async (url: string) => {
+  voll: () => verbraucht > LESEZEIT,
+  // null: Diese Nummer gibt es nicht. Ein Blatt von mehr als 15 MB (Haushaltspläne, Karten) passt nicht in einen Lauf: Es bleibt vorgemerkt, und das sagt die Seite auch.
+  pdf: async (url: string, ab = 0) => {
     const r = await rufe(url);if (r.status === 404) { await r.body?.cancel();return null; }
     if (!r.ok) { await r.body?.cancel();throw new Error("landesblatt_" + r.status); }
-    if (Number(r.headers.get("content-length") || 0) > 15e6) { await r.body?.cancel();return ""; }
-    const b = new Uint8Array(await r.arrayBuffer());
-    return b[0] !== 0x25 || b[1] !== 0x50 ? null : b.length > 15e6 ? "" : await pdfText(b);
+    const zuDick = {text: "", seite: 0, ganz: false};if (Number(r.headers.get("content-length") || 0) > 15e6) { await r.body?.cancel();return zuDick; }
+    const b = new Uint8Array(await r.arrayBuffer());if (b[0] !== 0x25 || b[1] !== 0x50) return null;if (b.length > 15e6) return zuDick;
+    const t0 = performance.now(), x = await pdfText(b, ab, LESEZEIT - verbraucht);verbraucht += performance.now() - t0;return x;
   }
-};
+};};
 // Welche Sätze (vorschriften-themen.js) und welche Zahlen (vorschriften-werte.js) zu diesem Gesetz im geltenden Wortlaut nicht mehr stehen: Dafür fehlt dort eine
 // neue Zeile. Eine Zahl ohne Halt rechnet auf der Seite schon nicht mehr mit.
 // deno-lint-ignore no-explicit-any
@@ -262,15 +266,15 @@ Deno.serve(async req => {
     let blatt: unknown = null;
     if (!probe && !nur) try { blatt = await gesetzblatt(sb); } catch (e) { const grund = String((e as Error)?.message || e).slice(0, 200);console.error("gesetzblatt", grund);blatt = {fehler: grund}; }
     let land: unknown = null;
-    if (!probe && !nur && (blatt === null || (blatt as {fehler?: string}).fehler)) try { land = await landesblatt(sb, {heute: heuteHier(), haus: HAUS}); } catch (e) { const grund = String((e as Error)?.message || e).slice(0, 200);console.error("landesblatt", grund);land = {fehler: grund}; }
+    if (!probe && !nur && (blatt === null || (blatt as {fehler?: string}).fehler)) try { land = await landesblatt(sb, {heute: heuteHier(), haus: haus()}); } catch (e) { const grund = String((e as Error)?.message || e).slice(0, 200);console.error("landesblatt", grund);land = {fehler: grund}; }
     return {ok: true, bericht, blatt, land};
   };
   if (body?.amtlich) { try { return await amtlich(String(body.amtlich), String(body.bytes || "")); } catch (e) { return antwort(200, {ok: false, grund: String((e as Error)?.message || e).slice(0, 200)}); } }
   if (body?.landesblatt) {
     const land = String(body.landesblatt);if (!LANDESBLAETTER.includes(land)) return antwort(400, {error: "landesblatt"});
-    const [jahr, nr] = (Array.isArray(body?.ab) ? body.ab : []).map(Number);
+    const [jahr, nr, seite] = (Array.isArray(body?.ab) ? body.ab : []).map(Number);
     // deno-lint-ignore no-explicit-any
-    try { return antwort(200, probe ? await landWeiter(land, {...(ANFANG as any)[land], ...(jahr && Number.isInteger(nr) ? {jahr, nr, am: jahr + "-01-01", ab: true} : {})}, heuteHier(), HAUS) : {ok: true, land: await landesblatt(sb, {nur: land, heute: heuteHier(), haus: HAUS})}); }
+    try { return antwort(200, probe ? await landWeiter(land, {...(ANFANG as any)[land], ...(jahr && Number.isInteger(nr) ? {jahr, nr, am: jahr + "-01-01", ab: true, seite: seite || 0} : {})}, heuteHier(), haus()) : {ok: true, land: await landesblatt(sb, {nur: land, heute: heuteHier(), haus: haus()})}); }
     catch (e) { return antwort(502, {error: String((e as Error)?.message || e).slice(0, 200)}); }
   }
   if (probe && Array.isArray(body?.blatt)) {
