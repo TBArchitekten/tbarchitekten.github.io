@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Der Titel eines Gesetzes sagt nicht, was es ändert. Ob ein Text noch gilt, zeigt nur das Blatt selbst, Seite für Seite.
 - Quedó pendiente o sin probar: die Ingenieurkammer führt noch die Fassung vom August 2025; erscheint dort die neue, beide vergleichen.
 - Nachtrag: PR #513 wurde am 28.12.2026 um 01:00 zusammengeführt (nur die Seite), PR #514 um 01:13; die Spalte `seite` ist gleich danach angelegt, `office-vorschriften` um 01:14 ausgeliefert.
-- PR: (siehe Merge)
+- PR: #515
 
 ---
 
