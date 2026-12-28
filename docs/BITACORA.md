@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Grenze gehört in die Einheit, in der jemand plant: Er plant in Euro je Monat, nicht in Tokens je Tag.
 - Quedó pendiente o sin probar: der erste Monatswechsel mit wirklichen Zahlen (1. Januar).
 - Nachtrag: PR #520 wurde am 28.12.2026 um 05:31 zusammengeführt, PR #521 um 05:43. Beide Male die neun Funktionen ausgeliefert (401 ohne Anmeldung), 24 und 22 Dateien live gleich. In der Datenbank stehen 230 Texte, 147 davon mit den Dateien des Repositoriums verglichen und gleich, kein Satz ohne Halt.
-- PR: (siehe Merge)
+- PR: #522
 
 ---
 
