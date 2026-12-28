@@ -1,8 +1,9 @@
 -- KI-Nutzung: was sich OpenAI gemerkt hat (28.12.2026, Claude, auf Wunsch von Gari).
 -- Seit GPT-5.6 merkt sich OpenAI ungefragt, was es liest, und berechnet dieses Merken mit dem 1,25-Fachen. Die Seite «Kosten» kannte
--- den Aufschlag nicht und schätzte deshalb rund ein Siebtel zu niedrig. Neu ist nur das Feld «gemerkt» je Zeile: Die Funktionen des Office
--- schreiben es seit heute mit (details.gemerkt); wo es fehlt, war es alles, was neu gelesen wurde (ab 1024 Tokens, darunter merkt sich
--- OpenAI nichts). Sonst ist die Funktion dieselbe wie in 20261127175740_office_ki_guthaben_und_limit.sql: nur Summen, keine Person.
+-- den Aufschlag nicht und schätzte deshalb rund ein Siebtel zu niedrig. Neu ist nur das Feld «gemerkt» je Zeile: Die Funktionen des
+-- Office schreiben es seit heute mit (details.gemerkt), der Motor beim Lesen von Dateien (metadata.cache_write_tokens). Wo es fehlt,
+-- war es alles, was neu gelesen wurde (ab 1024 Tokens, darunter merkt sich OpenAI nichts). Sonst ist die Funktion dieselbe wie in
+-- 20261127175740_office_ki_guthaben_und_limit.sql: nur Summen, keine Person.
 begin;
 
 create or replace function public.office_ki_nutzung(p_tage integer default 35)
@@ -60,7 +61,8 @@ begin
     union all
     select 'romy'::text, u.feature, u.model, null::uuid, u.created_at,
            u.input_tokens, u.cached_input_tokens, u.output_tokens, u.total_tokens, 0, 0,
-           case when u.input_tokens >= 1024 then greatest(u.input_tokens - u.cached_input_tokens, 0) else 0 end
+           case when jsonb_typeof(u.metadata->'cache_write_tokens') = 'number' then (u.metadata->>'cache_write_tokens')::numeric::integer
+                when u.input_tokens >= 1024 then greatest(u.input_tokens - u.cached_input_tokens, 0) else 0 end
       from public.minds_ai_usage u
      where u.created_at >= v_seit
   ), gruppen as (
