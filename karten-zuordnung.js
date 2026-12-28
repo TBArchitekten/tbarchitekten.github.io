@@ -383,7 +383,7 @@ const LEISTUNGEN={
 
 // Die Themen der Vorschriften, kurz genug für eine Zeile der Karte
 const VORSCHRIFTEN=Object.freeze({
-  zulaessig:'was gebaut werden darf',mass:'GRZ und GFZ',abstand:'Abstandsflächen',stellplatz:'Stellplätze',denkmal:'Denkmalschutz',natur:'Natur- und Artenschutz',hochwasser:'Hochwasser und Grundwasser',architektenvertrag:'Architektenvertrag',
+  zulaessig:'was gebaut werden darf',mass:'GRZ und GFZ',abstand:'Abstandsflächen',stellplatz:'Stellplätze',denkmal:'Denkmalschutz',natur:'Natur- und Artenschutz',hochwasser:'Hochwasser, Grundwasser, Boden',architektenvertrag:'Architektenvertrag',
   verfahren:'Verfahren',befreiung:'Befreiung',abweichung:'Abweichungen',rettungsweg:'Rettungswege',treppe:'Treppen',aufenthalt:'Raumhöhen und Fenster',barrierefrei:'Barrierefreiheit',gebaeudeklasse:'Gebäudeklasse',
   vollgeschoss:'Vollgeschoss',zufahrt:'Zufahrt',gruen:'Freiflächen',wohnflaeche:'Wohnfläche',nachweise:'Statik und Brandschutz',sonderbau:'Sonderbau',baustelle:'SiGeKo',tragwerk:'Tragwerk',schall:'Schallschutz',energie:'Energie',solar:'Solaranlagen',laden:'Ladepunkte',
   umwehrung:'Geländer',ortsrecht:'Satzungen',dach:'Dach',bauvorlagen:'Bauvorlagen',fristen:'Fristen',aussenwand:'Fassade',nachbarn:'Nachbarn',baubeginn:'Baubeginn',treppenraum:'Treppenräume',flur:'Flure',trennwand:'Brandwände',

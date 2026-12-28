@@ -44,13 +44,13 @@ test('Kamin: Für Holz im Neubau gilt in jedem Land die strengere Regel des Bund
   for(const l of ['BY','BW'])for(const w of [/80 cm/,/50 cm nach vorn/,/Lüftungsanlage oder Dunstabzug/,/feuerbeständigen Unterbau/])assert.ok(K.zeilen('feuerstaette',l).some(z=>w.test(z.satz)),l+' '+w);
 });
 
-test('Neben der Bauordnung: Grundwasser, Ufer, Biotope, Sanierungsgebiet und Eigentumswohnungen haben ihren Satz in jedem Land',()=>{
+test('Neben der Bauordnung: Grundwasser, Boden, Ufer, Biotope, Nebenanlagen, Lärm, Sanierungsgebiet und Eigentumswohnungen haben ihren Satz in jedem Land',()=>{
   const da=(thema,land,v,s)=>K.zeilen(thema,land).some(z=>z.v===v&&z.s===s);
-  for(const [t,v,s] of [['hochwasser','bund-whg','9'],['hochwasser','bund-whg','49'],['hochwasser','bund-whg','52'],['natur','bund-bnatschg','61'],['natur','bund-bnatschg','30'],['natur','bund-bnatschg','34'],['ortsrecht','bund-baugb','144'],['ortsrecht','bund-baugb','172'],['wohnung','bund-weg','7']])assert.ok(da(t,'BUND',v,s),t+' '+v+' '+s);
-  for(const s of ['20','30','70'])assert.ok(da('hochwasser','BY','by-wg',s),'BayWG '+s);
+  for(const [t,v,s] of [['hochwasser','bund-whg','9'],['hochwasser','bund-whg','49'],['hochwasser','bund-whg','52'],['natur','bund-bnatschg','61'],['natur','bund-bnatschg','30'],['natur','bund-bnatschg','34'],['ortsrecht','bund-baugb','144'],['ortsrecht','bund-baugb','172'],['wohnung','bund-weg','7'],['hochwasser','bund-bbodschg','4'],['zulaessig','bund-baugb','14'],['nutzung','bund-baunvo','12'],['nutzung','bund-baunvo','14'],['nutzung','bund-baunvo','15'],['schall','bund-bimschg','22']])assert.ok(da(t,'BUND',v,s),t+' '+v+' '+s);
+  for(const s of ['20','30','70'])assert.ok(da('hochwasser','BY','by-wg',s),'BayWG '+s);assert.ok(da('denkmal','BY','by-dschg','8'));assert.ok(da('zufahrt','BY','by-strwg','23'));
   // Eigentumswohnungen gibt es erst ab zwei Wohnungen: Ein Einfamilienhaus betrifft das nicht.
   assert.ok(K.zeilen('wohnung','BUND').every(z=>z.we===2));
-  for(const [q,id] of Object.entries({'Bauwasserhaltung':'hochwasser','Tiefgarage im Grundwasser':'hochwasser','Sanierungsgebiet':'ortsrecht','Aufteilungsplan':'wohnung','Natura 2000':'natur','Schornsteinhöhe Flachdach':'feuerstaette'}))assert.ok(K.themen(q).slice(0,2).some(t=>t.id===id),q+': '+K.themen(q).slice(0,3).map(t=>t.id));
+  for(const [q,id] of Object.entries({'Bauwasserhaltung':'hochwasser','Tiefgarage im Grundwasser':'hochwasser','Sanierungsgebiet':'ortsrecht','Aufteilungsplan':'wohnung','Natura 2000':'natur','Altlasten':'hochwasser','Veränderungssperre':'zulaessig','Schwimmbecken im Garten':'nutzung','Schornsteinhöhe Flachdach':'feuerstaette'}))assert.ok(K.themen(q).slice(0,2).some(t=>t.id===id),q+': '+K.themen(q).slice(0,3).map(t=>t.id));
 });
 
 test('Baden-Württemberg: Jeder Anker steht im geltenden Absatz der LBO',()=>{
