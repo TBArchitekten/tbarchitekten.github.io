@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Wer Regeln für alle Häuser ändert, gibt Geld aus. Den Rest nicht rechnen, sondern beim Anbieter ablesen, und Änderungen sammeln.
 - Quedó pendiente o sin probar: Die Sätze wirken erst, wenn wieder Guthaben da ist.
 - Nachtrag: PR #518 wurde am 28.12.2026 um 03:46 zusammengeführt, die neun Funktionen bis 03:49 ausgeliefert (401 ohne Anmeldung), 36 Dateien live gleich. Die fünf neuen Texte hat der Server um 03:49 und 03:50 gelesen, kein Satz ohne Halt. Zwei Projekte sind mit den neuen Sätzen ganz gelesen, eines bis auf die Zusammenfassung; zwei warten auf Guthaben, ihre Seiten zeigen den Stand davor.
-- PR: (siehe Merge)
+- PR: #519
 
 ---
 
