@@ -27,7 +27,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Mit dem Aufschlag trifft die Schätzung der letzten sechs Tage das Konto auf ein Prozent genau; ohne ihn fehlten 14. Form der Anfrage, Verbrauch mit und ohne Angabe, Summe in der Datenbank (genannt, ungenannt, Motor), Preis auf der Seite und im Budget.
 - Aprendizaje: Eine Differenz, die man einem anderen Programm zuschreibt, erst nachrechnen: Hier war es der eigene Aufschlag.
 - Quedó pendiente o sin probar: die erste wirkliche Anfrage nach dem Deploy. Das Lesen neuer Dateien auf dem Server gehört zum Motor aus Window und kommt von dort.
-- PR: (siehe Merge)
+- PR: #523
 
 ---
 
