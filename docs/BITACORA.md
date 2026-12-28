@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-28 · Baurecht: Das Lesen im Hintergrund lässt Guthaben übrig · Claude
+- Qué cambió y por qué: In der Nacht las das Office alle Häuser mit den neuen Sätzen noch einmal. Um 04:02 war das Guthaben bei OpenAI aufgebraucht, und mit ihm schwiegen die Assistenten. Mein Restbetrag war falsch gerechnet: Er kannte nur, was die Funktionen des Office schreiben, nicht die Gespräche und nicht Window.
+  - **Grenze:** Im Hintergrund kostet das Baurecht höchstens 2 $ in 24 Stunden; danach geht es am nächsten Tag weiter. Wer den Reiter öffnet, wartet nicht.
+  - **Kein Fehlversuch:** Fehlt nur das Guthaben, zählt der Versuch nicht, weder beim Haus noch beim Baurecht. Bisher hätte das Office nach drei Stunden ohne Guthaben erst einen Tag später weitergelesen, ein Haus erst mit neuen Unterlagen.
+  - **Fünf Sätze genauer**, nach dem Lesen der ersten Ergebnisse: Ein offener Kamin brennt mit Holz, also gilt die strengere Regel; die Regel für Gas und Öl steht als solche da. Die Solarpflicht des Bundes ab 2030 sagt, dass das Land sie früher verlangen kann. Licht im Außenbereich meint die Lage außerhalb der Ortschaft, nicht die Lampe im Garten. 500 m³ Aushub haben ein Beispiel.
+- Archivos: `_office/{baurecht-pruefen,projekt-check}.mjs`, `vorschriften-themen.js` (und Kopie), `tests/office-baurecht-{pruefen,haus}.test.mjs`, `docs/technik/VORSCHRIFTEN.md`, `docs/ESTADO.md`.
+- Base de datos: keine Migration.
+- Deploy de funciones: `office-baurecht-ai office-projekt-check office-vorschriften office-mcp office-werkzeug-lesen office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai`; noch nicht geschehen.
+- Cómo se probó: vier Läufe ohne Guthaben, danach mit; ein Tag über der Grenze, das Öffnen des Reiters trotzdem, der nächste Tag. Alles mit erfundenen Zahlen.
+- Aprendizaje: Wer Regeln für alle Häuser ändert, gibt Geld aus. Den Rest nicht rechnen, sondern beim Anbieter ablesen, und Änderungen sammeln.
+- Quedó pendiente o sin probar: Die Sätze wirken erst, wenn wieder Guthaben da ist.
+- Nachtrag: PR #518 wurde am 28.12.2026 um 03:46 zusammengeführt, die neun Funktionen bis 03:49 ausgeliefert (401 ohne Anmeldung), 36 Dateien live gleich. Die fünf neuen Texte hat der Server um 03:49 und 03:50 gelesen, kein Satz ohne Halt. Zwei Projekte sind mit den neuen Sätzen ganz gelesen, eines bis auf die Zusammenfassung; zwei warten auf Guthaben, ihre Seiten zeigen den Stand davor.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-28 · Vorschriften: Kamin, Grundwasser und Solarpflicht gehören zum Baurecht · Claude
 - Qué cambió y por qué: Beim kritischen Lesen der Projektseiten fiel auf, was neben der Bauordnung fehlte.
   - **Kamin:** In beiden Ländern hieß es, die Mündung liege 40 cm über dem First oder 1 m von der Dachfläche entfernt. Für Holz im Neubau stimmt das seit 2022 nicht mehr: Nach § 19 der 1. BImSchV steht der Schornstein nah am First und überragt ihn um 40 cm; auf einem Flachdach zählt ein gedachter First mit 20° Neigung, und im Umkreis von 15 m bleibt er 1 m über jedem Fenster. Die Verordnung steht jetzt im Wortlaut da, sieben Sätze daraus stehen vorn im Thema, und der Satz des Landes verweist darauf. Dazu für beide Länder, was beim offenen Kamin zählt: Abstand zu Brennbarem, Belag davor, Lüftungsanlage im selben Haus, Unterbau.

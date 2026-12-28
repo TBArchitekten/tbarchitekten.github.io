@@ -8,7 +8,7 @@
 import { bereinigen, istPrivat, tagBerlin } from './wissen-pflege.mjs';
 import { alle } from './alle.mjs';
 import { hausLesen, speichern as hausSpeichern, SCHLUESSEL as HAUS_SCHLUESSEL, VERSION as HAUS_VERSION } from './haus-lesen.mjs';
-import { nachpruefen } from './baurecht-pruefen.mjs';
+import { nachpruefen, ohneGuthaben } from './baurecht-pruefen.mjs';
 import { baurechtAnsicht } from './baurecht-ansicht.mjs';
 
 export const VERSION = 'projekt-check-4';
@@ -373,9 +373,9 @@ export async function hausNachlesen(projekte, c, bericht) {
       if (['gelesen', 'nichts'].includes(r.status)) return await hausSpeichern(sb, p.id, r.gelesen);
       if (r.status === 'aktuell') muss(await sb.from('office_projekt_angaben').update({ stand: 'belegt' }).eq('project_id', p.id).eq('schluessel', HAUS_SCHLUESSEL), 'haus');
     } catch (e) {
-      // Was scheitert, versucht der nächste Lauf nicht sofort wieder; nach drei Malen erst mit neuen Unterlagen.
+      // Was scheitert, versucht der nächste Lauf nicht sofort wieder; nach drei Malen erst mit neuen Unterlagen. Fehlt nur das Guthaben, zählt es nicht.
       const grund = s(e?.message || e).slice(0, 180);bericht.fehler.push({ projekt: p.number, fehler: 'haus ' + grund });
-      if (!probe) await hausSpeichern(sb, p.id, { ...(alt || { version: HAUS_VERSION, haeuser: [], projekt: [], stellen: {} }), fehler: grund, versuche: Number(am < neu ? 0 : alt?.versuche || 0) + 1 }).catch(() => {});
+      if (!probe) await hausSpeichern(sb, p.id, { ...(alt || { version: HAUS_VERSION, haeuser: [], projekt: [], stellen: {} }), fehler: grund, versuche: Number(am < neu ? 0 : alt?.versuche || 0) + (ohneGuthaben(e) ? 0 : 1) }).catch(() => {});
       return;
     }
   }
