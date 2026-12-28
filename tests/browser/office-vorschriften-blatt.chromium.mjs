@@ -48,6 +48,9 @@ test('Ein Klick zeigt den Absatz im Wortlaut, mit Fassung und Ankündigung; Verw
 test('Was das Office nicht im Wortlaut hat, sagt es mit dem amtlichen Link; ohne Verbindung lässt es sich noch einmal versuchen',async()=>{
   const a=await seite('<p>Siehe Art. 77 Abs. 2 BayBO.</p>');
   try{await a.page.locator('#t a').click();await a.blatt.locator('h2',{hasText:'Art. 77 BayBO'}).waitFor();assert.match(await a.blatt.innerText(),/hat das Office nicht im Wortlaut/);assert.match(await a.blatt.locator('.vs-blatt-innen a').getAttribute('href'),/BayBO-77$/);await a.blatt.locator('[data-blatt-zu]').click();await a.blatt.waitFor({state:'detached'});assert.deepEqual(a.fehler,[])}finally{await a.ctx.close()}
+  // Eine Vorschrift, deren Kennung eine Zahl trägt, öffnet ihr Blatt wie jede andere.
+  const z=await seite('<p>Für Holz gilt § 19 Abs. 1 der 1. BImSchV.</p>');
+  try{await z.page.locator('#t a').click();await z.blatt.locator('h2').waitFor();assert.match(await z.blatt.innerText(),/hat das Office nicht im Wortlaut/);assert.deepEqual(z.fehler,[])}finally{await z.ctx.close()}
   const b=await seite(TEXT,{fehlt:['office_vorschrift_teile']});
   try{await b.page.locator('#t a').first().click();await b.blatt.locator('h2',{hasText:'gerade nicht erreichbar'}).waitFor();assert.ok(await b.blatt.locator('[data-blatt-nochmal]').isVisible());assert.deepEqual(b.fehler,[])}finally{await b.ctx.close()}
 });

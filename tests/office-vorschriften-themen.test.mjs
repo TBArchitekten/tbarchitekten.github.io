@@ -30,10 +30,18 @@ test('Richtlinien, BayTB, VOB und DSGVO: Jeder Anker steht im Text, der hier lie
   // Baden-Württemberg hat eigene Fassungen: Aus dem Muster steht dort nur, was seine VwV TB unverändert übernimmt.
   assert.deepEqual([...new Set(alle.filter(x=>x.l==='BW'&&x.z.v.startsWith('bund-')).map(x=>x.z.v))].sort(),['bund-mlueftung','bund-mvvtb']);
   // Garage, Nachbar, Denkmal, Bauvorlagen, Nachweise, Versammlung und Läden: Dort hat Baden-Württemberg eigene Verordnungen, und jede ist vertreten.
-  for(const [th,v] of [['garage','bw-gavo'],['nachbar','bw-nrg'],['denkmal','bw-dschg'],['bauvorlagen','bw-lbovvo'],['nachweise','bw-lbovvo'],['versammlung','bw-vstaettvo'],['verkauf','bw-vkvo'],['technikpruefung','bw-gavo']])assert.ok(K.zeilen(th,'BW').filter(z=>z.v===v).length>=(th==='technikpruefung'?1:3),th);
+  for(const [th,v] of [['garage','bw-gavo'],['nachbar','bw-nrg'],['denkmal','bw-dschg'],['bauvorlagen','bw-lbovvo'],['nachweise','bw-lbovvo'],['versammlung','bw-vstaettvo'],['verkauf','bw-vkvo'],['technikpruefung','bw-gavo'],['solar','bw-klimag'],['solar','bw-pvpfvo'],['feuerstaette','bw-feuvo']])assert.ok(K.zeilen(th,'BW').filter(z=>z.v===v).length>=(th==='technikpruefung'?1:3),th);
+  assert.ok(K.zeilen('bauvorlagen','BW').some(z=>z.v==='bw-lkreiwig'&&/500 m³ Bodenaushub/.test(z.satz)));
   for(const v of ['bw-lar','bw-luear','bw-holzbaurl','bw-indbaurl','bw-feuerwehr','bw-vwvtb'])assert.ok(alle.some(x=>x.l==='BW'&&x.z.v===v),v);
   // Was das Muster zu Nr. 1 der Holzbaurichtlinie sagt (höchstens 400 m²), gilt dort nicht.
   assert.ok(!K.zeilen('holzbau','BW').some(z=>/400 m²/.test(z.satz)));assert.ok(K.zeilen('holzbau','BY').some(z=>/400 m²/.test(z.satz)));
+});
+
+test('Kamin: Für Holz im Neubau gilt in jedem Land die strengere Regel des Bundes, und der Satz des Landes sagt es dazu',()=>{
+  const bund=K.zeilen('feuerstaette','BUND');assert.ok(bund.length>=6);assert.deepEqual([bund[0].v,bund[0].s,bund[0].a],['bund-bimschv1','19','1']);assert.ok(bund.some(z=>/Flachdach/.test(z.satz)&&/20°/.test(z.satz)));
+  for(const l of ['BY','BW'])for(const z of K.zeilen('feuerstaette',l).filter(z=>/1 m von der Dachfläche/.test(z.satz)))assert.match(z.satz,/§ 19 der 1\. BImSchV/,l+': '+z.satz);
+  // Was ein offener Kamin braucht, steht in beiden Ländern.
+  for(const l of ['BY','BW'])for(const w of [/80 cm/,/50 cm nach vorn/,/Lüftungsanlage oder Dunstabzug/,/feuerbeständigen Unterbau/])assert.ok(K.zeilen('feuerstaette',l).some(z=>w.test(z.satz)),l+' '+w);
 });
 
 test('Baden-Württemberg: Jeder Anker steht im geltenden Absatz der LBO',()=>{
@@ -122,6 +130,8 @@ test('Finden: Alltagswörter führen zum Thema, Fundstellen zum Paragrafen',()=>
   const d=(q,land='BY')=>K.direkt(q,LISTE,land);assert.deepEqual([d('Art. 6 BayBO').s,d('Art. 6 BayBO').v],['6',['by-baybo']]);assert.deepEqual([d('baunvo 19 abs 4').s,d('baunvo 19 abs 4').a,d('baunvo 19 abs 4').v],['19','4',['bund-baunvo']]);
   assert.equal(d('§ 34').v[0],'bund-baugb');assert.equal(d('§ 34','BW').v[0],'bw-lbo');assert.equal(d('art 6').v[0],'by-baybo');assert.equal(d('Anlage 10 HOAI').s,'anlage-10');assert.equal(d('GEG 15').v[0],'bund-gmodg');assert.equal(d('Treppe'),null);assert.equal(d('34'),null);
   assert.equal(K.suchfrage('Geländer Höhe'),'umwehrung Höhe');
+  // Ein Kürzel darf mit einer Zahl beginnen, und zwischen Paragraf und Gesetz darf «der» oder «des» stehen.
+  for(const [q,soll] of Object.entries({'§ 19 Abs. 1 der 1. BImSchV':'bund-bimschv1:19:1','1. BImSchV 19':'bund-bimschv1:19:','Art. 6 Abs. 5 der BayBO':'by-baybo:6:5','§ 34 des BauGB':'bund-baugb:34:'})){const x=d(q);assert.equal([x?.v[0],x?.s,x?.a].join(':'),soll,q)}
 });
 
 test('Verweise im Wortlaut führen zum richtigen Gesetz; was das Office nicht hat, bleibt Text',()=>{
@@ -129,6 +139,9 @@ test('Verweise im Wortlaut führen zum richtigen Gesetz; was das Office nicht ha
   assert.deepEqual(v('nach Art. 31 Abs. 2 Satz 2 dienen'),[['Art. 31 Abs. 2','by-baybo','31','2']]);assert.deepEqual(v('gemäß § 35 Abs. 1 Nr. 8 Buchst. b BauGB sowie'),[['§ 35 Abs. 1','bund-baugb','35','1']]);
   assert.deepEqual(v('im Sinn der §§ 12 und 30 Abs. 1 des Baugesetzbuchs'),[['§§ 12','bund-baugb','12','']]);assert.deepEqual(v('gelten nach § 650b Absatz 2 die Entgeltberechnungsregeln der Honorarordnung','bund-bgb'),[['§ 650b Absatz 2','bund-bgb','650b','2']]);
   assert.deepEqual(v('nach § 5 des Handwerksgesetzes','bund-baugb'),[]);assert.deepEqual(v('nach § 3 der Verordnung über Anlagen','bund-baugb'),[]);assert.deepEqual(v('nach Art. 3 GG'),[]);
+  // «der 1. BImSchV»: Die Zahl gehört zum Namen, nicht zum Paragrafen davor; andere Verordnungen zum BImSchG hat das Office nicht.
+  assert.deepEqual(v('gilt § 19 Absatz 1 der 1. BImSchV'),[['§ 19 Absatz 1','bund-bimschv1','19','1']]);assert.deepEqual(v('nach § 2 der 4. BImSchV','bund-bimschg'),[]);
+  assert.deepEqual(v('im Sinne von § 1 Absatz 1 und § 2 Nummer 5 der Verordnung über kleine und mittlere Feuerungsanlagen','bund-gmodg').map(x=>x[1]),['bund-bimschv1','bund-bimschv1']);
   // Der Name des anderen Gesetzes kann lang sein oder erst nach «und» fertig werden.
   assert.deepEqual(v('nach § 5 Absatz 1 der Straßenbahn-Bau- und Betriebsordnung sind','be-bauvorlv'),[]);assert.deepEqual(v('nach § 4 Nummer 1 und 3 in Verbindung mit den §§ 6 bis 10 und 17 bis 20 Veranstaltungstechnikmeister-Bachelor Professional für Veranstaltungstechnik-Fortbildungsprüfungsverordnung','sh-vstaettvo'),[]);
   const h=K.html([['a','2',[['p','⟨1⟩Fenster nach Art. 31 Abs. 2 sind\nmindestens 0,60 m breit <b>.'],['l',[['1.',[['p','erstens']]]]]]]],{eigen:'by-baybo',liste:LISTE,marken:['mindestens 0,60 m']});
@@ -151,7 +164,7 @@ test('Zwei Fassungen: Neues, Weggefallenes, und bei ganz anderem Text beide für
 });
 
 test('Fundstelle in Worten, mit Fassung und amtlicher Seite',()=>{
-  const v={...LISTE.find(x=>x.id==='by-baybo'),gilt_ab:'2026-05-01'},x={schluessel:'36',nr:'Art. 36'};assert.equal(K.zitat(v,x,'2'),'Art. 36 Abs. 2 BayBO');assert.equal(K.fassung(v),'Fassung ab 01.05.2026');assert.match(K.amtlich(v,x),/BayBO-36$/);
+  const v={...LISTE.find(x=>x.id==='by-baybo'),gilt_ab:'2026-05-01'},x={schluessel:'36',nr:'Art. 36'};assert.equal(K.zitat(v,x,'2'),'Art. 36 Abs. 2 BayBO');assert.equal(K.zitat(LISTE.find(x=>x.id==='bund-bimschv1'),{nr:'§ 19'},'1'),'§ 19 Abs. 1 der 1. BImSchV');assert.equal(K.fassung(v),'Fassung ab 01.05.2026');assert.match(K.amtlich(v,x),/BayBO-36$/);
   assert.equal(K.fassung({stand:'zuletzt geändert durch Art. 8 Abs. 2 G v. 23.7.2026 I Nr. 226'}),'geändert durch Art. 8 Abs. 2 G v. 23.7.2026 I Nr. 226');
   assert.equal(K.fassung({stand:'Feuerungsverordnung (FeuV) vom 11. November 2007 (GVBl. S. 800, BayRS 2132-1-3-B), die zuletzt durch § 2 der Verordnung vom 7. August 2018 (GVBl. S. 694) geändert worden ist'}),'geändert durch § 2 der Verordnung vom 7. August 2018 (GVBl. S. 694)');assert.equal(K.amtlich({url:'https://x.de/',muster:'https://x.de/__{nr}.html'},{schluessel:'anlage-1'}),'https://x.de/');
 });

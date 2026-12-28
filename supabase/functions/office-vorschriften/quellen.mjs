@@ -19,12 +19,12 @@
 // gruppe: wo es in der Liste steht (FACH in vorschriften-kern.js). Ein neues Gesetz braucht eine Zeile hier und eine in vorschriften-verweis.js.
 const by=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'by-'+id,land:'BY',kuerzel,titel,einheit:x.einheit||'§',gruppe,art:'byrecht',quelle,url:'https://www.gesetze-bayern.de/Content/Document/'+quelle,muster:'https://www.gesetze-bayern.de/Content/Document/'+quelle+'-{nr}',...x});
 // Die Nummer, unter der gesetze-im-internet.de ein Gesetz führt: So heißt sein amtliches XML.
-const DOK=Object.freeze({arbst_ttv_2004:'BJNR217910004',bbaug:'BJNR003410960',baunvo:'BJNR004290962',baustellv:'BJNR128300998',bbodschg:'BJNR050210998',bgb:'BJNR001950896',bimschg:'BJNR007210974',bnatschg_2009:'BJNR254210009',erbbauv:'BJNR000720919',geig:'BJNR035400021',geg:'BJNR172810020',gwb:'BJNR252110998',hoai_2013:'BJNR227600013',planzv_90:'BJNR000580991',rog_2008:'BJNR298610008',uvpg:'BJNR102050990',vgv_2016:'BJNR062410016',vwgo:'BJNR000170960',woeigg:'BJNR001750951',whg_2009:'BJNR258510009',woflv:'BJNR234610003'});
+const DOK=Object.freeze({arbst_ttv_2004:'BJNR217910004',bbaug:'BJNR003410960',baunvo:'BJNR004290962',baustellv:'BJNR128300998',bbodschg:'BJNR050210998',bgb:'BJNR001950896',bimschg:'BJNR007210974',bimschv_1_2010:'BJNR003800010',bnatschg_2009:'BJNR254210009',erbbauv:'BJNR000720919',geig:'BJNR035400021',geg:'BJNR172810020',gwb:'BJNR252110998',hoai_2013:'BJNR227600013',planzv_90:'BJNR000580991',rog_2008:'BJNR298610008',uvpg:'BJNR102050990',vgv_2016:'BJNR062410016',vwgo:'BJNR000170960',woeigg:'BJNR001750951',whg_2009:'BJNR258510009',woflv:'BJNR234610003'});
 // Jedes Bundesgesetz liegt zweimal offen: das amtliche XML, wie es ein Archiv von gesetze-im-internet.de übernimmt, und dasselbe Gesetz als Markdown in einer zweiten Sammlung.
 export const bundAdressen=v=>({xml:'https://raw.githubusercontent.com/QuantLaw/gesetze-im-internet/data/data/items/'+v.quelle+'/'+v.dok+'.xml',md:'https://raw.githubusercontent.com/Gesetze-fuer-KI/bundesrecht/main/'+v.quelle.slice(0,2)+'/'+v.quelle+'.md'});
 // Diese Anlagen gibt die zweite Sammlung nicht vollständig wieder (Kennzeichen ihrer Wörter, lesen.mjs, ausBeiden). Neu: node scripts/vorschriften/bund-abzug.mjs
 const ABZUG=Object.freeze({planzv_90:{anlage:'188qlc3e5lmbg'},rog_2008:{'anlage-2':'u02x38cfiglc'},geg:{'anlage-2':'1gwn701q9dl4u'},bnatschg_2009:{'anlage-2':'3cig78ogy5gqi'},whg_2009:{'anlage-2':'24e799sw0j6wn'},
-  bimschg:{'anlage-2':'1glcznnz91gmk'},arbst_ttv_2004:{anhang:'29n9t4tmdhz1b'},baustellv:{'anhang-i':'tpzubdkxyg6p'},hoai_2013:{'anlage-10':'30hcz8xjtm5md','anlage-11':'2pllwxtfoht8j','anlage-14':'2q62diymwpy00','anlage-15':'2czq54lld2nlv'}});
+  bimschg:{'anlage-2':'1glcznnz91gmk'},bimschv_1_2010:{'anlage-1':'1o8o6gad8gofg','anlage-3':'vvfwskyrkxqx','anlage-4':'1xdm9msn12gti'},arbst_ttv_2004:{anhang:'29n9t4tmdhz1b'},baustellv:{'anhang-i':'tpzubdkxyg6p'},hoai_2013:{'anlage-10':'30hcz8xjtm5md','anlage-11':'2pllwxtfoht8j','anlage-14':'2q62diymwpy00','anlage-15':'2czq54lld2nlv'}});
 const bund=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'bund-'+id,land:'BUND',kuerzel,titel,einheit:'§',gruppe,art:'bund',lesung:1,quelle,dok:DOK[quelle],abzug:ABZUG[quelle]||{},url:'https://www.gesetze-im-internet.de/'+quelle+'/',muster:'https://www.gesetze-im-internet.de/'+quelle+'/__{nr}.html',...x});
 // quelle: der Pfad im Abzug. Die Nummer am Ende führt in Nordrhein-Westfalen immer zur geltenden Fassung.
 const nw=(id,quelle,kuerzel,titel,gruppe,x={})=>({id:'nw-'+id,land:'NW',kuerzel,titel,einheit:'§',gruppe,art:'land',quelle,url:'https://recht.nrw.de/taxonomy/term/'+quelle.replace(/^.*-|\.md$/g,''),muster:'',...x});
@@ -97,6 +97,10 @@ export const VORSCHRIFTEN=Object.freeze([
   ablage('bw-tpqg','TPQG','Teilhabe- und Pflegequalitätsgesetz','pflege',{url:'https://www.landtag-bw.de/files/live/sites/LTBW/files/dokumente/gesetzblaetter/2026/GBl2026011.pdf'}),
   ablage('bw-nrg','NRG','Nachbarrechtsgesetz','nachbar',{url:'https://www.landesrecht-bw.de/'}),
   ablage('bw-dschg','DSchG','Denkmalschutzgesetz','denkmal',{url:'https://www.landesrecht-bw.de/'}),
+  ablage('bw-feuvo','FeuVO','Feuerungsverordnung','bauordnung',{url:'https://www.landesrecht-bw.de/'}),
+  ablage('bw-klimag','KlimaG BW','Klimagesetz Baden-Württemberg (Klimaschutz- und Klimawandelanpassungsgesetz)','energie',{url:'https://www.landesrecht-bw.de/'}),
+  ablage('bw-pvpfvo','PVPf-VO','Photovoltaik-Pflicht-Verordnung','energie',{url:'https://www.landesrecht-bw.de/'}),
+  ablage('bw-lkreiwig','LKreiWiG','Landes-Kreislaufwirtschaftsgesetz','umwelt',{url:'https://www.landesrecht-bw.de/'}),
   nw('bauo','32/nw-32203.md','BauO NRW','Landesbauordnung 2018','bauordnung',{lesung:1}),
   nw('baupruefvo','27/nw-27719.md','BauPrüfVO','Verordnung über bautechnische Prüfungen (Bauvorlagen)','bauordnung',{lesung:1,berichtigt:[['Bauantragim vereinfachten','Bauantrag im vereinfachten']]}),
   nw('pruefvo','29/nw-29993.md','PrüfVO NRW','Prüfverordnung (technische Anlagen, wiederkehrende Prüfungen)','bauordnung'),
@@ -251,6 +255,7 @@ export const VORSCHRIFTEN=Object.freeze([
   bund('whg','whg_2009','WHG','Wasserhaushaltsgesetz','umwelt',{fna:'753-13'}),
   bund('bbodschg','bbodschg','BBodSchG','Bundes-Bodenschutzgesetz','umwelt',{fna:'2129-32'}),
   bund('bimschg','bimschg','BImSchG','Bundes-Immissionsschutzgesetz','umwelt',{fna:'2129-8'}),
+  bund('bimschv1','bimschv_1_2010','1. BImSchV','Verordnung über kleine und mittlere Feuerungsanlagen','umwelt',{fna:'2129-8-1-3'}),
   bund('uvpg','uvpg','UVPG','Gesetz über die Umweltverträglichkeitsprüfung','umwelt',{fna:'2129-20'}),
   bund('woflv','woflv','WoFlV','Wohnflächenverordnung','wohnen'),
   bund('weg','woeigg','WEG','Wohnungseigentumsgesetz','wohnen',{fna:'403-1'}),

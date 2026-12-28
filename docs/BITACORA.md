@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-28 · Vorschriften: Kamin, Solarpflicht und Aushub gehören zum Baurecht · Claude
+- Qué cambió y por qué: Beim kritischen Lesen der Projektseiten fiel auf, was neben der Bauordnung fehlte.
+  - **Kamin:** In beiden Ländern hieß es, die Mündung liege 40 cm über dem First oder 1 m von der Dachfläche entfernt. Für Holz im Neubau stimmt das seit 2022 nicht mehr: Nach § 19 der 1. BImSchV steht der Schornstein nah am First und überragt ihn um 40 cm; auf einem Flachdach zählt ein gedachter First mit 20° Neigung, und im Umkreis von 15 m bleibt er 1 m über jedem Fenster. Die Verordnung steht jetzt im Wortlaut da, sieben Sätze daraus stehen vorn im Thema, und der Satz des Landes verweist darauf. Dazu für beide Länder, was beim offenen Kamin zählt: Abstand zu Brennbarem, Belag davor, Lüftungsanlage im selben Haus, Unterbau.
+  - **Baden-Württemberg:** Die Solarpflicht und die Feuerungsverordnung nannte das Office nur mit Namen, das Abfallverwertungskonzept kannte es nicht. Jetzt stehen vier Texte im Wortlaut da, aus dem Gesetzblatt zusammengesetzt: Klimagesetz, Photovoltaik-Pflicht-Verordnung, Feuerungsverordnung und Landes-Kreislaufwirtschaftsgesetz. 30 Sätze sagen, was sie für ein Haus bedeuten; das Gesetzblatt der Nacht achtet auch auf sie.
+  - **Fundstellen:** «§ 19 Abs. 1 der 1. BImSchV» wird überall erkannt, auch mit «der» oder «des» dazwischen («Art. 6 der BayBO»), was die Suche bisher nicht verstand. Eine Vorschrift, deren Kennung eine Zahl trägt, öffnet ihr Blatt; bei der M-LAR 2026 ging bisher die ganze Seite auf.
+- Archivos: `scripts/vorschriften/laender_bw.py`, `vorschriften-texte/bw-{feuvo,klimag,pvpfvo,lkreiwig}.json`, `office-vorschriften/{quellen,landesblatt}.mjs`, `vorschriften-{themen,verweis,kern}.js` (und ihre Kopien in `_office`), `vorschriften{,-haus,-blatt}.js`, `tests/office-vorschriften-{themen,richtlinien}.test.mjs`, `tests/browser/office-vorschriften-blatt.chromium.mjs`, `tests/vorschriften-lesungen.json`, `docs/VORSCHRIFTEN.md`, `docs/technik/VORSCHRIFTEN.md`, `docs/ESTADO.md`.
+- Base de datos: keine Migration. Die fünf neuen Texte liest der Server nach dem Deploy; noch nicht geschehen.
+- Deploy de funciones: `office-vorschriften office-mcp office-werkzeug-lesen office-projekt-check office-rechtsprechung office-terminplan-ai office-kosten-ai office-dokumente-ai office-baurecht-ai`; noch nicht geschehen.
+- Cómo se probó: Jeder Anker steht im geltenden Wortlaut. Die 1. BImSchV liest das Office aus dem amtlichen XML und aus der zweiten Sammlung; beide nennen denselben Stand, drei Anlagen gibt die zweite anders wieder (`ABZUG`). Nummer im Fundstellennachweis und letzte Änderung sind an zwei unabhängigen Stellen geprüft. Die vier Texte des Landes sind ganz gelesen, jede Änderung bis zum Gesetzblatt von Ende Dezember 2026 ist nachgesehen.
+- Aprendizaje: Ein Satz, der für sich stimmt, führt in die Irre, wenn ein anderes Gesetz mehr verlangt.
+- Quedó pendiente o sin probar: in Baden-Württemberg die Bauprüfverordnung und das Verbot der Schottergärten; die Solargesetze von Berlin, Bremen, Hamburg, Nordrhein-Westfalen, Rheinland-Pfalz und Schleswig-Holstein.
+- Nachtrag: PR #517 wurde am 28.12.2026 um 03:02 zusammengeführt, `office-baurecht-ai` und `office-projekt-check` gleich danach ausgeliefert (401 ohne Anmeldung), drei Dateien live gleich.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-28 · Claude · Baurecht: Kein Satz nennt eine Nummer, die nur der Auftrag kennt
 
 - Qué cambió y por qué: Beim letzten Durchlesen aller fünf Projekte standen in sechs Sätzen Kürzel wie «gelten G5 und G6» oder «liegt nach G1 in Gebäudeklasse 1 bis 3». Es sind die Nummern, unter denen das Modell die gerechneten Ergebnisse bekommt; wer den Satz liest, kennt sie nicht.

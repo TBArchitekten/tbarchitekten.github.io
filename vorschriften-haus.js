@@ -36,7 +36,7 @@ const kann=()=>st.kopf.has(K.BAUORDNUNG[st.land]);
 function klasse(){if(!kann())return 0;const k=P.klasse(P.angaben(h.werte),P.buch({land:st.land,tag:heute()}));return k&&k.von===k.bis&&P.angaben(h.werte).hoehe!==null?k.von:0}
 
 // ---------- Prüfen ----------
-const ort=z=>{const v=st.kopf.get(z.v),x=st.teile.get(z.v+' '+z.s);return v?K.kurz(v,x||{nr:(v.einheit==='Art.'?'Art. ':v.einheit==='Nr.'?'Nr. ':'§ ')+z.s},z.a)+' '+v.kuerzel:''};
+const ort=z=>{const v=st.kopf.get(z.v),x=st.teile.get(z.v+' '+z.s);return v?K.kurz(v,x||{nr:(v.einheit==='Art.'?'Art. ':v.einheit==='Nr.'?'Nr. ':'§ ')+z.s},z.a)+' '+K.beim(v):''};
 // Dieselbe Stelle nur einmal, mit allen Ankern: Sie sind im Wortlaut markiert.
 const vereint=l=>{const m=new Map();for(const z of l){const k=[z.v,z.s,z.a].join('|');if(!st.kopf.has(z.v))continue;if(m.has(k))m.get(k).anker=[...new Set([...m.get(k).anker,...z.anker])];else m.set(k,{...z,anker:[...z.anker]})}return [...m]};
 const STAND={gut:['ist-gut','eingehalten'],schlecht:['ist-schlecht','nicht eingehalten'],offen:['ist-offen','offen'],nein:['ist-nein',''],ja:['ist-ja',''],ist:['ist-fest','']};

@@ -100,6 +100,7 @@ test('Das Gesetz steht auch hinter «in Verbindung mit»; ein Paragraf, der ein 
   assert.deepEqual(v('eine Vereinbarung nach § 75 Abs. 3 in Verbindung mit § 76 Abs. 1 des Zwölften Buchs des Sozialgesetzbuchs','ni-nuwg','7'),[]);
   assert.deepEqual(v('In § 46 Satz 2 wird der Verweis ersetzt','rp-vkvo','34'),[]);assert.deepEqual(v('Nummer 3 gilt für Anlagen nach § 26 Abs. 1','rp-vkvo','32'),['§ 26 Abs. 1 → rp-vkvo:26:1']);
   assert.deepEqual(v('§ 95 Abs. 6 Nr. 1 bis 3 der Landesbauordnung für Rheinland-Pfalz vom 27. Februar 1974 (GVBl. S. 53)','rp-lbauo','64'),[]);assert.deepEqual(v('§ 88 Abs. 1 der Landesbauordnung Rheinland-Pfalz vom 24. November 1998 (GVBl. S. 365)','rp-garstellvo','27'),['§ 88 Abs. 1 → rp-lbauo:88:1']);
+  assert.deepEqual(v('ein Anspruch nach § 19 Absatz 1 des Erneuerbare-Energien-Gesetzes vom 21. Juli 2014','bw-pvpfvo','6'),[]);assert.deepEqual(v('Pflicht nach § 23 Absatz 7 Satz 1 KlimaG BW und den §§ 23 und 31 Absatz 1 des Klimagesetzes Baden-Württemberg','bw-pvpfvo','1').map(x=>x.replace(/^.* → /,'')),['bw-klimag:23:7','bw-klimag:23:']);
   assert.deepEqual(v('§ 9 DVO-NBauO, § 5 NBauO, § 7 ThürVStVO, § 4 GarStellVO'),['§ 9 → ni-dvonbauo:9:','§ 5 → ni-nbauo:5:','§ 7 → th-vkvo:7:','§ 4 → rp-garstellvo:4:']);
 });
 
