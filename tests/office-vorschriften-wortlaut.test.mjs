@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import {DATEI,jetzt,ohneGrund} from '../scripts/vorschriften/lesungen.mjs';
 import {createRequire} from 'node:module';
 import {ausAblage} from '../supabase/functions/office-vorschriften/lesen.mjs';
 const require=createRequire(import.meta.url),wo=p=>new URL('../'+p,import.meta.url),K=require('../vorschriften-kern.js');
@@ -45,6 +46,13 @@ test('Formeln stehen als Zeichen da: kein LaTeX, keine Formelschrift, kein Bruch
   for(const id of ['be-vvtb','he-vvtb','sh-vvtb'])assert.ok(steht(id,'anhang-11-2-1','R_d = (R_Fläche · n_Fläche + R_Fuge · n_Fuge) / γ_M,S'),id+' R_d');
   assert.ok(steht('by-baytb','anhang-11-2-1','R_d = (R_Fläche × n_Fläche × R_Fuge × n_Fuge) / γ_M,S')); // so steht es im Bayerischen Ministerialblatt
   for(const [id,s] of [['bund-mindbaurl','7-4'],['bw-indbaurl','7-4'],['rp-indbaurl','7-4'],['he-vvtb','anhang-he-13-7']])assert.ok(steht(id,s,'zul A_bew > A_G · F_H1 · F_A1 + Σ (i = 2 … n) A_Ei · F_Hi · F_Ai'),id+' Summe');
+});
+
+test('Ein Text der Ablage ändert sich nur mit Grund: ein neuer Tag für neues Recht, eine höhere Lesung für eine Berichtigung',()=>{
+  const alt=JSON.parse(fs.readFileSync(new URL('../'+DATEI,import.meta.url),'utf8')),neu=jetzt();
+  assert.deepEqual(ohneGrund(alt,neu),[],'Neues Recht: giltAb oder stand; besser gelesen: lesung höher. Danach: node scripts/vorschriften/lesungen.mjs');
+  assert.deepEqual(Object.keys(neu).filter(id=>JSON.stringify(alt[id])!==JSON.stringify(neu[id])),[],'node scripts/vorschriften/lesungen.mjs');
+  const x={ab:'2026-01-01',stand:'vom 1. Januar 2026',lesung:1,summe:'a'};assert.deepEqual([{...x},{...x,summe:'b'},{...x,summe:'b',lesung:2},{...x,summe:'b',ab:'2026-02-01'},{...x,summe:'b',stand:'geändert'}].map(n=>ohneGrund({t:x},{t:n}).length),[0,1,0,0,0]);
 });
 
 test('Kein Wort klebt an einer Zahl: «Satz 1durch», «Satz 2 oder 3zulässig», «zutreffend1»',()=>{

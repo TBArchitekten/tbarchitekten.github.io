@@ -169,4 +169,4 @@ if __name__ == '__main__':
         for t in teile: print('\n##', t['nr'], t['titel'], '·', ' › '.join(t['gliederung'])); zeige(t['inhalt'], 0)
     else:
         if fehlt or hinweis: raise SystemExit(f'Nicht geschrieben: {fehlt} {hinweis}')
-        json.dump({'giltAb': '2026-07-23', 'stand': STAND, 'quelle': QUELLE, 'lesung': 2, 'teile': ohne_trennrest(teile)}, open(os.path.join(ZIEL, 'be-bauobln.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+        json.dump({'giltAb': '2026-07-23', 'stand': STAND, 'quelle': QUELLE, 'lesung': 3, 'teile': ohne_trennrest(teile)}, open(os.path.join(ZIEL, 'be-bauobln.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

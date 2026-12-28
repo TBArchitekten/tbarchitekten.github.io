@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-28 · Vorschriften: In Rheinland-Pfalz zählt auch, was der Titel nicht sagt · Claude
+- Qué cambió y por qué: Das Gesetz im Saarland, dessen Titel weder Bauordnung noch Denkmalschutz nannte, warf dieselbe Frage für die anderen Länder auf.
+  - **Rheinland-Pfalz:** Dort sind die Dateien für Maschinen gesperrt, gelesen wurde nur der Titel. Unter jedem Titel stehen aber die Nummern aller Vorschriften, die das Gesetz ändert («BS 213-1» ist die Bauordnung). Die liest das Office jetzt mit. Alle 40 Nummern seit Juli geprüft: keine ändert etwas von uns.
+  - **Bremen:** Dort liest das Office kein Blatt. Alle Gesetze, die die Bürgerschaft seit September beschlossen hat, sind geöffnet und durchsucht; nur das zum Wohnen und Betreuen betrifft uns, und das steht schon dabei. Die Novelle vom August nennt selbst die letzte Änderung der Bauordnung, und die war da.
+  - **Hamburg, Berlin, Hessen, Niedersachsen, Baden-Württemberg, Thüringen, Schleswig-Holstein:** Hier liest das Office den ganzen Text, nicht den Titel.
+  - **Eine Berichtigung ist kein neues Recht:** Zwei der drei verklebten Stellen von eben legte das Office als Änderung des Gesetzes ab, weil ich die Nummer der Lesung nicht erhöht hatte. In der Datenbank ist das zwei Minuten später berichtigt, die Nummern stehen jetzt höher, und ein Test verlangt künftig zu jedem geänderten Text einen Grund.
+- Archivos: `office-vorschriften/landesblatt.mjs`, `tests/office-vorschriften-{landesblatt,wortlaut}.test.mjs`, neu `scripts/vorschriften/lesungen.mjs` und `tests/vorschriften-lesungen.json`, `scripts/vorschriften/{aus_pdf,aus_synopse_be}.py`, `vorschriften-texte/{be-bauobln,sh-vvtb}.json` (nur die Nummer der Lesung), Anleitung, Technik, ESTADO.
+- Base de datos: keine Migration; bei zwei Vorschriften der falsche Eintrag «gelesen am 28.12.2026» zurückgenommen (nichts gelöscht: die beiden alten Fassungen liegen unter `alt-…`).
+- Deploy de funciones: `office-vorschriften`; noch nicht geschehen.
+- Cómo se probó: die echte Seite von heute (25 Nummern) und erfundene Einträge mit fremdem Titel, mit längeren Nummern, die unsere enthalten, und ohne Nummer. Der neue Test schlägt mit den beiden Texten von vorher an.
+- Aprendizaje: Ein Fehler an einer Stelle ist eine Frage an alle anderen.
+- Quedó pendiente o sin probar: die erste Nacht.
+- Nachtrag: PR #515 wurde am 28.12.2026 um 02:05 zusammengeführt, die neun Funktionen gleich danach ausgeliefert (401 ohne Anmeldung), 31 Dateien live gleich. Die vier Texte sind gelesen: in der Bauordnung des Saarlands 43 Paragrafen geändert und einer entfallen, im Denkmalschutzgesetz fünf; kein Satz und keine Zahl verlor ihren Halt, alle 217 Texte stimmen mit dem Repo überein.
+- PR: #516
+
+---
+
 ### 2026-12-28 · Vorschriften: Bauordnung und Denkmalschutz im Saarland auf dem Stand vom 11. Dezember · Claude
 - Qué cambió y por qué: Beim Zurückblättern im Amtsblatt des Saarlandes stand in Nr. 48 vom 10. Dezember ein Gesetz zur Modernisierung der Verwaltung. Sein Titel nennt keines unserer Gesetze, es ändert aber 52 auf einmal, darunter 43 Paragrafen der Bauordnung und fünf des Denkmalschutzgesetzes. Beide standen hier seit dem 11. Dezember in der alten Fassung, und die Angabe, am Denkmalschutz habe sich nichts geändert, war falsch: Ich hatte dafür nur die Titel der Beschlüsse gelesen.
   - **Eingearbeitet:** 86 Anweisungen in der Bauordnung, sieben im Denkmalschutzgesetz. Sechs ließen sich nicht wörtlich ausführen, weil das Gesetz selbst sich versieht oder anders abkürzt; an der einen Stelle, an der das etwas ausmacht (§ 63 Abs. 5), sagt es eine Fußnote. Zwei Stellen gelten erst ab dem 14. Januar 2027 und kommen dann von selbst.

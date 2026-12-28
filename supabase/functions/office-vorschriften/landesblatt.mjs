@@ -88,8 +88,11 @@ export function ausBerlin(html){return [...s(html).matchAll(/href="([^"]+?\.pdf)
 export function ausHamburg(json){return (Array.isArray(json)?json:[]).flatMap(x=>{const m=/Nr\.\s*(\d+)\s+vom\s+(\d{1,2}\.\d{1,2}\.\d{4})/.exec(klar(x?.title?.rendered));return m?[{jahr:Number(tag(m[2]).slice(0,4)),nr:Number(m[1]),am:tag(m[2]),titel:'',url:s(x.link),text:klar(x?.content?.rendered)}]:[]})}
 /* Das Jahr steht nicht bei jeder Nummer in einem eigenen Feld, immer aber in der Fundstelle. */
 export function ausNiedersachsen(json){return (json?.hits?.hits||[]).flatMap(x=>{const f=n=>x.fields?.['metaData.'+n]?.[0],am=s(f('proclamation_date')).slice(0,10),nr=Number(f('proclamation_nr')),jahr=Number(/-\s*(\d{4}),/.exec(s(f('fundstelle')))?.[1]||am.slice(0,4));return nr&&jahr?[{jahr,nr,am,titel:s(f('title')).trim().slice(0,600),url:NIEDERSACHSEN+'/ndsgvbl/'+jahr+'/'+nr}]:[]})}
-/* Rheinland-Pfalz: Die Dateien liegen in einem Haus, das Maschinen ausschließt; gelesen wird, was die Liste sagt. */
-export function ausPfalz(html){return s(html).split('ckan__result"').slice(1).flatMap(x=>{const t=klar(x).replace(/\s+/g,' '),m=/Jahrgang\s+(\d{4})\s+Nummer\s+(\d+)\s+Verkündungsdatum\s+(\d{2}\.\d{2}\.\d{4})/.exec(t),h=/<h2[^>]*>([\s\S]*?)<\/h2>/.exec(x),u=/href="([^"]+\.pdf[^"]*)"/.exec(x);return m&&h?[{jahr:Number(m[1]),nr:Number(m[2]),am:tag(m[3]),titel:klar(h[1]).replace(/\s+/g,' ').trim().slice(0,600),url:u?klar(u[1]):PFALZ,text:klar(h[1])}]:[]})}
+/* Rheinland-Pfalz: Die Dateien liegen in einem Haus, das Maschinen ausschließt; gelesen wird, was die Liste sagt. Unter dem Titel nennt sie nach «BS» die Nummern aller Vorschriften, die das
+   Gesetz ändert, auch wenn der Titel nur von «weiteren Vorschriften» spricht. Es sind die Nummern der Sammlung des bereinigten Landesrechts. */
+const BS=Object.freeze({'213-1':'rp-lbauo','213-1-1':'rp-bauuntpruefvo','213-1-6':'rp-garstellvo','213-1-9':'rp-vstaettvo','213-1-17':'rp-vkvo','217-1':'rp-lwtg','224-2':'rp-dschg','403-1':'rp-lnrg'});
+export const ausRegister=t=>{const m=/\bBS (?:Anhang )?(?=[IVX\d])([\s\S]*)/.exec(s(t));return [...new Set((m?m[1].match(/(?<![\d-])\d{3,4}(?:-\d+)+(?![\d-])/g)||[]:[]).map(x=>BS[x]).filter(Boolean))]};
+export function ausPfalz(html){return s(html).split('ckan__result"').slice(1).flatMap(x=>{const t=klar(x).replace(/\s+/g,' '),m=/Jahrgang\s+(\d{4})\s+Nummer\s+(\d+)\s+Verkündungsdatum\s+(\d{2}\.\d{2}\.\d{4})/.exec(t),h=/<h2[^>]*>([\s\S]*?)<\/h2>/.exec(x),u=/href="([^"]+\.pdf[^"]*)"/.exec(x);return m&&h?[{jahr:Number(m[1]),nr:Number(m[2]),am:tag(m[3]),titel:klar(h[1]).replace(/\s+/g,' ').trim().slice(0,600),url:u?klar(u[1]):PFALZ,text:klar(h[1]),auch:ausRegister(t.split(' Jahrgang ')[0])}]:[]})}
 /* Die Parlamentsdokumentation (ParlDok) in Thüringen und Mecklenburg-Vorpommern: ihre Suche, nur die Hefte des Gesetzblatts, das neueste zuerst. Schwerin verlangt mehr
    als eine Minute zwischen zwei Anfragen; dort ein Heft je Abruf. */
 export function ausParldok(json,basis){const d=typeof json?.data==='string'?JSON.parse(json.data):json?.data;return (d?.docs||[]).flatMap(x=>{const m=/(\d+)\s*\/\s*(\d{4})\s*$/.exec(s(x.title));return m&&x.id?[{jahr:Number(m[2]),nr:Number(m[1]),am:tag(x.date),titel:'',url:basis+'dokument/'+Number(x.id)}]:[]})}
@@ -136,7 +139,7 @@ export const LAENDER=Object.freeze(Object.keys(BLAETTER));
    gibt; pdf(adresse, ab Seite) (oben, lesen); warte(ms); voll(): Die Zeit dieses Laufs ist verbraucht}. → {neu:[{land, jahr, nr, am, titel, url, betrifft}], fertig: Danach kommt heute nichts mehr} */
 export async function weiterlesen(land,letzte,heute,h){
   const r=await BLAETTER[land](letzte,heute,h);
-  return {fertig:r.fertig,neu:r.neu.map(({text,...x})=>{const b=betroffen(land,text);return {land,...x,am:x.am||heute,titel:(x.titel||b.map(y=>y.stelle).find(y=>/^(?:Änderung|Neufassung|Neuerlass|Aufhebung)/.test(y))||'').slice(0,600),betrifft:b.map(y=>y.id)}})};
+  return {fertig:r.fertig,neu:r.neu.map(({text,auch=[],...x})=>{const b=betroffen(land,text);return {land,...x,am:x.am||heute,titel:(x.titel||b.map(y=>y.stelle).find(y=>/^(?:Änderung|Neufassung|Neuerlass|Aufhebung)/.test(y))||'').slice(0,600),betrifft:[...new Set([...b.map(y=>y.id),...auch])]}})};
 }
 /* Was an einem Gesetz steht: seine eigenen Ankündigungen (mit Tag) und was seit seiner Fassung verkündet ist. zeilen: office_landesblatt */
 export function mitBlatt(v,eigene,zeilen){
