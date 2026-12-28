@@ -106,8 +106,9 @@ Für Bayern und Baden-Württemberg gibt es zu jedem Thema geprüfte Sätze, auch
 - **Altes Haus auf dem Grundstück:** In Orten mit Zweckentfremdungssatzung, etwa in München, ist auch der Abbruch von Wohnraum geregelt: Er braucht die Genehmigung der Gemeinde oder folgt ihren Regeln für den Ersatzwohnraum. Das gehört vor den Abbruch, nicht in den Bauantrag.
 - **Lage des Grundstücks:** Seeufer, Biotop, Natura-2000-Gebiet, Wasserschutzgebiet, Altlasten, Sanierungsgebiet, Erhaltungssatzung, Veränderungssperre, der Abstand zu Bundesstraßen und Autobahnen, in Bayern auch zu Staats- und Kreisstraßen, dort außerdem die Rodung von Wald.
 - **Garten und Technik:** Nebenanlagen wie Schwimmbecken und Gartenhaus, Geräusche der Wärmepumpe.
+- **Licht an der Fassade:** In Baden-Württemberg wird keine Fassade angestrahlt, von April bis September gar nicht, von Oktober bis März nicht zwischen 22 und 6 Uhr. In Bayern gilt das nach 23 Uhr für Gebäude der öffentlichen Hand. Das gehört in das Lichtkonzept.
 - **Eigentumswohnungen:** Aufteilungsplan und Abgeschlossenheitsbescheinigung.
-- **Baden-Württemberg:** die Solarpflicht jedes Neubaus mit ihren Maßen, die Feuerungsverordnung und das Abfallverwertungskonzept, das bei mehr als 500 m³ Aushub zum Bauantrag gehört. Dazu das Wassergesetz (Gewässerrandstreifen, Erdsonden, Überschwemmungsgebiete, die ohne Verordnung gelten) und das Naturschutzgesetz: keine angestrahlten Fassaden von April bis September, keine Schottergärten, Streuobstwiesen ab 1 500 m² nur mit Genehmigung.
+- **Baden-Württemberg:** die Solarpflicht jedes Neubaus mit ihren Maßen, die Feuerungsverordnung und das Abfallverwertungskonzept, das bei mehr als 500 m³ Aushub zum Bauantrag gehört. Dazu das Wassergesetz (Gewässerrandstreifen, Erdsonden, Überschwemmungsgebiete, die ohne Verordnung gelten) und das Naturschutzgesetz: keine Schottergärten, Streuobstwiesen ab 1 500 m² nur mit Genehmigung.
 
 In den anderen vierzehn Ländern nennt ein Thema die geprüften Zahlen des Landes und die Paragrafen, die es regeln, im Wortlaut. Die Bauordnung steht für jedes der sechzehn Länder da.
 

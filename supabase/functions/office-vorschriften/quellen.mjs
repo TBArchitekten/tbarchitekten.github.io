@@ -80,6 +80,7 @@ export const VORSCHRIFTEN=Object.freeze([
   by('wg','BayWG','BayWG','Bayerisches Wassergesetz','umwelt',{einheit:'Art.'}),
   by('strwg','BayStrWG','BayStrWG','Bayerisches Straßen- und Wegegesetz','umwelt',{einheit:'Art.'}),
   by('waldg','BayWaldG','BayWaldG','Bayerisches Waldgesetz','umwelt',{einheit:'Art.'}),
+  by('imschg','BayImSchG','BayImSchG','Bayerisches Immissionsschutzgesetz','umwelt',{einheit:'Art.'}),
   by('zwewg','BayZwEWG2008','ZwEWG','Zweckentfremdungsgesetz','wohnen',{einheit:'Art.'}),
   ablage('by-hhr','HHR','Hochhausrichtlinie (Richtlinie über die bauaufsichtliche Behandlung von Hochhäusern)','technik',{url:'https://www.gesetze-bayern.de/Content/Document/BayVwV306092'}),
   ablage('by-baytb','BayTB','Bayerische Technische Baubestimmungen','technik',{url:'https://www.gesetze-bayern.de/Content/Document/BayVV_2132_3_B_15282',wache:'BayMBl. Nr. 480'}),
