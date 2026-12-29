@@ -329,7 +329,7 @@ test('die Seite lädt den Office-Client wie der Terminplan, und die Module mit V
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(seite,/@supabase\/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
   for(const s of ['./office-config.js?v=1','./shared/supabase-client.js?v=office7','./kosten-rechnen.js?v=office9',
-    './kosten-import.js?v=office7','./kosten-assistent.js?v=office9','./kosten-pool.js?v=office6','./vergabe-preise.js?v=3','./kostenberechnung.js?v=office35','./kostenberechnung.css?v=office22',
+    './kosten-import.js?v=office7','./kosten-assistent.js?v=office9','./kosten-pool.js?v=office6','./vergabe-preise.js?v=3','./kostenberechnung.js?v=office36','./kostenberechnung.css?v=office22',
     './assistant-surface.css?v=office40','./assistant-window.js?v=1'])
     assert.ok(seite.includes(s),'fehlt: '+s);
   assert.ok(seite.indexOf('kosten-rechnen.js')<seite.indexOf('kosten-import.js')&&seite.indexOf('kosten-import.js')<seite.indexOf('kosten-assistent.js')&&
