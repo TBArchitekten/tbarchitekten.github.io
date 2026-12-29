@@ -75,9 +75,13 @@ function hoehen(wo){const l=wo.matches?.('.rw-rechnung')?[wo]:[...wo.querySelect
 const TASTEN=Object.freeze({'×':'mal','+':'plus','−':'minus','÷':'geteilt durch','(':'Klammer auf',')':'Klammer zu'});
 function binde(root){
   root.addEventListener('focusin',ev=>{const el=ev.target;if(el.dataset?.formel===undefined||el.value!==el.defaultValue||el.dataset.zahl!==undefined)return;
-    el.dataset.zahl=el.value;el.value=el.defaultValue=el.dataset.formel;
-    // Wer mit Tab kommt, hat die Zahl markiert, und Tippen ersetzt sie: Dann gilt die Markierung der ganzen Rechnung.
-    setTimeout(()=>{if(document.activeElement===el&&el.value===el.dataset.formel&&el.selectionStart===0&&el.selectionEnd>0)el.select()},0)});
+    // Wer mit Tab kommt, hat die Zahl markiert, und Tippen ersetzt sie: Dann gilt die Markierung der ganzen Rechnung, und zwar sofort. Sonst hängt sich die
+    // neue Zahl an die alte Rechnung an oder ersetzt nur ihren Anfang. Chrome markiert vor diesem Ereignis, bei einem Fokus aus dem Programm und in Safari
+    // erst danach; darum zweimal nachgesehen.
+    const laenge=el.value.length,alles=()=>laenge>0&&el.selectionStart===0&&el.selectionEnd===laenge,sofort=alles();
+    el.dataset.zahl=el.value;el.value=el.defaultValue=el.dataset.formel;if(sofort){el.select();return}
+    const nachher=ganz=>{if(document.activeElement===el&&el.value===el.dataset.formel&&ganz())el.select()};
+    Promise.resolve().then(()=>nachher(alles));setTimeout(()=>nachher(()=>el.selectionStart===0&&el.selectionEnd>0),0)});
   root.addEventListener('focusout',ev=>{const el=ev.target;if(el.dataset?.zahl===undefined)return;const gleich=el.value.trim()===el.dataset.formel;el.defaultValue=el.dataset.zahl;if(gleich)el.value=el.dataset.zahl;delete el.dataset.zahl});
   root.addEventListener('input',ev=>{if(ev.target.matches?.('.rw-rechnung'))hoehen(ev.target)});
   const weg=()=>root.querySelector('.rw-tasten')?.remove();

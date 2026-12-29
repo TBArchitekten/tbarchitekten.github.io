@@ -35,6 +35,8 @@ const einlesen=async page=>{await page.click('.kb-actions [data-act="import"]');
 const position=(page,id)=>page.evaluate(id=>window.__fake.db.office_kosten_instances[0].state.positionen.find(p=>p.id===id),id);
 const wartePosition=(page,id,f,arg)=>page.waitForFunction(([id,f,arg])=>{const p=window.__fake.db.office_kosten_instances[0].state.positionen.find(p=>p.id===id);return p&&new Function('p','arg','return '+f)(p,arg)},[id,f,arg]);
 const feld=(page,key)=>page.locator('.inspektor [data-key="'+key+'"]');
+// Den ganzen Inhalt ersetzen, wie mit der Tastatur; page.fill() markiert vor dem Fokus, und mit ihm wechselt hier der Inhalt.
+async function tippe(page,ziel,text){await ziel.focus();await page.keyboard.press('ControlOrMeta+A');await page.keyboard.insertText(text)}
 async function einfuegen(ziel,text){await ziel.focus();await ziel.evaluate((el,t)=>{const d=new DataTransfer();d.setData('text/plain',t);el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))},text)}
 
 test('Kostenberechnung: rechnen im Feld, Mengenermittlung, Bericht; der nächste Import lässt die eigene Menge stehen',async()=>{
@@ -51,8 +53,11 @@ test('Kostenberechnung: rechnen im Feld, Mengenermittlung, Bericht; der nächste
     // In der Zeile der Tabelle: Wer hineinklickt, sieht die Rechnung; wer nichts ändert, ändert nichts.
     const zelle=page.locator('.ktab [data-key="'+k+'menge"]');assert.equal(await zelle.inputValue(),'107,396');await zelle.focus();assert.match(await zelle.inputValue(),/^2 × \(12,50/);
     const rev=await page.evaluate(()=>window.__fake.db.office_kosten_instances[0].server_revision);await zelle.evaluate(e=>e.blur());assert.equal(await zelle.inputValue(),'107,396');
+    // Mit dem Tabulator hinein und sofort getippt: Die Ziffer ersetzt die ganze Rechnung; sie hängt sich nicht an und ersetzt auch nicht nur ihren Anfang.
+    await page.locator('.ktab [data-key="'+k+'ort"]').focus();await page.keyboard.press('Tab');await page.keyboard.type('7');assert.equal(await zelle.inputValue(),'7');
+    await zelle.evaluate(e=>{e.value=e.defaultValue;e.blur()});assert.equal(await zelle.inputValue(),'107,396');
     // Unfertig: Sie bleibt im Feld stehen, es gilt weiter die alte Zahl; Escape verwirft sie.
-    await feld(page,k+'menge').fill('12,5 x');await page.keyboard.press('Tab');await page.locator('.inspektor .feld.falsch [role="alert"]').waitFor();
+    await tippe(page,feld(page,k+'menge'),'12,5 x');await page.keyboard.press('Tab');await page.locator('.inspektor .feld.falsch [role="alert"]').waitFor();
     assert.equal(await page.locator('.inspektor .feld.falsch [role="alert"]').innerText(),'Nach «×» fehlt eine Zahl. Es gilt weiter 107,396.');assert.equal(await feld(page,k+'menge').inputValue(),'12,5 x');
     assert.equal((await position(page,id)).menge,'107.396');await page.keyboard.press('Escape');await page.locator('.inspektor .feld.falsch').waitFor({state:'detached'});assert.equal(await page.locator('.inspektor').count(),1,'Escape verwirft erst die Rechnung');
     assert.equal(await page.evaluate(()=>window.__fake.db.office_kosten_instances[0].server_revision),rev,'gespeichert wurde nichts');
