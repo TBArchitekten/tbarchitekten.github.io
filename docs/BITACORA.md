@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Listen in kleinen Vorschauseiten zählen mit, wenn eine Seite ihre eigenen Einträge zählt; auf den Blättern der Mappe stehen deshalb keine Listenelemente.
 - Quedó pendiente o sin probar: ein Modell aus einem wirklichen Projekt; Grundriss und Modell in Pages.
 - Nachtrag: PR #529 wurde am 29.12.2026 um 11:46 zusammengeführt; `office-werkzeug-lesen` ausgeliefert um 11:47, 16 Dateien verglichen, alle gleich.
-- PR: (siehe Merge)
+- PR: #530
 
 ---
 
