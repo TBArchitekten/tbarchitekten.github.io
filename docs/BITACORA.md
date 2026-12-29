@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Regeln einzeln (Frist, bewusst anders, schon vorbei, Verknüpfung ohne Vorgang), im Browser mit dem wirklichen Fenster der App: übernehmen, so lassen, Rückgängig, fremde Änderung dazwischen, offene Karte; 22 Testdateien mit Karten im Browser, dazu Safari. Am echten Schema mit Sitzungen von Projektleitung, Team und einem Mitglied ohne Team.
 - Aprendizaje: Ein Knopf, an den jemand denken muss, ist keine Verbindung. Wo zwei Stellen dasselbe sagen sollen, zeigt das Office den Unterschied dort, wo gearbeitet wird.
 - Quedó pendiente o sin probar: ob Karten, deren Tage nie jemand von Hand geändert hat, dem Terminplan von selbst folgen sollen (Vorschlag an Gari, nicht gebaut).
-- PR: (siehe Merge)
+- PR: #534
 
 ---
 
