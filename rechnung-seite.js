@@ -104,7 +104,7 @@ function einrichten(o){
   }
 
   /* ---------- Was die Prüfung sagt ---------- */
-  const reihe=()=>e.rechnungen.zeilen.find(z=>z.r.id===r.id),vorige=()=>{const z=e.rechnungen.zeilen,i=z.findIndex(q=>q.r.id===r.id);return z.slice(0,i).filter(q=>q.zaehlt)};
+  const vorige=()=>{const z=e.rechnungen.zeilen,i=z.findIndex(q=>q.r.id===r.id);return z.slice(0,i).filter(q=>q.zaehlt)};
   const vertrag=()=>{const v=e.vergabe&&o.vergabe(e.vergabe.id)?.state;if(!v?.lv)return [];try{const an=(v.angebote||[]).map(a=>a.gaeb),ps=an.length?P.preisspiegel(v.lv,an):null,j=ps?(v.angebote||[]).findIndex(a=>s(a.datei)&&a.datei===v.vergabe?.vorschlagDatei):-1;return RE.vertragAus(ps&&j>=0&&ps.bieter[j].vollstaendig?V.auftragsLv(v.lv,ps,j):null)}catch(x){console.warn('Auftrag',x?.message);return []}};
   // Was das Office zur Menge weiß: dieselbe Leistung in der Kostenberechnung, am liebsten aus dem Modell
   function menge(p){

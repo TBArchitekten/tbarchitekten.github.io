@@ -10,9 +10,10 @@
 import { fold, pickByName } from "../_shared/office-tools.mjs";
 import { fassungVon } from "./entscheidung-fassung.mjs";
 import { alle } from "./alle.mjs";
+import { verfolgungLesen } from "./kostenverfolgung-lesen.mjs";
 
-export const VERSION = 'werkzeug-lesen-11';
-export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'produkte', 'hersteller',
+export const VERSION = 'werkzeug-lesen-12';
+export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'kostenverfolgung', 'produkte', 'hersteller',
   'mustermappe', 'pages', 'controlling']);
 export const GRENZEN = Object.freeze({ vorgaenge: 120, positionen: 120, produkte: 80, hersteller: 60, punkte: 60, vergaben: 30,
   zeilen: 60, zahlungen: 40, zeichen: 60000 });
@@ -396,7 +397,7 @@ export async function projektFuer(sb, ref) { const r = await projekt(sb, ref); r
 /**
  * @param {any} sb Client mit der Sitzung der Person (RLS).
  * @param {any} a {werkzeug, project, phase?, suche?, von?, bis?, nur_offen?, kg?, ve?}
- * @param {{R?:any, K?:any, L?:any, P?:any, AF?:any, V?:any, B?:any, G?:any, M?:any, S?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
+ * @param {{R?:any, K?:any, L?:any, P?:any, AF?:any, V?:any, B?:any, G?:any, M?:any, S?:any, D?:any, E?:any, KV?:any, ich?:string, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
  */
 export async function werkzeugLesen(sb, a = {}, deps = {}) {
   const werkzeug = String(a?.werkzeug || '').toLowerCase().trim();
@@ -468,6 +469,8 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
     if (!passend.length) return { ...kopf, status: 'nicht_gefunden', vergaben: rows.map(r => 'VE ' + r.ve + ' · ' + r.titel) };
     return { ...kopf, vergaben: passend.map(r => { try { return vergabeUeberblick(r, deps.L, deps.P || null); } catch { return { ve: s(r.ve, 20), titel: s(r.titel, 160), fehler: 'nicht lesbar' }; } }) };
   }
+
+  if (werkzeug === 'kostenverfolgung') return { ...kopf, ...(await verfolgungLesen(sb, P, deps, { ve: a?.ve, suche: a?.suche })) };
 
   if (werkzeug === 'produkte') {
     const v = muss(await sb.from('office_produkt_verwendungen').select('id,produkt_id,code,status,raeume,menge,einheit,notiz,updated_at')

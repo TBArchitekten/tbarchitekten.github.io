@@ -109,6 +109,18 @@ function zahlung({leistung,vor=0n,art='abschlag',bedingungen:b={},auftrag=null,e
 }
 
 /* ---------- Budget und Einheiten ---------- */
+/* Welche Kostenberechnung zählt, die erste zuerst: die gewählte, sonst eine mit Positionen, die der spätesten Phase, die zuletzt geänderte. kosten: Zeilen aus
+   office_kosten_instances mit state; wahl: die Angabe «kostenverfolgung» des Projekts {kosten, stand} */
+function welcheKosten(kosten,wahl={}){
+  const n=k=>Array.isArray(k.state?.positionen)&&k.state.positionen.length?1:0,phase=k=>Number(/^LPH(\d)$/.exec(s(k.phase))?.[1]||0),l=[...(kosten||[])].sort((a,b)=>n(b)-n(a)||phase(b)-phase(a)||s(b.updated_at).localeCompare(s(a.updated_at))),g=l.find(k=>k.id===wahl?.kosten);
+  return g?[g,...l.filter(k=>k!==g)]:l;
+}
+/* Welcher Stand das Budget ist: der gewählte, sonst die zuletzt abgegebene Kostenberechnung, sonst der letzte abgegebene Stand. null: Es gilt die Kostenberechnung von heute.
+   staende: Zeilen aus office_kosten_versions {id, abgegeben_am, stufe}. */
+function welchesBudget(staende,wahl={}){
+  if(wahl?.stand==='heute')return null;const ab=(staende||[]).filter(v=>v.abgegeben_am).sort((a,b)=>s(b.abgegeben_am).localeCompare(s(a.abgegeben_am)));
+  return (staende||[]).find(v=>v.id===wahl?.stand)||ab.find(v=>!v.stufe||v.stufe==='berechnung')||ab[0]||null;
+}
 const GRUND=Object.freeze({bauherrschaft:'Bauherrschaft',planung:'Planung',baugrund:'Baugrund',menge:'Mengen',behoerde:'Behörde',firma:'Firma',sonstiges:'Sonstiges'}),STAND_NACHTRAG=Object.freeze({erwartet:'erwartet',offen:'zu entscheiden',beauftragt:'beauftragt',abgelehnt:'abgelehnt'});
 const URSACHEN=Object.freeze([['entscheidung','Entscheidungen der Bauherrschaft'],['nachtrag','Nachträge'],['preis','Preise der Firmen'],['planung','Änderungen der Planung'],['abrechnung','Mengen und Abrechnung']]);
 // Die Positionen eines Standes mit dem, was sie zählen
@@ -214,13 +226,14 @@ function nachKostengruppe(einheiten){
 }
 
 /* ---------- Was zu tun ist ---------- */
-/* Rechnungen, die jemand prüfen muss, die mit der nächsten Frist zuerst; geprüfte, die noch nicht bezahlt sind; Nachträge, über die zu entscheiden ist */
+/* Rechnungen, die jemand prüfen muss, die mit der nächsten Frist zuerst; geprüfte, die noch nicht bezahlt sind (zahlen: was die Bauherrschaft überweist, brutto); Nachträge,
+   über die zu entscheiden ist */
 function zuTun(einheiten,tag=''){
   const out=[];
   for(const e of einheiten){
     for(const z of e.rechnungen.zeilen){
       if(!['offen','geprueft'].includes(z.r.stand))continue;const f=fristen(z.r,e.auftrag?.bedingungen),skonto=f.skonto&&(!tag||f.skonto>=tag)?f.skonto:'';
-      out.push({art:z.r.stand==='offen'?'pruefen':'zahlen',einheit:e,rechnung:z.r,cent:z.diese,bis:skonto||f.faellig,skonto,faellig:f.faellig,spaet:!!tag&&f.faellig<tag});
+      out.push({art:z.r.stand==='offen'?'pruefen':'zahlen',einheit:e,rechnung:z.r,cent:z.diese,zahlen:z.r.stand==='geprueft'?cent(z.r.zahlbar_cent):null,bis:skonto||f.faellig,skonto,faellig:f.faellig,spaet:!!tag&&f.faellig<tag});
     }
     for(const x of e.nachtraege)if(x.n.stand==='offen')out.push({art:'nachtrag',einheit:e,nachtrag:x.n,cent:x.cent,bis:'',spaet:false});
   }
@@ -237,5 +250,5 @@ function satz(e){
   if(e.vergabe&&e.vergabe.ohnePreis&&!e.entschieden.length)return 'LV noch ohne alle Preise, es zählt die Kostenberechnung';
   return e.entschieden.length?'entschieden: '+e.entschieden.slice(0,2).join(', '):e.uebrig?'nicht in der Vergabe, es zählt die Kostenberechnung':e.heute===e.budget?'noch offen, es zählt das Budget':'noch offen, es zählt die Kostenberechnung von heute';
 }
-return Object.freeze({GRUND,STAND_NACHTRAG,STAND_RECHNUNG,URSACHEN,FRIST,cent,teile,prozentVon,inProzent,verteile,ganzeEuro,unter,tage,deTag,ausVergabe,ausKostenvergleich,reihe,bedingungen,fristen,zahlung,positionen,bilde,nachKostengruppe,zuTun,satz,rechnungName});
+return Object.freeze({GRUND,STAND_NACHTRAG,STAND_RECHNUNG,URSACHEN,FRIST,cent,teile,prozentVon,inProzent,verteile,ganzeEuro,unter,tage,deTag,ausVergabe,ausKostenvergleich,reihe,bedingungen,fristen,zahlung,welcheKosten,welchesBudget,positionen,bilde,nachKostengruppe,zuTun,satz,rechnungName});
 });

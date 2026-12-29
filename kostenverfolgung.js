@@ -7,7 +7,7 @@
 const KV=window.TBA_KOSTENVERFOLGUNG,R=window.TBA_KOSTEN_RECHNEN,G=window.TBA_GEWERKE,L=window.TBA_LV,P=window.TBA_PREISSPIEGEL,D=window.TBA_VERGABE_DOKUMENTE,K=window.TBA_KOSTENVERGLEICH,E=window.TBA_KOSTEN_ENTSCHEIDUNGEN,ST=window.TBA_KOSTEN_STAND,BL=window.TBA_KOSTENVERFOLGUNG_BLATT,FE=window.TBA_FENSTER,sb=window.MINDS_SUPABASE;
 const root=document.getElementById('kv'),inApp=!!window.WINDOW_NATIVE?.available,params=new URLSearchParams(location.search),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug',ANLEITUNG='./anleitung.html?id=kostenverfolgung',MERKE='tba.office.kostenverfolgung.ansicht';
-const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),$=q=>root.querySelector(q),$$=q=>[...root.querySelectorAll(q)];
+const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),$=q=>root.querySelector(q);
 const heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),deTag=t=>KV.deTag(s(t).slice(0,10)),muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data};
 let ich='',projekt=null,darf=false,leitet=false,kosten=[],staende=[],katalog=G.index(null),wahl={},budget=null,kobe=null,d={auftraege:[],nachtraege:[],rechnungen:[],vergaben:[],vergleiche:[],zeilen:[]},roh={vergaben:new Map(),vergleiche:new Map()},namen=new Map(),modell=false,x=null,uhr=0,offeneKg=new Set(),alleOffenen=false,laedt=null;
 const ansicht=(()=>{try{return {sicht:'vergabe',brutto:false,...JSON.parse(localStorage.getItem(MERKE)||'{}')}}catch{return {sicht:'vergabe',brutto:false}}})(),merke=()=>{try{localStorage.setItem(MERKE,JSON.stringify(ansicht))}catch{/* nur eine Vorliebe */}};
@@ -16,7 +16,7 @@ const ansicht=(()=>{try{return {sicht:'vergabe',brutto:false,...JSON.parse(local
 // Gerechnet wird netto; brutto zeigt dieselbe Zahl mit der Umsatzsteuer der Kostenberechnung.
 const ust=()=>Number(R.dezimal(kobe?.state.ustProzent??'19')||19),mit=c=>ansicht.brutto?c+KV.prozentVon(c,ust()):c,inEuro=c=>KV.teile(mit(c),100n);
 const tausender=n=>(n<0n?'−':'')+s(n<0n?-n:n).replace(/\B(?=(\d{3})+(?!\d))/g,'.'),vz=n=>(n>0n?'+':'')+tausender(n),art=n=>n>0n?'mehr':n<0n?'weniger':'';
-const eur=c=>tausender(inEuro(c))+' €',genau=c=>{const m=mit(c),b=m<0n?-m:m,r=b%100n;return (m<0n?'−':'')+tausender(b/100n)+(r?','+s(r).padStart(2,'0'):'')},eurGenau=c=>genau(c)+' €',plus=c=>(c>0n?'+':'')+genau(c);
+const eur=c=>tausender(inEuro(c))+' €',genau=c=>{const m=mit(c),b=m<0n?-m:m,r=b%100n;return (m<0n?'−':'')+tausender(b/100n)+(r?','+s(r).padStart(2,'0'):'')},plus=c=>(c>0n?'+':'')+genau(c);
 const wort=(n,e,m)=>n+' '+(n===1?e:m);
 /* «419.300», «12.400 + 6.800» → Cent; '' → null; undefined, wenn es keine Zahl ist */
 const lies=t=>{const r=R.rechne(t,2);return !r?null:r.fehler?undefined:R.centAusMikro(R.mikro(r.wert))},alsText=c=>c===null||c===undefined?'':(c=>{const b=BigInt(c),a=b<0n?-b:b,r=a%100n;return (b<0n?'-':'')+s(a/100n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+(r?','+s(r).padStart(2,'0'):'')})(c);
@@ -33,30 +33,29 @@ async function start(){
     const [mi,pr,te]=await Promise.all([sb.from('office_members').select('user_id,display_name,role,is_active').order('display_name'),sb.from('office_projects').select('id,number,name,status,projektleiter_id').eq('id',PROJEKT).maybeSingle(),
       sb.from('office_project_members').select('user_id').eq('project_id',PROJEKT).eq('user_id',ich).limit(1)]);
     const m=(mi.data||[]).find(q=>q.user_id===ich);if(!m?.is_active)return fehler('Kein Zugriff auf TBA Office.');projekt=pr.data;if(!projekt)return fehler('Dieses Projekt gibt es nicht, oder es fehlt der Zugriff.');
-    namen=new Map((mi.data||[]).map(q=>[q.user_id,q.display_name]));leitet=m.role==='admin'||projekt.projektleiter_id===ich;darf=!!te.data?.length||leitet;await laden();
+    namen=new Map((mi.data||[]).map(q=>[q.user_id,q.display_name]));leitet=m.role==='admin'||projekt.projektleiter_id===ich;darf=projekt.status==='aktiv';
+    // Aufträge und Rechnungen gibt die Datenbank nur dem Projektteam; ohne sie wäre jede Zahl hier falsch.
+    if(!te.data?.length&&!leitet)return fehler('Die Kostenverfolgung sieht das Projektteam mit der Projektleitung: Darin stehen Aufträge und Rechnungen.');await laden();
     const v=params.get('vergabe');if(v&&UUID.test(v)&&!location.hash){const e=x?.einheiten.concat(x.neben).find(e=>e.vergabe?.id===v);if(e)history.replaceState(null,'','#'+new URLSearchParams({einheit:e.id}))}
     zeichne();if(params.get('auftrag')==='neu'){const e=einheit(ort().einheit);if(e&&e.auftragNetto===null)void auftragFenster(e)}
   }catch(e){console.error('Kostenverfolgung',e);fehler(e?.message||'Die Kostenverfolgung ist nicht erreichbar.')}
 }
-const jePhase=k=>Number(/^LPH(\d)$/.exec(s(k.phase))?.[1]||0),anzahl=k=>Array.isArray(k.state?.positionen)?k.state.positionen.length:0;
 async function laden(){
   const eq=q=>q.eq('project_id',PROJEKT),[kb,va,vg,au,na,re,ge,an,dk,mo]=await Promise.all([eq(sb.from('office_kosten_instances').select('id,phase,updated_at,state')).eq('is_archived',false),eq(sb.from('office_vergaben').select('id,titel,ve,updated_at,state')).eq('is_archived',false),
     eq(sb.from('office_kostenvergleiche').select('id,titel,updated_at,state')).eq('is_archived',false).order('updated_at',{ascending:false}),eq(sb.from('office_auftraege').select('*')).eq('is_archived',false),eq(sb.from('office_nachtraege').select('*')),
     eq(sb.from('office_rechnungen').select('id,project_id,auftrag_id,art,nr,nummer,datum,eingegangen_am,zeitraum,gefordert_cent,geprueft_cent,einbehalt_cent,skonto_cent,zahlbar_cent,stand,geprueft_am,geprueft_von,bezahlt_am,bezahlt_cent,datei_id,vermerk_id,pruefung,notiz,server_revision')).limit(1000),
     sb.from('office_gewerke').select('code,name,stlb,block,reihenfolge,vorlauf_wochen,witterung,aliase,aktiv').order('reihenfolge').limit(200),eq(sb.from('office_projekt_angaben').select('schluessel,wert')).in('schluessel',['kostenverfolgung','ort']),
     eq(sb.from('office_projektdokumente').select('id')).eq('art','entscheidungsliste').limit(1),eq(sb.from('minds_work_files').select('id,name,metadata')).like('name','%.ifc').limit(50)]);
-  kosten=(muss(kb)||[]).sort((a,b)=>Number(anzahl(b)>0)-Number(anzahl(a)>0)||jePhase(b)-jePhase(a)||s(b.updated_at).localeCompare(s(a.updated_at)));if(ge.data?.length)katalog=G.index(ge.data);modell=(mo.data||[]).some(f=>f.metadata?.modell===true);
-  const angaben=Object.fromEntries((an.data||[]).map(a=>[a.schluessel,a.wert]));wahl=angaben.kostenverfolgung||{};projekt.adresse=s(angaben.ort?.adresse);
+  if(ge.data?.length)katalog=G.index(ge.data);modell=(mo.data||[]).some(f=>f.metadata?.modell===true);
+  const angaben=Object.fromEntries((an.data||[]).map(a=>[a.schluessel,a.wert]));wahl=angaben.kostenverfolgung||{};projekt.adresse=s(angaben.ort?.adresse);kosten=KV.welcheKosten(muss(kb)||[],wahl);
   roh={vergaben:new Map((va.data||[]).map(v=>[v.id,v])),vergleiche:new Map((vg.data||[]).map(v=>[v.id,v]))};
   staende=kosten.length?(muss(await sb.from('office_kosten_versions').select('id,instance_id,label,created_at,abgegeben_am,abgegeben_an,stufe:state->>stufe').in('instance_id',kosten.map(k=>k.id)).order('created_at',{ascending:false}).limit(200))||[]):[];
-  kobe=kosten.find(k=>k.id===wahl.kosten)||kosten[0]||null;await budgetLaden();
+  kobe=kosten[0]||null;await budgetLaden();
   if(dk.data?.length){const z=await window.TBA_NETZ.alle(()=>sb.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id',dk.data[0].id).order('nr').order('id'));d.zeilen=(z.data||[]).filter(q=>q.daten?.status==='entschieden')}else d.zeilen=[];
   Object.assign(d,{auftraege:muss(au)||[],nachtraege:muss(na)||[],rechnungen:muss(re)||[]});rechne();
 }
-/* Das Budget: der gewählte Stand, sonst die zuletzt abgegebene Kostenberechnung, sonst der letzte abgegebene Stand; ohne einen gilt die Kostenberechnung von heute. */
 async function budgetLaden(){
-  const ab=staende.filter(v=>v.abgegeben_am).sort((a,b)=>s(b.abgegeben_am).localeCompare(s(a.abgegeben_am))),v=wahl.stand==='heute'?null:staende.find(v=>v.id===wahl.stand)||ab.find(v=>!v.stufe||v.stufe==='berechnung')||ab[0]||null;
-  budget=null;if(!v)return;const {data}=await sb.from('office_kosten_versions').select('id,state').eq('id',v.id).maybeSingle();if(data?.state?.schema===R.SCHEMA)budget={...v,state:data.state};
+  const v=KV.welchesBudget(staende,wahl);budget=null;if(!v)return;const {data}=await sb.from('office_kosten_versions').select('id,state').eq('id',v.id).maybeSingle();if(data?.state?.schema===R.SCHEMA)budget={...v,state:data.state};
 }
 function rechne(){
   if(!kobe||kobe.state?.schema!==R.SCHEMA){x=null;return}
@@ -112,7 +111,7 @@ function jeKostengruppe(){
 const zuTunZeile=t=>{
   const e=t.einheit,wer=esc(einheitName(e)),frist=t.skonto?'mit Skonto bis '+deTag(t.skonto):t.bis?(t.spaet?'war fällig am ':'fällig am ')+deTag(t.bis):'';
   if(t.art==='nachtrag')return '<li><span><button type="button" class="kv-link" data-kv="einheit" data-id="'+esc(e.id)+'">Nachtrag entscheiden</button>: N'+t.nachtrag.nr+' '+esc(t.nachtrag.titel)+', '+wer+'</span><small>'+eur(t.cent)+'</small></li>';
-  return '<li><span><button type="button" class="kv-link" data-kv="rechnung" data-id="'+t.rechnung.id+'">'+(t.art==='pruefen'?'Rechnung prüfen':'Zahlung offen')+'</button>: '+esc(KV.rechnungName(t.rechnung))+', '+wer+'</span><small class="'+(t.spaet?'spaet':'')+'">'+eur(t.cent)+(frist?', '+frist:'')+'</small></li>';
+  return '<li><span><button type="button" class="kv-link" data-kv="rechnung" data-id="'+t.rechnung.id+'">'+(t.art==='pruefen'?'Rechnung prüfen':'Zahlung offen')+'</button>: '+esc(KV.rechnungName(t.rechnung))+', '+wer+'</span><small class="'+(t.spaet?'spaet':'')+'">'+(t.zahlen===null?eur(t.cent):tausender(KV.teile(t.zahlen,100n))+' € brutto')+(frist?', '+frist:'')+'</small></li>';
 };
 function hinweise(){
   const l=[],eck=x.hinweise;for(const h of eck.filter(h=>h.art==='ohne_budget'))l.push('«'+esc(h.titel)+'» zählt noch nicht: In der Kostenberechnung findet sich nichts dazu. <button type="button" class="kv-link" data-kv="einheit" data-id="'+esc(h.einheit)+'">Zuordnen</button>');
@@ -130,11 +129,10 @@ function uebersicht(){
     '<ul class="kv-legende"><li><i class="kv-voll"></i>abgerechnet <b>'+eur(u.abgerechnet)+'</b></li><li><i class="kv-halb"></i>beauftragt <b>'+eur(u.beauftragt)+'</b></li><li><i class="kv-frei"></i>noch zu vergeben <b>'+eur(u.offen)+'</b></li><li><i class="strich"></i>Budget</li></ul>'+
     (x.zuTun.length?'<ul class="kv-jetzt" aria-label="Was zu tun ist">'+x.zuTun.slice(0,5).map(zuTunZeile).join('')+(x.zuTun.length>5?'<li><small>und '+(x.zuTun.length-5)+' weitere, bei ihren Vergaben</small></li>':'')+'</ul>':'')+warum+
     '<div class="kv-kopf" style="margin-top:36px;align-items:center"><h2 style="margin:0">'+(ansicht.sicht==='kg'?'Kostengruppen':'Vergaben')+'</h2><div class="kv-sicht" role="group" aria-label="Ordnen"><button type="button" data-kv="sicht" data-id="vergabe" aria-pressed="'+(ansicht.sicht!=='kg')+'">Nach Vergabe</button><button type="button" data-kv="sicht" data-id="kg" aria-pressed="'+(ansicht.sicht==='kg')+'">Nach Kostengruppe</button></div></div>'+
-    '<div style="margin-top:14px">'+(ansicht.sicht==='kg'?jeKostengruppe():jeVergabe())+'</div>'+(darf&&ansicht.sicht!=='kg'?'<p style="margin:14px 0 0"><button type="button" class="btn" data-kv="neu">Neue Vergabeeinheit</button></p>':'')+hinweise()+'</div>';
+    '<div style="margin-top:14px">'+(ansicht.sicht==='kg'?jeKostengruppe():jeVergabe())+'</div>'+(darf?'':'<p class="kv-leise klein">Das Projekt ist abgeschlossen; hier lässt sich nichts mehr ändern.</p>')+(darf&&ansicht.sicht!=='kg'?'<p style="margin:14px 0 0"><button type="button" class="btn" data-kv="neu">Neue Vergabeeinheit</button></p>':'')+hinweise()+'</div>';
 }
 
 /* ---------- Eine Vergabeeinheit ---------- */
-const herkunft={auftrag:'',vorschlag:'Vergabevorschlag',angebot:'günstigstes Angebot',lv:'vom Büro bepreist',kosten:'Kostenberechnung von heute'};
 function kette(e){
   const l=[['Budget',e.budget,budget?'Kostenberechnung':'von heute',''],['LV',e.lv,'vom Büro bepreist',''],e.basis.art==='angebot'||e.basis.art==='vorschlag'?[e.basis.art==='angebot'?'Angebot':'Vorschlag',e.basis.cent,wort(e.basis.n,'Angebot','Angebote'),'']:null,['Auftrag',e.auftrag?.auftrag_cent===null||!e.auftrag?null:BigInt(e.auftrag.auftrag_cent),e.auftrag?.auftrag_am?deTag(e.auftrag.auftrag_am):'','']].filter(q=>q&&q[1]!==null);
   if(e.nachtraege.some(n=>n.zaehlt))l.push(['Nachträge',e.nachtrag,e.offen?(n=>n===1?'einer noch offen':n+' noch offen')(e.nachtraege.filter(n=>n.zaehlt&&n.n.stand!=='beauftragt').length):'beauftragt','plus']);

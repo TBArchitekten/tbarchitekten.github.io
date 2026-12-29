@@ -85,8 +85,9 @@ test('Zuordnen: eine Position wechselt die Einheit; eine neue Einheit nimmt sich
   await page.click('[data-kv=bearbeiten]');await page.locator('dialog[open] [data-weg]').click();await page.locator('.kv-gross').waitFor();assert.ok(!(await t.db('office_auftraege')).some(a=>a.titel==='Garten'));assert.deepEqual(t.fehler,[]);await t.ctx.close();
 });
 
-test('Wer nicht zum Projekt gehört, sieht nur; ohne Kostenberechnung sagt die Seite, womit sie beginnt',async()=>{
-  const t=await seite({...BAUSTELLE(),office_projects:[{id:LEER.office_projects[0].id,number:'2701',name:'Haus am Hang',status:'aktiv',projektleiter_id:'22222222-2222-4222-8222-222222222222'}],office_project_members:[]}),{page}=t;assert.equal(await page.locator('[data-kv=neu],[data-kv=budget]').count(),0);await t.knopf('01 Rohbau').click();
+test('Nur das Projektteam; ein abgeschlossenes Projekt bleibt, wie es ist; ohne Kostenberechnung sagt die Seite, womit sie beginnt',async()=>{
+  const [p]=LEER.office_projects,fremd=await seite({...BAUSTELLE(),office_projects:[{...p,projektleiter_id:'22222222-2222-4222-8222-222222222222'}],office_project_members:[]});assert.match(await fremd.text(),/sieht das Projektteam mit der Projektleitung/);assert.equal(await fremd.page.locator('.kv-gross').count(),0,'keine halbe Zahl');await fremd.ctx.close();
+  const t=await seite({...BAUSTELLE(),office_projects:[{...p,status:'abgeschlossen'}]}),{page}=t;assert.match(await t.text(),/Das Projekt ist abgeschlossen/);assert.equal(await page.locator('[data-kv=neu],[data-kv=budget]').count(),0);await t.knopf('01 Rohbau').click();
   assert.equal(await page.locator('[data-kv=auftrag],[data-kv=rechnung-neu],[data-kv=bearbeiten],.kv-tun [data-kv=nachtrag]').count(),0);await page.getByRole('button',{name:'3. Abschlag'}).click();await page.locator('.kv-rechnung').waitFor();assert.equal(await page.locator('.kv-knoepfe,[data-vermerk],[data-kr]').count(),0);assert.deepEqual(t.fehler,[]);await t.ctx.close();
   const l=await seite(LEER);assert.match(await l.text(),/beginnt mit einer Kostenberechnung/);assert.deepEqual(l.fehler,[]);await l.ctx.close();
 });
