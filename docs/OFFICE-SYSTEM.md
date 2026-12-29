@@ -338,7 +338,7 @@ Woraus sie besteht:
 - **Termine** aus dem verknüpften Terminplan: für die Bauherrschaft Meilensteine und die Vorgänge von Bauherr und Bau, für die Fachplanung auch die der Planung.
 - **Planstände** aus dem Desktop (Ordner «Pages»): Präsentation, Vorabzug (VA), Freigabe (a, b, c), mit Vergleich der Fassungen.
 - **Dokumente, Bilder, Videos** aus dem Desktop.
-- **Modell**: das Haus im Browser, zu drehen und Geschoss für Geschoss zu öffnen, daneben die vorgelegten Entscheidungen mit ihren Varianten am Haus. Abgelegt wird es im Reiter «Modell» unter «Stände».
+- **Modell**: das Haus zum Drehen, mit den Varianten der vorgelegten Entscheidungen; abgelegt unter «Modell → Stände».
 - **Kostenstände**, von Hand freigegeben.
 - **Entscheidungen** «vorgelegt» aus der Entscheidungsliste, nur für die Bauherrschaft und nur eingeschaltet. Ihre Wahl gilt für die vorgelegte Fassung; «entschieden» setzt die Projektleitung. Eigener Schalter: wie lange eine Entscheidung warten kann.
 - **Fragen**, nur eingeschaltet: Die Bauherrschaft fragt (Klärung und «Braucht Sie»), oder das Büro stellt ihr eine Klärung.
