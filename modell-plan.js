@@ -46,11 +46,13 @@ function boden(d){
   for(let i=0;i<d.length;i+=9){if(Math.max(d[i+2],d[i+5],d[i+8])>tief+.03)continue;const e=[Q.nr(d[i],d[i+1]),Q.nr(d[i+3],d[i+4]),Q.nr(d[i+6],d[i+7])];if(new Set(e).size<3)continue;S.push([e[0],e[1]],[e[1],e[2]],[e[2],e[0]])}
   return sauber(zuege(Q.P,S));
 }
-/* Das kleinste Rechteck um die Punkte: so steht ein Fenster im Grundriss, gleich wie fein sein Rahmen modelliert ist. */
-function rechteck(l){
+/* Das Rechteck um die Punkte: so steht ein Fenster im Grundriss, gleich wie fein sein Rahmen modelliert ist. Es liegt in einer der Richtungen (Winkel in Grad: gerade oder
+   wie seine Wand), damit eine Klinke es nicht schief zieht; nur wenn keine passt, ist es das kleinste überhaupt. */
+function rechteck(l,richtungen=[0]){
   const p=[...l].sort((a,b)=>a[0]-b[0]||a[1]-b[1]),halb=q=>{const h=[];for(const x of q){while(h.length>1){const a=h[h.length-2],b=h[h.length-1];if((b[0]-a[0])*(x[1]-a[1])-(b[1]-a[1])*(x[0]-a[0])<=1e-12)h.pop();else break}h.push(x)}h.pop();return h},H=[...halb(p),...halb([...p].reverse())];if(H.length<2)return null;
-  let best=null;for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],w=Math.hypot(b[0]-a[0],b[1]-a[1]);if(w<1e-6)continue;const ux=(b[0]-a[0])/w,uy=(b[1]-a[1])/w;let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;for(const q of H){const u=q[0]*ux+q[1]*uy,v=-q[0]*uy+q[1]*ux;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}const f=(u1-u0)*(v1-v0);if(!best||f<best.f-1e-9)best={f,ux,uy,u0,u1,v0,v1}}
-  if(!best)return null;let {ux,uy,u0,u1,v0,v1}=best;if(v1-v0>u1-u0)[ux,uy,u0,u1,v0,v1]=[-uy,ux,v0,v1,-u1,-u0];return [[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>[u*ux-v*uy,u*uy+v*ux]);
+  const um=(ux,uy)=>{let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;for(const q of H){const u=q[0]*ux+q[1]*uy,v=-q[0]*uy+q[1]*ux;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}return {f:(u1-u0)*(v1-v0),ux,uy,u0,u1,v0,v1}},besser=(a,b)=>!a||b.f<a.f-1e-9?b:a;
+  let klein=null,best=null;for(let i=0;i<H.length;i++){const a=H[i],b=H[(i+1)%H.length],w=Math.hypot(b[0]-a[0],b[1]-a[1]);if(w>1e-6)klein=besser(klein,um((b[0]-a[0])/w,(b[1]-a[1])/w))}if(!klein)return null;
+  for(const g of richtungen)best=besser(best,um(Math.cos(g*Math.PI/180),Math.sin(g*Math.PI/180)));if(!best||best.f>klein.f*1.5+.002)best=klein;let {ux,uy,u0,u1,v0,v1}=best;if(v1-v0>u1-u0)[ux,uy,u0,u1,v0,v1]=[-uy,ux,v0,v1,-u1,-u0];return [[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>[u*ux-v*uy,u*uy+v*ux]);
 }
 
 /* ---------- Das Haus ---------- */
@@ -74,7 +76,7 @@ function grundrisse(c,{kanten=null,raeume=[],kurz=null}={}){
     for(const t of c.modell.teile){
       if(weg(t)||!durch(t))continue;const d=c.netze.get(t.id);
       if(GESCHNITTEN.has(t.art)){const z=schnitt(d,hoehe).map(zug);if(z.length)w_.push(z)}
-      else if(t.art==='Fenster'||t.art==='Tür'||t.art==='Platte'||t.art==='Stab'){const q=rechteck(strecken(d,hoehe).P);if(q)(t.art==='Tür'?t_:f).push(zug(q))}
+      else if(t.art==='Fenster'||t.art==='Tür'||t.art==='Platte'||t.art==='Stab'){const wand=c.masse.get(t.in)?.richtung,q=rechteck(strecken(d,hoehe).P,[dreh,...(Number.isFinite(wand)?[wand]:[])]);if(q)(t.art==='Tür'?t_:f).push(zug(q))}
     }
     // Stufen: die waagerechten Kanten unter dem Schnitt
     if(kanten)for(const t of c.modell.teile){if(weg(t)||!STUFEN.has(t.art))continue;const b=c.masse.get(t.id).box;if(b[5]<g.hoehe+.1||b[2]>hoehe)continue;const k=kanten(c.netze.get(t.id));

@@ -3051,11 +3051,11 @@ function mappeSeitenleiste(v,inh,seite){
       '<label class="btn">'+(seite.bild?.pfad?'Anderes Bild oder PDF':seite.typ==='frei'?'Bild oder PDF hochladen':'Titelbild hochladen')+'<input type="file" class="pb-datei" hidden accept="image/jpeg,image/png,image/webp,application/pdf" data-act="mm-datei"></label>'+
       (seite.bild?.pfad?' <button type="button" class="btn" data-act="mm-bild-weg">Bild entfernen</button>':'');
   }else if(seite?.typ==='plan'){
-    const p=inh.plaene?.[seite.id],mass=p?BP.massstaebe(p.mass,M.planRahmen(seite).breite,M.planRahmen(seite).hoehe):[],wahl=(k,l,werte,jetzt)=>'<label class="pd-feld"><span>'+esc(l)+'</span><select class="pd-in" data-act="mm-plan" data-k="'+k+'">'+werte.map(([w,t])=>'<option value="'+esc(w)+'"'+(String(w)===String(jetzt||'')?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
+    const p=inh.plaene?.[seite.id],mass=p?BP.massstaebe(seite.gedreht?[p.mass[1],p.mass[0]]:p.mass,M.planRahmen(seite).breite,M.planRahmen(seite).hoehe):[],wahl=(k,l,werte,jetzt)=>'<label class="pd-feld"><span>'+esc(l)+'</span><select class="pd-in" data-act="mm-plan" data-k="'+k+'">'+werte.map(([w,t])=>'<option value="'+esc(w)+'"'+(String(w)===String(jetzt||'')?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
     const namen=(mm.grundrisse||[]).map(g=>g.name);if(seite.geschoss&&!namen.includes(seite.geschoss))namen.unshift(seite.geschoss);
     karte+='<p class="meta">Der Grundriss kommt aus dem Modell, die Beläge aus der Entscheidungsliste. Welcher Raum welchen bekommt, steht unter «Modell», «Räume».</p>'+wahl('geschoss','Geschoss',namen.map(n=>[n,n]),seite.geschoss)+
       (BL.strategien(belaegeDerMappe(v)).length>1||seite.strategie?wahl('strategie','Strategie',[['A','Strategie A'],['B','Strategie B']],seite.strategie):'')+(p?wahl('massstab','Maßstab',[['','automatisch, 1:'+mass[0]],...[...mass].sort((a,b)=>a-b).map(m=>[m,'1:'+m])],seite.massstab):'')+
-      '<p class="meta">Auf der Seite zeigen</p><div class="mm-wahl">'+zeige('flaechen','Flächen in den Räumen')+'</div>';
+      '<div class="mm-wahl">'+zeige('flaechen','Flächen in den Räumen')+'<label><input type="checkbox" data-act="mm-plan" data-k="gedreht"'+(seite.gedreht?' checked':'')+'> Um 90° gedreht</label></div>';
   }else karte+='<p class="meta">Die Übersicht entsteht aus den Positionen; bei Strategie A und B getrennt.</p>';
   karte+='<div class="mm-knoepfe"><button type="button" class="btn" data-act="mm-hoch" aria-label="Seite nach oben">↑</button><button type="button" class="btn" data-act="mm-runter" aria-label="Seite nach unten">↓</button>'+
     '<button type="button" class="btn" data-act="mm-seite-weg">Seite entfernen</button></div></section>';
@@ -3847,7 +3847,7 @@ function mappeAenderungInnen(el,v){
     seitePatch(v,seite.id,{optionen:alle.filter(i=>auf.includes(i))});spaeterRendern();return true;
   }
   if(act==='mm-material-option'&&seite){seitePatch(v,seite.id,{option:el.value});spaeterRendern();return true}
-  if(act==='mm-plan'&&seite){seitePatch(v,seite.id,{[el.dataset.k]:el.dataset.k==='massstab'?Number(el.value)||0:el.value});spaeterRendern();return true}
+  if(act==='mm-plan'&&seite){seitePatch(v,seite.id,{[el.dataset.k]:el.type==='checkbox'?el.checked:el.dataset.k==='massstab'?Number(el.value)||0:el.value});spaeterRendern();return true}
   if(act==='mm-pdf-seite'&&seite){seitePatch(v,seite.id,{pdf_seite:Math.max(1,Math.floor(Number(el.value))||1)});return true}
   if(act==='mm-datei'&&seite){const f=el.files?.[0];if(f)void sicher(()=>freiesBild(v,seite.id,f));return true}
   if(el.matches('[data-mmfeld]')){

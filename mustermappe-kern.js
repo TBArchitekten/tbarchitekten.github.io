@@ -540,7 +540,7 @@ function gezeigteOption(p){
 function planRahmen(seite){const g=layoutSauber(seite?.layout)?.plan?.plan;return g&&!g.aus?{breite:rasterMass(g.w),hoehe:rasterMass(g.h)}:{breite:rasterMass(9),hoehe:rasterMass(8)}}
 function seitePlan(seite,inh,{modus,bild}){
   const p=inh.plaene?.[seite.id],ed=modus==='bearbeiten',st=seite.strategie?strategieText(inh,seite.strategie):'';
-  const z=p?BP.svg(p,{...planRahmen(seite),massstab:Number(seite.massstab)||0,flaechen:zeigt(seite,'flaechen')}):null;
+  const z=p?BP.svg(p,{...planRahmen(seite),massstab:Number(seite.massstab)||0,flaechen:zeigt(seite,'flaechen'),gedreht:!!seite.gedreht}):null;
   const muster=(p?.legende||[]).map(l=>{const x=inh.punkte.find(q=>q.id===l.id);return x?{...l,o:gezeigteOption(x),name:x.bezeichnung||l.name}:null}).filter(Boolean),klein=muster.length>6;
   return rahmen(1,1,9,8,z?z.svg:ed?'<div class="mm-foto mm-foto-leer"><span>'+(seite.geschoss?'Kein Grundriss «'+esc(seite.geschoss)+'» im Projekt.':'Rechts ein Geschoss wählen.')+'</span></div>':'',{klasse:'mm-r-plan',key:'plan',titel:'Grundriss'})+
     rahmen(10,1,3,1,'<h2 class="mm-t-titel">'+esc(seite.geschoss||'Belagsplan')+'</h2>'+(st?'<p>'+esc(st)+'</p>':'')+(z?'<p class="mm-t-klein mm-leise">M 1:'+z.massstab.toLocaleString('de-DE')+(datum(p.stand)?' · Modell vom '+esc(datum(p.stand)):'')+'</p>':''),{klasse:'mm-r-kopf',name:'Kopf',modus,key:'kopf'})+

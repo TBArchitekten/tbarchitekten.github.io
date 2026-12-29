@@ -26,6 +26,8 @@ test('Ein Haus, das schräg im Koordinatensystem steht, liegt gerade auf dem Bla
   for(const z of eg.daten.r.flatMap(r=>r.p))for(let i=0;i<z.length;i+=2){const j=(i+2)%z.length,dx=Math.abs(z[j]-z[i]),dy=Math.abs(z[j+1]-z[i+1]);assert.ok(Math.min(dx,dy)<=2,'jede Kante waagerecht oder senkrecht')}
   const teil=(m,h,id,art,box)=>{m.teile.push({...m.teile[0],id,guid:'t'+id,kennung:'t'+id,art,name:art,geschoss:m.geschosse[0].id,in:null,von:null});h.netze.set(id,koerper(box))},mit=plan({dazu:(m,h)=>{for(let i=0;i<5;i++)teil(m,h,90000+i,'Treppenlauf',[1,1+i*.28,i*.18,2,1.28+i*.28,(i+1)*.18]);teil(m,h,90010,'Stütze',[3,3,0,3.3,3.3,2.6])}})[0].daten;
   assert.equal(mit.w.length,7);assert.ok(mit.s.length>=5*4&&mit.s.length%4===0,'Stufen als Strecken');assert.ok(mit.s.every((v,i)=>i%2?v>=990&&v<=2420:v>=990&&v<=2010));assert.deepEqual(plan()[0].daten.s,[]);
+  // Eine Klinke zieht das Rechteck einer Tür nicht schief; in einer schrägen Wand liegt es wie die Wand.
+  const tuer=[[0,0],[1,0],[1,.05],[0,.05],[.95,.12],[.93,.12]],q=P.rechteck(tuer,[0]);assert.ok(q.every(([x,y],i)=>{const [a,b]=q[(i+1)%4];return Math.abs(x-a)<1e-9||Math.abs(y-b)<1e-9}));const w=30*Math.PI/180,um=l=>l.map(([x,y])=>[x*Math.cos(w)-y*Math.sin(w),x*Math.sin(w)+y*Math.cos(w)]),r=P.rechteck(um(tuer),[0,30]);assert.ok(Math.abs(Math.atan2(r[1][1]-r[0][1],r[1][0]-r[0][0])*180/Math.PI-30)<.001);
 });
 
 test('Was der Plan zeigt: je Strategie Farbe und Code der Räume, Legende mit den Flächen dieses Geschosses, und was noch offen ist',()=>{
@@ -39,8 +41,11 @@ test('Im Maßstab gezeichnet: der größte übliche, der passt; die Schrift steh
   assert.deepEqual([[10000,8000],[24000,18000],[60000,30000],[110000,60000]].map(m=>BP.massstaebe(m,284,252)[0]),[50,100,250,500]);assert.deepEqual(BP.massstaebe([10000,8000],284,252).slice(0,4),[50,75,100,125]);
   const l=plan(),a=inhalt(l,'Erdgeschoss','A'),z=BP.svg(a),x=/class="bp-wand"[^>]* d="([^"]+)"/.exec(z.svg)[1].match(/-?[\d.]+/g).map(Number),X=x.filter((_,i)=>i%2===0);assert.equal(z.massstab,50);assert.ok(Math.abs(Math.max(...X)-Math.min(...X)-200)<.02,'10 m sind bei 1:50 zwanzig Zentimeter');assert.equal(BP.svg(a),z,'dieselbe Zeichnung nur einmal');
   assert.equal((z.svg.match(/class="bp-raum"/g)||[]).length,3);assert.equal((z.svg.match(/bp-hell/g)||[]).length,2,'helle Schrift auf dunklem Belag');assert.match(z.svg,/<tspan[^>]*>B1 · 33,1 m²<\/tspan>/);assert.doesNotMatch(BP.svg(a,{flaechen:false}).svg,/m²/);assert.equal(BP.svg(a,{massstab:100}).massstab,100);assert.equal(BP.svg(a,{massstab:20}).massstab,50,'was nicht passt, gilt nicht');
+  // Gedreht passt ein tiefes Haus größer auf das Blatt; die linke untere Ecke liegt dann rechts unten.
+  const tief={...a,mass:[52000,66000]};assert.deepEqual([BP.svg(tief).massstab,BP.svg(tief,{gedreht:true}).massstab],[500,250]);const g=BP.svg({...a,raeume:[{p:[[0,0,1000,0,1000,500,0,500]],n:'',q:0}]},{gedreht:true}).svg,[,d]=/class="bp-raum" d="([^"]+)"/.exec(g),zahl=d.match(/[\d.]+/g).map(Number);assert.deepEqual([Math.max(...zahl.filter((_,i)=>!(i%2)))-Math.min(...zahl.filter((_,i)=>!(i%2))),Math.max(...zahl.filter((_,i)=>i%2))-Math.min(...zahl.filter((_,i)=>i%2))],[10,20]);assert.equal(Math.max(...zahl.filter((_,i)=>!(i%2))),(284-160)/2+160);
   // Ein Raum um die Ecke: Seine Mitte liegt draußen.
   const ecke=[0,0,8000,0,8000,1500,1500,1500,1500,8000,0,8000],o=BP.stelle([ecke],1200,400),drin=o.x<1500||o.y<1500;assert.ok(o.passt>=1&&drin&&o.x>0&&o.y>0,JSON.stringify(o));
+  const lang={...a,raeume:[{p:[[0,0,1000,0,1000,1200,0,1200]],n:'Büro Leitung Nord',q:1.2,code:'B2',farbe:'#ffffff'}]};assert.deepEqual([...BP.svg(lang,{massstab:50}).svg.matchAll(/<tspan[^>]*>([^<]+)<\/tspan>/g)].map(x=>x[1]),['Büro','Leitung Nord','B2 · 1,2 m²'],'ein langer Name bricht um');
   const klein={...a,raeume:[{p:[[0,0,700,0,700,700,0,700]],n:'Abstellraum',q:.5,code:'B2',farbe:'#ffffff'},{p:[[0,0,150,0,150,150,0,150]],n:'Schacht',q:.1,code:'B2',farbe:'#ffffff'}]},t=BP.svg(klein,{massstab:50}).svg;assert.match(t,/>B2</,'im kleinen Raum nur der Code');assert.doesNotMatch(t,/Abstellraum|Schacht/);assert.equal((t.match(/<text class="bp-text/g)||[]).length,1);
 });
 

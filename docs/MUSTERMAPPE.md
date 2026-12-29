@@ -38,7 +38,7 @@ Die Prüfung ist eine Arbeitshilfe, keine Zusicherung; maßgebend sind Datenblat
 
 **+ › Belagspläne aus dem Modell** legt je Geschoss und Strategie eine Seite an: den Grundriss im Maßstab, jeden Raum in der Farbe seines Belags, daneben die Legende mit Foto, Produkt und Fläche. Der Grundriss kommt vom letzten Stand, der unter **Modell** abgelegt ist. Dort steht unter **Räume** auch, welcher Raum welchen Belag bekommt; ändert es sich, ändert sich der Plan mit. Ein vorgelegter Stand behält seinen.
 
-- **Eigenschaften › Seite**: Geschoss, Strategie, Maßstab und ob die Flächen in den Räumen stehen. Ohne Wahl gilt der größte übliche Maßstab, der in den Rahmen passt; wird der Rahmen kleiner, rechnet der Plan neu.
+- **Eigenschaften › Seite**: Geschoss, Strategie, Maßstab, ob die Flächen in den Räumen stehen und ob der Grundriss um 90° gedreht liegt. Ohne Wahl gilt der größte übliche Maßstab, der in den Rahmen passt; wird der Rahmen kleiner, rechnet der Plan neu.
 - Gezeigt werden die Beläge dieser Mappe. Räume ohne Belag, Räume mit einem Belag aus einer anderen Mappe und Flächen, die in der Liste anders sind, stehen unter «Nur im Büro sichtbar», nicht auf dem Blatt.
 - Die Farbe ist die des Produkts in der Produktbibliothek, sonst die seines Fotos.
 
