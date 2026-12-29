@@ -4088,7 +4088,7 @@ async function kobeSchreiben(faelle){
       const r=Z.entscheidungInKobe({zeile:f.z,nummer:f.nr,instanz:{id,state:st},positionId:f.r.positionId,R});
       if(r.grund)throw new Error(f.nr+': '+r.grund);
       const vorher=r.alt.wert?Z.euroJe(r.alt.kennwertCent??0n,r.einheit)+(r.alt.art?' ('+(R.ARTEN[r.alt.art]?.kurz||r.alt.art)+')':''):'ohne Kennwert';
-      st=Z.inKobe(st,{positionId:r.positionId,neu:{...r.neu,art:f.art,fundstelle:f.fundstelle.slice(0,240)},
+      st=Z.inKobe(st,{R,positionId:r.positionId,neu:{...r.neu,art:f.art,fundstelle:f.fundstelle.slice(0,240)},
         notiz:'Kennwert aus '+f.nr+' (Variante '+r.variante+', übernommen am '+K.datumLang(heute())+'); vorher '+vorher+'.'});
       notizen.push(f.nr);
     }

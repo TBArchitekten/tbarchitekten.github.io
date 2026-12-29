@@ -15,7 +15,8 @@
    30.11.2026: Archiv und laufende Kostenberechnung desselben Projekts: jede unveränderte Position zählt einmal. Im Datenpool
    einer Kostenberechnung zählt das eigene Projekt nicht mit, auch nicht sein Stand im Kostenarchiv.
    23.12.2026: Auch die Angebote der Vergaben gehören dazu (vergabe-preise.js): ein Eintrag je Position, mit vergabe = Kennung der Vergabe.
-   Steht ein Wert in einer Kostenberechnung und in einer Vergabe, gilt der Stand der Vergabe: Dort hat ihn der Markt bestätigt. */
+   Steht ein Wert in einer Kostenberechnung und in einer Vergabe, gilt der Stand der Vergabe: Dort hat ihn der Markt bestätigt.
+   29.12.2026: anteile: wie sich Kostengruppen in den eigenen Projekten zueinander verhalten, zum Aufteilen einer Pauschale oder eines Werts der 2. Ebene. */
 (function(root,factory){
   const api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -214,6 +215,30 @@ function uebernahme(g,R){
   return {art:'eigen',wert:wertText(g.epCent,R),fundstelle:fund,kostenstand:u.kostenstand,pool:{instanz:u.instanz,position:u.position}};
 }
 
+// ---------- Anteile ----------
+/* Wie sich diese Kostengruppen in den eigenen Kostenberechnungen verteilen: je Projekt eine, die laufende vor dem jüngsten Stand im Archiv. Es zählt, wer in
+   mindestens zwei von ihnen einen Betrag hat, ohne Pauschale darüber (sie verdeckte, was dazugehört).
+   → [{instanz, name, stand, offen, summeCent, teile:[{kg, cent, prozent}]}] */
+function anteile(instanzen,kgs,R){
+  const gefragt=[...new Set((kgs||[]).map(String))],darueber=new Set(gefragt.flatMap(kg=>R.kette(kg).filter(x=>x!==kg))),je=new Map();
+  for(const i of instanzen||[]){
+    const st=i?.state;if(!st||st.schema!==R.SCHEMA)continue;let e;try{e=R.berechne(st)}catch{continue}
+    if([...darueber].some(kg=>(e.knoten.get(kg)?.direkt||0)>0))continue;
+    const teile=gefragt.map(kg=>({kg,cent:e.knoten.get(kg)?.bekanntCent||0n})).filter(x=>x.cent>0n);if(teile.length<2)continue;
+    const summe=teile.reduce((s,x)=>s+x.cent,0n),a=st.archiv||{},nr=String(i.project_number||'').trim(),stand=String(a.stand||''),neu=!i.is_archived,k=nr||i.id,da=je.get(k);
+    if(da&&(da.neu||!neu&&da.tag>=stand))continue;
+    je.set(k,{neu,tag:stand,instanz:i.id,name:[nr,String(i.project_name||'')].filter(Boolean).join(' '),stand:neu?'laufende Kostenberechnung':String(a.dokumentKurz||a.dokument||stand||'Kostenarchiv'),
+      offen:gefragt.some(kg=>(e.knoten.get(kg)?.offen||0)>0),summeCent:summe,teile:teile.map(x=>({...x,prozent:Number(x.cent*100000n/summe)/1000}))});
+  }
+  return [...je.values()].sort((a,b)=>b.teile.length-a.teile.length||Number(b.neu)-Number(a.neu)||(a.tag<b.tag?1:-1)).map(({neu,tag,...x})=>x);
+}
+// Das Mittel über die Projekte; jedes zählt gleich viel. Erst ab zwei.
+function anteileMittel(liste,kgs){
+  if(!liste||liste.length<2)return null;
+  const teile=[...new Set((kgs||[]).map(String))].map(kg=>({kg,prozent:liste.reduce((s,x)=>s+(x.teile.find(t=>t.kg===kg)?.prozent||0),0)/liste.length})).filter(x=>x.prozent>=0.05);
+  return teile.length<2?null:{instanz:'',name:'Mittel aus '+liste.length+' Kostenberechnungen',stand:'',offen:liste.some(x=>x.offen),teile};
+}
+
 // ---------- Kostenarchiv ----------
 function archivZeilen(instanzen,R){
   const out=[];
@@ -299,5 +324,5 @@ function auffaellig(liste,{schwelle=0.6,faktor=3}={}){
 }
 
 return Object.freeze({REIFEGRAD,HERKUNFT,VERWANDT,normText,trigramme,frage,aehnlich,dice,gleicheLeistung,centText,euroText,medianCent,normiere,
-  herkunftVon,eintrag,eintraege,andereProjekte,suche,gruppiere,statistik,quellenText,uebernahme,archivZeilen,uebernommen,auffaellig});
+  herkunftVon,eintrag,eintraege,andereProjekte,anteile,anteileMittel,suche,gruppiere,statistik,quellenText,uebernahme,archivZeilen,uebernommen,auffaellig});
 });

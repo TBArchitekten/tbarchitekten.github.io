@@ -540,9 +540,11 @@ function verknuepfung(z,r){
       '<span>KG '+esc(kg)+' '+esc(k.titel||'')+'</span><span class="num">'+euro(n?.bekanntCent??0n)+'</span></label>';
     if(R.ebene(kg)===3&&(filter||kgs.has(kg)||eigene.some(p=>pos.has(p.id))||eigene.length<=6))for(const p of eigene){
       if(filter&&!String(p.titel||'').toLowerCase().includes(filter)&&!(kg+' '+(k.titel||'')).toLowerCase().includes(filter))continue;
-      const e=ergebnis.get(p.id),aus=p.status==='entfaellt';
+      const e=ergebnis.get(p.id),aus=p.status==='entfaellt',a=R.aufteilungVon(kobe.state,p.id),erster=a&&R.ersterTeil(kobe.state,a)?.id===p.id;
+      // Aufgeteilt auf mehrere Kostengruppen: Der erste Teil steht für das Ganze, die anderen für sich.
+      const summe=erster?a.teile.reduce((x,t)=>{const y=ergebnis.get(t.position);return x+(y&&!y.ausgeschlossen&&y.status!=='entfaellt'?y.betragCent??0n:0n)},0n):e?.betragCent;
       liste+='<label class="pos'+(aus?' aus':'')+'"><input type="checkbox" data-feld="link-pos" data-z="'+esc(z.id)+'" value="'+esc(p.id)+'"'+(pos.has(p.id)?' checked':'')+(kgs.has(kg)?' disabled':dis)+'>'+
-        '<span>'+esc(p.titel||'Position')+'</span><span class="num">'+(e?.betragCent!==null&&e?.betragCent!==undefined?euro(e.betragCent):'–')+'</span></label>';
+        '<span>'+esc(p.titel||'Position')+(a?esc(erster?' (ganz, auch KG '+a.teile.slice(1).map(t=>(kobe.state.positionen||[]).find(x=>x.id===t.position)?.kg).filter(Boolean).join(', ')+')':' (nur dieser Teil)'):'')+'</span><span class="num">'+(summe!==null&&summe!==undefined?euro(summe):'–')+'</span></label>';
     }
   }
   const wahl=kobeListe.length>1?'<label class="feld">Kostenberechnung<select data-feld="kobe-wahl"'+dis+'>'+kobeListe.map(x=>'<option value="'+esc(x.id)+'"'+(x.id===kobe.id?' selected':'')+'>'+
@@ -685,8 +687,9 @@ function standZurueck(id){
 async function uebernehmen(zeileId,bieterId){
   if(!kobe||!zeileId||!bieterId)return;
   const z=st.zeilen.find(x=>x.id===zeileId),b=st.bieter.find(x=>x.id===bieterId);if(!z||!b)return;
+  const anteile=K.verteilung(z,kobe.state,R),wie=anteile?' Der Betrag wird aufgeteilt wie die Kosten, die er ersetzt: '+anteile.map(x=>'KG '+x.kg+' '+R.prozent(x.prozent)).join(', ')+'. In der Kostenberechnung lassen sich die Anteile ändern.':'';
   bestaetigen('Betrag von '+bieterName(b)+' übernehmen?','«'+(z.titel||'Teilleistung')+'» wird in der Kostenberechnung eine Position mit Herkunft «Angebot» ('+bieterName(b)+
-    (b.angebot?', '+K.deDatum(b.angebot):'')+'), netto. Die bisher verknüpften Positionen bleiben stehen, zählen aber nicht mehr. Vorher hält die Kostenberechnung ihren Stand fest.','Übernehmen',async()=>{
+    (b.angebot?', '+K.deDatum(b.angebot):'')+'), netto.'+wie+' Die bisher verknüpften Positionen bleiben stehen, zählen aber nicht mehr. Vorher hält die Kostenberechnung ihren Stand fest.','Übernehmen',async()=>{
     await speichernJetzt();if(konflikt)return;
     try{
       const {data:aktuell,error}=await sb.from('office_kosten_instances').select('id,state,server_revision').eq('id',kobe.id).maybeSingle();
@@ -699,7 +702,7 @@ async function uebernehmen(zeileId,bieterId){
       if(ue||!neu?.length)throw Error('Die Kostenberechnung wurde gerade geändert. Bitte noch einmal übernehmen.');
       const q=st.zeilen.find(x=>x.id===zeileId);q.uebernommen=u.zeile.uebernommen;q.kobe={...q.kobe,...u.zeile.kobe};
       await ladeKobe();
-      ui.meldung='Übernommen: '+bieterName(b)+', '+euro(u.nettoCent)+' netto in KG '+u.kg+'. '+u.ersetzt.length+(u.ersetzt.length===1?' Position zählt':' Positionen zählen')+' dort nicht mehr.';
+      ui.meldung='Übernommen: '+bieterName(b)+', '+euro(u.nettoCent)+' netto in KG '+(u.anteile?u.anteile.map(x=>x.kg).join(', '):u.kg)+'. '+u.ersetzt.length+(u.ersetzt.length===1?' Position zählt':' Positionen zählen')+' dort nicht mehr.';
       geaendert();render();
     }catch(e){ui.meldung=e?.message||'Nicht übernommen.';render()}
   });

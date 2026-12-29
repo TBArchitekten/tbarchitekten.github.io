@@ -71,6 +71,8 @@ function alsPosition(f,{id,kg,art='',kostenstand='',R}){
    vorher: was dort stand, als Satz für die Notiz. → {p} die neue Fassung oder {grund}, warum es hier nicht geht */
 function inPosition(p0,f,{art='',kostenstand='',vorher='',R}){
   const a=art||herkunft(f),notiz=kurz([s(vorher),s(p0?.notiz)].filter(Boolean).join(' '),1000);
+  // Der alte Rechenweg ergab den alten Preis; die Mengenermittlung bleibt.
+  if(p0?.rechenweg){const {betrag:_,'kennwert.wert':__,...rest}=p0.rechenweg,{rechenweg:___,...ohne}=p0;p0=Object.keys(rest).length?{...ohne,rechenweg:rest}:ohne}
   if(!p0)return {grund:'Diese Position gibt es nicht mehr.'};if(p0.status==='entfaellt')return {grund:'Diese Position entfällt in der Kostenberechnung.'};
   if(p0.modus==='betrag')return f.cent===null?{grund:'Die Entscheidung nennt keinen Betrag.'}:{p:{...p0,betrag:inEuro(f.cent),kennwert:kennwertVon(f,a,kostenstand),notiz}};
   if(!f.kennwert)return {grund:f.cent===null?'Die Entscheidung nennt keine Zahl.':'Diese Position rechnet nach Menge, die Entscheidung nennt nur einen Betrag. Als neue Position geht es.'};

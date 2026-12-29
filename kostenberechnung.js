@@ -807,8 +807,8 @@ function karteEntscheidungen(){
 function merkeEntscheidung(f,wie,position=''){st.entscheidungen={...(st.entscheidungen||{}),[f.id]:{wie,spur:f.spur,...(position?{position}:{}),am:heuteIso(),von:wer()}}}
 // In eine vorhandene Position oder als neue: Vor dem Übernehmen steht da, was sich ändert.
 function dialogEntscheidung(f){
-  const erg=new Map(calc.positionen.map(r=>[r.id,r])),da=(st.positionen||[]).filter(p=>p.status!=='entfaellt'),[ki,kp]=f.ref.split(':'),verknuepft=ki===doc.id&&da.some(p=>p.id===kp)?kp:'',vorKg=E.kostengruppe(f,st.katalog);
-  const reihe=[...da].sort((a,b)=>Number(b.kg===vorKg)-Number(a.kg===vorKg)||String(a.kg).localeCompare(String(b.kg))),name=p=>'KG '+(p.kg||'–')+' · '+kurz(p.titel||titel(p.kg)||p.bauteiltyp||'Position',56)+' · '+(erg.get(p.id)?.betragCent!=null?R.euro(erg.get(p.id).betragCent):'offen');
+  const erg=new Map(calc.positionen.map(r=>[r.id,r])),da=(st.positionen||[]).filter(p=>p.status!=='entfaellt').flatMap(p=>{const g=p.aufteilung?R.ganzes(st,p.id):null;if(!g)return [p];if(g.id!==p.id)return [];erg.set(g.id,R.position(g,st));return [g]}),[ki,kp]=f.ref.split(':'),verknuepft=ki===doc.id&&da.some(p=>p.id===kp)?kp:'',vorKg=E.kostengruppe(f,st.katalog);
+  const reihe=[...da].sort((a,b)=>Number(b.kg===vorKg)-Number(a.kg===vorKg)||String(a.kg).localeCompare(String(b.kg))),name=p=>'KG '+(p.kg||'–')+' · '+kurz(p.titel||titel(p.kg)||p.bauteiltyp||'Position',56)+(R.aufteilungVon(st,p.id)?' (aufgeteilt)':'')+' · '+(erg.get(p.id)?.betragCent!=null?R.euro(erg.get(p.id).betragCent):'offen');
   const wahl={wohin:verknuepft?'da':'neu',position:verknuepft||reihe[0]?.id||'',kg:vorKg};
   dialog.innerHTML='<form class="dlg" id="kbEntsch" method="dialog"><h2>'+esc(f.nr)+' einrechnen</h2><p style="margin:0"><strong>'+esc(f.thema)+'</strong><br>'+esc(entscheidungText(f))+'</p>'+
     '<fieldset class="en-wohin"><legend>Wohin?</legend>'+(da.length?'<label class="check"><input type="radio" name="wohin" value="da"'+(wahl.wohin==='da'?' checked':'')+'> In eine vorhandene Position</label><select name="position" aria-label="Position">'+reihe.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===wahl.position?' selected':'')+'>'+esc(name(p))+'</option>').join('')+'</select>':'')+
@@ -819,7 +819,7 @@ function dialogEntscheidung(f){
   const je=(p,r)=>p.modus==='betrag'?euroGenau(r?.betragCent):euroEp(r?.kennwertCent,p.einheit);
   const rechne=()=>{
     if(el.wohin.value==='da'){
-      const p=posNachId(el.position.value),alt=erg.get(p?.id),vorher=p&&(alt?.betragCent!=null)?'Bis '+datum(heuteIso())+': '+je(p,alt)+(R.ARTEN[p.kennwert?.art]?' ('+R.ARTEN[p.kennwert.art].kurz+')':'')+'.':'',x=E.inPosition(p,f,{kostenstand:st.kostenstand,vorher,R});if(x.grund)return x;
+      const p=da.find(q=>q.id===el.position.value),alt=erg.get(p?.id),vorher=p&&(alt?.betragCent!=null)?'Bis '+datum(heuteIso())+': '+je(p,alt)+(R.ARTEN[p.kennwert?.art]?' ('+R.ARTEN[p.kennwert.art].kurz+')':'')+'.':'',x=E.inPosition(p,f,{kostenstand:st.kostenstand,vorher,R});if(x.grund)return x;
       const neu=R.position(x.p,st);return {...x,satz:(p.modus==='betrag'?'Betrag ':'Kennwert '+je(p,alt)+' → '+je(x.p,neu)+', Betrag ')+R.euro(alt?.betragCent??0n)+' → '+R.euro(neu.betragCent??0n)+' netto.'+(p.modus==='betrag'?'':' Die Menge bleibt.')};
     }
     const kg=el.kg.value.trim();if(!KG_MUSTER.test(kg))return {grund:kg?'Bitte eine Kostengruppe mit drei Ziffern.':'In welche Kostengruppe?'};if(!titel(kg))return {grund:'KG '+kg+' gibt es in dieser Gliederung nicht.'};
@@ -831,7 +831,7 @@ function dialogEntscheidung(f){
   form.addEventListener('submit',ev=>{
     ev.preventDefault();const x=rechne();if(x.grund){zeig();return}
     if(x.neu){let nach=-1;st.positionen=st.positionen||[];st.positionen.forEach((q,i)=>{if(q.kg===x.p.kg)nach=i});if(nach>=0)st.positionen.splice(nach+1,0,x.p);else st.positionen.push(x.p)}
-    else st.positionen=st.positionen.map(q=>q.id===x.p.id?x.p:q);
+    else if(!R.setzeGanzes(st,x.p))st.positionen=st.positionen.map(q=>q.id===x.p.id?x.p:q);
     merkeEntscheidung(f,'uebernommen',x.p.id);dialog.close();
     ui.tab='positionen';ui.sicht='kg';ui.elAuswahl=null;ui.kgAuswahl=null;ui.pool=null;ui.auswahl=x.p.id;if(!filterZeigt(x.p.kg))ui.filter=x.p.kg[0]+'00';aufklappenBis(x.p.kg);
     ui.meldung=f.nr+' ist eingerechnet: '+x.satz;merkeTab();geaendert();render();
@@ -1031,7 +1031,7 @@ function zeileElement(el,aus){
     zelle('kom',textFeld('el:'+el.id+':notiz',el.notiz,{mehrzeilig:true,label:'Kommentar zum Element'}))+'</div>';
 }
 function kurz(t,n){t=String(t||'');return t.length>n?t.slice(0,n-1)+'…':t}
-const modellKurz=p=>{const a=betragMenge(p)?R.modellAnders(p):null;return a?'<small>Menge von Hand, im Modell '+esc(R.zahl(a.menge,2)+' '+a.einheit)+'</small>':''};
+const modellKurz=p=>{const a=betragMenge(p)?R.modellAnders(R.zustaendig(st,p,'menge')):null;return a?'<small>Menge von Hand, im Modell '+esc(R.zahl(a.menge,2)+' '+a.einheit)+'</small>':''};
 const betragMenge=p=>p.modus!=='betrag'&&p.status!=='entfaellt';
 function zeilePosition(p,r,{imElement=false,pauschal='',mitKg=false}={}){
   const k='pos:'+p.id+':',kw=p.kennwert||{},betragModus=p.modus==='betrag';
@@ -1039,10 +1039,13 @@ function zeilePosition(p,r,{imElement=false,pauschal='',mitKg=false}={}){
   const katTitel=titel(p.kg),eigen=p.titel&&p.titel!==katTitel?p.titel:'';
   const name=pauschal?eigen:(eigen||[p.bauteiltyp,aufbauText(p)].filter(Boolean).join(' · '));
   const transformiert=!betragModus&&(r.kette?.schritte||[]).some(s=>s.art!=='start'&&s.art!=='ende');
-  const fehlt=r.fehlt.map(x=>({kg:'Kostengruppe',menge:'Menge',betrag:'Betrag',kennwert:'EP',mengenquelle:'Herkunft der Menge',quelle:'Quelle',fundstelle:'Fundstelle'}[x]||x)).join(', ');
+  const fehlt=r.fehlt.map(x=>({kg:'Kostengruppe',menge:'Menge',betrag:'Betrag',kennwert:'EP',mengenquelle:'Herkunft der Menge',quelle:'Quelle',fundstelle:'Fundstelle',aufteilung:'Aufteilung'}[x]||x)).join(', ');
   const dot='<span class="stand '+(aus?'aus':r.status==='offen'?'offen':'ok')+'" title="'+esc(aus?ausText:r.status==='offen'?'offen: '+fehlt:'vollständig')+'"></span>';
   let ep;
-  if(betragModus)ep=rechenFeld(k+'betrag',preis(p.betrag),p,'betrag','Betrag netto');
+  // Der Betrag eines Teils ergibt sich aus dem Ganzen; geändert wird sein Anteil, in den Details.
+  if(p.aufteilung&&R.aufteilungVon(st,p.id))ep='<button type="button" class="ep-kette" data-act="waehle" data-id="'+esc(p.id)+'" title="Teil einer Aufteilung">'+euroGenau(betragModus?r.betragCent:r.kennwertCent)+
+    '<small>'+esc(R.anteilText(st,p.id))+'</small></button>';
+  else if(betragModus)ep=rechenFeld(k+'betrag',preis(p.betrag),p,'betrag','Betrag netto');
   else if(transformiert)ep='<button type="button" class="ep-kette" data-act="waehle" data-id="'+esc(p.id)+'" title="Herkunft des Einheitspreises">'+euroGenau(r.kennwertCent)+
     '<small>aus '+esc(R.zahl(kw.wert,2))+' € '+esc(art?.kurz||'')+'</small></button>';
   else ep=rechenFeld(k+'kennwert.wert',preis(kw.wert),p,'kennwert.wert','Einheitspreis netto');
@@ -1050,7 +1053,7 @@ function zeilePosition(p,r,{imElement=false,pauschal='',mitKg=false}={}){
   const quelle=art?'<button type="button" class="chip q'+(kw.art==='annahme'?'':' chip-src')+(fundFehlt?' chip-att':'')+'" data-act="waehle" data-id="'+esc(p.id)+'" title="'+esc(kw.fundstelle||'Fundstelle fehlt')+'">'+
       esc(art.kurz)+(kw.fundstelle?' · '+esc(kurz(kw.fundstelle,16)):(fundFehlt?' · Fundstelle?':''))+'</button>':
     '<button type="button" class="chip q chip-att" data-act="waehle" data-id="'+esc(p.id)+'">Quelle fehlt</button>';
-  return '<div class="pos zeile'+(imElement?' im-el':'')+(pauschal?' pauschal':'')+(ui.auswahl===p.id?' sel':'')+(aus?' aus':'')+(ui.markiert.has(p.id)?' neu':'')+'" role="row" data-act="waehle" data-id="'+esc(p.id)+'">'+
+  return '<div class="pos zeile'+(imElement?' im-el':'')+(pauschal?' pauschal':'')+(ui.auswahl===p.id?' sel':p.aufteilung&&p.aufteilung===posNachId(ui.auswahl)?.aufteilung?' verbunden':'')+(aus?' aus':'')+(ui.markiert.has(p.id)?' neu':'')+'" role="row" data-act="waehle" data-id="'+esc(p.id)+'">'+
     zelle('kg',mitKg?'<span class="ct">'+esc(p.kg||'–')+'</span>':mehrKnopf('waehle',p.id,'Details zur Position'))+
     zelle('gw',gwFeld(k+'gewerk',p))+
     zelle('bez','<span class="bez-pos">'+dot+textFeld(k+'titel',name,{ph:pauschal?'Pauschal für KG '+pauschal:'Bezeichnung',mehrzeilig:true,label:'Bezeichnung'})+'</span>'+
@@ -1199,6 +1202,81 @@ function rechenwegHtml(p,pfad){
     knopf:(art,i)=>'data-act="weg-'+art+'"'+ziel+(i===undefined?'':' data-i="'+i+'"'),entwurf:i=>entwurfFuer(key(i,'formel')),passt:!calc.positionen.find(x=>x.id===p.id)?.hinweise.includes('rechenweg_passt_nicht'),
     loesen:ui.loeschen==='weg:'+p.id+':'+pfad?'Wirklich? Die Zeilen gehen verloren.':undefined});
 }
+// ---------- Auf mehrere Kostengruppen aufteilen ----------
+// Das Ganze und die Anteile stehen in st.aufteilungen, gerechnet wird in kosten-rechnen.js; hier sind die Felder dazu.
+const objekt=id=>(st.positionen||[]).find(x=>x.id===id)||(st.aufteilungen||[]).find(x=>x?.id===id)||null;
+// Nach einer Änderung am Ganzen oder an dem, was alle Teile gemeinsam haben.
+const nachziehen=o=>{const a=o&&R.aufteilungVon(st,o.id);if(a){if(o===a)R.rechneAufteilung(st,a);else R.gleichziehen(st,o)}};
+// Umsatzsteuer, Index und Faktoren gehen in den Kennwert ein: Die Teile werden neu gerundet.
+const grundlagenNeu=()=>{for(const a of st.aufteilungen||[])if(a.modus!=='betrag')R.rechneAufteilung(st,a)};
+const bleibt=kg=>calc.knoten.get(kg)?.status!=='entfaellt';
+// Die Kostengruppen, unter denen die Leistung steht: für die Vorschläge beim Aufteilen.
+const unterDem=p=>{const a=R.aufteilungVon(st,p.id),kg=String(a?.kg||p.kg||'');return KG_MUSTER.test(kg)?kinderVon(kg).filter(k=>bleibt(k.kg)).map(k=>k.kg):[]};
+const teilKgs=a=>a.teile.map(t=>String(objekt(t.position)?.kg||'')).filter(Boolean);
+function aufteilenWahl(p){
+  if(!kannBearbeiten||p.status==='entfaellt'||!KG_MUSTER.test(String(p.kg||'')))return '';
+  const a=R.aufteilungVon(st,p.id),da=new Set(a?teilKgs(a):[p.kg]),kg=String(a?.kg||p.kg),unter=unterDem(p),neben=unter.length?unter:kinderVon(R.eltern(kg)['e'+(R.ebene(kg)-1)]||'').map(k=>k.kg);
+  const opt=x=>'<option value="'+esc(x)+'">'+esc(x+' '+titel(x))+'</option>',nah=neben.filter(x=>!da.has(x)&&bleibt(x)),fehlen=unter.filter(x=>!da.has(x));
+  return '<label class="auf-dazu"><span aria-hidden="true">'+ICON_PLUS+(a?'Kostengruppe':'Auf mehrere Kostengruppen aufteilen')+'</span><select data-key="auf-dazu:'+esc(p.id)+'" aria-label="'+(a?'Weitere Kostengruppe in der Aufteilung':'Auf mehrere Kostengruppen aufteilen: weitere Kostengruppe wählen')+'"><option value="">Kostengruppe wählen …</option>'+
+    (unter.length>1&&fehlen.length>1?'<option value="alle">Alle in KG '+esc(kg)+': '+esc(unter.join(', '))+'</option>':'')+(nah.length?'<optgroup label="'+(unter.length?'In KG '+esc(kg):'Daneben')+'">'+nah.map(opt).join('')+'</optgroup>':'')+
+    (st.katalog||[]).filter(k=>R.ebene(k.kg)===1).map(k=>{const l=(st.katalog||[]).filter(x=>x.kg[0]===k.kg[0]&&R.ebene(x.kg)>1&&!da.has(x.kg)&&!nah.includes(x.kg)&&bleibt(x.kg));return l.length?'<optgroup label="'+esc(k.kg+' '+k.titel)+'">'+l.map(x=>opt(x.kg)).join('')+'</optgroup>':''}).join('')+'</select></label>';
+}
+function aufteilungHtml(p,a){
+  const v=calc.aufteilungen.get(a.id),pauschal=a.modus==='betrag',erg=new Map(calc.positionen.map(r=>[r.id,r])),dis=kannBearbeiten?'':' disabled';if(!v)return '';
+  const je=pauschal?'€':'€/'+(p.einheit||'m²');
+  const zeile=x=>{
+    const q=x.p,r=erg.get(q.id),k='auf:'+a.id+':'+x.i+':',f=entwurfFuer(k+'wert'),formel=a.teile[x.i].formel||'',hier=q.id===p.id,name='KG '+(q.kg||'?');
+    const wert=f?f.wert:x.art==='rest'?(x.prozent===null?'':R.zahl(x.prozent.toFixed(2),2)+' %'):R.zahl(x.wert,x.art==='betrag'&&pauschal?2:4);
+    return '<li class="auf-zeile'+(hier?' hier':'')+(f?' falsch':'')+'"'+(hier?' aria-current="true"':'')+'><input class="auf-kg" data-key="pos:'+esc(q.id)+':kg" value="'+esc(q.kg)+'" inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Kostengruppe"'+(kannBearbeiten?'':' readonly')+'>'+
+      (hier?'<strong class="auf-titel">'+esc(titel(q.kg)||'Kostengruppe')+'</strong>':'<button type="button" class="auf-titel" data-act="waehle" data-id="'+esc(q.id)+'">'+esc(titel(q.kg)||'Kostengruppe')+'</button>')+
+      '<span class="auf-anteil"><input data-key="'+esc(k)+'wert" value="'+esc(wert)+'"'+(f?' aria-invalid="true"':formel?' data-formel="'+esc(formel)+'"':'')+' aria-label="Anteil der '+esc(name)+'" placeholder="Anteil" inputmode="decimal" autocomplete="off" spellcheck="false"'+(kannBearbeiten?'':' readonly')+'><select data-key="'+esc(k)+'art" aria-label="'+esc(name)+': Prozent, Betrag oder Rest"'+dis+'>'+
+        [['rest','Rest'],['prozent','%'],['betrag',je]].map(([w,t])=>'<option value="'+w+'"'+(x.art===w?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></span>'+
+      '<span class="num auf-betrag'+(x.soll?.startsWith('-')&&!v.ganzes?.startsWith('-')?' att':'')+'">'+(r?.status==='entfaellt'||r?.ausgeschlossen?'entfällt':r?.betragCent==null?'–':euroGenau(r.betragCent))+(!pauschal&&r?.kennwertCent!=null?'<small>'+esc(euroEp(r.kennwertCent,p.einheit))+'</small>':'')+'</span>'+
+      (kannBearbeiten?'<button type="button" class="rw-weg" data-act="auf-weg" data-id="'+esc(q.id)+'" aria-label="'+esc(name)+' aus der Aufteilung nehmen">×</button>':'')+(f?'<small class="att" role="alert">'+esc(f.fehler)+'</small>':'')+'</li>';
+  };
+  const summe=v.teile.reduce((s,x)=>{const r=erg.get(x.p.id);return s+(r&&!r.ausgeschlossen&&r.status!=='entfaellt'?r.betragCent??0n:0n)},0n),offen=v.zuviel||v.offen!==null&&v.offen!=='0';
+  return '<div class="auf" role="group" aria-label="Aufteilung auf Kostengruppen"><p class="sec">Aufgeteilt auf</p><ul class="auf-liste">'+v.teile.map(zeile).join('')+'</ul>'+
+    '<div class="auf-fuss">'+(aufteilenWahl(p)||'<span></span>')+'<span class="num"><strong>'+euroGenau(summe)+'</strong></span></div>'+
+    (offen?'<p class="meta att" role="alert">'+esc(R.aufteilungFehlt(v,p))+'.</p>':v.passt?'':'<p class="meta att" role="alert">Die Teile ergeben nicht den Gesamtwert.'+(kannBearbeiten?' <button type="button" class="link" data-act="auf-rechnen" data-id="'+esc(p.id)+'">Neu ausrechnen</button>':'')+'</p>')+
+    (a.grundlage?'<p class="meta">'+esc(a.grundlage)+'</p>':'')+
+    (kannBearbeiten?'<div class="auf-tun">'+eigeneAnteile(p)+'<p><button type="button" class="link" data-act="auf-heben" data-id="'+esc(p.id)+'">'+(ui.loeschen==='auf:'+a.id?'Wirklich? Dann steht alles in einer Position.':'Aufteilung aufheben')+'</button></p></div>':'')+'</div>';
+}
+// Wie sich dieselben Kostengruppen in den eigenen Projekten verteilen; ein Klick übernimmt die Anteile.
+const anteilKgs=p=>{const a=R.aufteilungVon(st,p.id),unter=unterDem(p),da=a?teilKgs(a):[];return unter.length>1&&da.every(kg=>unter.includes(kg)||kg===a.kg)?unter:[...new Set(da)]};
+function eigeneAnteile(p){
+  const kgs=anteilKgs(p);if(!P||!kannBearbeiten||kgs.length<2)return '';
+  if(ui.eigene!==p.id)return '<p class="auf-link"><button type="button" class="link" data-act="auf-eigene" data-id="'+esc(p.id)+'">Anteile aus eigenen Projekten</button></p>';
+  if(poolDaten===null){void ladePool().then(()=>{if(ui.eigene)render()});return '<p class="meta">Die eigenen Kostenberechnungen werden geladen …</p>'}
+  const l=poolDaten.fehler?[]:P.anteile(poolDaten.instanzen,kgs,R),m=P.anteileMittel(l,kgs);ui.eigeneListe=[...(m?[m]:[]),...l];
+  const text=x=>x.teile.map(t=>t.kg+' '+R.prozent(t.prozent)).join(' · ');
+  return '<div class="auf-eigene"><p class="sec">Anteile aus eigenen Projekten</p>'+(ui.eigeneListe.length?ui.eigeneListe.slice(0,9).map((x,i)=>'<button type="button" class="kg-kind" data-act="auf-wie" data-id="'+esc(p.id)+'" data-i="'+i+'"><span><strong>'+esc(x.name)+'</strong>'+(x.stand?' <span class="meta">'+esc(x.stand)+'</span>':'')+'<br>'+esc(text(x))+'</span></button>').join(''):
+    '<p class="meta">'+esc(poolDaten.fehler||'Noch keine andere Kostenberechnung des Büros hat Beträge in mindestens zwei dieser Kostengruppen.')+'</p>')+'</div>';
+}
+// «20», «20 %», «12.000 €», «Rest», auch als Rechnung. Ohne Zeichen gilt bis hundert Prozent, darüber ein Betrag. → true, wenn der Anteil gilt
+function setzeAnteil(a,x,feld,wert,key){
+  const v=R.verteilt(st,a),soll=y=>v.teile.find(z=>a.teile[z.i]===y)?.soll??null,war=x.art,nicht=fehler=>{ui.entwurf={key,wert,fehler};return false};
+  const rest=y=>{for(const z of a.teile)if(z!==y&&z.art==='rest')Object.assign(z,{art:'betrag',wert:soll(z)});y.art='rest';delete y.wert;delete y.formel};
+  const setze=(art,w,formel='')=>{Object.assign(x,{art,wert:w});if(formel)x.formel=formel;else delete x.formel;if(war==='rest'&&a.teile.length===2)rest(a.teile.find(y=>y!==x))};
+  delete a.grundlage;
+  if(feld==='art'){
+    const p=v.teile.find(z=>a.teile[z.i]===x)?.prozent;if(wert==='rest')rest(x);else if(wert!==war)setze(wert,wert==='prozent'?(p==null?null:R.dezimal(p.toFixed(2))):soll(x));
+    return true;
+  }
+  if(/^rest\.?$/i.test(wert)){rest(x);return true}
+  if(!wert){setze(war==='betrag'?'betrag':'prozent',null);return true}
+  const pz=/%\s*$/.test(wert),euro=/€/.test(wert),r=R.rechne(wert.replace(/%\s*$/,''),4);if(!r||r.fehler||r.text)return nicht(/\d/.test(wert)&&r?.fehler||'Bitte eine Zahl: 20 für 20 %, 12.000 für einen Betrag.');
+  const n=Number(r.wert),art=pz?'prozent':euro||war==='betrag'||n>100?'betrag':'prozent';
+  if(n<0&&!(art==='betrag'&&Number(v.ganzes)<0))return nicht('Ein Anteil ist nicht kleiner als null.');if(art==='prozent'&&n>100)return nicht('Mehr als 100 % sind es nicht.');
+  setze(art,art==='betrag'?R.textAusMikro(R.mikro(r.wert),v.stellen):r.wert,r.nurZahl?'':r.formel);return true;
+}
+// Eine weitere Kostengruppe, oder alle unter der bisherigen. Der erste Teil trägt den Rest, bis die Anteile feststehen.
+function aufteilenAuf(p,wahl){
+  const a=R.aufteilungVon(st,p.id),da=a?a.teile.map(t=>({...t,kg:objekt(t.position)?.kg})):[{kg:p.kg,art:'rest'}],neu=kg=>({kg,art:'prozent',wert:null});
+  const l=wahl==='alle'?(()=>{const u=unterDem(p),alt=new Map(da.map(x=>[x.kg,x])),m=u.map(kg=>alt.get(kg)||neu(kg));if(!m.some(x=>x.art==='rest'))m[0]={kg:u[0],art:'rest'};return m})():[...da,neu(wahl)];
+  const b=R.setzeAufteilung(st,p.id,l,{neueId});if(!b)return;
+  ui.auswahl=b.teile[0].position;for(const kg of teilKgs(b))aufklappenBis(kg);geaendert();render();
+  const i=b.teile.findIndex(t=>t.art!=='rest'&&t.wert==null);if(i>=0)fokusAuf('auf:'+b.id+':'+i+':wert');
+}
 function auswahl(label,key,wert,optionen,hinweis=''){
   return '<label class="feld">'+esc(label)+'<select data-key="'+esc(key)+'"'+(kannBearbeiten?'':' disabled')+'>'+optionen.map(([v,t])=>'<option value="'+esc(v)+'"'+(String(v)===String(wert??'')?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'+
     (hinweis?'<span class="meta" style="font-weight:400">'+esc(hinweis)+'</span>':'')+'</label>';
@@ -1212,14 +1290,16 @@ function panelPosition(p,r){
   const gruppe=KG_MUSTER.test(String(p.kg||''))&&kinderVon(p.kg).length>0;
   const els=KG_MUSTER.test(String(p.kg||''))?elementeIn(p.kg):[];
   const el=els.find(e=>e.id===p.element);
+  // Teil einer Aufteilung: Das Ganze (g) trägt den Betrag, der erste Teil (q) Menge und Mengenermittlung.
+  const g=p.aufteilung?R.aufteilungVon(st,p.id):null,q=g?R.zustaendig(st,p,'menge'):p;
   let html='<section class="card panel"><p class="kicker">'+(gruppe?'Pauschale':'Position')+(el?' · Element «'+esc(kurz(el.titel||'ohne Namen',40))+'»':'')+'</p><h2>'+esc(kgName(p.kg)||'Neue Position')+'</h2>'+
-    '<p class="meta">'+(r.status==='entfaellt'?(p.archivNichtInSumme?'nicht in der Summe der Kostenberechnung':'entfällt'):r.betragCent!==null?(p.modus==='betrag'?'Betrag ':esc(R.zahl(p.menge,2))+' '+esc(p.einheit||'')+' × '+R.euro(r.kennwertCent,{nachkomma:true})+' = ')+'<strong style="color:var(--kb-ink)">'+R.euro(r.betragCent,{nachkomma:true})+'</strong> netto':
-      'Offen: '+esc(r.fehlt.map(f=>({kg:'Kostengruppe',menge:'Menge',betrag:'Betrag',kennwert:'Kennwert',mengenquelle:'Herkunft der Menge',quelle:'Quelle',fundstelle:'Fundstelle'}[f]||f)).join(', ')))+'</p>'+
+    '<p class="meta">'+(r.status==='entfaellt'?(p.archivNichtInSumme?'nicht in der Summe der Kostenberechnung':'entfällt'):r.betragCent!==null?(p.modus==='betrag'?'Betrag ':esc(R.zahl(p.menge,2))+' '+esc(p.einheit||'')+' × '+R.euro(r.kennwertCent,{nachkomma:true})+' = ')+'<strong style="color:var(--kb-ink)">'+R.euro(r.betragCent,{nachkomma:true})+'</strong> netto'+(g?' · '+esc(R.anteilText(st,p.id)):''):
+      'Offen: '+esc(r.fehlt.map(f=>({kg:'Kostengruppe',menge:'Menge',betrag:'Betrag',kennwert:'Kennwert',mengenquelle:'Herkunft der Menge',quelle:'Quelle',fundstelle:'Fundstelle',aufteilung:'Aufteilung'}[f]||f)).join(', ')))+'</p>'+
     (gruppe?'<p class="meta hinweis">Gilt für die ganze KG '+esc(p.kg)+'. Ihre Unter-Kostengruppen ohne eigene Position gelten als enthalten.</p>':'')+
     (p.assistent?'<p class="meta">Vom Assistenten vorgeschlagen, übernommen am '+esc(datum(p.assistent))+'.</p>':'')+
     (KG_MUSTER.test(String(p.kg||''))?'<p class="kl-neu-zeile" style="margin:8px 0 0"><button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="kg" data-kg="'+esc(p.kg)+'">Zur KG '+esc(p.kg)+'</button>'+klNeuKnopf(p.kg,p.id)+'</p>':'')+
     panelKlaerungen(klFuerPosition(p.id))+
-    (P&&p.modus!=='betrag'?'<div class="pool-auf"><button type="button" class="btn" data-act="pool" data-id="'+esc(p.id)+'">Kennwert aus eigenen Projekten</button>'+
+    (P&&p.modus!=='betrag'&&!g?'<div class="pool-auf"><button type="button" class="btn" data-act="pool" data-id="'+esc(p.id)+'">Kennwert aus eigenen Projekten</button>'+
       '<span class="meta">'+(istArchiv?'Vergleichen mit den anderen Kostenberechnungen des Büros.':'Werte mit Herkunft aus den Kostenberechnungen des Büros, auch aus dem Kostenarchiv.')+'</span></div>':'')+
     '<div class="form" style="margin-top:14px"><div class="two">'+feld('Kostengruppe',k+'kg',p.kg,{attr:'list="kbKgListe" inputmode="numeric" maxlength="3"'})+feld('Gewerk (GW)',k+'gewerk',p.gewerk,{attr:'list="kbGwListe" maxlength="8" placeholder="'+esc((()=>{const w=gwWirksam.get(p.id);return w?.quelle==='regel'&&w.code?w.code+(w.sicher?'':' ?'):'z. B. BM'})())+'"'})+'</div>'+
     (()=>{const w=gwWirksam.get(p.id);return !R.gewerkKurz(p.gewerk)&&w?.quelle==='regel'?'<p class="meta hinweis">'+esc(gwHinweis(w))+'</p>':''})()+
@@ -1228,24 +1308,24 @@ function panelPosition(p,r){
     (els.length?auswahl('Element',k+'element',p.element||'',[['','– kein Element –'],...els.map(e=>[e.id,e.titel||'Element ohne Namen'])]):feld('Bauteiltyp',k+'bauteiltyp',p.bauteiltyp,{attr:'placeholder="z. B. AW-01"'}))+'</div>'+
     (els.length?feld('Bauteiltyp',k+'bauteiltyp',p.bauteiltyp,{attr:'placeholder="z. B. AW-01"'}):'')+
     feld('Kommentar',k+'notiz',p.notiz)+
-    '<div class="seg" role="group" aria-label="Berechnung"><button type="button" data-act="modus" data-id="'+esc(p.id)+'" data-wert="menge" aria-pressed="'+(p.modus!=='betrag')+'"'+(kannBearbeiten?'':' disabled')+'>Menge × EP</button>'+
-    '<button type="button" data-act="modus" data-id="'+esc(p.id)+'" data-wert="betrag" aria-pressed="'+(p.modus==='betrag')+'"'+(kannBearbeiten?'':' disabled')+'>Pauschal</button></div>';
+    (g?'':'<div class="seg" role="group" aria-label="Berechnung"><button type="button" data-act="modus" data-id="'+esc(p.id)+'" data-wert="menge" aria-pressed="'+(p.modus!=='betrag')+'"'+(kannBearbeiten?'':' disabled')+'>Menge × EP</button>'+
+    '<button type="button" data-act="modus" data-id="'+esc(p.id)+'" data-wert="betrag" aria-pressed="'+(p.modus==='betrag')+'"'+(kannBearbeiten?'':' disabled')+'>Pauschal</button></div>');
   if(p.modus==='betrag'){
-    html+='<div class="two">'+zahlFeld('Betrag netto (€)',p,'betrag',2)+auswahl('Quelle',k+'kennwert.art',kw.art,artOpt)+'</div>'+rechenwegHtml(p,'betrag')+
+    html+='<div class="two">'+zahlFeld(g?'Gesamtbetrag netto (€)':'Betrag netto (€)',g||p,'betrag',2)+auswahl('Quelle',k+'kennwert.art',kw.art,artOpt)+'</div>'+rechenwegHtml(g||p,'betrag')+(g?aufteilungHtml(p,g):aufteilenWahl(p)+eigeneAnteile(p))+
       feld('Fundstelle',k+'kennwert.fundstelle',kw.fundstelle,{attr:'placeholder="z. B. Kostenbeitrag HLS vom …"'});
   }else{
-    html+='<div class="two">'+zahlFeld('Menge',p,'menge',3)+
-      auswahl('Einheit',k+'einheit',p.einheit||'m²',R.EINHEITEN.map(e=>[e,e]))+'</div>'+rechenwegHtml(p,'menge')+modellHtml(p)+
+    html+='<div class="two">'+zahlFeld('Menge',q,'menge',3)+
+      auswahl('Einheit',k+'einheit',p.einheit||'m²',R.EINHEITEN.map(e=>[e,e]))+'</div>'+rechenwegHtml(q,'menge')+modellHtml(q)+
       auswahl('Herkunft der Menge',k+'mengenquelle.art',p.mengenquelle?.art||'',[['','Bitte wählen'],...Object.entries(R.MENGENQUELLEN)])+
       feld('Mengennachweis',k+'mengenquelle.text',p.mengenquelle?.text,{attr:'placeholder="z. B. Auswertung Archicad vom …"'})+
-      (p.import&&(p.modell||p.mengenquelle?.art==='archicad')&&!p.ausImportEntfernt&&st.importe?.[0]?.id?'<div><button type="button" class="btn" data-act="bauteile" data-id="'+esc(p.id)+'">Bauteile ansehen</button></div>':'')+
-      '<p class="sec">Einheitspreis (Kennwert)</p><div class="two">'+zahlFeld('Wert laut Quelle (€ je '+(p.einheit||'Einheit')+')',p,'kennwert.wert',4)+auswahl('Quelle',k+'kennwert.art',kw.art,artOpt)+'</div>'+rechenwegHtml(p,'kennwert.wert')+
+      (q.import&&(q.modell||q.mengenquelle?.art==='archicad')&&!q.ausImportEntfernt&&st.importe?.[0]?.id?'<div><button type="button" class="btn" data-act="bauteile" data-id="'+esc(q.id)+'">Bauteile ansehen</button></div>':'')+
+      '<p class="sec">Einheitspreis (Kennwert)</p><div class="two">'+zahlFeld((g?'Wert für das Ganze':'Wert laut Quelle')+' (€ je '+(p.einheit||'Einheit')+')',g||p,'kennwert.wert',4)+auswahl('Quelle',k+'kennwert.art',kw.art,artOpt)+'</div>'+rechenwegHtml(g||p,'kennwert.wert')+(g?aufteilungHtml(p,g):aufteilenWahl(p)+eigeneAnteile(p))+
       feld('Fundstelle',k+'kennwert.fundstelle',kw.fundstelle,{attr:'placeholder="z. B. BKI Bauelemente 2026, S. …"'})+
       auswahl('Kostenstand des Kennwerts',k+'kennwert.kostenstand',kw.kostenstand||'',qOpt)+
       '<div>'+haken('Wert enthält Umsatzsteuer (brutto)',k+'kennwert.brutto',schalterAn(kw,'brutto'))+haken('Regionalfaktor anwenden',k+'kennwert.regional',schalterAn(kw,'regional'))+
       haken('Zuschlag für Gemeinkosten, Wagnis und Gewinn',k+'kennwert.zuschlag',schalterAn(kw,'zuschlag'))+haken('Mit dem Baupreisindex fortschreiben',k+'kennwert.indexieren',kw.indexieren!==false)+'</div>';
     if(r.kette?.schritte?.length){
-      html+='<p class="sec">Herkunft des Kennwerts</p>'+r.kette.schritte.map(s=>{
+      html+='<p class="sec">Herkunft des Kennwerts'+(g?' ('+esc(R.anteilText(st,p.id))+')':'')+'</p>'+r.kette.schritte.map(s=>{
         const wert=R.euro(R.centAusMikro(s.ergebnis),{nachkomma:true});
         if(s.art==='start')return '<div class="step"><p>'+esc(s.text)+'</p><p class="num">'+wert+'</p>'+(s.detail?'<p class="meta">'+esc(s.detail)+'</p><p></p>':'')+'</div>';
         if(s.art==='ende')return '<div class="step ende"><p>'+esc(s.text)+'</p><p class="num">'+wert+' netto</p></div>';
@@ -1273,8 +1353,8 @@ async function ladePool(){
   poolLaedt=(async()=>{
     const [{data,error},vergaben]=await Promise.all([sb.from('office_kosten_instances').select('id,project_number,project_name,is_archived,state').limit(300),
       VP?VP.pool(sb,R,P,doc):{eintraege:[],vergaben:0,fehler:''}]);
-    if(error)poolDaten={fehler:'Der Datenpool ist gerade nicht erreichbar.',eintraege:[],kostenberechnungen:0,vergaben:0};
-    else{const andere=P.andereProjekte(data,doc);poolDaten={eintraege:[...P.eintraege(andere,R),...vergaben.eintraege],kostenberechnungen:andere.length,vergaben:vergaben.vergaben,hinweis:vergaben.fehler}}
+    if(error)poolDaten={fehler:'Der Datenpool ist gerade nicht erreichbar.',eintraege:[],instanzen:[],kostenberechnungen:0,vergaben:0};
+    else{const andere=P.andereProjekte(data,doc);poolDaten={eintraege:[...P.eintraege(andere,R),...vergaben.eintraege],instanzen:andere,kostenberechnungen:andere.length,vergaben:vergaben.vergaben,hinweis:vergaben.fehler}}
     zeigePoolErgebnis();
   })();
   return poolLaedt;
@@ -1500,12 +1580,14 @@ function berichtGrundlage(){
 // Die Positionen mit Rechnung hinter der Menge, in der Reihenfolge der Kostengruppen; was entfällt, bleibt weg.
 function mengenListe(){
   const erg=new Map(calc.positionen.map(x=>[x.id,x]));
-  return (st.positionen||[]).filter(p=>{const x=erg.get(p.id);return p.modus!=='betrag'&&W.von(p,'menge').some(z=>String(z.formel||'').trim())&&x&&!x.ausgeschlossen&&x.status!=='entfaellt'&&baum.eintrag.has(String(p.kg||''))}).sort((a,b)=>String(a.kg).localeCompare(String(b.kg)));
+  // Die Teile einer Aufteilung haben eine gemeinsame Mengenermittlung; sie steht beim ersten.
+  return (st.positionen||[]).filter(p=>{const x=erg.get(p.id);return p.modus!=='betrag'&&R.zustaendig(st,p,'menge')===p&&W.von(p,'menge').some(z=>String(z.formel||'').trim())&&x&&!x.ausgeschlossen&&x.status!=='entfaellt'&&baum.eintrag.has(String(p.kg||''))}).sort((a,b)=>String(a.kg).localeCompare(String(b.kg)));
 }
 function berichtMengen(){
   const l=st.bericht?.mengen?mengenListe():[];if(!l.length)return '';
   return '<h3>Mengenermittlung</h3><div class="tbl"><table class="kb-table kb-mengen"><thead><tr><th>KG</th><th>Position</th><th>Rechnung</th><th class="num">Ergebnis</th></tr></thead><tbody>'+l.map(p=>{const e=R.rechenweg(W.von(p,'menge'),3);
-    return '<tr class="kgk"><td>'+esc(p.kg)+'</td><td>'+esc([posName(p),p.ort].filter(Boolean).join(' · '))+'</td><td></td><td class="num">'+esc(R.zahl(p.menge,3)+' '+(p.einheit||'m²'))+'</td></tr>'+
+    const a=R.aufteilungVon(st,p.id);
+    return '<tr class="kgk"><td>'+esc(a?teilKgs(a).join(', '):p.kg)+'</td><td>'+esc([posName(p),p.ort].filter(Boolean).join(' · '))+'</td><td></td><td class="num">'+esc(R.zahl(p.menge,3)+' '+(p.einheit||'m²'))+'</td></tr>'+
       e.zeilen.filter(z=>z.text||z.formel).map(z=>'<tr class="p1"><td></td><td>'+(z.formel?esc(z.text):'<strong>'+esc(z.text)+'</strong>')+'</td><td>'+esc(z.formel)+'</td><td class="num">'+esc(z.wert===null?'':R.zahl(z.wert,3).replace(/^-/,'−'))+'</td></tr>').join('')}).join('')+'</tbody></table></div>';
 }
 function berichtSeit(){
@@ -1538,7 +1620,7 @@ function bericht(){
   // Gliederung bis zur 3. Ebene: jede Kostengruppe mit Betrag oder Stand; entfallende Gruppen ohne ihre Unter-KG.
   let gl='';
   const pauschalZeilen=kg=>positionenIn(kg).filter(p=>{const r=calc.positionen.find(x=>x.id===p.id);return r&&!r.ausgeschlossen}).map(p=>{const r=calc.positionen.find(x=>x.id===p.id);
-    return '<tr class="r3"><td></td><td>Pauschal für KG '+esc(kg)+(p.notiz?' · '+esc(p.notiz):'')+'</td><td class="num">'+(r.betragCent===null?'offen':r.status==='entfaellt'?'entfällt':R.euro(r.betragCent))+'</td><td class="num"></td></tr>'}).join('');
+    return '<tr class="r3"><td></td><td>Pauschal für KG '+esc(kg)+[R.anteilText(st,p.id,{mit:true}),p.notiz].filter(Boolean).map(x=>' · '+esc(x)).join('')+'</td><td class="num">'+(r.betragCent===null?'offen':r.status==='entfaellt'?'entfällt':R.euro(r.betragCent))+'</td><td class="num"></td></tr>'}).join('');
   for(const k1 of erste){
     gl+='<tr class="r1"><td>'+esc(k1.kg)+'</td><td>'+esc(k1.titel)+'</td><td class="num">'+esc(berichtWert(k1.kg))+'</td><td class="num">'+anteil(k1.kg)+'</td></tr>';
     if(calc.knoten.get(k1.kg)?.status==='entfaellt')continue;
@@ -1561,7 +1643,7 @@ function bericht(){
       '<td class="num">'+(bet?euroGenau(r.betragCent):(r.kennwertCent===null?'':euroGenau(r.kennwertCent)))+'</td>'+
       '<td class="num">'+(r.status==='entfaellt'?'entfällt':r.betragCent===null?'offen':euroGenau(r.betragCent))+'</td>'+
       '<td class="num">'+(r.betragCent===null||r.status==='entfaellt'?'':euroGenau(bruttoVon(r.betragCent)))+'</td>'+
-      '<td>'+esc([[R.ARTEN[kw.art]?.kurz,kw.fundstelle].filter(Boolean).join(' · '),p.notiz].filter(Boolean).join(' · '))+'</td></tr>'};
+      '<td>'+esc([R.anteilText(st,p.id,{mit:true}),[R.ARTEN[kw.art]?.kurz,kw.fundstelle].filter(Boolean).join(' · '),p.notiz].filter(Boolean).join(' · '))+'</td></tr>'};
   const proKg=new Map();
   for(const p of st.positionen||[]){const r=ergebnis.get(p.id);if(!r||r.ausgeschlossen||!baum.eintrag.has(String(p.kg||'')))continue;if(!proKg.has(p.kg))proKg.set(p.kg,[]);proKg.get(p.kg).push(p)}
   let pz='';
@@ -1760,7 +1842,7 @@ function rechneWeg(p,pfad){
   setze(p,pfad,e.wert);
 }
 // weg:<Position>:<Feld>:<Zeile>:<text|formel>; die Kennung der Position enthält selbst Doppelpunkte.
-function wegTeile(key){const t=key.split(':'),spalte=t.pop(),i=Number(t.pop()),pfad=t.pop(),id=t.slice(1).join(':');return {p:(st.positionen||[]).find(x=>x.id===id),pfad,i,spalte}}
+function wegTeile(key){const t=key.split(':'),spalte=t.pop(),i=Number(t.pop()),pfad=t.pop(),id=t.slice(1).join(':');return {p:objekt(id),pfad,i,spalte}}
 // uebernimmt: ein Feld gibt seinen Wert gerade ab. zeichnet: Die Seite wird ersetzt; dass dabei ein Feld verschwindet, ist keine Eingabe.
 let uebernimmt=false,zeichnet=false;
 function aendereFeld(el){uebernimmt=true;try{uebernimmFeld(el)}finally{uebernimmt=false}}
@@ -1774,7 +1856,7 @@ function uebernimmFeld(el){
   if(key.startsWith('pos:')){
     // pos:<id>:<feld>; die id enthält selbst Doppelpunkte (m:210, ac:AW-01:331), das Feld nie.
     const ende=key.lastIndexOf(':');const id=key.slice(4,ende),pfad=key.slice(ende+1);
-    const p=st.positionen.find(x=>x.id===id);if(!p)return;
+    const p=objekt(id)&&R.zustaendig(st,objekt(id),pfad);if(!p)return;
     if(pfad==='kg'){if(wert&&!KG_MUSTER.test(wert)){ui.meldung='Die Kostengruppe hat drei Ziffern, zum Beispiel 331.';render();return}
       if(!p.titel||p.titel===titel(p.kg))p.titel=titel(wert)||p.titel;p.kg=wert;if(p.element&&!elementeIn(wert).some(e=>e.id===p.element))p.element=''}
     else if(pfad==='gewerk')p.gewerk=R.gewerkKurz(wert);
@@ -1786,17 +1868,22 @@ function uebernimmFeld(el){
       if(pfad==='einheit'&&wert!==p.einheit||pfad==='mengenquelle.art'&&wert!=='archicad')R.vonHand(p);
       if(pfad==='mengenquelle.art'&&wert==='archicad'&&p.modell)R.ausModell(p);else setze(p,pfad,wert);
     }
+    nachziehen(p);
+  }else if(key.startsWith('auf-dazu:')){const p=objekt(key.slice(9));if(p&&wert)aufteilenAuf(p,wert);return}
+  else if(key.startsWith('auf:')){
+    const t=key.split(':'),feld=t.pop(),i=Number(t.pop()),a=objekt(t.slice(1).join(':')),x=a?.teile?.[i];if(!x)return;
+    if(!setzeAnteil(a,x,feld,wert,key)){spaeterRendern();return}R.rechneAufteilung(st,a);
   }else if(key.startsWith('weg:')){
     const {p,pfad,i,spalte}=wegTeile(key);if(!p||!W.von(p,pfad)[i])return;
     const x=W.aendere(W.von(p,pfad),i,spalte,wert,{R,stellen:R.STELLEN[pfad]});if(x.fehler){ui.entwurf={key,wert,fehler:x.fehler};spaeterRendern();return}
-    W.setze(p,pfad,x.weg);rechneWeg(p,pfad);
+    W.setze(p,pfad,x.weg);rechneWeg(p,pfad);nachziehen(p);
   }else if(key.startsWith('st:')){
-    const pfad=key.slice(3);const v=zahlOderText(pfad,wert);if(v===undefined){render();return}setze(st,pfad,v===null?'':v);
+    const pfad=key.slice(3);const v=zahlOderText(pfad,wert);if(v===undefined){render();return}setze(st,pfad,v===null?'':v);grundlagenNeu();
   }else if(key.startsWith('ks:')){const d=R.eingabe(wert);if(d===undefined){ui.meldung='«'+wert+'» ist keine Zahl.';render();return}st.kostenschaetzung=st.kostenschaetzung||{};st.kostenschaetzung[key.slice(3)]=d??''}
   else if(key.startsWith('ursache:')){st.ursachen=st.ursachen||{};st.ursachen[key.slice(8)]=wert}
   else if(key.startsWith('index:')){const [,i,feld]=key.split(':');const x=st.indizes[Number(i)];if(!x)return;
     if(feld==='wert'){const d=R.eingabe(wert);if(d===undefined||(d!==null&&!(Number(d)>0&&Number(d)<10000))){ui.meldung='Den Indexwert als Zahl eingeben, zum Beispiel 131,4.';render();return}x.wert=d??''}
-    else{if(st.indizes.some((y,j)=>j!==Number(i)&&y.quartal===wert)){ui.meldung='Für '+R.quartalText(wert)+' gibt es schon einen Wert.';render();return}x.quartal=wert}}
+    else{if(st.indizes.some((y,j)=>j!==Number(i)&&y.quartal===wert)){ui.meldung='Für '+R.quartalText(wert)+' gibt es schon einen Wert.';render();return}x.quartal=wert}grundlagenNeu()}
   else if(key.startsWith('gruppe:')){const [,kg,feld]=key.split(':');st.gruppen=st.gruppen||{};st.gruppen[kg]=st.gruppen[kg]||{};
     if(st.gruppen[kg].vorbelegt)st.gruppen[kg].vorbelegt=false;
     if(feld==='status'){if(wert)st.gruppen[kg].status='entfaellt';else delete st.gruppen[kg]}else st.gruppen[kg].notiz=wert}
@@ -1980,6 +2067,7 @@ root.addEventListener('click',ev=>{
   if(act==='el-loesen'&&e){for(const x of st.positionen||[])if(x.element===e.id)x.element='';st.elemente=st.elemente.filter(x=>x.id!==e.id);ui.elAuswahl=null;ui.kgAuswahl=e.kg;geaendert();render();return}
   if(act==='el-weg'&&e){
     if(ui.loeschen!==e.id){ui.loeschen=e.id;render();setTimeout(()=>{if(ui.loeschen===e.id){ui.loeschen=null;render()}},4000);return}
+    for(const x of (st.positionen||[]).filter(x=>x.element===e.id&&x.aufteilung))R.teilWeg(st,x.id);
     st.positionen=(st.positionen||[]).filter(x=>x.element!==e.id);st.elemente=st.elemente.filter(x=>x.id!==e.id);ui.elAuswahl=null;ui.loeschen=null;ui.kgAuswahl=e.kg;geaendert();render();return}
   if(act==='kg-entfaellt'){st.gruppen=st.gruppen||{};st.gruppen[d.kg]={status:'entfaellt',notiz:''};ui.kgAuswahl=d.kg;geaendert();render();
     setTimeout(()=>root.querySelector('[data-key="gruppe:'+CSS.escape(d.kg)+':notiz"]')?.focus(),0);return}
@@ -1989,19 +2077,36 @@ root.addEventListener('click',ev=>{
     const rest=blaetterUnter(d.kg).filter(x=>calc.blaetter.get(x)==='leer');
     st.gruppen=st.gruppen||{};for(const x of rest)st.gruppen[x]={status:'entfaellt',notiz:'nicht vorhanden'};
     ui.meldung=rest.length+(rest.length===1?' Kostengruppe':' Kostengruppen')+' als «entfällt» markiert: '+rest.join(', ')+'.';geaendert();render();return}
-  const p=d.id?st.positionen.find(x=>x.id===d.id):null;
+  const p=d.id?objekt(d.id):null;
+  if(act.startsWith('auf-')&&p){
+    const a=R.aufteilungVon(st,p.id);
+    if(act==='auf-eigene'){ui.eigene=p.id;render();return}
+    if(act==='auf-wie'){
+      const x=ui.eigeneListe?.[Number(d.i)];if(!x)return;const groesste=x.teile.reduce((m,t)=>t.prozent>m.prozent?t:m,x.teile[0]);
+      const b=R.setzeAufteilung(st,p.id,x.teile.map(t=>t===groesste?{kg:t.kg,art:'rest'}:{kg:t.kg,art:'prozent',wert:R.dezimal(t.prozent.toFixed(1))}),{neueId});if(!b)return;
+      b.grundlage='Anteile: '+x.name+(x.stand?', '+x.stand:'')+'.';ui.eigene=null;ui.auswahl=b.teile[0].position;for(const kg of teilKgs(b))aufklappenBis(kg);geaendert();render();return;
+    }
+    if(!a)return;
+    if(act==='auf-rechnen'){R.rechneAufteilung(st,a);geaendert();render();return}
+    if(act==='auf-weg'){const war=ui.auswahl,y=R.teilWeg(st,p.id);ui.entwurf=null;if(y){ui.auswahl=posNachId(war)?war:y.id;ui.meldung=R.aufteilungVon(st,y.id)?'':'Die Position steht wieder ganz in KG '+y.kg+'.'}geaendert();render();return}
+    if(act==='auf-heben'){
+      const m='auf:'+a.id;if(ui.loeschen!==m){ui.loeschen=m;render();setTimeout(()=>{if(ui.loeschen===m){ui.loeschen=null;render()}},4000);return}
+      const y=R.hebeAuf(st,a.id);ui.loeschen=null;ui.entwurf=null;ui.auswahl=y?.id||null;if(y)aufklappenBis(y.kg);geaendert();render();return;
+    }
+    return;
+  }
   if(act==='modus'&&p){p.modus=d.wert;geaendert();render();return}
   if(act.startsWith('weg-')&&p&&RECHENFELDER.has(d.feld)){
     const m='weg:'+p.id+':'+d.feld;ui.entwurf=null;
     if(act==='weg-loesen'&&ui.loeschen!==m){ui.loeschen=m;render();setTimeout(()=>{if(ui.loeschen===m){ui.loeschen=null;render()}},4000);return}
     ui.loeschen=null;
     const {weg,fokus}=W.tun(act.slice(4),W.von(p,d.feld),{i:Number(d.i),wert:d.feld==='kennwert.wert'?p.kennwert?.wert:p[d.feld],R,stellen:R.STELLEN[d.feld]});
-    W.setze(p,d.feld,weg);if(act==='weg-weg'||act==='weg-gilt')rechneWeg(p,d.feld);
+    W.setze(p,d.feld,weg);if(act==='weg-weg'||act==='weg-gilt')rechneWeg(p,d.feld);nachziehen(p);
     geaendert();render();if(fokus>=0)fokusAuf(m+':'+fokus+':text');return;
   }
   if(act==='entfaellt'&&p){p.status=p.status==='entfaellt'?'':'entfaellt';geaendert();render();return}
-  if(act==='modell-menge'&&p){if(R.ausModell(p)){ui.meldung='Die Menge kommt wieder aus dem Modell: '+R.zahl(p.menge,3)+' '+p.einheit+'.';geaendert();render()}return}
-  if(act==='kopie'&&p){const k=JSON.parse(JSON.stringify(p));k.id=neueId('p:');delete k.import;delete k.ausImportEntfernt;delete k.assistent;delete k.modell;st.positionen.splice(st.positionen.indexOf(p)+1,0,k);ui.auswahl=k.id;geaendert();render();return}
+  if(act==='modell-menge'&&p){if(R.ausModell(p)){nachziehen(p);ui.meldung='Die Menge kommt wieder aus dem Modell: '+R.zahl(p.menge,3)+' '+p.einheit+'.';geaendert();render()}return}
+  if(act==='kopie'&&p){const k=JSON.parse(JSON.stringify(p));k.id=neueId('p:');delete k.import;delete k.ausImportEntfernt;delete k.assistent;delete k.modell;delete k.aufteilung;st.positionen.splice(st.positionen.indexOf(p)+1,0,k);ui.auswahl=k.id;geaendert();render();return}
   if((act==='hoch'||act==='runter')&&p){
     // Nur innerhalb derselben KG und desselben Elements tauschen, wie Zeilen in Excel verschieben.
     const liste=st.positionen,i=liste.indexOf(p),gleich=x=>x.kg===p.kg&&(x.element||'')===(p.element||'');let j=i;
@@ -2009,10 +2114,11 @@ root.addEventListener('click',ev=>{
     if(j<0||j>=liste.length)return;[liste[i],liste[j]]=[liste[j],liste[i]];geaendert();render();return}
   if(act==='loeschen'&&p){
     if(ui.loeschen!==p.id){ui.loeschen=p.id;render();setTimeout(()=>{if(ui.loeschen===p.id){ui.loeschen=null;render()}},4000);return}
-    st.positionen=st.positionen.filter(x=>x.id!==p.id);ui.auswahl=null;ui.loeschen=null;ui.kgAuswahl=KG_MUSTER.test(String(p.kg||''))?p.kg:null;geaendert();render();return}
+    // Ein Teil einer Aufteilung: Das Ganze bleibt, der Rest nimmt seinen Betrag auf.
+    const y=p.aufteilung?R.teilWeg(st,p.id):null;if(y)ui.meldung='KG '+p.kg+' ist aus der Aufteilung genommen; ihr Betrag steht jetzt in KG '+y.kg+'.';else st.positionen=st.positionen.filter(x=>x.id!==p.id);ui.auswahl=null;ui.loeschen=null;ui.kgAuswahl=KG_MUSTER.test(String(p.kg||''))?p.kg:null;geaendert();render();return}
   if(act==='index-neu'){st.indizes=st.indizes||[];const vorhanden=new Set(st.indizes.map(x=>x.quartal));const q=[st.kostenstand,...quartale()].find(x=>x&&!vorhanden.has(x))||aktuellesQuartal();
     st.indizes.push({quartal:q,wert:''});geaendert();render();return}
-  if(act==='index-weg'){st.indizes.splice(Number(d.i),1);geaendert();render();return}
+  if(act==='index-weg'){st.indizes.splice(Number(d.i),1);grundlagenNeu();geaendert();render();return}
   if(act==='rezept-vorschlag'){st.rezepte=st.rezepte||{};st.rezepte[d.typ]={einheit:'m²',zeilen:R.rezeptVorschlag(d.kg)};
     ui.meldung='Rezept für '+d.typ+' angelegt. Es wirkt beim nächsten Import; Faktoren bei Bedarf anpassen.';geaendert();render();return}
   if(act==='rezept-zeile'){const rz=st.rezepte?.[d.typ];if(rz){rz.zeilen.push({kg:rz.zeilen[0]?.kg||'',faktor:'1'});geaendert();render()}return}
