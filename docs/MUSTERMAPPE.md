@@ -34,6 +34,12 @@ Im Reiter «Position» stehen unter «Anforderungen» die Vorgaben, je Zeile ode
 
 Die Prüfung ist eine Arbeitshilfe, keine Zusicherung; maßgebend sind Datenblatt und Norm. Die Seite für den Auftraggeber zeigt sie nicht.
 
+## Zonen und Flächen aus dem Modell
+
+Liegt ein Modell im Projekt, zeigt es unter **Modell › Räume**, welche Räume ein Bodenbelag nach seinen Zonen bedeckt, und misst sie. **Flächen in die Liste** bringt Zonen und Fläche von dort in die Positionen der Mappe. «Im Modell zeigen» an der Entscheidung führt zu den Räumen.
+
+Gelesen werden die Zonen so, wie sie auf der Seite stehen: Räume mit «·» getrennt, dahinter ihre Fläche, das Geschoss dort, wo es nötig ist, «in Strategie B auch …» für das, was nur dort gilt.
+
 ## Vorlegen und entscheiden
 
 - «PDF erstellen» erzeugt die Mappe so, wie sie beim Bearbeiten aussieht.

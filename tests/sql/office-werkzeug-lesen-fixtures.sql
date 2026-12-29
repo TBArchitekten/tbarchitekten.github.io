@@ -39,10 +39,10 @@ insert into public.office_kosten_instances(id,project_id,template_version,projec
      {"id":"p2","kg":"335","titel":"WDVS","modus":"menge","menge":"120","einheit":"m²","mengenquelle":{"art":"manuell"},"kennwert":{"art":"kennwert","wert":""}}],
     "elemente":[],"gruppen":{}}');
 
--- Ein abgelegtes Modell, wie es die Seite «Modell» beim Projekt festhält: Außenwände in 331 und ein Bodenbelag mit dem Code seines Musters.
+-- Ein abgelegtes Modell, wie es die Seite «Modell» beim Projekt festhält: Außenwände in 331, ein Bodenbelag mit dem Code seines Musters und zwei Räume.
 insert into public.office_projekt_angaben(project_id,schluessel,wert,stand,quelle,fundstelle) values
  ('e1000000-0000-4000-8000-0000000000e1','haus_modell',
-  '{"version":"modell-1","id":"f1000000-0000-4000-8000-0000000000aa","name":"Werkzeughaus.ifczip","geschrieben":"2026-12-20T10:00:00","gemessen":"2026-12-21","werte":{},"belege":{},"raeume":[],"zahlen":{"bauteile":5},
+  '{"version":"modell-1","id":"f1000000-0000-4000-8000-0000000000aa","name":"Werkzeughaus.ifczip","geschrieben":"2026-12-20T10:00:00","gemessen":"2026-12-21","werte":{},"belege":{},"raumarten":["Verkehrsfläche"],"raeume":[{"n":"Werkraum","nr":"0.02","q":56,"g":"Erdgeschoss","h":2.8},{"n":"Flur","nr":"0.01","q":24.4,"g":"Erdgeschoss","h":2.6,"c":0}],"zahlen":{"bauteile":5,"raeume":2},
     "mengen":[{"kg":"331","art":"Wand","typ":"AW-01","n":4,"f":100,"l":40,"v":30},{"kg":"353","art":"Decke","typ":"BO-01","n":1,"f":80,"l":0,"v":1}]}','angegeben','dokument','Werkzeughaus.ifczip');
 
 -- Kostenvergleich «Fenster» mit zwei Bietern.
@@ -81,7 +81,7 @@ insert into public.office_projektdokumente(id,project_id,art,owner_id) values
  ('f1000000-0000-4000-8000-0000000000f5','e1000000-0000-4000-8000-0000000000e1','entscheidungsliste','a1000000-0000-4000-8000-0000000000a1');
 insert into public.office_projektdokument_zeilen(id,dokument_id,nr,daten,created_by) values
  ('f1000000-0000-4000-8000-0000000000f2','f1000000-0000-4000-8000-0000000000f5',1,
-  '{"thema":"Boden Flure","status":"entschieden","entscheidung":"A: Eiche","entschieden_am":"2026-12-02","entscheider":"Bauherrschaft","muster":{"code":"BO-01","anforderungen":"R10 · Aufbau ≤ 15 mm"},"optionen":[{"id":"A","text":"Eiche","kennwert":"89 €/m²","muster_produkt":{"name":"Eiche Landhausdiele","merkmale":[{"feld":"Rutschhemmung","wert":"R10"},{"feld":"Stärke","wert":"14 mm"}]}},{"id":"B","text":"Linoleum"}]}',
+  '{"thema":"Boden Flure","status":"entschieden","entscheidung":"A: Eiche","entschieden_am":"2026-12-02","entscheider":"Bauherrschaft","muster":{"code":"BO-01","bezeichnung":"Eiche","zonen":"Flure 20 m²","flaeche":"20 m²","anforderungen":"R10 · Aufbau ≤ 15 mm"},"optionen":[{"id":"A","text":"Eiche","kennwert":"89 €/m²","muster_produkt":{"name":"Eiche Landhausdiele","merkmale":[{"feld":"Rutschhemmung","wert":"R10"},{"feld":"Stärke","wert":"14 mm"}]}},{"id":"B","text":"Linoleum"}]}',
   'a1000000-0000-4000-8000-0000000000a1'),
  ('f1000000-0000-4000-8000-0000000000f3','f1000000-0000-4000-8000-0000000000f5',2,
   '{"thema":"Boden Bäder","status":"offen","frage":"Welche Fliese?","optionen":[{"id":"A","text":"Feinsteinzeug"}]}','a1000000-0000-4000-8000-0000000000a1'),

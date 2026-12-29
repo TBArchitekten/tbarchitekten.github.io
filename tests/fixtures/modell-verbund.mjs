@@ -29,3 +29,9 @@ export const ENTSCHEIDUNGEN=[
   {id:'e3',nr:2,daten:{thema:'Fenster',frage:'Holz oder Holz-Aluminium?',status:'entschieden',entschieden_am:'2026-12-08',entscheider:'Familie Beispiel',entscheidung:'B: Holz-Aluminium',empfehlung:'B',optionen:[wahl('A','Holz',0,'890,00 €/m²','ac:ohne-334:334'),wahl('B','Holz-Aluminium',5,'980,00 €/m²','ac:ohne-334:334')]}},
   {id:'e4',nr:9,daten:{thema:'Dachfläche',frage:'Kies oder Begrünung?',status:'vertagt',kostenbezug:'KG 363',optionen:[{id:'A',text:'Kies'},{id:'B',text:'Begrünung'}]}},
   {id:'e5',nr:11,daten:{thema:'Pool',frage:'Mit oder ohne?',status:'entfällt',kostenbezug:'KG 331',optionen:[]}}];
+/* Dasselbe Projekt mit Mustern für die Böden, in zwei Strategien: Zonen und Flächen in Worten, wie das Büro sie schreibt. B2 nennt eine zu kleine Fläche, im Kinderzimmer
+   liegt in Strategie B noch nichts, und das Feinsteinzeug hat keine Farbe. */
+const belag=(id,nr,code,bezeichnung,strategie,zonen,flaeche,kosten,p)=>({id,nr,daten:{thema:code+' · '+bezeichnung,frage:'',status:'vorbereitet',empfehlung:'A',muster:{code,bezeichnung,strategie,zonen,flaeche,kosten,kosten_beleg:'Marktspanne',anforderungen:'',hinweise:''},optionen:[wahl('A',bezeichnung,p,'','')]}});
+export const BELAEGE=[belag('b1',21,'B1','Diele Eiche','A','Wohnen 33 · Schlafen 33 · Kind 32 m²; dazu die Treppe (6 m²)','98 m² ohne Treppe (V01)','120–150 €/m²',1),belag('b2',22,'B1','Terrazzo','B','Wohnen 33 · Küche 15 · Flur 16 m²','64 m²','180–240 €/m²',6),
+  belag('b3',23,'B2','Feinsteinzeug','A','Küche 12 · Flur 16 m²','28 m² (V01)','65–120 €/m²',7),belag('b4',24,'B3','Teppich','B','Schlafen 33 m²','33 m²','40–60 €/m²',8)];
+export const BODENPRODUKTE=[{id:pr(7),name:'Feinsteinzeug, unglasiert',hersteller:'Fliesenwerk',kategorie:'bodenbelag',farbe:''},{id:pr(8),name:'Teppich, gewebt',hersteller:'Weberei',kategorie:'bodenbelag',farbe:'#6f7f94'}];
