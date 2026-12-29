@@ -117,7 +117,9 @@ test('Die Gestalt: Glas steht hinten im Netz, Kanten sind, wo Flächen abknicken
 });
 
 test('Die Seite: alle Teile sind da, web-ifc in einer festen Fassung, im Register der Werkzeuge und im Projekt',()=>{
-  const h=lies('modell.html'),w=lies('modell-arbeiter.js'),s=lies('modell.js');for(const f of ['modell-kern','modell-bcf','modell-leser','modell-3d','modell'])assert.match(h,new RegExp('src="\\./'+f+'\\.js\\?v=\\w+"'));assert.match(w,/web-ifc@0\.0\.81\//);for(const f of ['ifc-lesen','modell-masse','modell-gestalt','modell-kern'])assert.match(w,new RegExp("'\\./"+f+"\\.js\\?v=\\w+'"));
+  const h=lies('modell.html'),w=lies('modell-arbeiter.js'),s=lies('modell.js');for(const f of ['modell-kern','modell-bcf','modell-leser','modell-3d','modell'])assert.match(h,new RegExp('src="\\./'+f+'\\.js\\?v=\\w+"'));assert.match(w,/web-ifc@0\.0\.81\//);for(const f of ['ifc-lesen','modell-masse','modell-gestalt','modell-kern','modell-plan'])assert.match(w,new RegExp("'\\./"+f+"\\.js\\?v=\\w+'"));
+  // Seite und Worker zeichnen mit derselben Fassung: Daran erkennt die Seite, ob ein abgelegter Grundriss noch gilt.
+  for(const f of ['modell-masse','modell-kern','modell-plan']){const v=t=>new RegExp(f+'\\.js\\?v=(\\w+)').exec(t)?.[1];assert.equal(v(h),v(w),f)}
   // Der Worker und die Seite nehmen dieselbe Fassung des Kerns.
   for(const f of ['modell-masse.js','modell-kern.js'])assert.equal(new RegExp(f.replace('.','\\.')+'\\?v=(\\w+)').exec(h)[1],new RegExp(f.replace('.','\\.')+'\\?v=(\\w+)').exec(w)[1],f);assert.equal(/modell-leser\.js\?v=(\w+)/.exec(h)[1],/modell-leser\.js\?v=(\w+)/.exec(lies('kostenberechnung.js'))[1]);
   assert.match(lies('app/office-werkzeug.js'),/'modell\.html'/);assert.match(lies('app/work.js'),/modell:\{page:'\.\.\/modell\.html',name:'Modell',single:true/);assert.doesNotMatch(/const OPTIONALE_ABSCHNITTE=\[[\s\S]*?\];/.exec(lies('app/work.js'))[0],/modell/);assert.match(lies('app/work-lens.js'),/modell:svg\(/);

@@ -2,7 +2,7 @@
    Seite bleibt derweil bedienbar. web-ifc kommt von jsDelivr, wie three.js und pdf.js. Die Datei verlässt den Rechner nicht.
    Nachrichten: {nr, art, …} hinein, {nr, stufe, anteil} unterwegs, {nr, ergebnis} oder {nr, fehler} am Ende. */
 'use strict';
-importScripts('./ifc-lesen.js?v=1','./modell-masse.js?v=1','./modell-gestalt.js?v=1','./modell-kern.js?v=2','./modell-plan.js?v=1');
+importScripts('./ifc-lesen.js?v=1','./modell-masse.js?v=1','./modell-gestalt.js?v=1','./modell-kern.js?v=3','./modell-plan.js?v=1');
 const WEBIFC=new URLSearchParams(self.location.search).get('webifc')||'https://cdn.jsdelivr.net/npm/web-ifc@0.0.81/';
 let bereit=null;const staende=new Map();
 const rechner=()=>{if(!bereit){bereit=(async()=>{importScripts(WEBIFC+'web-ifc-api-iife.js');const a=new self.WebIFC.IfcAPI();a.SetWasmPath(WEBIFC,true);await a.Init(undefined,true);a.SetLogLevel(self.WebIFC.LogLevel.LOG_LEVEL_OFF);return a})().catch(f=>{bereit=null;console.warn('web-ifc',f?.message);throw new Error('kein_programm')})}return bereit};

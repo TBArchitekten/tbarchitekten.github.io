@@ -5,7 +5,7 @@
 'use strict';
 const eigen=document.currentScript?.src||location.href;let arbeiter=null,nr=0;const offen=new Map();
 function worker(){
-  if(arbeiter)return arbeiter;const u=new URL('./modell-arbeiter.js?v=2',eigen);if(root.TBA_WEBIFC)u.searchParams.set('webifc',root.TBA_WEBIFC);arbeiter=new Worker(u);
+  if(arbeiter)return arbeiter;const u=new URL('./modell-arbeiter.js?v=3',eigen);if(root.TBA_WEBIFC)u.searchParams.set('webifc',root.TBA_WEBIFC);arbeiter=new Worker(u);
   arbeiter.onmessage=e=>{const {nr:n,stufe,anteil,ergebnis,fehler}=e.data,o=offen.get(n);if(!o)return;if(stufe){o.fortschritt?.(stufe,anteil);return}offen.delete(n);if(fehler!==undefined)o.nein(new Error(fehler));else o.ja(ergebnis)};
   // Bricht der Worker ab (Speicher voll), sagt es jede offene Frage, und der nächste Versuch beginnt neu.
   arbeiter.onerror=e=>{e.preventDefault?.();arbeiter?.terminate();arbeiter=null;for(const o of offen.values())o.nein(new Error('abgebrochen'));offen.clear()};return arbeiter;
