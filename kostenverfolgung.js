@@ -157,7 +157,7 @@ function rechnungTabelle(e){
 }
 function positionen(e){
   const l=[...e.positionen].filter(p=>p.von||p.nach||p.c?.ohne).sort((a,b)=>a.kg.localeCompare(b.kg)||(b.nach>a.nach?1:-1)),fremd=e.rest?[]:alle().filter(q=>q!==e&&q.rest).flatMap(q=>q.positionen).filter(p=>p.von||p.nach);
-  const dazu=darf&&!e.rest&&fremd.length?'<button type="button" class="kv-link" data-kv="position-dazu">Position dazunehmen</button>':'',luecke=e.luecke?.length?'<p class="kv-leise klein" style="margin:26px 0 0">Angeboten, im Budget steht dazu nichts: '+esc(e.luecke.join('; '))+'. '+dazu+'</p>':'';
+  const dazu=darf&&!e.rest&&fremd.length?'<button type="button" class="kv-link" data-kv="position-dazu">Position dazunehmen</button>':'',luecke=e.luecke?.length?'<p class="kv-leise klein" style="margin:26px 0 0">Angeboten, im Budget steht dazu nichts: '+e.luecke.map(l=>esc(l.titel)+' <span style="white-space:nowrap">('+genau(l.cent)+' €)</span>').join('; ')+'. '+dazu+'</p>':'';
   if(!l.length&&!fremd.length)return luecke;const nr=p=>s((p.c||p.b).p?.titel)||s((p.c||p.b).p?.bauteiltyp)||R.katalogTitel(kobe.state,p.kg)||'Position';
   return luecke+'<details class="kv-mehr"'+(l.length?'':' open')+'><summary>'+(l.length?wort(l.length,'Position','Positionen')+' der Kostenberechnung':'Noch keine Position der Kostenberechnung zugeordnet')+'</summary><ul class="kv-positionen">'+l.map(p=>'<li><span>'+p.kg+'</span><span>'+esc(nr(p))+(p.nach!==p.von?' <small class="kv-leise klein">Budget '+genau(p.von)+' €</small>':'')+'</span><span>'+(p.c?.ohne?'ohne Betrag':genau(p.nach)+' €')+'</span>'+(darf&&!e.rest?knopfWeg('position-weg',p.id,'Nicht hier'):'<span></span>')+'</li>').join('')+'</ul>'+
     (dazu&&!luecke?'<p>'+dazu+'</p>':'')+'</details>';

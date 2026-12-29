@@ -38,7 +38,7 @@ Damit nichts zweimal zählt:
 - Ein Kostenvergleich und eine Vergabe sind eine Einheit, wenn sie gleich heißen oder fast dieselben Positionen meinen. Es zählt die jüngere Auskunft; Tage geben den Ausschlag, wo es nur ein bepreistes LV gibt.
 - Liegt der größere Teil dessen, was ein Kostenvergleich meint, schon bei einer Einheit mit Preis, ist er überholt (`statt`). Von zwei Kostenvergleichen für dasselbe zählt der jüngere, und der Hinweis nennt, wo die Positionen stehen (`bei`).
 - Abgelegte Vergaben und Kostenvergleiche zählen nur, wenn ein Auftrag auf ihnen beruht (`geltende`).
-- `luecke` nennt Leistungen eines Angebots, zu denen im Budget nichts steht.
+- `luecke` nennt Leistungen eines Angebots, zu denen im Budget nichts steht, mit ihrem Betrag nach Nachlass; sie sind eine eigene Ursache, nicht «Preise der Firmen». Ein Auftrag ohne jede Position der Kostenberechnung zählt ganz dazu.
 
 ## Datenbank
 

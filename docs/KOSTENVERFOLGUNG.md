@@ -21,7 +21,7 @@ Die **Prognose** nimmt für jede Vergabeeinheit die jüngste Auskunft:
 
 Abschläge ändern die Prognose nicht, solange sie unter dem Auftrag bleiben. Gerechnet wird netto; ein Tippen auf **netto** zeigt alles mit Umsatzsteuer.
 
-**Warum es mehr ist** teilt den Unterschied auf: Entscheidungen der Bauherrschaft, Nachträge, Preise der Firmen, Änderungen der Planung, Mengen und Abrechnung. Zusammen ergeben sie genau den Unterschied. Eine Entscheidung zählt mit, sobald sie in der Kostenberechnung steht; was noch fehlt, steht unter der Tabelle.
+**Warum es mehr ist** teilt den Unterschied auf: Entscheidungen der Bauherrschaft, Nachträge, was im Budget nicht vorgesehen war, Preise der Firmen, Änderungen der Planung, Mengen und Abrechnung. Zusammen ergeben sie genau den Unterschied. Eine Entscheidung zählt mit, sobald sie in der Kostenberechnung steht; was noch fehlt, steht unter der Tabelle.
 
 **Nach Kostengruppe** zeigt dieselben Summen nach DIN 276.
 
@@ -34,7 +34,7 @@ Jede Vergabe und jeder Kostenvergleich des Projekts ist eine Einheit. Welche Pos
 
 Gibt es für dieselbe Leistung beides, sind sie eine Einheit, und es zählt die jüngere Auskunft. Was niemandem gehört, steht am Ende als «noch offen».
 
-Steht zu einem Teil eines Angebots im Budget nichts, nennt ihn die Seite. **Position dazunehmen** ordnet zu, was dort an anderer Stelle steht; sonst zählte es doppelt.
+Steht zu einem Teil eines Angebots im Budget nichts, nennt ihn die Seite mit seinem Betrag; er zählt als «Im Budget nicht vorgesehen», nicht als höherer Preis. Steht er dort an anderer Stelle, ordnet ihn **Position dazunehmen** zu; sonst zählte er doppelt.
 
 - **Neue Vergabeeinheit**: für einen Auftrag ohne Ausschreibung, etwa nach einem einzelnen Angebot. Name und Gewerke genügen.
 - **Bearbeiten**: Nummer, Name und Gewerke einer Einheit.

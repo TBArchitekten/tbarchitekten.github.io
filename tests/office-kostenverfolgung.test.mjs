@@ -52,7 +52,7 @@ test('Zuordnen: jede Position gehört zu genau einer Einheit, von Hand gesetzt g
   // Zwei Einheiten wollen dieselbe Position: Eine bekommt sie.
   const y=nur([...F.AUFTRAEGE,{id:F.A(9),nr:'09',titel:'Zimmerer, Teil 2',gewerke:['ZI'],positionen_dazu:['p:kv19']}].map(a=>a.id===F.A(2)?{...a,positionen_dazu:['p:kv19']}:a));stimmt(y,155000000n);
   // Ein Auftrag, zu dem es keine Position gibt, zählt; ein LV ohne Gegenstück zählt erst, wenn jemand sagt, was es ersetzt.
-  const z=nur([{id:F.A(8),nr:'20',titel:'Bauschild',gewerke:['XYZ'],auftrag_cent:120000,auftrag_am:'2027-03-01'}]);assert.deepEqual([zeile(z,'Bauschild').budget,zeile(z,'Bauschild').prognose],[0n,120000n]);
+  const z=nur([{id:F.A(8),nr:'20',titel:'Bauschild',gewerke:['XYZ'],auftrag_cent:120000,auftrag_am:'2027-03-01'}]);assert.deepEqual([zeile(z,'Bauschild').budget,zeile(z,'Bauschild').prognose,z.ursachen.find(u=>u.key==='luecke')?.text],[0n,120000n,'Bauschild']);
   const aufzug=structuredClone(F.VERGABEN[2]);Object.assign(aufzug,{id:F.V(7),titel:'Aufzug',ve:'12'});aufzug.state.lv.gewerke=['AUF'];aufzug.state.lv.bereiche[0].positionen[0].kg='461';const w=nur([],{vergaben:vergaben([aufzug])});assert.deepEqual([w.neben.map(e=>e.titel),w.hinweise.map(h=>h.art),w.summe.prognose],[['Aufzug'],['ohne_budget'],156960000n]);
 });
 
@@ -101,9 +101,11 @@ test('Dieselbe Leistung zählt nie zweimal: Die Vergabe löst den früheren Kost
 
 test('Was angeboten ist und im Budget fehlt, steht als Hinweis da, bis es jemand zuordnet', ()=>{
   const h=F.heute();h.positionen.find(p=>p.id==='p:kv6').status='entfaellt';
-  const k=vergleich('k1','Holzbau',[['Wände',['p:kv7'],[],[104000]],['Kran und Transport',[],[],[18000]],['Gerüst',[],['391'],[9000]],['Dach',['p:kv8'],[],[91000]]],{kobe:h});assert.deepEqual(k.ohneKobe,['Kran und Transport','Gerüst']);
-  const x=bild({auftraege:[],nachtraege:[],rechnungen:[],vergaben:[],vergleiche:[k]});assert.deepEqual(x.hinweise,[{art:'luecke',einheit:'k:k1',titel:'Holzbau',zeilen:['Kran und Transport','Gerüst']}]);
-  const y=bild({auftraege:[{id:F.A(33),nr:'',titel:'Holzbau',kostenvergleich_id:'k1',gewerke:[],positionen_dazu:['p:kv6']}],nachtraege:[],rechnungen:[],vergaben:[],vergleiche:[k]});assert.deepEqual([y.hinweise,zeile(y,'Holzbau').positionen.map(p=>p.id).sort()],[[],['p:kv6','p:kv7','p:kv8']]);
+  const k=vergleich('k1','Holzbau',[['Wände',['p:kv7'],[],[104000]],['Kran und Transport',[],[],[18000]],['Gerüst',[],['391'],[9000]],['Dach',['p:kv8'],[],[91000]]],{kobe:h}),zeilen=[{titel:'Kran und Transport',cent:1800000n},{titel:'Gerüst',cent:900000n}];assert.deepEqual(k.ohneKobe,zeilen);
+  const x=bild({heute:h,auftraege:[],nachtraege:[],rechnungen:[],vergaben:[],vergleiche:[k]});stimmt(x,155000000n);assert.deepEqual(x.hinweise,[{art:'luecke',einheit:'k:k1',titel:'Holzbau',zeilen}]);
+  // Teurer, weil es im Budget fehlt, ist etwas anderes als teurer wegen der Preise.
+  assert.deepEqual(x.ursachen.filter(u=>['luecke','preis'].includes(u.key)).map(u=>[u.titel,u.cent,u.text]),[['Im Budget nicht vorgesehen',2700000n,'Kran und Transport; Gerüst'],['Preise der Firmen',900000n,'ein Angebot']]);
+  const y=bild({auftraege:[{id:F.A(33),nr:'',titel:'Holzbau',kostenvergleich_id:'k1',gewerke:[],positionen_dazu:['p:kv6']}],nachtraege:[],rechnungen:[],vergaben:[],vergleiche:[k]});assert.equal(zeile(y,'Holzbau').ursachen.luecke,0n);assert.deepEqual([y.hinweise,zeile(y,'Holzbau').positionen.map(p=>p.id).sort()],[[],['p:kv6','p:kv7','p:kv8']]);
   // Ein abgelegter Kostenvergleich zählt nicht mehr, außer ein Auftrag beruht auf ihm.
   const l=[{id:'a'},{id:'b',is_archived:true},{id:'c',is_archived:true}];assert.deepEqual([KV.geltende(l,[{kostenvergleich_id:'c'},{kostenvergleich_id:null}],'kostenvergleich_id').map(q=>q.id),KV.geltende(l,[{kostenvergleich_id:'c',is_archived:true}],'kostenvergleich_id').map(q=>q.id),KV.geltende(null,null,'x')],[['a','c'],['a'],[]]);
 });

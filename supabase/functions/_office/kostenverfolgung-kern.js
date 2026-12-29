@@ -66,7 +66,7 @@ function ausKostenvergleich(zeile,{K,R,kobe=null}){
   const erster=st.bieter.find(b=>r.rang[b.id]?.netto===1),nimm=b=>({cent:r.bieter[b.id].wertung.netto,je:new Map()});if(erster)out.angebot=nimm(erster);
   const b=st.bieter.find(x=>x.id===st.vergabe.bieter);if(b&&r.bieter[b.id].wertung.netto>0n)out.vorschlag={...nimm(b),firma:s(b.name),vollstaendig:r.bieter[b.id].vollstaendig};
   // Was angeboten ist und wozu in der Kostenberechnung nichts steht: Steht es dort an anderer Stelle, zählte es doppelt.
-  const wer=out.vorschlag?b:erster;if(kobe&&wer)out.ohneKobe=r.zeilen.filter(z=>z.gruppe==='vergleichbar'&&z.werte[wer.id]?.nutzbar&&(z.kobe.quelle!=='verknuepft'||!z.kobe.wert)).map(z=>s(mit.find(q=>q.id===z.id)?.titel)||'ohne Titel');
+  const wer=out.vorschlag?b:erster;if(kobe&&wer)out.ohneKobe=r.zeilen.filter(z=>z.gruppe==='vergleichbar'&&z.werte[wer.id]?.nutzbar&&(z.kobe.quelle!=='verknuepft'||!z.kobe.wert)).map(z=>{const c=z.werte[wer.id].wert.netto;return {titel:s(mit.find(q=>q.id===z.id)?.titel)||'ohne Titel',cent:c-prozentVon(c,wer.nachlass)}});
   return out;
 }
 
@@ -126,7 +126,7 @@ function welchesBudget(staende,wahl={}){
   return (staende||[]).find(v=>v.id===wahl?.stand)||ab.find(v=>!v.stufe||v.stufe==='berechnung')||ab[0]||null;
 }
 const GRUND=Object.freeze({bauherrschaft:'Bauherrschaft',planung:'Planung',baugrund:'Baugrund',menge:'Mengen',behoerde:'Behörde',firma:'Firma',sonstiges:'Sonstiges'}),STAND_NACHTRAG=Object.freeze({erwartet:'erwartet',offen:'zu entscheiden',beauftragt:'beauftragt',abgelehnt:'abgelehnt'});
-const URSACHEN=Object.freeze([['entscheidung','Entscheidungen der Bauherrschaft'],['nachtrag','Nachträge'],['preis','Preise der Firmen'],['planung','Änderungen der Planung'],['abrechnung','Mengen und Abrechnung']]);
+const URSACHEN=Object.freeze([['entscheidung','Entscheidungen der Bauherrschaft'],['nachtrag','Nachträge'],['luecke','Im Budget nicht vorgesehen'],['preis','Preise der Firmen'],['planung','Änderungen der Planung'],['abrechnung','Mengen und Abrechnung']]);
 // Die Positionen eines Standes mit dem, was sie zählen
 function positionen(state,R){
   const out=new Map();if(!state)return out;const e=R.berechne(state),p=new Map((state.positionen||[]).map(x=>[x.id,x])),el=new Map((state.elemente||[]).map(x=>[x?.id,s(x?.titel)]));
@@ -207,7 +207,9 @@ function bilde({budget=null,heute=null,auftraege=[],nachtraege=[],rechnungen=[],
     e.prognose=fertig?e.abgerechnet:max(e.basis.cent+e.nachtrag,e.abgerechnet);e.delta=e.prognose-e.budget;
     // Mehr oder weniger, als nach den Nachträgen und Entscheidungen zu erwarten war
     const bauherr=nt(n=>n.grund==='bauherrschaft'),markt=e.basis.art!=='kosten';
-    e.ursachen={entscheidung:e.aenderung.entscheidung+bauherr,nachtrag:e.nachtrag-bauherr,preis:markt?e.basis.cent-e.budget-e.aenderung.entscheidung-e.aenderung.planung:e.aenderung.preis,planung:e.aenderung.planung,abrechnung:e.prognose-e.basis.cent-e.nachtrag};
+    // Angeboten oder beauftragt, aber im Budget steht dazu nichts: teurer nicht wegen der Preise, sondern weil es fehlt. Es sei denn, es steht dort an anderer Stelle.
+    e.luecke=markt&&e.genau&&!a?.positionen_dazu?.length?k.ohneKobe||[]:[];const fehlt=markt&&!e.positionen.length?e.basis.cent:summe(e.luecke.map(l=>l.cent));
+    e.ursachen={entscheidung:e.aenderung.entscheidung+bauherr,nachtrag:e.nachtrag-bauherr,luecke:fehlt,preis:markt?e.basis.cent-e.budget-e.aenderung.entscheidung-e.aenderung.planung-fehlt:e.aenderung.preis,planung:e.aenderung.planung,abrechnung:e.prognose-e.basis.cent-e.nachtrag};
     e.stufe=fertig?'fertig':e.basis.art;e.auftragNetto=au===null?null:au+e.beauftragt;
   }
   // Ein LV oder Angebot, zu dem im Budget nichts steht, zählt erst, wenn jemand sagt, was es ersetzt; ein Auftrag zählt immer.
@@ -217,9 +219,10 @@ function bilde({budget=null,heute=null,auftraege=[],nachtraege=[],rechnungen=[],
   const von=f=>summe(zaehlen.map(f)),su={budget:von(e=>e.budget),prognose:von(e=>e.prognose),abgerechnet:von(e=>e.abgerechnet),beauftragt:von(e=>e.auftragNetto===null||e.fertig?0n:max(0n,e.auftragNetto-e.abgerechnet)),bezahlt:von(e=>e.rechnungen.bezahlt)};
   su.delta=su.prognose-su.budget;su.offen=su.prognose-su.abgerechnet-su.beauftragt;
   const wort=(n,ein,mehr)=>['null','ein','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf'][n]===undefined||n===0?n+' '+mehr:n===1?ein:['','','zwei','drei','vier','fünf','sechs','sieben','acht','neun','zehn','elf','zwölf'][n]+' '+mehr;
-  const kurz=l=>l.length>3?l.slice(0,2).join(', ')+' und '+(l.length-2)+' weitere':l.join(', '),arten=a=>zaehlen.filter(e=>e.basis.art===a).length;
+  const kurz=(l,trenner=', ')=>l.length>3?l.slice(0,2).join(trenner)+' und '+(l.length-2)+' weitere':l.join(trenner),arten=a=>zaehlen.filter(e=>e.basis.art===a).length;
   const text={
     entscheidung:kurz([...new Set([...zaehlen.flatMap(e=>e.entschieden),...zaehlen.flatMap(e=>e.nachtraege.filter(x=>x.zaehlt&&x.cent&&x.n.grund==='bauherrschaft').map(x=>s(x.n.titel)))])]),
+    luecke:kurz(zaehlen.flatMap(e=>e.ursachen.luecke?e.positionen.length?e.luecke.map(l=>l.titel):[e.titel]:[]),'; '),
     nachtrag:kurz(zaehlen.flatMap(e=>e.nachtraege.filter(x=>x.zaehlt&&x.cent&&x.n.grund!=='bauherrschaft').map(x=>s(x.n.titel)))),
     preis:[arten('auftrag')&&wort(arten('auftrag'),'ein Auftrag','Aufträge'),arten('vorschlag')&&wort(arten('vorschlag'),'ein Vergabevorschlag','Vergabevorschläge'),arten('angebot')&&wort(arten('angebot'),'ein Angebot','Angebote'),arten('lv')&&wort(arten('lv'),'ein LV','LVs')].filter(Boolean).join(', '),
     planung:'Kostenberechnung seit dem Budget fortgeschrieben',abrechnung:zaehlen.filter(e=>e.ursachen.abrechnung).map(e=>e.titel).slice(0,3).join(', ')};
@@ -229,8 +232,7 @@ function bilde({budget=null,heute=null,auftraege=[],nachtraege=[],rechnungen=[],
     if(e.statt===true)continue;const l=(e.meint.length?e.meint:[...alle.values()].filter(x=>passt(e,x,false))).filter(x=>x.von||x.nach),bei=[...new Set(l.map(x=>zaehlen.find(u=>u.positionen.includes(x))).filter(u=>u&&!u.rest))];
     hinweise.push({art:'ohne_budget',einheit:e.id,titel:e.titel,cent:e.basis.cent,...(bei.length?{bei:bei.slice(0,3).map(u=>u.titel)}:{})});
   }
-  // Angeboten, aber nichts im Budget: Der Unterschied ist echt, oder es steht dort an anderer Stelle und zählt doppelt.
-  for(const e of zaehlen){e.luecke=e.genau&&!e.auftrag?.positionen_dazu?.length?e.vergleich.ohneKobe||[]:[];if(e.luecke.length)hinweise.push({art:'luecke',einheit:e.id,titel:e.titel,zeilen:e.luecke})}
+  for(const e of zaehlen)if(e.luecke.length)hinweise.push({art:'luecke',einheit:e.id,titel:e.titel,zeilen:e.luecke});
   const ohneBetrag=von(e=>BigInt(e.ohneBetrag));if(ohneBetrag)hinweise.push({art:'ohne_betrag',zahl:Number(ohneBetrag)});
   for(const x of entscheidungen)if(!x.wie&&x.cent!==null)hinweise.push({art:'entscheidung',nr:x.nr,titel:s(x.thema),cent:x.mehr?.cent??null});
   return {einheiten:zaehlen,neben,summe:su,ursachen,gruppen:nachKostengruppe(zaehlen),zuTun:zuTun(zaehlen,tag),hinweise};
