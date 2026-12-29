@@ -5,3 +5,5 @@
 office-assistant
 office-romy-mission-runner
 office-messung
+# 29.12.2026, mit Window: Der Chat im Hintergrund, nach dem seit dem 11.11.2026 niemand mehr fragt (Gari: «sí, hazlo»).
+isabella-chat-runner

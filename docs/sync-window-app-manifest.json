@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "750d2547ec2072a3aa188656788345c1042d6b5e",
+  "source_sha": "278463643c4cce649ace0e9239a7a2fa9c0bfd92",
   "mode": "app",
   "files": [
     {
@@ -12,8 +12,8 @@
     {
       "source": "apps/isabella/assistant-i18n.js",
       "target": "app/assistant-i18n.js",
-      "sha": "8dd7a9d5e9ba46ff770253437ba3850722335cbd",
-      "bytes": 8590
+      "sha": "bd7eae3e9b106971a543e9068f5b3b92c7b3c56c",
+      "bytes": 8300
     },
     {
       "source": "apps/isabella/chat-stream-recovery.js",

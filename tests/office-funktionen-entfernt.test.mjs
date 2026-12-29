@@ -9,7 +9,7 @@ const read=p=>readFileSync(new URL(p,wurzel),'utf8');
 const liste=read('supabase/retired-functions.txt').split('\n').map(z=>z.trim()).filter(z=>z&&!z.startsWith('#'));
 
 test('Die Liste: nur einfache Namen, ohne Ordner und ohne Eintrag in config.toml',()=>{
-  assert.deepEqual(liste,['office-assistant','office-romy-mission-runner','office-messung']);
+  assert.deepEqual(liste,['office-assistant','office-romy-mission-runner','office-messung','isabella-chat-runner']);
   const cfg=read('supabase/config.toml');
   for(const f of liste){
     assert.match(f,/^[a-z0-9-]+$/);

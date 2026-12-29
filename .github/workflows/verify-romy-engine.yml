@@ -34,7 +34,6 @@ jobs:
             supabase/functions/isabella-capability-runner/index.ts \
             supabase/functions/isabella-capability-runtime/index.ts \
             supabase/functions/isabella-chat/index.ts \
-            supabase/functions/isabella-chat-runner/index.ts \
             supabase/functions/isabella-delivery-runner/index.ts \
             supabase/functions/isabella-dream/index.ts \
             supabase/functions/isabella-heartbeat/index.ts \

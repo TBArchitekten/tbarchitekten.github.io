@@ -270,19 +270,15 @@ test('Zwei zugleich lesen ein Paket nicht zweimal; was scheitert, wartet und lä
   // Was sich geändert hat, steht dabei.
   sb.db.office_projekt_angaben.at(-1).wert={hoehe:9.5};await auf({jetzt:'2026-12-28T12:00:00Z',rufe:async a=>{const e=await modell()(a);e.punkte[0].stand='offen';return e}});assert.ok(zu(sb,'rettung').ergebnis.anders.length>0&&zu(sb,'rettung').ergebnis.anders.every(y=>y.nach==='offen'&&y.am==='2026-12-28T12:00:00Z'));
 });
-test('Das Guthaben: Ist es aufgebraucht, zählt der Versuch nicht; und im Hintergrund hört das Lesen auf, bevor es aufgebraucht ist',async()=>{
+test('Das Guthaben: Ist es aufgebraucht, zählt der Versuch nicht, und danach geht es weiter; eine Grenze je Tag gibt es nicht',async()=>{
   const sb=datenbank(),leer=async()=>{throw Error('modell_429 credit_balance_exhausted')};
   for(const t of ['10','12','14','16']){const r=await BP.nachpruefen(sb,[p0],m,{rufe:leer,heute:TAG,jetzt:'2026-12-28T'+t+':00:00Z'});assert.equal(r.fehler.length,4,t);sb.uhr='2026-12-28T'+t+':00:00Z'}
   assert.ok(sb.db.office_baurecht.filter(z=>z.fehler).every(z=>z.versuche===0));assert.ok(BP.ohneGuthaben(Error('modell_429 insufficient_quota')));assert.ok(!BP.ohneGuthaben(Error('modell_429 rate_limit_exceeded')));assert.ok(!BP.ohneGuthaben(Error('modell_unlesbar')));
   // Mit Guthaben geht es eine Stunde später weiter, nicht erst am nächsten Tag.
   const log=[],lauf=jetzt=>BP.nachpruefen(sb,[p0],m,{rufe:modell(log),heute:TAG,jetzt});assert.equal((await lauf('2026-12-28T16:30:00Z')).geprueft.length,4,'die nächsten vier');assert.equal((await lauf('2026-12-28T17:10:00Z')).geprueft.length,4);
-  // 1,2 Mio. gelesene Tokens, davon 200 000 wiederholt, und 200 000 geschriebene sind 2,02 $: Im Hintergrund ist für heute Schluss.
-  sb.db.office_ki_verbrauch=[{funktion:'baurecht',input_tokens:1200000,cached_input_tokens:200000,output_tokens:200000,created_at:'2026-12-28T12:00:00Z'},{funktion:'wissen_pflege',input_tokens:9e6,cached_input_tokens:0,output_tokens:0,created_at:'2026-12-28T12:00:00Z'}];
-  const n=log.length,r=await lauf('2026-12-28T17:20:00Z');assert.deepEqual([r.grenze,r.geprueft,r.fehler],[true,[],[]]);assert.ok(r.offen>0);assert.equal(log.length,n);
-  // Wer den Reiter öffnet, wartet nicht auf morgen.
-  const offen=(await BP.stand(sb,p0,m,{heute:TAG,jetzt:'2026-12-28T17:20:00Z'})).pakete.find(p=>p.status!=='aktuell'&&!p.ruht);assert.equal((await BP.paketPruefen(sb,p0,m,{paket:offen.id,rufe:modell(log),heute:TAG,jetzt:'2026-12-28T17:20:00Z'})).status,'geprueft');
-  // Am nächsten Tag liest es weiter; was andere Aufgaben verbrauchen, zählt hier nicht.
-  assert.ok((await lauf('2026-12-29T12:30:00Z')).geprueft.length>0);
+  // Was es kostet, steht in «Kosten»; das Lesen selbst hält nichts davon an.
+  sb.db.office_ki_verbrauch=[{funktion:'baurecht',input_tokens:9e6,cached_input_tokens:0,output_tokens:9e5,created_at:'2026-12-28T17:00:00Z'}];
+  const n=log.length,r=await lauf('2026-12-28T17:20:00Z');assert.ok(r.geprueft.length>0&&!r.fehler.length&&log.length>n);
 });
 test('Im Hintergrund: ein Projekt und höchstens vier Pakete je Lauf; ist nichts neu, genügt ein Blick',async()=>{
   const sb=datenbank(),log=[],C={},lauf=jetzt=>BP.nachpruefen(sb,[p0],m,{rufe:modell(log),heute:TAG,jetzt});let r=await lauf('2026-12-28T10:00:00Z');assert.equal(r.geprueft.length,4);const n=r.offen+4,laeufe=[];let t=0;while(r&&t++<9){r=await lauf('2026-12-28T1'+t+':00:00Z');if(r)laeufe.push(r.geprueft.join())}assert.equal(sb.db.office_baurecht.filter(z=>z.geprueft_am&&!['vorab','gesamt'].includes(z.paket)).length,n);assert.equal(r,null);

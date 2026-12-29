@@ -9,7 +9,7 @@ export const SOURCE_REPO='gari01234/minds';
 export const ENGINE_FUNCTIONS=new Set([
   'isabella-agent-shadow','isabella-artifact','isabella-artifact-intake',
   'isabella-capability-runner','isabella-capability-runtime','isabella-chat',
-  'isabella-chat-runner','isabella-delivery-runner','isabella-dream',
+  'isabella-delivery-runner','isabella-dream',
   'isabella-heartbeat','isabella-live-session','isabella-mission-runner',
   'isabella-operating-model','isabella-presence','isabella-routine-runner',
   'isabella-runtime-mcp','isabella-self-review','isabella-transcribe',
