@@ -27,7 +27,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Archivos: `app/planner-frist.js` (neu), `app/planner-terminplan-sync.js` (mit Kopie in `_office/`), `app/work.js`, `app/task-detail.js`, `app/planner-wochen.js`, `app/work-buckets.css`, `_office/werkzeug-lesen.mjs`, Anleitungen, Tests.
 - Base de datos: kein neues Schema. «So lassen» steht in `metadata.office_planner.terminplan.eigen` der Karte. Die 18 eindeutigen der 23 Karten hat Claude am 29.12.2026 um 20:52 auf Garis Wunsch an den Terminplan angeglichen; fünf blieben, bei ihnen ist der Terminplan zu prüfen.
 - Deploy de funciones: `office-werkzeug-lesen` nach dem Zusammenführen, noch nicht geschehen.
-- Cómo se probó: Regeln einzeln (Frist, bewusst anders, schon vorbei, Verknüpfung ohne Vorgang), im Browser mit dem wirklichen Fenster der App: übernehmen, so lassen, Rückgängig, fremde Änderung dazwischen, offene Karte; 23 Testdateien mit Karten im Browser, dazu Safari. Am echten Schema mit Sitzungen von Projektleitung, Team und einem Mitglied ohne Team.
+- Cómo se probó: Regeln einzeln (Frist, bewusst anders, schon vorbei, Verknüpfung ohne Vorgang), im Browser mit dem wirklichen Fenster der App: übernehmen, so lassen, Rückgängig, fremde Änderung dazwischen, offene Karte; 22 Testdateien mit Karten im Browser, dazu Safari. Am echten Schema mit Sitzungen von Projektleitung, Team und einem Mitglied ohne Team.
 - Aprendizaje: Ein Knopf, an den jemand denken muss, ist keine Verbindung. Wo zwei Stellen dasselbe sagen sollen, zeigt das Office den Unterschied dort, wo gearbeitet wird.
 - Quedó pendiente o sin probar: ob Karten, deren Tage nie jemand von Hand geändert hat, dem Terminplan von selbst folgen sollen (Vorschlag an Gari, nicht gebaut).
 - PR: (siehe Merge)
