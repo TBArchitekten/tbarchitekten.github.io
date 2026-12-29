@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Erfundene Kennungen wie «p1» in den Tests verdeckten einen Fehler, den jede echte Kennung auslöst. Prüfdaten brauchen dieselbe Form wie die wirklichen.
 - Quedó pendiente o sin probar: nichts.
 - Nachtrag: PR #532 wurde am 29.12.2026 um 13:38 zusammengeführt; `office-werkzeug-lesen` ausgeliefert um 13:39; 23 Dateien verglichen, alle gleich.
-- PR: (siehe Merge)
+- PR: #533
 
 ---
 
