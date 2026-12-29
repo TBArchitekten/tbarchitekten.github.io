@@ -9,7 +9,7 @@ const root=document.getElementById('kv'),inApp=!!window.WINDOW_NATIVE?.available
 const PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug',ANLEITUNG='./anleitung.html?id=kostenverfolgung',MERKE='tba.office.kostenverfolgung.ansicht';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),$=q=>root.querySelector(q);
 const heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'}),deTag=t=>KV.deTag(s(t).slice(0,10)),muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data};
-let ich='',projekt=null,darf=false,leitet=false,kosten=[],staende=[],katalog=G.index(null),wahl={},budget=null,kobe=null,d={auftraege:[],nachtraege:[],rechnungen:[],vergaben:[],vergleiche:[],zeilen:[]},roh={vergaben:new Map(),vergleiche:new Map()},namen=new Map(),modell=false,x=null,uhr=0,offeneKg=new Set(),alleOffenen=false,laedt=null;
+let ich='',projekt=null,darf=false,leitet=false,kosten=[],staende=[],katalog=G.index(null),wahl={},budget=null,kobe=null,d={auftraege:[],nachtraege:[],rechnungen:[],vergaben:[],vergleiche:[],zeilen:[]},roh={vergaben:new Map(),vergleiche:new Map()},namen=new Map(),modell=false,x=null,uhr=0,offeneKg=new Set(),alleOffenen=false,laedt=null,nochmal=false;
 const ansicht=(()=>{try{return {sicht:'vergabe',brutto:false,...JSON.parse(localStorage.getItem(MERKE)||'{}')}}catch{return {sicht:'vergabe',brutto:false}}})(),merke=()=>{try{localStorage.setItem(MERKE,JSON.stringify(ansicht))}catch{/* nur eine Vorliebe */}};
 
 /* ---------- Zahlen ---------- */
@@ -45,7 +45,7 @@ async function laden(){
     eq(sb.from('office_kostenvergleiche').select('id,titel,updated_at,state')).eq('is_archived',false).order('updated_at',{ascending:false}),eq(sb.from('office_auftraege').select('*')).eq('is_archived',false),eq(sb.from('office_nachtraege').select('*')),
     eq(sb.from('office_rechnungen').select('id,project_id,auftrag_id,art,nr,nummer,datum,eingegangen_am,zeitraum,gefordert_cent,geprueft_cent,einbehalt_cent,skonto_cent,zahlbar_cent,stand,geprueft_am,geprueft_von,bezahlt_am,bezahlt_cent,datei_id,vermerk_id,pruefung,notiz,server_revision')).limit(1000),
     sb.from('office_gewerke').select('code,name,stlb,block,reihenfolge,vorlauf_wochen,witterung,aliase,aktiv').order('reihenfolge').limit(200),eq(sb.from('office_projekt_angaben').select('schluessel,wert')).in('schluessel',['kostenverfolgung','ort']),
-    eq(sb.from('office_projektdokumente').select('id')).eq('art','entscheidungsliste').limit(1),eq(sb.from('minds_work_files').select('id,name,metadata')).like('name','%.ifc').limit(50)]);
+    eq(sb.from('office_projektdokumente').select('id')).eq('art','entscheidungsliste').limit(1),eq(sb.from('minds_work_files').select('id,name,metadata')).like('name','%.ifc%').limit(50)]);
   if(ge.data?.length)katalog=G.index(ge.data);modell=(mo.data||[]).some(f=>f.metadata?.modell===true);
   const angaben=Object.fromEntries((an.data||[]).map(a=>[a.schluessel,a.wert]));wahl=angaben.kostenverfolgung||{};projekt.adresse=s(angaben.ort?.adresse);kosten=KV.welcheKosten(muss(kb)||[],wahl);
   roh={vergaben:new Map((va.data||[]).map(v=>[v.id,v])),vergleiche:new Map((vg.data||[]).map(v=>[v.id,v]))};
@@ -64,8 +64,11 @@ function rechne(){
   let faelle=[];try{faelle=E.faelle({zeilen:d.zeilen,stand:kobe.state,id:kobe.id,R})}catch(e){console.warn('Entscheidungen',e?.message)}
   x=KV.bilde({budget:budget?.state||null,heute:kobe.state,auftraege:d.auftraege,nachtraege:d.nachtraege,rechnungen:d.rechnungen,vergaben:d.vergaben,vergleiche:d.vergleiche,entscheidungen:faelle,katalog,tag:heute(),R});
 }
-/* Nach jedem Speichern alles neu holen: Vielleicht hat inzwischen jemand anders etwas eingetragen. */
-const frisch=()=>laedt??=laden().then(zeichne).catch(e=>{console.warn('Neu laden',e?.message);melde('Das Neueste ließ sich nicht holen.',true)}).finally(()=>{laedt=null});
+/* Nach jedem Speichern alles neu holen: Vielleicht hat inzwischen jemand anders etwas eingetragen. Wer fragt, während schon geladen wird, bekommt, was danach gilt. */
+function frisch(){
+  if(laedt){nochmal=true;return laedt}
+  return laedt=(async()=>{try{do{nochmal=false;await laden()}while(nochmal);zeichne()}catch(e){console.warn('Neu laden',e?.message);melde('Das Neueste ließ sich nicht holen.',true)}finally{laedt=null}})();
+}
 
 /* ---------- Wo man ist ---------- */
 const ort=()=>{const q=new URLSearchParams(location.hash.slice(1));return {einheit:q.get('einheit')||'',rechnung:q.get('rechnung')||'',gewerk:q.get('gewerk')||''}};
@@ -74,12 +77,12 @@ function gehe(z,{statt=false}={}){history[statt?'replaceState':'pushState'](null
 const alle=()=>x?[...x.einheiten,...x.neben]:[],einheit=id=>alle().find(e=>e.id===id)||null;
 function zeichne(){
   if(!projekt)return;const o=ort(),re=o.rechnung&&d.rechnungen.find(r=>r.id===o.rechnung),e=re?einheit(re.auftrag_id):o.einheit?einheit(o.einheit):o.gewerk?alle().find(e=>e.codes.has(o.gewerk)):null;
-  if(!re)RS.weg();if(!x)return leer();if(re&&e)return RS.zeige(re,e);if(e)return seiteEinheit(e);uebersicht();
+  if(!re)RS.weg();if(!x||!x.summe.budget&&!x.summe.prognose&&!d.auftraege.length)return leer();if(re&&e)return RS.zeige(re,e);if(e)return seiteEinheit(e);uebersicht();
 }
 const kopfWeg=()=>IM_REITER?'':'<a class="kv-weg" href="./app/#section=work&project='+PROJEKT+'">‹ '+esc([projekt.number,projekt.name].filter(Boolean).join(' '))+'</a>',zurueck=(text,z)=>'<button type="button" class="kv-weg" data-kv="gehe" data-ziel="'+esc(new URLSearchParams(z||{}))+'">‹ '+esc(text)+'</button>';
 function leer(){
-  root.innerHTML='<div class="kv-seite">'+kopfWeg()+'<h1 tabindex="-1">Kostenverfolgung</h1><p class="kv-unter" style="margin-top:14px">'+(kosten.length?'Die Kostenberechnung dieses Projekts lässt sich nicht lesen.':'Die Kostenverfolgung beginnt mit einer Kostenberechnung: Sie ist das Budget, an dem Angebote, Aufträge und Rechnungen gemessen werden. Dieses Projekt hat noch keine.')+'</p>'+
-    (kosten.length?'':'<p style="margin-top:18px"><button type="button" class="btn btn-primary" data-kv="kosten">Kostenberechnung anlegen</button></p>')+'</div>';
+  const satz=kosten.length&&!x?'Die Kostenberechnung dieses Projekts lässt sich nicht lesen.':'Die Kostenverfolgung beginnt mit einer Kostenberechnung: Sie ist das Budget, an dem Angebote, Aufträge und Rechnungen gemessen werden. '+(x?'In der Kostenberechnung dieses Projekts steht noch kein Betrag.':'Dieses Projekt hat noch keine.');
+  root.innerHTML='<div class="kv-seite">'+kopfWeg()+'<h1 tabindex="-1">Kostenverfolgung</h1><p class="kv-unter" style="margin-top:14px">'+satz+'</p>'+(kosten.length&&!x?'':'<p style="margin-top:18px"><button type="button" class="btn btn-primary" data-kv="kosten">'+(x?'Zur Kostenberechnung':'Kostenberechnung anlegen')+'</button></p>')+'</div>';
 }
 
 /* ---------- Alles zusammen ---------- */

@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {seite,BAUSTELLE,LEER,rechnungPdf,glatt,ICH} from './fixtures/kostenverfolgung-seite.mjs';
+import {seite,inWork,BAUSTELLE,LEER,rechnungPdf,glatt,ICH} from './fixtures/kostenverfolgung-seite.mjs';
 import * as F from '../fixtures/kostenverfolgung.mjs';
 const require=createRequire(import.meta.url),Z=require('../fixtures/zugferd-pdf.cjs'),RE=require('../../rechnung-kern.js');
 const zeile=(page,name)=>page.locator('.kv-tabelle tbody tr',{has:page.getByRole('button',{name,exact:true})}),zellen=async l=>(await l.locator('td').allInnerTexts()).map(t=>glatt(t).replace(/ /g,' ')),pdf=(name,buffer)=>({name,mimeType:'application/pdf',buffer});
@@ -113,11 +113,21 @@ test('Nur das Projektteam; ein abgeschlossenes Projekt bleibt, wie es ist; ohne 
   const [p]=LEER.office_projects,fremd=await seite({...BAUSTELLE(),office_projects:[{...p,projektleiter_id:'22222222-2222-4222-8222-222222222222'}],office_project_members:[]});assert.match(await fremd.text(),/sieht das Projektteam mit der Projektleitung/);assert.equal(await fremd.page.locator('.kv-gross').count(),0,'keine halbe Zahl');await fremd.ctx.close();
   const t=await seite({...BAUSTELLE(),office_projects:[{...p,status:'abgeschlossen'}]}),{page}=t;assert.match(await t.text(),/Das Projekt ist abgeschlossen/);assert.equal(await page.locator('[data-kv=neu],[data-kv=budget]').count(),0);await t.knopf('01 Rohbau').click();
   assert.equal(await page.locator('[data-kv=auftrag],[data-kv=rechnung-neu],[data-kv=bearbeiten],.kv-tun [data-kv=nachtrag]').count(),0);await page.getByRole('button',{name:'3. Abschlag'}).click();await page.locator('.kv-rechnung').waitFor();assert.equal(await page.locator('.kv-knoepfe,[data-vermerk],[data-kr]').count(),0);assert.deepEqual(t.fehler,[]);await t.ctx.close();
-  const l=await seite(LEER);assert.match(await l.text(),/beginnt mit einer Kostenberechnung/);assert.deepEqual(l.fehler,[]);await l.ctx.close();
+  const l=await seite(LEER);assert.match(await l.text(),/beginnt mit einer Kostenberechnung.*hat noch keine\. Kostenberechnung anlegen/);assert.deepEqual(l.fehler,[]);await l.ctx.close();
+  const o=await seite({...LEER,office_kosten_instances:[{id:F.KB,project_id:p.id,phase:'LPH3',is_archived:false,updated_at:'2027-01-10T10:00:00Z',state:{...F.heute(),positionen:[]}}]});assert.match(await o.text(),/steht noch kein Betrag\. Zur Kostenberechnung/);assert.deepEqual(o.fehler,[]);await o.ctx.close();
 });
 
 test('Am Telefon: nichts läuft über den Rand, jede Taste ist groß genug',async()=>{
   const db=BAUSTELLE();const t=await seite(db,{viewport:{width:390,height:844}}),{page}=t,passt=async w=>{const {breite,innen}=await page.evaluate(()=>({breite:document.documentElement.scrollWidth,innen:innerWidth}));assert.ok(breite<=innen,w+': '+breite+' > '+innen)};
   await passt('Übersicht');await t.foto('telefon');await t.knopf('Nach Kostengruppe').click();await passt('Kostengruppen');await t.knopf('Nach Vergabe').click();await t.knopf('01 Rohbau').click();await passt('Einheit');await t.foto('telefon-einheit');await page.getByRole('button',{name:'3. Abschlag'}).click();await page.locator('.kv-rechnung').waitFor();await passt('Rechnung');await t.foto('telefon-rechnung');
   for(const b of await page.locator('.kv-knoepfe .btn').all())assert.ok((await b.boundingBox()).height>=44);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('In Work: der Reiter steht neben der Vergabe; «Auftrag erteilt» führt aus ihr zur richtigen Einheit',async()=>{
+  const t=await inWork(),{page}=t;assert.equal(await t.reiter('kostenverfolgung').getAttribute('hidden'),null);await t.oeffne('kostenverfolgung');const kv=t.rahmen('kostenverfolgung');await kv.locator('.kv-gross').waitFor();assert.equal(glatt(await kv.locator('.kv-gross').innerText()),'1.606.500 €');assert.equal(await kv.locator('.kv-weg').count(),0,'im Reiter führt nichts aus Work hinaus');
+  // Aus der Vergabe Heizung, die noch keinen Auftrag hat
+  await page.evaluate(([p,v])=>window.MINDS_WORK.oeffneWerkzeug(p,'vergabe',{id:v}),['aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',F.V(5)]);const lv=t.rahmen('vergabe');await lv.locator('.kb-wrap').waitFor();await lv.locator('[data-act=vergabe]').first().click();await lv.getByRole('button',{name:'Auftrag erteilt',exact:true}).click();
+  await kv.locator('dialog[open]',{hasText:'Auftrag erteilt'}).waitFor();assert.match(glatt(await kv.locator('h1').innerText()),/^05 Heizung, Lüftung, Sanitär$/);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+  // Ohne Vergabe und Kostenvergleich gibt es den Reiter nicht
+  const o=await inWork({abschnitte:['kosten']});assert.notEqual(await o.reiter('kostenverfolgung').getAttribute('hidden'),null);await o.ctx.close();
 });
