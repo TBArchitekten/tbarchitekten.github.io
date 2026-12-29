@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein Format, das andere auch lesen, kostet hier nichts: Die eigene Datei ist zugleich eine gültige glTF-Datei, und der Validator findet Fehler, die man im eigenen Betrachter nicht sieht.
 - Quedó pendiente o sin probar: ein Modell aus einem wirklichen Projekt; ein älteres Telefon mit einem großen Haus.
 - Nachtrag: PR #530 wurde am 29.12.2026 um 12:24 zusammengeführt; Migration `office_modell_grundrisse` angewendet um 12:24; `office-dokumente-ai` und `office-werkzeug-lesen` ausgeliefert um 12:25; 28 Dateien verglichen, alle gleich.
-- PR: (siehe Merge)
+- PR: #531
 
 ---
 
