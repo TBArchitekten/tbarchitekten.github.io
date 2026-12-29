@@ -35,7 +35,15 @@ test('Abspielen: vom ersten Tag bis zur Übergabe; anhalten geht jederzeit, und 
   const s=await auf(),{page}=s;
   try{
     await s.reiter('Bauablauf');await page.locator('[data-ba]').waitFor();const k=page.locator('.ba-spiel'),tag=()=>page.locator('[data-ba-tag]').evaluate(e=>Number(e.value)),ende=await tag();await k.click();assert.equal(await k.getAttribute('aria-label'),'Anhalten');await page.waitForFunction(e=>Number(document.querySelector('[data-ba-tag]').value)<e-60,ende);
-    const a=await tag();await page.waitForFunction(a=>Number(document.querySelector('[data-ba-tag]').value)>a+5,a);await k.click();assert.equal(await k.getAttribute('aria-label'),'Abspielen');const b=await tag();await page.waitForTimeout(300);assert.equal(await tag(),b,'steht');
+    // Ein Finger liegt länger auf dem Knopf als ein Tag dauert: Der Klick gilt trotzdem.
+    const a=await tag();await page.waitForFunction(a=>Number(document.querySelector('[data-ba-tag]').value)>a+5,a);await k.click({delay:180});assert.equal(await k.getAttribute('aria-label'),'Abspielen');const b=await tag();await page.waitForTimeout(300);assert.equal(await tag(),b,'steht');
+    // Auch ein Vorgang lässt sich drücken, während es läuft: Solange der Finger liegt, steht der Tag, und gewählt ist, was unter ihm lag.
+    await k.click();let gedrueckt='';
+    for(let i=0;i<20&&!gedrueckt;i++){
+      const [x,y]=await page.evaluate(()=>{const r=document.querySelector('.ba-liste button')?.getBoundingClientRect();return r?[r.x+r.width/2,r.y+r.height/2]:[0,0]});await page.mouse.move(x,y);await page.mouse.down();
+      gedrueckt=await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('.ba-liste button')?.dataset.wert||'',[x,y]);const steht=await tag();await page.waitForTimeout(180);assert.equal(await tag(),steht,'der Tag wartet auf den Finger');await page.mouse.up();
+    }
+    assert.ok(gedrueckt);assert.equal(await page.locator('.ba-liste [aria-pressed=true]').getAttribute('data-wert'),gedrueckt);assert.equal(await k.getAttribute('aria-label'),'Abspielen');
     // Läuft er noch, während jemand den Reiter wechselt, hört er auf.
     await k.click();await s.reiter('Prüfen');assert.ok(await s.bis('blau',x=>x<.002));await page.waitForTimeout(200);await s.reiter('Bauablauf');await page.locator('[data-ba]').waitFor();assert.equal(await page.locator('.ba-spiel').getAttribute('aria-label'),'Abspielen');
     await page.locator('.ba-spiel').click();await page.waitForFunction(()=>document.querySelector('.ba-spiel').getAttribute('aria-label')==='Abspielen',null,{timeout:25000});assert.equal(await tag(),ende,'am Ende angekommen');assert.deepEqual(s.fehler,[]);
@@ -100,6 +108,14 @@ test('«Im Modell zeigen» steht am Vorgang des Bauzeitenplans und am LV; ohne M
   try{await l.page.locator('[data-act=im-modell]').click();await l.page.waitForURL(/modell\.html\?projekt=[0-9a-f-]+#gewerk=FE$/);await l.page.locator('.bt-stufen [aria-pressed=true]').waitFor();assert.deepEqual(l.fehler,[])}finally{await l.ctx.close()}
   const n=await seite(ohne,{adresse:'lv.html?id='+LV.id});
   try{await n.page.locator('[data-act=x83]').waitFor();assert.equal(await n.page.locator('[data-act=im-modell]').count(),0);assert.deepEqual(n.fehler,[])}finally{await n.ctx.close()}
+});
+
+test('Lädt der Bauzeitenplan nicht, steht das da, nicht «Kein Bauzeitenplan»; ein Tippen versucht es noch einmal',async()=>{
+  const s=await auf(),{page}=s;
+  try{
+    await page.evaluate(()=>{(window.__fehlt||=new Set()).add('office_terminplan_instances')});await s.reiter('Bauablauf');await page.locator('[data-mo=ba-nochmal]').waitFor();assert.match(await s.text(),/^Bauablauf Der Bauzeitenplan lädt gerade nicht\. Noch einmal versuchen$/);
+    await page.evaluate(()=>window.__fehlt.delete('office_terminplan_instances'));await page.locator('[data-mo=ba-nochmal]').click();await page.locator('[data-ba]').waitFor();assert.deepEqual(s.fehler,[]);
+  }finally{await s.ctx.close()}
 });
 
 test('Auf dem Telefon: Haus oben, Regler darunter, nichts ragt hinaus',async()=>{

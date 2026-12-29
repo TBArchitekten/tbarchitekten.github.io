@@ -241,8 +241,10 @@
     const gewerke=new Set((Array.isArray(lv?.gewerke)?lv.gewerke:[]).map(kurz).filter(Boolean)),kgs=new Set(Object.keys(lv?.kostenvorgaben||{}).filter(k=>KG.test(k)));
     for(const {position:p} of L.allePositionen(lv||{bereiche:[]}))if(KG.test(String(p?.kg||'')))kgs.add(String(p.kg));
     const da=vorhanden(lv),name=kg=>text((kb.katalog||[]).find(k=>String(k?.kg)===kg)?.titel,90),mitGewerk=gewerke.size>0&&kb.positionen.some(p=>gewerke.has(kurz(p?.gewerk)));
+    // Teile einer Aufteilung heißen meist gleich; im LV sagt die Kostengruppe, welcher gemeint ist: «Heizung, Wärmeverteilnetze».
+    const wieOft=new Map(),teil=p=>p?.aufteilung?p.aufteilung+'|'+wort(p.titel):'';for(const p of kb.positionen)if(teil(p))wieOft.set(teil(p),(wieOft.get(teil(p))||0)+1);
     return kb.positionen.map(p=>{
-      const kg=String(p?.kg||''),r=calc.get(p?.id),kurztext=text(p?.titel,200);if(!r||r.ausgeschlossen||r.status==='entfaellt'||!kurztext||!KG.test(kg))return null;
+      const kg=String(p?.kg||''),r=calc.get(p?.id),titel=text(p?.titel,200),kurztext=titel&&wieOft.get(teil(p))>1&&name(kg)&&wort(name(kg))!==wort(titel)?text(titel+', '+name(kg),200):titel;if(!r||r.ausgeschlossen||r.status==='entfaellt'||!kurztext||!KG.test(kg))return null;
       const pauschal=p.modus==='betrag'||einheit(p.einheit)==='psch',cent=pauschal&&p.modus==='betrag'?r.betragCent:r.kennwertCent,menge=pauschal&&p.modus==='betrag'?'1':L.dezimal(p.menge)||'';
       const schon=da.has(wort(kurztext));
       return {id:String(p.id),gruppe:name(kg)||'KG '+kg,kg,kurztext,langtext:'',menge,einheit:pauschal?'psch':einheit(p.einheit),ep:cent===null||cent===undefined?'':L.dezimal(L.text(BigInt(cent),2)),art:pauschal?'pauschal':'normal',

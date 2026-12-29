@@ -260,7 +260,7 @@ function entscheidungInKobe({zeile,nummer='',instanz,positionId='',R}){
   if(!kw)return {variante:o.id,grund:'Variante '+o.id+' hat keinen Kennwert.'};
   const st=instanz?.state;
   if(!st||st.schema!==R.SCHEMA)return {variante:o.id,grund:'Das Projekt hat keine Kostenberechnung.'};
-  const [refKobe,refPos]=s(o.kobe_ref).split(':');
+  const [refKobe,refPos]=R.bezug(o.kobe_ref);
   const pid=s(positionId)||(refKobe===s(instanz.id)?s(refPos):'');
   if(!pid)return {variante:o.id,ohnePosition:true,grund:'Variante '+o.id+' ist mit keiner Position der Kostenberechnung verknüpft: bitte eine wählen.'};
   // Aufgeteilt auf mehrere Kostengruppen: Gemeint ist das Ganze; die Anteile bleiben.

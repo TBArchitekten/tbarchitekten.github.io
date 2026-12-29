@@ -85,6 +85,23 @@ test('Eine Variante sagt, was sie ändert: gegenüber der Kostenberechnung von h
   assert.equal(mitOption({kennwert:'60,00 €/m²',kennwert_quelle:'Produktbibliothek: Listenpreis Material'}).grund,'nur Material');assert.equal(mitOption({kennwert:'60,00 €/m'}).grund,'andere Einheit');assert.equal(euro(mitOption({betrag:'20.000 €'}).mehr),4801.23);assert.equal(mitOption({kennwert:'10 €/m²'},'ac:TW-01:342').grund,'heute ohne Preis');assert.equal(mitOption({kennwert:'10 €/m²'},''),null,'ohne Verbindung steht sie bei keinem Bauteil');
 });
 
+test('Eine Leistung, die auf mehrere Kostengruppen aufgeteilt ist, zählt als eine: Die Variante wird mit dem Ganzen verglichen, die Menge einmal gemeldet',()=>{
+  const kobe=F.kostenberechnung(mengen),id='ac:AW-01:335',vorher=mit(kobe,{entscheidungen:[{id:'x',nr:1,daten:{thema:'T',status:'vorgelegt',optionen:[{id:'A',text:'a',kennwert:'122,00 €/m²',kobe_ref:F.KOBE+':'+id}]}}]}),soll=V.variante(vorher.entscheidungen[0],'A').mehr;
+  let n=0;R.setzeAufteilung(kobe.state,id,[{kg:'335',art:'rest'},{kg:'336',art:'prozent',wert:'30'},{kg:'338',art:'prozent',wert:'10'}],{neueId:v=>v+'n'+(++n)});
+  const st=kobe.state,teil=st.positionen.find(p=>p.aufteilung&&p.kg==='336').id;assert.equal(st.aufteilungen[0].teile.length,3);
+  // Ob die Entscheidung auf den ersten Teil zeigt oder auf einen anderen: Gemeint ist die ganze Leistung.
+  for(const ref of [id,teil]){
+    const v=mit(kobe,{entscheidungen:[{id:'x',nr:1,daten:{thema:'T',status:'vorgelegt',optionen:[{id:'A',text:'a',kennwert:'122,00 €/m²',kobe_ref:F.KOBE+':'+ref},{id:'B',text:'b',betrag:'20.000 €',kobe_ref:F.KOBE+':'+ref}]}}]}),e=v.entscheidungen[0],x=V.variante(e,'A');
+    assert.equal(e.positionen.length,3);assert.equal(x.mehr,soll);assert.equal(x.je.reduce((a,y)=>a+y.mehr,0n),x.mehr);const heute=e.positionen.reduce((a,p)=>a+p.cent,0n);nah(Number(V.variante(e,'B').mehr),Number(2000000n-heute),3);
+    const wahl=new Map([['x','A']]);nah(Number(v.gruppen.reduce((a,g)=>a+(V.betrag(g,wahl)||0n),0n)-v.summe.cent),Number(x.mehr),3);
+  }
+  // Ohne den Verweis, nur über den Code: Hat ein Bauteil bloß diese eine Leistung, ist sie gemeint, auch aufgeteilt.
+  const nur=F.kostenberechnung(mengen);nur.state.positionen=nur.state.positionen.filter(p=>p.id===id);R.setzeAufteilung(nur.state,id,[{kg:'335',art:'rest'},{kg:'336',art:'prozent',wert:'30'}],{neueId:v=>v+'n'+(++n)});
+  const c=mit(nur,{entscheidungen:[{id:'x',nr:1,daten:{thema:'T',status:'vorgelegt',muster:{code:'AW-01'},optionen:[{id:'A',text:'a',kennwert:'122,00 €/m²'}]}}]}).entscheidungen[0];assert.equal(c.positionen.length,2);assert.equal(V.variante(c,'A').mehr,soll);
+  // Weicht die Menge vom Modell ab, steht das einmal da, nicht je Teil.
+  const p=st.positionen.find(x=>x.id===id);p.menge='300';p.mengenquelle={art:'manuell'};delete p.modell;R.gleichziehen(st,p);assert.equal(mit(kobe).andereMenge.filter(x=>x.p.aufteilung).length,1);
+});
+
 test('Suchen in Worten: Typ, Kostengruppe, Geschoss, Bezeichnung, Produkt; der Betrag folgt der Auswahl',()=>{
   const v=mit(),f=t=>V.auswahl(v,V.suche(t)).map(g=>g.id+' '+g.n);
   assert.deepEqual(f('aw eg'),['331|AW-01 4']);assert.deepEqual(f('AW-01 1. Obergeschoss'),['331|AW-01 4']);assert.deepEqual(f('kg 334'),['334|Fenster 9','334|Tür 1']);assert.deepEqual(f('fenster og'),['334|Fenster 5']);assert.deepEqual(f('eiche'),['324|FB-01 2','353|FB-01 2']);assert.deepEqual(f('nichts davon'),[]);assert.equal(f('').length,12);

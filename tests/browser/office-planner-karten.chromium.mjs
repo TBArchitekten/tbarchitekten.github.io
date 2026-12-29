@@ -293,7 +293,7 @@ test('Reiter Terminplan und Kostenberechnung: wechseln wie Planner und Desktop, 
     // Angelegt: die Seite öffnet die neue Kostenberechnung, Work übernimmt sie.
     await anlegen.click();await bereit(page,'kosten');
     await page.evaluate(()=>{FIX.office_kosten_instances.push({id:'kb-1',project_id:'p1',phase:'LPH3',updated_at:'2026-11-24T12:00:00Z',server_revision:1,is_archived:false})});
-    await page.frames().find(f=>/kostenberechnung/.test(f.url())).evaluate(()=>location.assign('/kostenberechnung.html?id=kb-1'));
+    await page.frames().find(f=>/kostenberechnung/.test(f.url())).evaluate(()=>{setTimeout(()=>location.assign('/kostenberechnung.html?id=kb-1'))});
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tba-office-work-tool-v1')||'{}').p1?.kosten==='kb-1');
     await bereit(page,'kosten');
     assert.equal((await rahmen(page,'kosten')).ziel,'kb-1');
@@ -366,7 +366,7 @@ test('Reiter Mustermappe, Produkte und Hersteller: Mappen wählen, weitere anleg
     // Angelegt: die Seite öffnet die neue Mappe über ihre Adresse; Work wählt sie.
     await neu.click();await bereit(page,'mustermappe');
     await page.evaluate(()=>{FIX.office_projektdokument_zeilen.push({id:'mm-2',dokument_id:'dok-v',nr:2,themenpaket:'Bäder',titel:'Mustermappe Bäder',updated_at:'2026-11-25T08:00:00Z',server_revision:1})});
-    await page.frames().find(f=>/projektdokumente/.test(f.url())).evaluate(()=>location.assign('/projektdokumente.html?projekt=p1&vorlage=mm-2'));
+    await page.frames().find(f=>/projektdokumente/.test(f.url())).evaluate(()=>{setTimeout(()=>location.assign('/projektdokumente.html?projekt=p1&vorlage=mm-2'))});
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tba-office-work-tool-v1')||'{}').p1?.mustermappe==='mm-2');
     await page.locator('[data-work-tool-pick="mm-2"][aria-selected="true"]').waitFor();
     assert.deepEqual(await wahl(),[['Bodenbeläge','false'],['Bäder','true']]);
@@ -380,7 +380,7 @@ test('Reiter Mustermappe, Produkte und Hersteller: Mappen wählen, weitere anleg
     assert.equal((await rahmen(page,'produkte')).src,'../produktbibliothek.html?projekt=p1');
     assert.equal(await page.locator('[data-work-tool-pane="produkte"] .work-tool-bar').isVisible(),false);
     assert.equal(await page.locator('[data-work-tool-pane="mustermappe"]').isVisible(),false);
-    await page.frames().find(f=>/produktbibliothek/.test(f.url())).evaluate(()=>location.assign('/produktbibliothek.html?id=pr-1&projekt=p1'));
+    await page.frames().find(f=>/produktbibliothek/.test(f.url())).evaluate(()=>{setTimeout(()=>location.assign('/produktbibliothek.html?id=pr-1&projekt=p1'))});
     await page.waitForFunction(()=>/id=pr-1/.test(document.querySelector('[data-work-tool-pane="produkte"] iframe').contentWindow.location.search));
     await bereit(page,'produkte');
     await page.locator('[data-work-view="hersteller"]').click();

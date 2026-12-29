@@ -4065,10 +4065,11 @@ function kobeFaelle(liste,wahl){
   const q=quellen.daten,inst=kobeDesProjekts();
   return liste.map(z=>{
     const nr=K.nummer('entscheidungsliste',z.nr),o=Z.gewaehlt(z.daten);
-    const [ki,kp]=String(o?.kobe_ref||'').split(':');
+    const [ki,kp]=R.bezug(o?.kobe_ref);
     const ref=ki?(q.instanzen||[]).find(i=>i.id===ki&&i.project_id===projekt.id&&!i.is_archived):null;
     const instanz=ref||inst;
-    const vorschlag=instanz&&(instanz.state?.positionen||[]).some(p=>p?.id===kp)?kp:'';
+    // Ein Teil einer Aufteilung: Gemeint ist das Ganze, und das steht unter seinem ersten Teil.
+    const vorschlag=instanz&&(instanz.state?.positionen||[]).some(p=>p?.id===kp)?R.ganzes(instanz.state,kp)?.id||kp:'';
     const positionId=wahl.pos[z.id]??vorschlag;
     const r=instanz?Z.entscheidungInKobe({zeile:z,nummer:nr,instanz,positionId,R}):{grund:'Das Projekt hat keine Kostenberechnung.'};
     return {z,nr,o,instanz,positionId,r,schon:kobeUebernommen(z)};

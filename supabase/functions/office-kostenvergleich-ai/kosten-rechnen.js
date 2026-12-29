@@ -426,6 +426,8 @@ function gleichziehen(state,von){
   }
   return rechneAufteilung(state,a);
 }
+// Der Verweis einer Entscheidung auf ihre Position, «<Kostenberechnung>:<Position>», in seine zwei Teile. Die Kennung der Position enthält selbst Doppelpunkte.
+const bezug=ref=>{const t=String(ref??'').trim(),i=t.indexOf(':');return i<0?[t,'']:[t.slice(0,i),t.slice(i+1)]};
 // Das Ganze als eine Position, wie sie ohne Aufteilung aussähe.
 function ganzes(state,id){
   const a=aufteilungVon(state,id),p=a&&ersterTeil(state,a);if(!p)return null;
@@ -484,15 +486,16 @@ function setzeAufteilung(state,id,anteile,{neueId}){
     if(p.rechenweg?.[feld]){const {[feld]:weg,...andere}=p.rechenweg;a.rechenweg={[feld]:weg};if(Object.keys(andere).length)p.rechenweg=andere;else delete p.rechenweg}
     (state.aufteilungen=state.aufteilungen||[]).push(a);p.aufteilung=a.id;
   }
-  const da=new Map(teileVon(state,a).slice(1).map(x=>[String(x.p.kg),x.p])),vorn=Math.max(0,l.findIndex(x=>String(x.kg)===String(p.kg))),erster=l[vorn],teil=(position,x)=>({position,art:['rest','prozent'].includes(x.art)?x.art:'betrag',...(x.art==='rest'?{}:{wert:alsDezimal(x.wert)})});
+  // Zwei Teile dürfen dieselbe Kostengruppe haben: Jeder wird für sich wiedergefunden.
+  const da=teileVon(state,a).slice(1).map(x=>x.p),nimm=kg=>{const i=da.findIndex(q=>String(q.kg)===String(kg));return i<0?null:da.splice(i,1)[0]},vorn=Math.max(0,l.findIndex(x=>String(x.kg)===String(p.kg))),erster=l[vorn],teil=(position,x)=>({position,art:['rest','prozent'].includes(x.art)?x.art:'betrag',...(x.art==='rest'?{}:{wert:alsDezimal(x.wert)})});
   if(String(p.kg)!==String(erster.kg)){if(!p.titel||p.titel===katalogTitel(state,p.kg))p.titel=katalogTitel(state,erster.kg);Object.assign(p,{kg:String(erster.kg),element:''})}
   if(erster.titel)p.titel=erster.titel;
   a.teile=[teil(p.id,erster)];
   for(const x of l.filter((_,i)=>i!==vorn)){
-    const alt=da.get(String(x.kg));if(alt){da.delete(String(x.kg));if(x.titel)alt.titel=x.titel;a.teile.push(teil(alt.id,x))}
+    const alt=nimm(x.kg);if(alt){if(x.titel)alt.titel=x.titel;a.teile.push(teil(alt.id,x))}
     else teilDazu(state,a,{id:neueId('p:'),kg:String(x.kg),titel:x.titel||'',...teil('',x)});
   }
-  const weg=new Set(da.values());for(const x of weg)klaerungenZu(state,x.id,p.id);if(weg.size)state.positionen=state.positionen.filter(x=>!weg.has(x));
+  const weg=new Set(da);for(const x of weg)klaerungenZu(state,x.id,p.id);if(weg.size)state.positionen=state.positionen.filter(x=>!weg.has(x));
   gleichziehen(state,p);return a;
 }
 // Der Stand mit jeder Aufteilung als einer Position (aufgeteilt: ihre Kostengruppen): zum Vergleich zweier Stände. Was nicht aufgeht oder zum Teil entfällt, bleibt, wie es ist.
@@ -789,6 +792,6 @@ function prozent(p,{vorzeichen=false}={}){
 }
 
 return Object.freeze({SCHEMA,ARTEN,MENGENQUELLEN,EINHEITEN,PAARE,STELLEN,dezimal,eingabe,rechne,rechenweg,zeilenAus,mikro,textAusMikro,centAusMikro,teile,
-  verteile,verteilt,aufteilungVon,ersterTeil,zustaendig,rechneAufteilung,gleichziehen,ganzes,setzeGanzes,setzeAufteilung,teilDazu,teilWeg,hebeAuf,zusammen,anteilText,aufteilungFehlt,
+  verteile,verteilt,aufteilungVon,ersterTeil,zustaendig,rechneAufteilung,gleichziehen,ganzes,bezug,setzeGanzes,setzeAufteilung,teilDazu,teilWeg,hebeAuf,zusammen,anteilText,aufteilungFehlt,
   ebene,eltern,kette,liegtUnter,gewerkKurz,katalogTitel,quartalIndex,quartalText,kennwertKette,vonHand,ausModell,modellAnders,position,berechne,rezeptVorschlag,euro,zahl,prozent});
 });

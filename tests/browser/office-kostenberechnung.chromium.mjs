@@ -208,7 +208,7 @@ test('Als Reiter in Work: Sitzung über die App, kein Rücksprung, Abbrechen gem
     await page.waitForFunction(()=>window.__nachrichten.length===1);
     assert.deepEqual(await page.evaluate(()=>window.__nachrichten),[{tbaOfficeTool:'abgebrochen'}]);
     // Anlegen: die Seite öffnet die neue Kostenberechnung im Rahmen, ohne «‹ Kostenberechnungen».
-    await rahmen().evaluate(()=>location.assign('/kostenberechnung.html?neu=22222222-2222-4222-8222-222222222222'));
+    await rahmen().evaluate(()=>{setTimeout(()=>location.assign('/kostenberechnung.html?neu=22222222-2222-4222-8222-222222222222'))});
     await f.locator('#kbNeu button[type="submit"]').click();
     // Im Reiter gibt es keine Überschrift mehr (B2): die Werkzeugzeile zeigt, dass die Kostenberechnung offen ist.
     await f.locator('.kb-zeile').waitFor();
@@ -1041,6 +1041,20 @@ test('Entscheidungen mit Kosten: was entschieden und hier noch nicht eingerechne
     await page.evaluate(()=>{const z=window.__fake.db.office_projektdokument_zeilen.find(x=>x.id==='e4');z.daten.entscheidung='B: Aufzug bis 2. OG';window.__fake.sichern()});await page.reload();await karte.waitFor();assert.match(await text(),/2 offen[\s\S]*E-04 Aufzug\s+B: Aufzug bis 2\. OG · 38\.000 € netto\s+7\.000 € weniger als A\s+Seit dem letzten Eintrag anders entschieden\./);
     // Vor der Abgabe steht es bei dem, was zu diesem Stand gehört.
     await page.click('.tabs [data-tab="bericht"]');await page.fill('#kbStand input[name="label"]','Kostenbesprechung 2');await page.click('#kbStand button[value="abgeben"]');await page.locator('#kbAbgabe').waitFor();assert.match(await page.locator('#kbAbgabe').innerText(),/2 Entscheidungen mit Kosten sind nicht eingerechnet: E-04 Aufzug, E-05 Farbe der Fenster\./);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Kommt die Menge der Entscheidung aus einer Position, ist sie schon gewählt; ist diese aufgeteilt, gilt der neue Preis dem Ganzen',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  try{
+    await anlegen(page);await gespeichert(page);
+    await page.evaluate(()=>{const F=window.__fake,i=F.db.office_kosten_instances[0],teil=(id,kg,wert)=>({id,kg,titel:'Außenwand',modus:'menge',menge:'100',einheit:'m²',mengenquelle:{art:'manuell'},kennwert:{art:'bki',wert,fundstelle:'BKI Neubau',brutto:false,regional:false},aufteilung:'t:1'});
+      i.state.positionen=[teil('p:mk1','331','120'),teil('p:mk2','335','80')];i.state.aufteilungen=[{id:'t:1',modus:'menge',kg:'330',kennwert:{wert:'200'},teile:[{position:'p:mk1',art:'rest'},{position:'p:mk2',art:'prozent',wert:'40'}]}];
+      F.db.office_projektdokumente=[{id:'liste',project_id:F.PID,art:'entscheidungsliste'}];F.db.office_projektdokument_zeilen=[{id:'e3',dokument_id:'liste',nr:3,daten:{status:'entschieden',entschieden_am:'2026-11-10',thema:'Außenwand',entscheidung:'B: Holzrahmen',optionen:[{id:'A',text:'Ziegel'},{id:'B',text:'Holzrahmen',kennwert:'250,00 €/m²',menge:'100 m²',kobe_ref:i.id+':p:mk2'}]}}];F.sichern()});
+    await page.reload();await page.locator('.kb-entsch').waitFor();await page.locator('.kb-entsch').getByRole('button',{name:/Einrechnen/}).click();const dlg=page.locator('#kbEntsch');await dlg.waitFor();
+    assert.equal(await dlg.locator('[name=wohin][value=da]').isChecked(),true);assert.equal(await dlg.locator('[name=position]').inputValue(),'p:mk1');assert.equal((await dlg.locator('#kbEntschWas').innerText()).replace(/\s+/g,' '),'Kennwert 200,00 €/m² → 250,00 €/m², Betrag 20.000 € → 25.000 € netto. Die Menge bleibt.');
+    await dlg.getByRole('button',{name:'Einrechnen'}).click();await dlg.waitFor({state:'detached'}).catch(()=>{});await gespeichert(page);const s=(await stand(page)).state;assert.deepEqual(s.positionen.map(p=>[p.kg,p.kennwert.wert]),[['331','150'],['335','100']]);assert.equal(s.aufteilungen[0].kennwert.wert,'250');
+    await page.click('.tabs [data-tab="uebersicht"]');await page.locator('.kb-entsch',{hasText:'eingerechnet'}).waitFor();assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
 

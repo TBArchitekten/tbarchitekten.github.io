@@ -37,6 +37,10 @@ test('Was schon eingerechnet ist, erkennt das Office; ändert sich die Entscheid
   assert.equal(faelle([zeile(7,{kobe_uebernahme:{variante:'B',kennwert:'185,00 €/m²',am:'2026-12-11'}})])[0].wie,'uebernommen');assert.equal(faelle([zeile(7,{kobe_uebernahme:{variante:'A',kennwert:'120,00 €/m²',am:'2026-12-11'}})])[0].wie,'');
   // Der Kennwert stammt unverändert aus dieser Kostenberechnung: Es ändert sich nichts.
   const gleich=ep=>faelle([zeile(7,{optionen:[option('A','Putz'),option('B','Faserzement',{kennwert:'185,00 €/m²',menge:'480 m²',kobe_ref:ID+':p1'})]})],stand({positionen:[m('p1','335','Fassade','480',ep,{kennwert:{art:'eigen',wert:ep,fundstelle:'Projekt'}})]}))[0].wie;assert.equal(gleich('185'),'enthalten');assert.equal(gleich('160'),'');
+  // So heißen sie wirklich: Die Kennung einer Position enthält selbst Doppelpunkte, auch die aus dem Modell.
+  for(const id of ['p:mk3x1a','ac:AW-01:335','ac:ohne-335:335']){
+    const x=faelle([zeile(7,{optionen:[option('A','Putz'),option('B','Faserzement',{kennwert:'185,00 €/m²',menge:'480 m²',kobe_ref:ID+':'+id})]})],stand({positionen:[m(id,'335','Fassade','480','185',{kennwert:{art:'eigen',wert:'185',fundstelle:'Projekt'}})]}))[0];assert.deepEqual([x.wie,x.position],['enthalten',id]);
+  }
 });
 
 test('Einrechnen: neue Position mit Menge und Kennwert oder als Betrag, oder die Zahl in eine vorhandene; die Entscheidung ist die Fundstelle',()=>{

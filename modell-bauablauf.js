@@ -47,7 +47,7 @@ function einrichten(o){
 
   /* ---------- Die Seite ---------- */
   function seite(){
-    if(!daten||!o.verbund()){void lade();return '<p class="meta">Wird geladen …</p>'}const a=ablauf();if(!a)return '<h2>Kein Bauzeitenplan</h2><p>Mit dem Bauzeitenplan des Projekts wächst das Haus hier Tag für Tag.</p>';const {x}=a;
+    if(!daten||!o.verbund()){void lade();return '<p class="meta">Wird geladen …</p>'}if(daten.fehler)return '<h2>Bauablauf</h2><p>Der Bauzeitenplan lädt gerade nicht.</p><p class="mo-los"><button type="button" class="btn" data-mo="ba-nochmal">Noch einmal versuchen</button></p>';const a=ablauf();if(!a)return '<h2>Kein Bauzeitenplan</h2><p>Mit dem Bauzeitenplan des Projekts wächst das Haus hier Tag für Tag.</p>';const {x}=a;
     if(!x.teile.size)return '<h2>Bauablauf</h2><p>Kein Vorgang des Bauzeitenplans passt zu einem Bauteil dieses Modells. Es zählen Gewerk, Bauteil und Geschoss im Namen des Vorgangs.</p>'+knoepfe();
     return '<div class="ba" data-ba><div class="ba-kopf" data-ba-kopf>'+kopf(x)+'</div><div class="ba-regler"><button type="button" class="ba-spiel" data-mo="ba-spiel" aria-label="'+(laeuft?'Anhalten':'Abspielen')+'">'+zeichen()+'</button><span class="ba-bahn"><input type="range" min="'+x.von+'" max="'+x.bis+'" step="1" value="'+tag+'" data-ba-tag aria-label="Tag im Bauzeitenplan" aria-valuetext="'+esc(lang(tag))+'">'+marken(x)+'</span></div>'+
       (daten.bau.state?.project?.entwurf===true?'<p class="meta">Der Bauzeitenplan ist noch ein Entwurf.</p>':'')+'<div data-ba-liste>'+liste(x)+'</div>'+rest(x)+knoepfe()+'</div>';
@@ -67,20 +67,23 @@ function einrichten(o){
       (x.ohneTeil.length?'<p class="meta">Diese Vorgänge haben im Modell kein Bauteil.</p><ul class="ba-liste">'+x.ohneTeil.map(v=>'<li><span class="ba-fest"><i class="bt-nr">'+esc(v.gewerk)+'</i><span>'+esc(v.name)+'<small>'+kurz(v.von)+' bis '+kurz(v.bis)+'</small></span></span></li>').join('')+'</ul>':'')+(z.length?'<p class="meta">'+viele(z.length,'Bauteil findet','Bauteile finden')+' keinen Vorgang und '+(z.length===1?'erscheint':'erscheinen')+' zum Schluss. <button type="button" class="mo-link" data-mo="ba-ohne">Zeigen</button></p>':'')+'</details>':'');
   }
   const knoepfe=()=>'<p class="mo-los"><button type="button" class="btn" data-mo="ba-plan">Bauzeitenplan</button></p>';
-  /* Nur, was sich mit dem Tag ändert; der Regler behält Finger und Fokus. */
+  /* Nur, was sich mit dem Tag ändert; der Regler behält Finger und Fokus. Bleibt die Liste gleich, bleiben auch ihre Zeilen. */
   function frisch(){
-    const e=document.querySelector('[data-ba]'),a=ablauf();if(!e||!a)return;e.querySelector('[data-ba-kopf]').innerHTML=kopf(a.x);const l=e.querySelector('[data-ba-liste]'),f=document.activeElement?.dataset?.mo==='ba-vorgang'&&l.contains(document.activeElement)?document.activeElement.dataset.wert:'';l.innerHTML=liste(a.x);if(f)l.querySelector('[data-wert="'+CSS.escape(f)+'"]')?.focus({preventScroll:true});
-    const r=e.querySelector('[data-ba-tag]');if(Number(r.value)!==tag)r.value=String(tag);r.setAttribute('aria-valuetext',lang(tag));const k=e.querySelector('.ba-spiel');k.innerHTML=zeichen();k.setAttribute('aria-label',laeuft?'Anhalten':'Abspielen');o.bild()?.tag(tag);male(a);
+    const e=document.querySelector('[data-ba]'),a=ablauf();if(!e||!a)return;e.querySelector('[data-ba-kopf]').innerHTML=kopf(a.x);const l=e.querySelector('[data-ba-liste]'),h=liste(a.x),f=document.activeElement?.dataset?.mo==='ba-vorgang'&&l.contains(document.activeElement)?document.activeElement.dataset.wert:'';if(gezeigt.get(l)!==h){gezeigt.set(l,h);l.innerHTML=h;if(f)l.querySelector('[data-wert="'+CSS.escape(f)+'"]')?.focus({preventScroll:true})}
+    const r=e.querySelector('[data-ba-tag]');if(Number(r.value)!==tag)r.value=String(tag);r.setAttribute('aria-valuetext',lang(tag));const k=e.querySelector('.ba-spiel'),n=laeuft?'Anhalten':'Abspielen';if(k.getAttribute('aria-label')!==n){k.innerHTML=zeichen();k.setAttribute('aria-label',n)}o.bild()?.tag(tag);male(a);
   }
 
   /* ---------- Hand ---------- */
-  function halt(){if(laeuft)cancelAnimationFrame(laeuft);laeuft=0}
+  /* Wer in der Seite drückt, hält den Tag an, bis er loslässt: Sonst wechselt unter dem Finger, was er drückt, und der Klick geht verloren. */
+  const gezeigt=new WeakMap();let ruht=0;const drueckt=e=>{if(e.target.closest?.('[data-ba]'))ruht=Infinity},laesst=()=>{if(ruht===Infinity)ruht=performance.now()+350};
+  const hoere=an=>{const f=an?'addEventListener':'removeEventListener';ruht=0;document[f]('pointerdown',drueckt,true);document[f]('pointerup',laesst,true);document[f]('pointercancel',laesst,true)};
+  function halt(){if(laeuft)cancelAnimationFrame(laeuft);laeuft=0;hoere(false)}
   function spiel(){
     if(laeuft){halt();frisch();return}const a=ablauf();if(!a)return;const {x}=a;nur=fremd='';if(tag>=x.bis)tag=x.von;let zuletzt=0,genau=tag;const je=(x.bis-x.von)/DAUER;vor=0;
-    const geh=t=>{if(!document.querySelector('[data-ba]')){halt();return}if(vor)genau+=(t-vor)*je;vor=t;const n=Math.min(x.bis,Math.round(genau));if(n!==tag&&(t-zuletzt>60||n===x.bis)){zuletzt=t;tag=n;frisch()}if(tag>=x.bis){laeuft=0;frisch();return}laeuft=requestAnimationFrame(geh)};laeuft=requestAnimationFrame(geh);frisch();
+    const geh=t=>{if(!document.querySelector('[data-ba]')){halt();return}if(vor&&t>=ruht)genau+=(t-vor)*je;vor=t;if(t<ruht){laeuft=requestAnimationFrame(geh);return}const n=Math.min(x.bis,Math.round(genau));if(n!==tag&&(t-zuletzt>60||n===x.bis)){zuletzt=t;tag=n;frisch()}if(tag>=x.bis){laeuft=0;hoere(false);frisch();return}laeuft=requestAnimationFrame(geh)};laeuft=requestAnimationFrame(geh);hoere(true);frisch();
   }
   const zieht=e=>{if(!e.target.matches('[data-ba-tag]'))return false;halt();nur=fremd='';tag=Number(e.target.value);frisch();return true};
-  const TUN={'ba-spiel':spiel,'ba-plan':()=>o.oeffne(daten.bau?.id||''),'ba-ohne':()=>{const a=ablauf();nur='';o.bild()?.hervor([{ids:a.x.ohneTermin,farbe:ton('--m-attention-fill')}],{geister:false})},
+  const TUN={'ba-spiel':spiel,'ba-nochmal':()=>{daten=laedt=null;neu()},'ba-plan':()=>o.oeffne(daten.bau?.id||''),'ba-ohne':()=>{const a=ablauf();nur='';o.bild()?.hervor([{ids:a.x.ohneTermin,farbe:ton('--m-attention-fill')}],{geister:false})},
     'ba-vorgang':k=>{const a=ablauf(),v=a.x.vorgaenge.find(q=>q.id===k.dataset.wert);halt();fremd='';if(nur===v.id)nur='';else{nur=v.id;if(tag<v.von||tag>v.bis)tag=v.bis}frisch();if(nur)o.bild()?.hin(v.teile)}};
 
   /* ---------- Am einzelnen Bauteil, und für «Bauteile → Vergabe» ---------- */

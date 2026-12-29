@@ -60,7 +60,9 @@ function verbinde({mengen,teile=new Map(),kobe=null,aufbauten=[],entscheidungen=
   const st=kobe?.state?.schema===R.SCHEMA?kobe.state:null,positionen=new Map(),ohneBauteil=[],andereMenge=[],calc=st?R.berechne(st):null;let gesamt=0n;
   if(st){
     const nach=new Map(calc.positionen.map(r=>[r.id,r])),jeCode=new Map(),rest=[];for(const e of reihen)if(e.code){if(!jeCode.has(e.code))jeCode.set(e.code,[]);jeCode.get(e.code).push(e)}
-    const gilt=(p,wer,wie)=>{const r=nach.get(p.id);positionen.set(p.id,{id:p.id,p,cent:r.betragCent,kennwertCent:r.kennwertCent,preis:preisVon(p,r),titel:s(p.titel)||R.katalogTitel(st,p.kg)||'KG '+p.kg,wie,teile:wer})};
+    // Auf mehrere Kostengruppen aufgeteilt: Was die Leistung im Ganzen kostet, steht bei jedem ihrer Teile.
+    const ganze=new Map(),ganzVon=p=>{const a=R.aufteilungVon(st,p.id);if(!a)return null;if(!ganze.has(a.id))ganze.set(a.id,{id:a.id,teile:a.teile.map(t=>s(t.position)),cent:R.position(R.ganzes(st,p.id),st).betragCent});return ganze.get(a.id)};
+    const gilt=(p,wer,wie)=>{const r=nach.get(p.id);positionen.set(p.id,{id:p.id,p,cent:r.betragCent,kennwertCent:r.kennwertCent,preis:preisVon(p,r),titel:s(p.titel)||R.katalogTitel(st,p.kg)||'KG '+p.kg,wie,teile:wer,ganz:ganzVon(p)})};
     const genau=new Set(),kgMitTyp=new Set();
     for(const p of Array.isArray(st.positionen)?st.positionen:[]){
       const r=nach.get(p?.id);if(!r||r.status==='entfaellt'||r.ausgeschlossen||!r.kg)continue;gesamt+=r.betragCent||0n;
@@ -91,7 +93,8 @@ function verbinde({mengen,teile=new Map(),kobe=null,aufbauten=[],entscheidungen=
       const g=[...je.keys()],betrag=x.cent===null?null:teileAuf(x.cent,g.map(y=>summe(je.get(y),k)));x.mass=k;x.gruppen=g;
       g.forEach((y,i)=>{y.positionen.push({pos:x,cent:betrag?betrag[i]:null,ganz:g.length===1,mass:k,teile:je.get(y)})});
       // Rechnet die Kostenberechnung mit einer anderen Menge als dieses Modell?
-      if(x.wie==='typ'&&x.p.modus!=='betrag'&&MASS[s(x.p.einheit)]){
+      // Die Teile einer Aufteilung haben eine gemeinsame Menge: Verglichen wird sie einmal, am ersten.
+      if(x.wie==='typ'&&x.p.modus!=='betrag'&&MASS[s(x.p.einheit)]&&(!x.ganz||x.ganz.teile[0]===x.id)){
         const modell=summe(x.teile,MASS[s(x.p.einheit)])*faktor(x.p,st),da=R.dezimal(x.p.menge),weit=(a,b)=>Math.abs(a-b)>Math.max(.06,b*.005);
         // Wer die Menge von Hand geändert hat, weiß es; gemeldet wird, was sich seit dem Einlesen am Haus geändert hat.
         if(modell>0&&da!==null&&da!==undefined&&weit(Number(da),modell)){x.andereMenge={kobe:Number(da),modell:r2(modell),einheit:s(x.p.einheit)};const kennt=R.dezimal(x.p.modell?.menge);if(kennt===null||kennt===undefined||weit(Number(kennt),modell))andereMenge.push(x)}
@@ -120,13 +123,14 @@ function verbinde({mengen,teile=new Map(),kobe=null,aufbauten=[],entscheidungen=
   for(const z of entscheidungen){
     const d=z?.daten||{};if(s(d.status)==='entfällt')continue;const optionen=(Array.isArray(d.optionen)?d.optionen:[]).filter(o=>o&&s(o.id)),wo=new Map(),muster=code(d.muster?.code),trifft=(g,wie,pos)=>{const x=wo.get(g);if(!x)wo.set(g,{wie,pos:pos||null});else if(pos&&!x.pos)Object.assign(x,{wie,pos})};
     if(muster)for(const g of alle)if(g.code===muster)trifft(g,'code');
-    for(const o of optionen){const [k,p]=s(o.kobe_ref).split(/:(.*)/s);if(!k||k!==s(kobe?.id))continue;const x=positionen.get(s(p));for(const g of x?.gruppen||[])trifft(g,'position',x)}
+    for(const o of optionen){const [k,p]=R.bezug(o.kobe_ref);if(!k||k!==s(kobe?.id))continue;const x=positionen.get(p),l=x?.ganz?x.ganz.teile.map(t=>positionen.get(t)).filter(Boolean):x?[x]:[];for(const y of l)for(const g of y.gruppen||[])trifft(g,'position',y)}
     // Die Kostengruppe allein sagt nur, dass es dieses Bauteil sein kann; sie gilt, wenn nichts Genaueres da ist.
     if(!wo.size){const kg=/\bKG\s*(\d{3})\b/.exec(s(d.kostenbezug))?.[1];if(kg&&R.ebene(kg)===3)for(const g of alle)if(g.kg===kg||g.positionen.some(q=>s(q.pos.p.kg)===kg))trifft(g,'kg')}
     if(!wo.size)continue;
     const wahl=E.gewaehlt(d),e={id:z.id,nr:z.nr,thema:s(d.thema)||s(d.frage),frage:s(d.frage),status:s(d.status)||'vorbereitet',weg:wegVon(d),bis:/^(?:\d{4}-\d\d-\d\d|M\d\d[A-Z]?)$/.test(s(d.bis))?s(d.bis):'',am:s(d.entschieden_am),optionen,wahl:s(wahl?.id),empfehlung:s(d.empfehlung),gruppen:[...wo.keys()],positionen:[]};liste.push(e);
-    // Gemeint ist die verknüpfte Position; trägt ein Bauteil denselben Code und hat genau eine Position, auch die.
-    for(const [g,{wie,pos}] of wo){const p=pos||(wie==='code'&&g.positionen.length===1?g.positionen[0].pos:null);if(p&&!e.positionen.includes(p))e.positionen.push(p)}
+    // Gemeint ist die verknüpfte Position; trägt ein Bauteil denselben Code und hat genau eine Position, auch die. Eine Aufteilung zählt als eine, mit allen Teilen.
+    for(const [g,{wie,pos}] of wo){const erste=g.positionen[0]?.pos,eine=erste&&(g.positionen.length===1||erste.ganz&&g.positionen.every(q=>q.pos.ganz===erste.ganz)),p=pos||(wie==='code'&&eine?erste:null);
+      for(const x of p?.ganz?p.ganz.teile.map(t=>positionen.get(t)):[p])if(x&&!e.positionen.includes(x))e.positionen.push(x)}
     for(const [g,{wie}] of wo){g.entscheidungen.push({e,wie});for(const o of optionen)if(s(o.produkt_id)&&(!e.wahl||e.wahl===s(o.id)))dazu(g,o.produkt_id,'entscheidung',{variante:s(o.id),nr:e.nr})}
   }
   for(const g of alle){
@@ -168,12 +172,16 @@ function variante(e,id){
   const o=e.optionen.find(x=>s(x.id)===s(id));if(!o)return {grund:'Diese Variante gibt es nicht.'};
   const k=E.zahl(o.kennwert,R),b=E.zahl(o.betrag,R),cent=w=>R.teile(R.mikro(w),10000n),l=e.positionen.filter(x=>x.cent!==null);
   if(!k&&!b)return {grund:'ohne Preis'};if(!e.positionen.length)return {grund:'nicht verknüpft'};if(!l.length)return {grund:'heute ohne Preis'};
-  if(b){const mehr=cent(b.wert)-l.reduce((a,x)=>a+x.cent,0n),w=teileAuf(mehr,l.map(x=>Number(x.cent)));return {mehr,je:l.map((pos,i)=>({pos,mehr:w[i]}))}}
+  // Die Teile einer Aufteilung sind eine Leistung: Verglichen wird ihr ganzer Preis, und der Unterschied verteilt sich auf sie wie der Preis.
+  const nach=new Map();for(const x of l){const q=x.ganz||x;if(!nach.has(q))nach.set(q,[]);nach.get(q).push(x)}
+  const summe=t=>t.reduce((a,x)=>a+x.cent,0n),alle=[...nach].map(([q,teile])=>({cent:q.cent??summe(teile),teile})),groesse=c=>Math.abs(Number(c));
+  const auf=(q,mehr)=>{const da=summe(q.teile),w=teileAuf(q.cent>0n&&da!==q.cent?R.teile(mehr*da,q.cent):mehr,q.teile.map(x=>groesse(x.cent)));return q.teile.map((pos,i)=>({pos,mehr:w[i]}))},fertig=je=>({mehr:je.reduce((a,x)=>a+x.mehr,0n),je});
+  if(b){const w=teileAuf(cent(b.wert)-summe(alle),alle.map(q=>groesse(q.cent)));return fertig(alle.flatMap((q,i)=>auf(q,w[i])))}
   if(NUR_MATERIAL.test(s(o.kennwert_quelle)))return {grund:'nur Material'};
-  const je=l.map(pos=>{const m=R.dezimal(pos.p.menge),passt=pos.p.modus!=='betrag'&&(!k.einheit||!s(pos.p.einheit)||k.einheit===s(pos.p.einheit));return passt&&m!==null&&m!==undefined?{pos,mehr:R.teile(R.mikro(m)*cent(k.wert),1000000n)-pos.cent}:null}).filter(Boolean);
-  if(je.length)return {mehr:je.reduce((a,x)=>a+x.mehr,0n),je};
+  const je=alle.flatMap(q=>{const p=q.teile[0].p,m=R.dezimal(p.menge),passt=p.modus!=='betrag'&&(!k.einheit||!s(p.einheit)||k.einheit===s(p.einheit));return passt&&m!==null&&m!==undefined?auf(q,R.teile(R.mikro(m)*cent(k.wert),1000000n)-q.cent):[]});
+  if(je.length)return fertig(je);
   // Die Position ist ein Betrag: Dann zählt Kennwert mal Menge der Variante.
-  const z=l.length===1?E.kosten(o,R):null;return z?{mehr:z.cent-l[0].cent,je:[{pos:l[0],mehr:z.cent-l[0].cent}]}:{grund:'andere Einheit'};
+  const z=alle.length===1?E.kosten(o,R):null;return z?fertig(auf(alle[0],z.cent-alle[0].cent)):{grund:'andere Einheit'};
 }
 /* Was eine Gruppe mit den Varianten kostet, die man gerade ansieht; wahl: Map(Entscheidung → Variante) */
 function betrag(g,wahl=new Map()){

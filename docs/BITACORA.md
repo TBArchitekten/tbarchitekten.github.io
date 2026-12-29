@@ -17,6 +17,27 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-29 · Nachprüfung: Aufteilungen, Verweise und Varianten · Claude
+- Qué cambió y por qué: Gari, 29.12.2026: Der Tag brachte sehr viel Neues, also alles noch einmal Zeile für Zeile lesen und korrigieren, was auffällt. Gefunden und behoben:
+  - **Entscheidung ↔ Position:** Der Verweis einer Variante auf ihre Position der Kostenberechnung wurde am ersten Doppelpunkt der Kennung abgeschnitten. Jede echte Position enthält einen, darum musste man sie beim Einrechnen immer von Hand suchen. Jetzt ist sie vorgewählt, in der Kostenberechnung und in der Mustermappe, und «schon enthalten» wird erkannt. Gelesen wird der Verweis an einer Stelle (`R.bezug`).
+  - **Zwei Teile einer Aufteilung in derselben Kostengruppe:** Beim nächsten Verteilen blieb einer ohne Aufteilung zurück und zählte doppelt. Jeder Teil wird jetzt für sich wiedergefunden.
+  - **Mengenermittlung aus Excel einfügen:** Bei einer aufgeteilten Position bekam nur der erste Teil die neue Menge. Jetzt alle, wie beim Tippen.
+  - **Varianten am Haus:** An einer aufgeteilten Position verglich «Bauteile» die Variante mit einem Teil statt mit dem Ganzen und zeigte zu hohe Mehrkosten. Verglichen wird das Ganze; der Unterschied verteilt sich wie der Preis. Eine abweichende Menge steht einmal da, nicht je Teil.
+  - **Bauablauf:** Lud der Plan nicht, stand dort «Kein Bauzeitenplan». Jetzt steht da, was ist, und ein Knopf versucht es noch einmal.
+  - **Bauablauf anhalten:** Während der Plan lief, wechselte das Zeichen im Knopf mit jedem Tag. Wer so lange drückte, wie ein Mensch eben drückt, traf ein Zeichen, das es beim Loslassen nicht mehr gab, und der Klick ging verloren. Jetzt hält der Tag an, solange jemand drückt, auch auf einem Vorgang der Liste.
+  - **Farbe aus dem Foto:** Bei freigestellten Produktfotos machte der durchsichtige Grund die Farbe fast schwarz. Er zählt nicht mehr mit.
+  - **Leistungsverzeichnis:** Gleich benannte Teile einer Aufteilung standen dort zweimal mit demselben Text. Jetzt nennt jeder seine Kostengruppe.
+- Archivos: `kosten-rechnen.js` (`bezug`, `setzeAufteilung`), `kosten-entscheidungen.js`, `modell-verbund.js` mit ihren Kopien, `kostenberechnung.js`, `projektdokumente.js`, `projektdokumente-zahlen.js`, `vergabe-bruecken.js`, `modell-bauablauf.js`, `shared/bildfarbe.js`, Tests.
+- Base de datos: nichts.
+- Deploy de funciones: `office-kosten-ai office-kostenvergleich-ai office-werkzeug-lesen office-projekt-check pages-tuer` nach dem Zusammenführen, noch nicht geschehen.
+- Cómo se probó: 26.000 zufällige Folgen aus Aufteilen, Ändern und Aufheben gegen feste Regeln (die Teile ergeben das Ganze, keine Kennung doppelt), 7.500 zufällige Häuser mit Kostenberechnung (Bauteile und Rest ergeben genau die Summe), 1.500 Vergleiche und Übernahmen von Angeboten. 36 Excel-Dateien, neu gerechnet mit LibreOffice: 6.939 Formeln, keine weicht ab. Sechs wirkliche Kostenberechnungen des Büros, alt gegen neu: Position für Position gleich. An den Seiten 4.000 zufällige Klicks und Eingaben, auch am Telefon, ohne Fehlermeldung. Eine kurze Fassung der zufälligen Folgen läuft ab jetzt bei jeder Prüfung mit.
+- Aprendizaje: Erfundene Kennungen wie «p1» in den Tests verdeckten einen Fehler, den jede echte Kennung auslöst. Prüfdaten brauchen dieselbe Form wie die wirklichen. Und eine Prüfung, die nur in Safari und nur manchmal scheitert, kann recht haben: So fiel das verlorene Anhalten auf. Ein Klick der Tests dauert eine Millisekunde, der eines Menschen hundert; wo sich etwas laufend neu zeichnet, drückt der Test jetzt so lange wie ein Mensch. Sechs Prüfungen schickten einen Rahmen mitten in ihrer eigenen Frage weiter und konnten daran scheitern; sie warten jetzt die Antwort ab. Beim Skizzenbuch schauten sie nach dem Strich, bevor das Blatt getrocknet war; jetzt sehen sie nach, bis es so weit ist.
+- Quedó pendiente o sin probar: nichts.
+- Nachtrag: PR #532 wurde am 29.12.2026 um 13:38 zusammengeführt; `office-werkzeug-lesen` ausgeliefert um 13:39; 23 Dateien verglichen, alle gleich.
+- PR: #533
+
+---
+
 ### 2026-12-29 · Modell: Bauablauf und Vergabe am Haus · Claude
 - Qué cambió y por qué: Fünfter Schritt der Verbindung von Modell und Projekt (Gari, 29.12.2026: alles zusammenführen, was zusammengehört). Der Bauzeitenplan und die Vergaben wussten nichts vom Haus. Jetzt stehen beide an den Bauteilen, ohne dass jemand etwas verknüpft.
   - **Bauablauf**, ein Reiter im Modell, sobald das Projekt einen Bauzeitenplan hat: Mit dem Regler oder mit «Abspielen» wächst das Haus Tag für Tag. Blau ist, was entsteht, als feine Linie steht da, was noch kommt; daneben die Vorgänge des Tages, die nächsten und der nächste Meilenstein.
