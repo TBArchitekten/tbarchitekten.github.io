@@ -194,6 +194,13 @@ test('Ablauf: anlegen, Bieter, Beträge brutto und netto, Kostenberechnung live,
     assert.match(await panel.textContent(),/übernommen Bieter B am \d{2}\.\d{2}\.\d{4}, 176\.230,40\s€ netto/);
     await foto(page,'4-übernommen');
     await page.click('.inspektor [data-act="panel-zu"]');
+    // Das Gerüst liegt in zwei Kostengruppen: Der Betrag wird aufgeteilt wie die Kosten, die er ersetzt; vorher steht da, wie.
+    await page.click(`[data-act="zeile"][data-z="${await zeileId(page,'Gerüst')}"].kv-mehr`);await panel.locator('[data-act="uebernehmen"]').click();
+    await page.locator('#kvDialog',{hasText:/Der Betrag wird aufgeteilt wie die Kosten, die er ersetzt: KG 391 64,6\s%, KG 392 35,4\s%\. In der Kostenberechnung lassen sich die Anteile ändern\./}).waitFor();
+    await page.locator('#kvDialog button[type="submit"]').click();await page.locator('.kb-banner.info',{hasText:/ netto in KG 391, 392\. 2 Positionen zählen dort nicht mehr\./}).waitFor();await gespeichert(page);
+    const geteilt=(await kobe(page)).state,teile=geteilt.positionen.filter(p=>p.aufteilung);assert.deepEqual(teile.map(p=>p.kg),['391','392']);assert.equal(geteilt.aufteilungen.length,1);
+    assert.equal(Math.round(teile.reduce((x,p)=>x+Number(p.betrag),0)*100),Math.round(Number(geteilt.aufteilungen[0].betrag)*100),'auf den Cent');
+    await page.click('.inspektor [data-act="panel-zu"]');
 
     // Vergabevorschlag von Hand.
     await page.locator('select[data-feld="vergabe-bieter"]').selectOption({label:'Bieter B'});

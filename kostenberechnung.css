@@ -382,6 +382,7 @@ button.auf-titel:focus-visible{outline:2px solid var(--kb-link);border-radius:4p
 .auf-tun .link,.auf-link .link{padding:7px 0}
 .auf-eigene{flex-basis:100%}
 .auf-eigene .kg-kind{align-items:flex-start}
+.auf-eigene .kg-kind strong{color:var(--kb-link)}
 .ktab .pos.verbunden{box-shadow:inset 3px 0 0 var(--kb-line)}
 .rw-tasten button{flex:1;min-height:40px;border:1px solid var(--m-border);border-radius:var(--m-radius-control);background:var(--m-canvas);font-size:18px;font-weight:500;color:var(--kb-ink)}
 .feld.falsch input,.rw-zeile.falsch .rw-rechnung,.ci.falsch{border-color:var(--kb-att);background:var(--kb-att-bg)}
