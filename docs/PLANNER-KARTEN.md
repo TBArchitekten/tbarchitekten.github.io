@@ -94,4 +94,16 @@ Eine Karte aus der Bibliothek darf schließen, obwohl ein Prüfpunkt offen blieb
 
 Sind alle Karten eines Vorgangs erledigt, steht über dem Board eine Zeile: «Alle Karten zu … sind erledigt. Im Terminplan abschließen …». Nach dem Klick bekommt der Vorgang den Stand «Abgeschlossen» und das Ist-Ende (vorgeschlagen ist der Tag der letzten Karte). Geplante Termine ändern sich dadurch nicht. «Später» blendet die Zeile bis zum nächsten Besuch aus.
 
-Umgekehrt holt «Termine aus Terminplan» verschobene Termine in die Karten.
+## Wenn Karte und Terminplan verschiedene Fristen nennen
+
+Der Terminplan gibt die Tage vor, die verknüpften Karten folgen ihm. Weicht die Frist einer Karte ab, steht es
+- an der Karte neben ihrer Frist («Plan: 4. Dez.»),
+- in einer Zeile über dem Board («5 Karten haben eine andere Frist als im Terminplan.»),
+- und in der geöffneten Karte unter ihren Tagen.
+
+Entscheiden lässt es sich mit einem Klick:
+- «Termin übernehmen»: Die Karte bekommt Beginn und Frist des Terminplans.
+- «So lassen»: Die Karte behält ihre Frist. Der Hinweis kommt erst wieder, wenn der Terminplan etwas anderes sagt.
+- «Terminplan öffnen»: wenn nicht die Karte, sondern der Terminplan nachzuziehen ist, meist weil sein Tag schon vorbei ist.
+
+Mehrere Karten auf einmal zeigt «Termine aus Terminplan». Tage, die im Terminplan schon zurückliegen, stehen dort für sich und ohne Haken; übernommen wird, was angehakt ist. «Rückgängig» stellt die vorigen Fristen wieder her. Von selbst ändert sich keine Frist.

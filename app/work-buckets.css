@@ -99,10 +99,6 @@
 .work-muster-preview .work-bucket-grab{cursor:default;user-select:text}
 
 /* Termine aus Terminplan: Vorschau der Änderungen vor dem Speichern. */
-.work-sync-list{list-style:none;margin:8px 0 12px;padding:0;max-height:50vh;overflow:auto;border-top:1px solid #eceef1}
-.work-sync-row{display:grid;gap:2px;padding:8px 2px;border-bottom:1px solid #eceef1;font-size:12px}
-.work-sync-row strong{font-weight:600;color:#25282d}
-.work-sync-row span{color:#69707a}
 
 /* Karten aus der Bibliothek (22.12.2026): Phase, Ergebnis, ein Klick. */
 .pb{width:min(720px,86vw);display:grid;gap:12px}
@@ -135,3 +131,12 @@
 .work-abschluss{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px;padding:9px 12px;border-radius:10px;background:var(--m-success-soft);font-size:13px;color:var(--m-ink)}
 .work-abschluss span{flex:1 1 260px}
 .work-abschluss button{border:0;background:none;padding:4px 0;font:inherit;color:var(--m-link);cursor:pointer}
+/* Karte und Terminplan sagen verschiedene Fristen (planner-frist.js): an der Karte, über dem Board, in der offenen Karte. */
+.work-frist.ist-anders{background:var(--m-attention-soft)}
+body[data-section="work"] .work-frist-chip{display:inline-flex;align-items:center;min-height:28px;padding:4px 8px;border:0;border-radius:9px;background:var(--m-attention-soft);color:var(--m-ink);font:inherit;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer}
+body[data-section="work"] .work-frist-chip:hover{text-decoration:underline;text-underline-offset:3px}
+body[data-section="work"] .work-frist-chip:focus-visible{outline:2px solid var(--m-blue);outline-offset:2px}
+.pf-paar{margin:0;display:grid;gap:10px}.pf-paar div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:4px 12px;font-size:14px;line-height:1.45;color:var(--m-ink)}.pf-paar dt{color:var(--m-ink-soft)}.pf-paar dd{margin:0}.pf-paar small{display:block;font-size:12.5px;color:var(--m-ink-soft)}
+.pf .pb-zeile .pb-link{font-size:13px;min-height:32px;white-space:nowrap}
+.pf-zeile{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin:8px 0 0;padding:8px 11px;border-radius:9px;background:var(--m-attention-soft);font-size:13px;line-height:1.45;color:var(--m-ink)}.pf-zeile.ruhig{background:var(--m-fill)}
+.pf-zeile span{flex:1 1 220px}.pf-zeile button{border:0;background:none;padding:4px 0;font:inherit;color:var(--m-link);cursor:pointer}

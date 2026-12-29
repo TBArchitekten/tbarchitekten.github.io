@@ -22,7 +22,7 @@ async function termine(sb,projekt,tasks){
   const check=window.TBA_PROJEKT_CHECK,S=window.TBAPlannerTerminplanSync,ereignisse=[],anders=new Map();
   for(const p of data||[]){
     if(p.state?.project?.entwurf!==true)for(const t of p.state?.tasks||[]){if(t.type!=='milestone'||!/^\d{4}-/.test(t.start||'')||t.status==='Abgeschlossen'||t.actualEnd)continue;const art=W().artVon(t,check);if(art!=='stand')ereignisse.push({am:t.start.slice(0,10),art,name:check.ohneCode(t.name)})}
-    for(const c of S?.plan(tasks,p).changes||[])if(c.before.start_date!==c.after.start_date||c.before.due_date!==c.after.due_date)anders.set(c.id,c.after);
+    for(const c of S?.plan(tasks,p).changes||[])if(!c.eigen&&(c.before.start_date!==c.after.start_date||c.before.due_date!==c.after.due_date))anders.set(c.id,c.after);
   }
   return {ereignisse:ereignisse.sort((a,b)=>a.am.localeCompare(b.am)),anders,fehlt:false};
 }

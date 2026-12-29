@@ -194,7 +194,7 @@ async function anlegen(){
     const r=await schreiben({projekt:lage.projekt,phase:lage.phase,bib:lage.bib,plan:lage.plan,ergebnis:lage.erg,wahl:lage.wahl,buckets:lage.x.buckets,verbinden,leitung:lage.leitung?lage.x.leitung:null});
     await lage.fertig(r);
     const text=[r.zahl?n(r.zahl,'Karte','Karten')+' angelegt'+(r.buckets.length?' in '+n(r.buckets.length,'Bucket','Buckets'):''):'',r.verbunden?n(r.verbunden,'Karte','Karten')+' mit dem Terminplan verbunden':''].filter(Boolean).join(', ')+'.';
-    modal('Karten aus der Bibliothek','<div class="form pb"><p>'+esc(text)+'</p><p class="small">Ändert sich der Terminplan, holt «Termine aus Terminplan» im Planner die neuen Daten.</p><p class="small" id="pbStand" aria-live="polite"></p>'+
+    modal('Karten aus der Bibliothek','<div class="form pb"><p>'+esc(text)+'</p><p class="small">Ändert sich der Terminplan, steht die neue Frist an der Karte; ein Klick übernimmt sie.</p><p class="small" id="pbStand" aria-live="polite"></p>'+
       '<div class="confirm-actions">'+(r.zahl?'<button type="button" class="secondary" id="pbZurueck">Rückgängig</button>':'')+'<button type="button" class="primary" id="pbFertig">Fertig</button></div></div>');
     $('#pbFertig').onclick=zu;
     if($('#pbZurueck'))$('#pbZurueck').onclick=async()=>{

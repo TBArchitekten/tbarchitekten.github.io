@@ -88,6 +88,12 @@ test('Terminplan: alle Vorgänge mit PSP, Verantwortlichen und Vorgängern; Such
   const viele = W.terminplanVorgaenge({ phase: 'LPH5', state: { tasks: Array.from({ length: 30 }, (_, i) => ({ id: 't' + i, name: 'V' + i })) } }, { grenze: 20 });
   assert.equal(viele.vorgaenge.length, 20);
   assert.match(viele.hinweis, /enger suchen/);
+  // Karten des Planners mit einer anderen Frist (29.12.2026): dieselbe Rechnung wie der Hinweis an der Karte; ohne Unterschied steht nichts da.
+  const S = require('../supabase/functions/_office/planner-terminplan-sync.js'), karte = (id, due, executes, mehr = {}) => ({ id, project_id: P, title: 'Karte ' + id, start_date: null, due_date: due, archived_at: null, completed_at: null, office_planner: { terminplan: { instance_id: 'i1', executes: [executes], ...mehr } } });
+  const mit = l => W.werkzeugLesen(fakeSb({ ...db, isabella_tasks: l }), { werkzeug: 'terminplan', project: 'T-01' }, { ...deps, S });
+  const k = (await mit([karte('a', '2027-02-20', 't010'), karte('b', '2027-03-11', 't020'), karte('c', '2027-01-01', 't020', { eigen: { start_date: '2027-02-19', due_date: '2027-03-11' } }), { ...karte('d', '2027-01-01', 't020'), completed_at: '2027-01-01' }])).karten_mit_anderer_frist;
+  assert.equal(k.anzahl, 1); assert.deepEqual(k.karten, ['Karte a: Karte 2027-02-20, Terminplan 2027-02-11 («Ausführungspläne 1:50»)']); assert.equal(k.bewusst_anders.length, 1); assert.match(k.hinweis, /So lassen/);
+  assert.equal('karten_mit_anderer_frist' in await mit([karte('b', '2027-03-11', 't020')]), false); assert.equal('karten_mit_anderer_frist' in r, false);
   // Vergabeterminplan im Entwurf (20.12.2026): der Assistent sieht, dass seine Termine noch keine Fristen sind.
   const entwurf = W.terminplanVorgaenge({ phase: 'LPH6', state: { project: { name: 'Vergabeterminplan', planArt: 'vergabeterminplan', entwurf: true, standLabel: 'Entwurf' },
     tasks: [{ id: 'm1', name: 'Auftrag', type: 'milestone', start: '2027-05-03', end: '2027-05-03' }] } });

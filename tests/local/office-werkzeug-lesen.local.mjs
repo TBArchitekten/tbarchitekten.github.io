@@ -14,7 +14,7 @@ import { toContext as vergleichKontext } from '../../supabase/functions/office-k
 const require = createRequire(import.meta.url);
 const deps = { R: require('../../supabase/functions/office-kosten-ai/kosten-rechnen.js'), K: require('../../supabase/functions/office-kostenvergleich-ai/kostenvergleich-kern.js'),
   L: require('../../supabase/functions/office-werkzeug-lesen/lv-kern.js'), P: require('../../supabase/functions/office-werkzeug-lesen/preisspiegel-kern.js'), AF: require('../../supabase/functions/office-werkzeug-lesen/anforderungen-kern.js'),
-  V: require('../../modell-verbund.js'), B: require('../../modell-belaege.js'), G: require('../../gewerke.js'), M: require('../../modell-ablauf.js'), kostenKontext, vergleichKontext };
+  V: require('../../modell-verbund.js'), B: require('../../modell-belaege.js'), G: require('../../gewerke.js'), M: require('../../modell-ablauf.js'), S: require('../../app/planner-terminplan-sync.js'), kostenKontext, vergleichKontext };
 
 const env = Object.fromEntries(execFileSync('supabase', ['status', '-o', 'env'], { encoding: 'utf8' }).split(/\r?\n/)
   .map(l => /^([A-Z0-9_]+)=("?)(.*)\2$/.exec(l.trim())).filter(Boolean).map(m => [m[1], m[3]]));
@@ -71,6 +71,7 @@ await pruefe('Projektleitung: Terminplan mit allen Vorgängen, gefiltert nach of
   assert.equal(r.plaene[0].vorgaenge_gesamt, 3);
   assert.equal(r.plaene[0].offen, 2);
   assert.deepEqual(r.plaene[0].vorgaenge[1].vorgaenger, ['m00 EA +1 AT']);
+  assert.deepEqual(r.karten_mit_anderer_frist.karten, ['Grundrisse zeichnen: Karte 2027-02-26, Terminplan 2027-02-11 («Ausführungspläne 1:50»)']);
   const offen = await lies(A, 'terminplan', { nur_offen: true, phase: 'LPH 5' });
   assert.deepEqual(offen.plaene[0].vorgaenge.map(v => v.id), ['t010', 't020']);
   assert.equal((await W.werkzeugLesen(sitzung(A), { werkzeug: 'terminplan', project: 'Werkzeughaus' }, deps)).projekt, 'WL-1 · Werkzeughaus', 'der genaue Name');
@@ -130,7 +131,7 @@ await pruefe('Team: Mustermappe, Pages und Controlling (ohne Kalkulationssatz, G
   assert.ok(!anfragen.some(t => /saetze|stunden|einstellungen/.test(t)));
 });
 await pruefe('Mitglied ohne Team: liest, was im Office alle lesen; Pages, Mustermappe und Controlling nicht', async () => {
-  assert.equal((await lies(B, 'terminplan')).status, 'ok');
+  const plan = await lies(B, 'terminplan'); assert.equal(plan.status, 'ok'); assert.equal(plan.karten_mit_anderer_frist.anzahl, 1, 'Planner und Terminplan sehen alle Mitglieder des Office');
   assert.equal((await lies(B, 'vergabe')).status, 'ok');
   assert.equal((await lies(B, 'pages')).status, 'keine_pages');
   assert.equal((await lies(B, 'mustermappe')).status, 'keine_mustermappe');

@@ -30,6 +30,11 @@ insert into public.office_terminplan_instances(id,project_id,template_version,pr
      {"id":"t010","group":"g01","type":"task","name":"Ausführungspläne 1:50","owner":"ARC","durationAT":20,"start":"2027-01-15","end":"2027-02-11","status":"In Arbeit","progress":40,"critical":true,"dependencies":[{"pred":"m00","rel":"EA","lagDays":1}]},
      {"id":"t020","group":"g02","type":"task","name":"TWP Schalpläne","owner":"TWP","durationAT":15,"start":"2027-02-19","end":"2027-03-11","status":"Nicht begonnen","progress":0,"dependencies":[{"pred":"t010","rel":"EA","lagDays":0}]}]}');
 
+-- Zwei Karten im Planner: die eine trägt eine andere Frist als ihr Vorgang, die andere dieselbe.
+insert into public.isabella_tasks(id,user_id,project_id,title,due_date,metadata) values
+ ('f1000000-0000-4000-8000-0000000000c1','a1000000-0000-4000-8000-0000000000a1','e1000000-0000-4000-8000-0000000000e1','Grundrisse zeichnen','2027-02-26','{"office_planner":{"terminplan":{"instance_id":"f1000000-0000-4000-8000-0000000000a1","executes":["t010"],"waits_for":[],"anchor":null}}}'),
+ ('f1000000-0000-4000-8000-0000000000c2','a1000000-0000-4000-8000-0000000000a1','e1000000-0000-4000-8000-0000000000e1','Schalpläne prüfen','2027-03-11','{"office_planner":{"terminplan":{"instance_id":"f1000000-0000-4000-8000-0000000000a1","executes":["t020"],"waits_for":[],"anchor":null}}}');
+
 -- Kostenberechnung LPH 3: eine Wand mit Angebotspreis, eine Bekleidung ohne Kennwert.
 insert into public.office_kosten_instances(id,project_id,template_version,project_number,project_name,phase,owner_id,state) values
  ('f1000000-0000-4000-8000-0000000000b1','e1000000-0000-4000-8000-0000000000e1','0.0','WL-1','Werkzeughaus','LPH3','a1000000-0000-4000-8000-0000000000a1',

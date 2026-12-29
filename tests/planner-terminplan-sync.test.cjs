@@ -75,7 +75,26 @@ test('Planner offers the sync only for linked tasks, never in the Muster, and on
   const handler=work.indexOf("$('[data-work-terminplan-sync]')"),guard=work.indexOf('if(preview)return; // The Muster shares the real Planner renderer');
   assert.ok(guard>0&&handler>guard,'no sync handler in the read-only Muster');
   assert.match(work,/select\('id,client_key,title,due_date,completed_at,notes,[^']*,metadata'\)/,'Planner loads task metadata (link)');
-  const fn=work.slice(work.indexOf('async function syncFromTerminplan('),work.indexOf('async function renderPlanner('));
-  assert.ok(fn.indexOf(".update(")>fn.indexOf("$('#workSyncApply').onclick"),'writes only inside the confirm handler');
-  assert.match(fn,/S\.metadataWith\(/);
+  // Vorschau und Schreiben stehen in planner-frist.js; geschrieben wird nur in schreibe() und zurueck(), beide erst nach einem Klick.
+  const frist=read('app/planner-frist.js');assert.ok(index.indexOf('planner-terminplan-sync.js')<index.indexOf('planner-frist.js')&&index.indexOf('planner-frist.js')<index.indexOf('./work.js?v='));
+  assert.match(work,/async function syncFromTerminplan\(\)\{[^}]*\}\n  await window\.TBA_PLANNER_FRIST\.dialog\(fristen\(\)\);/);assert.equal((frist.match(/\.update\(/g)||[]).length,2);assert.match(frist,/workSyncApply'\)\.onclick=\(\)=>\{const l=wahl\(\);sperre\(\);void tue\(l,o\)\}/);assert.match(frist,/S\(\)\.metadataWith\(t,/);
+});
+
+test('An der Karte zählt die Frist; ist der Tag im Plan schon vorbei, steht es dabei; «So lassen» gilt, bis der Plan etwas anderes sagt',()=>{
+  const st={...state,tasks:state.tasks.map(t=>({...t,name:'Vorgang '+t.id}))},p={id:'plan-1',state:st},k=(id,start,due,o={},mehr={})=>({id,title:id,start_date:start,due_date:due,metadata:link({executes:['prep'],...o}),...mehr}),
+    karten=[k('frist','2026-11-16','2027-01-15'),k('beginn',null,'2026-12-11'),k('leer',null,null),k('anker','2026-10-01','2026-12-20',{executes:[],anchor:{id:'bem',field:'end'}})];
+  const r=S.plan(karten,p,{heute:'2026-12-29'}).changes,x=Object.fromEntries(r.map(c=>[c.id,c]));
+  assert.deepEqual(r.map(c=>[c.id,c.frist,c.vorbei,c.eigen]),[['frist',true,true,false],['beginn',false,false,false],['leer',true,false,false],['anker',true,false,false]]);
+  assert.deepEqual(x.frist.soll,{start_date:'2026-11-16',due_date:'2026-12-11'});assert.deepEqual(x.anker.soll,{start_date:null,due_date:'2026-12-24'},'der Beginn einer Karte mit Anker gehört ihr');assert.deepEqual([x.frist.vorgaenge,x.anker.vorgaenge],[['Vorgang prep'],['Vorgang bem']]);
+  assert.equal(S.plan(karten,p).changes[0].vorbei,false,'ohne Tag ist nichts vorbei');assert.equal(S.plan(karten,p,{heute:'2026-12-01'}).changes[0].vorbei,false);
+  // Bewusst anders: gemerkt wird, was der Plan sagte.
+  const meta=S.metadataEigen(karten[0],x.frist.soll);assert.deepEqual(meta.office_planner.terminplan,{instance_id:'plan-1',executes:['prep'],waits_for:[],anchor:null,eigen:{start_date:'2026-11-16',due_date:'2026-12-11'}});assert.equal(meta.office_planner.work_result,'R');
+  const bewusst={...karten[0],metadata:meta};assert.equal(S.plan([bewusst],p).changes[0].eigen,true);
+  // Verschiebt sich der Vorgang, wird wieder gefragt; wer übernimmt, ist nicht mehr anders.
+  const weiter={id:'plan-1',state:{...st,tasks:st.tasks.map(t=>t.id==='prep'?{...t,end:'2027-01-08'}:t)}};assert.equal(S.plan([bewusst],weiter).changes[0].eigen,false);
+  const danach=S.metadataWith(bewusst,'04.01');assert.equal('eigen' in danach.office_planner.terminplan,false);assert.deepEqual(danach.office_planner.terminplan.executes,['prep']);
+});
+
+test('Der Assistent rechnet mit derselben Datei wie der Planner',()=>{
+  assert.equal(read('supabase/functions/_office/planner-terminplan-sync.js'),read('app/planner-terminplan-sync.js'));const f=read('supabase/functions/office-werkzeug-lesen/index.ts');assert.match(f,/import "\.\.\/_office\/planner-terminplan-sync\.js";/);assert.match(f,/S: g\.TBAPlannerTerminplanSync/);
 });
