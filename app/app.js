@@ -3,8 +3,6 @@
 // proactive cycles are switched off (OFFICE); calendar, Heute, tasks and Work run as in Window.
 const OFFICE=true;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const assistantUi=(key,span)=>window.APP_PROFILE==='office'&&window.ASSISTANT_I18N
-  ?window.ASSISTANT_I18N.t(key):span;
 // Each member names the assistant (Gari, 28.11.2026); «KI-Assistent» until they do. {name} the bare name, {Wer}/{wer}
 // who, {wem} to whom, {wen} whom: the default keeps its article in a sentence (assistant-i18n.js).
 const KI=t=>{try{if(typeof window.MINDS_ASSISTANT_TEXT==='function')return String(window.MINDS_ASSISTANT_TEXT(t))}catch{}
