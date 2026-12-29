@@ -23,6 +23,9 @@ const browser=await chromium.launch({headless:true});
 test.after(async()=>{await browser.close();server.close()});
 
 const SCREENSHOTS=process.env.ENTWURF_FOTOS||'';
+// Eine Frist in zwölf Tagen, vom heutigen Tag aus: Ein festes Datum ist irgendwann vorbei, und Ende Dezember liegt sie im neuen Jahr.
+const in12=new Date();in12.setHours(12,0,0,0);in12.setDate(in12.getDate()+12);
+const FRIST={iso:in12.toLocaleDateString('sv-SE'),wort:in12.getDate()+'. '+in12.toLocaleDateString('de-DE',{month:'long'}),kurz:in12.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})};
 
 test('Entwurf mit Termin: ein Tippen trägt ihn ein, «Rückgängig» nimmt ihn zurück; eine Frist wird Aufgabe',async()=>{
   const page=await browser.newPage({viewport:{width:1300,height:900}});
@@ -32,13 +35,13 @@ test('Entwurf mit Termin: ein Tippen trägt ihn ein, «Rückgängig» nimmt ihn 
   await page.goto(`http://localhost:${server.address().port}/app/#section=assistant`);
   await page.waitForTimeout(1500);
   try{
-    await page.evaluate(()=>{
+    await page.evaluate(frist=>{
       const am=new Date();am.setHours(9,0,0,0);
       window.ISABELLA_APP.setOfficeMessages([{id:'m-entwurf',role:'assistant',content:'Kurz und verbindlich, mit Uhrzeit.',created_at:am.toISOString(),
         metadata:{message_draft:{version:1,art:'email',an:null,varianten:[
           {titel:'Zusagen',betreff:'AW: BV Lindenhof – Abstimmung',text:'Hallo Tobias,\n\nFreitag um 10 Uhr passt mir gut. Den Link schicke ich dir separat.\n\nViele Grüße\nMara'},
-          {titel:'Unterlagen',betreff:'AW: BV Lindenhof – Abstimmung',text:'Hallo Tobias,\n\ndie Pläne schicke ich dir bis zum 28. Dezember.\n\nViele Grüße\nMara'}]}}}]);
-    });
+          {titel:'Unterlagen',betreff:'AW: BV Lindenhof – Abstimmung',text:'Hallo Tobias,\n\ndie Pläne schicke ich dir bis zum '+frist+'.\n\nViele Grüße\nMara'}]}}}]);
+    },FRIST.wort);
     const knopf=page.locator('[data-entwurf-termin]').first();
     await knopf.waitFor();
     assert.match(await knopf.innerText(),/^In den Kalender: Fr \d{2}\.\d{2}\., 10:00$/);
@@ -60,13 +63,13 @@ test('Entwurf mit Termin: ein Tippen trägt ihn ein, «Rückgängig» nimmt ihn 
     const danach=await page.evaluate(()=>{const s=window.ISABELLA_APP.getState();return {n:s.events.filter(e=>e.metadata?.source==='entwurf').length,grab:(s.deletedEventIds||[]).length}});
     assert.deepEqual(danach,{n:0,grab:1});
     await page.locator('[data-entwurf-termin]').first().waitFor();
-    // Zweite Fassung: «bis zum 28. Dezember» wird eine Aufgabe mit Fälligkeit.
+    // Zweite Fassung: «bis zum …» wird eine Aufgabe mit Fälligkeit.
     await page.locator('[data-entwurf-reiter="1"]').click();
     const frist=page.locator('[data-entwurf-fassung="1"] [data-entwurf-termin]');
-    assert.match(await frist.innerText(),/^Als Aufgabe: bis \S\S 28\.12\.$/);
+    assert.match(await frist.innerText(),new RegExp('^Als Aufgabe: bis \\S\\S '+FRIST.kurz.replace(/\./g,'\\.')+'$'));
     await frist.click();
-    const aufgabe=await page.evaluate(()=>window.ISABELLA_APP.getState().tasks.filter(t=>t.metadata?.source==='entwurf').map(t=>[t.title,t.date.slice(5)]));
-    assert.deepEqual(aufgabe,[['Frist: BV Lindenhof – Abstimmung','12-28']]);
+    const aufgabe=await page.evaluate(()=>window.ISABELLA_APP.getState().tasks.filter(t=>t.metadata?.source==='entwurf').map(t=>[t.title,t.date]));
+    assert.deepEqual(aufgabe,[['Frist: BV Lindenhof – Abstimmung',FRIST.iso]]);
     // Mit der Tastatur erreichbar: Fokus liegt danach auf «Rückgängig».
     assert.equal(await page.evaluate(()=>document.activeElement?.hasAttribute('data-entwurf-zurueck')),true);
     assert.deepEqual(errors,[]);

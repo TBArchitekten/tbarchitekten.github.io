@@ -18,7 +18,7 @@
   if(root)root.TBA_VERGABE_PREISE=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(root){
 'use strict';
-const KERNE=Object.freeze([['TBA_LV','./lv-kern.js?v=4'],['TBA_PREISSPIEGEL','./preisspiegel-kern.js?v=2'],['TBA_VERGABE_STAND','./vergabe-stand.js?v=6']]);
+const KERNE=Object.freeze([['TBA_LV','./lv-kern.js?v=4'],['TBA_PREISSPIEGEL','./preisspiegel-kern.js?v=2'],['TBA_VERGABE_STAND','./vergabe-stand.js?v=7']]);
 
 const quartal=d=>/^\d{4}-(0[1-9]|1[0-2])/.test(String(d||''))?String(d).slice(0,4)+'-Q'+Math.ceil(Number(String(d).slice(5,7))/3):'';
 // Einheitspreis in Tausendstel Euro, abzüglich eines Nachlasses in Hundertstel Prozent, in Cent.

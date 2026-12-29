@@ -24,6 +24,13 @@ Anleitung für das Büro: `vergabe-hilfe.html` (Vergabe LPH 6 und 7: HOAI, Verga
   - die rechnerische Prüfung: Gesamtbetrag im Angebot gegen Menge × Einheitspreis, Summe im Angebot gegen gerechnet.
 - Muster und geöffnete Dateien werden nicht gespeichert; eine geöffnete Datei bleibt im Browserfenster. Gespeichert werden die Vergaben im Projekt (unten).
 
+## Rechnen im Feld und Mengenermittlung
+
+- Gelesen und gerechnet wird in `kosten-rechnen.js` (`rechne`, `rechenweg`, `zeilenAus`), dieselbe Datei wie in der Kostenberechnung; die Zeilen zeichnet `rechenweg-feld.js`.
+- Abgelegt an der Position: `rechenweg: {menge: [{text, formel}], ep: […]}`. Was gilt, ist weiter `menge` und `ep`. `vergabe-stand.js` nimmt das Feld beim Speichern mit; eine GAEB-Datei enthält es nie.
+- Beim Tippen gilt eine Zahl sofort, eine Rechnung erst nach dem Verlassen des Feldes; geht sie nicht auf, gilt der Wert von vorher.
+- Tests: `tests/office-rechenweg.test.mjs`, `tests/browser/office-rechenweg.chromium.mjs`.
+
 ## Preisspiegel je Position (HOAI LPH 7 b und c)
 
 - Im LV «Preisspiegel», dann «Angebote öffnen …»: Angebote der Bieter als GAEB-Datei (X84), bis acht, auch mehrere auf einmal. Beim Muster dazu «Muster-Angebote laden». Direkt: `lv.html?muster=05&preisspiegel`, mit `=muster` gleich mit den Muster-Angeboten.

@@ -122,3 +122,8 @@
 /* Grund- und Wahlpositionen im Preisspiegel */
 .ps-wahl .meta{margin:0 0 8px}.ps-wahl td,.ps-wahl th{padding:7px 16px 7px 0;vertical-align:top}.ps-wahl td .meta{margin:0;white-space:nowrap}.ps-wahl tbody+tbody tr:first-child td{border-top:1px solid var(--m-border-strong,var(--m-border))}
 .ps-wahl tr.an td{font-weight:600}.ps-wahl .lv-wahl{display:flex;gap:8px;align-items:baseline;cursor:pointer;min-width:220px}.ps-wahl .lv-wahl:has(:disabled){cursor:default}
+/* Mengenermittlung unter einer Position (29.12.2026); die Zeilen selbst: kostenberechnung.css */
+.lv-tab tr.lv-weg td{white-space:normal;color:var(--m-ink)}
+.lv-weg .rw{max-width:820px;padding:0 0 10px}
+.lv-in-zahl.mit-formel{text-decoration:underline dotted var(--m-ink-faint);text-underline-offset:4px}
+.lv-in-zahl[readonly]{color:var(--m-ink-soft)}

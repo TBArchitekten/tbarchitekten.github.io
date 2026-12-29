@@ -241,7 +241,7 @@ test('Archicad: der synthetische Export wird gelesen, summiert und mit Rezept ve
   assert.equal(g.gruppen.find(x=>x.schluessel==='351|DE-01').mengen.volumen,'40.13');
   const st=basis({rezepte:{'AW-01':{einheit:'m²',zeilen:[{kg:'331',faktor:'1'},{kg:'335',faktor:'1'},{kg:'336',faktor:'1'}]}}});
   const erst=I.anwenden(st,g.gruppen,{datum:'2027-01-29',datei:'TBA Kosten Mengen.xlsx',zeilen:g.gelesen});
-  assert.deepEqual(erst.bericht,{neu:7,aktualisiert:0,entfernt:0});
+  assert.deepEqual(erst.bericht,{neu:7,aktualisiert:0,entfernt:0,vonHand:0});
   for(const kg of ['331','335','336']){
     const p=erst.state.positionen.find(x=>x.id==='ac:AW-01:'+kg);
     assert.equal(p.menge,'238.75');assert.equal(p.einheit,'m²');assert.equal(p.mengenquelle.art,'archicad');
@@ -320,7 +320,7 @@ test('die Werkzeuge führen zur Kostenberechnung, und sie zurück',()=>{
   assert.match(shell,/NAV_ICONS\.kosten='<svg /);
   assert.match(projekte,/getElementById\('officeToolsKosten'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/kostenberechnung\.html'\)\);/);
   assert.match(index,/\.\/shell\.js\?v=office100/);
-  assert.match(index,/\.\/office-projects\.js\?v=office92/);
+  assert.match(index,/\.\/office-projects\.js\?v=office93/);
   assert.match(ui,/href="\.\/app\/#section=tools">‹ Werkzeuge/);
 });
 
@@ -328,8 +328,8 @@ test('die Seite lädt den Office-Client wie der Terminplan, und die Module mit V
   assert.match(seite,/<html lang="de">/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(seite,/@supabase\/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
-  for(const s of ['./office-config.js?v=1','./shared/supabase-client.js?v=office7','./kosten-rechnen.js?v=office7',
-    './kosten-import.js?v=office5','./kosten-assistent.js?v=office7','./kosten-pool.js?v=office5','./vergabe-preise.js?v=2','./kostenberechnung.js?v=office33','./kostenberechnung.css?v=office20',
+  for(const s of ['./office-config.js?v=1','./shared/supabase-client.js?v=office7','./kosten-rechnen.js?v=office8',
+    './kosten-import.js?v=office6','./kosten-assistent.js?v=office8','./kosten-pool.js?v=office5','./vergabe-preise.js?v=3','./kostenberechnung.js?v=office34','./kostenberechnung.css?v=office21',
     './assistant-surface.css?v=office40','./assistant-window.js?v=1'])
     assert.ok(seite.includes(s),'fehlt: '+s);
   assert.ok(seite.indexOf('kosten-rechnen.js')<seite.indexOf('kosten-import.js')&&seite.indexOf('kosten-import.js')<seite.indexOf('kosten-assistent.js')&&

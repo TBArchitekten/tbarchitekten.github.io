@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-29 · Kostenberechnung: Rechnen im Feld, Mengenermittlung, eigene Mengen bleiben · Claude
+- Qué cambió y por qué: Gari ließ die Funktionen einer verbreiteten AVA-Software zusammenstellen und wollte wissen, was davon dem Office guttut. Beim Planen der Kosten hat das Office fast alles schon; drei Dinge fehlten in der Kostenberechnung selbst, zwei davon stehen hier (das dritte, einen Betrag auf mehrere Kostengruppen aufteilen, folgt).
+  - **Rechnen im Feld:** Bei Menge, Einheitspreis und Betrag darf eine Rechnung stehen («2 x (12,50 + 8,20) x 2,75»). Bisher war das «keine Zahl», und wie eine Menge zustande kam, stand als Kommentar daneben oder nirgends. Das Ergebnis steht im Feld, mit dem Cursor darin die Rechnung.
+  - **Mengenermittlung:** Zeile für Zeile Bezeichnung, Rechnung und Ergebnis, auch aus Excel eingefügt. Sie geht mit in den Bericht (auf Wunsch), in die Excel-Datei (als Formeln) und ins Leistungsverzeichnis; die Bieter bekommen nur die Menge. Öffentliche Auftraggeber verlangen sie zur Kostenberechnung.
+  - **Von Hand geändert heißt behalten:** Ein neuer Import aus Archicad schrieb bisher über jede Menge, die jemand berichtigt hatte. Jetzt bleibt sie, daneben steht, was im Modell steht.
+  - **Der Assistent** nennt die Rechnung, gerechnet wird im Werkzeug, nicht im Modell.
+  - Nebenbei: Im Leistungsverzeichnis las das Office «1.234» als 1,234 und eine Kostenvorgabe «250.000» als 250; jetzt deutsch wie in der Kostenberechnung. «0.365» bleibt in beiden 0,365. Die Details einer Position springen nach einer Eingabe nicht mehr nach oben.
+- Archivos: `kosten-rechnen.js` (`rechne`, `rechenweg`, `zeilenAus`, `vonHand`, `ausModell`; und zwei Kopien), `rechenweg-feld.js` (neu), `kosten-{import,excel,assistent}.js`, `kostenberechnung.{js,css,html}`, `lv.{js,css,html}`, `vergabe-{stand,bruecken}.js`, `office-kosten-ai/core.mjs`, Tests, `kostenberechnung-hilfe.html`, `vergabe-hilfe.html`, `docs/LV-WERKZEUG.md`, `docs/technik/LV-WERKZEUG.md`, `docs/OFFICE-SYSTEM.md`.
+- Base de datos: keine Migration; der Rechenweg steht im Stand der Kostenberechnung und der Vergabe.
+- Deploy de funciones: `office-kosten-ai`, `office-kostenvergleich-ai`, `office-werkzeug-lesen`, `office-projekt-check`; noch nicht geschehen.
+- Cómo se probó: Fünfzig Schreibweisen mit von Hand gerechnetem Ergebnis, jede gezeigte Rechnung liest sich selbst wieder gleich; zwanzig Fälle, in denen nichts geraten werden darf. Die Excel-Datei mit LibreOffice neu gerechnet: jede Formel gleich. Beide Seiten im Browser, auch mit der Technik von Safari und am Telefon mit den Rechenzeichen unter dem Feld. Ein älterer Test (Entwurfskarte, «bis zum 28. Dezember») war seit heute überholt; er nimmt jetzt den Tag in zwölf Tagen, Ende Dezember also einen im neuen Jahr.
+- Aprendizaje: Was eine Seite dem Stand hinzufügt, muss auch die Stelle kennen, die ihn speichert: `vergabe-stand.js` warf die Mengenermittlung beim Speichern still weg, und der erste Test ohne Browser war trotzdem grün.
+- Quedó pendiente o sin probar: die erste wirkliche Menge mit Rechnung in einem Projekt; Beträge auf mehrere Kostengruppen aufteilen.
+- Nachtrag: PR #524 wurde am 28.12.2026 um 06:25 zusammengeführt, die Migration um 06:26 angewendet, die neun Funktionen um 06:27 ausgeliefert (401 ohne Anmeldung), fünf Dateien live gleich. Die ersten zwei wirklichen Anfragen: Gemerkt wurde nur der Auftrag, beim zweiten Mal kam er aus dem Gedächtnis.
+- PR: #525
+
+---
+
 ### 2026-12-28 · Kosten: Die Seite zeigt, was wirklich ausgegeben wird, und einmal Gelesenes kostet weniger · Claude
 - Qué cambió y por qué: Zwischen der Schätzung unter «Kosten» und dem Konto bei OpenAI fehlte rund ein Siebtel. Der Grund: Seit GPT-5.6 merkt sich OpenAI ungefragt jede Eingabe für eine halbe Stunde und berechnet dieses Merken mit dem 1,25-Fachen. Bei Gesprächen lohnt es sich, weil der Anfang gleich wiederkommt. Ein Plan, ein Haus oder eine Seite wird aber nur einmal gelesen, und der Aufschlag war verloren.
   - **«Kosten» rechnet den Aufschlag mit,** auch für die Wochen davor und für den Assistenten. Dort sieht Gari nach, was wofür ausgegeben wird, und passt an.

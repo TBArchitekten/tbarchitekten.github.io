@@ -40,7 +40,7 @@ const deDatum=s=>/^\d{4}-\d{2}-\d{2}$/.test(String(s||''))?s.slice(8,10)+'.'+s.s
 const zahlDe=(t,stellen)=>{const v=L.dezimal(t);if(v===null||v===undefined)return '';
   return new Intl.NumberFormat('de-DE',{minimumFractionDigits:stellen===3?0:2,maximumFractionDigits:stellen}).format(Number(v))};
 const euro=c=>c===null||c===undefined?'–':L.euro(c);
-// In Eingabefeldern ohne Tausenderpunkte: «1.234» läse das Office als 1,234 (Punkt ohne Komma = Dezimalpunkt).
+// In Eingabefeldern ohne Tausenderpunkte. Gelesen wird deutsch wie in der Kostenberechnung (R.eingabe): «1.234» sind 1234, «12.5» bleibt 12,5.
 const zahlEin=(t,stellen)=>{const v=L.dezimal(t);if(v===null||v===undefined)return '';
   const [g,n='']=v.split('.');return g+(stellen===2?','+(n+'00').slice(0,Math.max(2,n.length)):n?','+n:'')};
 
@@ -50,6 +50,10 @@ let nutzer=null,mitglied=null,listeDaten=null,kannBearbeiten=false,bearbeiten=fa
 let serverRevision=0,speichernTimer=null,laeuft=false,ausstehend=false,konflikt=false,speicherText='';
 const imProjekt=()=>aktuell?.quelle==='projekt';
 const offen=new Set();
+/* Menge und Preis dürfen als Rechnung dastehen (kosten-rechnen.js); mehrere Zeilen sind die Mengenermittlung der Position. Sie bleibt im Office: Die
+   Bieter bekommen die Menge. Eine Rechnung gilt erst, wenn sie fertig dasteht; bis dahin gilt, was vorher galt (29.12.2026). */
+const R=window.TBA_KOSTEN_RECHNEN,W=window.TBA_RECHENWEG,wegOffen=new Set(),vorher=new WeakMap(),STELLE={menge:3,ep:2};
+let entwurf=null;const entwurfFuer=key=>entwurf?.key===key?entwurf:null;
 
 async function start(){
   if(!L||!P||!D||!V||!B){root.innerHTML='<div class="kb-wrap"><p class="meta">Das Modul des LV fehlt.</p></div>';return}
@@ -539,14 +543,20 @@ function tabelleBearbeiten(lv,r){
           '<div class="lv-edit-zeile"><select class="lv-in lv-in-klein" data-lv-pos="'+esc(p.id)+'" data-k="art" aria-label="Art">'+art+'</select>'+
           '<label class="lv-kg">KG <input class="lv-in lv-in-kg" data-lv-pos="'+esc(p.id)+'" data-k="kg" maxlength="3" value="'+esc(p.kg||'')+'"></label>'+
           '<button type="button" class="lv-kurz" data-lang="'+esc(p.id)+'" aria-expanded="'+auf+'">Langtext'+(p.langtext?'':' (leer)')+'</button>'+
+          (p.art==='pauschal'?'':'<button type="button" class="lv-kurz" data-lv-weg="auf" data-id="'+esc(p.id)+'" aria-expanded="'+wegOffen.has(p.id)+'">Mengenermittlung'+(W.von(p,'menge').length&&!W.eine(W.von(p,'menge'))?' · '+W.zahlDerZeilen(W.von(p,'menge')):'')+'</button>')+
           (p.art==='bedarf'?'':'<button type="button" class="lv-kurz" data-lv-wahl-neu="'+esc(p.id)+'" title="Eine andere Ausführung dazu; die Bauherrschaft kann sich dafür entscheiden">+ Wahlposition</button>')+
           (L.wahlVon(p)?artChip(p,gruppen)+(x.inSumme===false&&p.art!=='bedarf'?'<button type="button" class="lv-kurz" data-lv-waehlen="'+esc(p.id)+'">Diese wählen</button>':''):'')+'</div></td>'+
-        '<td class="c-menge"><input class="lv-in lv-in-zahl" data-lv-pos="'+esc(p.id)+'" data-k="menge" inputmode="decimal" value="'+esc(zahlEin(p.menge,3))+'" aria-label="Menge"></td>'+
+        '<td class="c-menge">'+zahlFeld(p,'menge','Menge')+'</td>'+
         '<td class="c-eh"><input class="lv-in lv-in-eh" data-lv-pos="'+esc(p.id)+'" data-k="einheit" maxlength="4" list="lvEinheiten" value="'+esc(p.einheit)+'" aria-label="Einheit"></td>'+
-        '<td class="c-ep"><input class="lv-in lv-in-zahl" data-lv-pos="'+esc(p.id)+'" data-k="ep" inputmode="decimal" value="'+esc(p.ep===undefined||p.ep===''?'':zahlEin(p.ep,2))+'" aria-label="Einheitspreis"></td>'+
+        '<td class="c-ep">'+zahlFeld(p,'ep','Einheitspreis')+'</td>'+
         '<td class="c-gp">'+esc(x.gpCent===null||x.gpCent===undefined?'–':(x.inSumme===false?'('+euro(x.gpCent)+')':euro(x.gpCent)))+'</td>'+
         '<td class="c-akt"><button type="button" class="btn ps-weg" data-lv-pos-weg="'+esc(p.id)+'" aria-label="Position '+esc(oz+'.'+p.oz)+' entfernen">Entfernen</button></td></tr>');
       if(auf)zeilen.push('<tr class="lv-lang"><td></td><td colspan="6"><textarea class="lv-in lv-in-lang" data-lv-pos="'+esc(p.id)+'" data-k="langtext" rows="5" aria-label="Langtext">'+esc(p.langtext||'')+'</textarea></td></tr>');
+      if(wegOffen.has(p.id)&&W.von(p,'menge').length){
+        const weg=W.von(p,'menge'),e=R.rechenweg(weg,3);
+        zeilen.push('<tr class="lv-lang lv-weg"><td></td><td colspan="6">'+W.liste(weg,{R,stellen:3,einheit:p.einheit,feld:(i,s)=>'data-lv-zeile="'+esc(p.id)+'" data-i="'+i+'" data-s="'+s+'"',
+          knopf:(art,i)=>'data-lv-weg="'+art+'" data-id="'+esc(p.id)+'"'+(i===undefined?'':' data-i="'+i+'"'),entwurf:i=>entwurfFuer('zeile|'+p.id+'|'+i),passt:e.wert===null||e.wert===L.dezimal(p.menge)})+'</td></tr>');
+      }
     }
   };
   for(const b of lv.bereiche||[])titel(b,0,[]);
@@ -557,14 +567,57 @@ function tabelleBearbeiten(lv,r){
     (fest?'':'<button type="button" class="btn" data-lv="nummerieren">Neu nummerieren</button>')+'</div>'+
     (fest?'<p class="meta" style="margin-top:8px">'+(mitAngeboten?'Es liegen Angebote vor':'Das LV ist seit dem '+esc(deDatum(aktuell.vergabe.termine.versand))+' bei den Bietern')+': Ordnungszahlen bleiben, damit die Angebote passen; neue Positionen bekommen die nächste freie Nummer.</p>':'');
 }
-// Eingaben ins LV: Texte sofort, Zahlen geprüft (deutsche oder Punkt-Schreibweise); gezeichnet wird nach dem Verlassen
+// Menge oder Preis: die Zahl, mit dem Cursor darin ihre Rechnung. Ergibt sich die Menge aus mehreren Zeilen, wird sie dort geändert.
+function zahlFeld(p,k,label){
+  const weg=W.von(p,k),eine=W.eine(weg),e=entwurfFuer(k+'|'+p.id),wert=p[k]===undefined||p[k]===null||p[k]===''?'':zahlEin(p[k],k==='ep'?2:3);
+  return '<input class="lv-in lv-in-zahl'+(e?' lv-in-fehler':eine?' mit-formel':'')+'" data-lv-pos="'+esc(p.id)+'" data-k="'+k+'" '+W.FELD+' value="'+esc(e?e.wert:wert)+'" aria-label="'+label+'"'+
+    (e?' aria-invalid="true" title="'+esc(e.fehler)+'"':eine?' data-formel="'+esc(eine)+'" title="'+esc(eine+' = '+wert)+'"':weg.length?' readonly title="Ergebnis der Mengenermittlung"':'')+'>';
+}
+// → false, wenn die Rechnung nicht aufgeht; sie bleibt dann im Feld stehen.
+function zahlAusFeld(p,k,v,el,fertig){
+  const key=k+'|'+p.id;if(el.dataset.formel!==undefined&&v.trim()===el.dataset.formel)return true;
+  if(!vorher.has(el))vorher.set(el,{wert:p[k],weg:W.von(p,k)});
+  if(entwurf?.key===key){entwurf=null;meldung=null}
+  const nimm=(w,weg)=>{if(w===''&&k==='ep'||w===undefined)delete p[k];else p[k]=w;W.setze(p,k,weg)},d=R.eingabe(v);
+  if(d!==undefined){nimm(d===null?'':d,null);return true}
+  const x=R.rechne(v,STELLE[k]),alt=vorher.get(el);
+  if(!fertig||!x||x.fehler){
+    // Was beim Tippen schon als Zahl galt («7» vor «7 x»), wird zurückgenommen.
+    if(p[k]!==alt.wert||JSON.stringify(W.von(p,k))!==JSON.stringify(alt.weg)){nimm(alt.wert,alt.weg);geaendert()}
+    if(!fertig)return /\d/.test(v);
+    entwurf={key,wert:v,fehler:x?.fehler||'Das ist keine Zahl.'};meldung={text:(k==='ep'?'Einheitspreis':'Menge')+' «'+v+'»: '+entwurf.fehler+' Es gilt weiter '+(alt.wert?zahlEin(alt.wert,3):'keine Zahl')+'.',att:true};return false;
+  }
+  nimm(x.wert,x.nurZahl&&!x.text?null:[{text:x.text,formel:x.formel}]);return true;
+}
+// Die Zeilen der Mengenermittlung: Bezeichnungen sofort, Rechnungen, wenn sie fertig sind.
+function zeileAusFeld(el,fertig){
+  const f=V.findePosition(aktuell.lv,el.dataset.lvZeile),i=Number(el.dataset.i);if(!f||!W.von(f.p,'menge')[i])return;
+  if(!fertig){if(el.dataset.s==='text'){W.von(f.p,'menge')[i].text=el.value.slice(0,200);geaendert()}return}
+  const key='zeile|'+f.p.id+'|'+i;if(entwurf?.key===key)entwurf=null;
+  const x=W.aendere(W.von(f.p,'menge'),i,el.dataset.s,el.value,{R,stellen:3});if(x.fehler){entwurf={key,wert:el.value.trim(),fehler:x.fehler};return}
+  W.setze(f.p,'menge',x.weg);mengeAusZeilen(f.p);geaendert();
+}
+function mengeAusZeilen(p){const e=R.rechenweg(W.von(p,'menge'),3);if(e.wert!==null)p.menge=e.wert}
+const fokusZeile=(id,i,s)=>setTimeout(()=>root.querySelector('[data-lv-zeile="'+CSS.escape(id)+'"][data-i="'+i+'"][data-s="'+s+'"]')?.focus(),0);
+function wegAktion(b){
+  const art=b.dataset.lvWeg,f=V.findePosition(aktuell.lv,b.dataset.id);if(!f)return;const p=f.p,id=p.id;
+  if(art==='auf'){
+    if(wegOffen.has(id)&&W.von(p,'menge').length>1){wegOffen.delete(id);zeichne();return}
+    wegOffen.add(id);if(W.von(p,'menge').length&&!W.eine(W.von(p,'menge'))){zeichne();return}
+  }
+  if(art==='loesen'&&b.dataset.sicher===undefined){b.dataset.sicher='';b.textContent='Wirklich? Die Zeilen gehen verloren.';setTimeout(()=>{if(b.isConnected){delete b.dataset.sicher;b.textContent='Nur die Zahl behalten'}},4000);return}
+  entwurf=null;const {weg,fokus}=W.tun(art==='auf'?'neu':art,W.von(p,'menge'),{i:Number(b.dataset.i),wert:p.menge,R,stellen:3});
+  W.setze(p,'menge',weg);if(art==='weg'||art==='gilt')mengeAusZeilen(p);if(weg.length<2&&!weg[0]?.text)wegOffen.delete(id);
+  geaendert();zeichne();if(fokus>=0)fokusZeile(id,fokus,'text');
+}
+// Eingaben ins LV: Texte sofort, Zahlen geprüft und deutsch gelesen wie in der Kostenberechnung; gezeichnet wird nach dem Verlassen
 // des Feldes, damit Gesamtbeträge und Prüfung stimmen.
-function lvEingabe(el){
+function lvEingabe(el,fertig=false){
   const lv=aktuell.lv;let ok=true;
   if(el.dataset.lvKopf){
     const k=el.dataset.lvKopf,v=feldwert(el);
     if(k==='gewerke')lv.gewerke=String(v).split(/[,;\s]+/).map(x=>x.trim().toUpperCase()).filter(Boolean).slice(0,12);
-    else if(k==='ustProzent'){const d=L.dezimal(v);ok=d!==undefined&&d!==null&&/^\d{1,2}(\.\d{1,2})?$/.test(d);if(ok)lv.ustProzent=d}
+    else if(k==='ustProzent'){const d=R.eingabe(v);ok=d!==undefined&&d!==null&&/^\d{1,2}(\.\d{1,2})?$/.test(d);if(ok)lv.ustProzent=d}
     else lv[k]=String(v);
   }else if(el.dataset.lvHerkunft){
     const k=el.dataset.lvHerkunft,v=String(el.value);
@@ -574,12 +627,12 @@ function lvEingabe(el){
   else if(el.dataset.lvPos){
     const f=V.findePosition(lv,el.dataset.lvPos);if(!f)return;
     const k=el.dataset.k,v=String(feldwert(el));
-    if(k==='menge'||k==='ep'){const d=L.dezimal(v);ok=v.trim()===''||(d!==undefined&&d!==null);if(ok){if(v.trim()===''&&k==='ep')delete f.p.ep;else f.p[k]=v.trim()===''?'':d}}
+    if(k==='menge'||k==='ep')ok=zahlAusFeld(f.p,k,v,el,fertig);
     else if(k==='kg'){ok=v===''||/^[1-8]\d\d$/.test(v);if(ok){if(v)f.p.kg=v;else delete f.p.kg}}
     else if(k==='art')f.p.art=['normal','bedarf','pauschal'].includes(v)?v:'normal';
     else f.p[k]=v;
   }else if(el.dataset.lvVorgabe!==undefined){
-    const d=L.dezimal(el.value);ok=d!==undefined&&d!==null;if(ok)lv.kostenvorgaben[el.dataset.lvVorgabe]=d;
+    const d=R.eingabe(el.value);ok=d!==undefined&&d!==null;if(ok)lv.kostenvorgaben[el.dataset.lvVorgabe]=d;
   }else if(el.dataset.lvKgAlt!==undefined){
     const alt=el.dataset.lvKgAlt,neu=String(el.value).trim();ok=/^[1-8]\d\d$/.test(neu)&&(neu===alt||!(neu in lv.kostenvorgaben));
     if(ok&&neu!==alt){lv.kostenvorgaben[neu]=lv.kostenvorgaben[alt];delete lv.kostenvorgaben[alt];el.dataset.lvKgAlt=neu}
@@ -591,7 +644,7 @@ function lvEingabe(el){
 // Neu zeichnen, ohne dass das Feld, in dem jemand gerade schreibt, den Fokus verliert. Wer beim Verlassen eines Feldes
 // schon auf einen Knopf drückt, soll den Klick nicht verlieren: solange der Zeiger unten ist, wartet das Neuzeichnen.
 let neuZeichnen=0,zeigerUnten=false,renderSpaeter=false;
-const feldSchluessel=el=>['lvPos','k','lvTitel','lvKopf','lvVorgabe','lvKgAlt','lvHerkunft'].map(k=>el.dataset[k]||'').join('|')+'|'+(el.name||'');
+const feldSchluessel=el=>['lvPos','k','lvZeile','i','s','lvTitel','lvKopf','lvVorgabe','lvKgAlt','lvHerkunft'].map(k=>el.dataset[k]||'').join('|')+'|'+(el.name||'');
 function zeichneMitFokus(){
   renderSpaeter=false;
   const a=document.activeElement,key=a&&a!==root&&root.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)?feldSchluessel(a):null;
@@ -617,6 +670,7 @@ function lvAktion(b){
   if(b.dataset.lvUnterNeu){try{const u=V.untertitelNeu(lv,b.dataset.lvUnterNeu);geaendert();zeichne();root.querySelector('[data-lv-titel="'+CSS.escape(u.id)+'"]')?.select()}catch(e){meldung={text:e.message,att:true};zeichne()}return true}
   if(b.dataset.lvWahlNeu){try{const p=V.alternativeNeu(lv,b.dataset.lvWahlNeu,{fest:V.ozFest(aktuell,heute())});geaendert();zeichne();root.querySelector('[data-lv-pos="'+CSS.escape(p.id)+'"][data-k="kurztext"]')?.select()}catch(e){meldung={text:e.message,att:true};zeichne()}return true}
   if(b.dataset.lvWaehlen){if(V.waehle(lv,b.dataset.lvWaehlen)){ordne();geaendert();zeichne()}return true}
+  if(b.dataset.lvWeg){wegAktion(b);return true}
   if(b.dataset.lvPosWeg){V.entfernePosition(lv,b.dataset.lvPosWeg);offen.delete(b.dataset.lvPosWeg);geaendert();zeichne();return true}
   if(b.dataset.lvTitelWeg){V.entferneTitel(lv,b.dataset.lvTitelWeg);geaendert();zeichne();return true}
   if(b.dataset.lvVorgabeWeg){delete lv.kostenvorgaben[b.dataset.lvVorgabeWeg];geaendert();zeichne();return true}
@@ -709,6 +763,7 @@ function zeichne(){
     (karten.length?'<div class="lv-karten">'+karten.join('')+'</div>':'')+
     '<section class="card tbl">'+(editor?tabelleBearbeiten(lv,r):tabelle(lv,r,quelle==='datei'?info:null))+'</section>'+
     staendeKarte()+'<p class="meta" style="margin-top:12px">'+fuss+'</p></div>';
+  W?.hoehen(root);
 }
 function projektKopf(){
   const p=aktuell.projekt;
@@ -1213,7 +1268,7 @@ async function oeffneDatei(f){
 }
 
 root.addEventListener('click',ev=>{
-  const b=ev.target.closest('[data-act],[data-lang],[data-muster],[data-entfernen],[data-dok],[data-gespraech],[data-lv],[data-lv-pos-neu],[data-lv-unter-neu],[data-lv-pos-weg],[data-lv-wahl-neu],button[data-lv-waehlen],[data-lv-titel-weg],[data-lv-vorgabe-weg],[data-zurueck],[data-schnittstellen]');if(!b)return;
+  const b=ev.target.closest('[data-act],[data-lang],[data-muster],[data-entfernen],[data-dok],[data-gespraech],[data-lv],[data-lv-weg],[data-lv-pos-neu],[data-lv-unter-neu],[data-lv-pos-weg],[data-lv-wahl-neu],button[data-lv-waehlen],[data-lv-titel-weg],[data-lv-vorgabe-weg],[data-zurueck],[data-schnittstellen]');if(!b)return;
   if(b.dataset.schnittstellen){if(S)void schnittstellenLaden(b.dataset.schnittstellen);return}
   if(imProjekt()&&bearbeiten&&kannBearbeiten&&lvAktion(b))return;
   if(b.dataset.zurueck){if(kannBearbeiten)standZurueck(b.dataset.zurueck);return}
@@ -1252,12 +1307,31 @@ angeboteFeld.addEventListener('change',()=>void angeboteOeffnen(angeboteFeld.fil
 // Vergabe: Eingaben merken; die Wahl des Vorschlags zeichnet neu (Kostenstand, Begründung).
 root.addEventListener('input',ev=>{
   if(ev.target.closest?.('#vgForm')){leseFormular();geaendert();return}
-  if(imProjekt()&&bearbeiten&&kannBearbeiten&&ev.target.matches?.('[data-lv-kopf],[data-lv-titel],[data-lv-pos],[data-lv-vorgabe],[data-lv-kg-alt],[data-lv-herkunft]'))lvEingabe(ev.target);
+  if(!imProjekt()||!bearbeiten||!kannBearbeiten)return;
+  if(ev.target.matches?.('[data-lv-zeile]')){zeileAusFeld(ev.target,false);return}
+  if(ev.target.matches?.('[data-lv-kopf],[data-lv-titel],[data-lv-pos],[data-lv-vorgabe],[data-lv-kg-alt],[data-lv-herkunft]'))lvEingabe(ev.target);
 });
 root.addEventListener('change',ev=>{
   if(ev.target.dataset?.lvWaehlen){const id=ev.target.dataset.lvWaehlen;lvAktion(ev.target);root.querySelector('input[data-lv-waehlen="'+CSS.escape(id)+'"]')?.focus({preventScroll:true});return}
   if(ev.target.name==='vorschlag'&&ev.target.closest('#vgForm')){leseFormular();geaendert();zeichne();return}
-  if(imProjekt()&&bearbeiten&&kannBearbeiten&&ev.target.matches?.('[data-lv-kopf],[data-lv-titel],[data-lv-pos],[data-lv-vorgabe],[data-lv-kg-alt],[data-lv-herkunft]')){lvEingabe(ev.target);planeNeuZeichnen()}
+  if(!imProjekt()||!bearbeiten||!kannBearbeiten)return;
+  if(ev.target.matches?.('[data-lv-zeile]')){zeileAusFeld(ev.target,true);planeNeuZeichnen();return}
+  if(ev.target.matches?.('[data-lv-kopf],[data-lv-titel],[data-lv-pos],[data-lv-vorgabe],[data-lv-kg-alt],[data-lv-herkunft]')){lvEingabe(ev.target,true);planeNeuZeichnen()}
+});
+W?.binde(root);
+root.addEventListener('paste',ev=>{
+  const el=ev.target,f=el.dataset?.lvZeile&&imProjekt()&&bearbeiten&&kannBearbeiten?V.findePosition(aktuell.lv,el.dataset.lvZeile):null;if(!f)return;
+  const x=W.einfuegen(W.von(f.p,'menge'),Number(el.dataset.i),ev.clipboardData?.getData('text/plain'),{R,stellen:3,leer:!el.value.trim()});if(!x)return;
+  ev.preventDefault();el.value=el.defaultValue;meldung={text:x.meldung};W.setze(f.p,'menge',x.weg);mengeAusZeilen(f.p);geaendert();zeichne();
+});
+// Enter geht von der Bezeichnung zur Rechnung und von dort in die nächste Zeile; nach der letzten kommt eine neue.
+root.addEventListener('keydown',ev=>{
+  const el=ev.target,id=el.dataset?.lvZeile;if(!id||ev.key!=='Enter'||ev.isComposing)return;ev.preventDefault();
+  const i=Number(el.dataset.i),leer=!el.value.trim(),s=el.dataset.s;el.blur();const f=V.findePosition(aktuell.lv,id);if(!f)return;
+  if(entwurf?.key==='zeile|'+id+'|'+i&&s==='formel'){fokusZeile(id,i,'formel');return}
+  if(s==='text'){fokusZeile(id,i,'formel');return}
+  const weg=W.von(f.p,'menge');if(i===weg.length-1){if(leer)return;W.setze(f.p,'menge',W.tun('zeile',weg).weg);geaendert();planeNeuZeichnen()}
+  fokusZeile(id,i+1,'text');
 });
 void start();
 })();

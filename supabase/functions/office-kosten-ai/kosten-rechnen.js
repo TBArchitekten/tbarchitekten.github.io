@@ -9,7 +9,9 @@
    24.11.2026: Liegt ein Kostenstand nach dem letzten eingetragenen Baupreisindex, ist sein Wert
    noch nicht veröffentlicht (Destatis veröffentlicht etwa sechs Wochen nach dem Berichtsmonat).
    Dann gilt der letzte Wert, wie in der Praxis üblich, und die Kette sagt es («index_vorlaeufig»).
-   Eine Lücke in der Reihe oder ein Quartal vor ihrem Anfang bleibt «index_fehlt». */
+   Eine Lücke in der Reihe oder ein Quartal vor ihrem Anfang bleibt «index_fehlt».
+   29.12.2026: Rechnen im Feld («rechne», «rechenweg»): Eine Menge oder ein Betrag darf als Rechnung dastehen und bleibt als solche
+   stehen (Mengenermittlung). Was gilt, ist weiter die Zahl in der Position; weicht der Rechenweg von ihr ab, sagt es ein Hinweis. */
 (function(root,factory){
   const api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -56,7 +58,8 @@ function lese(wert,deutsch){
   else{
     const punkte=(s.match(/\./g)||[]).length;
     if(punkte>1)s=s.replace(/\./g,'');
-    else if(deutsch&&punkte===1&&/^-?\d{1,3}\.\d{3}$/.test(s))s=s.replace('.','');
+    // «1.250» ist 1250, «0.365» aber 0,365: Mit einer Null fängt keine Tausendergruppe an.
+    else if(deutsch&&punkte===1&&/^-?[1-9]\d{0,2}\.\d{3}$/.test(s))s=s.replace('.','');
   }
   if(/^-?\./.test(s))s=s.replace('.','0.');
   if(!/^-?\d+(\.\d+)?$/.test(s))return undefined;
@@ -94,6 +97,176 @@ const textAusMikro=(m,stellen=6)=>{ // kaufmännisch auf `stellen` Nachkommastel
   const ganz=x/basis;const rest=stellen?String(x%basis).padStart(stellen,'0').replace(/0+$/,''):'';
   return (neg?'-':'')+ganz+(rest?'.'+rest:'');
 };
+
+// ---------- Rechnen im Feld ----------
+// Wie auf dem Papier: «Fenster Nord: 2 x 1,01 x 2,13», «(12,50 + 8,20) x 2,75», «120 / cos(35)». Gelesen wird deutsch wie in eingabe(); Längen
+// stehen in Metern, «36 cm» und «240 mm» rechnet es um. Dazwischen zwölf Nachkommastellen, gerundet wird erst das Ergebnis der Zeile.
+const FEIN=1000000000000n,PI_FEIN=3141592653590n,RECHNUNG_MAX=400;
+const EINHEITSWORT=Object.freeze({m:[FEIN,'m'],cm:[FEIN/100n,'cm'],mm:[FEIN/1000n,'mm'],'m²':[FEIN,'m²'],m2:[FEIN,'m²'],'m³':[FEIN,'m³'],m3:[FEIN,'m³'],lfm:[FEIN,'m'],
+  st:[FEIN,'St'],stk:[FEIN,'St'],'stück':[FEIN,'St'],kg:[FEIN,'kg'],t:[FEIN,'t'],'€':[FEIN,'€']});
+const RECHENWORT=Object.freeze({wurzel:'wurzel',sqrt:'wurzel',cos:'cos',sin:'sin',tan:'tan'});
+const bekanntesWort=w=>{const k=w.toLowerCase();return k==='x'||k==='mal'||k==='pi'||Object.hasOwn(EINHEITSWORT,k)||Object.hasOwn(RECHENWORT,k)};
+class Rechenfehler extends Error{}
+const feinAus=text=>{const neg=text.startsWith('-'),[ganz,teil='']=(neg?text.slice(1):text).split('.');const v=BigInt(ganz||'0')*FEIN+BigInt((teil+'000000000000').slice(0,12));return neg?-v:v};
+const feinText=(v,stellen)=>{const r=teile(v,10n**BigInt(12-stellen)),neg=r<0n,x=neg?-r:r,b=10n**BigInt(stellen),rest=stellen?String(x%b).padStart(stellen,'0').replace(/0+$/,''):'';return (neg&&r!==0n?'-':'')+x/b+(rest?'.'+rest:'')};
+function zahlTeil(roh){
+  // Punkte sind Tausenderpunkte, wenn sie Dreiergruppen trennen, sonst höchstens einer als Dezimalzeichen.
+  const [ganz,...mehr]=roh.split(',');if(mehr.length>1)return undefined;
+  const punkte=(ganz.match(/\./g)||[]).length;
+  if(punkte&&(mehr.length||punkte>1)&&!/^\d{1,3}(\.\d{3})+$/.test(ganz))return undefined;
+  return lese(roh,true);
+}
+function zeichen(t){
+  const aus=[];let i=0;
+  while(i<t.length){
+    const rest=t.slice(i);let m;
+    if((m=/^\s+/.exec(rest))){i+=m[0].length;continue}
+    if((m=/^(?:\d[\d.]*(?:,[\d,]+)?|,\d+|\.\d+)/.exec(rest))){
+      const wert=zahlTeil(m[0]);if(wert===undefined||wert===null)throw new Rechenfehler('«'+m[0]+'» ist keine Zahl.');
+      // Gezeigt wird immer mit Komma: «12.50» ist hier 12,50.
+      aus.push({t:'zahl',roh:m[0].replace(/^(?=[,.])/,'0').replace(/^(\d+)\.(\d+)$/,(x,a,b)=>/^[1-9]\d{0,2}$/.test(a)&&b.length===3?x:a+','+b),wert});i+=m[0].length;continue;
+    }
+    if((m=/^(?:m[²³]|m[23](?![\dA-Za-z])|[A-Za-zÄÖÜäöüß]+|[€√π])/i.exec(rest))){
+      const w=m[0],k=w.toLowerCase();
+      if(k==='x'||k==='mal')aus.push({t:'op',v:'×'});
+      else if(k==='pi'||k==='π')aus.push({t:'pi'});
+      else if(k==='√')aus.push({t:'fn',v:'wurzel'});
+      else if(Object.hasOwn(RECHENWORT,k))aus.push({t:'fn',v:RECHENWORT[k]});
+      else if(Object.hasOwn(EINHEITSWORT,k))aus.push({t:'einheit',v:k});
+      else throw new Rechenfehler('«'+w+'» gehört in die Bezeichnung, nicht in die Rechnung.');
+      i+=w.length;continue;
+    }
+    const c=rest[0];i++;
+    if('*×·⋅'.includes(c))aus.push({t:'op',v:'×'});
+    else if('/÷:'.includes(c))aus.push({t:'op',v:'÷'});
+    else if(c==='+')aus.push({t:'op',v:'+'});
+    else if('-−–'.includes(c))aus.push({t:'op',v:'−'});
+    else if('(['.includes(c))aus.push({t:'auf'});
+    else if(')]'.includes(c))aus.push({t:'zu'});
+    else if(c==='²'||c==='³')aus.push({t:'hoch',n:c==='²'?2:3});
+    else if(c==='^'){m=/^\s*([1-9])(?![\d.,])/.exec(t.slice(i));if(!m)throw new Rechenfehler('Nach «^» steht eine Zahl von 1 bis 9.');aus.push({t:'hoch',n:Number(m[1])});i+=m[0].length}
+    else if(c==='°')aus.push({t:'grad'});
+    else if(c==='%')throw new Rechenfehler('Prozente bitte als Faktor: × 1,10 statt + 10 %.');
+    else throw new Rechenfehler('«'+c+'» gehört nicht in eine Rechnung.');
+  }
+  return aus;
+}
+const zeige=x=>x.a==='zahl'?x.roh+(x.e?' '+EINHEITSWORT[x.e][1]:''):x.a==='pi'?'π':x.a==='fn'?(x.n==='wurzel'?'√':x.n)+'('+zeige(x.x)+(x.n!=='wurzel'&&x.x.a==='zahl'?'°':'')+')':x.a==='neg'?'−'+zeige(x.x):
+  x.a==='hoch'?zeige(x.x)+(x.n===2?'²':x.n===3?'³':'^'+x.n):x.a==='()'?'('+zeige(x.x)+')':zeige(x.l)+' '+x.a+' '+(x.r.a==='neg'?'('+zeige(x.r)+')':zeige(x.r));
+// Dieselbe Rechnung als Formel für Excel; Excel liest das Vorzeichen vor der Potenz, darum die Klammern.
+const excel=x=>x.a==='zahl'?(x.e==='cm'?'('+x.wert+'*0.01)':x.e==='mm'?'('+x.wert+'*0.001)':x.wert):x.a==='pi'?'PI()':x.a==='fn'?(x.n==='wurzel'?'SQRT('+excel(x.x)+')':x.n.toUpperCase()+'(RADIANS('+excel(x.x)+'))'):
+  x.a==='neg'?'-'+(x.x.a==='hoch'?'('+excel(x.x)+')':excel(x.x)):x.a==='hoch'?(x.x.a==='()'?excel(x.x):'('+excel(x.x)+')')+'^'+x.n:x.a==='()'?'('+excel(x.x)+')':
+  excel(x.l)+({'×':'*','÷':'/','+':'+','−':'-'})[x.a]+(x.r.a==='neg'?'('+excel(x.r)+')':excel(x.r));
+function wurzelFein(v){ // ganzzahlige Wurzel aus v·FEIN, nach Newton
+  if(v<0n)throw new Rechenfehler('Aus einer negativen Zahl gibt es keine Wurzel.');
+  const n=v*FEIN;if(n<2n)return n;let x=1n<<BigInt((n.toString(2).length+1)>>1);for(;;){const y=(x+n/x)>>1n;if(y>=x)return x;x=y}
+}
+function ausrechnen(x){
+  const pruefe=v=>{if(v>FEIN*FEIN||v<-FEIN*FEIN)throw new Rechenfehler('Das Ergebnis ist zu groß.');return v};
+  switch(x.a){
+    case 'zahl':return pruefe(x.e?teile(feinAus(x.wert)*EINHEITSWORT[x.e][0],FEIN):feinAus(x.wert));
+    case 'pi':return PI_FEIN;
+    case '()':return ausrechnen(x.x);
+    case 'neg':return -ausrechnen(x.x);
+    case 'hoch':{const b=ausrechnen(x.x);let r=FEIN;for(let i=0;i<x.n;i++)r=pruefe(teile(r*b,FEIN));return r}
+    case 'fn':{const v=ausrechnen(x.x);if(x.n==='wurzel')return wurzelFein(v);
+      const g=Number(v)/1e12*Math.PI/180;if(x.n==='tan'&&Math.abs(Math.cos(g))<1e-9)throw new Rechenfehler('Den Tangens von 90° gibt es nicht.');return BigInt(Math.round(Math[x.n](g)*1e12))}
+    case '+':return pruefe(ausrechnen(x.l)+ausrechnen(x.r));
+    case '−':return pruefe(ausrechnen(x.l)-ausrechnen(x.r));
+    case '×':return pruefe(teile(ausrechnen(x.l)*ausrechnen(x.r),FEIN));
+    default:{const r=ausrechnen(x.r);if(r===0n)throw new Rechenfehler('Durch null lässt sich nicht teilen.');return pruefe(teile(ausrechnen(x.l)*FEIN,r))}
+  }
+}
+function gliedere(z){
+  let i=0,tiefe=0;const da=t=>z[i]?.t===t,op=(...v)=>z[i]?.t==='op'&&v.includes(z[i].v);
+  const name=x=>x?x.t==='zahl'?'«'+x.roh+'»':x.t==='op'?'«'+x.v+'»':x.t==='pi'?'«π»':x.t==='auf'?'«(»':x.t==='zu'?'«)»':x.t==='fn'?'«'+(x.v==='wurzel'?'√':x.v)+'»':x.t==='hoch'?'«'+(x.n===2?'²':x.n===3?'³':'^'+x.n)+'»':'«'+(x.v||'°')+'»':'';
+  const erste=()=>{
+    const x=z[i];
+    if(!x)throw new Rechenfehler(i?'Nach '+name(z[i-1])+' fehlt eine Zahl.':'Hier fehlt eine Zahl.');
+    if(x.t==='zahl'){i++;const y={a:'zahl',roh:x.roh,wert:x.wert};if(da('einheit'))y.e=z[i++].v;if(da('grad'))i++;if(da('hoch')&&(y.e==='cm'||y.e==='mm'))throw new Rechenfehler('Flächen und Rauminhalte bitte in m² und m³.');return y}
+    if(x.t==='pi'){i++;return {a:'pi'}}
+    if(x.t==='fn'){i++;if(!da('auf'))throw new Rechenfehler('Nach '+name(x)+' steht der Wert in Klammern.');return {a:'fn',n:x.v,x:klammer()}}
+    if(x.t==='auf')return {a:'()',x:klammer()};
+    if(x.t==='zu')throw new Rechenfehler(i&&z[i-1].t==='auf'?'Die Klammer ist leer.':z[i-1]?.t==='op'?'Nach '+name(z[i-1])+' fehlt eine Zahl.':'Eine Klammer ist zu viel.');
+    throw new Rechenfehler(i?'Zwischen '+name(z[i-1])+' und '+name(x)+' fehlt eine Zahl.':'Vor '+name(x)+' fehlt eine Zahl.');
+  };
+  const klammer=()=>{if(++tiefe>30)throw new Rechenfehler('Zu viele Klammern ineinander.');i++;const x=summe();if(!da('zu'))throw new Rechenfehler(z[i]?'Zwischen '+name(z[i-1])+' und '+name(z[i])+' fehlt ein Rechenzeichen.':'Eine Klammer ist nicht geschlossen.');i++;tiefe--;return x};
+  const potenz=()=>{let x=erste();while(da('hoch')){x={a:'hoch',x,n:z[i].n};i++}return x};
+  const faktor=()=>{if(op('−')){i++;return {a:'neg',x:faktor()}}if(op('+')){i++;return faktor()}return potenz()};
+  // «2(12,5 + 3)» heißt mal; zwei Zahlen nebeneinander heißen nichts.
+  const produkt=()=>{let x=faktor();for(;;){if(op('×','÷')){const v=z[i++].v;x={a:v,l:x,r:faktor()}}else if(da('auf')||da('fn')||da('pi'))x={a:'×',l:x,r:potenz()};else return x}};
+  const summe=()=>{let x=produkt();while(op('+','−')){const v=z[i++].v;x={a:v,l:x,r:produkt()}}return x};
+  const x=summe();
+  if(i<z.length)throw new Rechenfehler(da('zu')?'Eine Klammer ist zu viel.':da('einheit')||da('grad')||da('hoch')?name(z[i])+' steht hier nicht nach einer Zahl.':'Zwischen '+name(z[i-1])+' und '+name(z[i])+' fehlt ein Rechenzeichen.');
+  return x;
+}
+// Was vor oder hinter der Rechnung steht, ist die Bezeichnung: «Nordwand: 12,5 x 2,75», «AW-01 12,5 x 2,75», «12,5 x 2,75 (Nordwand)». Dahinter nur Text ohne
+// Ziffern und Rechenzeichen; sonst fiele still etwas aus der Rechnung.
+function bezeichnungAb(t){
+  const worte=x=>x.match(/[A-Za-zÄÖÜäöüß]+/g)||[],d=t.indexOf(':');
+  // Der Doppelpunkt trennt, wenn er an einem Wort klebt («Nordwand:») oder an einer Nummer, nach der es Abstand gibt («Raum 1.2: …»); sonst teilt er.
+  if(d>0&&worte(t.slice(0,d)).some(w=>!bekanntesWort(w))&&(/[A-Za-zÄÖÜäöüß)]/.test(t[d-1])||/\S/.test(t[d-1])&&/^\s|^$/.test(t.slice(d+1,d+2))))return [t.slice(0,d).trim(),t.slice(d+1).trim()];
+  let vorn='',rest=t,m;
+  while((m=/^([A-Za-zÄÖÜäöüß][\wÄÖÜäöüß.\-/&]*,?)\s+(?=\S)/.exec(rest))&&!bekanntesWort(m[1].replace(/,$/,''))){vorn+=(vorn?' ':'')+m[1];rest=rest.slice(m[0].length)}
+  if(vorn){
+    if(/^[-−–]\s/.test(rest))throw new Rechenfehler('Nach der Bezeichnung bitte einen Doppelpunkt; ein Abzug beginnt ohne Abstand: «−3 × …».');
+    return [vorn.replace(/,$/,''),rest];
+  }
+  if((m=/^(.*[\d)²³°π])\s*(\(?\s*[A-Za-zÄÖÜäöüß][^\d+*×÷=/]*)$/.exec(t))){
+    let [,vor,hinten]=m,w;
+    while((w=/^\s*(m[²³]?|cm|mm|lfm|St|Stk|Stück|kg|t|€)(?=[\s(]|$)/i.exec(hinten))){vor+=' '+w[1];hinten=hinten.slice(w[0].length)}
+    if(!hinten.trim()||/^\s*(x|mal)(?![A-Za-zÄÖÜäöüß])/i.test(hinten))return ['',t];
+    const text=hinten.replace(/^[\s(]+|[\s)]+$/g,'');
+    if(worte(text).some(x=>!bekanntesWort(x)))return [text,vor];
+  }
+  return ['',t];
+}
+/* Eine Zeile lesen und ausrechnen. → null (leer), {text,fehler} oder {text,formel,wert,excel,nurZahl}; wert ist kanonischer Text mit höchstens
+   «stellen» Nachkommastellen, formel die Rechnung, wie sie gezeigt und gespeichert wird. */
+function rechne(eing,stellen=3){
+  const t=String(eing??'').replace(/[\u00a0\u202f\u2009\t]/g,' ').replace(/^\s*=\s*/,'').trim();
+  if(!t)return null;
+  if(t.length>RECHNUNG_MAX)return {text:'',fehler:'Die Rechnung ist zu lang; bitte auf mehrere Zeilen verteilen.'};
+  let text='';
+  try{
+    let r;[text,r]=bezeichnungAb(t);
+    // «12,5 x 2,75 = 34,38»: Was hinter dem Gleichheitszeichen steht, wird neu gerechnet.
+    r=r.replace(/\s*=.*$/,'').trim();if(!r)return {text,fehler:'Hier fehlt die Rechnung.'};
+    const x=gliedere(zeichen(r)),v=ausrechnen(x);return {text,formel:zeige(x),wert:feinText(v,stellen),excel:excel(x),nurZahl:x.a==='zahl'&&!x.e||x.a==='neg'&&x.x.a==='zahl'&&!x.x.e};
+  }catch(e){if(e instanceof Rechenfehler)return {text,fehler:e.message};throw e}
+}
+// Mehrere Zeilen: jede gerundet, dann zusammengezählt; so geht die Liste auch auf dem Papier auf. Zeilen ohne Rechnung sind Überschriften.
+const STELLEN=Object.freeze({menge:3,betrag:2,'kennwert.wert':4});
+function rechenweg(zeilen,stellen=3){
+  let summe=0n,fehler=0,rechnungen=0;
+  const l=(Array.isArray(zeilen)?zeilen:[]).map(z=>{
+    const text=String(z?.text??''),formel=String(z?.formel??'').trim();if(!formel)return {text,formel:'',wert:null};
+    const r=rechne(formel,stellen);if(!r||r.fehler){fehler++;return {text,formel,wert:null,fehler:r?.fehler||'Hier fehlt die Rechnung.'}}
+    rechnungen++;summe+=feinAus(r.wert);return {text,formel:r.formel,wert:r.wert,excel:r.excel,nurZahl:r.nurZahl};
+  });
+  return {zeilen:l,fehler,rechnungen,wert:rechnungen&&!fehler?feinText(summe,stellen):null};
+}
+/* Eingefügter Text, Zeile für Zeile, auch aus Excel (Zellen mit Tabulator getrennt): Text ist die Bezeichnung, Zahlen nebeneinander sind Anzahl, Länge,
+   Breite, Höhe und werden malgenommen. Steht am Ende schon ihr Ergebnis, fällt es weg; sein Minus bleibt. → {zeilen:[{text,formel}], ungelesen} */
+function zeilenAus(text,stellen=3){
+  let ungelesen=0;const zeilen=[];
+  for(const roh of String(text??'').split(/\r?\n/)){
+    if(!roh.trim())continue;
+    const zellen=roh.split('\t').map(x=>x.trim()).filter(Boolean),r=zellen.length===1?rechne(zellen[0],stellen):null;
+    if(zellen.length===1){if(r&&!r.fehler)zeilen.push({text:r.text,formel:r.formel});else{const nurText=!/\d/.test(zellen[0]);if(!nurText)ungelesen++;zeilen.push({text:zellen[0].slice(0,200),formel:''})}continue}
+    const worte=[],zahlen=[];let schlecht=false;
+    for(const z of zellen){const n=rechne(z,6);if(n&&!n.fehler&&!n.text)zahlen.push(n);else if(/[A-Za-zÄÖÜäöüß]/.test(z)&&!zahlen.length)worte.push(z);else if(/^(St|Stk|Stück|m|m²|m³|m2|m3|kg|t|psch|lfm)\.?$/i.test(z))continue;else if(/[A-Za-zÄÖÜäöüß]/.test(z))worte.push(z);else schlecht=true}
+    let l=zahlen;
+    // Zweimal dieselbe Zahl: ein Quadrat oder ein Maß mit seinem Ergebnis? Das entscheidet ein Mensch.
+    if(l.length===2&&l[0].wert===l[1].wert){ungelesen++;zeilen.push({text:zellen.join(' ').slice(0,200),formel:''});continue}
+    if(l.length>2){const vor=l.slice(0,-1).reduce((a,x)=>teile(a*feinAus(x.wert),FEIN),FEIN),e=feinAus(l[l.length-1].wert),abs=x=>x<0n?-x:x;
+      if(vor!==0n&&abs(abs(vor)-abs(e))*200n<=abs(vor)){l=l.slice(0,-1);if((vor<0n)!==(e<0n))l=[{...l[0],formel:'−'+(l[0].nurZahl?l[0].formel.replace(/^−/,''):'('+l[0].formel+')')},...l.slice(1)]}}
+    const formel=l.map(x=>x.nurZahl||l.length===1?x.formel:'('+x.formel+')').join(' × '),p=formel?rechne(formel,stellen):null;
+    if(schlecht||formel&&(!p||p.fehler))ungelesen++;
+    zeilen.push({text:worte.join(' ').slice(0,200),formel:p&&!p.fehler?p.formel:''});
+  }
+  return {zeilen,ungelesen};
+}
 
 // ---------- Kostengruppen ----------
 const KG=/^[1-8]\d\d$/;
@@ -165,6 +338,26 @@ function kennwertKette(kw,state){
   return {nettoCent,schritte,hinweise};
 }
 
+// ---------- Menge aus dem Modell oder von Hand ----------
+// Eine eingelesene Menge, die jemand ändert, gehört ab da ihm: Der nächste Import überschreibt sie nicht mehr, was im Modell steht, bleibt daneben
+// stehen (modell: {menge, einheit, text}). Vor der Änderung aufrufen. → true, wenn sie bis eben aus dem Modell kam
+function vonHand(p){
+  if(!p?.import||p.modell||p.mengenquelle?.art!=='archicad')return false;
+  p.modell={menge:p.menge??null,einheit:p.einheit||'m²',text:String(p.mengenquelle.text||'')};p.mengenquelle={art:'manuell',text:''};return true;
+}
+function ausModell(p){
+  if(!p?.modell)return false;
+  Object.assign(p,{menge:p.modell.menge,einheit:p.modell.einheit||p.einheit,mengenquelle:{art:'archicad',text:p.modell.text||''}});delete p.modell;
+  if(p.rechenweg){delete p.rechenweg.menge;if(!Object.keys(p.rechenweg).length)delete p.rechenweg}
+  return true;
+}
+// Steht im Modell etwas anderes als in der Position? → {menge, einheit, delta (Text oder null bei anderer Einheit)} oder null
+function modellAnders(p){
+  if(!p?.modell)return null;const m=dezimal(p.modell.menge),n=dezimal(p.menge),einheit=p.modell.einheit||'m²',gleicheEh=einheit===(p.einheit||'m²');
+  if(m===null||m===undefined)return null;if(gleicheEh&&n!==null&&n!==undefined&&mikro(m)===mikro(n))return null;
+  return {menge:m,einheit,delta:gleicheEh&&n!==null&&n!==undefined?textAusMikro(mikro(m)-mikro(n),3):null};
+}
+
 // ---------- Position ----------
 function position(pos,state){
   const kg=String(pos?.kg||'');
@@ -189,6 +382,11 @@ function position(pos,state){
     if(menge!==null&&menge!==undefined&&kette.nettoCent!==null)r.betragCent=teile(mikro(menge)*kette.nettoCent,MIKRO);
   }
   if(pos?.ausImportEntfernt)r.hinweise.push('nicht_mehr_im_modell');
+  // Was gilt, ist die Zahl; ihr Rechenweg muss sie ergeben, sonst hat sie jemand an ihm vorbei geändert.
+  for(const feld of pos?.modus==='betrag'?['betrag']:['menge','kennwert.wert']){
+    const weg=pos?.rechenweg?.[feld];if(!weg?.length)continue;const w=rechenweg(weg,STELLEN[feld]).wert,z=dezimal(feld==='kennwert.wert'?kw.wert:pos[feld]);
+    if(w!==null&&(z===null||z===undefined||mikro(w)!==mikro(z)))r.hinweise.push('rechenweg_passt_nicht');
+  }
   r.status=r.fehlt.length?'offen':'vollstaendig';
   return r;
 }
@@ -332,7 +530,8 @@ const HINWEIS_TEXT=Object.freeze({
   index_vorlaeufig:'Baupreisindex für den Kostenstand noch nicht veröffentlicht, gerechnet mit dem letzten Wert',
   regionalfaktor_fehlt:'Regionalfaktor fehlt (BKI-Werte sind Bundesdurchschnitt)',
   zuschlag_fehlt:'Zuschlag für Gemeinkosten, Wagnis und Gewinn fehlt',
-  nicht_mehr_im_modell:'nicht mehr im Archicad-Modell'
+  nicht_mehr_im_modell:'nicht mehr im Archicad-Modell',
+  rechenweg_passt_nicht:'Der Rechenweg ergibt einen anderen Wert als der eingetragene'
 });
 const FEHLT_TEXT=Object.freeze({kg:'Kostengruppe',quelle:'Quelle',fundstelle:'Fundstelle',betrag:'Betrag',menge:'Menge',
   mengenquelle:'Herkunft der Menge',kennwert:'Kennwert'});
@@ -422,6 +621,6 @@ function prozent(p,{vorzeichen=false}={}){
   return (p<0?'−':(vorzeichen&&p>0?'+':''))+new Intl.NumberFormat('de-DE',{maximumFractionDigits:1}).format(Math.abs(p))+' %';
 }
 
-return Object.freeze({SCHEMA,ARTEN,MENGENQUELLEN,EINHEITEN,PAARE,dezimal,eingabe,mikro,textAusMikro,centAusMikro,teile,
-  ebene,eltern,kette,liegtUnter,gewerkKurz,katalogTitel,quartalIndex,quartalText,kennwertKette,position,berechne,rezeptVorschlag,euro,zahl,prozent});
+return Object.freeze({SCHEMA,ARTEN,MENGENQUELLEN,EINHEITEN,PAARE,STELLEN,dezimal,eingabe,rechne,rechenweg,zeilenAus,mikro,textAusMikro,centAusMikro,teile,
+  ebene,eltern,kette,liegtUnter,gewerkKurz,katalogTitel,quartalIndex,quartalText,kennwertKette,vonHand,ausModell,modellAnders,position,berechne,rezeptVorschlag,euro,zahl,prozent});
 });

@@ -13,7 +13,7 @@ export const QUELLEN=Object.freeze(["bki","heinze","eigen","angebot","fachplanun
 const MIT_FUNDSTELLE=new Set(["bki","heinze","eigen","angebot","fachplanung","internet"]);
 export const EINHEITEN=Object.freeze(["m²","m","m³","St","psch","kg","t"]);
 export const MENGENQUELLEN=Object.freeze(["manuell","fachplanung","archicad"]);
-export const GRENZE=Object.freeze({text:4000,elemente:40,positionen:80,aenderungen:100,entfallen:100,fragen:4,links:8,kontext:90000});
+export const GRENZE=Object.freeze({rechenweg:60,text:4000,elemente:40,positionen:80,aenderungen:100,entfallen:100,fragen:4,links:8,kontext:90000});
 const QUARTAL=/^\d{4}-Q[1-4]$/;
 const s=(t,n)=>String(t??"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,"").trim().slice(0,n);
 export function validId(id){return typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)}
@@ -56,9 +56,10 @@ export const SCHEMA={
     elemente:{type:"array",items:{type:"object",additionalProperties:false,required:["ref","kg","titel","notiz"],
       properties:{ref:TEXT,kg:TEXT,titel:TEXT,notiz:TEXT}}},
     positionen:{type:"array",items:{type:"object",additionalProperties:false,
-      required:["kg","element","gewerk","titel","ort","modus","menge","einheit","mengenquelle","ep","betrag","quelle","fundstelle","kostenstand","brutto","notiz"],
+      required:["kg","element","gewerk","titel","ort","modus","menge","rechenweg","einheit","mengenquelle","ep","betrag","quelle","fundstelle","kostenstand","brutto","notiz"],
       properties:{kg:TEXT,element:TEXT,gewerk:TEXT,titel:TEXT,ort:TEXT,
-        modus:{type:"string",enum:["menge","pauschal"]},menge:TEXT,einheit:TEXT,
+        modus:{type:"string",enum:["menge","pauschal"]},menge:TEXT,
+        rechenweg:{type:"array",items:{type:"object",additionalProperties:false,required:["text","formel"],properties:{text:TEXT,formel:TEXT}}},einheit:TEXT,
         mengenquelle:{type:"string",enum:[...MENGENQUELLEN]},ep:TEXT,betrag:TEXT,
         quelle:{type:"string",enum:["",...QUELLEN]},fundstelle:TEXT,kostenstand:TEXT,brutto:{type:"boolean"},notiz:TEXT}}},
     aenderungen:{type:"array",items:{type:"object",additionalProperties:false,required:["id","feld","wert","grund"],
@@ -81,6 +82,7 @@ export function anweisungen(){return [
   "quelle: bki = BKI-Buch, heinze = Heinze Baupreisinfo, eigen = abgerechnetes Projekt des Büros, angebot = Angebot oder Richtpreis einer Firma, fachplanung = Kostenbeitrag der Fachplanung, internet = Webseite (Hersteller, Händler, Index; fundstelle = Adresse), annahme = Annahme des Büros (nur, wenn die Person sie so nennt), ki = deine Schätzung. brutto=true nur, wenn der Wert die Umsatzsteuer enthält (BKI-Bücher meist ja, Händlerpreise oft ja, Heinze und Angebote meist nein). kostenstand = Quartal des Werts als JJJJ-Qn, wenn bekannt, sonst leer.",
   "Kostengruppen nur aus dem katalog, bevorzugt die 3. Ebene. Ein Betrag für eine ganze Kostengruppe der 2. Ebene (etwa ein Kostenbeitrag der Fachplanung) ist eine Position mit modus=pauschal an dieser Kostengruppe.",
   "Zahlen in Vorschlägen als Text mit Punkt als Dezimalzeichen, ohne Tausendertrennzeichen und ohne Einheit, etwa \"638.94\" oder \"35000\". einheit: m², m, m³, St, psch, kg, t. Pauschalen: modus=pauschal mit betrag; sonst modus=menge mit menge, einheit und ep. mengenquelle: manuell (Handermittlung, altes Excel, Angebot), fachplanung (Kostenbeitrag der Fachplanung) oder archicad (nur, wenn die Menge aus der Archicad-Auswertung stammt).",
+  "Ergibt sich eine Menge aus Maßen oder eine Pauschale aus mehreren Beträgen, steht die Rechnung in rechenweg, Zeile für Zeile: text ist die Bezeichnung (Nordwand, Erdgeschoss), formel die Rechnung mit Zahlen, Klammern und + − × ÷, etwa \"2 × (12,50 + 8,20) × 2,75\"; Abzüge sind eigene Zeilen mit einem Minus davor (\"−3 × 1,01 × 2,13\"). Dort deutsch mit Komma als Dezimalzeichen und ohne Tausenderpunkt, Längen in Metern. Das Ergebnis rechnet das Werkzeug aus; menge (oder betrag) nennt deines zur Kontrolle. Ohne Rechnung bleibt rechenweg leer. In aenderungen darf wert bei menge, ep und betrag eine solche Rechnung sein, mehrere Zeilen mit Strichpunkt getrennt: \"Nordwand: 12,50 × 2,75; Fenster: −3 × 1,01 × 2,13\".",
   "Elemente sind Gruppen von Positionen in einer Kostengruppe der 3. Ebene, wie im Büro-Excel «WDVS Mineralwolle 160–200 mm + Putz» mit Dämmung, Putz und Zulagen. Neue Elemente stehen in elemente mit einer ref wie \"E1\"; eine Position verweist im Feld element auf diese ref oder auf die id eines bestehenden Elements derselben Kostengruppe, sonst bleibt element leer. gewerk ist das Kürzel des Gewerks wie im Büro (etwa BM, PU, MA), wenn bekannt.",
   "Altes Büro-Excel oder CSV (anhang_tabelle, Zeilen mit Nummer): jede Zeile mit Menge, Einheit und Einheitspreis wird eine Position in ihrer Kostengruppe; Zwischenüberschriften mit eigener Summe werden Elemente; Summen- und Leerzeilen übernimmst du nicht. «nicht vorhanden» bei einer Kostengruppe ohne Positionen wird ein Eintrag in entfallen. Die Spalte Kommentar liefert die Quelle («BKI» → bki); fundstelle ist dann «<Dateiname>, Zeile <n>». Angebote und Kostenbeiträge (PDF oder Foto): Positionen mit Menge, Einheit und Einheitspreis; fundstelle nennt Firma, Datum und Position.",
   "aenderungen nur für Positionen, die mit ihrer id im Kontext stehen, mit kurzem grund. Wechselt mit einem ep die quelle, gilt er zum Kostenstand der Berechnung und mit der üblichen Umsatzsteuer der neuen Quelle (bki mit, alle anderen ohne): rechne ihn vorher so um.",
@@ -106,7 +108,8 @@ export function toContext(state,R,{projekt="",auswahl={},darfBearbeiten=false}={
   const alle=pos.map(p=>{const r=ergebnis.get(p.id)||{};const kw=p.kennwert||{};
     const titel=p.titel&&p.titel!==R.katalogTitel(state,p.kg)?p.titel:[p.bauteiltyp,p.aufbau].filter(Boolean).join(" · ");
     return kompakt({id:s(p.id,80),kg:s(p.kg,3),element:s(p.element,40),gewerk:s(p.gewerk,8),titel:s(titel,200),ort:s(p.ort,60),
-      modus:p.modus==="betrag"?"pauschal":"menge",menge:s(p.menge,30),einheit:p.modus==="betrag"?"":s(p.einheit,6),
+      modus:p.modus==="betrag"?"pauschal":"menge",menge:s(p.menge,30),rechenweg:s(wegText(p.rechenweg?.[p.modus==="betrag"?"betrag":"menge"]),300),einheit:p.modus==="betrag"?"":s(p.einheit,6),
+      menge_im_modell:R.modellAnders(p)?s(p.modell.menge+" "+(p.modell.einheit||""),40):"",
       ep:s(kw.wert,30),betrag:s(p.betrag,30),quelle:s(kw.art,20),fundstelle:s(kw.fundstelle,120),kostenstand:s(kw.kostenstand,8),
       netto:geld(r.betragCent),stand:r.ausgeschlossen?"entfaellt":(r.status||""),fehlt:(r.fehlt||[]).slice(0,6),notiz:s(p.notiz,160)})});
   // Sehr große Berechnungen: die Positionen des Bereichs der Auswahl ganz, der Rest steht als Summe im katalog.
@@ -137,6 +140,24 @@ export function toContext(state,R,{projekt="",auswahl={},darfBearbeiten=false}={
     weitere_positionen:weitere?weitere+" weitere Positionen sind nur als Summe im katalog enthalten.":""
   });
 }
+
+// «Nordwand: 12,50 × 2,75; Fenster: −3 × 1,01 × 2,13»
+const wegText=weg=>(Array.isArray(weg)?weg:[]).filter(z=>z?.formel).map(z=>(z.text?z.text+": ":"")+z.formel).join("; ");
+const nah=(a,b)=>{const x=Number(a),y=Number(b);return Math.abs(x-y)<=Math.max(0.05,Math.abs(y)*0.005)};
+// Der Rechenweg einer Antwort. Gerechnet wird hier, nicht im Modell; seine eigene Zahl entscheidet nur, wie ein Punkt gemeint war («1.045» ist
+// 1045 oder 1,045). → null (keine Rechnung), {fehler} oder {wert, zeilen:[{text,formel}]}
+export function rechenwegAus(roh,R,stellen,kontrolle=""){
+  const zeilen=(Array.isArray(roh)?roh:[]).slice(0,GRENZE.rechenweg).map(z=>({text:s(z?.text,200),formel:s(z?.formel,400)})).filter(z=>z.text||z.formel);
+  if(!zeilen.some(z=>z.formel))return null;
+  let w=R.rechenweg(zeilen,stellen);
+  if(kontrolle&&(w.wert===null||!nah(w.wert,kontrolle))){
+    const a=R.rechenweg(zeilen.map(z=>({...z,formel:z.formel.replace(/(\d)\.(\d)/g,"$1,$2")})),stellen);if(a.wert!==null&&nah(a.wert,kontrolle))w=a;
+  }
+  if(w.wert===null)return {fehler:w.zeilen.find(z=>z.fehler)?.fehler||"Die Rechnung ist nicht lesbar."};
+  return {wert:w.wert,zeilen:w.zeilen.map(z=>({text:z.text,formel:z.formel}))};
+}
+// In einer Änderung steht die Rechnung als Text, Zeilen mit Strichpunkt oder Umbruch getrennt.
+const zeilenAusText=(text,R)=>s(text,2000).split(/[;\n]+/).map(t=>t.trim()).filter(Boolean).map(t=>{const x=R.rechne(t,6);return {text:x?.text||"",formel:x&&!x.fehler?x.formel:t}});
 
 const EINHEIT_ALIAS={"m2":"m²","qm":"m²","m^2":"m²","m3":"m³","cbm":"m³","m^3":"m³","lfm":"m","lm":"m","stk":"St","stk.":"St","st.":"St",
   "stück":"St","stueck":"St","pausch":"psch","pauschal":"psch","psch.":"psch","pa":"psch"};
@@ -194,6 +215,15 @@ export function pruefeAntwort(raw,state,R,optionen={}){
       betrag=centText(R.teile(R.mikro(betrag)*100n,R.teile((100n*1000000n+ust)*10000n,1000000n)));
       hinweise.push("Position «"+titel+"»: Umsatzsteuer aus der Pauschale herausgerechnet (Betrag netto).");
     }
+    // Mit Rechenweg gilt, was er ergibt; die Zahl daneben ist nur die Kontrolle.
+    const w=rechenwegAus(p?.rechenweg,R,pauschal?2:3,(pauschal?betrag:menge)||"");let rechenweg=null;
+    if(w?.fehler)hinweise.push("Position «"+titel+"»: Rechenweg nicht lesbar ("+w.fehler.replace(/\.$/,"")+"); weggelassen.");
+    else if(w&&Number(w.wert)<0)hinweise.push("Position «"+titel+"»: Der Rechenweg ergibt eine negative Zahl; weggelassen.");
+    else if(w){
+      const eigene=pauschal?betrag:menge;
+      if(eigene&&!nah(w.wert,eigene))hinweise.push("Position «"+titel+"»: Der Rechenweg ergibt "+R.zahl(w.wert,3)+", genannt waren "+R.zahl(eigene,3)+"; übernommen ist der Rechenweg.");
+      if(pauschal)betrag=w.wert;else menge=w.wert;rechenweg=w.zeilen;
+    }
     if(menge===null){hinweise.push("Position «"+titel+"»: Menge nicht lesbar; leer gelassen.");menge=""}
     if(ep===null||betrag===null){hinweise.push("Position «"+titel+"»: Preis nicht lesbar; leer gelassen.");ep=ep||"";betrag=betrag||""}
     if(!eh){hinweise.push("Position «"+titel+"»: Einheit «"+s(p?.einheit,12)+"» unbekannt; m² gesetzt, bitte prüfen.");eh="m²"}
@@ -207,7 +237,7 @@ export function pruefeAntwort(raw,state,R,optionen={}){
     }
     const kostenstand=QUARTAL.test(s(p?.kostenstand,8))?s(p.kostenstand,8):"";
     positionen.push({kg,element,gewerk:R.gewerkKurz(p?.gewerk),titel,ort:s(p?.ort,60),modus:pauschal?"pauschal":"menge",menge,einheit:eh,
-      mengenquelle:MENGENQUELLEN.includes(p?.mengenquelle)?p.mengenquelle:"manuell",ep,betrag,quelle,fundstelle,kostenstand,brutto:p?.brutto===true,notiz});
+      mengenquelle:MENGENQUELLEN.includes(p?.mengenquelle)?p.mengenquelle:"manuell",ep,betrag,quelle,fundstelle,kostenstand,brutto:p?.brutto===true,notiz,...(rechenweg?{rechenweg}:{})});
   }
   const aenderungen=[];
   const felder=new Set(["titel","gewerk","ort","menge","einheit","ep","betrag","quelle","fundstelle","notiz"]);
@@ -215,13 +245,17 @@ export function pruefeAntwort(raw,state,R,optionen={}){
     const id=s(a?.id,80),feld=s(a?.feld,12),bestand=positionenBestand.get(id);
     if(!bestand||!felder.has(feld)){hinweise.push("Eine Änderung an einer unbekannten Position wurde weggelassen.");continue}
     const name=titelVon(bestand,R,state);
-    let wert=s(a?.wert,300);
-    if(["menge","ep","betrag"].includes(feld)){const d=zahl(wert,R);if(d===null||d===""){hinweise.push("Änderung an «"+name+"»: Zahl nicht lesbar; weggelassen.");continue}wert=d}
+    let wert=s(a?.wert,300),rechenweg=null;
+    if(["menge","ep","betrag"].includes(feld)){
+      let d=zahl(wert,R);
+      if(d===null){const w=rechenwegAus(zeilenAusText(a?.wert,R),R,{menge:3,ep:4,betrag:2}[feld]);if(w&&!w.fehler&&Number(w.wert)>=0){d=w.wert;rechenweg=w.zeilen}}
+      if(d===null||d===""){hinweise.push("Änderung an «"+name+"»: Zahl nicht lesbar; weggelassen.");continue}wert=d;
+    }
     if(feld==="einheit"){const e=einheit(wert);if(!e){hinweise.push("Änderung an «"+name+"»: Einheit unbekannt; weggelassen.");continue}wert=e}
     if(feld==="quelle"&&!QUELLEN.includes(wert)){hinweise.push("Änderung an «"+name+"»: Quelle unbekannt; weggelassen.");continue}
     if(feld==="gewerk")wert=R.gewerkKurz(wert);
     if(feld==="titel"&&!wert){hinweise.push("Änderung an «"+name+"»: leere Bezeichnung weggelassen.");continue}
-    aenderungen.push({id,feld,wert,grund:s(a?.grund,200)});
+    aenderungen.push({id,feld,wert,grund:s(a?.grund,200),...(rechenweg?{rechenweg}:{})});
   }
   // Ein geänderter Preis bekommt seine Herkunft mit: neue Quelle und Fundstelle aus derselben Antwort. Fehlen sie,
   // belegt die alte Fundstelle den neuen Preis nicht mehr: dann wird er «Annahme KI» (Quelle ki, Fundstelle leer).

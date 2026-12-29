@@ -307,7 +307,7 @@ function klon(x){return typeof structuredClone==='function'?structuredClone(x):J
 function anwenden(state,gruppen,meta={}){
   const st=klon(state);st.positionen=st.positionen||[];
   const datum=meta.datum||new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
-  const beruehrt=new Set();let neu=0,aktualisiert=0;
+  const beruehrt=new Set();let neu=0,aktualisiert=0,vonHand=0;
   // Verteilt ein Rezept einen Bauteiltyp, zählt der ganze Typ, auch wenn ihn das Modell in zwei Kostengruppen führt; vorher galt nur die letzte.
   const jeTyp=new Map(),liste=[];
   for(const g of gruppen){
@@ -329,7 +329,14 @@ function anwenden(state,gruppen,meta={}){
       beruehrt.add(id);
       const vorhanden=st.positionen.find(p=>p.id===id);
       if(vorhanden){
-        Object.assign(vorhanden,{kg:zeile.kg,menge,einheit,mengenquelle:quelle,bauteiltyp:g.bauteiltyp,aufbau:g.aufbau||vorhanden.aufbau||'',ausImportEntfernt:false,import:true});
+        // Die Kostengruppe steht in der Kennung; hat jemand die Position verschoben, bleibt sie, wo sie ist.
+        Object.assign(vorhanden,{bauteiltyp:g.bauteiltyp,aufbau:g.aufbau||vorhanden.aufbau||'',ausImportEntfernt:false,import:true});
+        // Von Hand geändert (29.12.2026): Die Menge bleibt, daneben steht, was im Modell steht. Sind beide gleich, folgt sie wieder dem Modell.
+        if(vorhanden.modell||vorhanden.mengenquelle?.art!=='archicad'){
+          vorhanden.modell={menge,einheit,text:quelle.text};
+          if(!R.modellAnders(vorhanden)&&!vorhanden.rechenweg?.menge?.length)R.ausModell(vorhanden);
+          if(vorhanden.modell){vonHand++;return}
+        }else Object.assign(vorhanden,{menge,einheit,mengenquelle:quelle});
         aktualisiert++;
       }else{
         st.positionen.push({id,kg:zeile.kg,titel:zeile.titel||R.katalogTitel(st,zeile.kg),bauteiltyp:g.bauteiltyp,aufbau:g.aufbau||'',
@@ -341,7 +348,7 @@ function anwenden(state,gruppen,meta={}){
   let entfernt=0;
   for(const p of st.positionen)if(p.import&&!beruehrt.has(p.id)&&!p.ausImportEntfernt){p.ausImportEntfernt=true;entfernt++}
   st.importe=[{datum,datei:meta.datei||'',zeilen:meta.zeilen||0,...(meta.id?{id:meta.id}:{}),...(meta.modellstand?{modellstand:meta.modellstand}:{}),gruppen},...(st.importe||[])].slice(0,5);
-  return {state:st,bericht:{neu,aktualisiert,entfernt}};
+  return {state:st,bericht:{neu,aktualisiert,entfernt,vonHand}};
 }
 
 // Ein geändertes Rezept gilt sofort: die zuletzt eingelesenen Mengen noch einmal verteilen, ohne die Datei. Ohne Import null.

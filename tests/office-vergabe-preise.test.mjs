@@ -89,7 +89,7 @@ test('Ohne Angebote gibt es nichts und wird nichts nachgeladen; ein Fehler hält
 
 test('Die drei Seiten laden den Kern nach dem Datenpool; die Rechenkerne kommen erst bei Bedarf',()=>{
   for(const f of ['kostenberechnung.html','projektdokumente.html','produktbibliothek.html']){
-    const h=read(f);assert.ok(h.indexOf('kosten-pool.js?v=office5')>0&&h.indexOf('kosten-pool.js?v=office5')<h.indexOf('vergabe-preise.js?v=2'),f);
+    const h=read(f);assert.ok(h.indexOf('kosten-pool.js?v=office5')>0&&h.indexOf('kosten-pool.js?v=office5')<h.indexOf('vergabe-preise.js?v=3'),f);
     assert.doesNotMatch(h,/lv-kern\.js/,f+': die LV-Kerne lädt vergabe-preise.js selbst');
   }
   // Nachgeladen wird dieselbe Fassung wie im LV-Werkzeug.

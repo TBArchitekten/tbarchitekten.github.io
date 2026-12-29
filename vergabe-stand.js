@@ -39,6 +39,9 @@
   };
 
   // ---------- LV ----------
+  // Woraus sich Menge oder Preis ergeben (Mengenermittlung, 29.12.2026): je Feld Zeilen mit Bezeichnung und Rechnung; bleibt im Office, GAEB kennt sie nicht.
+  const wegNormal=l=>(Array.isArray(l)?l:[]).slice(0,300).map(z=>({text:s(z?.text,200),formel:s(z?.formel,400)}));
+  const rechenweg=w=>{const out={};for(const k of ['menge','ep']){const l=wegNormal(w?.[k]);if(l.length)out[k]=l}return Object.keys(out).length?out:null};
   function position(p,ids){
     let id=ID.test(String(p?.id||''))&&!ids.has(p.id)?p.id:neueId('p');ids.add(id);
     const art=L.ARTEN.includes(p?.art)?p.art:'normal';
@@ -47,6 +50,7 @@
     const ep=zahl(p?.ep);if(ep!=='')out.ep=ep;
     if(/^[1-8]\d\d$/.test(String(p?.kg||'')))out.kg=String(p.kg);
     if(L.wahlVon(p))out.wahl=L.wahlVon(p);
+    if(rechenweg(p?.rechenweg))out.rechenweg=rechenweg(p.rechenweg);
     if(p?.herkunft&&typeof p.herkunft==='object')out.herkunft={art:s(p.herkunft.art,40),text:s(p.herkunft.text,300)};
     return out;
   }
@@ -175,6 +179,7 @@
       const ziel=bereich||(blatt().find(b=>gleich(b.titel,z.gruppe))||titelNeu(lv,{titel:s(z.gruppe,GRENZE.titel)||'Neuer Titel'})).id;
       const p=positionNeu(lv,ziel,{kurztext:s(z.kurztext,GRENZE.kurztext),einheit:s(z.einheit,8),menge:zahl(z.menge)});
       p.langtext=s(z.langtext,GRENZE.langtext);p.art=L.ARTEN.includes(z.art)?z.art:'normal';if(zahl(z.ep)!=='')p.ep=zahl(z.ep);if(/^[1-8]\d\d$/.test(String(z.kg||'')))p.kg=String(z.kg);
+      if(rechenweg({menge:z.rechenweg}))p.rechenweg=rechenweg({menge:z.rechenweg});
       if(herkunft)p.herkunft={art:s(herkunft.art,40),text:s(herkunft.text,300)};neu.push(p);
       if(L.wahlVon(z))gruppen.set(z.wahl.g,[...(gruppen.get(z.wahl.g)||[]),[z.wahl.n,p]]);
     }
@@ -209,7 +214,7 @@
     const f=findePosition(lv,id);if(!f)throw Error('Position nicht gefunden.');if(f.p.art==='bedarf')throw Error('Eine Bedarfsposition hat keine Wahlposition.');
     if(!L.wahlVon(f.p))f.p.wahl={g:freieGruppe(lv),n:0};
     const g=f.p.wahl.g,v=L.wahlgruppen(lv).get(g).varianten,n=v[v.length-1].n+1;if(n>9)throw Error('Zu einer Grundposition gibt es höchstens neun Wahlpositionen.');
-    const p={id:neueId('p'),oz:naechsteOz(f.b,lv.gliederung?.position||4),kurztext:f.p.kurztext,langtext:f.p.langtext,menge:f.p.menge,einheit:f.p.einheit,art:f.p.art,...(f.p.kg?{kg:f.p.kg}:{}),wahl:{g,n}};
+    const p={id:neueId('p'),oz:naechsteOz(f.b,lv.gliederung?.position||4),kurztext:f.p.kurztext,langtext:f.p.langtext,menge:f.p.menge,einheit:f.p.einheit,art:f.p.art,...(f.p.kg?{kg:f.p.kg}:{}),...(f.p.rechenweg?.menge?{rechenweg:{menge:f.p.rechenweg.menge.map(z=>({...z}))}}:{}),wahl:{g,n}};
     if(fest){f.b.positionen.push(p);return p}
     const hier=new Set(v.map(q=>q.id)),i=f.b.positionen.reduce((m,q,k)=>hier.has(q.id)?k:m,0);f.b.positionen.splice(i+1,0,p);zaehlePositionen(lv,f.b);return p;
   }

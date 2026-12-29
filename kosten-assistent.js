@@ -96,6 +96,7 @@ function alsPosition(p,R,{id,elementId,heute}){
   if(pos.modus==='menge')Object.assign(pos,{menge:p.menge||null,einheit:p.einheit||'m²',
     mengenquelle:{art:p.mengenquelle||'manuell',text:p.menge&&p.fundstelle?p.fundstelle:''}});
   else pos.betrag=p.betrag||null;
+  if(p.rechenweg?.length)pos.rechenweg={[pos.modus==='menge'?'menge':'betrag']:p.rechenweg.map(z=>({text:z.text||'',formel:z.formel||''}))};
   return pos;
 }
 // Übernimmt den geprüften Vorschlag in den Stand (verändert st). Elemente zuerst, dann Positionen hinter die
@@ -123,6 +124,10 @@ function wendeAn(st,v,R,{neueId,heute}={}){
   for(const a of g.aenderungen){
     const p=st.positionen.find(x=>x.id===a.id);if(!p)continue;
     p.kennwert=p.kennwert||{};
+    // Eine neue Zahl bringt ihren Rechenweg mit oder hat keinen; der alte ergäbe die alte.
+    const weg={menge:'menge',betrag:'betrag',ep:'kennwert.wert'}[a.feld];
+    if(weg){const {[weg]:_,...rest}=p.rechenweg||{};if(a.rechenweg?.length)rest[weg]=a.rechenweg.map(z=>({text:z.text||'',formel:z.formel||''}));if(Object.keys(rest).length)p.rechenweg=rest;else delete p.rechenweg}
+    if(a.feld==='menge'&&a.wert!==R.dezimal(p.menge)||a.feld==='einheit'&&a.wert!==p.einheit)R.vonHand(p);
     if(a.feld==='ep')p.kennwert.wert=a.wert;
     else if(a.feld==='quelle')p.kennwert.art=a.wert;
     else if(a.feld==='fundstelle')p.kennwert.fundstelle=a.wert;
@@ -141,7 +146,7 @@ function vorschau(v,st,R){
   const vorher=R.berechne(st),nachher=R.berechne(kopie);
   const ergebnis=new Map(nachher.positionen.map(x=>[x.id,x]));
   const zeilen=r.neu.map(id=>{const p=kopie.positionen.find(x=>x.id===id);const e=ergebnis.get(id)||{};
-    return {id,kg:p.kg,element:(kopie.elemente||[]).find(x=>x.id===p.element)?.titel||'',titel:p.titel,modus:p.modus,menge:p.menge,einheit:p.einheit,
+    return {id,kg:p.kg,element:(kopie.elemente||[]).find(x=>x.id===p.element)?.titel||'',titel:p.titel,modus:p.modus,menge:p.menge,einheit:p.einheit,rechenweg:p.rechenweg?.[p.modus==='betrag'?'betrag':'menge']||[],
       ep:p.kennwert?.wert||'',quelle:p.kennwert?.art||'',fundstelle:p.kennwert?.fundstelle||'',notiz:p.notiz||'',betragCent:e.betragCent??null,offen:e.status==='offen',fehlt:e.fehlt||[]}});
   // Zur Anzeige je KG und Element beisammen, in der Reihenfolge des ersten Auftretens.
   const ersteKg=new Map(),ersteEl=new Map();
@@ -241,6 +246,7 @@ function init(b){
     const body=$('#asVerlauf');body.scrollTop=body.scrollHeight;
   }
   const quelleKurz=q=>R.ARTEN[q]?.kurz||'';
+  const wegHtml=weg=>weg?.some(z=>z.formel)?'<small class="as-weg">'+weg.filter(z=>z.formel).map(z=>esc((z.text?z.text+': ':'')+z.formel)).join('<br>')+'</small>':'';
   const preis=x=>{const d=R.dezimal(x);return d===null||d===undefined?'':new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:4}).format(Number(d))};
   function zeigeVorschlag(){
     const host=$('#asVorschlag');
@@ -256,7 +262,7 @@ function init(b){
       if(z.kg!==kg){kg=z.kg;el='';liste+='<p class="as-kg">'+esc(b.kgName(z.kg))+'</p>'}
       if(z.element&&z.element!==el){el=z.element;liste+='<p class="as-el">'+esc(z.element)+'</p>'}
       const rechnung=z.modus==='betrag'?'pauschal':(z.menge?esc(R.zahl(z.menge,3))+' '+esc(z.einheit||'')+(z.ep?' × '+esc(preis(z.ep))+' €':''):'');
-      liste+='<div class="as-pos'+(z.element?' im-el':'')+'"><span class="t">'+esc(z.titel)+(rechnung?'<small>'+rechnung+'</small>':'')+'</span>'+
+      liste+='<div class="as-pos'+(z.element?' im-el':'')+'"><span class="t">'+esc(z.titel)+(rechnung?'<small>'+rechnung+'</small>':'')+wegHtml(z.rechenweg)+'</span>'+
         '<span class="num">'+(z.betragCent!==null?R.euro(z.betragCent,{nachkomma:true}):'<span class="chip chip-att">offen</span>')+'</span>'+
         (z.quelle?'<span class="chip '+(z.quelle==='ki'?'chip-att':'chip-src')+'" title="'+esc(z.fundstelle||z.notiz||'')+'">'+esc(quelleKurz(z.quelle))+'</span>':'<span></span>')+'</div>';
     }
@@ -264,7 +270,7 @@ function init(b){
     for(const a of vorschlag.result.vorschlag.aenderungen||[]){
       const p=(st.positionen||[]).find(x=>x.id===a.id);if(!p)continue;
       liste+='<div class="as-pos aend"><span class="t">'+esc(p.titel||b.kgName(p.kg))+'<small>'+esc({ep:'EP',betrag:'Betrag',menge:'Menge',einheit:'Einheit',quelle:'Quelle',fundstelle:'Fundstelle',titel:'Bezeichnung',gewerk:'Gewerk',ort:'Ort',notiz:'Kommentar'}[a.feld]||a.feld)+
-        ' → '+esc(a.wert)+(a.grund?' · '+esc(a.grund):'')+'</small></span><span class="num meta">KG '+esc(p.kg)+'</span><span></span></div>';
+        ' → '+esc(a.wert)+(a.grund?' · '+esc(a.grund):'')+'</small>'+wegHtml(a.rechenweg)+'</span><span class="num meta">KG '+esc(p.kg)+'</span><span></span></div>';
     }
     for(const x of vorschlag.result.vorschlag.entfallen||[])
       liste+='<div class="as-pos aend"><span class="t">'+esc(b.kgName(x.kg))+'<small>entfällt · '+esc(x.begruendung)+'</small></span><span></span><span></span></div>';
