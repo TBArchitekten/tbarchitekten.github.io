@@ -355,7 +355,7 @@ function sichernAlsDatei(){
 
 // Für alle, die weiterrechnen: die ganze Kostenberechnung als Excel mit Formeln (kosten-excel.js, 23.12.2026). Lesen genügt; die Module
 // kommen beim ersten Klick.
-const EXCEL=[['TBA_PROJEKTDOKUMENTE_EXPORT','./projektdokumente-export.js?v=office8'],['TBA_KOSTEN_EXCEL','./kosten-excel.js?v=2']];
+const EXCEL=[['TBA_PROJEKTDOKUMENTE_EXPORT','./projektdokumente-export.js?v=office8'],['TBA_KOSTEN_EXCEL','./kosten-excel.js?v=3']];
 async function alsExcel(knopf){
   knopf.disabled=true;
   try{
