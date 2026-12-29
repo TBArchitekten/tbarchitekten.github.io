@@ -79,7 +79,7 @@ Ob das Haus frei steht und ob es den Bebauungsplan einhält, sagt kein Modell. D
 
 Führt die Entscheidungsliste Muster für die Böden, lässt sich der Grundriss danach färben, bei zwei Strategien mit **Beläge A** und **Beläge B**. Je Muster steht da, welche Fläche es im Modell bedeckt und was sie kostet: nach dem Kennwert der empfohlenen oder entschiedenen Variante, sonst nach dem Kostenrahmen des Musters. Ein Muster antippen zeigt nur seine Räume.
 
-- **Welcher Belag in welchen Raum gehört**, liest das Office aus den Zonen des Musters, «Büro 43 · Flur EG 18 m²» etwa. Es zählen Raumnummer, Name, Raumkategorie und Geschoss, das Genauere zuerst: «Flur» meint alle Flure, «Flur EG» nur die im Erdgeschoss.
+- **Welcher Belag in welchen Raum gehört**, liest das Office aus den Zonen des Musters, «Büro 30 · Flur EG 12 m²» etwa. Es zählen Raumnummer, Name, Raumkategorie und Geschoss, das Genauere zuerst: «Flur» meint alle Flure, «Flur EG» nur die im Erdgeschoss.
 - **Einen Raum umziehen:** neben dem Raum ein anderes Muster wählen. Das gilt für diese Strategie und für das ganze Team, und es geht dem Text vor.
 - **ohne Belag** sind Räume, die kein Muster nennt; **zweimal in der Liste** stehen Räume, die zwei Muster gleich genau nennen.
 - Was in den Zonen nach «dazu» steht, «dazu die Treppen» etwa, zählt nicht zur Fläche des Musters und steht für sich.

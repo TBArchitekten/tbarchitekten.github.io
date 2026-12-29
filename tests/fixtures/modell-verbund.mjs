@@ -33,5 +33,5 @@ export const ENTSCHEIDUNGEN=[
    liegt in Strategie B noch nichts, und das Feinsteinzeug hat keine Farbe. */
 const belag=(id,nr,code,bezeichnung,strategie,zonen,flaeche,kosten,p)=>({id,nr,daten:{thema:code+' · '+bezeichnung,frage:'',status:'vorbereitet',empfehlung:'A',muster:{code,bezeichnung,strategie,zonen,flaeche,kosten,kosten_beleg:'Marktspanne',anforderungen:'',hinweise:''},optionen:[wahl('A',bezeichnung,p,'','')]}});
 export const BELAEGE=[belag('b1',21,'B1','Diele Eiche','A','Wohnen 33 · Schlafen 33 · Kind 32 m²; dazu die Treppe (6 m²)','98 m² ohne Treppe (V01)','120–150 €/m²',1),belag('b2',22,'B1','Terrazzo','B','Wohnen 33 · Küche 15 · Flur 16 m²','64 m²','180–240 €/m²',6),
-  belag('b3',23,'B2','Feinsteinzeug','A','Küche 12 · Flur 16 m²','28 m² (V01)','65–120 €/m²',7),belag('b4',24,'B3','Teppich','B','Schlafen 33 m²','33 m²','40–60 €/m²',8)];
+  belag('b3',23,'B2','Feinsteinzeug','A','Küche 12 · Flur 16 m²','28 m² (V01)','90–140 €/m²',7),belag('b4',24,'B3','Teppich','B','Schlafen 33 m²','33 m²','50–75 €/m²',8)];
 export const BODENPRODUKTE=[{id:pr(7),name:'Feinsteinzeug, unglasiert',hersteller:'Fliesenwerk',kategorie:'bodenbelag',farbe:''},{id:pr(8),name:'Teppich, gewebt',hersteller:'Weberei',kategorie:'bodenbelag',farbe:'#6f7f94'}];

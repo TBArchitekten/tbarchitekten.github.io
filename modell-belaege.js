@@ -1,5 +1,5 @@
-/* TBA Office · Modell: welcher Belag in welchem Raum liegt (29.12.2026, Claude, Auftrag Gari). Ein Muster der Entscheidungsliste nennt seine Zonen in Worten («Bar 32 ·
-   Büro 43 · Flur 18 m²») und eine Fläche; das Modell kennt die Räume und misst sie. Hier kommt beides zusammen, je Strategie:
+/* TBA Office · Modell: welcher Belag in welchem Raum liegt (29.12.2026, Claude, Auftrag Gari). Ein Muster der Entscheidungsliste nennt seine Zonen in Worten («Büro 30 ·
+   Teeküche 9 · Flur 12 m²») und eine Fläche; das Modell kennt die Räume und misst sie. Hier kommt beides zusammen, je Strategie:
      zonen        was der Text eines Musters nennt: Name, Fläche, Geschoss, Strategie
      ordne        welcher Raum welches Muster bekommt; was jemand am Modell gewählt hat, geht dem Text vor
      bilanz       je Muster die Fläche im Modell und in der Liste, und was sie kostet
@@ -19,7 +19,7 @@ const etage=t=>{const x=s(t).toLocaleLowerCase('de'),n=/\d+/.exec(x)?.[0]||'';re
 const GESCHOSS=/(?:^|\s)(?:im\s+)?((?:\d\.?\s?)?[OU]G|EG|KG|DG|Erdgeschoss|(?:\d\.\s?)?Obergeschoss|(?:\d\.\s?)?Untergeschoss|Dachgeschoss|Keller(?:geschoss)?)(?=$|\s)/i;
 
 /* ---------- Was der Text nennt ---------- */
-/* «Öffentlich EG 423 · Bar 32 m²; dazu die Treppen (95 m²); in Strategie B auch Lager 134 m²» → [{name, text, flaeche, geschoss, strategie, dazu, ohne}]. Eine Strategie, «dazu»
+/* «Empfang EG 52 · Teeküche 9 m²; dazu die Treppen (12 m²); in Strategie B auch Archiv 24 m²» → [{name, text, flaeche, geschoss, strategie, dazu, ohne}]. Eine Strategie, «dazu»
    und ein Geschoss in Klammern am Ende gelten für ihren ganzen Abschnitt. Zahlen sind Flächen, wenn der Text Quadratmeter nennt; sonst gehören sie zum Namen («Zimmer 1»). */
 function zonen(text){
   const t=s(text),qm=new RegExp(QM).test(t),ende=new RegExp('(?:^|[\\s(])'+ZAHL+'\\s*'+QM+'?\\s*\\)?$');
@@ -33,11 +33,11 @@ function zonen(text){
     });
   }).filter(z=>kern(z.name).length||z.geschoss&&z.text);
 }
-// Die Fläche, die eine Liste nennt: «537 m² ohne Treppen», «78 m², in Strategie B 212 m²»
+// Die Fläche, die eine Liste nennt: «61 m² ohne Treppen», «22 m², in Strategie B 46 m²»
 function flaecheAus(text,strategie=''){
   const teile=s(text).split(/[,;]\s+/),eigen=strategie&&teile.find(t=>new RegExp('Strategie\\s+'+strategie,'i').test(t)),t=eigen||teile.find(x=>!/Strategie\s+[AB]\b/i.test(x))||'',m=new RegExp(ZAHL+'\\s*'+QM).exec(t);return m?zahl(m[1],m[2]):null;
 }
-// Was ein Quadratmeter kostet: «60–150 €/m²» → [60, 150], «ab 80 €/m²» → [80, 80]
+// Was ein Quadratmeter kostet: «70–110 €/m²» → [70, 110], «ab 80 €/m²» → [80, 80]
 function preisAus(text){const m=new RegExp(ZAHL+'(?:\\s*(?:–|-|bis)\\s*'+ZAHL+')?\\s*€\\s*(?:/|je|pro)\\s*'+QM).exec(s(text));if(!m)return null;const a=zahl(m[1],m[2]),b=m[3]?zahl(m[3],m[4]):a;return a>0?[a,Math.max(a,b)]:null}
 
 /* ---------- Muster ---------- */

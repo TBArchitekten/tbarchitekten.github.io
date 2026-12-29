@@ -16,11 +16,11 @@ test('Der Grundriss in den Farben der Beläge, je Strategie: Flächen, Kosten un
   const s=await auf(),{page}=s;
   try{
     await s.reiter('Räume');assert.match(glatt(await page.locator('.mo-summe').innerText()),/^129,5 m² in 5 Räumen$/,'zuerst wie immer die Nutzung');await page.locator('.ra-fragen').waitFor();assert.deepEqual(await page.locator('.ra-fragen button').allInnerTexts(),['Nutzung','Beläge A','Beläge B']);
-    await s.belaege('Beläge A');assert.deepEqual(await s.zeilen(),['B1 Diele Eiche 98,1 m² 11.800 bis 14.700 €','B2 Feinsteinzeug 31,4 m² 2.000 bis 3.800 € · in der Liste 28 m²']);assert.equal(glatt(await page.locator('.mo-summe').innerText()),'129,5 m² Beläge, 13.800 bis 18.500 €');assert.equal(glatt(await page.locator('.ra-andere').innerText()),'Beläge B: 12.900 bis 17.500 €');
+    await s.belaege('Beläge A');assert.deepEqual(await s.zeilen(),['B1 Diele Eiche 98,1 m² 11.800 bis 14.700 €','B2 Feinsteinzeug 31,4 m² 2.800 bis 4.400 € · in der Liste 28 m²']);assert.equal(glatt(await page.locator('.mo-summe').innerText()),'129,5 m² Beläge, 14.600 bis 19.100 €');assert.equal(glatt(await page.locator('.ra-andere').innerText()),'Beläge B: 13.300 bis 18.000 €');
     await s.schild('Wohnen').waitFor();assert.equal(glatt(await s.schild('Wohnen').innerText()),'Wohnen B1 · 33,1 m²');assert.ok(await s.bis(EICHE,x=>x>.05),'die Eiche liegt im Plan');await s.foto('raeume-belaege-a');
     // Nur die Räume eines Belags, mit seinem Produkt und seiner Nummer in der Liste
     await page.locator('[data-mo=ra-nur]',{hasText:'Feinsteinzeug'}).click();assert.deepEqual((await page.locator('.mo-tafel th[scope=row]').allInnerTexts()).map(glatt),['0.02 Küche','0.03 Flur']);assert.match((await s.zeilen())[1],/Feinsteinzeug, unglasiert, Fliesenwerk Nr\. 23 in der Liste$/);assert.ok(await s.bis(EICHE,x=>x<.002),'der Rest tritt zurück');await page.locator('[data-mo=ra-nur]',{hasText:'Feinsteinzeug'}).click();
-    await page.locator('.ra-fragen button',{hasText:'Beläge B'}).click();assert.deepEqual(await s.zeilen(),['B1 Terrazzo 64,5 m² 11.600 bis 15.500 €','B3 Teppich 33,1 m² 1.300 bis 2.000 €','ohne Belag 31,9 m² 1 Raum']);await page.locator('[data-mo=ra-nur]',{hasText:'ohne Belag'}).click();assert.deepEqual((await page.locator('.mo-tafel th[scope=row]').allInnerTexts()).map(glatt),['1.02 Kind']);
+    await page.locator('.ra-fragen button',{hasText:'Beläge B'}).click();assert.deepEqual(await s.zeilen(),['B1 Terrazzo 64,5 m² 11.600 bis 15.500 €','B3 Teppich 33,1 m² 1.700 bis 2.500 €','ohne Belag 31,9 m² 1 Raum']);await page.locator('[data-mo=ra-nur]',{hasText:'ohne Belag'}).click();assert.deepEqual((await page.locator('.mo-tafel th[scope=row]').allInnerTexts()).map(glatt),['1.02 Kind']);
     await page.locator('.ra-fragen button',{hasText:'Nutzung'}).click();assert.match(glatt(await page.locator('.mo-summe').innerText()),/^129,5 m² in 5 Räumen$/);assert.equal(await page.locator('[data-ra-belag]').count(),0);assert.deepEqual(s.fehler,[]);
   }finally{await s.ctx.close()}
 });
@@ -28,7 +28,7 @@ test('Der Grundriss in den Farben der Beläge, je Strategie: Flächen, Kosten un
 test('Einen Raum umziehen speichert nur diese Wahl; Zonen und Flächen gehen nach einer Frage in die Liste, in ihren Worten',async()=>{
   const s=await auf(),{page}=s;
   try{
-    await s.belaege('Beläge B');await s.raum('Kind').focus();await s.raum('Kind').selectOption({label:'B3 Teppich'});await s.melde('Gespeichert, für das ganze Team.');assert.deepEqual(await s.zeilen(),['B1 Terrazzo 64,5 m² 11.600 bis 15.500 €','B3 Teppich 65,0 m² 2.600 bis 3.900 € · in der Liste 33 m²']);
+    await s.belaege('Beläge B');await s.raum('Kind').focus();await s.raum('Kind').selectOption({label:'B3 Teppich'});await s.melde('Gespeichert, für das ganze Team.');assert.deepEqual(await s.zeilen(),['B1 Terrazzo 64,5 m² 11.600 bis 15.500 €','B3 Teppich 65,0 m² 3.300 bis 4.900 € · in der Liste 33 m²']);
     const z=await s.liste(24);assert.equal(z.server_revision,2);assert.equal(z.daten.muster.zonen,'Schlafen 33 m²','der Text bleibt, bis jemand ihn übernimmt');assert.match(z.daten.muster.raeume.B.mit[0],/^[0-9a-z]+\|1\.02 Kind$/);assert.equal(z.daten.optionen.length,1);for(const nr of [21,22,23])assert.equal((await s.liste(nr)).server_revision,1);
     assert.equal(await page.evaluate(()=>document.activeElement?.dataset?.raBelag?1:0),1,'die Wahl behält den Cursor');
     // Strategie A ist davon nicht berührt.
