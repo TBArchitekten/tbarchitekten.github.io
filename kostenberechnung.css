@@ -287,6 +287,7 @@ select.ci{padding:4px 2px}
 .as-pos .t{min-width:0;overflow-wrap:anywhere}
 .as-pos .t small{display:block;color:var(--kb-meta);font-size:12px}
 .as-pos .chip{padding:4px 7px}
+.as-pos .t small.as-weg{margin-top:2px;font-variant-numeric:tabular-nums}
 .as-aktionen{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px}
 .assistent .as-aktionen .btn{border-radius:11px;min-height:38px;padding:9px 14px;font-size:12px;font-weight:600}
 .assistent .as-aktionen .btn-primary{background:var(--m-blue);border-color:var(--m-blue);color:#fff}
@@ -325,6 +326,35 @@ select.ci{padding:4px 2px}
 .feld input[readonly],.feld select:disabled,.feld textarea[readonly]{background:#f7f8fa;color:var(--kb-meta)}
 .check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--kb-ink);min-height:32px}
 .check input{width:18px;height:18px;accent-color:var(--m-blue)}
+/* Mengenermittlung und Rechenweg (29.12.2026): je Zeile oben die Bezeichnung, darunter die Rechnung und ihr Ergebnis; wo Platz ist, alles nebeneinander. */
+.rw{margin-top:2px;container-type:inline-size}
+.rw .sec{margin:0}
+.rw-liste{list-style:none;margin:6px 0 0;padding:0}
+.rw-zeile{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"text weg" "formel ergebnis" "fehler fehler";gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--kb-line-soft)}
+.rw-text{grid-area:text}.rw-rechnung{grid-area:formel}.rw-ergebnis{grid-area:ergebnis}.rw-weg{grid-area:weg}.rw-zeile small{grid-area:fehler}.rw-zeile .rw-tasten{grid-column:1/-1}
+@container(min-width:520px){.rw-zeile{grid-template-columns:minmax(120px,1fr) minmax(0,1.7fr) auto 30px;grid-template-areas:"text formel ergebnis weg" "fehler fehler fehler fehler";padding:5px 0}}
+.rw-zeile input,.rw-zeile textarea{border:1px solid var(--m-border);border-radius:var(--m-radius-control);padding:7px 10px;min-height:36px;width:100%;background:var(--m-paper);font-size:15px}
+.rw-zeile textarea{display:block;resize:none;overflow:hidden;line-height:1.35;font-variant-numeric:tabular-nums}
+.rw-zeile .rw-text{border-color:transparent;padding:3px 0;min-height:28px;font-size:13px;font-weight:600;color:var(--kb-ink)}
+.rw-zeile .rw-text:hover,.rw-zeile .rw-text:focus{border-color:var(--m-border);padding-left:8px}
+.rw-zeile input:focus,.rw-zeile textarea:focus{outline:2px solid var(--m-focus);outline-offset:0}
+.rw-zeile.titel .rw-text{font-weight:700}
+.rw-zeile.lesen{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:none;font-size:13px}
+.rw-zeile.lesen>*{grid-area:auto}
+.rw-ergebnis{min-width:76px;text-align:right;font-variant-numeric:tabular-nums}
+.rw-weg{all:unset;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border-radius:8px;color:var(--kb-meta);font-size:18px;justify-self:end}
+.rw-weg:hover{background:var(--m-canvas);color:var(--kb-ink)}
+.rw-weg:focus-visible{outline:2px solid var(--kb-link)}
+.rw-fuss{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0;border-top:1px solid var(--m-border)}
+.rw-neu,.rw-loesen{margin:0}
+.rw-neu .btn{padding:0;min-height:32px}
+.rw-loesen{font-size:13px}
+.rw-formel{font-weight:400;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rw-tasten{display:flex;gap:6px;grid-column:1/-1}
+.rw-tasten button{flex:1;min-height:40px;border:1px solid var(--m-border);border-radius:var(--m-radius-control);background:var(--m-canvas);font-size:18px;font-weight:500;color:var(--kb-ink)}
+.feld.falsch input,.rw-zeile.falsch .rw-rechnung,.ci.falsch{border-color:var(--kb-att);background:var(--kb-att-bg)}
+.ci.mit-formel,.ct.mit-formel{text-decoration:underline dotted var(--m-ink-faint);text-underline-offset:4px}
+.ci.mit-formel:focus{text-decoration:none}
 .step{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:9px 0;border-top:1px solid var(--kb-line-soft)}
 .step p{margin:0}
 .step.ende{border-top:1px solid #d9dfe5;font-weight:700}
@@ -406,7 +436,8 @@ select.ci{padding:4px 2px}
 .report .gliederung tr.r2.blatt td{font-weight:500}
 .report .gliederung tr.r3 td:nth-child(2){padding-left:22px}
 .report .gliederung tr.r3 td{color:#2f343b}
-.report .positionen-b tr.kgk td{font-weight:700;background:#f4f5f7;border-top:1px solid var(--kb-line)}
+.report .positionen-b tr.kgk td,.report .kb-mengen tr.kgk td{font-weight:700;background:var(--m-canvas);border-top:1px solid var(--kb-line)}
+.report .kb-mengen td:nth-child(3){font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .report .positionen-b tr.elk td{font-weight:600}
 .report .positionen-b tr.elk td:nth-child(3){padding-left:14px}
 .report .positionen-b tr.p2 td:nth-child(3){padding-left:26px}

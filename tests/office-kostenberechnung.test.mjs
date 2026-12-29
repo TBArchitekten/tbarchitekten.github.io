@@ -241,7 +241,7 @@ test('Archicad: der synthetische Export wird gelesen, summiert und mit Rezept ve
   assert.equal(g.gruppen.find(x=>x.schluessel==='351|DE-01').mengen.volumen,'40.13');
   const st=basis({rezepte:{'AW-01':{einheit:'m²',zeilen:[{kg:'331',faktor:'1'},{kg:'335',faktor:'1'},{kg:'336',faktor:'1'}]}}});
   const erst=I.anwenden(st,g.gruppen,{datum:'2027-01-29',datei:'TBA Kosten Mengen.xlsx',zeilen:g.gelesen});
-  assert.deepEqual(erst.bericht,{neu:7,aktualisiert:0,entfernt:0});
+  assert.deepEqual(erst.bericht,{neu:7,aktualisiert:0,entfernt:0,vonHand:0});
   for(const kg of ['331','335','336']){
     const p=erst.state.positionen.find(x=>x.id==='ac:AW-01:'+kg);
     assert.equal(p.menge,'238.75');assert.equal(p.einheit,'m²');assert.equal(p.mengenquelle.art,'archicad');

@@ -13,6 +13,8 @@ const R=window.TBA_KOSTEN_RECHNEN,I=window.TBA_KOSTEN_IMPORT,A=window.TBA_KOSTEN
 const G=window.TBA_GEWERKE||null;
 // Art der Kostenermittlung, Stände vergleichen, worauf die Summe beruht (kosten-stand.js, 23.12.2026).
 const K=window.TBA_KOSTEN_STAND;
+// Rechnen im Feld und Mengenermittlung (rechenweg-feld.js, 29.12.2026).
+const W=window.TBA_RECHENWEG;
 let katalog=G?G.index(null):null,katalogZeilen=null,gwWirksam=new Map();
 const sb=window.MINDS_SUPABASE||(window.supabase&&OFFICE?window.supabase.createClient(OFFICE.url,OFFICE.key,
   {auth:{storageKey:OFFICE.storageKey,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}}):null);
@@ -46,6 +48,8 @@ const PREFS_KEY='tba.office.kostenberechnung.ansicht';
 function ladePrefs(){try{return JSON.parse(localStorage.getItem(PREFS_KEY)||'{}')||{}}catch{return {}}}
 const PREFS=ladePrefs();
 const ui={tab:'uebersicht',offen:new Set(['300']),filter:'300',auswahl:null,kgAuswahl:null,elAuswahl:null,brutto:false,loeschen:null,staende:null,importVorschau:null,meldung:'',markiert:new Set(),pool:null,poolGruppen:null,
+  // Eine Rechnung, die noch nicht aufgeht: Sie bleibt in ihrem Feld stehen, bis sie stimmt; es gilt weiter, was vorher galt.
+  entwurf:null,
   sicht:PREFS.sicht==='gewerke'?'gewerke':'kg',zeilen:PREFS.zeilen==='kompakt'?'kompakt':'voll',breiteBez:Number(PREFS.bez)||null,breiteKom:Number(PREFS.kom)||null};
 function merkePrefs(){try{localStorage.setItem(PREFS_KEY,JSON.stringify({sicht:ui.sicht,zeilen:ui.zeilen,bez:ui.breiteBez,kom:ui.breiteKom}))}catch{}}
 // Zugeklappte Kostengruppen in der Tabelle der Positionen (Gari, 30.11.2026: KG 334 hat viele Positionen, und um zu 335 zu
@@ -622,6 +626,7 @@ async function ladeKatalog(){
 function gwOrdnung(){const m=new Map((katalog?.liste()||[]).map((x,i)=>[x.code,i]));return c=>!c?1e6:(m.get(katalog?.eintrag(c)?.basis||c)??5e5)}
 
 // ---------- Rendern ----------
+let gezeigt='';
 function render(){
   if(!st)return;
   renderSpaeter=false;
@@ -630,6 +635,8 @@ function render(){
   if(ui.elAuswahl&&!(st.elemente||[]).some(e=>e.id===ui.elAuswahl))ui.elAuswahl=null;
   const aktiv=document.activeElement?.dataset?.key||null,imInspektor=!!document.activeElement?.closest?.('.inspektor');
   // Zeichnet sich die Seite neu, während jemand tippt (ein Speicherkonflikt, ein nachgeladener Stand), bleibt das Getippte in seinem Feld stehen.
+  // Die Details bleiben an ihrer Stelle, solange dasselbe ausgewählt ist: Wer unten eine Zahl einträgt, steht danach nicht wieder oben.
+  const gewaehlt=ui.auswahl||ui.elAuswahl||ui.kgAuswahl||'',tiefe=gewaehlt&&gewaehlt===gezeigt?root.querySelector('.inspektor')?.scrollTop||0:0;gezeigt=gewaehlt;
   const feld=document.activeElement,tippt=aktiv&&!uebernimmt&&feld.matches('input:not([type=checkbox]):not([type=radio]),textarea')&&feld.value!==feld.defaultValue?{wert:feld.value,von:feld.selectionStart,bis:feld.selectionEnd}:null;
   const kopf='<a class="kb-back" href="./kostenberechnung.html">‹ Kostenberechnungen</a>'+
     '<header class="kb-head"><div class="kb-head-text"><p class="kicker">Office · Kostenberechnung'+(istMuster?' · Muster':'')+(istArchiv?' · Archiv':'')+'</p>'+
@@ -669,7 +676,7 @@ function render(){
   zeichnet=false;
   if(ui.tab==='uebersicht'&&!istMuster&&!istArchiv&&!istStand)zeigeLeitidee();
   root.classList.toggle('mit-inspektor',ui.tab==='positionen'&&!!root.querySelector('.inspektor'));
-  if(ui.tab==='positionen')hoehenAnpassen();
+  if(ui.tab==='positionen'){hoehenAnpassen();const d=root.querySelector('.inspektor');if(d){W.hoehen(d);d.scrollTop=tiefe}}
   assistent?.sync();
   zeigeSpeicherstatus();
   if(aktiv){const el=(imInspektor&&root.querySelector('.inspektor')||root).querySelector('[data-key="'+CSS.escape(aktiv)+'"]');if(el){el.focus({preventScroll:true});if(tippt){el.value=tippt.wert;el.dataset.offen='';try{el.setSelectionRange(tippt.von,tippt.bis)}catch{}}else if(el.select&&el.type==='text')try{el.setSelectionRange(el.value.length,el.value.length)}catch{}}}
@@ -866,12 +873,20 @@ function bruttoVon(cent){return cent===null||cent===undefined?null:BigInt(cent)+
 const elementeIn=kg=>(st.elemente||[]).filter(e=>e&&e.kg===kg);
 function chipFilter(kg,text,an,aus){return '<button type="button" class="chip'+(aus?' chip-aus':'')+'" data-act="filter" data-kg="'+esc(kg)+'" aria-pressed="'+an+'">'+esc(text)+'</button>'}
 // Eingabe direkt in der Zeile; ohne Schreibrecht nur Text.
-function textFeld(key,wert,{ph='',mehrzeilig=false,label='',zahl=false,titel='',klasse=''}={}){
+function textFeld(key,wert,{ph='',mehrzeilig=false,label='',zahl=false,titel='',klasse='',formel=''}={}){
+  const e=entwurfFuer(key);if(e){titel=e.fehler;klasse+=' falsch'}else if(formel){titel=formel+' = '+wert;klasse+=' mit-formel'}
   const t=titel?' title="'+esc(titel)+'"':'';
   if(!kannBearbeiten)return '<span class="ct'+(zahl?' num':'')+(klasse?' '+klasse:'')+'"'+t+'>'+esc(wert||(klasse?ph:''))+'</span>';
-  const a=' data-key="'+esc(key)+'" aria-label="'+esc(label)+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+t;
+  const a=' data-key="'+esc(key)+'" aria-label="'+esc(label)+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+t+(e?' aria-invalid="true"':formel?' data-formel="'+esc(formel)+'"':'');if(e)wert=e.wert;
   return mehrzeilig?'<textarea class="ci" rows="1"'+a+'>'+esc(wert||'')+'</textarea>':
     '<input class="ci'+(zahl?' num':'')+(klasse?' '+klasse:'')+'" type="text"'+(zahl?' inputmode="decimal"':'')+a+' value="'+esc(wert??'')+'">';
+}
+const entwurfFuer=key=>kannBearbeiten&&ui.entwurf?.key===key?ui.entwurf:null;
+// Eine Zeile ohne Bezeichnung ist die Rechnung im Feld selbst; mehrere Zeilen sind eine Mengenermittlung, geändert wird sie in den Details.
+function rechenFeld(key,anzeige,p,feld,label){
+  const weg=W.von(p,feld),eine=W.eine(weg);
+  if(weg.length&&!eine)return '<button type="button" class="ep-kette" data-act="waehle" data-id="'+esc(p.id)+'" title="'+(feld==='menge'?'Mengenermittlung':'Rechenweg')+' in den Details">'+esc(anzeige||'–')+'<small>'+W.zahlDerZeilen(weg)+'</small></button>';
+  return textFeld(key,anzeige,{label,zahl:true,formel:eine});
 }
 // Spalte GW: eingetragen oder, grau, der Vorschlag der Regel («?» = prüfen).
 function gwFeld(key,p){
@@ -1016,6 +1031,8 @@ function zeileElement(el,aus){
     zelle('kom',textFeld('el:'+el.id+':notiz',el.notiz,{mehrzeilig:true,label:'Kommentar zum Element'}))+'</div>';
 }
 function kurz(t,n){t=String(t||'');return t.length>n?t.slice(0,n-1)+'…':t}
+const modellKurz=p=>{const a=betragMenge(p)?R.modellAnders(p):null;return a?'<small>Menge von Hand, im Modell '+esc(R.zahl(a.menge,2)+' '+a.einheit)+'</small>':''};
+const betragMenge=p=>p.modus!=='betrag'&&p.status!=='entfaellt';
 function zeilePosition(p,r,{imElement=false,pauschal='',mitKg=false}={}){
   const k='pos:'+p.id+':',kw=p.kennwert||{},betragModus=p.modus==='betrag';
   const aus=r.status==='entfaellt'||r.ausgeschlossen,art=R.ARTEN[kw.art],ausText=p.archivNichtInSumme?'nicht in der Summe':'entfällt';
@@ -1025,10 +1042,10 @@ function zeilePosition(p,r,{imElement=false,pauschal='',mitKg=false}={}){
   const fehlt=r.fehlt.map(x=>({kg:'Kostengruppe',menge:'Menge',betrag:'Betrag',kennwert:'EP',mengenquelle:'Herkunft der Menge',quelle:'Quelle',fundstelle:'Fundstelle'}[x]||x)).join(', ');
   const dot='<span class="stand '+(aus?'aus':r.status==='offen'?'offen':'ok')+'" title="'+esc(aus?ausText:r.status==='offen'?'offen: '+fehlt:'vollständig')+'"></span>';
   let ep;
-  if(betragModus)ep=textFeld(k+'betrag',preis(p.betrag),{label:'Betrag netto',zahl:true});
+  if(betragModus)ep=rechenFeld(k+'betrag',preis(p.betrag),p,'betrag','Betrag netto');
   else if(transformiert)ep='<button type="button" class="ep-kette" data-act="waehle" data-id="'+esc(p.id)+'" title="Herkunft des Einheitspreises">'+euroGenau(r.kennwertCent)+
     '<small>aus '+esc(R.zahl(kw.wert,2))+' € '+esc(art?.kurz||'')+'</small></button>';
-  else ep=textFeld(k+'kennwert.wert',preis(kw.wert),{label:'Einheitspreis netto',zahl:true});
+  else ep=rechenFeld(k+'kennwert.wert',preis(kw.wert),p,'kennwert.wert','Einheitspreis netto');
   const fundFehlt=art?.fundstelle&&!String(kw.fundstelle||'').trim();
   const quelle=art?'<button type="button" class="chip q'+(kw.art==='annahme'?'':' chip-src')+(fundFehlt?' chip-att':'')+'" data-act="waehle" data-id="'+esc(p.id)+'" title="'+esc(kw.fundstelle||'Fundstelle fehlt')+'">'+
       esc(art.kurz)+(kw.fundstelle?' · '+esc(kurz(kw.fundstelle,16)):(fundFehlt?' · Fundstelle?':''))+'</button>':
@@ -1037,9 +1054,9 @@ function zeilePosition(p,r,{imElement=false,pauschal='',mitKg=false}={}){
     zelle('kg',mitKg?'<span class="ct">'+esc(p.kg||'–')+'</span>':mehrKnopf('waehle',p.id,'Details zur Position'))+
     zelle('gw',gwFeld(k+'gewerk',p))+
     zelle('bez','<span class="bez-pos">'+dot+textFeld(k+'titel',name,{ph:pauschal?'Pauschal für KG '+pauschal:'Bezeichnung',mehrzeilig:true,label:'Bezeichnung'})+'</span>'+
-      (p.ausImportEntfernt?'<small class="att">nicht mehr im Modell</small>':'')+klChips(klFuerPosition(p.id)))+
+      (p.ausImportEntfernt?'<small class="att">nicht mehr im Modell</small>':modellKurz(p))+klChips(klFuerPosition(p.id)))+
     zelle('ort',textFeld(k+'ort',p.ort,{label:'Ort'}))+
-    zelle('menge',betragModus?'<span class="ct num">1</span>':textFeld(k+'menge',R.zahl(p.menge,3),{label:'Menge',zahl:true}))+
+    zelle('menge',betragModus?'<span class="ct num">1</span>':rechenFeld(k+'menge',R.zahl(p.menge,3),p,'menge','Menge'))+
     zelle('eh',betragModus?'<span class="ct">psch</span>':einheitFeld(k+'einheit',p.einheit))+
     zelle('ep',ep)+
     zelle('netto',aus?ausText:(r.betragCent!==null?euroGenau(r.betragCent):'<span class="offen">offen</span>'))+
@@ -1158,8 +1175,29 @@ function panelElement(el){
 function vorbelegtHinweis(kg){
   return '<span class="meta vorbelegt">Vom Muster vorbelegt'+(kannBearbeiten?' · <button type="button" class="link" data-act="kg-bestaetigen" data-kg="'+esc(kg)+'">für dieses Projekt bestätigen</button>':'')+'</span>';
 }
-function feld(label,key,wert,{attr='',typ='text',hinweis=''}={}){
-  return '<label class="feld">'+esc(label)+'<input type="'+typ+'" data-key="'+esc(key)+'" value="'+esc(wert??'')+'"'+(kannBearbeiten?'':' readonly')+' '+attr+'>'+(hinweis?'<span class="meta" style="font-weight:400">'+esc(hinweis)+'</span>':'')+'</label>';
+function feld(label,key,wert,{attr='',typ='text',hinweis='',formel='',fest=false}={}){
+  const e=entwurfFuer(key);
+  return '<label class="feld'+(e?' falsch':'')+'">'+esc(label)+'<input type="'+typ+'" data-key="'+esc(key)+'" value="'+esc((e?e.wert:wert)??'')+'"'+(kannBearbeiten&&!fest?'':' readonly')+(e?' aria-invalid="true"':formel?' data-formel="'+esc(formel)+'"':'')+' '+attr+'>'+
+    (e?'<span class="meta att" role="alert">'+esc(e.fehler)+(wert?' Es gilt weiter '+esc(wert)+'.':'')+'</span>':formel?'<span class="meta rw-formel">'+esc(formel)+'</span>':hinweis?'<span class="meta" style="font-weight:400">'+esc(hinweis)+'</span>':'')+'</label>';
+}
+// Ein Feld, in dem eine Zahl oder eine Rechnung stehen darf; darunter Zeile für Zeile, woraus sie sich ergibt.
+function zahlFeld(label,p,pfad,stellen){
+  const weg=W.von(p,pfad),eine=W.eine(weg),wert=pfad==='kennwert.wert'?p.kennwert?.wert:p[pfad];
+  const ph={menge:'z. B. 2 × 12,50 × 2,75',betrag:'z. B. 29.000 + 26.000'}[pfad];
+  return feld(label,'pos:'+p.id+':'+pfad,R.zahl(wert,stellen),{attr:W.FELD+(ph?' placeholder="'+ph+'"':''),formel:eine,fest:weg.length>0&&!eine,hinweis:weg.length&&!eine?'Ergebnis der Zeilen darunter':''});
+}
+// Von Hand geändert, was aus dem Modell kam: beide Zahlen, und mit einem Klick zurück.
+function modellHtml(p){
+  if(!p.modell)return '';const a=R.modellAnders(p),m=R.dezimal(p.modell.menge);if(m===null||m===undefined)return '';
+  return '<div class="hinweis"><p class="meta" style="margin:0">Menge von Hand. Im Modell '+(a?'stehen <strong>'+esc(R.zahl(a.menge,3)+' '+a.einheit)+'</strong>'+(a.delta?' ('+esc((a.delta.startsWith('-')?'−'+R.zahl(a.delta.slice(1),3):'+'+R.zahl(a.delta,3))+' '+a.einheit)+')':''):'steht dasselbe')+
+    (p.modell.text?': '+esc(p.modell.text):'')+'. Der nächste Import lässt Ihre Menge stehen.</p>'+(kannBearbeiten?'<p style="margin:6px 0 0"><button type="button" class="btn" data-act="modell-menge" data-id="'+esc(p.id)+'">Menge aus dem Modell</button></p>':'')+'</div>';
+}
+function rechenwegHtml(p,pfad){
+  const weg=W.von(p,pfad),mengen=pfad==='menge',ziel=' data-id="'+esc(p.id)+'" data-feld="'+esc(pfad)+'"',key=(i,s)=>'weg:'+p.id+':'+pfad+':'+i+':'+s;
+  if(!weg.length||W.eine(weg))return kannBearbeiten&&mengen?'<p class="rw-neu"><button type="button" class="btn btn-quiet" data-act="weg-neu"'+ziel+'>'+ICON_PLUS+'Mengenermittlung</button></p>':'';
+  return W.liste(weg,{R,stellen:R.STELLEN[pfad],einheit:mengen?p.einheit||'m²':'€',name:mengen?'Mengenermittlung':'Rechenweg',darf:kannBearbeiten,feld:(i,s)=>'data-key="'+esc(key(i,s))+'"',
+    knopf:(art,i)=>'data-act="weg-'+art+'"'+ziel+(i===undefined?'':' data-i="'+i+'"'),entwurf:i=>entwurfFuer(key(i,'formel')),passt:!calc.positionen.find(x=>x.id===p.id)?.hinweise.includes('rechenweg_passt_nicht'),
+    loesen:ui.loeschen==='weg:'+p.id+':'+pfad?'Wirklich? Die Zeilen gehen verloren.':undefined});
 }
 function auswahl(label,key,wert,optionen,hinweis=''){
   return '<label class="feld">'+esc(label)+'<select data-key="'+esc(key)+'"'+(kannBearbeiten?'':' disabled')+'>'+optionen.map(([v,t])=>'<option value="'+esc(v)+'"'+(String(v)===String(wert??'')?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'+
@@ -1193,15 +1231,15 @@ function panelPosition(p,r){
     '<div class="seg" role="group" aria-label="Berechnung"><button type="button" data-act="modus" data-id="'+esc(p.id)+'" data-wert="menge" aria-pressed="'+(p.modus!=='betrag')+'"'+(kannBearbeiten?'':' disabled')+'>Menge × EP</button>'+
     '<button type="button" data-act="modus" data-id="'+esc(p.id)+'" data-wert="betrag" aria-pressed="'+(p.modus==='betrag')+'"'+(kannBearbeiten?'':' disabled')+'>Pauschal</button></div>';
   if(p.modus==='betrag'){
-    html+='<div class="two">'+feld('Betrag netto (€)',k+'betrag',R.zahl(p.betrag,2),{attr:'inputmode="decimal"'})+auswahl('Quelle',k+'kennwert.art',kw.art,artOpt)+'</div>'+
+    html+='<div class="two">'+zahlFeld('Betrag netto (€)',p,'betrag',2)+auswahl('Quelle',k+'kennwert.art',kw.art,artOpt)+'</div>'+rechenwegHtml(p,'betrag')+
       feld('Fundstelle',k+'kennwert.fundstelle',kw.fundstelle,{attr:'placeholder="z. B. Kostenbeitrag HLS vom …"'});
   }else{
-    html+='<div class="two">'+feld('Menge',k+'menge',R.zahl(p.menge,3),{attr:'inputmode="decimal"'})+
-      auswahl('Einheit',k+'einheit',p.einheit||'m²',R.EINHEITEN.map(e=>[e,e]))+'</div>'+
+    html+='<div class="two">'+zahlFeld('Menge',p,'menge',3)+
+      auswahl('Einheit',k+'einheit',p.einheit||'m²',R.EINHEITEN.map(e=>[e,e]))+'</div>'+rechenwegHtml(p,'menge')+modellHtml(p)+
       auswahl('Herkunft der Menge',k+'mengenquelle.art',p.mengenquelle?.art||'',[['','Bitte wählen'],...Object.entries(R.MENGENQUELLEN)])+
       feld('Mengennachweis',k+'mengenquelle.text',p.mengenquelle?.text,{attr:'placeholder="z. B. Auswertung Archicad vom …"'})+
-      (p.import&&p.mengenquelle?.art==='archicad'&&!p.ausImportEntfernt&&st.importe?.[0]?.id?'<div><button type="button" class="btn" data-act="bauteile" data-id="'+esc(p.id)+'">Bauteile ansehen</button></div>':'')+
-      '<p class="sec">Einheitspreis (Kennwert)</p><div class="two">'+feld('Wert laut Quelle (€ je '+(p.einheit||'Einheit')+')',k+'kennwert.wert',R.zahl(kw.wert,4),{attr:'inputmode="decimal"'})+auswahl('Quelle',k+'kennwert.art',kw.art,artOpt)+'</div>'+
+      (p.import&&(p.modell||p.mengenquelle?.art==='archicad')&&!p.ausImportEntfernt&&st.importe?.[0]?.id?'<div><button type="button" class="btn" data-act="bauteile" data-id="'+esc(p.id)+'">Bauteile ansehen</button></div>':'')+
+      '<p class="sec">Einheitspreis (Kennwert)</p><div class="two">'+zahlFeld('Wert laut Quelle (€ je '+(p.einheit||'Einheit')+')',p,'kennwert.wert',4)+auswahl('Quelle',k+'kennwert.art',kw.art,artOpt)+'</div>'+rechenwegHtml(p,'kennwert.wert')+
       feld('Fundstelle',k+'kennwert.fundstelle',kw.fundstelle,{attr:'placeholder="z. B. BKI Bauelemente 2026, S. …"'})+
       auswahl('Kostenstand des Kennwerts',k+'kennwert.kostenstand',kw.kostenstand||'',qOpt)+
       '<div>'+haken('Wert enthält Umsatzsteuer (brutto)',k+'kennwert.brutto',schalterAn(kw,'brutto'))+haken('Regionalfaktor anwenden',k+'kennwert.regional',schalterAn(kw,'regional'))+
@@ -1442,10 +1480,11 @@ function tabVergleich(){
 
 // Bericht
 function tabBericht(){
-  const hk=K.grundlage(st,{R,e:calc});
+  const hk=K.grundlage(st,{R,e:calc}),mitMengen=mengenListe().length;
   const steuerung=(istStand?'':'<section class="card kb-noprint" style="padding:18px 20px;margin-bottom:20px"><h2 class="kb-h2">Annahmen und Erläuterungen</h2>'+
     '<label class="feld" style="margin-top:10px">Text für den Bericht<textarea data-key="st:annahmen"'+(kannBearbeiten?'':' readonly')+' placeholder="Grundlagen, Annahmen, Ausschlüsse, Risiken">'+esc(st.annahmen||'')+'</textarea></label>'+
-    (hk.teile.length?'<label class="check" style="margin-top:12px"><input type="checkbox" data-bericht-grundlage'+(st.bericht?.grundlage?' checked':'')+(kannBearbeiten?'':' disabled')+'> Im Bericht zeigen, worauf die Beträge beruhen</label><p class="meta" style="margin:4px 0 0">Jetzt: '+esc(hk.teile.map(x=>x.name+' '+R.prozent(x.prozent)).join(', '))+'.</p>':'')+'</section>')+
+    (hk.teile.length?'<label class="check" style="margin-top:12px"><input type="checkbox" data-bericht-grundlage'+(st.bericht?.grundlage?' checked':'')+(kannBearbeiten?'':' disabled')+'> Im Bericht zeigen, worauf die Beträge beruhen</label><p class="meta" style="margin:4px 0 0">Jetzt: '+esc(hk.teile.map(x=>x.name+' '+R.prozent(x.prozent)).join(', '))+'.</p>':'')+
+    (mitMengen?'<label class="check" style="margin-top:12px"><input type="checkbox" data-bericht-mengen'+(st.bericht?.mengen?' checked':'')+(kannBearbeiten?'':' disabled')+'> Mengenermittlung beilegen</label><p class="meta" style="margin:4px 0 0">'+mitMengen+(mitMengen===1?' Position zeigt':' Positionen zeigen')+' ihre Rechnung, Zeile für Zeile.</p>':'')+'</section>')+
     karteStaende()+
     '<div class="kb-noprint kb-drucken"><button type="button" class="btn btn-primary" data-act="drucken">Drucken oder als PDF sichern</button><button type="button" class="btn" data-act="excel" title="Alle Blätter mit Formeln: Zusammenfassung, Kostenberechnung, Gewerke, offene Punkte">Excel</button></div>';
   return steuerung+'<article class="card report" id="kbBericht">'+bericht()+'</article>';
@@ -1457,6 +1496,17 @@ function berichtGrundlage(){
   const g=K.grundlage(st,{R,e:calc});if(!g.teile.length)return '';
   return '<h3>Worauf die Beträge beruhen</h3><div class="tbl"><table class="kb-table kb-grundlage"><thead><tr><th>Quelle</th><th class="num">Betrag netto</th><th class="num">Anteil</th></tr></thead><tbody>'+
     g.teile.map(x=>'<tr><td>'+esc(x.name)+'</td><td class="num">'+R.euro(x.cent)+'</td><td class="num">'+R.prozent(x.prozent)+'</td></tr>').join('')+'</tbody></table></div>';
+}
+// Die Positionen mit Rechnung hinter der Menge, in der Reihenfolge der Kostengruppen; was entfällt, bleibt weg.
+function mengenListe(){
+  const erg=new Map(calc.positionen.map(x=>[x.id,x]));
+  return (st.positionen||[]).filter(p=>{const x=erg.get(p.id);return p.modus!=='betrag'&&W.von(p,'menge').some(z=>String(z.formel||'').trim())&&x&&!x.ausgeschlossen&&x.status!=='entfaellt'&&baum.eintrag.has(String(p.kg||''))}).sort((a,b)=>String(a.kg).localeCompare(String(b.kg)));
+}
+function berichtMengen(){
+  const l=st.bericht?.mengen?mengenListe():[];if(!l.length)return '';
+  return '<h3>Mengenermittlung</h3><div class="tbl"><table class="kb-table kb-mengen"><thead><tr><th>KG</th><th>Position</th><th>Rechnung</th><th class="num">Ergebnis</th></tr></thead><tbody>'+l.map(p=>{const e=R.rechenweg(W.von(p,'menge'),3);
+    return '<tr class="kgk"><td>'+esc(p.kg)+'</td><td>'+esc([posName(p),p.ort].filter(Boolean).join(' · '))+'</td><td></td><td class="num">'+esc(R.zahl(p.menge,3)+' '+(p.einheit||'m²'))+'</td></tr>'+
+      e.zeilen.filter(z=>z.text||z.formel).map(z=>'<tr class="p1"><td></td><td>'+(z.formel?esc(z.text):'<strong>'+esc(z.text)+'</strong>')+'</td><td>'+esc(z.formel)+'</td><td class="num">'+esc(z.wert===null?'':R.zahl(z.wert,3).replace(/^-/,'−'))+'</td></tr>').join('')}).join('')+'</tbody></table></div>';
 }
 function berichtSeit(){
   const v=!istStand&&!istMuster&&!istArchiv&&st.bericht?.seit&&(ui.staende||[]).find(x=>x.id===st.bericht.seit);if(!v)return '';
@@ -1545,7 +1595,7 @@ function bericht(){
     '<div style="text-align:right"><p class="meta">Summe netto'+(g.vollstaendig?'':', vorläufig')+'</p><p style="font-size:24px;font-weight:700;margin:2px 0" class="num">'+R.euro(g.bekanntCent)+'</p>'+
     (calc.kennzahlen.jeBGF!==null?'<p class="meta">Bauwerk (KG 300 + 400) '+R.euro(calc.kennzahlen.jeBGF)+'/m² BGF</p>':'')+'</div></div>'+
     (g.vollstaendig?'':'<p class="meta att" style="margin-top:10px">Vorläufig: '+calc.vollstaendigkeit.erledigt+' von '+calc.vollstaendigkeit.gesamt+' Kostengruppen geklärt; '+offen.length+' Punkte sind noch offen (Abschnitt «Offene Punkte»).</p>')+
-    '<h3>Zusammenstellung, 1. Ebene</h3>'+ebene1+berichtGrundlage()+berichtSeit()+'<h3>'+esc(a.name)+' bis zur 3. Ebene</h3>'+ebene3+'<h3>Positionen: Mengen, Kennwerte und Quellen</h3>'+herleitung+gewerkeTab+
+    '<h3>Zusammenstellung, 1. Ebene</h3>'+ebene1+berichtGrundlage()+berichtSeit()+'<h3>'+esc(a.name)+' bis zur 3. Ebene</h3>'+ebene3+'<h3>Positionen: Mengen, Kennwerte und Quellen</h3>'+herleitung+berichtMengen()+gewerkeTab+
     (vorSchaetzung()&&calc.ksSummeCent===null?'':'<h3>Vergleich mit der Kostenschätzung</h3>'+vgl)+
     (st.annahmen?'<h3>Annahmen und Erläuterungen</h3><p style="white-space:pre-line;font-size:13px">'+esc(st.annahmen)+'</p>':'')+
     (offen.length?'<h3>Offene Punkte</h3><ul style="font-size:13px;margin:0;padding-left:18px">'+offen.map(f=>'<li>'+esc(f.text)+'</li>').join('')+'</ul>':'')+
@@ -1604,6 +1654,7 @@ function neuVerteilenZeile(){
 }
 
 // ---------- Import ----------
+const vonHandText=b=>b.vonHand?'; '+(b.vonHand===1?'eine von Hand geänderte Menge bleibt':b.vonHand+' von Hand geänderte Mengen bleiben')+', wie sie '+(b.vonHand===1?'ist':'sind'):'';
 // Eine IFC-Datei liest derselbe Weg wie der Reiter «Modell» (modell-leser.js, kommt erst hier dazu): Ihre Mengen stehen in den Spalten der Auswertung.
 let modellLeser=null;
 const mitModell=()=>modellLeser||=new Promise((ok,nein)=>{const e=document.createElement('script');e.src='./modell-leser.js?v=1';e.onload=()=>ok(window.TBA_MODELL_LESER);e.onerror=()=>{modellLeser=null;e.remove();nein(Error('Das Programm zum Lesen des Modells lädt nicht.'))};document.head.append(e)});
@@ -1646,7 +1697,7 @@ function dialogImport(){
         fort.map(x=>'<tr><td>'+esc(x.kg)+'</td><td>'+esc(x.bauteiltyp||'–')+'</td><td class="num meta">'+esc(R.zahl(x.alt,2)+' '+x.einheit)+'</td><td class="att" colspan="3">nicht mehr im Modell</td></tr>').join('')+'</tbody></table></div>'+
         (kennungen?'':'<p class="meta">Die Auswertung hat keine Spalte «Eindeutige ID». Die Mengen stimmen auch so; welches Bauteil neu oder anders ist, lässt sich beim nächsten Einlesen damit nicht sagen (Anleitung, Teil III).</p>')+
         '<div class="form"><label class="feld">Stand des Modells (freiwillig)<input id="kbModellstand" maxlength="160" placeholder="z. B. Vorabzug 02 vom 12.02." value="'+esc(stand)+'"></label></div>'+
-        '<p class="meta">Kennwerte bleiben unverändert. Was im Modell nicht mehr vorkommt, wird markiert, nicht gelöscht.</p>';
+        '<p class="meta">Kennwerte bleiben unverändert'+vonHandText(I.anwenden(st,erg.gruppen).bericht)+'. Was im Modell nicht mehr vorkommt, wird markiert, nicht gelöscht.</p>';
       knopf.disabled=false;
     }catch(e){if(aktuell===datei)ziel.innerHTML='<p class="meta att" role="alert">'+esc(e?.message||'Die Datei konnte nicht gelesen werden.')+'</p>'}
   };
@@ -1665,7 +1716,7 @@ function dialogImport(){
     if(ui.importVorschau!==v||!dialog.open)return;
     const {state,bericht}=I.anwenden(st,v.gruppen,{datum:heuteIso(),datei:v.datei,zeilen:v.zeilen,id:error?'':data.id,modellstand});
     st=state;dialog.close();
-    ui.meldung=(error?'Die Liste der Bauteile ließ sich nicht aufbewahren; die Mengen sind da. ':'')+'Import übernommen: '+bericht.neu+' neue, '+bericht.aktualisiert+' aktualisierte Positionen'+(bericht.entfernt?', '+bericht.entfernt+' nicht mehr im Modell':'')+'.';
+    ui.meldung=(error?'Die Liste der Bauteile ließ sich nicht aufbewahren; die Mengen sind da. ':'')+'Import übernommen: '+bericht.neu+' neue, '+bericht.aktualisiert+' aktualisierte Positionen'+(bericht.entfernt?', '+bericht.entfernt+' nicht mehr im Modell':'')+vonHandText(bericht)+'.';
     ui.tab='positionen';ui.filter='300';ui.auswahl=null;ui.kgAuswahl=null;geaendert();render();
   });
 }
@@ -1685,6 +1736,31 @@ function zahlOderText(pfad,wert){
   if(d!==null&&g&&(Number(d)<g[0]||Number(d)>g[1])){ui.meldung=g[2];return undefined}
   return d;
 }
+// In diesen Feldern einer Position darf statt der Zahl eine Rechnung stehen: «2 x (12,50 + 8,20) x 2,75». Der Rechenweg bleibt bei der Position
+// (rechenweg[Feld] = [{text, formel}]); mehrere Zeilen sind die Mengenermittlung.
+const RECHENFELDER=new Set(['menge','betrag','kennwert.wert']);
+// → true, wenn der Wert gilt; sonst bleibt das Getippte als Entwurf im Feld stehen.
+function setzeRechenfeld(p,pfad,wert,key){
+  const d=R.eingabe(wert),grenze=GRENZEN[pfad],zuKlein=x=>x!==null&&grenze&&(Number(x)<grenze[0]||Number(x)>grenze[1]);
+  const nicht=fehler=>{ui.entwurf={key,wert,fehler};return false};
+  const nimm=w=>{if(pfad==='menge'&&w!==R.dezimal(p.menge))R.vonHand(p);setze(p,pfad,w)};
+  if(d!==undefined){if(zuKlein(d))return nicht(grenze[2]);nimm(d);W.setze(p,pfad,null)}
+  else{
+    const x=R.rechne(wert,R.STELLEN[pfad]);if(!x||x.fehler)return nicht(x?.fehler||'Das ist keine Zahl.');
+    if(zuKlein(x.wert))return nicht(grenze[2]);
+    nimm(x.wert);W.setze(p,pfad,x.nurZahl&&!x.text?null:[{text:x.text,formel:x.formel}]);
+  }
+  return true;
+}
+// Die Zahl folgt ihren Zeilen; geht eine nicht auf, bleibt sie, wie sie war.
+function rechneWeg(p,pfad){
+  const e=R.rechenweg(W.von(p,pfad),R.STELLEN[pfad]);if(e.wert===null)return;
+  const g=GRENZEN[pfad];if(g&&(Number(e.wert)<g[0]||Number(e.wert)>g[1])){ui.meldung='Die Zeilen ergeben '+R.zahl(e.wert,3)+'. '+g[2];return}
+  if(pfad==='menge'&&e.wert!==R.dezimal(p.menge))R.vonHand(p);
+  setze(p,pfad,e.wert);
+}
+// weg:<Position>:<Feld>:<Zeile>:<text|formel>; die Kennung der Position enthält selbst Doppelpunkte.
+function wegTeile(key){const t=key.split(':'),spalte=t.pop(),i=Number(t.pop()),pfad=t.pop(),id=t.slice(1).join(':');return {p:(st.positionen||[]).find(x=>x.id===id),pfad,i,spalte}}
 // uebernimmt: ein Feld gibt seinen Wert gerade ab. zeichnet: Die Seite wird ersetzt; dass dabei ein Feld verschwindet, ist keine Eingabe.
 let uebernimmt=false,zeichnet=false;
 function aendereFeld(el){uebernimmt=true;try{uebernimmFeld(el)}finally{uebernimmt=false}}
@@ -1692,7 +1768,9 @@ function uebernimmFeld(el){
   if(!kannBearbeiten)return;
   const key=el.dataset.key;if(!key)return;
   const wert=el.type==='checkbox'?el.checked:el.value.trim();
-  ui.meldung='';
+  // Die Rechnung stand nur zum Lesen im Feld: nichts geändert.
+  if(el.dataset.formel!==undefined&&wert===el.dataset.formel){el.value=el.defaultValue;return}
+  ui.meldung='';if(ui.entwurf?.key===key)ui.entwurf=null;
   if(key.startsWith('pos:')){
     // pos:<id>:<feld>; die id enthält selbst Doppelpunkte (m:210, ac:AW-01:331), das Feld nie.
     const ende=key.lastIndexOf(':');const id=key.slice(4,ende),pfad=key.slice(ende+1);
@@ -1702,7 +1780,16 @@ function uebernimmFeld(el){
     else if(pfad==='gewerk')p.gewerk=R.gewerkKurz(wert);
     else if(pfad==='element')p.element=elementeIn(p.kg).some(e=>e.id===wert)?wert:'';
     else if(pfad.startsWith('kennwert.')&&['brutto','regional','zuschlag','indexieren'].includes(pfad.slice(9))){p.kennwert=p.kennwert||{};p.kennwert[pfad.slice(9)]=!!wert}
-    else{const v=zahlOderText(pfad,wert);if(v===undefined){render();return}setze(p,pfad,v===''?(ZAHLFELDER.has(pfad)?null:''):v)}
+    else if(RECHENFELDER.has(pfad)){if(!setzeRechenfeld(p,pfad,wert,key)){spaeterRendern();return}}
+    else{
+      // Einheit oder Herkunft von Hand geändert: Ab da ist es nicht mehr die Menge aus dem Modell; «Archicad» holt sie zurück.
+      if(pfad==='einheit'&&wert!==p.einheit||pfad==='mengenquelle.art'&&wert!=='archicad')R.vonHand(p);
+      if(pfad==='mengenquelle.art'&&wert==='archicad'&&p.modell)R.ausModell(p);else setze(p,pfad,wert);
+    }
+  }else if(key.startsWith('weg:')){
+    const {p,pfad,i,spalte}=wegTeile(key);if(!p||!W.von(p,pfad)[i])return;
+    const x=W.aendere(W.von(p,pfad),i,spalte,wert,{R,stellen:R.STELLEN[pfad]});if(x.fehler){ui.entwurf={key,wert,fehler:x.fehler};spaeterRendern();return}
+    W.setze(p,pfad,x.weg);rechneWeg(p,pfad);
   }else if(key.startsWith('st:')){
     const pfad=key.slice(3);const v=zahlOderText(pfad,wert);if(v===undefined){render();return}setze(st,pfad,v===null?'':v);
   }else if(key.startsWith('ks:')){const d=R.eingabe(wert);if(d===undefined){ui.meldung='«'+wert+'» ist keine Zahl.';render();return}st.kostenschaetzung=st.kostenschaetzung||{};st.kostenschaetzung[key.slice(3)]=d??''}
@@ -1764,6 +1851,7 @@ function neuesElement(kg){
   geaendert();render();
   setTimeout(()=>root.querySelector('[data-key="'+CSS.escape('el:'+id+':titel')+'"]')?.focus(),0);
 }
+function fokusAuf(key){setTimeout(()=>(root.querySelector('.inspektor [data-key="'+CSS.escape(key)+'"]')||root.querySelector('[data-key="'+CSS.escape(key)+'"]'))?.focus(),0)}
 function zweiteEbene(kg){return KG_MUSTER.test(String(kg||''))?(R.ebene(kg)===3?kg.slice(0,2)+'0':kg):''}
 function geheZu(d){
   const {art,kg,id}=d;
@@ -1844,7 +1932,7 @@ root.addEventListener('click',ev=>{
   if(act==='excel'){void alsExcel(b);return}
   if(act==='drucken'){if(ui.tab!=='bericht'){ui.tab='bericht';render()}setTimeout(()=>window.print(),50);return}
   if(act==='import'&&kannBearbeiten){dialogImport();return}
-  if(act==='neu-verteilen'&&kannBearbeiten){const r=I.neuVerteilen(st);if(r){st=r.state;ui.meldung='Mengen neu verteilt: '+r.bericht.neu+' neue, '+r.bericht.aktualisiert+' aktualisierte Positionen'+(r.bericht.entfernt?', '+r.bericht.entfernt+' ohne Menge aus der Auswertung':'')+'.';geaendert();render()}return}
+  if(act==='neu-verteilen'&&kannBearbeiten){const r=I.neuVerteilen(st);if(r){st=r.state;ui.meldung='Mengen neu verteilt: '+r.bericht.neu+' neue, '+r.bericht.aktualisiert+' aktualisierte Positionen'+(r.bericht.entfernt?', '+r.bericht.entfernt+' ohne Menge aus der Auswertung':'')+vonHandText(r.bericht)+'.';geaendert();render()}return}
   if(act==='bauteile'){const p=(st.positionen||[]).find(x=>x.id===d.id);if(p)void dialogBauteile(p);return}
   if(act==='sichern'){sichernAlsDatei();return}
   if(act==='klassifizierung'){klassifizierungLaden();return}
@@ -1903,8 +1991,17 @@ root.addEventListener('click',ev=>{
     ui.meldung=rest.length+(rest.length===1?' Kostengruppe':' Kostengruppen')+' als «entfällt» markiert: '+rest.join(', ')+'.';geaendert();render();return}
   const p=d.id?st.positionen.find(x=>x.id===d.id):null;
   if(act==='modus'&&p){p.modus=d.wert;geaendert();render();return}
+  if(act.startsWith('weg-')&&p&&RECHENFELDER.has(d.feld)){
+    const m='weg:'+p.id+':'+d.feld;ui.entwurf=null;
+    if(act==='weg-loesen'&&ui.loeschen!==m){ui.loeschen=m;render();setTimeout(()=>{if(ui.loeschen===m){ui.loeschen=null;render()}},4000);return}
+    ui.loeschen=null;
+    const {weg,fokus}=W.tun(act.slice(4),W.von(p,d.feld),{i:Number(d.i),wert:d.feld==='kennwert.wert'?p.kennwert?.wert:p[d.feld],R,stellen:R.STELLEN[d.feld]});
+    W.setze(p,d.feld,weg);if(act==='weg-weg'||act==='weg-gilt')rechneWeg(p,d.feld);
+    geaendert();render();if(fokus>=0)fokusAuf(m+':'+fokus+':text');return;
+  }
   if(act==='entfaellt'&&p){p.status=p.status==='entfaellt'?'':'entfaellt';geaendert();render();return}
-  if(act==='kopie'&&p){const k=JSON.parse(JSON.stringify(p));k.id=neueId('p:');delete k.import;delete k.ausImportEntfernt;delete k.assistent;st.positionen.splice(st.positionen.indexOf(p)+1,0,k);ui.auswahl=k.id;geaendert();render();return}
+  if(act==='modell-menge'&&p){if(R.ausModell(p)){ui.meldung='Die Menge kommt wieder aus dem Modell: '+R.zahl(p.menge,3)+' '+p.einheit+'.';geaendert();render()}return}
+  if(act==='kopie'&&p){const k=JSON.parse(JSON.stringify(p));k.id=neueId('p:');delete k.import;delete k.ausImportEntfernt;delete k.assistent;delete k.modell;st.positionen.splice(st.positionen.indexOf(p)+1,0,k);ui.auswahl=k.id;geaendert();render();return}
   if((act==='hoch'||act==='runter')&&p){
     // Nur innerhalb derselben KG und desselben Elements tauschen, wie Zeilen in Excel verschieben.
     const liste=st.positionen,i=liste.indexOf(p),gleich=x=>x.kg===p.kg&&(x.element||'')===(p.element||'');let j=i;
@@ -1926,6 +2023,7 @@ root.addEventListener('click',ev=>{
 // und nicht im Assistenten, der sein eigenes Escape hat.
 document.addEventListener('keydown',ev=>{
   if(ev.key!=='Escape'||ev.isComposing||dialog.open||ev.target?.closest?.('#kbAssistent'))return;
+  if(st&&ui.entwurf){ev.preventDefault();ui.entwurf=null;ev.target.blur?.();ui.meldung='';render();return}
   if(st&&ui.tab==='positionen'&&(ui.auswahl||ui.kgAuswahl||ui.elAuswahl)){ev.preventDefault();ui.pool=null;ui.auswahl=null;ui.kgAuswahl=null;ui.elAuswahl=null;ui.loeschen=null;render()}
 });
 root.addEventListener('keydown',ev=>{
@@ -1940,7 +2038,23 @@ root.addEventListener('keydown',ev=>{
     if(ziel)setTimeout(()=>root.querySelector('[data-key="'+CSS.escape(ziel)+'"]')?.focus(),0);
     return;
   }
+  // In der Mengenermittlung geht Enter von der Bezeichnung zur Rechnung und von dort in die nächste Zeile; nach der letzten kommt eine neue.
+  if(el.dataset?.key?.startsWith('weg:')&&ev.key==='Enter'&&!ev.isComposing){
+    ev.preventDefault();const {p,pfad,i,spalte}=wegTeile(el.dataset.key),k=(z,s)=>'weg:'+p.id+':'+pfad+':'+z+':'+s;if(!p)return;
+    const leer=!el.value.trim();el.blur();
+    if(ui.entwurf?.key===el.dataset.key){fokusAuf(el.dataset.key);return}
+    if(spalte==='text'){fokusAuf(k(i,'formel'));return}
+    if(i===W.von(p,pfad).length-1){if(leer)return;W.setze(p,pfad,[...W.von(p,pfad),{text:'',formel:''}]);geaendert();render()}
+    fokusAuf(k(i+1,'text'));return;
+  }
   if((ev.key==='Enter'||ev.key===' ')&&el.matches('[role="button"][data-act]')){ev.preventDefault();el.click()}
+});
+W.binde(root);
+// Mehrere Zeilen einfügen, auch aus Excel: Jede wird eine Zeile der Mengenermittlung.
+root.addEventListener('paste',ev=>{
+  const el=ev.target,key=el.dataset?.key||'';if(!kannBearbeiten||!key.startsWith('weg:'))return;const {p,pfad,i}=wegTeile(key);if(!p)return;
+  const x=W.einfuegen(W.von(p,pfad),i,ev.clipboardData?.getData('text/plain'),{R,stellen:R.STELLEN[pfad],leer:!el.value.trim()});if(!x)return;
+  ev.preventDefault();el.value=el.defaultValue;ui.meldung=x.meldung;W.setze(p,pfad,x.weg);rechneWeg(p,pfad);geaendert();render();
 });
 // Ganzer Text: Felder wachsen mit dem Inhalt; einzeilig klappt das Feld beim Bearbeiten auf.
 function hoehe(t){t.style.height='auto';t.style.height=Math.max(31,t.scrollHeight)+'px'}
@@ -1968,6 +2082,7 @@ root.addEventListener('change',ev=>{
   if(el.matches('[data-seit]')){ui.seit=el.value;ui.alleAenderungen=false;render();return}
   if(!kannBearbeiten)return;
   if(el.matches('[data-bericht-grundlage]')){if(el.checked)st.bericht={...(st.bericht||{}),grundlage:true};else if(st.bericht)delete st.bericht.grundlage;geaendert();render();return}
+  if(el.matches('[data-bericht-mengen]')){if(el.checked)st.bericht={...(st.bericht||{}),mengen:true};else if(st.bericht)delete st.bericht.mengen;geaendert();render();return}
   if(el.matches('[data-seit-bericht]')){if(el.checked)st.bericht={...(st.bericht||{}),seit:el.value};else if(st.bericht)delete st.bericht.seit;geaendert();render();return}
   if(el.matches('[data-ks-stand]')&&el.value)void schaetzungAusStand(el.value);
 });

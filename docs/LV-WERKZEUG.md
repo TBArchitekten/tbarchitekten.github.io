@@ -14,6 +14,7 @@ Anlegen und bearbeiten kann das Projektteam, lesen das ganze Büro. Gespeichert 
 
 - **«Bearbeiten»** öffnet Kopf, Titel und Positionen: Kurztext, Langtext, Menge, Einheit, Kostengruppe, Einheitspreis. Art der Position: normal, Bedarf oder pauschal.
 - **«Positionen übernehmen …»** holt sie aus der Kostenberechnung des Projekts (mit Menge und Preis) oder aus einem anderen LV des Büros (nur Texte). Woher eine Position kommt, steht dabei, aber nicht in der Datei für die Bieter.
+- **Menge mit Rechnung:** «2 x 12,50 x 2,75» rechnet das Office aus und behält es. «Mengenermittlung» an der Position macht daraus eine Liste, Zeile für Zeile; sie bleibt im Büro, die Bieter bekommen die Menge.
 - **Ordnen:** am Griff ziehen oder mit den Pfeiltasten, auch in einen anderen Titel. «+ Untertitel» gliedert weiter.
 - **«+ Wahlposition»** legt zu einer Position eine andere Ausführung an, zum Beispiel Eiche statt Lärche. In jeder Gruppe zählt eine; im Preisspiegel sieht man, was die andere beim jeweiligen Bieter kosten würde, und wählt dort.
 - Sind die Unterlagen verschickt, bleiben die Ordnungszahlen fest: Sonst passten die Angebote nicht mehr zum LV.

@@ -182,6 +182,7 @@ Im Projektwissen selbst stehen nur Beschlüsse der Projektleitung zur eigenen Pl
 **Kostenberechnung**
 - DIN 276 bis zur 3. Ebene, aus der Muster-Kostenberechnung.
 - Mengen aus Archicad, aus der Auswertung oder gleich aus dem Modell; von jeder Menge geht es zurück bis zum Bauteil im Modell, und der nächste Import sagt, welche Bauteile neu, entfallen oder geändert sind.
+- Eine Menge darf als Rechnung dastehen, Zeile für Zeile als Mengenermittlung; sie geht mit in Bericht, Excel und Leistungsverzeichnis. Was jemand von Hand ändert, überschreibt kein Import.
 - Kennwerte mit Herkunft und Baupreisindex (Reihe des Statistischen Bundesamts; neue Quartale kommen vierteljährlich dazu).
 - Gewerke nach dem Katalog des Büros.
 - Ein Assistent hilft beim Rechnen und schreibt nur, was man übernimmt.

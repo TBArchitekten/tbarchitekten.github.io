@@ -88,6 +88,15 @@
     <li><strong>Einzeilig</strong> zeigt jede Zeile eine Zeile hoch; <strong>Ganzer Text</strong> lässt Zeilen mit langen Bezeichnungen wachsen. Die Breite von Bezeichnung und Kommentar lässt sich im Spaltenkopf ziehen. Der Browser merkt sich beides.</li>
     <li>Der Pfeil <strong>›</strong> links der Nummer klappt eine Kostengruppe mit ihren Positionen zu und wieder auf; zugeklappt steht in der Zeile, wie viele Positionen sie hat. <strong>Ebene 1 · 2 · 3 · Alle</strong> wirkt wie die Gliederung im Excel: 1 zeigt nur die Kostengruppen der 1. Ebene, 2 bis zur 2. Ebene, 3 alle Kostengruppen ohne Positionen, Alle alles. Was zugeklappt ist, merkt sich der Browser je Kostenberechnung. Eine neue Position oder ein Sprung aus «Was noch fehlt» klappt ihre Kostengruppe auf; «Zu klären» zeigt immer alles.</li>
   </ul>
+  <h3 id="rechnen">Rechnen im Feld und Mengenermittlung</h3>
+  <p>Bei Menge, Einheitspreis und Betrag darf statt der Zahl eine Rechnung stehen: <strong>2 x (12,50 + 8,20) x 2,75 - 3 x 1,01 x 2,13</strong>. Das Office rechnet sie aus und behält sie. In der Zeile steht das Ergebnis, fein unterstrichen; wer in das Feld geht, sieht die Rechnung und ändert sie.</p>
+  <ul class="a-liste">
+    <li>Es gelten + − × ÷ (auch * x / :), Klammern, Quadrat und Potenz (12²), Wurzel (√), π und die Neigung: <strong>120 / cos(35)</strong> ist die Dachfläche über 120 m² Grundfläche bei 35°. Längen stehen in Metern; «36 cm» und «240 mm» rechnet das Office um.</li>
+    <li><strong>+ Mengenermittlung</strong> in den Details macht daraus eine Liste: je Zeile Bezeichnung, Rechnung und Ergebnis, Abzüge mit einem Minus davor. Jede Zeile wird auf drei Stellen gerundet, die Menge ist ihre Summe. Enter führt von der Bezeichnung zur Rechnung und in die nächste Zeile. Eine Zeile nur mit Text ist eine Überschrift, etwa «Erdgeschoss».</li>
+    <li>Zeilen aus Excel lassen sich einfügen: Der Text wird die Bezeichnung, Zahlen nebeneinander (Anzahl, Länge, Breite, Höhe) werden malgenommen; steht am Ende schon ihr Ergebnis, fällt es weg. Was sich nicht eindeutig lesen lässt, bleibt als Text stehen, und das Office sagt es.</li>
+    <li>Geht eine Rechnung nicht auf, bleibt sie rot im Feld stehen, und es gilt weiter der alte Wert; Escape verwirft sie.</li>
+    <li>In den Bericht kommt die Mengenermittlung auf Wunsch («Mengenermittlung beilegen»), in die Excel-Datei immer, dort als Formeln. «Positionen übernehmen …» nimmt sie ins Leistungsverzeichnis mit.</li>
+  </ul>
   <h3>Details: Quelle, Herkunft, Element</h3>
   <p>Ein Klick auf <strong>⋯</strong> am Zeilenanfang, auf die Quelle oder auf eine Kostengruppe öffnet rechts die Details (auf dem iPhone von unten). Dort stehen Quelle und Fundstelle, Kostenstand und Herkunft des Einheitspreises, der Mengennachweis, das Element der Position, Rechenweise «Menge × EP» oder «Pauschal», und die Aktionen <strong>↑ ↓</strong> (Reihenfolge), <strong>Duplizieren</strong>, <strong>Entfällt</strong> und <strong>Löschen</strong>. Escape oder × schließt die Details.</p>
   <h3>Zu klären</h3>
@@ -270,6 +279,7 @@
     <li>Die ganze Auswertung bleibt aufbewahrt, Zeile für Zeile und unveränderlich, auf Wunsch mit dem Stand des Modells. «Bauteile ansehen» in den Details einer Position zeigt, aus welchen Bauteilen ihre Menge kommt, Geschoss für Geschoss, und was sich daran seit dem vorigen Einlesen geändert hat.</li>
     <li>Ein kopiertes oder neu eingesetztes Bauteil hat eine andere eindeutige ID. Stimmen Element-ID und Maße, heißt es «nicht sicher dasselbe»; gleich nennt das Office es nicht.</li>
     <li>Kennwerte bleiben beim erneuten Einlesen stehen; nur die Mengen werden aktualisiert.</li>
+    <li>Wer eine eingelesene Menge von Hand ändert, behält sie: Der nächste Import überschreibt sie nicht. In der Position steht dann daneben, was im Modell steht; «Menge aus dem Modell» holt es zurück. Stimmen beide wieder überein, folgt die Menge von selbst dem Modell.</li>
     <li>Was im Modell nicht mehr vorkommt, wird markiert («nicht mehr im Modell»), nicht gelöscht.</li>
     <li>Zeilen ohne Kostengruppe werden übersprungen und gezählt; Kostengruppen, die es in der Gliederung nicht gibt, meldet die Vorschau.</li>
   </ul>
@@ -345,7 +355,7 @@
   <h3>Der Bericht</h3>
   <p>«Bericht für die Kostenbesprechung» setzt zusammen: welche Kostenermittlung es ist, Zusammenstellung der 1. Ebene mit Umsatzsteuer und Summe brutto, die Kostenberechnung bis zur 3. Ebene mit Betrag oder Stand jeder Kostengruppe, die Positionen wie im Büro-Excel mit GW, Elementen, Mengen, Einheitspreisen, Netto, Brutto und Quellen, eine Zusammenstellung nach Gewerken (sobald Kürzel vergeben sind), den Vergleich mit der Kostenschätzung, Annahmen und Erläuterungen, offene Punkte und das Quellenverzeichnis. Wer es ankreuzt, zeigt dazu, worauf die Beträge beruhen: Angebot, eigenes Projekt, Kennwert, Fachplanung oder Annahme, je mit Anteil an der Summe. «Drucken oder als PDF sichern» gibt ihn ohne Bedienelemente im Querformat aus.</p>
   <h3>Als Excel</h3>
-  <p>«Excel» daneben gibt dieselbe Kostenberechnung als Datei zum Weiterrechnen, für Bauherrschaft, Fachplanung oder Bank: «Zusammenfassung» mit 1. und 2. Ebene, Anteil und Betrag je m² BGF; «Kostenberechnung» wie das Büro-Excel, mit den Schaltern 1 bis 5 am linken Rand auf- und zuzuklappen; «Gewerke»; «Offene Punkte» mit den Annahmen. Alles sind Formeln: Wer eine Menge, einen Einheitspreis oder die Umsatzsteuer ändert, sieht die neue Summe; wer nach GW filtert, die Summe des Gewerks. In das Office kommt davon nichts zurück.</p>
+  <p>«Excel» daneben gibt dieselbe Kostenberechnung als Datei zum Weiterrechnen, für Bauherrschaft, Fachplanung oder Bank: «Zusammenfassung» mit 1. und 2. Ebene, Anteil und Betrag je m² BGF; «Kostenberechnung» wie das Büro-Excel, mit den Schaltern 1 bis 5 am linken Rand auf- und zuzuklappen; «Mengenermittlung», sobald eine Menge mit ihrer Rechnung dasteht; «Gewerke»; «Offene Punkte» mit den Annahmen. Alles sind Formeln: Wer eine Menge, einen Einheitspreis oder die Umsatzsteuer ändert, sieht die neue Summe; wer nach GW filtert, die Summe des Gewerks. In das Office kommt davon nichts zurück.</p>
   <h3>Stände</h3>
   <p>«Stand festhalten» im Bericht speichert eine unveränderliche Fassung mit Bezeichnung, etwa «Kostenberechnung zur Kostenbesprechung». Die laufende Kostenberechnung geht danach weiter; der Stand bleibt, wie er war. «Ansehen» öffnet ihn wieder, mit Bericht und Excel; ändern lässt sich darin nichts.</p>
   <h3>Abgeben</h3>

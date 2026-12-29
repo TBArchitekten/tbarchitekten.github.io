@@ -246,6 +246,8 @@
       const pauschal=p.modus==='betrag'||einheit(p.einheit)==='psch',cent=pauschal&&p.modus==='betrag'?r.betragCent:r.kennwertCent,menge=pauschal&&p.modus==='betrag'?'1':L.dezimal(p.menge)||'';
       const schon=da.has(wort(kurztext));
       return {id:String(p.id),gruppe:name(kg)||'KG '+kg,kg,kurztext,langtext:'',menge,einheit:pauschal?'psch':einheit(p.einheit),ep:cent===null||cent===undefined?'':L.dezimal(L.text(BigInt(cent),2)),art:pauschal?'pauschal':'normal',
+        // Die Mengenermittlung kommt mit; sie bleibt im Office, die Bieter bekommen die Menge.
+        ...(!pauschal&&Array.isArray(p.rechenweg?.menge)&&p.rechenweg.menge.length&&!r.hinweise.includes('rechenweg_passt_nicht')?{rechenweg:p.rechenweg.menge}:{}),
         schon,passt:!schon&&(mitGewerk?gewerke.has(kurz(p.gewerk)):[...kgs].some(k=>kg.startsWith(stamm(k))))};
     }).filter(Boolean).sort((a,b)=>a.kg.localeCompare(b.kg));
   }
