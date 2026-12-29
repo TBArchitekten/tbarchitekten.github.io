@@ -26,7 +26,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Der Test füllte die Felder mit einem Werkzeugbefehl, der vor dem Fokus markiert, und war dadurch mal grün, mal rot. Ein Feld, dessen Inhalt mit dem Fokus wechselt, wird mit der Tastatur geprüft.
 - Quedó pendiente o sin probar: nichts.
 - Nachtrag: PR #525 wurde am 29.12.2026 um 09:44 zusammengeführt, die vier Funktionen um 09:45 ausgeliefert (401 ohne Anmeldung), 35 Dateien live gleich.
-- PR: (siehe Merge)
+- PR: #526
 
 ---
 
