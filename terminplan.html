@@ -232,13 +232,15 @@
   .modal-head{padding:18px 21px;border-bottom:1px solid var(--line);display:flex;align-items:center}
   .modal-head h2{font-size:17px;margin:0}
   .modal-head button{margin-left:auto;border:0;background:transparent;font-size:22px}
-  .modal-body{padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
-  .field{display:flex;flex-direction:column;gap:5px}
+  /* minmax(0,…): Ein langer Vorgangsname in «Vorgänger» darf die Spalten nicht über den Dialog hinaus schieben. */
+  .modal-body{padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
   .tp-modell{align-self:flex-start;min-height:32px;padding:0;border:0;background:none;color:var(--m-link);font:inherit;font-size:13.5px;cursor:pointer}
   .tp-modell:hover{color:var(--m-link-hover);text-decoration:underline;text-underline-offset:3px}
   .field.full{grid-column:1/-1}
   .field label{font-size:12px;color:#5b6570;font-weight:650}
-  .field input,.field select,.field textarea{border:1px solid var(--line-strong);border-radius:7px;padding:9px;background:#fff}
+  .field select{text-overflow:ellipsis}
+  .field input,.field select,.field textarea{min-width:0;border:1px solid var(--line-strong);border-radius:7px;padding:9px;background:#fff}
   .field textarea{min-height:70px;resize:vertical}
   .modal-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
   .context{

@@ -26,6 +26,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - **Hin und zurück:** «Im Modell zeigen» steht jetzt auch am Vorgang des Bauzeitenplans und am LV. Die Karte eines Bauteils nennt Gewerk, Vergabe und Einbau, das Excel der Bauteile auch.
   - **Assistenten** lesen Gewerk, Stand der Vergabe und Einbau je Bauteiltyp zusammen mit der Kostenberechnung.
   - Nebenbei: Eine lange Karte ließ in Browsern ohne Grafikkarte neben sich einen Teil des 3D-Bilds weg. Jetzt rollt nur ihr Inhalt, Titel und Schließen bleiben stehen.
+  - Nebenbei: Im Dialog «Vorgang bearbeiten» des Terminplans schob ein langer Name in der Liste «Vorgänger» die rechte Spalte aus dem Bild, am Telefon wie am Rechner. Beide Spalten bleiben jetzt im Dialog.
 - Archivos: neu `modell-ablauf.js`, `modell-bauablauf.js`, Kopien `supabase/functions/_office/{gewerke,modell-ablauf}.js`, `tests/office-modell-ablauf.test.mjs`, `tests/browser/office-modell-ablauf.chromium.mjs`; geändert `modell.{js,css,html}`, `modell-3d.js`, `modell-bauteile.js`, `modell-verweis.js`, `app/work.js`, `terminplan.html`, `lv.{js,html}`, `supabase/functions/_office/werkzeug-lesen.mjs`, `supabase/functions/office-werkzeug-lesen/index.ts`, Tests, Anleitungen, Workflow.
 - Base de datos: nichts.
 - Deploy de funciones: `office-werkzeug-lesen` nach dem Zusammenführen, noch nicht geschehen.
