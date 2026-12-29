@@ -15,12 +15,14 @@
    Grundlinie 4 mm, Kopf- und Fußzeile wie im Archicad-Master, Schrift Arial; beim Bearbeiten sieht die Seite aus wie
    im PDF, die Texte werden direkt auf ihr geschrieben.
    Etappe 2 (Gari, 26.11.2026): die Rahmen einer Seite lassen sich verschieben und in der Größe ändern, Feld für Feld
-   auf dem Raster; die Vorlagen sind das Layout zum Anfangen (seite.layout, siehe «Layout der Seite»). */
+   auf dem Raster; die Vorlagen sind das Layout zum Anfangen (seite.layout, siehe «Layout der Seite»).
+   Belagsplan (Gari, 29.12.2026): der Grundriss eines Geschosses aus dem Modell, je Strategie in den Farben der Beläge,
+   im Maßstab, mit Legende (belagsplan.js zeichnet; inh.plaene nennt je Seite, was sie zeigt). */
 (function(root,factory){
-  const api=factory();
+  const api=factory(typeof module==='object'&&module.exports?require('./belagsplan.js'):root.TBA_BELAGSPLAN);
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.TBA_MUSTERMAPPE=api;
-})(typeof self!=='undefined'?self:this,function(){
+})(typeof self!=='undefined'?self:this,function(BP){
 'use strict';
 
 const FORM='mustermappe',SCHEMA='tba.office.mustermappe.v1';
@@ -29,7 +31,7 @@ const THEMEN=['Bodenbeläge','Bäder','Treppen','Fassade','Licht','weitere Entsc
 // Kategorien der Produktbibliothek, die ein Themenpaket zuerst anbietet; alle übrigen bleiben wählbar.
 const KATEGORIEN={'Bodenbeläge':['bodenbelag'],'Bäder':['sanitaer','wandbelag','bodenbelag'],'Treppen':['bodenbelag'],
   'Fassade':['fassade'],'Licht':['licht'],'weitere Entscheidungsfelder':[]};
-const SEITEN={deckblatt:'Deckblatt',uebersicht:'Übersicht',vergleich:'Vergleich',material:'Material',frei:'Freie Seite'};
+const SEITEN={deckblatt:'Deckblatt',uebersicht:'Übersicht',vergleich:'Vergleich',material:'Material',plan:'Belagsplan',frei:'Freie Seite'};
 const STRATEGIEN=[['','ohne Strategie'],['A','Strategie A'],['B','Strategie B'],['AB','A und B']];
 const MUSTER_FELDER=['code','bezeichnung','strategie','zonen','flaeche','anforderungen','hinweise','kosten','kosten_beleg'];
 const MAX_KANDIDATEN=3,MAX_FOTOS=3,MAX_MERKMALE=16,ZOOM_MAX=3;
@@ -200,6 +202,7 @@ function seiteName(seite,punkt,option){
   const t=SEITEN[seite?.typ]||'Seite';
   if(seite?.typ==='vergleich')return [punkt?.code,punkt?.bezeichnung].filter(Boolean).join(' ')+' · '+t;
   if(seite?.typ==='material')return [punkt?.code,option?.name].filter(Boolean).join(' · ')+' · '+t;
+  if(seite?.typ==='plan')return [s(seite.geschoss),seite.strategie?'Strategie '+seite.strategie:'',t].filter(Boolean).join(' · ');
   if(seite?.typ==='frei')return (s(seite.titel).trim()||'ohne Titel')+' · '+t;
   return t;
 }
@@ -227,15 +230,17 @@ function punktInhalt(z,nummer){
     entschiedenAm:s(d.entschieden_am),entscheider:s(d.entscheider),
     optionen:optionen(d).filter(o=>s(o.text).trim()||s(o.produkt_id)).map(optionInhalt)};
 }
-function mappeInhalt(vorlage,entscheidungen,{projekt={},stand='',nummer=null}={}){
+// plan(seite) sagt, was ein Belagsplan zeigt (TBA_BELAGSPLAN.inhalt); ohne Grundriss null.
+function mappeInhalt(vorlage,entscheidungen,{projekt={},stand='',nummer=null,plan=null}={}){
   const v=vorlage?.daten||{};
   const ids=Array.isArray(v.punkte)?v.punkte:[];
   const punkte=ids.map(id=>(entscheidungen||[]).find(z=>z.id===id)).filter(Boolean).map(z=>punktInhalt(z,nummer));
+  const seiten=seitenVon(v),plaene=Object.fromEntries(seiten.filter(x=>x.typ==='plan').map(x=>[x.id,plan?.(x)||null]).filter(([,p])=>p));
   return {schema:SCHEMA,titel:s(v.titel).trim()||'Mustermappe',themenpaket:s(v.themenpaket),
     projekt:{nummer:s(projekt.number??projekt.nummer),name:s(projekt.name)},termin:s(v.besprechung_am),auftraggeber:s(v.auftraggeber),
     verfasser:s(v.verfasser),status:s(v.status)||'Entwurf',vorgelegtAm:s(v.vorgelegt_am),stand:s(stand),deckblatt:s(v.deckblatt_text),
     kopf:{projekt:s(v.kopf_projekt).trim()||[s(projekt.number??projekt.nummer),s(projekt.name)].filter(Boolean).join(' '),phase:s(v.kopf_phase).trim(),untertitel:s(v.kopf_untertitel).trim()||s(v.titel).trim()||'Mustermappe'},
-    strategien:{A:s(v.strategie_a),B:s(v.strategie_b)},seiten:seitenVon(v),punkte};
+    strategien:{A:s(v.strategie_a),B:s(v.strategie_b)},seiten,punkte,...(Object.keys(plaene).length?{plaene}:{})};
 }
 // Fotos, die niemand gewählt hat: das erste Foto des Produkts in der Bibliothek (wie die Karte der Bibliothek).
 function mitStandardFotos(inhalt,fotosVon){
@@ -526,6 +531,28 @@ function seiteMaterial(seite,inh,p,{modus,bild}){
     rahmen(7,8,2,1,zeigt(seite,'kosten')?kostenRahmen(p,o):'',{name:'Kosten',modus,key:'kosten'})+
     rahmen(9,8,4,1,zuBeachten(p),{klasse:'mm-t-klein',name:'Zu beachten',modus,key:'beachten'});
 }
+// Belagsplan: links der Grundriss im Maßstab (9 × 8 Felder), rechts Geschoss und Strategie, darunter je Muster Foto, Farbe
+// im Plan, Produkt und Fläche, unten ein Text. Gezeichnet wird für die Größe, die der Rahmen gerade hat.
+function gezeigteOption(p){
+  const id=p.status==='entschieden'?/^\s*([A-H])\s*[:·.)]/.exec(p.entscheidung)?.[1]:p.empfehlung;
+  return p.optionen.find(o=>o.id===id)||p.optionen.find(o=>o.fotos.length)||p.optionen[0]||null;
+}
+function planRahmen(seite){const g=layoutSauber(seite?.layout)?.plan?.plan;return g&&!g.aus?{breite:rasterMass(g.w),hoehe:rasterMass(g.h)}:{breite:rasterMass(9),hoehe:rasterMass(8)}}
+function seitePlan(seite,inh,{modus,bild}){
+  const p=inh.plaene?.[seite.id],ed=modus==='bearbeiten',st=seite.strategie?strategieText(inh,seite.strategie):'';
+  const z=p?BP.svg(p,{...planRahmen(seite),massstab:Number(seite.massstab)||0,flaechen:zeigt(seite,'flaechen'),gedreht:!!seite.gedreht}):null;
+  const muster=(p?.legende||[]).map(l=>{const x=inh.punkte.find(q=>q.id===l.id);return x?{...l,o:gezeigteOption(x),name:x.bezeichnung||l.name}:null}).filter(Boolean),klein=muster.length>6;
+  return rahmen(1,1,9,8,z?z.svg:ed?'<div class="mm-foto mm-foto-leer"><span>'+(seite.geschoss?'Kein Grundriss «'+esc(seite.geschoss)+'» im Projekt.':'Rechts ein Geschoss wählen.')+'</span></div>':'',{klasse:'mm-r-plan',key:'plan',titel:'Grundriss'})+
+    rahmen(10,1,3,1,'<h2 class="mm-t-titel">'+esc(seite.geschoss||'Belagsplan')+'</h2>'+(st?'<p>'+esc(st)+'</p>':'')+(z?'<p class="mm-t-klein mm-leise">M 1:'+z.massstab.toLocaleString('de-DE')+(datum(p.stand)?' · Modell vom '+esc(datum(p.stand)):'')+'</p>':''),{klasse:'mm-r-kopf',name:'Kopf',modus,key:'kopf'})+
+    rahmen(10,2,3,6,muster.length?'<div role="list" class="mm-legende'+(klein?' mm-legende-klein':'')+'">'+muster.map(l=>'<div role="listitem"><span class="mm-leg-farbe" style="background:'+esc(/^#[0-9a-f]{6}$/i.test(l.farbe)?l.farbe:'transparent')+'"></span>'+
+      (l.o?.fotos.length?foto(l.o.fotos[0],bild,l.o.name,'mm-leg-foto'):'<span class="mm-leg-foto" style="background:'+esc(/^#[0-9a-f]{6}$/i.test(l.farbe)?l.farbe:'transparent')+'"></span>')+
+      '<div><p><b>'+esc(l.code)+'</b> '+esc(l.name)+'</p>'+(l.o&&l.o.name!==l.name?'<p class="mm-t-klein">'+esc(l.o.name)+'</p>':'')+(l.o&&!klein&&herkunftText(l.o)?'<p class="mm-t-klein mm-leise">'+esc(herkunftText(l.o))+'</p>':'')+'<p class="mm-t-klein">'+l.q.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' m²</p></div></div>').join('')+'</div>':'',{name:'Legende',modus,key:'legende'})+
+    rahmen(10,8,3,1,text(modus,'p','mm-frei-text',seite.text,{attr:'data-mmseite="'+esc(seite.id)+'|text"',leer:'Text zum Plan (optional)',id:'mm-'+seite.id+'-text'}),{klasse:'mm-t-klein',name:'Text',modus,key:'text'});
+}
+// Ein festgehaltener Stand hat Platz für 400 kB: Zuerst gehen die Stufen, dann Fenster und Türen aus sehr großen Plänen.
+function leichter(inh,platz=360000){
+  const x=JSON.parse(JSON.stringify(inh));for(const k of [['s'],['f','t']]){if(JSON.stringify(x).length<=platz||!x.plaene)break;for(const p of Object.values(x.plaene))for(const q of k)p[q]=[]}return x;
+}
 // Freie Seite: Bild oder PDF-Seite über 10 × 8 Felder (ganz gezeigt, oben links), rechts Titel und Text.
 function seiteFrei(seite,{modus,bild}){
   const b=seite.bild&&s(seite.bild.pfad)?seite.bild:null,ed=modus==='bearbeiten';
@@ -547,6 +574,7 @@ function seiteHtml(seite,inh,{nr=1,gesamt=1,modus='druck',bild=()=>'',liste=null
     else if(seite.typ==='uebersicht')innen=seiteUebersicht(inh,{modus});
     else if(seite.typ==='vergleich')innen=p?seiteVergleich(seite,inh,p,{modus,bild}):'';
     else if(seite.typ==='material')innen=p?seiteMaterial(seite,inh,p,{modus,bild}):'';
+    else if(seite.typ==='plan')innen=seitePlan(seite,inh,{modus,bild});
     else if(seite.typ==='frei')innen=seiteFrei(seite,{modus,bild});
   }finally{SATZ=vorher}
   const name=seite.typ==='frei'?(s(seite.titel).trim()||'Freie Seite'):seiteName(seite,p,o);
@@ -571,5 +599,5 @@ return Object.freeze({FORM,SCHEMA,BUCKET,BUCKET_PRODUKTE,THEMEN,KATEGORIEN,SEITE
   ausschnittVon,fotoSauber,fotoListe,fotoSetzen,fotoEntfernen,fotoNachVorn,fotoAusschnitt,
   ANPASSUNG_NAME,merkmaleText,merkmaleAusText,anpassen,zuruecksetzen,geaendert,geaenderteTexte,anpassbarAuf,
   RASTER,BUERO,rasterMass,geoSauber,layoutSauber,layoutBasis,layoutSetzen,layoutVorlage,rahmenMass,rahmenDerSeite,
-  seitenVon,seiteVerschieben,seiteName,belegVon,mappeInhalt,mitStandardFotos,allePfade,kandidatenDerSeite,uebersichtGruppen,gewaehlt,seiteHtml,mappeHtml});
+  seitenVon,seiteVerschieben,seiteName,belegVon,mappeInhalt,mitStandardFotos,allePfade,kandidatenDerSeite,uebersichtGruppen,gewaehlt,planRahmen,leichter,seiteHtml,mappeHtml});
 });

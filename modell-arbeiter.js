@@ -2,7 +2,7 @@
    Seite bleibt derweil bedienbar. web-ifc kommt von jsDelivr, wie three.js und pdf.js. Die Datei verlässt den Rechner nicht.
    Nachrichten: {nr, art, …} hinein, {nr, stufe, anteil} unterwegs, {nr, ergebnis} oder {nr, fehler} am Ende. */
 'use strict';
-importScripts('./ifc-lesen.js?v=1','./modell-masse.js?v=1','./modell-gestalt.js?v=1','./modell-kern.js?v=2');
+importScripts('./ifc-lesen.js?v=1','./modell-masse.js?v=1','./modell-gestalt.js?v=1','./modell-kern.js?v=3','./modell-plan.js?v=1');
 const WEBIFC=new URLSearchParams(self.location.search).get('webifc')||'https://cdn.jsdelivr.net/npm/web-ifc@0.0.81/';
 let bereit=null;const staende=new Map();
 const rechner=()=>{if(!bereit){bereit=(async()=>{importScripts(WEBIFC+'web-ifc-api-iife.js');const a=new self.WebIFC.IfcAPI();a.SetWasmPath(WEBIFC,true);await a.Init(undefined,true);a.SetLogLevel(self.WebIFC.LogLevel.LOG_LEVEL_OFF);return a})().catch(f=>{bereit=null;console.warn('web-ifc',f?.message);throw new Error('kein_programm')})}return bereit};
@@ -40,6 +40,7 @@ self.onmessage=async e=>{
     if(art==='lies'){const [ergebnis,weg]=await lies(x,melde);self.postMessage({nr,ergebnis},weg)}
     else if(art==='eigenschaften')self.postMessage({nr,ergebnis:staende.get(x.schluessel)?.modell.eigenschaften(x.id)||{}});
     else if(art==='packe'){const b=await packe(new Uint8Array(x.bytes),x.name);self.postMessage({nr,ergebnis:b},[b.buffer])}
+    else if(art==='grundrisse'){const c=staende.get(x.schluessel),K=self.TBA_MODELL;if(!c)throw new Error('stand_fehlt');self.postMessage({nr,ergebnis:self.TBA_MODELL_PLAN.grundrisse(c,{kanten:self.TBA_MODELL_GESTALT.kanten,raeume:K.raumbuch(c),kurz:K.kurz})})}
     else if(art==='vergiss'){staende.delete(x.schluessel);self.postMessage({nr,ergebnis:true})}
     else if(art==='vergleiche'){const a=staende.get(x.a),b=staende.get(x.b);if(!a||!b)throw new Error('stand_fehlt');self.postMessage({nr,ergebnis:self.TBA_MODELL.vergleiche(a,b)})}
   }catch(f){self.postMessage({nr,fehler:String(f?.message||f).slice(0,200)})}

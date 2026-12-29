@@ -316,6 +316,10 @@ async function ladeAufgaben(){
   const {data}=await sb.from('isabella_tasks').select('id,title,due_date,completed_at,work_status').in('id',ids);
   for(const t of data||[])aufgaben.set(t.id,t);
 }
+// Dieselbe Entscheidung steht oft in zwei Reitern offen, in der Mustermappe und im Modell. Wer speichert, sagt es den anderen.
+const kanal=typeof BroadcastChannel==='function'?new BroadcastChannel('tba-office-listen'):null;let kanalUhr=null;
+const sageBescheid=()=>kanal?.postMessage({projekt:projekt?.id});
+if(kanal)kanal.onmessage=e=>{if(!projekt||e.data?.projekt!==projekt.id)return;clearTimeout(kanalUhr);kanalUhr=setTimeout(()=>void auffrischen(),300)};
 async function auffrischen(){
   try{
     const {data:docs}=await sb.from('office_projektdokumente').select(DOK).eq('project_id',projekt.id);
@@ -360,7 +364,7 @@ async function speichere(z,{vorschlagId=null}={}){
         if(error)throw error;
         if(data&&data.length){
           const r=data[0];z.basis=kopie(r.daten);z.rev=r.server_revision;z.updated_at=r.updated_at;z.updated_by=r.updated_by;z.quelle=r.quelle;
-          speicher.fehler='';break;
+          speicher.fehler='';sageBescheid();break;
         }
         // Jemand anderes hat die Zeile inzwischen gespeichert: Felder zusammenführen und neu versuchen.
         const {data:srv,error:e2}=await sb.from('office_projektdokument_zeilen').select(ZEILE).eq('id',z.id).maybeSingle();
@@ -2102,9 +2106,9 @@ async function vorlegen(v,am){
   if(speicher.fehler)throw new Error('Erst speichern, dann vorlegen: '+speicher.fehler);
   // Die Mappe hält ihren Inhalt mit dem übernommenen Stand der Bibliothek und den Pfaden der Fotos fest; angezeigt wird
   // ein Stand immer aus diesem Inhalt (maskiert), nie aus dem gespeicherten HTML.
-  const mappe=istMappe(v),inh=mappe?mappeJetzt(v,am):inhaltVon(v,am);
+  const mappe=istMappe(v),inh=mappe?M.leichter(mappeJetzt(v,am)):inhaltVon(v,am),html=mappe?M.mappeHtml(inh,{modus:'druck'}):htmlAusBloecken(K.vorlageBloecke(inh));
   const {error}=await sb.from('office_projektdokument_staende').insert({dokument_id:dokumente.entscheidungsvorlagen.id,zeile_id:v.id,
-    bezeichnung:(mappe?inh.titel:'Vorlage '+inh.nr)+' · vorgelegt am '+K.datumLang(am),inhalt:inh,html:mappe?M.mappeHtml(inh,{modus:'druck'}):htmlAusBloecken(K.vorlageBloecke(inh))});
+    bezeichnung:(mappe?inh.titel:'Vorlage '+inh.nr)+' · vorgelegt am '+K.datumLang(am),inhalt:inh,html:html.length>560000?'':html});
   if(error)throw error;
   meldung('Vorgelegt; der Stand ist festgehalten.');
   ui.staende=null;render();void ladeStaende(v.id);
@@ -2540,12 +2544,14 @@ function pwAktion(act,el){
 const M=window.TBA_MUSTERMAPPE;
 // Anforderungen der Position gegen die Kennwerte der Varianten (Schritt 3, 20.12.2026); nur im Büro sichtbar.
 const AF=window.TBA_ANFORDERUNGEN||null;
-const PRODUKT_VOLL='id,name,hersteller,serie,familie,kategorie,beschreibung,merkmale,fehlend,status,updated_at';
+// Belagsplan (29.12.2026): der Grundriss aus dem Modell in den Farben der Beläge (belagsplan.js, modell-belaege.js).
+const BL=window.TBA_MODELL_BELAEGE,BP=window.TBA_BELAGSPLAN;
+const PRODUKT_VOLL='id,name,hersteller,serie,familie,kategorie,farbe,beschreibung,merkmale,fehlend,status,updated_at';
 // pdf.js in der «legacy»-Fassung: läuft auch in etwas älteren Browsern (Safari, iPad) und im Chromium des CI.
 const PDFJS_ORDNER='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/',PDFJS=PDFJS_ORDNER+'legacy/build/';
 // Gescannte Seiten legen ihre Schrift als Fax- oder JBIG2-Bild ab; ohne diese Entschlüsseler bleiben sie weiß.
 const PDF_DAZU={wasmUrl:PDFJS_ORDNER+'wasm/',cMapUrl:PDFJS_ORDNER+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS_ORDNER+'standard_fonts/',iccUrl:PDFJS_ORDNER+'iccs/'};
-const mm={offen:'',seite:null,produkte:new Map(),fotos:new Map(),urls:new Map(),geladen:'',laedt:null,pdfjs:null,ansicht:mmAnsichtLesen()};
+const mm={offen:'',seite:null,produkte:new Map(),fotos:new Map(),farben:new Map(),grundrisse:null,plaene:{stand:'',da:new Map()},urls:new Map(),geladen:'',laedt:null,pdfjs:null,ansicht:mmAnsichtLesen()};
 // Arbeitsfläche der Mappe (Gari, 26.11.2026): Zoom «Einpassen» (die ganze Seite im Fenster), «Seitenbreite» oder in
 // Prozent (100 % = A3 in Originalgröße), Raster ein oder aus, Seitenliste und Eigenschaften ein- und ausblenden.
 // Gemerkt je Gerät; ohne Speicher (privates Fenster) gilt die Grundeinstellung.
@@ -2572,8 +2578,48 @@ async function signiere(bucket,pfade){
   for(const x of data)if(x?.signedUrl&&x.path)mm.urls.set(bucket+'|'+x.path,{url:x.signedUrl,bis:jetzt+3500000});
 }
 function mappeJetzt(v,stand=heute()){
-  const inh=M.mappeInhalt(v,zeilen.entscheidungsliste,{projekt,stand,nummer:n=>K.nummer('entscheidungsliste',n)});
+  const inh=M.mappeInhalt(v,zeilen.entscheidungsliste,{projekt,stand,nummer:n=>K.nummer('entscheidungsliste',n),plan:planVon(v)});
   return M.mitStandardFotos(inh,id=>(mm.fotos.get(id)||[]).map(d=>({id:d.id,pfad:d.storage_path})));
+}
+// ---------- Belagsplan: der Grundriss aus dem Modell (29.12.2026) ----------
+const farbeVon=id=>String(mm.produkte.get(id)?.farbe||'')||mm.farben.get(id)||'';
+const belaegeDerMappe=v=>BL.belaege(mappePunkte(v),[...mm.produkte.values()]);
+// Die Grundrisse des jüngsten Modells im Projekt, nur für eine Mappe mit Bodenbelägen. Fehlen sie, fehlt nur dieser Plan.
+async function grundrisseLaden(v,neu){
+  if(mm.grundrisse&&!neu||!belaegeDerMappe(v).length)return;
+  const a=await sb.from('office_modell_grundrisse').select('datei_id').eq('project_id',projekt.id).order('created_at',{ascending:false}).limit(1),id=a.data?.[0]?.datei_id;
+  const r=id?await sb.from('office_modell_grundrisse').select('nr,name,stand,daten').eq('datei_id',id).order('nr').limit(100):{data:[],error:a.error};
+  if(r.error)console.warn('Mustermappe · Grundrisse',r.error.message);mm.grundrisse=(r.data||[]).filter(g=>g.daten?.r?.length);
+}
+// Ein Produkt mit Foto und ohne Farbe leiht sich die seines Fotos.
+async function farbenLaden(v){
+  const l=[...new Set(belaegeDerMappe(v).map(m=>m.produkt))].filter(id=>id&&!farbeVon(id)&&!mm.farben.has(id));
+  await Promise.all(l.map(async id=>{const f=(mm.fotos.get(id)||[])[0];mm.farben.set(id,f?await window.TBA_BILDFARBE(bildUrl(f.storage_path)):'')}));
+}
+// Was ein Belagsplan zeigt; gerechnet wird neu, wenn sich Muster, Farben oder der Grundriss ändern.
+function planVon(v){
+  if(!mm.grundrisse?.length)return null;
+  const liste=BL.belaege(zeilen.entscheidungsliste,[...mm.produkte.values()]),dabei=new Set(v.daten.punkte||[]),toene=BL.toene(liste.filter(m=>!farbeVon(m.produkt))),stil=getComputedStyle(document.documentElement);
+  const farbe=m=>farbeVon(m.produkt)||stil.getPropertyValue(toene.get(m.id)).trim(),stand=JSON.stringify([[...dabei],liste.map(m=>[m.id,m.code,m.name,m.strategien,m.zonenText,m.flaecheText,m.wahl,farbe(m)])]);
+  if(mm.plaene.stand!==stand||mm.plaene.aus!==mm.grundrisse)mm.plaene={stand,aus:mm.grundrisse,da:new Map()};
+  return seite=>{const k=(seite.geschoss||'')+'|'+(seite.strategie||''),da=mm.plaene.da;if(!da.has(k))da.set(k,BP.inhalt(mm.grundrisse,{name:seite.geschoss||'',strategie:seite.strategie||'',muster:liste,dabei,farbe}));return da.get(k)};
+}
+// Je Geschoss und Strategie eine Seite, wo ein Belag dieser Mappe liegt; was schon da ist, kommt nicht noch einmal.
+function plaeneNeu(v){
+  if(!mm.grundrisse?.length){meldung('Im Projekt liegt noch kein Grundriss. Er entsteht, sobald unter «Modell» ein Stand abgelegt ist.','warn');return}
+  const liste=M.seitenVon(v.daten),da=new Set(liste.filter(x=>x.typ==='plan').map(x=>(x.geschoss||'')+'|'+(x.strategie||''))),plan=planVon(v);
+  const neu=BL.strategien(belaegeDerMappe(v)).flatMap(st=>mm.grundrisse.map(g=>({geschoss:g.name,strategie:st}))).filter(x=>!da.has(x.geschoss+'|'+x.strategie)&&plan(x)?.legende.length).map(x=>({id:M.neueId(),typ:'plan',geschoss:x.geschoss,...(x.strategie?{strategie:x.strategie}:{})}));
+  if(!neu.length){meldung(da.size?'Die Belagspläne stehen schon in der Mappe.':'Kein Raum im Modell trägt einen Belag dieser Mappe. Zuordnen lässt er sich unter «Modell», «Räume».','warn');return}
+  const i=liste.findIndex(x=>x.id===mm.seite);liste.splice(i<0?liste.length:i+1,0,...neu);seitenSetzen(v,liste);mm.seite=neu[0].id;render();
+  meldung(neu.length===1?'Ein Belagsplan aus dem Modell.':neu.length+' Belagspläne aus dem Modell, je Geschoss'+(new Set(neu.map(x=>x.strategie||'')).size>1?' und Strategie':'')+'.');
+}
+// Was am Plan noch offen ist, steht nur im Büro darunter.
+function planHinweise(v,seite){
+  const p=planVon(v)?.(seite);if(!p)return '';const zahl=n=>n.toLocaleString('de-DE',{minimumFractionDigits:n%1?1:0,maximumFractionDigits:1}),raum=l=>esc(l.slice(0,6).map(r=>r.n+' '+zahl(r.q)+' m²').join(', ')+(l.length>6?' und '+(l.length-6)+' weitere':'')),li=[];
+  if(p.ohne.length)li.push('<li><span><strong>Ohne Belag:</strong> '+raum(p.ohne)+'</span></li>');
+  if(p.andere.length)li.push('<li><span><strong>Mit einem Belag, der nicht in dieser Mappe steht:</strong> '+raum(p.andere)+'</span></li>');
+  for(const x of p.anders)li.push('<li><span><strong>'+esc(x.code)+':</strong> im Modell '+zahl(x.plan)+' m², in der Liste '+zahl(x.liste)+' m²</span></li>');
+  return li.length?'<div class="mm-intern"><strong>Nur im Büro sichtbar</strong><ul>'+li.join('')+'</ul>'+(p.legende.length?'<button type="button" class="pd-link" data-act="im-modell" data-z="'+esc(p.legende[0].id)+'">Im Modell zuordnen</button>':'')+'</div>':'';
 }
 async function mappeLaden(v,{neu=false}={}){
   const ids=[...new Set(mappePunkte(v).flatMap(z=>K.optionen(z.daten).map(o=>o.produkt_id)).filter(Boolean))];
@@ -2586,9 +2632,11 @@ async function mappeLaden(v,{neu=false}={}){
     for(const p of pr.data||[])mm.produkte.set(p.id,p);
     for(const id of fehlen)mm.fotos.set(id,(dk.data||[]).filter(d=>d.produkt_id===id));
   }
+  await grundrisseLaden(v,neu).catch(e=>{console.warn('Mustermappe · Grundrisse',e?.message);mm.grundrisse=mm.grundrisse||[]});
   const pf=M.allePfade(mappeJetzt(v));
   const alle=[...pf.produkt,...ids.flatMap(id=>(mm.fotos.get(id)||[]).map(d=>d.storage_path))];
   await Promise.all([signiere(M.BUCKET_PRODUKTE,alle),signiere(M.BUCKET,pf.mappe)]);
+  if(mm.grundrisse?.length)await farbenLaden(v);
 }
 function mappeNachladen(v){
   if(mm.geladen===v.id||mm.laedt)return;
@@ -2668,7 +2716,7 @@ function renderMappe(){
     const z=zeilen.entscheidungsliste.find(q=>q.id===x.punkt);
     return !!z&&K.optionen(z.daten).some(o=>o.produkt_id&&(x.typ!=='material'||o.id===x.option)&&M.veraltet(o,mm.produkte.get(o.produkt_id)));
   };
-  const hinzu=[['frei','Freie Seite · Bild oder PDF'],['uebersicht','Übersicht'],['deckblatt','Deckblatt']].concat(...inh.punkte.map(p=>
+  const hinzu=[...(belaegeDerMappe(v).length?[['plan','Belagspläne aus dem Modell']]:[]),['frei','Freie Seite · Bild oder PDF'],['uebersicht','Übersicht'],['deckblatt','Deckblatt']].concat(...inh.punkte.map(p=>
     [['vergleich|'+p.id,(p.code||p.nr)+' · Vergleich']].concat(p.optionen.map(o=>['material|'+p.id+'|'+o.id,(p.code||p.nr)+' · '+o.id+' '+K.kurz(o.name,28)+' · Material']))));
   const nav='<nav class="mm-nav mm-streifen" aria-label="Seiten der Mappe"><div class="mm-streifen-kopf"><h2>Seiten · '+seiten.length+'</h2>'+
       '<span class="mm-plus"><button type="button" class="mm-plus-knopf" data-act="mm-plus" aria-haspopup="true" aria-expanded="false" aria-label="Seite oder Position hinzufügen" title="Seite oder Position hinzufügen">+</button>'+
@@ -2921,6 +2969,7 @@ function anforderungenHtml(z,varianten){
     m.zeilen.map(r=>'<tr><th scope="row">'+esc(r.anforderung)+'</th>'+varianten.map(o=>zelle(r,o)).join('')+'</tr>').join('')+'</tbody></table></div>';
 }
 function mappeHinweise(v,seite){
+  if(seite?.typ==='plan')return planHinweise(v,seite);
   const z=seite&&['vergleich','material'].includes(seite.typ)?zeilen.entscheidungsliste.find(x=>x.id===seite.punkt):null;
   if(!z)return '';
   const opts=K.optionen(z.daten).filter(o=>o.produkt_id&&(seite.typ!=='material'||o.id===seite.option));
@@ -3001,6 +3050,12 @@ function mappeSeitenleiste(v,inh,seite){
       '<label class="pd-feld"><span>Seite im PDF</span><input class="pd-in" type="number" min="1" max="2000" data-act="mm-pdf-seite" value="'+esc(seite.pdf_seite||1)+'"></label>'+
       '<label class="btn">'+(seite.bild?.pfad?'Anderes Bild oder PDF':seite.typ==='frei'?'Bild oder PDF hochladen':'Titelbild hochladen')+'<input type="file" class="pb-datei" hidden accept="image/jpeg,image/png,image/webp,application/pdf" data-act="mm-datei"></label>'+
       (seite.bild?.pfad?' <button type="button" class="btn" data-act="mm-bild-weg">Bild entfernen</button>':'');
+  }else if(seite?.typ==='plan'){
+    const p=inh.plaene?.[seite.id],mass=p?BP.massstaebe(seite.gedreht?[p.mass[1],p.mass[0]]:p.mass,M.planRahmen(seite).breite,M.planRahmen(seite).hoehe):[],wahl=(k,l,werte,jetzt)=>'<label class="pd-feld"><span>'+esc(l)+'</span><select class="pd-in" data-act="mm-plan" data-k="'+k+'">'+werte.map(([w,t])=>'<option value="'+esc(w)+'"'+(String(w)===String(jetzt||'')?' selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label>';
+    const namen=(mm.grundrisse||[]).map(g=>g.name);if(seite.geschoss&&!namen.includes(seite.geschoss))namen.unshift(seite.geschoss);
+    karte+='<p class="meta">Der Grundriss kommt aus dem Modell, die Beläge aus der Entscheidungsliste. Welcher Raum welchen bekommt, steht unter «Modell», «Räume».</p>'+wahl('geschoss','Geschoss',namen.map(n=>[n,n]),seite.geschoss)+
+      (BL.strategien(belaegeDerMappe(v)).length>1||seite.strategie?wahl('strategie','Strategie',[['A','Strategie A'],['B','Strategie B']],seite.strategie):'')+(p?wahl('massstab','Maßstab',[['','automatisch, 1:'+mass[0]],...[...mass].sort((a,b)=>a-b).map(m=>[m,'1:'+m])],seite.massstab):'')+
+      '<div class="mm-wahl">'+zeige('flaechen','Flächen in den Räumen')+'<label><input type="checkbox" data-act="mm-plan" data-k="gedreht"'+(seite.gedreht?' checked':'')+'> Um 90° gedreht</label></div>';
   }else karte+='<p class="meta">Die Übersicht entsteht aus den Positionen; bei Strategie A und B getrennt.</p>';
   karte+='<div class="mm-knoepfe"><button type="button" class="btn" data-act="mm-hoch" aria-label="Seite nach oben">↑</button><button type="button" class="btn" data-act="mm-runter" aria-label="Seite nach unten">↓</button>'+
     '<button type="button" class="btn" data-act="mm-seite-weg">Seite entfernen</button></div></section>';
@@ -3010,7 +3065,7 @@ function mappeSeitenleiste(v,inh,seite){
     position='<section class="card"><h2>Position '+esc(m.code||K.nummer('entscheidungsliste',z.nr))+'</h2>'+
       '<div class="pd-zwei">'+mmFeld(z,'code','Code im Plan',{platz:'B2'})+mmFeld(z,'bezeichnung','Bezeichnung',{platz:'Holz – Eiche'})+'</div>'+
       '<label class="pd-feld"><span>Strategie</span><select class="pd-in" id="mf-'+z.id+'-strategie" data-mmfeld="strategie" data-z="'+z.id+'">'+M.STRATEGIEN.map(([k,l])=>'<option value="'+k+'"'+(k===(m.strategie||'')?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>'+
-      mmFeld(z,'zonen','Zonen',{platz:'z. B. Ausstellung 537 m² · Kabinett 45'})+mmFeld(z,'flaeche','Fläche',{platz:'z. B. 630 m²'})+
+      mmFeld(z,'zonen','Zonen',{platz:'z. B. Büro 30 · Flur EG 12 m²'})+mmFeld(z,'flaeche','Fläche',{platz:'z. B. 42 m²'})+
       mmFeld(z,'anforderungen','Anforderungen',{platz:'z. B. R9 · Aufbau ≤ 15 mm',lang:true})+mmFeld(z,'hinweise','Zu beachten',{platz:'für den Bauherrn',lang:true})+
       '<div class="pd-zwei">'+mmFeld(z,'kosten','Kostenrahmen',{platz:'z. B. 60–215 €/m²'})+mmFeld(z,'kosten_beleg','Beleg',{platz:'z. B. Richtwerte'})+'</div>'+
       '<label class="pd-feld"><span>Empfehlung des Büros</span><select class="pd-in" id="mf-'+z.id+'-empfehlung" data-mmfeld="empfehlung" data-z="'+z.id+'"><option value="">offen</option>'+opts.map(o=>'<option'+(o.id===z.daten.empfehlung?' selected':'')+'>'+esc(o.id)+'</option>').join('')+'</select></label>'+
@@ -3127,7 +3182,7 @@ function optionenPatch(z,oid,f){
 }
 function seiteNeu(v,wert){
   const [typ,punkt,option]=String(wert||'').split('|');
-  if(!M.SEITEN[typ])return;
+  if(!M.SEITEN[typ])return;if(typ==='plan')return plaeneNeu(v);
   const seite={id:M.neueId(),typ,...(punkt?{punkt}:{}),...(option?{option}:{})};
   const liste=M.seitenVon(v.daten),i=liste.findIndex(x=>x.id===mm.seite);
   liste.splice(i<0?liste.length:i+1,0,seite);
@@ -3771,7 +3826,7 @@ function mappeKlickInnen(act,el,v){
   }
 }
 const MM_AENDERUNG={'mm-zeige':'Anzeige auf der Seite geändert','mm-seite-option':'Kandidaten der Seite geändert',
-  'mm-material-option':'Variante der Seite geändert'};
+  'mm-material-option':'Variante der Seite geändert','mm-plan':'Belagsplan geändert'};
 function mappeAenderung(el){
   const v=vorlageZeile();if(!v||!istMappe(v))return false;
   const text=el.matches('[data-mmfeld]')?'Angaben der Position geändert':MM_AENDERUNG[el.dataset.act];
@@ -3792,6 +3847,7 @@ function mappeAenderungInnen(el,v){
     seitePatch(v,seite.id,{optionen:alle.filter(i=>auf.includes(i))});spaeterRendern();return true;
   }
   if(act==='mm-material-option'&&seite){seitePatch(v,seite.id,{option:el.value});spaeterRendern();return true}
+  if(act==='mm-plan'&&seite){seitePatch(v,seite.id,{[el.dataset.k]:el.type==='checkbox'?el.checked:el.dataset.k==='massstab'?Number(el.value)||0:el.value});spaeterRendern();return true}
   if(act==='mm-pdf-seite'&&seite){seitePatch(v,seite.id,{pdf_seite:Math.max(1,Math.floor(Number(el.value))||1)});return true}
   if(act==='mm-datei'&&seite){const f=el.files?.[0];if(f)void sicher(()=>freiesBild(v,seite.id,f));return true}
   if(el.matches('[data-mmfeld]')){

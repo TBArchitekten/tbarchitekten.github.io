@@ -17,7 +17,7 @@ function beispiel(){
   const oa=M.kandidat([],produkt('p1'),{produkt:'BO-01 · Parkett Eiche geölt · Holz AG'});
   Object.assign(oa,{kennwert:'189,69 €/m²',kennwert_quelle:'Kostenberechnung T-90 Altbau, Zeile 12',kennwert_beleg:'Angebot 2025, fortgeschrieben auf 2026-Q4'});
   const ob=M.kandidat([oa],produkt('p2',{name:'Stein <script>alert(1)</script>',merkmale:[]}));
-  a.optionen=[oa,ob];a.empfehlung='A';a.frage='Welcher Belag für das Obergeschoss?';a.muster.zonen='Ausstellung 537 m²';a.muster.flaeche='630 m²';
+  a.optionen=[oa,ob];a.empfehlung='A';a.frage='Welcher Belag für das Obergeschoss?';a.muster.zonen='Halle 310 m²';a.muster.flaeche='365 m²';
   const b=M.neuePosition({code:'B3',bezeichnung:'Linoleum',strategie:'B'});
   const c=M.neuePosition({code:'B5',bezeichnung:'Feinsteinzeug'});
   const za={id:'e1',nr:4,daten:a},zb={id:'e2',nr:5,daten:b},zc={id:'e3',nr:6,daten:c};
@@ -89,7 +89,7 @@ test('Bearbeiten: Texte direkt auf der Seite mit festen ids, Daten der Position 
   const s3=M.seiteHtml(inh.seiten[2],inh,{nr:3,gesamt:5,modus:'bearbeiten'});
   // Seit 26.11.2026 steht der Text beim Bearbeiten in denselben Elementen wie im PDF, nur zum Hineinschreiben.
   assert.match(s3,/<p class="mm-frage mm-ed" id="mm-e1-frage" data-mmtext="frage" data-z="e1" contenteditable="plaintext-only" role="textbox" aria-multiline="true"/);
-  assert.match(s3,/id="mm-e1-begruendung"/);assert.match(s3,/<p>Ausstellung 537 m²\n630 m²<\/p>/);
+  assert.match(s3,/id="mm-e1-begruendung"/);assert.match(s3,/<p>Halle 310 m²\n365 m²<\/p>/);
   assert.doesNotMatch(s3,/<textarea/);
   assert.match(s3,/<p class="mm-name"><b>A · <\/b><span class="mm-fett mm-ed" id="mm-e1-A-name" data-mmanp="e1\|A\|name" contenteditable="plaintext-only" role="textbox" data-einzeilig aria-label="Name der Variante" data-leer="Name der Variante">Parkett Eiche geölt<\/span>/);
   assert.match(s3,/Empfehlung/);
@@ -145,13 +145,13 @@ test('Seite der Projektdokumente lädt den Kern vor der Seite, mit Version',()=>
 test('Position ohne Kandidat: im Bearbeiten ein Hinweis, im PDF kein Text für das Büro',()=>{
   const {v,za,zb,zc}=beispiel();
   v.daten.seiten.push({id:'s7',typ:'vergleich',punkt:'e3'});
-  zc.daten.muster.kosten='80–125 €/m²';
+  zc.daten.muster.kosten='90–140 €/m²';
   const inh=M.mappeInhalt(v,[za,zb,zc]);
   const s7=inh.seiten.find(x=>x.id==='s7');
   assert.match(M.seiteHtml(s7,inh,{modus:'bearbeiten'}),/Noch kein Kandidat/);
   const druck=M.seiteHtml(s7,inh,{modus:'druck'});
   assert.doesNotMatch(druck,/Noch kein Kandidat|Bibliothek wählen/);
-  assert.match(druck,/80–125 €\/m²/);
+  assert.match(druck,/90–140 €\/m²/);
 });
 
 // Gari, 25.11.2026: Die Mustermappe ist ein eigenes Werkzeug (Tools › Mustermappe) und im Projekt ein Reiter in Work,
@@ -174,7 +174,7 @@ test('Werkzeug Mustermappe: Mappen je Projekt, nicht mehr im Projektstart; die M
   assert.match(js,/if\(neu\)history\.replaceState\(null,'',url\(\{werkzeug:ui\.werkzeug,projekt:pid\}\)\);/);
   assert.match(js,/if\(neu&&IM_REITER\)zeichne\('<div class="pd-wrap"><p class="meta">Neue Mustermappe …<\/p><\/div>',null\);else render\(\);/);
   const html=readFileSync(new URL('../projektdokumente.html',import.meta.url),'utf8');
-  assert.match(html,/projektdokumente\.css\?v=office29/);assert.match(html,/projektdokumente\.js\?v=office58/);
+  assert.match(html,/projektdokumente\.css\?v=office30/);assert.match(html,/projektdokumente\.js\?v=office59/);
 });
 
 // Gari, 26.11.2026: Layouts nach dem Erzeugen bearbeiten. Texte aus der Bibliothek nur für diese Mappe ändern (markiert,
@@ -284,7 +284,7 @@ test('Seite: Hinweise mit «zurücksetzen», Dialog «Bild ändern», eigene Bil
   assert.match(css,/\.mm-ed\.mm-geaendert,\.mm-kennwerte\.mm-geaendert\{box-shadow:inset 0 0 0 calc\(var\(--mm\) \* \.35\) var\(--m-information\)\}/);
   assert.match(css,/\.mm-rahmen\{position:relative;overflow:hidden\}/);
   const kern=readFileSync(new URL('../mustermappe-kern.js',import.meta.url),'utf8');
-  assert.match(readFileSync(new URL('../projektdokumente.html',import.meta.url),'utf8'),/mustermappe-kern\.js\?v=office5/);
+  assert.match(readFileSync(new URL('../projektdokumente.html',import.meta.url),'utf8'),/mustermappe-kern\.js\?v=office6/);
   assert.ok(kern.includes('Anpassen für diese Mappe (Gari, 26.11.2026)'));
 });
 

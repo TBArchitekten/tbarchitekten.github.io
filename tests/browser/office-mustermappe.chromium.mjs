@@ -142,15 +142,15 @@ test('Mappe anlegen, Position mit Code, Kandidaten aus der Bibliothek, Texte auf
   assert.equal(await page.locator('.mm-buehne .mm-geaendert').count(),0,'nichts geändert: nichts markiert');
   // Texte auf der Seite und Angaben der Position rechts.
   await page.locator('#mm-'+e.id+'-frage').fill('Welcher Belag für das Obergeschoss?');
-  await page.locator('#mf-'+e.id+'-zonen').fill('Ausstellung 537 m²');await page.locator('#mf-'+e.id+'-zonen').press('Tab');
+  await page.locator('#mf-'+e.id+'-zonen').fill('Halle 310 m²');await page.locator('#mf-'+e.id+'-zonen').press('Tab');
   await page.locator('#mf-'+e.id+'-empfehlung').selectOption('A');
   await page.locator('.mm-buehne',{hasText:'Empfehlung: Variante A.'}).waitFor();
   await page.locator('#mm-'+e.id+'-begruendung').fill('Passt in den Deckel des Bodentanks.');
   await gespeichert(page);
   e=(await zeilen(page,'entscheidungsliste'))[0];
-  assert.equal(e.daten.frage,'Welcher Belag für das Obergeschoss?');assert.equal(e.daten.muster.zonen,'Ausstellung 537 m²');
+  assert.equal(e.daten.frage,'Welcher Belag für das Obergeschoss?');assert.equal(e.daten.muster.zonen,'Halle 310 m²');
   assert.equal(e.daten.empfehlung,'A');assert.equal(e.daten.begruendung,'Passt in den Deckel des Bodentanks.');
-  assert.match(await buehne.innerText(),/Ausstellung 537 m²/);
+  assert.match(await buehne.innerText(),/Halle 310 m²/);
   // Nur im Büro: was im Datenblatt fehlt, steht neben der Seite, nicht auf ihr.
   assert.match(await page.locator('.mm-intern').innerText(),/nicht im Datenblatt: R-Gruppe/);
   assert.doesNotMatch(await buehne.innerText(),/R-Gruppe/);
@@ -893,7 +893,7 @@ test('Etappe 2: Rahmen auf dem Raster, Rückgängig, Zuschneiden auf der Seite, 
   await page.locator('.mm-layout-karte button',{hasText:'Zonen einblenden'}).waitFor();
   assert.equal(await page.locator('.mm-buehne [data-mmr="zonen"]').count(),0);
   assert.deepEqual((await layout())['vergleich-2'].zonen,{aus:true});
-  assert.doesNotMatch(await page.locator('.mm-druck .mm-blatt[data-seite="'+seiteId+'"]').innerHTML(),/Ausstellung 537/,'ausgeblendet auch im PDF');
+  assert.doesNotMatch(await page.locator('.mm-druck .mm-blatt[data-seite="'+seiteId+'"]').innerHTML(),/Halle 310/,'ausgeblendet auch im PDF');
   await page.locator('.mm-layout-karte button',{hasText:'Zonen einblenden'}).click();
   await page.locator('.mm-buehne [data-mmr="zonen"]').waitFor();
   // Ein Text ist nach dem Verlassen ein Schritt im Verlauf.

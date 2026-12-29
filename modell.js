@@ -4,7 +4,7 @@
    Rechnen: ifc-lesen.js, modell-masse.js, modell-gestalt.js, modell-kern.js · Bild: modell-3d.js · zurück nach Archicad: modell-bcf.js */
 (()=>{
 'use strict';
-const K=window.TBA_MODELL,L=window.TBA_MODELL_LESER,D3=window.TBA_MODELL_3D,BCF=window.TBA_MODELL_BCF,EX=window.TBA_PROJEKTDOKUMENTE_EXPORT,FE=window.TBA_FENSTER,BT=window.TBA_MODELL_BAUTEILE,RA=window.TBA_MODELL_RAEUME,sb=window.MINDS_SUPABASE;
+const K=window.TBA_MODELL,L=window.TBA_MODELL_LESER,D3=window.TBA_MODELL_3D,BCF=window.TBA_MODELL_BCF,EX=window.TBA_PROJEKTDOKUMENTE_EXPORT,FE=window.TBA_FENSTER,BT=window.TBA_MODELL_BAUTEILE,RA=window.TBA_MODELL_RAEUME,PL=window.TBA_MODELL_PLAN,sb=window.MINDS_SUPABASE;
 const root=document.getElementById('mo'),inApp=!!window.WINDOW_NATIVE?.available,params=new URLSearchParams(location.search),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug',BUCKET='minds-work',GRENZE=50*1024*1024,VORRAT='tba-modelle';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),$=q=>root.querySelector(q),$$=q=>[...root.querySelectorAll(q)];
@@ -24,7 +24,10 @@ const oeffneWerkzeug=(kind,adresse,mehr={})=>{if(IM_REITER)window.parent.postMes
 /* Der Reiter «Bauteile»: Kosten, Aufbau, Produkte und Entscheidungen an jedem Bauteil (modell-bauteile.js) */
 const bt=BT.einrichten({sb,projekt:PROJEKT,stand:()=>m,bild:()=>bild,geschoss:()=>geschoss,ton,tabelle:(was,blatt)=>tabelle(was,blatt),merke:ids=>merke(ids),neu:()=>{if(m&&(reiter==='bauteile'||reiter==='raeume'))wechsle();if(m&&gewaehlt!==null)waehle(gewaehlt)},oeffne:(kind,mehr)=>oeffneWerkzeug(kind,{kosten:'./kostenberechnung.html?id='+encodeURIComponent(mehr.id||'')+'#'+new URLSearchParams({tab:'positionen',position:mehr.position||''}),listen:'./projektdokumente.html?'+new URLSearchParams({projekt:PROJEKT,liste:'entscheidungsliste',zeile:mehr.id||''}),produkte:'./produktbibliothek.html?'+new URLSearchParams({projekt:PROJEKT,id:mehr.id||''})}[kind],mehr)});
 /* Der Reiter «Räume»: Nutzung und Beläge im Grundriss (modell-raeume.js) */
-const ra=RA.einrichten({sb,stand:()=>m,bild:()=>bild,geschoss:()=>geschoss,schnitt:id=>schnitt(id),ton,kennung:id=>kennung(id),daten:bt.daten,farben:bt.farben,farbe:bt.farbe,darf:()=>darf,team:()=>insTeam(),tabelle:(was,blatt)=>tabelle(was,blatt),melde});
+const ra=RA.einrichten({sb,stand:()=>m,bild:()=>bild,geschoss:()=>geschoss,schnitt:id=>schnitt(id),ton,kennung:id=>kennung(id),daten:bt.daten,farben:bt.farben,farbe:bt.farbe,darf:()=>darf,team:()=>insTeam(),tabelle:(was,blatt)=>tabelle(was,blatt),melde,sage:()=>kanal?.postMessage({projekt:PROJEKT})});
+// Die Entscheidungsliste steht oft in einem zweiten Reiter offen; was dort gespeichert wird, gilt gleich auch hier, und umgekehrt.
+const kanal=typeof BroadcastChannel==='function'?new BroadcastChannel('tba-office-listen'):null;let kanalUhr=null;
+if(kanal)kanal.onmessage=e=>{if(e.data?.projekt!==PROJEKT||!bt.daten())return;clearTimeout(kanalUhr);kanalUhr=setTimeout(()=>void bt.nochmal(),300)};
 /* Aus einem anderen Werkzeug: #position=, #typ=, #entscheidung= und #produkt= zeigen ihre Bauteile, ein Maß seine Stelle am Haus */
 let ziel=(()=>{const q=new URLSearchParams(location.hash.slice(1)),z={position:q.get('position'),typ:q.get('typ'),entscheidung:q.get('entscheidung'),produkt:q.get('produkt'),mass:params.get('mass')},k=Object.keys(z).find(x=>z[x]);return k?{[k]:z[k]}:null})();
 function hin(z){
@@ -77,6 +80,7 @@ async function lade(quelle){
     if(ziel)hin(ziel);
     // Ein abgelegter Stand, den eine ältere Fassung gemessen hat oder noch niemand: seine Maße gehören zum Projekt.
     if(m.datei&&m.datei.id===staende()[0]?.id&&darf&&(angaben.haus_modell?.id!==m.datei.id||angaben.haus_modell?.version!==K.VERSION))await schreibe(true);
+    if(m.datei&&m.datei.id===staende()[0]?.id)void zeichneAb();
   }catch(e){if(mein!==lauf)return;console.warn('Modell',name,e?.message);warten('');if(m){rahmen();await zeigeBild()}else leer(null);melde(e?.message?.startsWith('Die Datei')?e.message:L.grund(e),true)}
 }
 
@@ -152,7 +156,7 @@ async function alles(id){
 }
 
 // ---------- Prüfen ----------
-const kennung=id=>{const t=m.teil.get(id)||m.e.modell.raeume.find(r=>r.id===id),k=s(t?.kennung||t?.guid);let h=2166136261;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)};
+const kennung=id=>K.kurz(m.teil.get(id)||m.e.modell.raeume.find(r=>r.id===id));
 /* Alle Befunde dieses Stands; gewollt: Jemand hat gesagt, dass es so sein soll, und seither kam kein Bauteil dazu. */
 function befunde(){
   if(!m)return [];if(m.befunde)return m.befunde;const g=angaben.modell_gewollt||{};
@@ -251,8 +255,18 @@ async function legeAb(knopf){
     }
     dateien=[f,...dateien.filter(x=>x.id!==f.id)];m.datei=f;
     if(recht?.haeuser?.length>1&&!hausName()){const n=await FE.waehle('Welches Haus zeigt das Modell?',recht.haeuser.map(x=>({id:x,name:x})),{knopf:'Übernehmen'});if(n?.id)angaben.haus_modell={...(angaben.haus_modell||{}),haus:n.id}}
-    const gut=await schreibe(false);$('.mo-kopf').outerHTML=kopf();if(['baurecht','staende'].includes(reiter))wechsle();if(gut)melde('Liegt im Projekt. «Baurecht» rechnet mit diesen Maßen.');
+    const gut=await schreibe(false);void zeichneAb();$('.mo-kopf').outerHTML=kopf();if(['baurecht','staende'].includes(reiter))wechsle();if(gut)melde('Liegt im Projekt. «Baurecht» rechnet mit diesen Maßen.');
   }catch(e){console.warn('Ablegen',e?.message);knopf.disabled=false;knopf.textContent=text;melde(/passen 50 MB/.test(e?.message)?e.message:'Nicht abgelegt. Bitte noch einmal versuchen.',true)}
+}
+/* Die Grundrisse des abgelegten Stands, für den Belagsplan der Mustermappe (modell-plan.js). Fehlen sie, fehlt nur dieser Plan; beim nächsten Öffnen kommen sie nach. */
+const GRUNDRISSE='office_modell_grundrisse';
+async function zeichneAb(){
+  const f=m?.datei,schluessel=m?.schluessel;if(!f||!imTeam)return;
+  try{
+    const da=await sb.from(GRUNDRISSE).select('nr,version').eq('datei_id',f.id).limit(100);if(da.error)throw Error(da.error.message);if(da.data?.length&&da.data.every(x=>x.version===PL.VERSION))return;
+    const l=await L.grundrisse(schluessel),stand=/^\d{4}-\d\d-\d\d/.exec(s(m?.e.modell.datei.erstellt))?.[0]||null;if(!l.length||m?.datei?.id!==f.id)return;
+    const r=await sb.from(GRUNDRISSE).upsert(l.map(g=>({datei_id:f.id,nr:g.nr,project_id:PROJEKT,name:g.name,hoehe:g.hoehe,stand,version:PL.VERSION,daten:g.daten})),{onConflict:'datei_id,nr'}).select('nr');if(r.error)throw Error(r.error.message);
+  }catch(e){console.warn('Grundrisse',e?.message)}
 }
 /* Die Maße, Räume und Mengen des Stands zum Projekt */
 async function schreibe(leise){const w=K.steckbrief({id:m.datei.id,name:m.name,ergebnis:{...m.e,befunde:befunde()},heute:heute(),haus:hausName()});if(leise&&!imTeam)return false;return speichereAngabe('haus_modell',w,m.name.slice(0,400))}
