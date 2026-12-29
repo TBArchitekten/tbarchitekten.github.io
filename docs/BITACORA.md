@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Wer Text und Auswahl verbindet, speichert am besten nur die Ausnahmen. Eine vollständige Liste je Muster hätte jeden Raum verloren, der später dazukommt.
 - Quedó pendiente o sin probar: ein Modell aus einem wirklichen Projekt. Als Nächstes der Belagsplan als Seite der Mustermappe und das Modell in Pages.
 - Nachtrag: PR #528 wurde am 29.12.2026 um 11:18 zusammengeführt; `office-werkzeug-lesen` ausgeliefert um 11:19, 31 Dateien verglichen, alle gleich.
-- PR: (siehe Merge)
+- PR: #529
 
 ---
 
