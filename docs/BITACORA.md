@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Der größte Fehler fiel erst an wirklichen Zahlen auf. Ein Kostenvergleich über eine einzige Position bekam das Budget des ganzen Gewerks; die Prognose hätte «unter dem Budget» gesagt, wo «darüber» stimmt. Erfundene Daten sind zu ordentlich dafür: Jedes Gewerk hatte dort genau eine Vergabe. Jetzt gibt es Tests mit mehreren Vergleichen je Gewerk, mit zweien auf derselben Stelle und mit beliebigen Verknüpfungen. Zwei Fehler sah nur der Browser. Seite und Blatt trugen dasselbe Merkmal, und eine Korrektur schrieb die Prüfung in das Bild der Rechnung. Und pdf.js 6 gibt Anhänge erst auf eine zweite Frage heraus; ohne sie wäre jede E-Rechnung still zur KI gegangen. Wer nicht im Team ist, bekommt von der Datenbank keine Aufträge; die Seite sagt das jetzt, statt eine Prognose ohne sie zu zeigen.
 - Quedó pendiente o sin probar: die erste wirkliche Rechnung. Ob «Braucht Sie» an Fristen von Rechnungen erinnern soll (Vorschlag an Gari, nicht gebaut).
 - Nachtrag: PR #534 wurde am 29.12.2026 um 22:05 zusammengeführt, `office-werkzeug-lesen` ausgeliefert um 22:07; 17 Dateien verglichen, alle gleich. PR #535 um 22:26 zusammengeführt; beide Migrationen angewendet um 22:27, `isabella-chat`, `office-baurecht-ai` und `office-projekt-check` ausgeliefert um 22:28, `isabella-chat-runner` entfernt um 22:30; 10 Dateien verglichen, alle gleich.
-- PR: (siehe Merge)
+- PR: #536
 
 ---
 
