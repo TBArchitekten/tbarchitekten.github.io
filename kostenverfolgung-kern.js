@@ -62,9 +62,11 @@ function ausVergabe(zeile,{L,P,D}){
 /* zeile: aus office_kostenvergleiche {id, titel, state}. K: kostenvergleich-kern.js, R: kosten-rechnen.js, kobe: Stand der Kostenberechnung. */
 function ausKostenvergleich(zeile,{K,R,kobe=null}){
   const st=K.normalisiere(zeile?.state||{}),r=K.rechne(st,{R,kobe}),mit=st.zeilen.filter(z=>z.gruppe==='vergleichbar'),out={id:s(zeile.id),nr:'',titel:s(zeile.titel)||s(st.titel)||'Kostenvergleich',gewerke:[],
-    positionen:[...new Set(mit.flatMap(z=>[...z.kobe.positionen,z.uebernommen?.position]).filter(Boolean))],kgs:[...new Set(mit.flatMap(z=>z.kobe.kgs))],angebote:st.bieter.length,angebot:null,vorschlag:null};
+    positionen:[...new Set(mit.flatMap(z=>[...z.kobe.positionen.flatMap(id=>kobe?K.gemeint(kobe,z.kobe,id,R):[id]),z.uebernommen?.position]).filter(Boolean))],kgs:[...new Set(mit.flatMap(z=>z.kobe.kgs))],ohneKobe:[],angebote:st.bieter.length,angebot:null,vorschlag:null};
   const erster=st.bieter.find(b=>r.rang[b.id]?.netto===1),nimm=b=>({cent:r.bieter[b.id].wertung.netto,je:new Map()});if(erster)out.angebot=nimm(erster);
   const b=st.bieter.find(x=>x.id===st.vergabe.bieter);if(b&&r.bieter[b.id].wertung.netto>0n)out.vorschlag={...nimm(b),firma:s(b.name),vollstaendig:r.bieter[b.id].vollstaendig};
+  // Was angeboten ist und wozu in der Kostenberechnung nichts steht: Steht es dort an anderer Stelle, zählte es doppelt.
+  const wer=out.vorschlag?b:erster;if(kobe&&wer)out.ohneKobe=r.zeilen.filter(z=>z.gruppe==='vergleichbar'&&z.werte[wer.id]?.nutzbar&&(z.kobe.quelle!=='verknuepft'||!z.kobe.wert)).map(z=>s(mit.find(q=>q.id===z.id)?.titel)||'ohne Titel');
   return out;
 }
 
@@ -109,6 +111,8 @@ function zahlung({leistung,vor=0n,art='abschlag',bedingungen:b={},auftrag=null,e
 }
 
 /* ---------- Budget und Einheiten ---------- */
+// Vergaben und Kostenvergleiche, die gelten: alle, die nicht abgelegt sind, und die, auf denen ein Auftrag beruht. feld: vergabe_id oder kostenvergleich_id
+const geltende=(zeilen,auftraege,feld)=>(zeilen||[]).filter(z=>!z.is_archived||(auftraege||[]).some(a=>!a.is_archived&&a[feld]&&a[feld]===z.id));
 /* Welche Kostenberechnung zählt, die erste zuerst: die gewählte, sonst eine mit Positionen, die der spätesten Phase, die zuletzt geänderte. kosten: Zeilen aus
    office_kosten_instances mit state; wahl: die Angabe «kostenverfolgung» des Projekts {kosten, stand} */
 function welcheKosten(kosten,wahl={}){
@@ -144,23 +148,39 @@ function bilde({budget=null,heute=null,auftraege=[],nachtraege=[],rechnungen=[],
   for(const id of new Set([...B.keys(),...C.keys()])){const b=B.get(id)||null,c=C.get(id)||null,x=c||b;alle.set(id,{id,b,c,kg:x.kg,code:code(x),von:b?.cent??0n,nach:c?.cent??0n})}
 
   // Welche Einheiten es gibt
-  const einheiten=[],vn=new Map(vergaben.map(v=>[v.id,v])),kn=new Map(vergleiche.map(v=>[v.id,v]));
+  const einheiten=[],vn=new Map(vergaben.map(v=>[v.id,v])),kn=new Map(vergleiche.map(v=>[v.id,v])),hatPreis=e=>cent(e.auftrag?.auftrag_cent)!==null||!!(e.vergabe&&(e.vergabe.lv||e.vergabe.angebot||e.vergabe.vorschlag));
   const neu=(id,x)=>{const e={id,auftrag:null,vergabe:null,vergleich:null,positionen:[],...x},q=e.auftrag,v=e.vergabe||e.vergleich;e.nr=s(q?.nr)||s(v?.nr);e.titel=s(q?.titel)||s(v?.titel);
-    const c=(q?.gewerke?.length?q.gewerke:v?.gewerke?.length?v.gewerke:[G.ausTitel(e.titel)]).map(k=>katalog.aufloesen(k)).filter(Boolean);e.codes=new Set(c.map(k=>katalog.eintrag(k)?.basis||k));e.kgs=q?.gewerke?.length?[]:e.vergabe?.kgs||[];einheiten.push(e);return e};
+    const c=(q?.gewerke?.length?q.gewerke:v?.gewerke?.length?v.gewerke:[G.ausTitel(e.titel)]).map(k=>katalog.aufloesen(k)).filter(Boolean);e.codes=new Set(c.map(k=>katalog.eintrag(k)?.basis||k));e.kgs=q?.gewerke?.length?[]:e.vergabe?.kgs||[];e.ohne=new Set((q?.positionen_weg||[]).map(s));einheiten.push(e);return e};
+  const passt=(e,x,streng)=>e.codes.has(x.code)&&!e.ohne.has(x.id)&&(!e.kgs.length||e.kgs.some(g=>unter(x.kg,g)||!streng&&unter(g,x.kg)));
+  // Was ein Kostenvergleich ersetzt: die verknüpften Positionen und Kostengruppen, gleich zu welchem Gewerk sie gehören
+  const sinn=new Map(vergleiche.map(k=>[k,[...alle.values()].filter(x=>k.positionen.includes(x.id)||k.kgs.some(g=>unter(x.kg,g)))])),wert=l=>summe(l.map(x=>max(0n,max(x.von,x.nach)))),deckt=(l,m)=>wert(l.filter(x=>m.includes(x)));
   for(const a of auftraege)if(!a.is_archived)neu(s(a.id),{auftrag:a,vergabe:vn.get(s(a.vergabe_id))||null,vergleich:kn.get(s(a.kostenvergleich_id))||null});
   for(const v of vergaben)if(!einheiten.some(e=>e.vergabe===v))neu('v:'+v.id,{vergabe:v});
-  for(const k of vergleiche){
-    if(einheiten.some(e=>e.vergleich===k))continue;const zu=einheiten.find(e=>e.vergabe&&e.vergabe.vergleichId===k.id&&!e.vergleich);if(zu){zu.vergleich=k;continue}
+  // Zuerst, wer sagt, was er ersetzt; einer ohne Verknüpfung nimmt sonst, was anderen gehört.
+  for(const k of [...vergleiche].sort((a,b)=>Number(!sinn.get(a).length)-Number(!sinn.get(b).length))){
+    if(einheiten.some(e=>e.vergleich===k))continue;const l=sinn.get(k);
+    // Richtpreise und die Vergabe, die ihnen folgt, sind eine Einheit, solange die Vergabe selbst noch keinen Preis kennt und beide dasselbe meinen.
+    const folgt=e=>{const q=[...alle.values()].filter(x=>passt(e,x,true)),w=deckt(l,q);return w>0n&&w*2n>=wert(l)&&w*10n>=wert(q)*9n};
+    const zu=einheiten.find(e=>e.vergabe&&e.vergabe.vergleichId===k.id&&!e.vergleich)||einheiten.find(e=>e.vergabe&&!e.vergleich&&!hatPreis(e)&&folgt(e));if(zu){zu.vergleich=k;continue}
     // Derselbe Kostenvergleich noch einmal, oder einer zu einer Vergabe, die es schon gibt: Er sagt etwas zu ihr, ist aber keine zweite Leistung.
-    const c=katalog.aufloesen(G.ausTitel(k.titel)),da=einheiten.find(e=>e.codes.has(c));if(da&&!k.positionen.length){da.vergleich??=k;continue}neu('k:'+k.id,{vergleich:k});
+    const c=katalog.aufloesen(G.ausTitel(k.titel)),da=einheiten.find(e=>e.codes.has(c));if(da&&!l.length){da.vergleich??=k;continue}neu('k:'+k.id,{vergleich:k});
   }
-  // Jede Position gehört zu genau einer: wie es jemand gesagt hat, sonst über die Verknüpfung des Kostenvergleichs, sonst über Gewerk und Kostengruppe.
+  // Jede Position gehört zu genau einer Einheit: wie es jemand gesagt hat, sonst über die Verknüpfung des Kostenvergleichs, sonst über Gewerk und Kostengruppe.
   const frei=new Set(alle.keys()),nimm=(e,id)=>{if(frei.delete(id))e.positionen.push(alle.get(id))},rang=[...einheiten].sort((a,b)=>Number(!!b.auftrag)-Number(!!a.auftrag)||a.nr.localeCompare(b.nr,'de',{numeric:true}));
-  const ohne=new Map(einheiten.map(e=>[e,new Set((e.auftrag?.positionen_weg||[]).map(s))]));
+  // genau: Der Kostenvergleich nennt die Stellen, die er ersetzt. Dann gehören nur sie dazu, nicht das ganze Gewerk.
+  for(const e of einheiten){e.meint=e.vergleich&&!e.auftrag?.gewerke?.length?sinn.get(e.vergleich)||[]:[];e.genau=e.meint.length>0&&!e.vergabe?.kgs.length;e.statt=null}
+  const regel=(l,streng)=>{for(const x of alle.values())if(frei.has(x.id)){const e=l.find(e=>passt(e,x,streng));if(e)nimm(e,x.id)}};
   for(const e of rang)for(const id of e.auftrag?.positionen_dazu||[])if(alle.has(s(id)))nimm(e,s(id));
-  for(const e of rang)if(e.vergleich&&!e.auftrag?.gewerke?.length)for(const x of alle.values())if(!ohne.get(e).has(x.id)&&(e.vergleich.positionen.includes(x.id)||e.vergleich.kgs.some(g=>unter(x.kg,g))&&(!e.codes.size||e.codes.has(x.code))))nimm(e,x.id);
-  const passt=(e,x,streng)=>e.codes.has(x.code)&&!ohne.get(e).has(x.id)&&(!e.kgs.length||e.kgs.some(g=>unter(x.kg,g)||!streng&&unter(g,x.kg)));
-  for(const streng of [true,false])for(const x of alle.values())if(frei.has(x.id)){const e=rang.find(e=>passt(e,x,streng));if(e)nimm(e,x.id)}
+  regel(rang.filter(e=>!e.genau&&hatPreis(e)),true);
+  // Ist beauftragt oder ausgeschrieben, was ein früherer Kostenvergleich meint, gilt die Vergabe; meinen zwei dasselbe, gilt der jüngere.
+  rang.forEach((e,i)=>{
+    if(!e.meint.length||e.vergabe||e.auftrag)return;const w=wert(e.meint);if(w>0n&&wert(e.meint.filter(x=>!frei.has(x.id)))*2n>=w){e.statt=true;return}
+    const f=rang.slice(0,i).find(f=>{if(!f.meint.length||f.statt)return false;const b=deckt(e.meint,f.meint);return b>0n&&b*2n>=w&&b*2n>=wert(f.meint)});if(f)e.statt=f.auftrag||f.vergabe?true:f;
+  });
+  // Nennen zwei verschiedene dieselbe Stelle, gehört sie der, die weniger nennt: der Kamin zum Kamin, nicht zum Holzbau.
+  const eng=rang.filter(e=>e.meint.length&&!e.statt).sort((a,b)=>a.meint.length-b.meint.length);
+  for(const e of eng)for(const x of e.meint)if(!e.ohne.has(x.id))nimm(e,x.id);
+  const offen=rang.filter(e=>!e.genau&&!e.statt);regel(offen,true);regel(offen,false);
   // Was übrig bleibt, steht je Gewerk als noch offen da; ohne Gewerk (Baunebenkosten, Grundstück) je Kostengruppe.
   const rest=new Map();for(const id of frei){const x=alle.get(id),k=x.code?'g:'+x.code:'kg:'+x.kg[0]+'00';if(!rest.has(k))rest.set(k,{id:k,rest:true,auftrag:null,vergabe:null,vergleich:null,nr:'',code:x.code,kg:x.code?'':x.kg[0]+'00',titel:x.code?katalog.name(x.code)||x.code:'',positionen:[],codes:new Set(x.code?[x.code]:[]),kgs:[]});rest.get(k).positionen.push(x)}
   for(const e of rest.values())if(e.positionen.some(x=>x.von||x.nach||x.c?.ohne)){e.uebrig=einheiten.some(u=>u.codes.has(e.code));einheiten.push(e)}
@@ -202,7 +222,13 @@ function bilde({budget=null,heute=null,auftraege=[],nachtraege=[],rechnungen=[],
     preis:[arten('auftrag')&&wort(arten('auftrag'),'ein Auftrag','Aufträge'),arten('vorschlag')&&wort(arten('vorschlag'),'ein Vergabevorschlag','Vergabevorschläge'),arten('angebot')&&wort(arten('angebot'),'ein Angebot','Angebote'),arten('lv')&&wort(arten('lv'),'ein LV','LVs')].filter(Boolean).join(', '),
     planung:'Kostenberechnung seit dem Budget fortgeschrieben',abrechnung:zaehlen.filter(e=>e.ursachen.abrechnung).map(e=>e.titel).slice(0,3).join(', ')};
   const ursachen=URSACHEN.map(([key,titel])=>({key,titel,cent:von(e=>e.ursachen[key]),text:text[key]})).filter(u=>u.cent!==0n);
-  for(const e of neben)hinweise.push({art:'ohne_budget',einheit:e.id,titel:e.titel,cent:e.basis.cent});
+  // bei: wo die Positionen stehen, die auch diese Einheit meint
+  for(const e of neben){
+    if(e.statt===true)continue;const l=(e.meint.length?e.meint:[...alle.values()].filter(x=>passt(e,x,false))).filter(x=>x.von||x.nach),bei=[...new Set(l.map(x=>zaehlen.find(u=>u.positionen.includes(x))).filter(u=>u&&!u.rest))];
+    hinweise.push({art:'ohne_budget',einheit:e.id,titel:e.titel,cent:e.basis.cent,...(bei.length?{bei:bei.slice(0,3).map(u=>u.titel)}:{})});
+  }
+  // Angeboten, aber nichts im Budget: Der Unterschied ist echt, oder es steht dort an anderer Stelle und zählt doppelt.
+  for(const e of zaehlen){e.luecke=e.genau&&!e.auftrag?.positionen_dazu?.length?e.vergleich.ohneKobe||[]:[];if(e.luecke.length)hinweise.push({art:'luecke',einheit:e.id,titel:e.titel,zeilen:e.luecke})}
   const ohneBetrag=von(e=>BigInt(e.ohneBetrag));if(ohneBetrag)hinweise.push({art:'ohne_betrag',zahl:Number(ohneBetrag)});
   for(const x of entscheidungen)if(!x.wie&&x.cent!==null)hinweise.push({art:'entscheidung',nr:x.nr,titel:s(x.thema),cent:x.mehr?.cent??null});
   return {einheiten:zaehlen,neben,summe:su,ursachen,gruppen:nachKostengruppe(zaehlen),zuTun:zuTun(zaehlen,tag),hinweise};
@@ -248,7 +274,7 @@ function satz(e){
   if(e.fertig)return 'abgerechnet';if(e.basis.art==='auftrag')return ['beauftragt',nt].filter(Boolean).join(', ');if(e.basis.art==='vorschlag')return an+' da, es zählt der Vergabevorschlag';
   if(e.basis.art==='angebot')return an+' da, '+(e.basis.n===1?'es zählt':'das günstigste zählt');if(e.basis.art==='lv')return 'LV bepreist, es zählt das LV';
   if(e.vergabe&&e.vergabe.ohnePreis&&!e.entschieden.length)return 'LV noch ohne alle Preise, es zählt die Kostenberechnung';
-  return e.entschieden.length?'entschieden: '+e.entschieden.slice(0,2).join(', '):e.uebrig?'nicht in der Vergabe, es zählt die Kostenberechnung':e.heute===e.budget?'noch offen, es zählt das Budget':'noch offen, es zählt die Kostenberechnung von heute';
+  return e.entschieden.length?'entschieden: '+e.entschieden.slice(0,2).join(', '):e.uebrig?'übrige Positionen, es zählt die Kostenberechnung':e.heute===e.budget?'noch offen, es zählt das Budget':'noch offen, es zählt die Kostenberechnung von heute';
 }
-return Object.freeze({GRUND,STAND_NACHTRAG,STAND_RECHNUNG,URSACHEN,FRIST,cent,teile,prozentVon,inProzent,verteile,ganzeEuro,unter,tage,deTag,ausVergabe,ausKostenvergleich,reihe,bedingungen,fristen,zahlung,welcheKosten,welchesBudget,positionen,bilde,nachKostengruppe,zuTun,satz,rechnungName});
+return Object.freeze({GRUND,STAND_NACHTRAG,STAND_RECHNUNG,URSACHEN,FRIST,cent,teile,prozentVon,inProzent,verteile,ganzeEuro,unter,tage,deTag,ausVergabe,ausKostenvergleich,geltende,reihe,bedingungen,fristen,zahlung,welcheKosten,welchesBudget,positionen,bilde,nachKostengruppe,zuTun,satz,rechnungName});
 });

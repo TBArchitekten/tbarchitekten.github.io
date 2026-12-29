@@ -27,7 +27,14 @@ Abschläge ändern die Prognose nicht, solange sie unter dem Auftrag bleiben. Ge
 
 ## Vergabeeinheiten
 
-Jede Vergabe des Projekts ist eine Einheit. Ihre Gewerke und Kostengruppen sagen, welche Positionen der Kostenberechnung ihr Budget sind. Was niemandem gehört, steht am Ende als «noch offen».
+Jede Vergabe und jeder Kostenvergleich des Projekts ist eine Einheit. Welche Positionen der Kostenberechnung ihr Budget sind, sagen
+
+- bei einer **Vergabe** die Gewerke und Kostengruppen des LV,
+- bei einem **Kostenvergleich** die Positionen und Kostengruppen, die dort verknüpft sind, und nur diese.
+
+Folgt auf einen Kostenvergleich eine Vergabe für dieselbe Leistung, zählt sie, sobald das LV bepreist ist oder Angebote da sind; der Vergleich zählt dann nicht mehr mit. Was niemandem gehört, steht am Ende als «noch offen».
+
+Steht zu einem Teil eines Angebots im Budget nichts, nennt ihn die Seite. **Position dazunehmen** ordnet zu, was dort an anderer Stelle steht; sonst zählte es doppelt.
 
 - **Neue Vergabeeinheit**: für einen Auftrag ohne Ausschreibung, etwa nach einem einzelnen Angebot. Name und Gewerke genügen.
 - **Bearbeiten**: Nummer, Name und Gewerke einer Einheit.

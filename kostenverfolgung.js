@@ -41,18 +41,18 @@ async function start(){
   }catch(e){console.error('Kostenverfolgung',e);fehler(e?.message||'Die Kostenverfolgung ist nicht erreichbar.')}
 }
 async function laden(){
-  const eq=q=>q.eq('project_id',PROJEKT),[kb,va,vg,au,na,re,ge,an,dk,mo]=await Promise.all([eq(sb.from('office_kosten_instances').select('id,phase,updated_at,state')).eq('is_archived',false),eq(sb.from('office_vergaben').select('id,titel,ve,updated_at,state')).eq('is_archived',false),
-    eq(sb.from('office_kostenvergleiche').select('id,titel,updated_at,state')).eq('is_archived',false).order('updated_at',{ascending:false}),eq(sb.from('office_auftraege').select('*')).eq('is_archived',false),eq(sb.from('office_nachtraege').select('*')),
+  const eq=q=>q.eq('project_id',PROJEKT),[kb,va,vg,au,na,re,ge,an,dk,mo]=await Promise.all([eq(sb.from('office_kosten_instances').select('id,phase,updated_at,state')).eq('is_archived',false),eq(sb.from('office_vergaben').select('id,titel,ve,updated_at,is_archived,state')),
+    eq(sb.from('office_kostenvergleiche').select('id,titel,updated_at,is_archived,state')).order('updated_at',{ascending:false}),eq(sb.from('office_auftraege').select('*')).eq('is_archived',false),eq(sb.from('office_nachtraege').select('*')),
     eq(sb.from('office_rechnungen').select('id,project_id,auftrag_id,art,nr,nummer,datum,eingegangen_am,zeitraum,gefordert_cent,geprueft_cent,einbehalt_cent,skonto_cent,zahlbar_cent,stand,geprueft_am,geprueft_von,bezahlt_am,bezahlt_cent,datei_id,vermerk_id,pruefung,notiz,server_revision')).limit(1000),
     sb.from('office_gewerke').select('code,name,stlb,block,reihenfolge,vorlauf_wochen,witterung,aliase,aktiv').order('reihenfolge').limit(200),eq(sb.from('office_projekt_angaben').select('schluessel,wert')).in('schluessel',['kostenverfolgung','ort']),
     eq(sb.from('office_projektdokumente').select('id')).eq('art','entscheidungsliste').limit(1),eq(sb.from('minds_work_files').select('id,name,metadata')).like('name','%.ifc%').limit(50)]);
   if(ge.data?.length)katalog=G.index(ge.data);modell=(mo.data||[]).some(f=>f.metadata?.modell===true);
   const angaben=Object.fromEntries((an.data||[]).map(a=>[a.schluessel,a.wert]));wahl=angaben.kostenverfolgung||{};projekt.adresse=s(angaben.ort?.adresse);kosten=KV.welcheKosten(muss(kb)||[],wahl);
-  roh={vergaben:new Map((va.data||[]).map(v=>[v.id,v])),vergleiche:new Map((vg.data||[]).map(v=>[v.id,v]))};
+  const auf=muss(au)||[],gilt=(r,feld)=>new Map(KV.geltende(muss(r),auf,feld).map(v=>[v.id,v]));roh={vergaben:gilt(va,'vergabe_id'),vergleiche:gilt(vg,'kostenvergleich_id')};
   staende=kosten.length?(muss(await sb.from('office_kosten_versions').select('id,instance_id,label,created_at,abgegeben_am,abgegeben_an,stufe:state->>stufe').in('instance_id',kosten.map(k=>k.id)).order('created_at',{ascending:false}).limit(200))||[]):[];
   kobe=kosten[0]||null;await budgetLaden();
   if(dk.data?.length){const z=await window.TBA_NETZ.alle(()=>sb.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id',dk.data[0].id).order('nr').order('id'));d.zeilen=(z.data||[]).filter(q=>q.daten?.status==='entschieden')}else d.zeilen=[];
-  Object.assign(d,{auftraege:muss(au)||[],nachtraege:muss(na)||[],rechnungen:muss(re)||[]});rechne();
+  Object.assign(d,{auftraege:auf,nachtraege:muss(na)||[],rechnungen:muss(re)||[]});rechne();
 }
 async function budgetLaden(){
   const v=KV.welchesBudget(staende,wahl);budget=null;if(!v)return;const {data}=await sb.from('office_kosten_versions').select('id,state').eq('id',v.id).maybeSingle();if(data?.state?.schema===R.SCHEMA)budget={...v,state:data.state};
@@ -117,7 +117,8 @@ const zuTunZeile=t=>{
   return '<li><span><button type="button" class="kv-link" data-kv="rechnung" data-id="'+t.rechnung.id+'">'+(t.art==='pruefen'?'Rechnung prüfen':'Zahlung offen')+'</button>: '+esc(KV.rechnungName(t.rechnung))+', '+wer+'</span><small class="'+(t.spaet?'spaet':'')+'">'+(t.zahlen===null?eur(t.cent):tausender(KV.teile(t.zahlen,100n))+' € brutto')+(frist?', '+frist:'')+'</small></li>';
 };
 function hinweise(){
-  const l=[],eck=x.hinweise;for(const h of eck.filter(h=>h.art==='ohne_budget'))l.push('«'+esc(h.titel)+'» zählt noch nicht: In der Kostenberechnung findet sich nichts dazu. <button type="button" class="kv-link" data-kv="einheit" data-id="'+esc(h.einheit)+'">Zuordnen</button>');
+  const l=[],eck=x.hinweise;for(const h of eck.filter(h=>h.art==='ohne_budget'))l.push('«'+esc(h.titel)+'» zählt noch nicht: '+(h.bei?'Die Positionen dazu stehen schon bei '+esc(h.bei.map(t=>'«'+t+'»').join(' und '))+'.':'In der Kostenberechnung findet sich nichts dazu.')+' <button type="button" class="kv-link" data-kv="einheit" data-id="'+esc(h.einheit)+'">Zuordnen</button>');
+  const lu=eck.filter(h=>h.art==='luecke');if(lu.length)l.push('Zu Teilen dieser Angebote steht im Budget nichts: '+lu.map(h=>'<button type="button" class="kv-link" data-kv="einheit" data-id="'+esc(h.einheit)+'">'+esc(h.titel)+'</button>').join(', ')+'. Steht es dort an anderer Stelle, zählt es doppelt, bis es zugeordnet ist.');
   const en=eck.filter(h=>h.art==='entscheidung');if(en.length)l.push(esc(wort(en.length,'Entscheidung','Entscheidungen')+' mit Kosten '+(en.length===1?'ist':'sind')+' noch nicht in der Kostenberechnung: '+en.slice(0,3).map(h=>h.titel||h.nr).join(', ')+'.')+' <button type="button" class="kv-link" data-kv="kosten">Dort einrechnen</button>');
   const o=eck.find(h=>h.art==='ohne_betrag');if(o)l.push(esc(wort(o.zahl,'Position','Positionen')+' der Kostenberechnung '+(o.zahl===1?'hat':'haben')+' noch keinen Betrag; so lange ist die Prognose zu niedrig.')+' <button type="button" class="kv-link" data-kv="kosten">Ansehen</button>');
   if(!budget)l.push('Als Budget gilt die Kostenberechnung, wie sie heute steht. Ein abgegebener Stand hält es fest: So bleibt sichtbar, was sich ändert.');
@@ -156,13 +157,14 @@ function rechnungTabelle(e){
 }
 function positionen(e){
   const l=[...e.positionen].filter(p=>p.von||p.nach||p.c?.ohne).sort((a,b)=>a.kg.localeCompare(b.kg)||(b.nach>a.nach?1:-1)),fremd=e.rest?[]:alle().filter(q=>q!==e&&q.rest).flatMap(q=>q.positionen).filter(p=>p.von||p.nach);
-  if(!l.length&&!fremd.length)return '';const nr=p=>s((p.c||p.b).p?.titel)||s((p.c||p.b).p?.bauteiltyp)||R.katalogTitel(kobe.state,p.kg)||'Position';
-  return '<details class="kv-mehr"'+(l.length?'':' open')+'><summary>'+(l.length?wort(l.length,'Position','Positionen')+' der Kostenberechnung':'Noch keine Position der Kostenberechnung zugeordnet')+'</summary><ul class="kv-positionen">'+l.map(p=>'<li><span>'+p.kg+'</span><span>'+esc(nr(p))+(p.nach!==p.von?' <small class="kv-leise klein">Budget '+genau(p.von)+' €</small>':'')+'</span><span>'+(p.c?.ohne?'ohne Betrag':genau(p.nach)+' €')+'</span>'+(darf&&!e.rest?knopfWeg('position-weg',p.id,'Nicht hier'):'<span></span>')+'</li>').join('')+'</ul>'+
-    (darf&&!e.rest&&fremd.length?'<p><button type="button" class="kv-link" data-kv="position-dazu">Position dazunehmen</button></p>':'')+'</details>';
+  const dazu=darf&&!e.rest&&fremd.length?'<button type="button" class="kv-link" data-kv="position-dazu">Position dazunehmen</button>':'',luecke=e.luecke?.length?'<p class="kv-leise klein" style="margin:26px 0 0">Angeboten, im Budget steht dazu nichts: '+esc(e.luecke.join('; '))+'. '+dazu+'</p>':'';
+  if(!l.length&&!fremd.length)return luecke;const nr=p=>s((p.c||p.b).p?.titel)||s((p.c||p.b).p?.bauteiltyp)||R.katalogTitel(kobe.state,p.kg)||'Position';
+  return luecke+'<details class="kv-mehr"'+(l.length?'':' open')+'><summary>'+(l.length?wort(l.length,'Position','Positionen')+' der Kostenberechnung':'Noch keine Position der Kostenberechnung zugeordnet')+'</summary><ul class="kv-positionen">'+l.map(p=>'<li><span>'+p.kg+'</span><span>'+esc(nr(p))+(p.nach!==p.von?' <small class="kv-leise klein">Budget '+genau(p.von)+' €</small>':'')+'</span><span>'+(p.c?.ohne?'ohne Betrag':genau(p.nach)+' €')+'</span>'+(darf&&!e.rest?knopfWeg('position-weg',p.id,'Nicht hier'):'<span></span>')+'</li>').join('')+'</ul>'+
+    (dazu&&!luecke?'<p>'+dazu+'</p>':'')+'</details>';
 }
 function seiteEinheit(e){
-  const a=e.auftrag,ohne=e.auftragNetto===null,gewerk=[...e.codes][0],v=e.vergabe,b=KV.bedingungen(a?.bedingungen),zahlung=[b.einbehalt&&deProzent(b.einbehalt)+' Sicherheitseinbehalt',b.skonto&&b.skonto_tage&&deProzent(b.skonto)+' Skonto binnen '+b.skonto_tage+' Tagen'].filter(Boolean).join(', ');
-  root.innerHTML='<div class="kv-seite kv-eine">'+zurueck('Kostenverfolgung')+'<header class="kv-kopf"><div><h1 tabindex="-1">'+esc(einheitName(e))+'</h1><small>'+esc([a?.firma,KV.satz(e)].filter(Boolean).join(' · '))+'</small></div><div class="kv-tun">'+(modell&&gewerk?'<button type="button" class="btn" data-kv="haus" data-id="'+esc(gewerk)+'">Am Haus zeigen</button>':'')+(v?'<button type="button" class="btn btn-quiet" data-kv="vergabe" data-id="'+v.id+'">Vergabe</button>':'')+(darf?'<button type="button" class="btn btn-quiet" data-kv="bearbeiten">Bearbeiten</button>':'')+'</div></header>'+kette(e)+
+  const a=e.auftrag,ohne=e.auftragNetto===null,gewerk=[...e.codes][0],offen=(q,r)=>q&&!r.get(q.id)?.is_archived,v=offen(e.vergabe,roh.vergaben)?e.vergabe:null,k=offen(e.vergleich,roh.vergleiche)?e.vergleich:null,b=KV.bedingungen(a?.bedingungen),zahlung=[b.einbehalt&&deProzent(b.einbehalt)+' Sicherheitseinbehalt',b.skonto&&b.skonto_tage&&deProzent(b.skonto)+' Skonto binnen '+b.skonto_tage+' Tagen'].filter(Boolean).join(', ');
+  root.innerHTML='<div class="kv-seite kv-eine">'+zurueck('Kostenverfolgung')+'<header class="kv-kopf"><div><h1 tabindex="-1">'+esc(einheitName(e))+'</h1><small>'+esc([a?.firma,KV.satz(e)].filter(Boolean).join(' · '))+'</small></div><div class="kv-tun">'+(modell&&gewerk?'<button type="button" class="btn" data-kv="haus" data-id="'+esc(gewerk)+'">Am Haus zeigen</button>':'')+(v?'<button type="button" class="btn btn-quiet" data-kv="vergabe" data-id="'+esc(v.id)+'">Vergabe</button>':'')+(k?'<button type="button" class="btn btn-quiet" data-kv="vergleich" data-id="'+esc(k.id)+'">Kostenvergleich</button>':'')+(darf?'<button type="button" class="btn btn-quiet" data-kv="bearbeiten">Bearbeiten</button>':'')+'</div></header>'+kette(e)+
     (ohne?(darf?'<p style="margin:28px 0 0"><button type="button" class="btn btn-primary" data-kv="auftrag">Auftrag erteilt</button></p>':''):'<p class="kv-leise" style="margin:22px 0 0">'+(zahlung?esc(zahlung)+'. ':'')+(darf?'<button type="button" class="kv-link" data-kv="auftrag">Auftrag ändern</button>':'')+'</p>')+
     nachtragTabelle(e)+rechnungTabelle(e)+(darf&&!ohne?'<div class="kv-tun" style="margin-top:26px">'+(e.rechnungen.schluss?'':'<button type="button" class="btn btn-primary" data-kv="rechnung-neu">Rechnung</button>')+'<button type="button" class="btn" data-kv="nachtrag">Nachtrag</button></div>'+(e.rechnungen.schluss?'':'<p class="kv-leise klein kv-ziehen" style="margin-top:8px">Eine Rechnung lässt sich auch hierher ziehen.</p>'):'')+positionen(e)+'</div>';
 }
@@ -203,7 +205,7 @@ const tu=async f=>{try{return await f()}catch(e){console.warn('Kostenverfolgung'
 /* Die Zeile einer Einheit: Es gibt sie erst, wenn es etwas zu ihr festzuhalten gibt. */
 async function zeileFuer(e,mehr={}){
   if(e.auftrag){if(Object.keys(mehr).length&&!await schreibe('office_auftraege',e.auftrag,mehr))return null;return e.auftrag.id}
-  const {data,error}=await sb.from('office_auftraege').insert({project_id:PROJEKT,vergabe_id:e.vergabe?.id||null,kostenvergleich_id:e.vergabe?null:e.vergleich?.id||null,nr:e.nr.slice(0,20),titel:(e.titel||einheitName(e)).slice(0,160),gewerke:e.vergabe?.gewerke.length?[]:[...e.codes],created_by:ich,...mehr}).select('id').single();if(error)throw error;return data.id;
+  const {data,error}=await sb.from('office_auftraege').insert({project_id:PROJEKT,vergabe_id:e.vergabe?.id||null,kostenvergleich_id:e.vergabe?null:e.vergleich?.id||null,nr:e.nr.slice(0,20),titel:(e.titel||einheitName(e)).slice(0,160),gewerke:e.genau||e.vergabe?.gewerke.length?[]:[...e.codes],created_by:ich,...mehr}).select('id').single();if(error)throw error;return data.id;
 }
 const alsZahl=c=>c===null||c===undefined?null:Number(c);
 async function auftragFenster(e){
@@ -226,8 +228,8 @@ async function nachtragFenster(e,n=null){
   await tu(async()=>{if(n){if(!await schreibe('office_nachtraege',n,zeile))return}else muss(await sb.from('office_nachtraege').insert({project_id:PROJEKT,auftrag_id:await zeileFuer(e),created_by:ich,...zeile}));await frisch();melde('Gespeichert.')});
 }
 async function einheitFenster(e){
-  const codes=new Set([...(x?.einheiten||[]).flatMap(q=>q.positionen.map(p=>p.code)),...(e?.codes||[])].filter(Boolean)),liste=katalog.liste().filter(g=>codes.has(g.code)).map(g=>[g.code,g.name.replace(/ \(.*\)$/,'')]),a=e?.auftrag,eigene=e&&(!a?.gewerke?.length&&e.vergabe)?[]:[...(e?.codes||[])];
-  const w=await formular(e?'Vergabeeinheit':'Neue Vergabeeinheit',[{k:'nr',name:'Nummer',wert:e?.nr||'',max:20,breite:'drittel'},{k:'titel',name:'Name',wert:e?.titel||'',max:160,pflicht:true},{k:'gewerke',name:'Gewerke, die dazugehören',art:'haken',liste,wert:eigene,dazu:e?.vergabe?'Ohne Haken gelten die Gewerke und Kostengruppen des LV.':'Ihre Positionen in der Kostenberechnung sind das Budget dieser Einheit.'}],
+  const codes=new Set([...(x?.einheiten||[]).flatMap(q=>q.positionen.map(p=>p.code)),...(e?.codes||[])].filter(Boolean)),liste=katalog.liste().filter(g=>codes.has(g.code)).map(g=>[g.code,g.name.replace(/ \(.*\)$/,'')]),a=e?.auftrag,eigene=e&&!a?.gewerke?.length&&(e.vergabe||e.genau)?[]:[...(e?.codes||[])];
+  const w=await formular(e?'Vergabeeinheit':'Neue Vergabeeinheit',[{k:'nr',name:'Nummer',wert:e?.nr||'',max:20,breite:'drittel'},{k:'titel',name:'Name',wert:e?.titel||'',max:160,pflicht:true},{k:'gewerke',name:'Gewerke, die dazugehören',art:'haken',liste,wert:eigene,dazu:e?.genau?'Ohne Haken gilt, was im Kostenvergleich verknüpft ist.':e?.vergabe?'Ohne Haken gelten die Gewerke und Kostengruppen des LV.':'Ihre Positionen in der Kostenberechnung sind das Budget dieser Einheit.'}],
     {weg:a&&a.auftrag_cent===null&&!e.nachtraege.length&&!e.rechnungen.zeilen.length?'Auflösen':''});
   if(!w)return;if(w.weg)return tu(async()=>{muss(await sb.from('office_auftraege').delete().eq('id',a.id));await frisch();gehe(null)});
   await tu(async()=>{const zeile={nr:w.nr,titel:w.titel,gewerke:w.gewerke},id=e?await zeileFuer(e,zeile):muss(await sb.from('office_auftraege').insert({project_id:PROJEKT,created_by:ich,...zeile}).select('id').single()).id;if(!id)return;await frisch();gehe({einheit:id},{statt:!!e})});
@@ -258,7 +260,7 @@ root.addEventListener('click',e=>{
     case 'budget':return void budgetWaehlen();case 'neu':return void einheitFenster(null);case 'bearbeiten':return void(u&&einheitFenster(u));case 'auftrag':return void(u&&auftragFenster(u));case 'nachtrag':return void(u&&nachtragFenster(u,id?d.nachtraege.find(n=>n.id===id):null));case 'rechnung-neu':return void(u&&RS.neu(u));
     case 'position-weg':return void(u&&position(u,id,false));case 'position-dazu':return void(u&&positionDazu(u));
     case 'excel':return BL.excel({x,projekt,budgetName:budgetName(),katalogTitel:kg=>R.katalogTitel(kobe.state,kg),name:einheitName,heute:heute()});
-    case 'kosten':return hin('kosten','./kostenberechnung.html?'+(kobe?'id='+encodeURIComponent(kobe.id):'neu='+encodeURIComponent(PROJEKT)),kobe?{id:kobe.id}:{});case 'vergabe':return hin('vergabe','./lv.html?id='+encodeURIComponent(id),{id});case 'haus':return hin('modell','./modell.html?projekt='+encodeURIComponent(PROJEKT)+'#gewerk='+encodeURIComponent(id),{gewerk:id});
+    case 'kosten':return hin('kosten','./kostenberechnung.html?'+(kobe?'id='+encodeURIComponent(kobe.id):'neu='+encodeURIComponent(PROJEKT)),kobe?{id:kobe.id}:{});case 'vergabe':return hin('vergabe','./lv.html?id='+encodeURIComponent(id),{id});case 'vergleich':return hin('kostenvergleich','./kostenvergleich.html?id='+encodeURIComponent(id),{id});case 'haus':return hin('modell','./modell.html?projekt='+encodeURIComponent(PROJEKT)+'#gewerk='+encodeURIComponent(id),{gewerk:id});
   }
 });
 // Eine Datei auf die Seite einer Einheit ziehen: ihre nächste Rechnung
