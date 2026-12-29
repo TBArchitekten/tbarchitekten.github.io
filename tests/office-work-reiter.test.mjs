@@ -10,8 +10,8 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const shell=read('app/shell.js'),work=read('app/work.js'),index=read('app/index.html');
 
 test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigenem Platz für die Werkzeugseite',()=>{
-  // Seit dem 27.11.2026 steht «Listen» (Klärungs- und Entscheidungsliste, Vorlagen, Abläufe) neben dem Planner. Seit dem 22.12.2026 folgen der Austausch und die Machbarkeit, seit dem 26.12.2026 dazwischen das Baurecht.
-  assert.match(shell,/<button data-work-view="planner">Planner<\/button>\s*<button data-work-view="listen" hidden>Listen<\/button>\s*<button data-work-view="austausch" hidden>Austausch<\/button>\s*<button data-work-view="baurecht" hidden>Baurecht<\/button>\s*<button data-work-view="modell" hidden>Modell<\/button>\s*<button data-work-view="machbarkeit" hidden>Machbarkeit<\/button>\s*<button data-work-view="terminplan" hidden>Terminplan<\/button>\s*<button data-work-view="kosten" hidden>Kostenberechnung<\/button>\s*<button data-work-view="kostenvergleich" hidden>Kostenvergleich<\/button>\s*<button data-work-view="vergabe" hidden>Vergabe<\/button>\s*<button data-work-view="controlling" hidden>Controlling<\/button>\s*<button data-work-view="hub" hidden>Pages<\/button>\s*<button data-work-view="mustermappe" hidden>Mustermappe<\/button>\s*<button data-work-view="produkte" hidden>Produkte<\/button>\s*<button data-work-view="hersteller" hidden>Hersteller<\/button>/);
+  // Seit dem 27.11.2026 steht «Listen» (Klärungs- und Entscheidungsliste, Vorlagen, Abläufe) neben dem Planner. Seit dem 22.12.2026 folgen der Austausch und die Machbarkeit, seit dem 26.12.2026 dazwischen das Baurecht, seit dem 29.12.2026 nach der Vergabe die Kostenverfolgung.
+  assert.match(shell,/<button data-work-view="planner">Planner<\/button>\s*<button data-work-view="listen" hidden>Listen<\/button>\s*<button data-work-view="austausch" hidden>Austausch<\/button>\s*<button data-work-view="baurecht" hidden>Baurecht<\/button>\s*<button data-work-view="modell" hidden>Modell<\/button>\s*<button data-work-view="machbarkeit" hidden>Machbarkeit<\/button>\s*<button data-work-view="terminplan" hidden>Terminplan<\/button>\s*<button data-work-view="kosten" hidden>Kostenberechnung<\/button>\s*<button data-work-view="kostenvergleich" hidden>Kostenvergleich<\/button>\s*<button data-work-view="vergabe" hidden>Vergabe<\/button>\s*<button data-work-view="kostenverfolgung" hidden>Kostenverfolgung<\/button>\s*<button data-work-view="controlling" hidden>Controlling<\/button>\s*<button data-work-view="hub" hidden>Pages<\/button>\s*<button data-work-view="mustermappe" hidden>Mustermappe<\/button>\s*<button data-work-view="produkte" hidden>Produkte<\/button>\s*<button data-work-view="hersteller" hidden>Hersteller<\/button>/);
   assert.match(shell,/<div id="workBody" class="work-body">[^\n]*<\/div>\s*<div id="workToolHost" class="work-tool-host" hidden><\/div>/);
   assert.doesNotMatch(shell+work,/data-work-tool="|openProjectTool|work-tool-menu/,'kein Menü mehr, das Work verlässt');
   assert.match(work,/:isToolView\(view\)\?renderTool\(view\)/);
@@ -52,7 +52,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office131','shell.js?v=office100','office-projects.js?v=office95','work-polish.css?v=11','work-buckets.css?v=7'])
+  for(const v of ['work.js?v=office132','shell.js?v=office101','office-projects.js?v=office95','work-polish.css?v=11','work-buckets.css?v=7'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 
@@ -69,7 +69,7 @@ test('Werkzeugseiten im Rahmen: ohne Rücksprung, nie die App im Rahmen, Revisio
   assert.match(kb,/if\(IM_REITER\)\{fehler\('Bitte in TBA Office neu anmelden\.'\);return\}/);
   assert.match(kb,/if\(IM_REITER\)dialog\.addEventListener\('close',\(\)=>\{if\(!angelegt\)window\.parent\.postMessage\(\{tbaOfficeTool:'abgebrochen'\},location\.origin\)\},\{once:true\}\)/);
   assert.match(kbHtml,/kostenberechnung\.css\?v=office22/);
-  assert.match(kbHtml,/kostenberechnung\.js\?v=office39/);
+  assert.match(kbHtml,/kostenberechnung\.js\?v=office40/);
 });
 
 test('Im Rahmen leiht die Seite die Brücke der App (die App nimmt nur den Hauptrahmen an)',()=>{
@@ -176,7 +176,9 @@ test('Abschnitte je Projekt: «+» am Ende der Reiter, für das ganze Team, Ausb
   // Ein ausgeblendeter Reiter verschwindet, die gewählte Ansicht fällt aufs Panorama; ein Link nimmt ihn wieder auf.
   assert.match(work,/b\.hidden=projectKey===OFFICE_ROOT\|\|!abschnittAn\(b\.dataset\.workView\)/);
   assert.match(work,/if\(!abschnittAn\(view\)\)\{view='overview';localStorage\.setItem\('minds-work-view',view\)\}/);
-  assert.match(work,/if\(!abschnittAn\(kind\)&&!await abschnittAendern\(kind,true\)\)return;/);
+  assert.match(work,/if\(!abschnittAn\(kind\)&&!await abschnittAendern\(kind==='kostenverfolgung'\?'vergabe':kind,true\)\)return;/);
+  // Die Kostenverfolgung ist kein eigener Abschnitt: Sie steht da, wo das Projekt Vergaben oder einen Kostenvergleich führt (29.12.2026).
+  assert.match(work,/if\(v==='kostenverfolgung'\)return abschnittAn\('vergabe'\)\|\|abschnittAn\('kostenvergleich'\);/);assert.match(work,/kostenverfolgung:\{page:'\.\.\/kostenverfolgung\.html',name:'Kostenverfolgung',single:true,/);
   // Ein neuer Terminplan (auch unter Werkzeuge angelegt) nimmt seinen Abschnitt auf (30.11.2026).
   assert.match(read('app/office-projects.js'),/if\(saveError\|\|!data\?\.id\)throw Error\('Terminplan konnte nicht erstellt werden\.'\);\n(?:\s*\/\/[^\n]*\n)+\s*try\{await sb\(\)\.from\('office_project_abschnitte'\)\.insert\(\{project_id:project\.id,abschnitt:'terminplan',created_by:userId\}\)\}catch\{\}/);
   assert.match(work,/if\(b\.dataset\.workProject!==projectKey\)\{retireToolPanes\(\);abschnitte\.clear\(\);schliesseAbschnittMenu\(\)\}/);
@@ -218,7 +220,7 @@ test('Reiter «Vergabe»: Vergaben je Vergabeeinheit im Rahmen, über «+» wäh
   assert.match(lv,/if\(!lv&&NEU&&IM_REITER\)\{await ladeMitglied\(\);await ladeListe\(\);/);
   assert.match(lv,/if\(IM_REITER\)dialog\.addEventListener\('close',\(\)=>\{if\(!angelegt\)abgebrochen\(\)\},\{once:true\}\);/);
   assert.match(lv,/function abgebrochen\(\)\{try\{window\.parent\.postMessage\(\{tbaOfficeTool:'abgebrochen'\},location\.origin\)\}catch\{\}\}/);
-  assert.match(read('lv.html'),/<script src="\.\/lv\.js\?v=19"><\/script>/);
+  assert.match(read('lv.html'),/<script src="\.\/lv\.js\?v=20"><\/script>/);
   const sql=read('supabase/migrations/20261220210000_office_vergabe_reiter_und_verlauf.sql');
   assert.match(sql,/alter table public\.office_project_abschnitte drop constraint office_project_abschnitte_abschnitt_check;\nalter table public\.office_project_abschnitte add constraint office_project_abschnitte_abschnitt_check\n  check \(abschnitt = any \(array\['terminplan','kosten','mustermappe','produkte','hersteller','kostenvergleich','vergabe'\]::text\[\]\)\);/);
   assert.match(sql,/alter table public\.office_projekt_ereignisse drop constraint office_projekt_ereignisse_bereich_check;\nalter table public\.office_projekt_ereignisse add constraint office_projekt_ereignisse_bereich_check\n  check \(bereich = any \(array\['planner','terminplan','liste','desktop','kosten','produkte','vergabe'\]::text\[\]\)\);/);

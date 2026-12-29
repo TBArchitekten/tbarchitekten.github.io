@@ -23,6 +23,7 @@
     modell:svg('<path d="m12 2.8 8 4.4v9.6l-8 4.4-8-4.4V7.2z"/><path d="m4 7.2 8 4.4 8-4.4M12 11.6v9.6"/>'),
     machbarkeit:svg('<path d="M2 21h20"/><path d="M4 21V11l5-4 5 4v10"/><path d="M14 21v-7l3-2 3 2v7"/>'),
     terminplan:svg('<path d="M3 3v18h18"/><path d="M7 8h6M10 12h7M8 16h5"/>'),
+    kostenverfolgung:svg('<path d="M3 20h18"/><path d="m4 15 5-5 4 3 7-8"/><path d="M15 5h5v5"/>'),
     kosten:NAV.kosten,controlling:NAV.controlling,mustermappe:NAV.mappe,produkte:NAV.produkte,hersteller:NAV.hersteller,
     threads:svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>')
   };

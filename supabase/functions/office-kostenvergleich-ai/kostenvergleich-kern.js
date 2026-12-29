@@ -386,6 +386,6 @@ function preisspiegel(r,{sicht='brutto',projekt=''}={}){
     projekt,koepfe,breiten:[34,...st.bieter.flatMap(()=>[16,34]),16,30],zeilen,fixiert:{spalten:1,zeilen:6}};
 }
 
-return Object.freeze({SCHEMA,STATUS,GRUPPEN,ARTEN,GRENZE,leer,normalisiere,betragText,prozentText,eingabe,rechne,kobeWert,
+return Object.freeze({SCHEMA,STATUS,GRUPPEN,ARTEN,GRENZE,leer,normalisiere,betragText,prozentText,eingabe,rechne,kobeWert,gemeint,
   bieterHinzu,zeileHinzu,bieterEntfernen,zeileEntfernen,zeileVerschieben,verteilung,uebernahme,quartalVon,deDatum,preisspiegel});
 });

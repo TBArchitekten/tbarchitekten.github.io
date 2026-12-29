@@ -66,6 +66,15 @@ insert into public.office_vergaben(id,project_id,titel,ve,owner_id,state) values
     "angebote":[{"datei":"A.x84","warnungen":[],"gaeb":{"datum":"2026-12-05","bieter":{"name":"Muster-Fensterbau","ort":"Augsburg"},"summe":"2100","summen":{"netto":"2100"},"lv":{"bereiche":[{"oz":"01","titel":"","positionen":[{"oz":"0010","menge":"2","ep":"1050"}],"bereiche":[]}]}}}],
     "vergabe":{"termine":{"versand":"2026-12-01","angebotsfrist":"2026-12-15","uhrzeit":"12:00"},"vorschlagName":"Muster-Fensterbau","begruendung":"Einziges Angebot."}}');
 
+-- Kostenverfolgung: der Auftrag zu dieser Vergabe, ein offener Nachtrag und ein geprüfter Abschlag.
+insert into public.office_auftraege(id,project_id,vergabe_id,nr,titel,gewerke,firma,auftrag_cent,auftrag_am,bedingungen,created_by) values
+ ('f1000000-0000-4000-8000-0000000000e1','e1000000-0000-4000-8000-0000000000e1','f1000000-0000-4000-8000-0000000000d1','05','Fenster','{FE}','Muster-Fensterbau',210000,'2026-12-18','{"skonto":2,"skonto_tage":10}','a1000000-0000-4000-8000-0000000000a1');
+insert into public.office_nachtraege(project_id,auftrag_id,nr,titel,grund,angebot_cent,created_by) values
+ ('e1000000-0000-4000-8000-0000000000e1','f1000000-0000-4000-8000-0000000000e1',1,'Insektenschutz','bauherrschaft',30000,'a1000000-0000-4000-8000-0000000000a1');
+insert into public.office_rechnungen(id,project_id,auftrag_id,nr,nummer,eingegangen_am,gefordert_cent,created_by) values
+ ('f1000000-0000-4000-8000-0000000000e2','e1000000-0000-4000-8000-0000000000e1','f1000000-0000-4000-8000-0000000000e1',1,'R-7','2027-01-11',80000,'a1000000-0000-4000-8000-0000000000a1');
+update public.office_rechnungen set stand='geprueft',geprueft_cent=80000,skonto_cent=1904,zahlbar_cent=93296 where id='f1000000-0000-4000-8000-0000000000e2';
+
 -- Produkt im Projekt (mit Projektpreis), ein verworfenes, ein Hersteller mit Kontakt.
 insert into public.office_hersteller(id,firma,typ,kategorien,website) values
  ('f1000000-0000-4000-8000-0000000000e1','Muster-Parkett GmbH','hersteller',array['bodenbelag'],'https://example.invalid');

@@ -22,6 +22,10 @@ entrypoint = "./functions/office-werkzeug-lesen/index.ts"
 verify_jwt = true
 entrypoint = "./functions/office-kostenvergleich-ai/index.ts"
 
+[functions.office-rechnung-ai]
+verify_jwt = true
+entrypoint = "./functions/office-rechnung-ai/index.ts"
+
 [functions.office-produkt-ai]
 verify_jwt = true
 entrypoint = "./functions/office-produkt-ai/index.ts"

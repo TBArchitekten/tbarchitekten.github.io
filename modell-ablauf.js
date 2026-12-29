@@ -100,10 +100,13 @@ const stand=(l,n)=>!l?.length?'ohne':l[0].von>n?'kommt':l.some(x=>x.von<=n&&x.bi
 
 /* ---------- Wie weit vergeben ---------- */
 const STUFEN=Object.freeze([['auftrag','beauftragt'],['angebote','Angebote da'],['laeuft','ausgeschrieben'],['geplant','geplant'],['offen','noch offen']]),RANG=Object.fromEntries(STUFEN.map(([k],i)=>[k,i]));
-/* plaene: Terminpläne [{phase, state}], lvs: [{ve, titel, gewerke, termine, angebot}], vergleiche: [{titel, bieter}]; je Gewerk zählt die weiteste Auskunft.
+/* plaene: Terminpläne [{phase, state}], lvs: [{id, ve, titel, gewerke, termine, angebot}], vergleiche: [{titel, bieter}], auftraege: aus der Kostenverfolgung [{vergabe_id, titel,
+   gewerke, auftrag_cent, auftrag_am}]; je Gewerk zählt die weiteste Auskunft.
    Beauftragt oder ausgeschrieben ist, was jemand als erledigt eingetragen hat. Ein Datum allein ist ein Plan: Ist es vorbei, heißt das «zu spät», nicht «getan». */
-function vergaben({plaene=[],lvs=[],vergleiche=[],heute='',katalog=G.index(null)}={}){
+function vergaben({plaene=[],lvs=[],vergleiche=[],auftraege=[],heute='',katalog=G.index(null)}={}){
   const je=new Map(),h=nr(heute)??Infinity,setze=(code,x)=>{const c=katalog.aufloesen(code);if(!c)return;const da=je.get(c);je.set(c,!da||RANG[x.stufe]<RANG[da.stufe]?{...da,...x}:{...x,...da})},am=t=>t.actualEnd||t.end;
+  // Ein Auftrag aus der Kostenverfolgung steht fest: Sein Tag geht jedem Plan vor.
+  for(const a of auftraege){if(a?.auftrag_cent===null||a?.auftrag_cent===undefined)continue;const v=lvs.find(v=>v?.id&&v.id===a.vergabe_id),l=a.gewerke?.length?a.gewerke:v?.gewerke?.length?v.gewerke:[G.ausTitel(a.titel||v?.titel)];for(const c of l)setze(c,{stufe:'auftrag',...(nr(a.auftrag_am)!==null?{auftrag:a.auftrag_am}:{})})}
   for(const p of plaene){
     const ve=new Map();
     for(const t of p?.state?.tasks||[]){

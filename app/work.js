@@ -803,6 +803,10 @@ const WORK_TOOLS={
  // einem Muster-LV oder aus einer GAEB-Datei an.
  vergabe:{table:'office_vergaben',page:'../lv.html',name:'Vergabe',load:loadVergaben,
   none:'Für dieses Projekt gibt es noch keine Vergabe.',create:'Vergabe anlegen',add:'Neue Vergabe'},
+ // Kostenverfolgung (Gari, 29.12.2026: «Sí, hazlo»): vom Budget über Aufträge und Nachträge bis zur geprüften Schlussrechnung, eine Seite je Projekt. Aus der Vergabe öffnet
+ // sie bei ihrer Einheit, gleich mit «Auftrag erteilt» (verfolgungZiel, einmal).
+ kostenverfolgung:{page:'../kostenverfolgung.html',name:'Kostenverfolgung',single:true,
+  src:pid=>{const z=verfolgungZiel;verfolgungZiel=null;const p={projekt:pid};if(/^[0-9a-f-]{36}$/i.test(z?.vergabe||'')){p.vergabe=z.vergabe;if(z.auftrag)p.auftrag='neu'}return '../kostenverfolgung.html?'+new URLSearchParams(p)+(/^[0-9a-f-]{36}$/i.test(z?.rechnung||'')?'#rechnung='+z.rechnung:'')}},
  controlling:{page:'../controlling.html',name:'Controlling',single:true,
   src:pid=>'../controlling.html?projekt='+encodeURIComponent(pid)},
  // Pages (Gari, 17.12.2026: «Pensé que podía entrar directo desde office … sin salir de office»): der Reiter zeigt die
@@ -841,7 +845,7 @@ const WORK_TOOLS={
  // Austausch (Edgar Martínez, 22.12.2026: «Entregar, recibir, reunirse»): was das Büro verlässt und was ankommt, eine Seite je Projekt. Aus
  // «Braucht Sie», den Listen und Pages öffnet sie gleich bei der gemeinten Ausgabe (austauschZiel, einmal).
  austausch:{page:'../austausch.html',name:'Austausch',single:true,
-  src:pid=>{const p={projekt:pid};for(const k of ['ausgabe','eingang','gespraech','zeile','vorgang','dateien'])if(/^[\w-]{1,60}$/.test(austauschZiel?.[k]||''))p[k]=austauschZiel[k];if(p.dateien&&austauschZiel.titel)p.titel=String(austauschZiel.titel).slice(0,200);austauschZiel=null;return '../austausch.html?'+new URLSearchParams(p)}},
+  src:pid=>{const p={projekt:pid};for(const k of ['ausgabe','eingang','gespraech','zeile','vorgang'])if(/^[\w-]{1,60}$/.test(austauschZiel?.[k]||''))p[k]=austauschZiel[k];if(/^[\w-]{1,60}(?:,[\w-]{1,60}){0,11}$/.test(austauschZiel?.dateien||''))p.dateien=austauschZiel.dateien;if(p.dateien&&austauschZiel.titel)p.titel=String(austauschZiel.titel).slice(0,200);austauschZiel=null;return '../austausch.html?'+new URLSearchParams(p)}},
  mustermappe:{page:'../projektdokumente.html',name:'Mustermappe',idParam:'vorlage',load:loadMustermappen,
   none:'Für dieses Projekt gibt es noch keine Mustermappe.',create:'Mustermappe anlegen',add:'Neue Mustermappe',
   src:(pid,id,neu)=>'../projektdokumente.html?'+new URLSearchParams(neu?{projekt:pid,werkzeug:'mustermappe',neu:'1'}:{projekt:pid,vorlage:id})},
@@ -876,7 +880,7 @@ async function loadVergaben(pid){
  if(error)return {data:null,error};
  return {data:(data||[]).map(r=>({id:r.id,phase:(r.ve?'VE '+r.ve+' · ':'')+(r.titel||'Vergabe'),updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
-let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null,pagesZiel=null,skizzenZiel=null,modellZiel=null,kostenZiel='',produktZiel='';
+let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null,pagesZiel=null,skizzenZiel=null,modellZiel=null,verfolgungZiel=null,kostenZiel='',produktZiel='';
 // Womit sich ein Bauteil im Modell nennen lässt: eine Position der Kostenberechnung, sein Bauteiltyp, eine Entscheidung, ein Produkt, ein Vorgang des Bauzeitenplans, ein Gewerk
 const MODELL_ZIELE=['position','typ','entscheidung','produkt','vorgang','gewerk'];
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
@@ -890,7 +894,7 @@ const OPTIONALE_ABSCHNITTE=[
  ['terminplan','Terminplan','Termine und Phasen des Projekts als Gantt.'],
  ['kosten','Kostenberechnung','Kosten nach DIN 276 mit Mengen und Kennwerten.'],
  ['kostenvergleich','Kostenvergleich','Angebote der Bieter je Teilleistung, mit der Kostenberechnung live.'],
- ['vergabe','Vergabe','LV, Angebote und Preisspiegel je Vergabeeinheit, bis zum Auftrag.'],
+ ['vergabe','Vergabe','LV, Angebote und Preisspiegel je Vergabeeinheit, dazu die Kostenverfolgung bis zur Schlussrechnung.'],
  ['mustermappe','Mustermappe','Bemusterung je Themenpaket, für den Bemusterungstermin.'],
  ['produkte','Produkte','Was aus der Produktbibliothek für das Projekt ausgewählt ist.'],
  ['hersteller','Hersteller','Firmen mit Kontakt im Projekt.']
@@ -905,6 +909,8 @@ async function ladeAbschnitte(pid){
  abschnitte.set(String(pid),an);
 }
 function abschnittAn(v){
+ // Die Kostenverfolgung gehört zur Vergabe: Sie steht da, sobald das Projekt Vergaben oder einen Kostenvergleich führt.
+ if(v==='kostenverfolgung')return abschnittAn('vergabe')||abschnittAn('kostenvergleich');
  if(!OPTIONAL.has(v))return true;
  const an=abschnitte.get(String(project?.id));
  return !an||an.has(v);
@@ -924,7 +930,7 @@ async function abschnittAendern(kind,an){
 }
 function zeigeAbschnitte(){
  const plus=$('[data-work-abschnitte]');
- $$('[data-work-view]').forEach(b=>{if(OPTIONAL.has(b.dataset.workView)&&!abschnittAn(b.dataset.workView))b.hidden=true});
+ $$('[data-work-view]').forEach(b=>{if(!abschnittAn(b.dataset.workView))b.hidden=true});
  if(plus)plus.hidden=projectKey===OFFICE_ROOT||!project?.id||isMusterPlanner();
 }
 function schliesseAbschnittMenu(){
@@ -1031,11 +1037,12 @@ function geheHin(kind,ziel,id=''){
  if(!f)return false;void toolFrameApi(f).ziel(ziel);return true;
 }
 function oeffneModell(ziel=null){if(ziel&&(ziel.datei||!geheHin('modell',ziel))){modellZiel=ziel;reiterNeu('modell')}void openToolTab('modell')}
+function oeffneVerfolgung(ziel=null){if(ziel&&!geheHin('kostenverfolgung',ziel)){verfolgungZiel=ziel;reiterNeu('kostenverfolgung')}void openToolTab('kostenverfolgung')}
 function oeffnePages(ziel=null){if(ziel){pagesZiel=ziel;reiterNeu('hub')}void openToolTab('hub')}
 async function openToolTab(kind,id=null){
  if(!isToolView(kind)||!project?.id)return;
  // Ein Link (Panorama, «Neuer Terminplan») auf einen ausgeblendeten Abschnitt nimmt ihn für das Projekt auf.
- if(!abschnittAn(kind)&&!await abschnittAendern(kind,true))return;
+ if(!abschnittAn(kind)&&!await abschnittAendern(kind==='kostenverfolgung'?'vergabe':kind,true))return;
  if(id)rememberToolPick(String(project.id),kind,id);
  view=kind;localStorage.setItem('minds-work-view',view);paintChrome();void render();
 }
@@ -1100,8 +1107,9 @@ function onToolOeffnen(e){
  if(e.data.kind==='modell'){const k=['mass',...MODELL_ZIELE].find(k=>e.data[k]);oeffneModell(k?{[k]:String(e.data[k]).slice(0,120)}:null);return}
  // Aus dem Modell: die Position in der Kostenberechnung, das Produkt in der Bibliothek
  if(e.data.kind==='kosten'&&id&&e.data.position){const z={position:String(e.data.position).slice(0,120)};if(!geheHin('kosten',z,id)){kostenZiel=z;reiterNeu('kosten')}void openToolTab('kosten',id);return}
+ if(e.data.kind==='kostenverfolgung'){const z=Object.fromEntries(['vergabe','rechnung','gewerk'].filter(k=>/^[\w-]{1,40}$/.test(String(e.data[k]||''))).map(k=>[k,String(e.data[k])]));oeffneVerfolgung(Object.keys(z).length?{...z,...(e.data.auftrag?{auftrag:true}:{})}:null);return}
  if(e.data.kind==='produkte'&&id){produktZiel=id;reiterNeu('produkte');void openToolTab('produkte');return}
- if(e.data.kind==='austausch'){oeffneAustausch(e.data.dateien?.length?{dateien:String(e.data.dateien[0]),titel:String(e.data.titel||'')}:e.data.gespraech==='neu'?{gespraech:'neu'}:id?{zeile:id}:null);return}
+ if(e.data.kind==='austausch'){oeffneAustausch(e.data.dateien?.length?{dateien:e.data.dateien.slice(0,12).map(String).join(','),titel:String(e.data.titel||'')}:e.data.gespraech==='neu'?{gespraech:'neu'}:id?{zeile:id}:null);return}
  void openToolTab(e.data.kind,id);
 }
 async function createToolInstance(pane){
@@ -2170,10 +2178,11 @@ function openListe(key,liste,zeile=''){
    den Reitern: Ausgabe, Eingang, Gespräch oder Vorgang im Austausch, eine Mappe, der Ablauf der Listen. Ein ausgeblendeter Abschnitt kommt dazu. */
 function oeffneWerkzeug(key,kind,ziel=null){
  if(!key||!(isToolView(kind)||['desktop','knowledge','planner','overview'].includes(kind)))return;
- if(ziel){if(kind==='austausch')austauschZiel=ziel;else if(kind==='skizzen')skizzenZiel=ziel;else if(kind==='modell')modellZiel=ziel;else if(kind==='listen'&&ziel.ablauf)listenAblauf=ziel.ablauf;else if(ziel.id)rememberToolPick(String(key),kind,ziel.id)}
+ if(ziel){if(kind==='austausch')austauschZiel=ziel;else if(kind==='skizzen')skizzenZiel=ziel;else if(kind==='modell')modellZiel=ziel;else if(kind==='kostenverfolgung')verfolgungZiel=ziel;else if(kind==='listen'&&ziel.ablauf)listenAblauf=ziel.ablauf;else if(ziel.id)rememberToolPick(String(key),kind,ziel.id)}
  const offen=ziel?$$('#workToolHost [data-work-tool-pane="'+kind+'"] iframe'):[],los=async()=>{
   // Ein Abschnitt, den das Projekt noch nicht hat, kommt dazu; auch in das, was hier schon gelesen ist, sonst öffnete statt des Werkzeugs das Panorama.
-  if(OPTIONAL.has(kind)){try{const {data,error}=await sb.from('office_project_abschnitte').select('abschnitt').eq('project_id',key).eq('abschnitt',kind).limit(1);let da=!error&&!!data?.length;if(!error&&!da){const session=await getSession(),r=await sb.from('office_project_abschnitte').insert({project_id:key,abschnitt:kind,created_by:session?.user?.id});da=!r.error||r.error.code==='23505'}if(da)abschnitte.get(String(key))?.add(kind)}catch{}}
+  const ab=kind==='kostenverfolgung'?'vergabe':kind;// gehört zur Vergabe, siehe abschnittAn
+  if(OPTIONAL.has(ab)){try{const {data,error}=await sb.from('office_project_abschnitte').select('abschnitt').eq('project_id',key).eq('abschnitt',ab).limit(1);let da=!error&&!!data?.length;if(!error&&!da){const session=await getSession(),r=await sb.from('office_project_abschnitte').insert({project_id:key,abschnitt:ab,created_by:session?.user?.id});da=!r.error||r.error.code==='23505'}if(da)abschnitte.get(String(key))?.add(ab)}catch{}}
   window.MINDS_WORK.open(key,kind);
  };
  if(!offen.length||!WORK_TOOLS[kind]?.single){void los();return}

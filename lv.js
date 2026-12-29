@@ -1096,6 +1096,7 @@ function zeichneVergabe(){
       '<div class="vg-knoepfe">'+dok('vorschlag','Vergabevorschlag')+dok('vermerk','Vergabevermerk')+dok('auftrag','Auftragsschreiben')+dok('absagen','Absagen')+'</div></section>'+
     '<section class="card ps-karte"><h2>Auftrag und Kostenstand</h2>'+kosten+
       '<div class="vg-knoepfe" style="margin-top:10px"><button type="button" class="btn" data-act="x86">Auftrags-LV (GAEB X86)</button><button type="button" class="btn" data-act="auftragspreise">Auftragspreise (Excel)</button></div>'+
+      (quelle==='projekt'?auftragZeile():'')+
       '<p class="meta" style="margin-top:8px">'+(quelle==='projekt'?'Im Kostenvergleich lässt sich der Auftrag je Teilleistung in die Kostenberechnung übernehmen (Herkunft «Angebot»); damit stehen die Preise im Datenpool.'
         :'In einer Vergabe im Projekt gehen die geprüften Beträge in den Kostenvergleich und der Vorschlag in die Entscheidungsliste.')+'</p></section>'+
       (quelle==='projekt'?projektKarte(ps,j):'')+'</div></div>'+
@@ -1108,8 +1109,10 @@ let projektInfo=null;
 const angeboteFuerBruecke=()=>aktuell.angebote.map(a=>({datei:a.datei,gaeb:a.gaeb}));
 const listeUrl=()=>'./projektdokumente.html?projekt='+encodeURIComponent(aktuell.doc.project_id)+'&liste=entscheidungsliste';
 async function ladeProjektInfo(){
-  const v=aktuell.vergabe||{},info={kv:null,ent:null};
+  const v=aktuell.vergabe||{},info={kv:null,ent:null,auftrag:null};
   try{
+    // Der Auftrag dieser Vergabe steht in der Kostenverfolgung.
+    const {data:au}=await sb.from('office_auftraege').select('id,auftrag_cent,auftrag_am').eq('vergabe_id',aktuell.doc.id).eq('is_archived',false).limit(1);info.auftrag=au?.[0]||null;
     if(v.kostenvergleich){
       const {data}=await sb.from('office_kostenvergleiche').select('id,titel,updated_at,is_archived').eq('id',v.kostenvergleich).maybeSingle();
       info.kv=data||'fehlt';
@@ -1121,6 +1124,18 @@ async function ladeProjektInfo(){
   }catch(e){console.warn('Vergabe im Projekt',e)}
   projektInfo=info;
   if(imProjekt()&&ansicht==='vergabe')planeNeuZeichnen();
+}
+// Der Weg in die Kostenverfolgung: «Auftrag erteilt» trägt dort Firma, Summe und Zahlungsbedingungen ein; danach steht hier, was beauftragt ist.
+function auftragZeile(){
+  if(!projektInfo)return '';const a=projektInfo.auftrag,da=a&&a.auftrag_cent!==null&&a.auftrag_cent!==undefined;
+  return '<p class="vg-zeile" style="margin-top:12px">'+(da?'Beauftragt'+(a.auftrag_am?' am '+esc(deDatum(a.auftrag_am)):'')+' mit '+esc(L.euro(BigInt(a.auftrag_cent)))+' netto. ':'')+
+    '<button type="button" class="btn'+(da||!kannBearbeiten?'':' btn-primary')+'" data-act="verfolgung">'+(da||!kannBearbeiten?'Kostenverfolgung':'Auftrag erteilt')+'</button></p>';
+}
+async function zurVerfolgung(){
+  const a=projektInfo&&projektInfo.auftrag,neu=kannBearbeiten&&!(a&&a.auftrag_cent!==null&&a.auftrag_cent!==undefined);if(ansicht==='vergabe')leseFormular();
+  if(kannBearbeiten)await speichernJetzt();const id=aktuell.doc.id,pid=aktuell.doc.project_id;
+  if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'kostenverfolgung',vergabe:id,...(neu?{auftrag:true}:{})},location.origin);
+  else location.href='./kostenverfolgung.html?projekt='+encodeURIComponent(pid)+'&vergabe='+encodeURIComponent(id)+(neu?'&auftrag=neu':'');
 }
 function projektKarte(ps,j){
   if(projektInfo===null){projektInfo=false;void ladeProjektInfo()}
@@ -1296,6 +1311,7 @@ root.addEventListener('click',ev=>{
   if(act==='terminplan'){uebernimmTerminplan();return}
   if(act==='kv'){if(kannBearbeiten)dialogKv();return}
   if(act==='entscheidung'){if(kannBearbeiten)void entscheidungVorschlagen();return}
+  if(act==='verfolgung'){void zurVerfolgung();return}
   if(act==='angebote'){angeboteFeld.click();return}
   if(act==='musterangebote'){if(ansicht==='vergabe')leseFormular();void ladeMusterAngebote();return}
   if(act==='pssicht'){psSicht=psSicht==='gp'?'ep':'gp';zeichne();return}

@@ -47,6 +47,7 @@ const WERKZEUGE={
   angaben:{name:'Angaben zum Projekt',seite:'projektbeginn.html',braucht:['angaben']},
   vergabe:{name:'Vergabe',reiter:'vergabe',braucht:['vergaben']},
   kostenvergleich:{name:'Kostenvergleich',reiter:'kostenvergleich',braucht:['kostenvergleiche']},
+  verfolgung:{name:'Kostenverfolgung',reiter:'kostenverfolgung',braucht:['vergaben','auftraege']},
   pages:{name:'Pages',reiter:'hub',braucht:['pages']}
 };
 
@@ -85,7 +86,7 @@ function braucht(codes){const aus=new Set(['terminplan']),listen=new Set();for(c
 // ---------- Was in den Daten steht ----------
 /* d: {heute, listen:{art:[{id,nr,daten}]} (fehlt eine Liste, ist sie nicht angelegt), ausgaben, eingaenge, gespraeche, terminplan:[{id,phase,state,updated_at}],
    kosten:{…}|null, produkte:Zahl, leitidee:{satz,saetze,notizen,pruefung}, machbarkeit:{…,belege}|null, desktop:{ordner:[Name],dateien},
-   angaben:{Frage:{text,stand}}, vergaben:[{id,ve,titel,…}], vergabeplan:{einheiten,hinweise}|null, kostenvergleiche:Zahl, pages:{…}|null} */
+   angaben:{Frage:{text,stand}}, vergaben:[{id,ve,titel,…}], vergabeplan:{einheiten,hinweise}|null, kostenvergleiche:Zahl, auftraege:[{vergabe,netto,am}], pages:{…}|null} */
 const zeilen=(d,art)=>liste(d?.listen?.[art]).map(z=>z.daten||{}),angelegt=(d,art)=>Array.isArray(d?.listen?.[art]);
 const WEG=new Set(['ersetzt','entfällt']),plaene=(d,art='')=>zeilen(d,'planliste').filter(p=>voll(p.titel||p.plannummer)&&!WEG.has(p.status)&&(!art||s(p.planart)===art));
 const block=(d,art,b)=>zeilen(d,art).filter(z=>z.block===b);
@@ -109,6 +110,8 @@ function ausgabenZu(k,d,code=mit(k,'a')){const m=KARTEN[code]?.a,x=lageDer(code,
 const FESTE=/b[aä]d|sanit|trepp|fassad|licht|leucht|b[oö]den|belag/i,MUSTER={'bäder':/b[aä]d|sanit/i,treppen:/trepp/i,fassade:/fassad/i,licht:/licht|leucht/i,boden:/b[oö]den|belag/i};
 /* Die Vergabe einer Karte: «VE03.S2» gehört zur Vergabeeinheit 03. */
 const vergabeZu=(k,d)=>{const n=karte(codeVon(k))?.ve;return n?liste(d?.vergaben).find(v=>v.ve===n)||null:null};
+// Ihr Auftrag, wie er in der Kostenverfolgung steht
+const auftragZu=(k,d)=>{const v=vergabeZu(k,d);return v?liste(d?.auftraege).find(a=>a.vergabe===v.id)||null:null};
 function mappenZu(k,d){const m=karte(codeVon(k)),alle=mappen(d),name=v=>s(v.themenpaket)+' '+s(v.titel);return m?.paket===undefined?alle:m.paket?alle.filter(v=>MUSTER[m.paket].test(name(v))):alle.filter(v=>!FESTE.test(name(v)))}
 
 /* Wie weit ein Werkzeug im Projekt ist, in einem Satz. → {text, art:'da'|'fehlt'|'achtung'|''} */
@@ -144,6 +147,8 @@ function stand(schluessel,d,k=null){
     case 'angaben':{if(!d.angaben)return {text:'',art:''};const l=Object.values(d.angaben),o=l.filter(x=>x.stand==='offen'||!voll(x.text)).length,a=l.filter(x=>x.stand==='angenommen').length;return !l.length?fehlt('noch nichts eingetragen'):satz([(l.length-o)+' Angaben',a&&a+' davon angenommen',o&&o+' offen'],a||o?'achtung':'da')}
     case 'vergabe':{if(!d.vergaben)return {text:'',art:''};const n=karte(codeVon(k))?.ve;if(n){const v=vergabeZu(k,d);return v?satz([v.angebote.zahl?wahr(v.angebote.zahl,'Angebot','Angebote'):wahr(v.positionen,'Position','Positionen')+' im LV',v.netto?euro(v.netto)+' netto':'noch ohne Preise']):fehlt()}return d.vergaben.length?satz([wahr(d.vergaben.length,'Vergabe','Vergaben')]):fehlt('noch keine')}
     case 'kostenvergleich':return d.kostenvergleiche===undefined?{text:'',art:''}:d.kostenvergleiche?satz([wahr(d.kostenvergleiche,'Kostenvergleich','Kostenvergleiche')]):fehlt('noch keiner');
+    // In der Karte einer Vergabe ihr Auftrag, sonst alle zusammen
+    case 'verfolgung':{if(!d.auftraege)return {text:'',art:''};const n=karte(codeVon(k))?.ve,a=n?[auftragZu(k,d)].filter(Boolean):d.auftraege,su=a.reduce((x,y)=>x+y.netto,0);return a.length?satz([n?'beauftragt'+(a[0].am?' am '+tag(a[0].am):''):wahr(a.length,'Auftrag','Aufträge'),euro(su)+' netto']):fehlt('noch kein Auftrag')}
     case 'pages':return d.pages===undefined?{text:'',art:''}:d.pages?satz([d.pages.plaene?wahr(d.pages.plaene,'Plan','Pläne')+' zu sehen':'Seite angelegt']):fehlt('noch keine Seite');
     case 'desktop':return d.desktop===undefined?{text:'',art:''}:liste(d.desktop?.ordner).length?satz([wahr(d.desktop.ordner.length,'Ordner','Ordner'),d.desktop.dateien&&wahr(d.desktop.dateien,'Datei','Dateien')]):fehlt('noch keine Ordner');
     default:return {text:'',art:''};
@@ -359,6 +364,8 @@ const REGELN={
     if(a==='kontrolle')return v.kontrolle?.vorgabe?B(v.kontrolle.ohneVorgabe===0,'LV '+euro(v.kontrolle.lv)+' gegen '+euro(v.kontrolle.vorgabe)+' in der Kostenberechnung'+(v.kontrolle.ueber?'; darüber liegt '+auf(v.kontrolle.ueber.map(x=>'KG '+x),4):'; keine Kostengruppe liegt darüber')+'.'):null;
     return null;
   },
+  /* Der Auftrag einer Vergabe in der Kostenverfolgung: Von dort zählt er im Kostenstand, auf die Kostengruppen verteilt. */
+  auftrag(d,k){const a=auftragZu(k,d);return a?B(true,'In der Kostenverfolgung steht der Auftrag'+(a.am?' vom '+tag(a.am):'')+' mit '+euro(a.netto)+' netto, auf die Kostengruppen verteilt.'):null},
   pages(d){const p=d.pages;return p?B(false,'In Pages'+(p.plaene?' sind '+wahr(p.plaene,'Plan','Pläne')+' zu sehen'+(p.am?', zuletzt vom '+tag(p.am):''):' gibt es eine Seite zum Projekt')+'.'):null}
 };
 /* Was das Office an einem Prüfpunkt sieht. karte: Zeile aus isabella_tasks; → {voll,text}|null. Ein Fehler in den Daten einer Liste nimmt nur

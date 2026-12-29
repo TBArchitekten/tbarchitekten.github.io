@@ -107,7 +107,7 @@ Oben steht, was die Bauteile des Modells zusammen kosten, netto wie in der Koste
 - Eine Zeile antippen zeigt ihre Bauteile am Haus und darunter Positionen, Entscheidungen, Produkte und Aufbau. Ein Bauteil im Bild antippen öffnet seine Zeile.
 - **Als Excel** nimmt mit, was in der Liste steht, Bauteil für Bauteil, mit dem Anteil am Betrag; mit Vergaben oder Bauzeitenplan auch Gewerk, Stand der Vergabe und Einbau.
 
-Unter **Vergabe** steht jedes Gewerk mit seinem Betrag; der Putz einer Wand zählt beim Putz, nicht beim Rohbau. Beauftragt ist ein Gewerk, wenn der Auftrag im Bauzeitenplan oder im Vergabeterminplan als erledigt eingetragen ist. Ein Datum allein ist ein Plan. Angebote zählen, sobald sie im LV oder im Kostenvergleich stehen; Bieter werden hier nicht genannt.
+Unter **Vergabe** steht jedes Gewerk mit seinem Betrag; der Putz einer Wand zählt beim Putz, nicht beim Rohbau. Beauftragt ist ein Gewerk, wenn sein Auftrag in der Kostenverfolgung steht oder im Bauzeitenplan oder Vergabeterminplan als erledigt eingetragen ist. Ein Datum allein ist ein Plan. Angebote zählen, sobald sie im LV oder im Kostenvergleich stehen; Bieter werden hier nicht genannt.
 
 ### Varianten am Haus ansehen
 

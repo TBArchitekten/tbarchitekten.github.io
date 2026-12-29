@@ -10,9 +10,10 @@
 import { fold, pickByName } from "../_shared/office-tools.mjs";
 import { fassungVon } from "./entscheidung-fassung.mjs";
 import { alle } from "./alle.mjs";
+import { verfolgungLesen } from "./kostenverfolgung-lesen.mjs";
 
-export const VERSION = 'werkzeug-lesen-11';
-export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'produkte', 'hersteller',
+export const VERSION = 'werkzeug-lesen-12';
+export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'kostenverfolgung', 'produkte', 'hersteller',
   'mustermappe', 'pages', 'controlling']);
 export const GRENZEN = Object.freeze({ vorgaenge: 120, positionen: 120, produkte: 80, hersteller: 60, punkte: 60, vergaben: 30,
   zeilen: 60, zahlungen: 40, zeichen: 60000 });
@@ -229,12 +230,13 @@ export function mengenAusSteckbrief(w) {
 /** Wer ein Bauteil baut, wie weit das vergeben ist und wann es an der Reihe ist (modell-ablauf.js), aus den Plänen und Vergaben des Projekts. Firmen werden nicht genannt. */
 async function bauAmModell(lies, sb, projekt, { G, M } = {}) {
   const leer = { satz: () => '', gewerk: () => '', plan: false }; if (!G || !M) return leer;
-  const [plaene, lvs, vergleiche, zeilen] = await Promise.all([
+  const [plaene, lvs, vergleiche, zeilen, auftraege] = await Promise.all([
     lies(sb.from('office_terminplan_instances').select('phase,state').eq('project_id', projekt).eq('is_archived', false).in('phase', ['LPH6', 'LPH8']).order('updated_at', { ascending: false }).limit(12)),
-    lies(sb.from('office_vergaben').select('ve,titel,gewerke:state->lv->gewerke,termine:state->vergabe->termine,angebot:state->angebote->0->id').eq('project_id', projekt).eq('is_archived', false).limit(200)),
+    lies(sb.from('office_vergaben').select('id,ve,titel,gewerke:state->lv->gewerke,termine:state->vergabe->termine,angebot:state->angebote->0->id').eq('project_id', projekt).eq('is_archived', false).limit(200)),
     lies(sb.from('office_kostenvergleiche').select('titel,bieter:state->bieter').eq('project_id', projekt).eq('is_archived', false).limit(200)),
-    lies(sb.from('office_gewerke').select('code,name,stlb,block,reihenfolge,vorlauf_wochen,witterung,aliase,aktiv').order('reihenfolge').limit(200))]);
-  const heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }), katalog = G.index(zeilen), plan = plaene.find(p => p.phase === 'LPH8')?.state || null, stand = M.vergaben({ plaene, lvs, vergleiche, heute, katalog });
+    lies(sb.from('office_gewerke').select('code,name,stlb,block,reihenfolge,vorlauf_wochen,witterung,aliase,aktiv').order('reihenfolge').limit(200)),
+    lies(sb.from('office_auftraege').select('vergabe_id,titel,gewerke,auftrag_cent,auftrag_am').eq('project_id', projekt).eq('is_archived', false).limit(200))]);
+  const heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }), katalog = G.index(zeilen), plan = plaene.find(p => p.phase === 'LPH8')?.state || null, stand = M.vergaben({ plaene, lvs, vergleiche, auftraege, heute, katalog });
   if (!plan && !stand.size) return leer;
   const code = g => { const e = g.teile[0], l = M.gewerke(e, g, { katalog }); return (l.find(x => x.kg === g.kg) || l[0])?.code || ''; }, gewerk = g => { const c = code(g); return c ? s(katalog.name(c) || c, 80) : ''; };
   return { plan: !!plan, gewerk, satz: g => {
@@ -396,7 +398,7 @@ export async function projektFuer(sb, ref) { const r = await projekt(sb, ref); r
 /**
  * @param {any} sb Client mit der Sitzung der Person (RLS).
  * @param {any} a {werkzeug, project, phase?, suche?, von?, bis?, nur_offen?, kg?, ve?}
- * @param {{R?:any, K?:any, L?:any, P?:any, AF?:any, V?:any, B?:any, G?:any, M?:any, S?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
+ * @param {{R?:any, K?:any, L?:any, P?:any, AF?:any, V?:any, B?:any, G?:any, M?:any, S?:any, D?:any, E?:any, KV?:any, ich?:string, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
  */
 export async function werkzeugLesen(sb, a = {}, deps = {}) {
   const werkzeug = String(a?.werkzeug || '').toLowerCase().trim();
@@ -468,6 +470,8 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
     if (!passend.length) return { ...kopf, status: 'nicht_gefunden', vergaben: rows.map(r => 'VE ' + r.ve + ' · ' + r.titel) };
     return { ...kopf, vergaben: passend.map(r => { try { return vergabeUeberblick(r, deps.L, deps.P || null); } catch { return { ve: s(r.ve, 20), titel: s(r.titel, 160), fehler: 'nicht lesbar' }; } }) };
   }
+
+  if (werkzeug === 'kostenverfolgung') return { ...kopf, ...(await verfolgungLesen(sb, P, deps, { ve: a?.ve, suche: a?.suche })) };
 
   if (werkzeug === 'produkte') {
     const v = muss(await sb.from('office_produkt_verwendungen').select('id,produkt_id,code,status,raeume,menge,einheit,notiz,updated_at')
