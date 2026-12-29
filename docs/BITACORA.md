@@ -34,7 +34,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Wer eine Sache in mehrere zerlegt, muss sagen, welche davon die alte ist: Der Import legt sonst die Position noch einmal an, und der Kostenvergleich rechnet still mit einem Teil.
 - Quedó pendiente o sin probar: die erste wirkliche Aufteilung in einem Projekt; eine Anfrage an den Assistenten mit dem neuen Schema.
 - Nachtrag: PR #526 wurde am 29.12.2026 um 10:10 zusammengeführt; kein Deploy.
-- PR: (siehe Merge)
+- PR: #527
 
 ---
 
