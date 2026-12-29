@@ -17,6 +17,19 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-29 · Rechnen im Feld: Tippen nach dem Tabulator ersetzt die ganze Rechnung · Claude
+- Qué cambió y por qué: Wer mit dem Tabulator in ein Feld mit Rechnung kam und sofort tippte, hängte die neue Zahl an die alte Rechnung an («2 × 3,5» und «7» wurde «2 × 3,57»). Der Browser markiert vor dem Ereignis, an dem die Rechnung statt der Zahl ins Feld kommt; die Markierung ging dabei verloren und kam eine Aufgabe zu spät zurück. Jetzt wird sie sofort neu gesetzt; Safari markiert danach, dafür wird noch einmal nachgesehen.
+- Archivos: `rechenweg-feld.js`, `tests/browser/office-rechenweg.chromium.mjs`.
+- Base de datos: keine Migration.
+- Deploy de funciones: ninguno.
+- Cómo se probó: Mit dem Tabulator hinein und sofort eine Ziffer, in Chromium und mit der Technik von Safari; mit der alten Datei schlägt derselbe Test fehl.
+- Aprendizaje: Der Test füllte die Felder mit einem Werkzeugbefehl, der vor dem Fokus markiert, und war dadurch mal grün, mal rot. Ein Feld, dessen Inhalt mit dem Fokus wechselt, wird mit der Tastatur geprüft.
+- Quedó pendiente o sin probar: nichts.
+- Nachtrag: PR #525 wurde am 29.12.2026 um 09:44 zusammengeführt, die vier Funktionen um 09:45 ausgeliefert (401 ohne Anmeldung), 35 Dateien live gleich.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-29 · Kostenberechnung: Rechnen im Feld, Mengenermittlung, eigene Mengen bleiben · Claude
 - Qué cambió y por qué: Gari ließ die Funktionen einer verbreiteten AVA-Software zusammenstellen und wollte wissen, was davon dem Office guttut. Beim Planen der Kosten hat das Office fast alles schon; drei Dinge fehlten in der Kostenberechnung selbst, zwei davon stehen hier (das dritte, einen Betrag auf mehrere Kostengruppen aufteilen, folgt).
   - **Rechnen im Feld:** Bei Menge, Einheitspreis und Betrag darf eine Rechnung stehen («2 x (12,50 + 8,20) x 2,75»). Bisher war das «keine Zahl», und wie eine Menge zustande kam, stand als Kommentar daneben oder nirgends. Das Ergebnis steht im Feld, mit dem Cursor darin die Rechnung.
