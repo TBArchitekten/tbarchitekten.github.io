@@ -27,7 +27,7 @@ html.ganz #mo.ist-offen{height:calc(100dvh - var(--rand-oben) - var(--rand-unten
 .mo-3d.greifbar:active{cursor:grabbing}
 .mo-3d:focus-visible{box-shadow:inset 0 0 0 2px var(--m-focus)}
 .mo-schilder{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.mo-schilder span{position:absolute;left:0;top:0;text-align:center;font-size:12px;line-height:1.25;white-space:nowrap;color:var(--m-ink)}
+.mo-schilder span{position:absolute;left:0;top:0;padding:2px 7px 3px;border-radius:8px;background:color-mix(in srgb,var(--m-paper) 78%,transparent);text-align:center;font-size:12px;line-height:1.25;white-space:nowrap;color:var(--m-ink)}
 .mo-schilder b{display:block;font-weight:600}
 .mo-schilder small{font-size:11.5px;color:var(--m-ink-soft)}
 .mo-geschosse,.mo-blick{position:absolute;z-index:1;top:14px;display:flex;padding:3px;border-radius:12px;background:var(--m-paper);box-shadow:var(--m-shadow-float)}
@@ -136,6 +136,22 @@ html.ganz #mo.ist-offen{height:calc(100dvh - var(--rand-oben) - var(--rand-unten
 .bt-stufen button:hover span{color:var(--m-link-hover);text-decoration:underline;text-underline-offset:3px}
 .bt-stufen button[aria-pressed=true]{font-weight:600}
 .bt-stufen button[aria-pressed=true] :is(span,b){color:var(--m-ink);font-weight:650}
+.mo-inhalt .ra-fragen{margin-top:0}
+.mo-inhalt .ra-belaege{margin:12px 0 0;border-top:1px solid var(--m-border-soft)}
+.mo .ra-belaege [data-mo=ra-nur]{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:0 10px;align-items:center;width:100%;min-height:40px;padding:7px 0;border:0;border-bottom:1px solid var(--m-border-soft);background:none;font-size:14.5px;line-height:1.35;text-align:left;cursor:pointer}
+.ra-belaege .bt-farbe{width:14px;height:14px;border-radius:4px}
+.ra-belaege span{min-width:0;overflow-wrap:anywhere}
+.ra-belaege [data-mo=ra-nur]>span{color:var(--m-link)}
+.ra-belaege [data-mo=ra-nur]:hover>span{color:var(--m-link-hover);text-decoration:underline;text-underline-offset:3px}
+.ra-belaege [aria-pressed=true]>span{color:var(--m-ink);font-weight:600}
+.mo-inhalt .ra-belaege p{margin:0;padding:8px 0 10px 24px;border-bottom:1px solid var(--m-border-soft);font-size:14px;line-height:1.5}
+.ra-belaege b{font-weight:650}
+.ra-belaege em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ra-belaege small{grid-column:2/-1;font-weight:400;font-size:13px;color:var(--m-ink-soft)}
+.mo-inhalt .achtung{color:var(--m-attention)}
+.mo-tafel.ra-tafel :is(th,td):nth-child(3){width:148px;padding-top:2px;padding-bottom:2px;vertical-align:middle}
+.mo-inhalt .ra-tafel select{width:100%;min-height:34px;margin:0;padding:0 2px;border:0;border-radius:6px;background:none;font:inherit;color:var(--m-link);text-overflow:ellipsis;cursor:pointer}
+.mo-inhalt .ra-tafel select:hover{background:var(--m-fill)}
 .bt-hinweise{margin:8px 0 0!important;font-size:14px;color:var(--m-attention)}
 .bt-hinweise li{padding:3px 0}
 .bt-suche{display:block;margin:14px 0 4px}

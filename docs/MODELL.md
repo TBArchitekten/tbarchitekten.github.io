@@ -1,6 +1,6 @@
 # Modell
 
-Das Haus aus Archicad im Office. Sie exportieren eine IFC-Datei, das Office zeigt das Haus, prüft es nach den Modellierregeln des Büros, misst, was das Baurecht braucht, und zählt die Mengen für die Kostenberechnung. An jedem Bauteil steht, was es kostet, woraus es ist und was daran noch zu entscheiden ist.
+Das Haus aus Archicad im Office. Sie exportieren eine IFC-Datei, das Office zeigt das Haus, prüft es nach den Modellierregeln des Büros, misst, was das Baurecht braucht, und zählt die Mengen für die Kostenberechnung. An jedem Bauteil steht, was es kostet, woraus es ist und was daran noch zu entscheiden ist; der Grundriss zeigt, welcher Belag in welchem Raum liegt.
 
 Öffnen: im Projekt, Reiter **Modell**. Eine IFC-Datei auf dem Desktop des Projekts öffnet ebenfalls hier.
 
@@ -26,7 +26,7 @@ Dann bei jedem Export:
 ## Was im Modell stehen muss
 
 - **Kostengruppe** und **Bauteiltyp** wie in der Anleitung zur Kostenberechnung, Teil III. Fehlt eine Kostengruppe, ordnet das Office das Bauteil nach derselben Tabelle zu und sagt es dazu.
-- **Räume** mit Nummer und Name. Am Namen erkennt das Office, was ein Aufenthaltsraum ist: «Wohnen» ist einer, «Bad», «Flur» oder «Abstellraum» nicht.
+- **Räume** mit Nummer und Name. Am Namen erkennt das Office, was ein Aufenthaltsraum ist: «Wohnen» ist einer, «Bad», «Flur» oder «Abstellraum» nicht. Name und Raumkategorie führen auch zu den Belägen.
 - **Das Gelände** mit dem Freifläche-Werkzeug, die Element-ID beginnt mit «Gelände». Ohne Gelände bleibt offen, wie hoch der oberste Fußboden liegt, und damit die Gebäudeklasse.
 - **Geschosse** mit ±0,00 auf dem fertigen Fußboden oder auf der Rohdecke, jedes Bauteil in seinem Geschoss. Der Fußbodenaufbau ist ein eigenes Bauteil; bis zu seiner Oberkante misst das Office.
 
@@ -75,6 +75,17 @@ Ob das Haus frei steht und ob es den Bebauungsplan einhält, sagt kein Modell. D
 
 **Räume** zeigt den Grundriss mit Namen und Flächen, je Geschoss die Summe und die lichte Höhe bis zur Decke. Ein «~» heißt schräge Decke, im Mittel gemessen. **Als Excel** gibt die Liste mit.
 
+### Beläge
+
+Führt die Entscheidungsliste Muster für die Böden, lässt sich der Grundriss danach färben, bei zwei Strategien mit **Beläge A** und **Beläge B**. Je Muster steht da, welche Fläche es im Modell bedeckt und was sie kostet: nach dem Kennwert der empfohlenen oder entschiedenen Variante, sonst nach dem Kostenrahmen des Musters. Ein Muster antippen zeigt nur seine Räume.
+
+- **Welcher Belag in welchen Raum gehört**, liest das Office aus den Zonen des Musters, «Büro 43 · Flur EG 18 m²» etwa. Es zählen Raumnummer, Name, Raumkategorie und Geschoss, das Genauere zuerst: «Flur» meint alle Flure, «Flur EG» nur die im Erdgeschoss.
+- **Einen Raum umziehen:** neben dem Raum ein anderes Muster wählen. Das gilt für diese Strategie und für das ganze Team, und es geht dem Text vor.
+- **ohne Belag** sind Räume, die kein Muster nennt; **zweimal in der Liste** stehen Räume, die zwei Muster gleich genau nennen.
+- Was in den Zonen nach «dazu» steht, «dazu die Treppen» etwa, zählt nicht zur Fläche des Musters und steht für sich.
+
+Nennt die Liste eine andere Fläche als das Modell, steht sie daneben. **Flächen in die Liste** zeigt, was sich an Zonen und Flächen ändert, und schreibt es nach Ihrem Ja in die Entscheidungsliste; die Mustermappe zeigt dann dasselbe.
+
 ## Bauteile
 
 **Bauteile** verbindet das Modell mit dem Projekt. Der Faden ist der **Bauteiltyp**: «AW-01» steht an der Wand im Modell, an der Position der Kostenberechnung, als Kürzel am Aufbau und als Code am Muster. «AW 1» und «AW-01» gelten als derselbe.
@@ -111,7 +122,7 @@ Den Unterschied gibt es, wenn die Menge der Variante aus der Kostenberechnung st
 
 ### Hin und zurück
 
-**Im Modell zeigen** steht in den Details einer Position, an einer Entscheidung der Entscheidungsliste und beim Produkt unter «Verwendet in». Das Modell zeigt dann nur diese Bauteile; **Alle Bauteile** hebt es auf. Umgekehrt öffnet jede Position, jede Entscheidung und jedes Produkt hier sein Werkzeug.
+**Im Modell zeigen** steht in den Details einer Position, an einer Entscheidung der Entscheidungsliste und beim Produkt unter «Verwendet in». Das Modell zeigt dann nur diese Bauteile, bei einem Bodenbelag seine Räume; **Alle Bauteile** hebt es auf. Umgekehrt öffnet jede Position, jede Entscheidung und jedes Produkt hier sein Werkzeug.
 
 ## Mengen
 

@@ -330,3 +330,19 @@ test('Kostenberechnung und Modell zusammen: je Bauteiltyp Betrag, Herkunft des P
   assert.equal(read('modell-verbund.js'), read('supabase/functions/_office/modell-verbund.js'), 'die Funktion rechnet mit demselben Kern wie die Seite');
   const index = read('supabase/functions/office-werkzeug-lesen/index.ts'), wo = x => index.indexOf(x);assert.ok(wo('kosten-rechnen.js') < wo('modell-verbund.js') && wo('kosten-entscheidungen.js') < wo('modell-verbund.js'), 'der Kern findet, womit er rechnet');
 });
+
+test('Mustermappe und Modell zusammen: je Strategie welcher Belag in welchem Raum liegt, seine Fläche gegen die Liste und was er kostet', async () => {
+  const B = require('../modell-belaege.js'), IFC = require('../ifc-lesen.js'), MK = require('../modell-kern.js'), { haus } = await import('./fixtures/ifc-haus.mjs'), F = await import('./fixtures/modell-verbund.mjs');
+  const h = haus({}), modell = IFC.modell(IFC.lies(new TextEncoder().encode(h.ifc)));modell.raeume.find(r => r.name === 'Kind').kategorie = 'Schlafräume';const c = MK.umfeld(modell, h.netze), wert = MK.steckbrief({ id: 'm1', name: 'Haus am Hang.ifczip', heute: '2026-12-28', ergebnis: { modell, haus: MK.haus(c), mengen: MK.auswertung(c), befunde: [] } });
+  assert.deepEqual(wert.raumarten, ['Wohnung 1', 'Schlafräume · Wohnung 1'], 'jede Raumart steht einmal');assert.deepEqual(wert.raeume.map(r => r.c), [0, 0, 1, 0, 0]);
+  const mappe = { id: 'm9', dokument_id: 'v1', nr: 1, daten: { form: 'mustermappe', titel: 'Mustermappe Bodenbeläge', themenpaket: 'Bodenbeläge', punkte: ['b1', 'b2', 'b3', 'b4'] } };
+  const db = { office_projects: PROJEKTE, office_projekt_angaben: [{ project_id: P, schluessel: 'haus_modell', wert }], office_projektdokumente: [{ id: 'v1', project_id: P, art: 'entscheidungsvorlagen' }, { id: 'l1', project_id: P, art: 'entscheidungsliste' }], office_projektdokument_zeilen: [mappe, ...F.BELAEGE.map(z => ({ ...z, dokument_id: 'l1' }))], office_produkte: [...F.PRODUKTE, ...F.BODENPRODUKTE] };
+  const lies = async (d = db, mehr = {}) => (await W.werkzeugLesen(fakeSb(d), { werkzeug: 'mustermappe', project: 'T-01' }, { ...deps, B, ...mehr })), eins = x => JSON.parse(JSON.stringify(x).replace(/\u00a0/gu, ' ')), b = eins((await lies()).belaege_am_modell);
+  assert.deepEqual([b.modell, b.stand], ['Haus am Hang.ifczip', '2026-12-20']);assert.deepEqual(b.strategien.map(x => [x.strategie, x.flaeche, x.kosten, x.ohne_belag || '']), [['A', '129,5 m²', '13.800 bis 18.500 € netto', ''], ['B', '97,6 m²', '12.900 bis 17.500 € netto', '1.02 Kind 31,9 m²']]);
+  assert.deepEqual(b.strategien[0].belaege, ['E-21 B1 Diele Eiche: 98,1 m², 11.800 bis 14.700 € netto; 0.01 Wohnen 33,1 m², 1.01 Schlafen 33,1 m², 1.02 Kind 31,9 m²', 'E-23 B2 Feinsteinzeug: 31,4 m² (in der Liste 28 m²), 2.000 bis 3.800 € netto; 0.03 Flur 16,3 m², 0.02 Küche 15,1 m²']);
+  // Eine Raumart meint ihre Räume; was jemand am Modell gewählt hat, gilt auch hier.
+  const art = { ...db, office_projektdokument_zeilen: [mappe, ...F.BELAEGE.map(z => ({ ...z, dokument_id: 'l1', daten: z.nr === 24 ? { ...z.daten, muster: { ...z.daten.muster, zonen: 'Schlafräume 32 m²', flaeche: '32 m²' } } : z.nr === 22 ? { ...z.daten, muster: { ...z.daten.muster, raeume: { B: { mit: ['abc|1.01 Schlafen'] } } } } : z.daten }))] }, q = eins((await lies(art)).belaege_am_modell).strategien[1].belaege;
+  assert.match(q[0], /^E-22 B1 Terrazzo: 97,6 m² \(in der Liste 64 m²\).*1\.01 Schlafen/u);assert.match(q[1], /^E-24 B3 Teppich: 31,9 m², .*; 1\.02 Kind 31,9 m²$/u);
+  assert.equal((await lies({ ...db, office_projekt_angaben: [] })).belaege_am_modell, undefined);assert.equal((await lies(db, { B: undefined })).belaege_am_modell, undefined);assert.equal((await lies()).mappen.length, 1);
+  assert.equal(read('modell-belaege.js'), read('supabase/functions/_office/modell-belaege.js'), 'die Funktion ordnet zu wie die Seite');
+});

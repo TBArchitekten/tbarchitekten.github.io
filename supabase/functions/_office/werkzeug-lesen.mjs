@@ -11,7 +11,7 @@ import { fold, pickByName } from "../_shared/office-tools.mjs";
 import { fassungVon } from "./entscheidung-fassung.mjs";
 import { alle } from "./alle.mjs";
 
-export const VERSION = 'werkzeug-lesen-9';
+export const VERSION = 'werkzeug-lesen-10';
 export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'produkte', 'hersteller',
   'mustermappe', 'pages', 'controlling']);
 export const GRENZEN = Object.freeze({ vorgaenge: 120, positionen: 120, produkte: 80, hersteller: 60, punkte: 60, vergaben: 30,
@@ -298,6 +298,27 @@ function wahlOhneAngebot(lv, L) {
   return l.length ? l : null;
 }
 
+// ---------- Mustermappe am Modell: welcher Belag in welchem Raum liegt ----------
+/** Dieselbe Zuordnung wie im Reiter «Räume» (modell-belaege.js), in Worten und je Strategie. null, wenn kein Modell im Projekt liegt oder die Liste keine Beläge führt. */
+export async function modellBelaege(sb, projekt, listenZeilen, { B } = {}) {
+  if (!B || !listenZeilen?.length) return null;
+  const lies = async q => { try { const r = await q; return r?.error ? [] : [].concat(r?.data ?? []); } catch { return []; } };
+  const w = (await lies(sb.from('office_projekt_angaben').select('schluessel,wert').eq('project_id', projekt).eq('schluessel', 'haus_modell').limit(1)))[0]?.wert;
+  if (!w?.id || !w.raeume?.length) return null;
+  const ids = [...new Set(listenZeilen.flatMap(z => (Array.isArray(z.daten?.optionen) ? z.daten.optionen : []).map(o => o?.produkt_id)).filter(x => UUID.test(String(x || ''))))];
+  const produkte = ids.length ? await lies(sb.from('office_produkte').select('id,name,hersteller,kategorie').in('id', ids).limit(1000)) : [];
+  const muster = B.belaege(listenZeilen, produkte); if (!muster.length) return null;
+  const raeume = w.raeume.map((r, i) => ({ key: 'r' + i, nr: s(r?.nr, 12), name: s(r?.n, 40), geschoss: s(r?.g, 24), flaeche: Number(r?.q) || 0, aussen: !!r?.a, kategorie: s(w.raumarten?.[r?.c], 60), zonen: [] }));
+  const m = (x, k = 1) => Number(x).toLocaleString('de-DE', { minimumFractionDigits: k, maximumFractionDigits: k }) + ' m²', name = r => s([r.nr, r.name].filter(Boolean).join(' '), 60), liste = l => l.slice(0, 40).map(r => name(r) + ' ' + m(r.flaeche)).join(', ') + (l.length > 40 ? ' und ' + (l.length - 40) + ' weitere' : '');
+  const euro = k => k.map(x => (Math.round(x / 100) * 100).toLocaleString('de-DE')).filter((x, i, l) => l.indexOf(x) === i).join(' bis ') + ' € netto';
+  return kompakt({ modell: s(w.name, 160), stand: tag(w.geschrieben) || tag(w.gemessen), strategien: B.strategien(muster).map(st => {
+    const b = B.bilanz(raeume, muster, st), k = b.zeilen.filter(z => z.kosten).reduce((a, z) => [a[0] + z.kosten[0], a[1] + z.kosten[1]], [0, 0]);
+    return kompakt({ strategie: st, flaeche: m(b.zeilen.reduce((a, z) => a + z.flaeche, 0)), kosten: k[1] ? euro(k) : '',
+      belaege: b.zeilen.filter(z => z.flaeche || z.dazu || z.liste).map(z => 'E-' + String(z.m.nr).padStart(2, '0') + ' ' + z.m.code + ' ' + s(z.m.name, 80) + ': ' + m(z.flaeche) + (z.dazu ? ', dazu ' + m(z.dazu) : '') + (z.anders ? ' (in der Liste ' + m(z.liste, z.liste % 1 ? 1 : 0) + ')' : '') + (z.kosten && z.flaeche ? ', ' + euro(z.kosten) : '') + (z.raeume.length ? '; ' + liste(z.raeume) : '')),
+      ohne_belag: b.ohne.length ? liste(b.ohne) : '', zwei_muster_nennen: b.doppelt.length ? liste(b.doppelt) : '' });
+  }), hinweis: (w.zahlen?.raeume > w.raeume.length ? 'Gerechnet mit den ' + w.raeume.length + ' größten von ' + w.zahlen.raeume + ' Räumen. ' : '') + 'Im Reiter «Modell» unter «Räume» liegt jeder Belag im Grundriss, und ein Raum lässt sich dort einem anderen Muster geben.' });
+}
+
 // ---------- Mustermappe: Mappen, Positionen, Varianten und was entschieden ist ----------
 // Die Mappe ist eine Zeile der Entscheidungsvorlagen; ihre Positionen sind Zeilen der Entscheidungsliste (E-01 …).
 // Je Variante dazu, wie sie die Anforderungen der Position nach ihren Kennwerten erfüllt (feste Regeln, AF).
@@ -345,7 +366,7 @@ export async function projektFuer(sb, ref) { const r = await projekt(sb, ref); r
 /**
  * @param {any} sb Client mit der Sitzung der Person (RLS).
  * @param {any} a {werkzeug, project, phase?, suche?, von?, bis?, nur_offen?, kg?, ve?}
- * @param {{R?:any, K?:any, L?:any, P?:any, AF?:any, V?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
+ * @param {{R?:any, K?:any, L?:any, P?:any, AF?:any, V?:any, B?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
  */
 export async function werkzeugLesen(sb, a = {}, deps = {}) {
   const werkzeug = String(a?.werkzeug || '').toLowerCase().trim();
@@ -466,7 +487,8 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
     const u = mustermappenUeberblick(zeilen, listenZeilen, { AF: deps.AF || null });
     if (!u.mappen.length) return { ...kopf, status: 'keine_mustermappe' };
     const mappen = u.mappen.filter(m => trifft(m.titel + ' ' + (m.themenpaket || ''), ws));
-    return mappen.length ? { ...kopf, mappen } : { ...kopf, status: 'nicht_gefunden', mappen: u.mappen.map(m => m.titel) };
+    const belaege = await modellBelaege(sb, P.id, listenZeilen, deps);
+    return mappen.length ? { ...kopf, ...(belaege ? { belaege_am_modell: belaege } : {}), mappen } : { ...kopf, status: 'nicht_gefunden', mappen: u.mappen.map(m => m.titel) };
   }
 
   if (werkzeug === 'pages') {

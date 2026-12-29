@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-29 · Modell: jeder Raum mit seinem Belag, je Strategie · Claude
+- Qué cambió y por qué: Zweiter Schritt der Verbindung von Modell und Projekt (Gari, 29.12.2026: das IFC auch mit Produktbibliothek und Bemusterungsmappe zusammenführen). Die Mustermappe sagt in Worten, welcher Bodenbelag wohin kommt, «Büro 43 · Flur 18 m²»; die Flächen hat jemand im Plan abgelesen. Das Modell kennt die Räume und misst sie. Beides stand nebeneinander und lief mit jedem neuen Stand auseinander.
+  - **Grundriss in den Farben der Beläge** im Reiter «Räume», bei zwei Strategien für jede einer. Welcher Belag in welchen Raum gehört, liest das Office aus den Zonen des Musters: Raumnummer, Name, Raumkategorie, Geschoss, das Genauere zuerst.
+  - **Fläche und Kosten je Muster**, gemessen im Modell, daneben die Fläche der Liste, wenn sie eine andere ist, und die Summe der anderen Strategie. Räume ohne Belag und Räume, die zwei Muster nennen, stehen für sich.
+  - **Einen Raum umziehen:** ein anderes Muster wählen, für diese Strategie und das ganze Team. Gemerkt wird nur, was der Text nicht sagt; neue Räume folgen weiter dem Text.
+  - **Zurück in die Liste:** Zonen und Flächen nach dem Modell, in den Worten der Liste und in ihrer Reihenfolge, nach einer Rückfrage mit vorher und nachher. Die Mustermappe liest dieselbe Zeile.
+  - **«Im Modell zeigen»** führt bei einem Bodenbelag in seine Räume.
+  - **Assistenten:** Mit der Mustermappe bekommen sie je Strategie Beläge, Räume, Flächen und Kosten; der Steckbrief des Modells nennt dafür auch die Kategorie der Räume.
+- Archivos: `modell-belaege.js` (neu, Kopie in `supabase/functions/_office`), `modell-raeume.js` (neu), `modell.{js,css,html}`, `modell-bauteile.js`, `modell-kern.js` (`raumarten`), `_office/werkzeug-lesen.mjs`, `office-werkzeug-lesen/index.ts`, Tests, `docs/MODELL.md`, `docs/MUSTERMAPPE.md`, `docs/technik/MODELL.md`, `docs/OFFICE-SYSTEM.md`.
+- Base de datos: keine Migration; die Wahl steht am Muster in der Zeile der Entscheidungsliste (`muster.raeume`), im Verlauf wie jede andere Änderung.
+- Deploy de funciones: `office-werkzeug-lesen` nach dem Zusammenführen, noch nicht geschehen.
+- Cómo se probó: am erfundenen Haus mit erfundenen Mustern: fünf Prüfungen des Kerns (Schreibweisen, Zuordnung, Bilanz, Umziehen, zurück in die Liste und wieder gelesen), vier Browserprüfungen in Chromium und WebKit, darunter zwei Änderungen kurz nacheinander, eine fremde Änderung an derselben Zeile, kein Netz, keine Rechte und das Telefon; Lesen mit dem echten Schema.
+- Aprendizaje: Wer Text und Auswahl verbindet, speichert am besten nur die Ausnahmen. Eine vollständige Liste je Muster hätte jeden Raum verloren, der später dazukommt.
+- Quedó pendiente o sin probar: ein Modell aus einem wirklichen Projekt. Als Nächstes der Belagsplan als Seite der Mustermappe und das Modell in Pages.
+- Nachtrag: PR #528 wurde am 29.12.2026 um 11:18 zusammengeführt; `office-werkzeug-lesen` ausgeliefert um 11:19, 31 Dateien verglichen, alle gleich.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-29 · Modell: jedes Bauteil mit Kosten, Material und Entscheidung · Claude
 - Qué cambió y por qué: Gari, 29.12.2026: Andere Programme verbinden das IFC-Modell mit der Kostenberechnung; wir gehen weiter und verbinden es auch mit Produktbibliothek, Mustern und allem, was im System zusammengehört. Bisher kannte der Reiter «Modell» nur Mengen je Kostengruppe. Jetzt ist jedes Bauteil der Zugang zu dem, was das Projekt darüber weiß.
   - **Der Faden ist der Bauteiltyp** («AW-01»): Er steht im Modell, an der Position, am Aufbau und am Muster. Verknüpft wird von selbst; niemand legt Filter oder Vorlagen an. Fehlt er, helfen Code oder Art in der Bezeichnung, dann die Kostengruppe, auch auf der 2. Ebene.

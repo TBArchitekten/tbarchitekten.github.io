@@ -261,9 +261,11 @@ const alsJsonb=v=>Array.isArray(v)?'['+v.map(alsJsonb).join(', ')+']':v&&typeof 
 const PLATZ=11800,VERSION='modell-1';
 function steckbrief({id,name,ergebnis,heute,haus=''}){
   const {modell,haus:h,mengen,befunde}=ergebnis,k=(x,n)=>s(x).slice(0,n),satz=Object.fromEntries(Object.entries(h.belege).map(([f,b])=>[f,k([b.satz,b.hinweis].filter(Boolean).join(' '),260)])),zaehle=st=>befunde.filter(b=>b.stufe===st&&!b.gewollt).length;
-  const raeume=h.raeume.filter(r=>r.flaeche>0).sort((a,b)=>b.flaeche-a.flaeche).map(r=>({n:k(r.name,40),nr:k(r.nr,12),q:Math.round(r.flaeche*10)/10,g:k(r.geschoss,24),h:r.hoehe?Math.round(r.hoehe*100)/100:0,...(r.aussen?{a:1}:{})})),l=new Map();
+  // Kategorie und Zonen eines Raums («Öffentlich») stehen einmal in raumarten; der Raum nennt nur die Stelle.
+  const raumarten=[],artVon=r=>{const t=k([r.kategorie,...(modell.raeume.find(x=>x.id===r.id)?.zonen||[])].filter(Boolean).join(' · '),60);if(!t)return {};let i=raumarten.indexOf(t);if(i<0)i=raumarten.push(t)-1;return {c:i}};
+  const raeume=h.raeume.filter(r=>r.flaeche>0).sort((a,b)=>b.flaeche-a.flaeche).map(r=>({n:k(r.name,40),nr:k(r.nr,12),q:Math.round(r.flaeche*10)/10,g:k(r.geschoss,24),h:r.hoehe?Math.round(r.hoehe*100)/100:0,...(r.aussen?{a:1}:{}),...artVon(r)})),l=new Map();
   for(const x of gruppen(mengen)){const q=[x.kg,x.art,x.typ].join('|'),e=l.get(q);if(!e)l.set(q,{kg:x.kg,art:x.art,typ:k(x.typ,24),n:x.n,f:x.f,l:x.l,v:x.v});else{e.n+=x.n;e.f+=x.f;e.l+=x.l;e.v+=x.v}}
-  const r1=x=>Math.round(x*10)/10,w={version:VERSION,id,name:k(name,160),geschrieben:k(modell.datei.erstellt,19),gemessen:heute,haus:k(haus,80),werte:h.werte,belege:satz,offen:h.offen.map(x=>k(x,240)).slice(0,6),zahlen:{bauteile:modell.teile.length,raeume:modell.raeume.length,fehler:zaehle('fehler'),pruefen:zaehle('pruefen')},raeume,mengen:[...l.values()].map(x=>({...x,f:r1(x.f),l:r1(x.l),v:r1(x.v)}))};
+  const r1=x=>Math.round(x*10)/10,w={version:VERSION,id,name:k(name,160),geschrieben:k(modell.datei.erstellt,19),gemessen:heute,haus:k(haus,80),werte:h.werte,belege:satz,offen:h.offen.map(x=>k(x,240)).slice(0,6),zahlen:{bauteile:modell.teile.length,raeume:modell.raeume.length,fehler:zaehle('fehler'),pruefen:zaehle('pruefen')},...(raumarten.length?{raumarten}:{}),raeume,mengen:[...l.values()].map(x=>({...x,f:r1(x.f),l:r1(x.l),v:r1(x.v)}))};
   while(platz(w)>PLATZ&&(w.raeume.length>10||w.mengen.length>10)){if(w.raeume.length>=w.mengen.length)w.raeume=w.raeume.slice(0,Math.floor(w.raeume.length*.85));else w.mengen=[...w.mengen].sort((a,b)=>b.f+b.v-a.f-a.v).slice(0,Math.floor(w.mengen.length*.85)).sort((a,b)=>a.kg<b.kg?-1:1)}
   return w;
 }

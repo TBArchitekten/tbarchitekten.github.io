@@ -14,7 +14,7 @@ import { toContext as vergleichKontext } from '../../supabase/functions/office-k
 const require = createRequire(import.meta.url);
 const deps = { R: require('../../supabase/functions/office-kosten-ai/kosten-rechnen.js'), K: require('../../supabase/functions/office-kostenvergleich-ai/kostenvergleich-kern.js'),
   L: require('../../supabase/functions/office-werkzeug-lesen/lv-kern.js'), P: require('../../supabase/functions/office-werkzeug-lesen/preisspiegel-kern.js'), AF: require('../../supabase/functions/office-werkzeug-lesen/anforderungen-kern.js'),
-  V: require('../../modell-verbund.js'), kostenKontext, vergleichKontext };
+  V: require('../../modell-verbund.js'), B: require('../../modell-belaege.js'), kostenKontext, vergleichKontext };
 
 const env = Object.fromEntries(execFileSync('supabase', ['status', '-o', 'env'], { encoding: 'utf8' }).split(/\r?\n/)
   .map(l => /^([A-Z0-9_]+)=("?)(.*)\2$/.exec(l.trim())).filter(Boolean).map(m => [m[1], m[3]]));
@@ -111,6 +111,8 @@ await pruefe('Team: Mustermappe, Pages und Controlling (ohne Kalkulationssatz, G
   assert.equal(mm.mappen[0].offen, 1);
   assert.deepEqual(mm.mappen[0].punkte.map(p => p.nr), ['E-01', 'E-02'], 'Positionen aus der Entscheidungsliste');
   assert.equal(mm.mappen[0].punkte[0].varianten[0].anforderungen, '2 von 2 erfüllt');
+  // Mit dem Modell des Projekts: welcher Belag in welchem Raum liegt, gegen die Fläche der Liste.
+  assert.deepEqual([mm.belaege_am_modell?.strategien?.[0]?.belaege, mm.belaege_am_modell?.strategien?.[0]?.ohne_belag], [['E-01 BO-01 Eiche: 24,4 m² (in der Liste 20 m²); 0.01 Flur 24,4 m²'], '0.02 Werkraum 56,0 m²'], JSON.stringify(mm.belaege_am_modell));
   const pg = await lies(C, 'pages');
   assert.equal(pg.seite?.terminplan_verbunden, true, JSON.stringify(pg));
   assert.equal(pg.seite.bereiche.kosten, false);

@@ -4,7 +4,7 @@
    Rechnen: ifc-lesen.js, modell-masse.js, modell-gestalt.js, modell-kern.js · Bild: modell-3d.js · zurück nach Archicad: modell-bcf.js */
 (()=>{
 'use strict';
-const K=window.TBA_MODELL,L=window.TBA_MODELL_LESER,D3=window.TBA_MODELL_3D,BCF=window.TBA_MODELL_BCF,EX=window.TBA_PROJEKTDOKUMENTE_EXPORT,FE=window.TBA_FENSTER,BT=window.TBA_MODELL_BAUTEILE,sb=window.MINDS_SUPABASE;
+const K=window.TBA_MODELL,L=window.TBA_MODELL_LESER,D3=window.TBA_MODELL_3D,BCF=window.TBA_MODELL_BCF,EX=window.TBA_PROJEKTDOKUMENTE_EXPORT,FE=window.TBA_FENSTER,BT=window.TBA_MODELL_BAUTEILE,RA=window.TBA_MODELL_RAEUME,sb=window.MINDS_SUPABASE;
 const root=document.getElementById('mo'),inApp=!!window.WINDOW_NATIVE?.available,params=new URLSearchParams(location.search),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug',BUCKET='minds-work',GRENZE=50*1024*1024,VORRAT='tba-modelle';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),$=q=>root.querySelector(q),$$=q=>[...root.querySelectorAll(q)];
@@ -22,12 +22,16 @@ function fehler(text){root.className='pb';root.innerHTML='<div class="pb-wrap">'
 function melde(text,schlecht=false){const e=$('[data-melde]');if(!e)return;clearTimeout(uhr);e.textContent=text;e.classList.toggle('schlecht',schlecht);if(text)uhr=setTimeout(()=>{if(e.isConnected)e.textContent=''},schlecht?12000:4500)}
 const oeffneWerkzeug=(kind,adresse,mehr={})=>{if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind,...mehr},location.origin);else location.href=adresse};
 /* Der Reiter «Bauteile»: Kosten, Aufbau, Produkte und Entscheidungen an jedem Bauteil (modell-bauteile.js) */
-const bt=BT.einrichten({sb,projekt:PROJEKT,stand:()=>m,bild:()=>bild,geschoss:()=>geschoss,ton,tabelle:(was,blatt)=>tabelle(was,blatt),merke:ids=>merke(ids),neu:()=>{if(m&&reiter==='bauteile')wechsle();if(m&&gewaehlt!==null)waehle(gewaehlt)},oeffne:(kind,mehr)=>oeffneWerkzeug(kind,{kosten:'./kostenberechnung.html?id='+encodeURIComponent(mehr.id||'')+'#'+new URLSearchParams({tab:'positionen',position:mehr.position||''}),listen:'./projektdokumente.html?'+new URLSearchParams({projekt:PROJEKT,liste:'entscheidungsliste',zeile:mehr.id||''}),produkte:'./produktbibliothek.html?'+new URLSearchParams({projekt:PROJEKT,id:mehr.id||''})}[kind],mehr)});
+const bt=BT.einrichten({sb,projekt:PROJEKT,stand:()=>m,bild:()=>bild,geschoss:()=>geschoss,ton,tabelle:(was,blatt)=>tabelle(was,blatt),merke:ids=>merke(ids),neu:()=>{if(m&&(reiter==='bauteile'||reiter==='raeume'))wechsle();if(m&&gewaehlt!==null)waehle(gewaehlt)},oeffne:(kind,mehr)=>oeffneWerkzeug(kind,{kosten:'./kostenberechnung.html?id='+encodeURIComponent(mehr.id||'')+'#'+new URLSearchParams({tab:'positionen',position:mehr.position||''}),listen:'./projektdokumente.html?'+new URLSearchParams({projekt:PROJEKT,liste:'entscheidungsliste',zeile:mehr.id||''}),produkte:'./produktbibliothek.html?'+new URLSearchParams({projekt:PROJEKT,id:mehr.id||''})}[kind],mehr)});
+/* Der Reiter «Räume»: Nutzung und Beläge im Grundriss (modell-raeume.js) */
+const ra=RA.einrichten({sb,stand:()=>m,bild:()=>bild,geschoss:()=>geschoss,schnitt:id=>schnitt(id),ton,kennung:id=>kennung(id),daten:bt.daten,farben:bt.farben,farbe:bt.farbe,darf:()=>darf,team:()=>insTeam(),tabelle:(was,blatt)=>tabelle(was,blatt),melde});
 /* Aus einem anderen Werkzeug: #position=, #typ=, #entscheidung= und #produkt= zeigen ihre Bauteile, ein Maß seine Stelle am Haus */
 let ziel=(()=>{const q=new URLSearchParams(location.hash.slice(1)),z={position:q.get('position'),typ:q.get('typ'),entscheidung:q.get('entscheidung'),produkt:q.get('produkt'),mass:params.get('mass')},k=Object.keys(z).find(x=>z[x]);return k?{[k]:z[k]}:null})();
 function hin(z){
   if(!m){ziel=z;return}ziel=null;if(z.mass){const t=m.e.haus.belege[z.mass]?.teile;if(!t)return;reiter='baurecht';wechsle();if(t.length)leuchte(t,'--m-blue');return}
-  if(gewaehlt!==null)waehle(null);if(geschoss){geschoss='';geschossKnopf();bild?.schneide(null)}reiter='bauteile';bt.hin(z);wechsle();$('[data-inhalt]').scrollTop=0;
+  // Eine Entscheidung oder ein Produkt kann ein Bodenbelag sein: Dann geht es um Räume. Das weiß erst, wer die Liste kennt.
+  if((z.entscheidung||z.produkt)&&!bt.daten()){void bt.lade().then(()=>hin(z));return}if(gewaehlt!==null)waehle(null);const raum=ra.hin(z);
+  if(raum){reiter='raeume';wechsle();schnitt(raum.geschoss)}else{if(geschoss){geschoss='';geschossKnopf();bild?.schneide(null)}reiter='bauteile';bt.hin(z);wechsle()}$('[data-inhalt]').scrollTop=0;
 }
 
 async function start(){
@@ -111,7 +115,7 @@ function rahmen(){
 }
 function wechsle(){
   const f=befunde().filter(b=>!b.gewollt&&b.stufe!=='hinweis').length;$('.mo-reiter').innerHTML=REITER.map(([k,n])=>'<button type="button" data-mo="reiter" data-wert="'+k+'"'+(k===reiter?' aria-current="true"':'')+'>'+n+(k==='pruefen'&&f?' <span class="mo-zahl">'+f+'</span>':'')+'</button>').join('');
-  $('[data-inhalt]').innerHTML={pruefen:seitePruefen,baurecht:seiteBaurecht,raeume:seiteRaeume,bauteile:bt.seite,staende:seiteStaende}[reiter]();bild?.raeume([]);bild?.hervor([]);if(reiter==='raeume')raeumeZeigen();else if(reiter==='bauteile')bt.zeige();else if(reiter==='staende'&&vergleich)unterschiedZeigen('');
+  $('[data-inhalt]').innerHTML={pruefen:seitePruefen,baurecht:seiteBaurecht,raeume:ra.seite,bauteile:bt.seite,staende:seiteStaende}[reiter]();bild?.raeume([]);bild?.hervor([]);if(reiter==='raeume'){void bt.lade();ra.zeige()}else if(reiter==='bauteile')bt.zeige();else if(reiter==='staende'&&vergleich)unterschiedZeigen('');
 }
 function leer(f){
   rahmen();$('.mo').classList.add('ohne');const l=andere(),e=document.createElement('div');e.className='mo-leer';e.dataset.leer='';
@@ -130,7 +134,7 @@ async function zeigeBild(){
 function leuchte(ids,farbe,{hin=true,geister=true}={}){if(!bild)return;if(geschoss&&hin){geschoss='';bild.schneide(null);geschossKnopf()}bild.hervor(ids.length?[{ids,farbe:ton(farbe)}]:[],{geister});if(hin&&ids.length)bild.hin(ids)}
 const geschossKnopf=()=>$$('[data-mo=geschoss]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wert===s(geschoss))));
 function schnitt(id){
-  geschoss=id;geschossKnopf();const g=m.e.modell.geschosse.find(x=>String(x.id)===s(id));if(!bild)return;if(!g){bild.schneide(null);bild.zuhause()}else{bild.schneide(g.hoehe+Math.min(1.2,g.naechstes?(g.naechstes-g.hoehe)*.45:1.2));bild.geschoss(g.hoehe-.3,g.hoehe+2)}if(reiter==='raeume')raeumeZeigen();else if(reiter==='bauteile')bt.frisch();
+  geschoss=id;geschossKnopf();const g=m.e.modell.geschosse.find(x=>String(x.id)===s(id));if(!bild)return;if(!g){bild.schneide(null);bild.zuhause()}else{bild.schneide(g.hoehe+Math.min(1.2,g.naechstes?(g.naechstes-g.hoehe)*.45:1.2));bild.geschoss(g.hoehe-.3,g.hoehe+2)}if(reiter==='raeume')ra.zeige();else if(reiter==='bauteile')bt.frisch();
 }
 const schichten=t=>(t.schichten||[]).filter(x=>x.stoff).map(x=>'<li><span>'+esc(x.stoff)+'</span>'+(x.dicke===null?'':'<b>'+de(x.dicke*100,1).replace(/,0$/,'')+' cm</b>')+'</li>').join('');
 function waehle(id){
@@ -203,24 +207,6 @@ function seiteBaurecht(){
     '<p class="mo-los"><button type="button" class="btn'+(abgelegt?' btn-primary':'')+'" data-mo="werkzeug" data-wert="baurecht">Baurecht öffnen</button><span>'+(abgelegt?mehrere&&!hausName()?'Rechnet mit diesen Maßen, sobald feststeht, welches Haus das Modell zeigt.':'Rechnet mit diesen Maßen.':'Rechnet mit diesen Maßen, sobald der Stand im Projekt liegt.')+'</span></p>';
 }
 
-// ---------- Räume ----------
-const raumFarbe=r=>ton(r.aussen?'--m-success-soft':r.aufenthalt?'--m-attention-soft':'--m-fill');
-function seiteRaeume(){
-  const l=m.e.haus.raeume;if(!l.length)return '<h2>Keine Räume</h2><p>Das Modell enthält keine Räume. In Archicad sind es die Raumflächen; der Übersetzer muss sie mitgeben.</p><p class="mo-wege"><a href="./kostenberechnung-hilfe.html#ac-flaechen" target="_blank" rel="noopener">Regel des Büros</a></p>';
-  const je=new Map();for(const r of l){if(!je.has(r.geschoss))je.set(r.geschoss,[]);je.get(r.geschoss).push(r)}const reihe=m.e.modell.geschosse.map(g=>g.name),innen=l.filter(r=>!r.aussen),qm=x=>x.reduce((n,r)=>n+(r.flaeche||0),0);
-  return '<p class="mo-summe"><b>'+de(qm(innen),1)+' m²</b> in '+viele(innen.length,'Raum','Räumen')+(l.length>innen.length?', dazu '+de(qm(l.filter(r=>r.aussen)),1)+' m² außen':'')+'</p>'+[...je].sort((a,b)=>reihe.indexOf(a[0])-reihe.indexOf(b[0])).map(([g,x])=>'<table class="mo-tafel"><caption>'+esc(g||'ohne Geschoss')+'<span>'+de(qm(x.filter(r=>!r.aussen)),1)+' m²</span></caption><thead class="mo-vh"><tr><th>Raum</th><th>Fläche</th><th>Lichte Höhe</th></tr></thead><tbody>'+
-    x.sort((a,b)=>a.nr.localeCompare(b.nr,'de',{numeric:true})||a.name.localeCompare(b.name,'de')).map(r=>'<tr><th scope="row"><button type="button" class="mo-link" data-mo="raum" data-wert="'+r.id+'">'+esc([r.nr,r.name].filter((q,i,z)=>q&&z.indexOf(q)===i).join(' ')||'Raum ohne Namen')+'</button></th><td>'+(r.flaeche?de(r.flaeche,1)+' m²':'')+'</td><td>'+(r.hoehe?(r.schraeg?'<span title="Schräge Decke, im Mittel">~ </span>':'')+de(r.hoehe)+' m':'')+'</td></tr>').join('')+'</tbody></table>').join('')+
-    '<p class="mo-los"><button type="button" class="btn" data-mo="raum-excel">Als Excel</button></p>';
-}
-function raeumeZeigen(){
-  if(!bild)return;const g=m.e.modell.geschosse.find(x=>String(x.id)===s(geschoss));if(!g){const l=m.e.modell.geschosse.filter(x=>m.e.modell.raeume.some(r=>r.geschoss===x.id)),erstes=l.find(x=>/^(?:erdgeschoss|eg)(?![a-z])/i.test(x.name))||l[0];if(erstes)schnitt(erstes.id);return}
-  const n=x=>x.length>18?x.slice(0,17)+'…':x;bild.raeume(m.e.haus.raeume.filter(r=>m.e.modell.raeume.find(x=>x.id===r.id)?.geschoss===g.id).map(r=>({id:r.id,farbe:raumFarbe(r),name:n(r.name||r.nr),mass:r.flaeche?de(r.flaeche,1)+' m²':''})));
-}
-function raumExcel(){
-  const l=m.e.haus.raeume;tabelle('Räume',{titel:'Räume aus dem Modell',koepfe:['Geschoss','Nr.','Raum','Kategorie','Fläche m²','Lichte Höhe m','Fenster m²'],breiten:[20,10,30,20,12,14,12],
-    zeilen:l.map(r=>[r.geschoss,r.nr,r.name,r.kategorie,r.flaeche?de(r.flaeche):'',r.hoehe?de(r.hoehe):'',r.fenster?de(r.fenster):''])});
-}
-
 // ---------- Mengen ----------
 // Je Kostengruppe zusammengefasst, für den Vergleich zweier Stände
 const jeKg=x=>{const o=new Map();for(const g of K.gruppen(x)){const e=o.get(g.kg)||{kg:g.kg,n:0,f:0,l:0,v:0};for(const k of ['n','f','l','v'])e[k]+=g[k];o.set(g.kg,e)}return [...o.values()]};
@@ -273,18 +259,18 @@ async function schreibe(leise){const w=K.steckbrief({id:m.datei.id,name:m.name,e
 
 // ---------- Hand ----------
 const nimmDatei=f=>{if(!f)return;if(!/\.ifc(?:zip)?$/i.test(f.name))return melde('Gebraucht wird eine IFC-Datei (.ifc oder .ifczip).',true);ziel=null;void lade({file:f})};
-const TUN={...bt.TUN,
+const TUN={...bt.TUN,...ra.TUN,
   waehlen:()=>$('[data-mo-datei]').click(),ablegen:k=>void ablegen(k),bcf:k=>void bcf(k),zu:()=>waehle(null),ganz:()=>schnitt(''),oben:()=>bild?.vonOben(),
   reiter:k=>{reiter=k.dataset.wert;const war=k.dataset.wert;if(war!=='raeume'&&geschoss){geschoss='';geschossKnopf();bild?.schneide(null);bild?.zuhause()}wechsle();$('[data-inhalt]').scrollTop=0;$('.mo-reiter [aria-current]')?.focus()},
   geschoss:k=>schnitt(k.dataset.wert),befund:k=>klappe(k.closest('[data-befund]')),teile:k=>leuchte(mengen.get(k.dataset.teile)||[],k.dataset.farbe||'--m-blue'),
   'zum-befund':k=>{reiter='pruefen';wechsle();const li=$('[data-befund="'+CSS.escape(k.dataset.wert)+'"]');if(li){klappe(li,true);li.scrollIntoView({block:'nearest'})}},gewollt:k=>void gewollt(k.dataset.wert),alles:k=>void alles(Number(k.dataset.wert)),
   kopiere:async k=>{try{await navigator.clipboard.writeText(k.dataset.wert);melde('Kopiert. In Archicad mit «Suchen & Aktivieren» nach der eindeutigen ID suchen.')}catch{melde(k.dataset.wert)}},
-  raum:k=>{const id=Number(k.dataset.wert);leuchte([id],'--m-blue')},'raum-excel':raumExcel,
+  raum:k=>{const id=Number(k.dataset.wert);leuchte([id],'--m-blue')},
   werkzeug:k=>{const w=k.dataset.wert;oeffneWerkzeug(w,w==='kosten'?zurueck:'./vorschriften.html?projekt='+PROJEKT+'&pruefen=1')},
   oeffne:k=>{const f=dateien.find(x=>x.id===k.dataset.wert);if(f)void lade({datei:f})},vergleiche:k=>void vergleiche(k.dataset.wert),unterschied:k=>unterschiedZeigen(k.dataset.wert),'vergleich-zu':()=>{vergleich=null;wechsle()}
 };
 root.addEventListener('click',e=>{const k=e.target.closest('[data-mo]');if(k&&TUN[k.dataset.mo]&&!k.disabled)TUN[k.dataset.mo](k)});
-root.addEventListener('change',e=>{const t=e.target;if(t.matches('[data-mo-datei]')){nimmDatei(t.files?.[0]);t.value=''}else if(t.matches('[data-mo-stand]')){const f=dateien.find(x=>x.id===t.value);if(f)void lade({datei:f})}else if(t.matches('[data-mo-haus]')){angaben.haus_modell={...(angaben.haus_modell||{}),haus:t.value};einordnen();m.befunde=null;if(m.datei)void schreibe(false).then(ok=>{if(ok)melde('Gespeichert, für das ganze Team.')});wechsle()}});
+root.addEventListener('change',e=>{const t=e.target;if(ra.waehle(e))return;if(t.matches('[data-mo-datei]')){nimmDatei(t.files?.[0]);t.value=''}else if(t.matches('[data-mo-stand]')){const f=dateien.find(x=>x.id===t.value);if(f)void lade({datei:f})}else if(t.matches('[data-mo-haus]')){angaben.haus_modell={...(angaben.haus_modell||{}),haus:t.value};einordnen();m.befunde=null;if(m.datei)void schreibe(false).then(ok=>{if(ok)melde('Gespeichert, für das ganze Team.')});wechsle()}});
 root.addEventListener('input',e=>{bt.tippt(e)});
 root.addEventListener('keydown',e=>{if(e.key==='Escape'&&gewaehlt!==null){e.preventDefault();waehle(null)}});
 for(const n of ['dragover','drop'])document.addEventListener(n,e=>{if(![...(e.dataTransfer?.types||[])].includes('Files'))return;e.preventDefault();root.classList.toggle('zieht',n==='dragover');if(n==='drop')nimmDatei(e.dataTransfer.files[0])});document.addEventListener('dragleave',e=>{if(!e.relatedTarget)root.classList.remove('zieht')});
