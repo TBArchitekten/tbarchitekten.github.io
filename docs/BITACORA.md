@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Was eine Seite dem Stand hinzufügt, muss auch die Stelle kennen, die ihn speichert: `vergabe-stand.js` warf die Mengenermittlung beim Speichern still weg, und der erste Test ohne Browser war trotzdem grün.
 - Quedó pendiente o sin probar: die erste wirkliche Menge mit Rechnung in einem Projekt; Beträge auf mehrere Kostengruppen aufteilen.
 - Nachtrag: PR #524 wurde am 28.12.2026 um 06:25 zusammengeführt, die Migration um 06:26 angewendet, die neun Funktionen um 06:27 ausgeliefert (401 ohne Anmeldung), fünf Dateien live gleich. Die ersten zwei wirklichen Anfragen: Gemerkt wurde nur der Auftrag, beim zweiten Mal kam er aus dem Gedächtnis.
-- PR: (siehe Merge)
+- PR: #525
 
 ---
 
