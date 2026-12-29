@@ -172,7 +172,8 @@ function teileAus(roh,katalog,R){
     if(!katalog.has(kg))return {fehler:"KG "+(kg||"–")+" steht nicht in der Gliederung"};
     if(l.some(x=>x.kg===kg))return {fehler:"KG "+kg+" steht zweimal darin"};
     if(/^rest\.?$/i.test(a)){if(l.some(x=>x.art==="rest"))return {fehler:"zweimal «Rest»"};l.push({kg,titel,art:"rest"});continue}
-    const pz=/%/.test(a),wert=zahl(a,R);if(!wert||pz&&Number(wert)>100)return {fehler:"Anteil «"+a+"» nicht lesbar"};
+    // «15.000» ist hier fünfzehntausend: Drei Stellen nach dem Komma hat kein Betrag.
+    const pz=/%/.test(a),wert=R.eingabe(a);if(!wert||Number(wert)<0||pz&&Number(wert)>100)return {fehler:"Anteil «"+a+"» nicht lesbar"};
     l.push({kg,titel,art:pz?"prozent":"betrag",wert});
   }
   return l.length>1?{teile:l}:{fehler:"nur eine Kostengruppe"};

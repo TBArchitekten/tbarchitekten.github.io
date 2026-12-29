@@ -132,10 +132,12 @@ test('Kostengruppe und Position derselben Leistung zählen einmal; fehlende Verk
 });
 
 test('Übernahme: der Betrag wird eine Position «Angebot», die verknüpften zählen nicht mehr',()=>{
-  const k=kobe();
-  const u=K.uebernahme(vergleich(),{zeileId:'z2',bieterId:'b1',kobe:k,R,neueId:()=>'neu1',heute:'2026-11-30'});
+  const k=kobe();let n=0;const neueId=()=>'neu'+(++n);
+  const u=K.uebernahme(vergleich(),{zeileId:'z2',bieterId:'b1',kobe:k,R,neueId,heute:'2026-11-30'});
   const p=u.kobe.positionen.find(x=>x.id==='neu1');
-  assert.equal(p.kg,'331');assert.equal(p.modus,'betrag');assert.equal(p.betrag,'178071.05','211.904,55 € brutto ÷ 1,19');
+  // Bisher 50.000 € in KG 331 und 20.000 € in KG 335: Das Angebot wird im selben Verhältnis aufgeteilt (29.12.2026), der größte Teil trägt die Rundung.
+  assert.equal(p.kg,'331');assert.equal(p.modus,'betrag');assert.deepEqual(u.anteile,[{kg:'331',prozent:71.43},{kg:'335',prozent:28.57}]);
+  assert.equal(R.ganzes(u.kobe,'neu1').betrag,'178071.05','211.904,55 € brutto ÷ 1,19');assert.deepEqual(u.kobe.positionen.filter(x=>x.aufteilung).map(x=>[x.kg,x.betrag]),[['331','127196.15'],['335','50874.9']]);
   assert.equal(p.kennwert.art,'angebot');assert.equal(p.kennwert.kostenstand,'2026-Q3');
   assert.equal(p.kennwert.fundstelle,'Bieter A, Richtpreisangebot vom 28.08.2026 · Kostenvergleich «Holzbau», Außenwände inkl. Putz');
   assert.deepEqual(u.ersetzt.sort(),['k1','k2']);
@@ -144,11 +146,11 @@ test('Übernahme: der Betrag wird eine Position «Angebot», die verknüpften z�
   assert.equal(k.positionen.find(x=>x.id==='k1').status,undefined,'der alte Stand bleibt unverändert');
   assert.deepEqual(u.zeile.kobe.positionen,['neu1']);assert.equal(u.zeile.uebernommen.bieter,'b1');
   const nach=R.berechne(u.kobe);
-  assert.equal(nach.knoten.get('330').bekanntCent,17807105n,'KG 330 trägt jetzt das Angebot, netto');
+  assert.equal(nach.knoten.get('330').bekanntCent,17807105n,'KG 330 trägt jetzt das Angebot, netto, auf den Cent');
   // Über eine Kostengruppe verknüpft: alles darunter wird ersetzt, die Verknüpfung bleibt.
-  const g=K.uebernahme(vergleich(),{zeileId:'z1',bieterId:'b2',kobe:kobe(),R,neueId:()=>'neu2',heute:'2026-11-30'});
+  n=1;const g=K.uebernahme(vergleich(),{zeileId:'z1',bieterId:'b2',kobe:kobe(),R,neueId,heute:'2026-11-30'});
   assert.equal(g.kg,'391');assert.deepEqual(g.ersetzt.sort(),['k3','k4']);assert.deepEqual(g.zeile.kobe.kgs,['391','392']);
-  assert.equal(g.kobe.positionen.find(x=>x.id==='neu2').betrag,'43800');
+  assert.equal(R.ganzes(g.kobe,'neu2').betrag,'43800');assert.deepEqual(g.anteile.map(x=>x.kg),['391','392']);assert.equal(R.berechne(g.kobe).knoten.get('390').bekanntCent,4380000n);
   assert.throws(()=>K.uebernahme(vergleich(),{zeileId:'z4',bieterId:'b1',kobe:kobe(),R,neueId:()=>'x',heute:'2026-11-30'}),/nicht angeboten oder nicht vergleichbar/);
   assert.throws(()=>K.uebernahme(vergleich(),{zeileId:'z4',bieterId:'b2',kobe:kobe(),R,neueId:()=>'x',heute:'2026-11-30'}),/verknüpfen/);
   assert.equal(K.quartalVon('2026-08-28'),'2026-Q3');assert.equal(K.quartalVon('2026-12-01'),'2026-Q4');
