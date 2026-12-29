@@ -63,6 +63,9 @@ test('Ein Produkt mit Foto und ohne Farbe leiht sich die Farbe seines Fotos; ein
   try{
     await page.evaluate(u=>{window.__bilder={'p/5.png':u}},ROT);await page.locator('.mo-3d').waitFor();await s.reiter('Bauteile');await page.locator('[data-mo=bt-frage]',{hasText:'Material'}).click();const punkt=page.locator('.bt-stufen button',{hasText:'Holz-Aluminium-Fenster'}).locator('.bt-farbe');await page.waitForFunction(()=>[...document.querySelectorAll('.bt-stufen button')].some(b=>/Aluminium/.test(b.textContent)&&/rgb/.test(b.querySelector('i').style.background)));
     const [r,g,b]=(await punkt.evaluate(e=>getComputedStyle(e).backgroundColor)).match(/\d+/g).map(Number);assert.ok(r>150&&r>g+60&&r>b+60,[r,g,b].join());assert.ok(await s.bis('rot',x=>x>.004),'die Fenster tragen sie');
+    // Ein freigestelltes Foto: Der durchsichtige Grund zählt nicht mit, ein ganz durchsichtiges hat keine Farbe.
+    const frei=await page.evaluate(async()=>{const mal=f=>{const c=document.createElement('canvas');c.width=c.height=60;const x=c.getContext('2d');if(f){x.fillStyle=f;x.fillRect(22,22,16,16)}return c.toDataURL('image/png')};return [await TBA_BILDFARBE(mal('#c89a63')),await TBA_BILDFARBE(mal('')),await TBA_BILDFARBE('')]});
+    assert.deepEqual(frei.slice(1),['','']);const nah=[0xc8,0x9a,0x63].every((v,i)=>Math.abs(parseInt(frei[0].slice(1+i*2,3+i*2),16)-v)<12);assert.ok(nah,frei[0]);
     const z=page.locator('.bt-zeile',{hasText:'Fenster'}).first();await z.locator('button').first().click();await z.locator('.bt-foto[data-foto$="5"]').first().waitFor();await page.waitForFunction(()=>/url/.test(document.querySelector('.bt-zeile .bt-foto[data-foto$="5"]')?.style.backgroundImage||''));
     await z.locator('.bt-wahl li button',{hasText:'Holz'}).first().click();assert.ok(await s.bis('blau',x=>x>.004),'Holz hat kein Produkt: Die Fenster leuchten blau');assert.deepEqual(s.fehler,[]);
   }finally{await s.ctx.close()}

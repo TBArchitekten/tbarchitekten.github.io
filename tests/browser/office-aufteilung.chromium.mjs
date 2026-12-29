@@ -92,7 +92,11 @@ test('Menge × EP: Die Teile haben eine Menge; wer sie ändert, ändert sie übe
     const zweiter=await page.evaluate(()=>window.__fake.db&&document.querySelectorAll('.ktab .pos.verbunden')[0]?.dataset.id);await tippe(page,page.locator('.ktab [data-key="pos:'+zweiter+':menge"]'),'2 x 100');
     await warte(page,['331|60 %|rest|36.000,00 €','335|40|prozent|24.000,00 €']);await gespeichert(page,'st.positionen.filter(p=>p.aufteilung&&p.menge==="200"&&p.rechenweg.menge[0].formel==="2 × 100").length===2');
     assert.equal((await stand(page)).positionen.find(x=>x.id===id).modell.menge,'238.75');const vorher=(await stand(page)).positionen.length;await einlesen();await page.locator('.kb-banner',{hasText:'0 neue'}).waitFor();
-    await gespeichert(page,'st.importe?.length===2');assert.equal((await stand(page)).positionen.length,vorher);assert.deepEqual((await stand(page)).positionen.filter(x=>x.aufteilung).map(x=>x.menge),['200','200']);assert.deepEqual(fehler,[]);
+    await gespeichert(page,'st.importe?.length===2');assert.equal((await stand(page)).positionen.length,vorher);assert.deepEqual((await stand(page)).positionen.filter(x=>x.aufteilung).map(x=>x.menge),['200','200']);
+    // Eine Mengenermittlung aus Excel, beim ersten Teil eingefügt: Sie gilt für alle Teile.
+    await page.click('.pos[data-id="'+id+'"] .mehr');await page.click('.inspektor [data-act="weg-neu"][data-feld="menge"]');const reihe=page.locator('.inspektor .rw-text').last();await reihe.waitFor();await reihe.focus();
+    await reihe.evaluate(el=>{const d=new DataTransfer();d.setData('text/plain','Nordwand\t2\t10,00\t2,50\nSüdwand\t1\t20,00\t2,50');el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d,bubbles:true,cancelable:true}))});
+    await warte(page,['331|60 %|rest|54.000,00 €','335|40|prozent|36.000,00 €']);await gespeichert(page,'st.positionen.filter(p=>p.aufteilung&&p.menge==="300"&&p.rechenweg.menge.length===3).length===2');assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
 

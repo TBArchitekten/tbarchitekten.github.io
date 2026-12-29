@@ -812,7 +812,7 @@ function karteEntscheidungen(){
 function merkeEntscheidung(f,wie,position=''){st.entscheidungen={...(st.entscheidungen||{}),[f.id]:{wie,spur:f.spur,...(position?{position}:{}),am:heuteIso(),von:wer()}}}
 // In eine vorhandene Position oder als neue: Vor dem Übernehmen steht da, was sich ändert.
 function dialogEntscheidung(f){
-  const erg=new Map(calc.positionen.map(r=>[r.id,r])),da=(st.positionen||[]).filter(p=>p.status!=='entfaellt').flatMap(p=>{const g=p.aufteilung?R.ganzes(st,p.id):null;if(!g)return [p];if(g.id!==p.id)return [];erg.set(g.id,R.position(g,st));return [g]}),[ki,kp]=f.ref.split(':'),verknuepft=ki===doc.id&&da.some(p=>p.id===kp)?kp:'',vorKg=E.kostengruppe(f,st.katalog);
+  const erg=new Map(calc.positionen.map(r=>[r.id,r])),da=(st.positionen||[]).filter(p=>p.status!=='entfaellt').flatMap(p=>{const g=p.aufteilung?R.ganzes(st,p.id):null;if(!g)return [p];if(g.id!==p.id)return [];erg.set(g.id,R.position(g,st));return [g]}),[ki,kr]=R.bezug(f.ref),kp=R.ganzes(st,kr)?.id||kr,verknuepft=ki===doc.id&&da.some(p=>p.id===kp)?kp:'',vorKg=E.kostengruppe(f,st.katalog);
   const reihe=[...da].sort((a,b)=>Number(b.kg===vorKg)-Number(a.kg===vorKg)||String(a.kg).localeCompare(String(b.kg))),name=p=>'KG '+(p.kg||'–')+' · '+kurz(p.titel||titel(p.kg)||p.bauteiltyp||'Position',56)+(R.aufteilungVon(st,p.id)?' (aufgeteilt)':'')+' · '+(erg.get(p.id)?.betragCent!=null?R.euro(erg.get(p.id).betragCent):'offen');
   const wahl={wohin:verknuepft?'da':'neu',position:verknuepft||reihe[0]?.id||'',kg:vorKg};
   dialog.innerHTML='<form class="dlg" id="kbEntsch" method="dialog"><h2>'+esc(f.nr)+' einrechnen</h2><p style="margin:0"><strong>'+esc(f.thema)+'</strong><br>'+esc(entscheidungText(f))+'</p>'+
@@ -2166,7 +2166,7 @@ W.binde(root);
 root.addEventListener('paste',ev=>{
   const el=ev.target,key=el.dataset?.key||'';if(!kannBearbeiten||!key.startsWith('weg:'))return;const {p,pfad,i}=wegTeile(key);if(!p)return;
   const x=W.einfuegen(W.von(p,pfad),i,ev.clipboardData?.getData('text/plain'),{R,stellen:R.STELLEN[pfad],leer:!el.value.trim()});if(!x)return;
-  ev.preventDefault();el.value=el.defaultValue;ui.meldung=x.meldung;W.setze(p,pfad,x.weg);rechneWeg(p,pfad);geaendert();render();
+  ev.preventDefault();el.value=el.defaultValue;ui.meldung=x.meldung;W.setze(p,pfad,x.weg);rechneWeg(p,pfad);nachziehen(p);geaendert();render();
 });
 // Ganzer Text: Felder wachsen mit dem Inhalt; einzeilig klappt das Feld beim Bearbeiten auf.
 function hoehe(t){t.style.height='auto';t.style.height=Math.max(31,t.scrollHeight)+'px'}

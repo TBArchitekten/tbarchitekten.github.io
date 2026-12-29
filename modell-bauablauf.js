@@ -47,7 +47,7 @@ function einrichten(o){
 
   /* ---------- Die Seite ---------- */
   function seite(){
-    if(!daten||!o.verbund()){void lade();return '<p class="meta">Wird geladen …</p>'}const a=ablauf();if(!a)return '<h2>Kein Bauzeitenplan</h2><p>Mit dem Bauzeitenplan des Projekts wächst das Haus hier Tag für Tag.</p>';const {x}=a;
+    if(!daten||!o.verbund()){void lade();return '<p class="meta">Wird geladen …</p>'}if(daten.fehler)return '<h2>Bauablauf</h2><p>Der Bauzeitenplan lädt gerade nicht.</p><p class="mo-los"><button type="button" class="btn" data-mo="ba-nochmal">Noch einmal versuchen</button></p>';const a=ablauf();if(!a)return '<h2>Kein Bauzeitenplan</h2><p>Mit dem Bauzeitenplan des Projekts wächst das Haus hier Tag für Tag.</p>';const {x}=a;
     if(!x.teile.size)return '<h2>Bauablauf</h2><p>Kein Vorgang des Bauzeitenplans passt zu einem Bauteil dieses Modells. Es zählen Gewerk, Bauteil und Geschoss im Namen des Vorgangs.</p>'+knoepfe();
     return '<div class="ba" data-ba><div class="ba-kopf" data-ba-kopf>'+kopf(x)+'</div><div class="ba-regler"><button type="button" class="ba-spiel" data-mo="ba-spiel" aria-label="'+(laeuft?'Anhalten':'Abspielen')+'">'+zeichen()+'</button><span class="ba-bahn"><input type="range" min="'+x.von+'" max="'+x.bis+'" step="1" value="'+tag+'" data-ba-tag aria-label="Tag im Bauzeitenplan" aria-valuetext="'+esc(lang(tag))+'">'+marken(x)+'</span></div>'+
       (daten.bau.state?.project?.entwurf===true?'<p class="meta">Der Bauzeitenplan ist noch ein Entwurf.</p>':'')+'<div data-ba-liste>'+liste(x)+'</div>'+rest(x)+knoepfe()+'</div>';
@@ -80,7 +80,7 @@ function einrichten(o){
     const geh=t=>{if(!document.querySelector('[data-ba]')){halt();return}if(vor)genau+=(t-vor)*je;vor=t;const n=Math.min(x.bis,Math.round(genau));if(n!==tag&&(t-zuletzt>60||n===x.bis)){zuletzt=t;tag=n;frisch()}if(tag>=x.bis){laeuft=0;frisch();return}laeuft=requestAnimationFrame(geh)};laeuft=requestAnimationFrame(geh);frisch();
   }
   const zieht=e=>{if(!e.target.matches('[data-ba-tag]'))return false;halt();nur=fremd='';tag=Number(e.target.value);frisch();return true};
-  const TUN={'ba-spiel':spiel,'ba-plan':()=>o.oeffne(daten.bau?.id||''),'ba-ohne':()=>{const a=ablauf();nur='';o.bild()?.hervor([{ids:a.x.ohneTermin,farbe:ton('--m-attention-fill')}],{geister:false})},
+  const TUN={'ba-spiel':spiel,'ba-nochmal':()=>{daten=laedt=null;neu()},'ba-plan':()=>o.oeffne(daten.bau?.id||''),'ba-ohne':()=>{const a=ablauf();nur='';o.bild()?.hervor([{ids:a.x.ohneTermin,farbe:ton('--m-attention-fill')}],{geister:false})},
     'ba-vorgang':k=>{const a=ablauf(),v=a.x.vorgaenge.find(q=>q.id===k.dataset.wert);halt();fremd='';if(nur===v.id)nur='';else{nur=v.id;if(tag<v.von||tag>v.bis)tag=v.bis}frisch();if(nur)o.bild()?.hin(v.teile)}};
 
   /* ---------- Am einzelnen Bauteil, und für «Bauteile → Vergabe» ---------- */

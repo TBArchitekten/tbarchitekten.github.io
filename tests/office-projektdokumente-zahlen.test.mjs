@@ -187,6 +187,11 @@ test('Entschiedenes in die Kostenberechnung: gewählte Variante, Kennwert, Herku
   assert.equal(r.alt.kennwertCent,7000n);assert.equal(r.alt.betragCent,840000n);
   assert.equal(r.kennwertCent,108950n);assert.equal(r.betragCent,13074000n,'120 m² × 1.089,50 €');
   assert.equal(r.material,false);assert.equal(r.gleich,false);
+  // Die Kennung einer Position enthält selbst Doppelpunkte: Der Verweis aus der Menge führt trotzdem zu ihr.
+  for(const id of ['p:mk3x1a','ac:AW-01:352']){
+    const kd={id:'k1',state:{...kb.state,positionen:kb.state.positionen.map(p=>p.id==='p1'?{...p,id}:p)}},menge=Z.mengeAusPosition({...Z.positionen(kd,R,P,'Parkett Flure')[0]},kd,R);
+    assert.equal(menge.kobe_ref,'k1:'+id);const x=Z.entscheidungInKobe({zeile:zeile({...variante,kobe_ref:menge.kobe_ref}),nummer:'E-03',instanz:kd,R});assert.deepEqual([x.grund,x.positionId,x.betragCent],[undefined,id,13074000n]);
+  }
   // Prüfungen
   assert.match(Z.entscheidungInKobe({zeile:{nr:3,daten:{status:'vorgelegt'}},instanz:kb,R}).grund,/Noch nicht entschieden/);
   assert.match(Z.entscheidungInKobe({zeile:zeile({...variante,kennwert:''}),instanz:kb,R}).grund,/hat keinen Kennwert/);

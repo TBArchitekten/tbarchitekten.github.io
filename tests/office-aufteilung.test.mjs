@@ -166,4 +166,38 @@ test('Assistent: teilt neue und vorhandene Positionen auf, gerechnet wird im Wer
 test('Ins Leistungsverzeichnis kommen die Teile einzeln, jeder in seiner Kostengruppe',()=>{
   const st=stand([HEIZUNG]);R.setzeAufteilung(st,'h',[{kg:'421',art:'rest'},{kg:'422',art:'prozent',wert:'20'}],{neueId:zaehler()});
   assert.deepEqual(B.positionenAusKb({lv:{gewerke:['HLS'],bereiche:[]},kb:st,R}).map(z=>[z.kg,z.ep,z.art]),[['421','48000','pauschal'],['422','12000','pauschal']]);
+  // Gleich benannt, unterscheidet sie im LV ihre Kostengruppe; eigene Namen bleiben.
+  const namen=()=>B.positionenAusKb({lv:{gewerke:['HLS'],bereiche:[]},kb:st,R}).map(z=>z.kurztext);assert.deepEqual(namen(),['Heizung laut Fachplanung, Gruppe 421','Heizung laut Fachplanung, Gruppe 422']);
+  st.positionen.find(p=>p.kg==='422').titel='Heizkörper';assert.deepEqual(namen(),['Heizung laut Fachplanung','Heizkörper']);
+});
+
+test('Zwei Teile in derselben Kostengruppe: Neu verteilen findet jeden wieder, keiner bleibt ohne Aufteilung zurück',()=>{
+  const st=stand([HEIZUNG]),neueId=zaehler();R.setzeAufteilung(st,'h',[{kg:'421',art:'rest'},{kg:'422',art:'prozent',wert:'20'},{kg:'423',art:'prozent',wert:'10'}],{neueId});
+  // Jemand gibt dem dritten Teil die Kostengruppe des zweiten, dann kommt eine weitere dazu.
+  st.positionen.find(p=>p.kg==='423').kg='422';const l=teile(st).map(([kg,art,wert])=>({kg,art,wert}));assert.deepEqual(l.map(x=>x.kg),['421','422','422']);
+  R.setzeAufteilung(st,'h',[...l,{kg:'429',art:'prozent',wert:'5'}],{neueId});assert.deepEqual(teile(st).map(x=>[x[0],x[3]]),[['421','39000'],['422','12000'],['422','6000'],['429','3000']]);
+  assert.equal(st.positionen.length,4);assert.ok(st.positionen.every(p=>p.aufteilung===st.aufteilungen[0].id));assert.equal(summe(st),6000000n);
+  // Nur noch eine davon: Die andere geht, ihr Betrag bleibt im Rest.
+  R.setzeAufteilung(st,'h',[{kg:'421',art:'rest'},{kg:'422',art:'prozent',wert:'20'}],{neueId});assert.deepEqual(teile(st).map(x=>[x[0],x[3]]),[['421','48000'],['422','12000']]);assert.equal(st.positionen.length,2);assert.equal(summe(st),6000000n);
+});
+
+test('Zufällige Folgen aus Aufteilen, Ändern, Herausnehmen und Aufheben: Jeder Teil gehört zu genau einer Aufteilung, und die Teile ergeben das Ganze',()=>{
+  let saat=20261229;const zufall=()=>{saat=(saat*1664525+1013904223)>>>0;return saat/4294967296},eines=l=>l[Math.floor(zufall()*l.length)],zahl=(a,b)=>a+Math.floor(zufall()*(b-a+1)),KG=['331','335','336','361','411','421','422','423','429'],betrag=c=>c<0n?-c:c;
+  for(let lauf=0;lauf<120;lauf++){
+    const st=stand([HEIZUNG,{...WAND,id:'w'},{...HEIZUNG,id:'k',kg:'411',betrag:'-1234.56',rechenweg:undefined}]),neueId=zaehler();
+    for(let i=0;i<8;i++){
+      const p=eines(st.positionen),a=R.aufteilungVon(st,p.id),was=eines(['teile','teile','kg','weg','heben','menge','preis']);
+      if(was==='teile')R.setzeAufteilung(st,p.id,Array.from({length:zahl(2,4)},(_,j)=>j?{kg:eines(KG),art:'prozent',wert:String(zahl(1,30))}:{kg:eines(KG),art:'rest'}),{neueId});
+      else if(was==='kg'&&a)p.kg=eines(KG);else if(was==='weg'&&a)R.teilWeg(st,p.id);else if(was==='heben'&&a)R.hebeAuf(st,a.id);
+      else if(was==='menge'){const q=R.zustaendig(st,p,'menge');if(q.modus==='menge'){q.menge=String(zahl(1,900));R.gleichziehen(st,q)}}
+      else if(was==='preis'&&a){const g=R.ganzes(st,p.id);if(g.modus==='betrag')g.betrag=String(zahl(100,90000));else g.kennwert.wert=String(zahl(1,900));R.setzeGanzes(st,g)}
+      const wo='Lauf '+lauf+', '+was,ids=st.positionen.map(x=>x.id),in_=new Map();assert.equal(new Set(ids).size,ids.length,wo);
+      for(const x of st.aufteilungen||[]){
+        assert.ok(x.teile.length>1,wo);for(const t of x.teile){assert.ok(!in_.has(t.position),wo);in_.set(t.position,x.id);assert.equal(st.positionen.find(y=>y.id===t.position)?.aufteilung,x.id,wo)}
+        const v=R.verteilt(st,x);assert.ok(v.passt,wo);if(v.offen!=='0'||v.zuviel)continue;
+        const ganz=R.position(R.ganzes(st,x.id),st).betragCent,da=v.teile.reduce((s,y)=>s+R.position(y.p,st).betragCent,0n);assert.ok(betrag(da-ganz)<=(x.modus==='betrag'?0n:BigInt(v.teile.length)*900n),wo+': '+da+' statt '+ganz);
+      }
+      for(const x of st.positionen)assert.equal(x.aufteilung,in_.get(x.id),wo);
+    }
+  }
 });

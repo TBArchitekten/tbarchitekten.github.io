@@ -102,6 +102,14 @@ test('«Im Modell zeigen» steht am Vorgang des Bauzeitenplans und am LV; ohne M
   try{await n.page.locator('[data-act=x83]').waitFor();assert.equal(await n.page.locator('[data-act=im-modell]').count(),0);assert.deepEqual(n.fehler,[])}finally{await n.ctx.close()}
 });
 
+test('Lädt der Bauzeitenplan nicht, steht das da, nicht «Kein Bauzeitenplan»; ein Tippen versucht es noch einmal',async()=>{
+  const s=await auf(),{page}=s;
+  try{
+    await page.evaluate(()=>{(window.__fehlt||=new Set()).add('office_terminplan_instances')});await s.reiter('Bauablauf');await page.locator('[data-mo=ba-nochmal]').waitFor();assert.match(await s.text(),/^Bauablauf Der Bauzeitenplan lädt gerade nicht\. Noch einmal versuchen$/);
+    await page.evaluate(()=>window.__fehlt.delete('office_terminplan_instances'));await page.locator('[data-mo=ba-nochmal]').click();await page.locator('[data-ba]').waitFor();assert.deepEqual(s.fehler,[]);
+  }finally{await s.ctx.close()}
+});
+
 test('Auf dem Telefon: Haus oben, Regler darunter, nichts ragt hinaus',async()=>{
   const s=await auf({viewport:{width:390,height:844}}),{page}=s;
   try{await s.reiter('Bauablauf');await page.locator('[data-ba]').waitFor();await s.tag('2027-05-22');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));const r=await page.locator('.ba-spiel').boundingBox();assert.ok(r.width>=44&&r.height>=44);assert.ok(await page.locator('.mo-reiter [aria-current]').evaluate(e=>{const r=e.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth}),'der offene Reiter ist zu sehen');await s.foto('bauablauf-telefon');assert.deepEqual(s.fehler,[])}finally{await s.ctx.close()}
