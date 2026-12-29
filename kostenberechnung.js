@@ -1744,7 +1744,7 @@ function neuVerteilenZeile(){
 const vonHandText=b=>b.vonHand?'; '+(b.vonHand===1?'eine von Hand geänderte Menge bleibt':b.vonHand+' von Hand geänderte Mengen bleiben')+', wie sie '+(b.vonHand===1?'ist':'sind'):'';
 // Eine IFC-Datei liest derselbe Weg wie der Reiter «Modell» (modell-leser.js, kommt erst hier dazu): Ihre Mengen stehen in den Spalten der Auswertung.
 let modellLeser=null;
-const mitModell=()=>modellLeser||=new Promise((ok,nein)=>{const e=document.createElement('script');e.src='./modell-leser.js?v=1';e.onload=()=>ok(window.TBA_MODELL_LESER);e.onerror=()=>{modellLeser=null;e.remove();nein(Error('Das Programm zum Lesen des Modells lädt nicht.'))};document.head.append(e)});
+const mitModell=()=>modellLeser||=new Promise((ok,nein)=>{const e=document.createElement('script');e.src='./modell-leser.js?v=2';e.onload=()=>ok(window.TBA_MODELL_LESER);e.onerror=()=>{modellLeser=null;e.remove();nein(Error('Das Programm zum Lesen des Modells lädt nicht.'))};document.head.append(e)});
 async function mengenAus(datei,sagt){
   if(!/\.ifc(?:zip)?$/i.test(datei.name))return {zeilen:await I.leseDatei(datei),dazu:'',stand:''};
   const M=await mitModell();let e;try{e=await M.lies(datei,{schluessel:'kosten',fortschritt:st=>sagt(st==='koerper'?'Die Bauteile werden gemessen …':'Das Modell wird gelesen …')})}catch(x){throw Error(M.grund(x))}void M.vergiss('kosten');
