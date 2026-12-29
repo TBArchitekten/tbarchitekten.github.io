@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Nennt ein Vorgang ein Geschoss, das am Bauteil anders heißt, darf er nicht aus Verlegenheit gewinnen: An einem fremden Modell lagen zuerst 934 Wände im Untergeschoss. Das Geschoss kommt jetzt auch aus der Höhe, und ein falsches schließt aus.
 - Quedó pendiente o sin probar: ein Modell und ein Bauzeitenplan desselben wirklichen Projekts; der Bauablauf in Pages.
 - Nachtrag: PR #531 wurde am 29.12.2026 um 12:50 zusammengeführt; `pages-tuer` ausgeliefert um 12:52; 16 Dateien verglichen, alle gleich.
-- PR: (siehe Merge)
+- PR: #532
 
 ---
 
