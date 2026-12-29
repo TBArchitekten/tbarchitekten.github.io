@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-29 · Planner: Die Karte sagt, wenn der Terminplan eine andere Frist nennt · Claude
+- Qué cambió y por qué: Gari, 29.12.2026: In einem Projekt trugen 23 Karten eine andere Frist als ihr Vorgang im Terminplan, und niemand sah es («¿no debería esto de tener algún tipo de notificación en las tarjetas …?»). Bisher musste jemand daran denken, «Termine aus Terminplan» zu drücken. Jetzt zeigt es sich von selbst:
+  - **An der Karte** steht neben der Frist «Plan: 4. Dez.», über dem Board eine Zeile mit der Anzahl, in der offenen Karte ein Satz unter den Tagen. Solange alles stimmt, steht nichts da.
+  - **Ein Klick entscheidet:** den Termin übernehmen, die Karte bewusst so lassen (der Hinweis kommt erst wieder, wenn der Terminplan etwas anderes sagt) oder den Terminplan öffnen, wenn er selbst nachzuziehen ist.
+  - **«Termine aus Terminplan»** zeigt alle auf einmal, jede einzeln wählbar. Tage, die im Terminplan schon vorbei sind, stehen für sich und ohne Haken: Eine Karte um Monate zurückzusetzen wäre meist falsch. Bisher übernahm der Knopf alles oder nichts.
+  - «Rückgängig» stellt die vorigen Fristen wieder her. Hat inzwischen jemand anders die Karte geändert, bleibt dessen Stand.
+  - Der Assistent weiß es auch: Zum Terminplan nennt er die Karten mit einer anderen Frist.
+- Archivos: `app/planner-frist.js` (neu), `app/planner-terminplan-sync.js` (mit Kopie in `_office/`), `app/work.js`, `app/task-detail.js`, `app/planner-wochen.js`, `app/work-buckets.css`, `_office/werkzeug-lesen.mjs`, Anleitungen, Tests.
+- Base de datos: kein neues Schema. «So lassen» steht in `metadata.office_planner.terminplan.eigen` der Karte. Die 18 eindeutigen der 23 Karten hat Claude am 29.12.2026 um 20:52 auf Garis Wunsch an den Terminplan angeglichen; fünf blieben, bei ihnen ist der Terminplan zu prüfen.
+- Deploy de funciones: `office-werkzeug-lesen` nach dem Zusammenführen, noch nicht geschehen.
+- Cómo se probó: Regeln einzeln (Frist, bewusst anders, schon vorbei, Verknüpfung ohne Vorgang), im Browser mit dem wirklichen Fenster der App: übernehmen, so lassen, Rückgängig, fremde Änderung dazwischen, offene Karte; 22 Testdateien mit Karten im Browser, dazu Safari. Am echten Schema mit Sitzungen von Projektleitung, Team und einem Mitglied ohne Team.
+- Aprendizaje: Ein Knopf, an den jemand denken muss, ist keine Verbindung. Wo zwei Stellen dasselbe sagen sollen, zeigt das Office den Unterschied dort, wo gearbeitet wird.
+- Quedó pendiente o sin probar: ob Karten, deren Tage nie jemand von Hand geändert hat, dem Terminplan von selbst folgen sollen (Vorschlag an Gari, nicht gebaut).
+- PR: #534
+
+---
+
 ### 2026-12-29 · Nachprüfung: Aufteilungen, Verweise und Varianten · Claude
 - Qué cambió y por qué: Gari, 29.12.2026: Der Tag brachte sehr viel Neues, also alles noch einmal Zeile für Zeile lesen und korrigieren, was auffällt. Gefunden und behoben:
   - **Entscheidung ↔ Position:** Der Verweis einer Variante auf ihre Position der Kostenberechnung wurde am ersten Doppelpunkt der Kennung abgeschnitten. Jede echte Position enthält einen, darum musste man sie beim Einrechnen immer von Hand suchen. Jetzt ist sie vorgewählt, in der Kostenberechnung und in der Mustermappe, und «schon enthalten» wird erkannt. Gelesen wird der Verweis an einer Stelle (`R.bezug`).

@@ -8,6 +8,7 @@
  * Rule: a task that executes Vorgänge starts with the earliest of them and is due with the latest;
  * a task without own Vorgang but with an anchor is due on the anchor date (its start stays).
  * Links use Vorgang-IDs, never PSP or titles; the PSP text is derived from the current order.
+ * terminplan.eigen {start_date, due_date}: what the plan said when somebody kept another date on purpose («So lassen»); it holds until the plan says something else.
  */
 (function(root,factory){
   'use strict';
@@ -46,9 +47,11 @@
     const refs=[...new Set([...ids,...(link?.anchor?.id?[link.anchor.id]:[])])].filter(id=>psp.has(id)).map(id=>psp.get(id));
     return {start_date:start,due_date:due,terminplan_psp:refs.join(', '),missing};
   }
-  // tasks: [{id,title,start_date,due_date,completed_at,metadata}]; instance: {id,state}
-  function plan(tasks,instance){
-    const psp=pspMap(instance?.state);
+  const gleich=(a,b)=>(a?.start_date??null)===(b?.start_date??null)&&(a?.due_date??null)===(b?.due_date??null);
+  /* tasks: [{id,title,start_date,due_date,completed_at,metadata}]; instance: {id,state}; heute: ISO, for «vorbei».
+     changes: [{id,title,before,after, soll: the plan's own dates, frist: the due date differs, eigen: kept on purpose, vorbei: the plan's day is over, the card's is not, vorgaenge: [name]}] */
+  function plan(tasks,instance,{heute=''}={}){
+    const psp=pspMap(instance?.state),namen=new Map((instance?.state?.tasks||[]).map(t=>[t.id,String(t.name||'')]));
     const changes=[],missing=[];let linked=0,unchanged=0,done=0;
     for(const task of tasks||[]){
       const link=linkOf(task);
@@ -65,14 +68,21 @@
       };
       if(after.start_date&&after.due_date&&after.start_date>after.due_date)after.start_date=after.due_date;
       if(before.start_date===after.start_date&&before.due_date===after.due_date&&before.terminplan_psp===after.terminplan_psp){unchanged++;continue}
-      changes.push({id:task.id,title:task.title,before,after});
+      const soll={start_date:next.start_date??null,due_date:next.due_date??null},ids=link.executes?.length?link.executes:[link.anchor?.id];
+      changes.push({id:task.id,title:task.title,before,after,soll,frist:before.due_date!==after.due_date,eigen:!!link.eigen&&gleich(link.eigen,soll),
+        vorbei:!!heute&&!!after.due_date&&after.due_date<heute&&!!before.due_date&&before.due_date>=heute,vorgaenge:ids.map(id=>namen.get(id)).filter(Boolean)});
     }
     return {changes,missing,linked,unchanged,done};
   }
-  // Metadata patch that keeps every other field of the task.
+  // Metadata patch that keeps every other field of the task. Taking the plan's dates ends «So lassen».
   function metadataWith(task,psp){
-    const meta=task?.metadata||{},office=meta.office_planner||{};
-    return {...meta,office_planner:{...office,terminplan_psp:psp}};
+    const meta=task?.metadata||{},office=meta.office_planner||{},{eigen:_,...link}=office.terminplan||{};
+    return {...meta,office_planner:{...office,...(office.terminplan?{terminplan:link}:{}),terminplan_psp:psp}};
   }
-  return {linkOf,pspMap,target,plan,metadataWith};
+  // «So lassen»: the card keeps its dates although the plan says soll.
+  function metadataEigen(task,soll){
+    const meta=task?.metadata||{},office=meta.office_planner||{};
+    return {...meta,office_planner:{...office,terminplan:{...(office.terminplan||{}),eigen:{start_date:soll?.start_date??null,due_date:soll?.due_date??null}}}};
+  }
+  return {linkOf,pspMap,target,plan,metadataWith,metadataEigen};
 });

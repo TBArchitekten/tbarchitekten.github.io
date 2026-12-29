@@ -11,7 +11,7 @@ import { fold, pickByName } from "../_shared/office-tools.mjs";
 import { fassungVon } from "./entscheidung-fassung.mjs";
 import { alle } from "./alle.mjs";
 
-export const VERSION = 'werkzeug-lesen-10';
+export const VERSION = 'werkzeug-lesen-11';
 export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'produkte', 'hersteller',
   'mustermappe', 'pages', 'controlling']);
 export const GRENZEN = Object.freeze({ vorgaenge: 120, positionen: 120, produkte: 80, hersteller: 60, punkte: 60, vergaben: 30,
@@ -182,6 +182,19 @@ export function terminplanVorgaenge(instanz, { suche = '', von = '', bis = '', n
     vorgaenge_gesamt: alle.length, offen: alle.filter(offen).length, treffer: treffer.length, vorgaenge: zeige,
     hinweis: [entwurf ? 'Entwurf: noch nicht freigegeben; die Termine sind noch keine Fristen.' : '',
       treffer.length > zeige.length ? 'Mehr Vorgänge passen: mit suche, von/bis oder nur_offen enger suchen.' : ''].filter(Boolean).join(' ') });
+}
+
+/** Karten des Planners, deren Frist eine andere ist als die ihres Vorgangs (planner-terminplan-sync.js, wie der Hinweis an der Karte), in Worten; null, wenn alle stimmen. */
+export async function kartenAmPlan(sb, projekt, plaene, S) {
+  if (!S || !plaene?.length) return null;
+  let l; try { const r = await sb.from('isabella_tasks').select('id,title,start_date,due_date,office_planner:metadata->office_planner').eq('project_id', projekt).is('archived_at', null).is('completed_at', null)
+    .order('due_date', { ascending: true }).limit(1000); if (r?.error) return null; l = r?.data || []; } catch { return null; }
+  const heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }), karten = l.map(k => ({ ...k, completed_at: null, metadata: { office_planner: k.office_planner || k.metadata?.office_planner } }));
+  const x = plaene.flatMap(p => S.plan(karten, p, { heute }).changes.filter(c => c.frist)); if (!x.length) return null;
+  const zeile = c => s(c.title, 160) + ': Karte ' + (tag(c.before.due_date) || 'ohne Frist') + ', Terminplan ' + tag(c.after.due_date) + (c.vorgaenge[0] ? ' («' + s(c.vorgaenge[0], 120) + '»)' : '') + (c.vorbei ? '; dieser Tag ist im Terminplan schon vorbei' : '');
+  const offen = x.filter(c => !c.eigen), eigen = x.filter(c => c.eigen);
+  return kompakt({ anzahl: offen.length, karten: offen.slice(0, 30).map(zeile), bewusst_anders: eigen.slice(0, 10).map(zeile),
+    hinweis: 'Im Planner steht es an jeder Karte («Plan: …») und über dem Board: Ein Klick übernimmt den Termin des Terminplans, «So lassen» behält die Frist der Karte. Ist der Tag im Terminplan schon vorbei, ist meist der Terminplan nachzuziehen.' });
 }
 
 // ---------- Kostenberechnung: Summen je Kostengruppe, was fehlt, Positionen nur für eine Kostengruppe ----------
@@ -383,7 +396,7 @@ export async function projektFuer(sb, ref) { const r = await projekt(sb, ref); r
 /**
  * @param {any} sb Client mit der Sitzung der Person (RLS).
  * @param {any} a {werkzeug, project, phase?, suche?, von?, bis?, nur_offen?, kg?, ve?}
- * @param {{R?:any, K?:any, L?:any, P?:any, AF?:any, V?:any, B?:any, G?:any, M?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
+ * @param {{R?:any, K?:any, L?:any, P?:any, AF?:any, V?:any, B?:any, G?:any, M?:any, S?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
  */
 export async function werkzeugLesen(sb, a = {}, deps = {}) {
   const werkzeug = String(a?.werkzeug || '').toLowerCase().trim();
@@ -400,7 +413,8 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
     const plaene = rows.filter(r => !phase || fold(r.phase).replace(/\s/gu, '').replace(/^(lph|lp|phase)/u, '') === phase);
     // Am Anfang eines Projekts gibt es oft noch keinen Terminplan, wohl aber Angaben und eine Machbarkeit.
     if (!plaene.length) return { ...kopf, status: rows.length ? 'phase_nicht_gefunden' : 'kein_terminplan', phasen: rows.map(r => r.phase), ...(await projektStand(sb, P.id, { suche: a?.suche })) };
-    return { ...kopf, ...(await projektStand(sb, P.id, { suche: a?.suche })), plaene: plaene.map(r => terminplanVorgaenge(r, { suche: a?.suche, von: tag(a?.von), bis: tag(a?.bis), nur_offen: a?.nur_offen === true,
+    const karten = await kartenAmPlan(sb, P.id, plaene, deps.S);
+    return { ...kopf, ...(await projektStand(sb, P.id, { suche: a?.suche })), ...(karten ? { karten_mit_anderer_frist: karten } : {}), plaene: plaene.map(r => terminplanVorgaenge(r, { suche: a?.suche, von: tag(a?.von), bis: tag(a?.bis), nur_offen: a?.nur_offen === true,
       grenze: Math.max(20, Math.floor(GRENZEN.vorgaenge / plaene.length)) })) };
   }
 

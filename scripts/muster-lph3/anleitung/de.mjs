@@ -102,7 +102,7 @@ export default {
     <tr><td>Fachplaner</td><td>Planen ihr Fach, liefern Beiträge, Texte und Kostenbeiträge. Für das Zusammenpassen aller Fachplanungen bleibt der Entwurfsverfasser verantwortlich (BayBO Art. 51 Abs. 2).</td></tr>
   </tbody></table></div>
   <h3 id="termine">Termine aus dem Terminplan</h3>
-  <p>Jede Karte ist über die Vorgänge des Terminplans verknüpft, nicht über PSP-Nummer oder Titel. Es gibt drei Arten: <strong>führt aus</strong> – die Karte ist die Arbeit für diesen Vorgang, sie beginnt mit dem frühesten und ist mit dem spätesten fällig; <strong>fällig mit</strong> – die Karte hat keinen eigenen Vorgang, muss aber zu einem Meilenstein fertig sein; <strong>wartet auf</strong> – ein Vorgang Dritter, etwa die Prüffrist des Auftraggebers, muss vorher enden. In einem Projekt übernimmt «Termine aus Terminplan» im Planner die Daten aus dem Projektterminplan.</p>
+  <p>Jede Karte ist über die Vorgänge des Terminplans verknüpft, nicht über PSP-Nummer oder Titel. Es gibt drei Arten: <strong>führt aus</strong> – die Karte ist die Arbeit für diesen Vorgang, sie beginnt mit dem frühesten und ist mit dem spätesten fällig; <strong>fällig mit</strong> – die Karte hat keinen eigenen Vorgang, muss aber zu einem Meilenstein fertig sein; <strong>wartet auf</strong> – ein Vorgang Dritter, etwa die Prüffrist des Auftraggebers, muss vorher enden. In einem Projekt kommen die Daten aus dem Projektterminplan; nennt er später eine andere Frist, steht es an der Karte, und ein Klick übernimmt sie.</p>
   <h3 id="meilensteine">Die Meilensteine M00 bis M11</h3>
   <p>Die Daten sind die des Muster-Terminplans, eines Beispielprojekts ab 04.01.2027.</p>
   {{MEILENSTEINE}}

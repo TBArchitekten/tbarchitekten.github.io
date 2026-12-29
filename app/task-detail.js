@@ -151,8 +151,8 @@ function render(ctx){
     '<button type="button" data-task-action="delete" class="danger-text">Endgültig löschen …</button></div>'+
     // Kommt die Aufgabe aus einer Marke, ist der Ausschnitt ihr Inhalt: Er steht zuerst.
     skizzen+(platz?(officeInfo.work_result?'<p class="kp-ergebnis"><b>Ergebnis</b> '+E(officeInfo.work_result)+'</p>':'')+
-        '<div class="minds-task-fields kp-felder">'+feld.beginn+feld.faellig+feld.team+feld.status+'</div>'+platz+pruefteil(checklist,checks,'Prüfpunkte')+notizen
-      :'<div class="minds-task-fields">'+Object.values(feld).join('')+'</div>'+labels+notizen+kontext+pruefteil(checklist,checks))+
+        '<div class="minds-task-fields kp-felder">'+feld.beginn+feld.faellig+feld.team+feld.status+'</div><div data-task-frist></div>'+platz+pruefteil(checklist,checks,'Prüfpunkte')+notizen
+      :'<div class="minds-task-fields">'+Object.values(feld).join('')+'</div><div data-task-frist></div>'+labels+notizen+kontext+pruefteil(checklist,checks))+
     '<div class="minds-task-section"><div class="minds-task-section-head"><strong>Anhänge</strong>'+
     '<button type="button" class="minds-task-inline-add" id="taskDetailAddFile">＋ Datei hinzufügen</button></div>'+
     '<div id="taskDetailAttachments">'+(attachmentsHtml||'<span class="minds-task-muted">Keine Anhänge</span>')+'</div>'+
@@ -336,6 +336,12 @@ function bind(ctx){
   blur('#taskDetailLabels',value=>({labels:value.split(',').map(s=>s.trim()).filter(Boolean)}));
   field('#taskDetailStart',validDate(value=>({start_date:value||null})));
   field('#taskDetailDue',validDate(value=>({due_date:value||null})));
+  // Ist die Karte mit dem Terminplan verknüpft und trägt eine andere Frist, steht es unter ihren Tagen (planner-frist.js).
+  const tage=()=>({start:$('#taskDetailStart')?.value||null,due:$('#taskDetailDue')?.value||null});
+  if(ctx.task)void window.TBA_PLANNER_FRIST?.anKarte({host:$('[data-task-frist]'),task:()=>ctx.task,werte:tage,
+    setze:(start,due,psp)=>{$('#taskDetailStart').value=start||'';$('#taskDetailDue').value=due||'';if($('#taskDetailPSP'))$('#taskDetailPSP').value=psp||'';void update(ctx,()=>({start_date:start||null,due_date:due||null,metadata:window.TBAPlannerTerminplanSync.metadataWith(ctx.task,psp||'')}))},
+    lassen:soll=>update(ctx,()=>({metadata:window.TBAPlannerTerminplanSync.metadataEigen(ctx.task,soll)}))})
+    .then(neu=>{if(neu)for(const q of ['#taskDetailStart','#taskDetailDue'])$(q)?.addEventListener('change',neu)}).catch(()=>{});
   field('#taskDetailBucket',value=>({work_bucket_id:value||null}));
   field('#taskDetailPriority',value=>({priority:value}));
   field('#taskDetailCategory',value=>({category_id:value||null}));

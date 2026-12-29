@@ -1346,41 +1346,11 @@ async function ausBibliothek(phase=null){
   await window.TBA_PLANNER_BIBLIOTHEK?.oeffnen?.({projekt:{id:p.id,name:p.name,number:p.number},phase,status:setStatus,
     fertig:async()=>{if(project?.id===p.id&&!isMusterPlanner())await renderPlanner()}});
 }
-// Planner ↔ Terminplan: dates of linked tasks follow the project Terminplan, only after confirmation.
+// Planner ↔ Terminplan (planner-frist.js): Die Termine verknüpfter Karten folgen dem Terminplan, erst nach einem Klick.
+const fristen=(mehr={})=>({tasks,projekt:{id:project?.id},status:setStatus,fertig:()=>renderPlanner(),oeffnePlan:id=>void openToolTab('terminplan',id),...mehr});
 async function syncFromTerminplan(){
-  const S=window.TBAPlannerTerminplanSync;
-  if(!S){setStatus('Terminplan-Abgleich ist nicht geladen. Bitte die Seite neu laden.');return}
-  const linked=tasks.filter(t=>S.linkOf(t));
-  if(!linked.length){setStatus('Keine Aufgabe ist mit dem Terminplan verknüpft.');return}
-  setStatus('Lese Terminplan …');
-  const ids=[...new Set(linked.map(t=>S.linkOf(t).instance_id).filter(Boolean))];
-  const {data,error}=await sb.from('office_terminplan_instances').select('id,state,updated_at').in('id',ids);
-  if(error){setStatus('Terminplan konnte nicht gelesen werden: '+error.message);return}
-  const results=(data||[]).map(inst=>S.plan(tasks,inst));
-  const changes=results.flatMap(r=>r.changes),missing=results.flatMap(r=>r.missing);
-  const unchanged=results.reduce((n,r)=>n+r.unchanged,0),done=results.reduce((n,r)=>n+r.done,0);
-  setStatus('');
-  const d=v=>v?v.slice(8,10)+'.'+v.slice(5,7)+'.'+v.slice(2,4):'–';
-  const span=(a,b)=>(a&&a!==b?d(a)+' – ':'')+d(b);
-  const rows=changes.map(c=>'<li class="work-sync-row"><strong>'+esc(c.title)+'</strong><span>'+esc(span(c.before.start_date,c.before.due_date))+' → <b>'+esc(span(c.after.start_date,c.after.due_date))+'</b>'+
-    (c.before.terminplan_psp!==c.after.terminplan_psp?' · PSP '+esc(c.after.terminplan_psp):'')+'</span></li>').join('');
-  const lost=missing.length?'<p class="small">Nicht mehr im Terminplan (bleiben unverändert): '+missing.map(m=>esc(m.title)).join(', ')+'</p>':'';
-  const info='<p class="small">'+linked.length+' verknüpfte Aufgaben · '+unchanged+' stimmen schon'+(done?' · '+done+' erledigt (bleiben unverändert)':'')+'</p>';
-  window.ISABELLA_APP?.openModal?.('Termine aus Terminplan',`<div class="form work-bucket-editor work-sync">${info}
-    ${changes.length?'<p>'+changes.length+' Aufgabe'+(changes.length===1?'':'n')+' bekommen neue Termine:</p><ul class="work-sync-list">'+rows+'</ul>':'<p>Alle verknüpften Aufgaben stimmen mit dem Terminplan überein.</p>'}${lost}
-    <div class="confirm-actions"><button id="workSyncCancel" class="secondary">${changes.length?'Abbrechen':'Schließen'}</button>${changes.length?'<button id="workSyncApply" class="primary">Übernehmen</button>':''}</div></div>`);
-  $('#workSyncCancel').onclick=()=>window.ISABELLA_APP?.closeModal?.();
-  if(!changes.length)return;
-  $('#workSyncApply').onclick=async()=>{
-    $('#workSyncApply').disabled=true;
-    const byId=new Map(tasks.map(t=>[t.id,t])),now=new Date().toISOString();
-    const writes=changes.map(c=>sb.from('isabella_tasks').update({start_date:c.after.start_date,due_date:c.after.due_date,
-      metadata:S.metadataWith(byId.get(c.id),c.after.terminplan_psp),updated_at:now}).eq('id',c.id));
-    const failed=(await Promise.all(writes)).filter(r=>r.error).length;
-    window.ISABELLA_APP?.closeModal?.();
-    await renderPlanner();
-    setStatus(failed?(changes.length-failed)+' Aufgaben aktualisiert, '+failed+' nicht gespeichert – bitte erneut versuchen.':changes.length+' Aufgabe'+(changes.length===1?'':'n')+' aus dem Terminplan aktualisiert.');
-  };
+  if(!window.TBA_PLANNER_FRIST){setStatus('Terminplan-Abgleich ist nicht geladen. Bitte die Seite neu laden.');return}
+  await window.TBA_PLANNER_FRIST.dialog(fristen());
 }
 async function renderPlanner(preview=false){
   if(view!=='planner')return;const gilt=laufFuer('planner');   // die Karte kann von woanders gemeldet haben
@@ -1564,7 +1534,8 @@ async function renderPlanner(preview=false){
   });
   $$('[data-work-toggle]').forEach(b=>b.onclick=e=>{e.stopPropagation();void toggleTask(b.dataset.workToggle)});
   void hydratePlannerImages(body);
-  if(OFFICE&&project)void window.TBA_PLANNER_BIBLIOTHEK?.hinweis?.({body,tasks,projekt:{id:project.id},status:setStatus,fertig:renderPlanner}).catch?.(()=>{});
+  // Erst «Alle Karten zu … sind erledigt», dann, welche Karten eine andere Frist tragen als der Terminplan (im Board; «Wochen» zeigt schon seine Tage).
+  if(OFFICE&&project)void Promise.resolve(window.TBA_PLANNER_BIBLIOTHEK?.hinweis?.({body,tasks,projekt:{id:project.id},status:setStatus,fertig:renderPlanner})).catch(()=>{}).then(()=>nurBoard&&gilt()?window.TBA_PLANNER_FRIST?.zeige(fristen({body})):null).catch(()=>{});
 }
 async function toggleTask(id){
   const t=tasks.find(x=>x.id===id);if(!t)return;const done=!t.completed_at;

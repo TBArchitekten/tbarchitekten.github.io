@@ -2,8 +2,10 @@
 
 Für die, die das Office bauen. Die Anleitung für das Team ist `docs/PLANNER-KARTEN.md`.
 
-- `app/planner-bibliothek.js`: Zuordnung, Zeilen, Rückweg (ohne Oberfläche, getestet mit den echten Mustern). `app/planner-bibliothek-dialog.js`: Dialog und Schreiben. `app/planner-terminplan-sync.js`: Termine.
+- `app/planner-bibliothek.js`: Zuordnung, Zeilen, Rückweg (ohne Oberfläche, getestet mit den echten Mustern). `app/planner-bibliothek-dialog.js`: Dialog und Schreiben. `app/planner-terminplan-sync.js`: Termine (rein). `app/planner-frist.js`: Hinweis an der Karte, über dem Board und in der offenen Karte, Dialoge und Schreiben.
 - Jede Karte trägt `client_key` «lph5-bibliothek:<Projekt>:<Code>» (einmalig) und in `metadata.office_planner` Code, Version der Bibliothek und die Verbindung (`terminplan`).
+- Andere Frist als im Terminplan: `plan(tasks, plan, {heute})` nennt je Karte `before`, `after`, `soll` (was der Terminplan sagt), `frist` (die Frist weicht ab), `vorbei` (der Tag des Terminplans liegt zurück, der der Karte nicht) und `eigen`. «So lassen» schreibt `soll` nach `metadata.office_planner.terminplan.eigen`; `eigen` gilt, solange der Terminplan dasselbe sagt, und fällt beim Übernehmen weg. Geschrieben wird nur auf den frisch gelesenen Stand der Karte: Hat jemand inzwischen ihre Tage geändert, bleibt sie.
+- Der Assistent rechnet mit derselben Datei (Kopie in `supabase/functions/_office/`, ein Test prüft die Gleichheit): `werkzeug_lesen` nennt beim Terminplan `karten_mit_anderer_frist`.
 - Prüfpunkte: `checklist[{id,text,done,nicht_gemacht,beleg}]`. `beleg` ist der Satz, mit dem ein Werkzeug des Office den Punkt belegt (etwa die Machbarkeit für die LPH 1 und 2); er steht in der Karte unter dem Punkt.
 - LPH 6 und 7: `einheiten()` liest die Vergaben aus dem Terminplan, `jeVergabe()` macht daraus eine Bibliothek in der Form der anderen Phasen. Codes `VE05.S2` bis `VE05.S6`, Grundlagen `VE00.S1` bis `VE00.S3`; die Prüfpunkte behalten die Codes der Bibliothek, damit der Musterabgleich sie findet.
 
@@ -12,6 +14,7 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/PLANNER-KA
 | Datei | Aufgabe |
 |---|---|
 | `app/planner-bibliothek.js`, `app/planner-bibliothek-dialog.js` | Karten aus der Bibliothek anlegen und mit dem Terminplan verbinden |
+| `app/planner-terminplan-sync.js`, `app/planner-frist.js` | Karte und Terminplan vergleichen; den Unterschied zeigen und entscheiden lassen |
 | `app/planner-wochen.js`, `planner-wochen-kern.js` | Ansicht «Wochen»; die Umschaltung Board, Wochen, Leistungen |
 | `karten-zuordnung.js` | nur Daten: Karte → Werkzeuge, Prüfpunkt → Grad, Werkzeug und Beleg; Schritte der Vergabe; Grundleistungen der HOAI je Phase |
 | `karten-werkzeuge.js` | was die Zuordnung bedeutet: Stand der Werkzeuge, Regeln der Belege, Leistungen. Rein, ohne DOM; braucht `karten-zuordnung.js` davor |

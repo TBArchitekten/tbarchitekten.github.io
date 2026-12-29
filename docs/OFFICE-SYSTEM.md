@@ -93,7 +93,7 @@ Alle drei schreiben in einem Zug in die Register: Listen, Terminplan, Prüfpunkt
 - «Aus der Bibliothek …» legt die Karten der LPH 1 und 2, 3 oder 5 in einem Schritt an, mit Terminen aus dem Terminplan; für LPH 6 und 7 je Vergabe fünf Karten, nur für die Vergaben, die dran sind. Karten aus der Bibliothek tragen
   - Prüfpunkte mit Code (z. B. L3.PSV.1-02, L5.GRL.1-02);
   - und eine Anleitung je Karte.
-- Eine Karte kann Vorgänge des Terminplans ausführen oder an einem Meilenstein hängen. Verschiebt sich der Terminplan, übernimmt der Planner die neuen Termine erst, wenn jemand «Termine aus Terminplan» bestätigt.
+- Eine Karte kann Vorgänge des Terminplans ausführen oder an einem Meilenstein hängen. Nennt der Terminplan eine andere Frist, steht sie an der Karte («Plan: 4. Dez.»); ein Klick übernimmt sie oder lässt die Karte, wie sie ist.
 
 **Fristen**
 - Fristen sind die Meilensteine aller Terminpläne der eigenen Projekte. Sie stehen in Heute und im Kalender.
