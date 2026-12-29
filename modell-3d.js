@@ -30,6 +30,7 @@ async function einrichten(el,o={}){
   const leere=g=>{g.traverse(x=>{x.geometry?.dispose?.();if(x.userData.eigen)x.material?.dispose?.()});g.clear()},lack=(f,x={})=>new T.MeshLambertMaterial({color:f,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,...x});
   const stoffe=new Map(Object.entries(STOFF).map(([k,f])=>[k,lack(f,{side:T.FrontSide})]));stoffe.set('glas',lack('#a9c3d6',{transparent:true,opacity:.4,depthWrite:false}));
   const dunkel=new T.MeshBasicMaterial({color:ton('--m-stift-graphit','#43464b'),side:T.BackSide}),linien=new T.LineBasicMaterial({color:ton('--m-stift-grau4','#5a5f67'),transparent:true,opacity:.55}),zart=new T.LineBasicMaterial({color:ton('--m-stift-grau2','#b9bdc3'),transparent:true,opacity:.4});
+  let wann=null,sonst=1e9;const uhr={value:1e9},uhren=new Map();
   const geist=new T.MeshLambertMaterial({color:'#ffffff',transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide});
   // Mehrere Stücke [Zahlen, von, bis] zu einem Netz, um den Bezugspunkt verschoben, mit flachen Flächen
   function netz(stuecke){
@@ -41,12 +42,24 @@ async function einrichten(el,o={}){
   const striche=l=>{let n=0;for(const x of l)n+=x.length;const p=new Float32Array(n);let k=0;for(const x of l)for(let i=0;i<x.length;i++)p[k++]=x[i]-o0[i%3];const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(p,3));return g};
   /* d: {netze: Map(id → {d, glas, kanten}), koerper: Map(id → Hülle), art(id) → Klasse oder null (nicht zeigen), box} */
   function zeige(d,{bleib=false}={}){
-    D=d;leere(haus);leere(farbig);leere(flaechen);etiketten=[];schilder.replaceChildren();geister=false;const b=d.box;o0=[(b[0]+b[3])/2,(b[1]+b[4])/2,b[2]];const je=new Map(),k=[],dazu=(s,x)=>{const l=je.get(s);if(l)l.push(x);else je.set(s,[x])};
-    for(const [id,x] of d.netze){const a=d.art(id);if(!a)continue;const g=x.glas>=0?x.glas:x.d.length;if(g)dazu(stoffe.has(a)?a:'andere',[x.d,0,g]);if(g<x.d.length)dazu('glas',[x.d,g,x.d.length]);if(x.kanten&&a!=='Gelaende')k.push(x.kanten)}
-    for(const [s,l] of je){const g=netz(l),m=new T.Mesh(g,stoffe.get(s));m.userData.stoff=s;m.renderOrder=s==='glas'?3:0;haus.add(m);if(s!=='glas'&&s!=='Gelaende'){const r=new T.Mesh(g,dunkel);r.userData.innen=true;r.visible=schnitt!==null;haus.add(r)}}
-    if(k.length){const l=new T.LineSegments(striche(k),linien);l.userData.kanten=true;l.renderOrder=1;haus.add(l)}if(!bleib)zuhause(true);male();
+    D=d;leere(haus);leere(farbig);leere(flaechen);etiketten=[];schilder.replaceChildren();geister=false;const b=d.box;o0=[(b[0]+b[3])/2,(b[1]+b[4])/2,b[2]];const je=new Map(),k=[],wer=[],dazu=(s,x)=>{const l=je.get(s);if(l)l.push(x);else je.set(s,[x])};
+    for(const [id,x] of d.netze){const a=d.art(id);if(!a)continue;const g=x.glas>=0?x.glas:x.d.length;if(g)dazu(stoffe.has(a)?a:'andere',[x.d,0,g,id]);if(g<x.d.length)dazu('glas',[x.d,g,x.d.length,id]);if(x.kanten&&a!=='Gelaende'){k.push(x.kanten);wer.push([id,x.kanten.length/3])}}
+    for(const [s,l] of je){const g=netz(l),m=new T.Mesh(g,stoffe.get(s));m.userData.stoff=s;m.userData.wer=l.map(([,a,b,id])=>[id,(b-a)/3]);m.renderOrder=s==='glas'?3:0;haus.add(m);if(s!=='glas'&&s!=='Gelaende'){const r=new T.Mesh(g,dunkel);r.userData.innen=true;r.visible=schnitt!==null;haus.add(r)}}
+    if(k.length){const l=new T.LineSegments(striche(k),linien);l.userData.kanten=true;l.userData.wer=wer;l.renderOrder=1;haus.add(l)}if(wann)bauzeit(wann,sonst);if(!bleib)zuhause(true);male();
   }
-  const zurueck=an=>{if(geister===an)return;geister=an;for(const x of haus.children){if(x.userData.kanten)x.material=an?zart:linien;else if(x.userData.innen)x.visible=!an&&schnitt!==null;else x.material=an?(x.userData.stoff==='Gelaende'?stoffe.get('Gelaende'):geist):stoffe.get(x.userData.stoff)}};
+  const zurueck=an=>{if(geister===an)return;geister=an;for(const x of haus.children){if(x.userData.kanten)x.material=an?zart:mitUhr(linien,true);else if(x.userData.innen)x.visible=!an&&schnitt!==null;else x.material=an?(x.userData.stoff==='Gelaende'?stoffe.get('Gelaende'):geist):mitUhr(stoffe.get(x.userData.stoff))}};
+  /* Der Bauablauf: Jedes Bauteil trägt den Tag, an dem es entsteht; die Grafikkarte lässt weg, was noch kommt, und zeigt davon nur die feinen Kanten. So ist jeder Tag
+     sofort da, auch bei einem großen Haus. w: Map(id → Tag) oder null; ersatz: der Tag für alles, was keinen hat. Dann setzt tag(n), wie weit gebaut ist. */
+  function mitUhr(m,kante=false){
+    if(!wann)return m;let c=uhren.get(m);if(c)return c;c=m.clone();
+    c.onBeforeCompile=p=>{p.uniforms.uTag=uhr;p.vertexShader='attribute float zeit;varying float vZeit;\n'+p.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvZeit=zeit;');p.fragmentShader='uniform float uTag;varying float vZeit;\n'+p.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\n'+(kante?'if(vZeit>uTag+.5)diffuseColor.a*=.28;':'if(vZeit>uTag+.5)discard;'))};
+    c.customProgramCacheKey=()=>'uhr-'+(kante?'kante':'flaeche');uhren.set(m,c);return c;
+  }
+  function bauzeit(w,ersatz=1e9){
+    wann=w;sonst=ersatz;if(w)for(const x of haus.children){const l=x.userData.wer;if(!l)continue;let n=0;for(const [,q] of l)n+=q;const z=new Float32Array(n);let i=0;for(const [id,q] of l){z.fill(x.userData.stoff==='Gelaende'?-1e9:w.get(id)??ersatz,i,i+q);i+=q}x.geometry.setAttribute('zeit',new T.BufferAttribute(z,1))}
+    for(const x of haus.children)if(x.userData.kanten)x.material=mitUhr(linien,true);else x.material=x.userData.innen?mitUhr(dunkel):mitUhr(stoffe.get(x.userData.stoff));geister=false;male();
+  }
+  const tag=n=>{uhr.value=n;male()};
   /* gruppen: [{ids oder netze, farbe}]; leer: Das Haus steht wieder ganz da */
   function hervor(gruppen,{geister:g=true}={}){
     leere(farbig);const l=gruppen.map(x=>({farbe:x.farbe,n:(x.netze||x.ids.map(id=>D?.netze.get(id))).filter(Boolean)})).filter(x=>x.n.length);zurueck(g&&l.length>0);
@@ -83,7 +96,7 @@ async function einrichten(el,o={}){
   function treffer(x,y){
     if(!D)return null;const q=leinwand.getBoundingClientRect(),p=new T.Vector3((x-q.left)/q.width*2-1,1-(y-q.top)/q.height*2,.5).unproject(kam),a=kam.position,r=p.sub(a).normalize(),A=[a.x+o0[0],a.y+o0[1],a.z+o0[2]],V=[r.x,r.y,r.z];let nah=Infinity,wer=null;
     for(const [id,x] of D.netze){
-      if(!D.art(id)||D.art(id)==='Gelaende')continue;const b=D.koerper.get(id);if(!b)continue;let t0=0,t1=nah;for(let i=0;i<3&&t0<=t1;i++){if(Math.abs(V[i])<1e-9){if(A[i]<b[i]||A[i]>b[i+3])t1=-1;continue}let u=(b[i]-.01-A[i])/V[i],v=(b[i+3]+.01-A[i])/V[i];if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v)}if(t0>t1)continue;
+      if(!D.art(id)||D.art(id)==='Gelaende'||wann&&(wann.get(id)??sonst)>uhr.value)continue;const b=D.koerper.get(id);if(!b)continue;let t0=0,t1=nah;for(let i=0;i<3&&t0<=t1;i++){if(Math.abs(V[i])<1e-9){if(A[i]<b[i]||A[i]>b[i+3])t1=-1;continue}let u=(b[i]-.01-A[i])/V[i],v=(b[i+3]+.01-A[i])/V[i];if(u>v)[u,v]=[v,u];t0=Math.max(t0,u);t1=Math.min(t1,v)}if(t0>t1)continue;
       const d=x.d;for(let i=0;i<d.length;i+=9){const e1=[d[i+3]-d[i],d[i+4]-d[i+1],d[i+5]-d[i+2]],e2=[d[i+6]-d[i],d[i+7]-d[i+1],d[i+8]-d[i+2]],h=[V[1]*e2[2]-V[2]*e2[1],V[2]*e2[0]-V[0]*e2[2],V[0]*e2[1]-V[1]*e2[0]],det=e1[0]*h[0]+e1[1]*h[1]+e1[2]*h[2];if(Math.abs(det)<1e-12)continue;const f=1/det,s=[A[0]-d[i],A[1]-d[i+1],A[2]-d[i+2]],u=f*(s[0]*h[0]+s[1]*h[1]+s[2]*h[2]);if(u<0||u>1)continue;const g=[s[1]*e1[2]-s[2]*e1[1],s[2]*e1[0]-s[0]*e1[2],s[0]*e1[1]-s[1]*e1[0]],v=f*(V[0]*g[0]+V[1]*g[1]+V[2]*g[2]);if(v<0||u+v>1)continue;
         const t=f*(e2[0]*g[0]+e2[1]*g[1]+e2[2]*g[2]);if(t<=1e-4||t>=nah||schnitt!==null&&A[2]+V[2]*t>schnitt)continue;nah=t;wer=id}
     }
@@ -108,7 +121,7 @@ async function einrichten(el,o={}){
     const alt=R.getPixelRatio();R.setPixelRatio(1);R.setSize(b,h,false);kam.aspect=b/h;kam.updateProjectionMatrix();R.render(szene,kam);const p=await new Promise(ja=>leinwand.toBlob(ja,'image/png'));
     R.setPixelRatio(alt);leinwand.width=0;male();return p;
   }
-  return Object.freeze({zeige,hervor,raeume,schneide,hin,zuhause,vonOben,geschoss,kamera,bild,male,treffer,zustand:()=>({weit:blick.weit,dreh:blick.dreh,steil:blick.steil,schnitt,geister,farbig:farbig.children.length,flaechen:flaechen.children.length,haus:haus.children.length}),ende(){tot=true;cancelAnimationFrame(flug);beob.disconnect();leere(haus);leere(farbig);leere(flaechen);R.dispose();leinwand.remove();schilder.remove()}});
+  return Object.freeze({zeige,hervor,raeume,bauzeit,tag,schneide,hin,zuhause,vonOben,geschoss,kamera,bild,male,treffer,zustand:()=>({weit:blick.weit,dreh:blick.dreh,steil:blick.steil,schnitt,geister,farbig:farbig.children.length,flaechen:flaechen.children.length,haus:haus.children.length}),ende(){tot=true;cancelAnimationFrame(flug);beob.disconnect();leere(haus);leere(farbig);leere(flaechen);for(const m of uhren.values())m.dispose();R.dispose();leinwand.remove();schilder.remove()}});
 }
 root.TBA_MODELL_3D=Object.freeze({einrichten});
 })(window);

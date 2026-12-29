@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-29 · Modell: Bauablauf und Vergabe am Haus · Claude
+- Qué cambió y por qué: Fünfter Schritt der Verbindung von Modell und Projekt (Gari, 29.12.2026: alles zusammenführen, was zusammengehört). Der Bauzeitenplan und die Vergaben wussten nichts vom Haus. Jetzt stehen beide an den Bauteilen, ohne dass jemand etwas verknüpft.
+  - **Bauablauf**, ein Reiter im Modell, sobald das Projekt einen Bauzeitenplan hat: Mit dem Regler oder mit «Abspielen» wächst das Haus Tag für Tag. Blau ist, was entsteht, als feine Linie steht da, was noch kommt; daneben die Vorgänge des Tages, die nächsten und der nächste Meilenstein.
+  - **Zuordnung von selbst:** Das Gewerk kommt aus der Position der Kostenberechnung oder aus der Kostengruppe, dann zählen Bauteil, innen oder außen und Geschoss im Namen des Vorgangs. Eine Wand gehört dem Rohbau und später dem Putz, ein Fußboden dem Estrich und dem Parkett. Was nichts findet, wird genannt.
+  - **Hinter dem Plan** leuchtet orange, was nach dem eingetragenen Fortschritt schon fertig sein sollte. Ohne Einträge sagt die Seite nichts dazu.
+  - **Vergabe** als vierte Frage in «Bauteile»: je Gewerk Betrag und Stand aus Bauzeitenplan, Vergabeterminplan, LVs und Kostenvergleichen. Beauftragt ist nur, was jemand als erledigt eingetragen hat; ein vergangenes Datum allein heißt «überfällig». Bieter nennt die Seite nicht.
+  - **Hin und zurück:** «Im Modell zeigen» steht jetzt auch am Vorgang des Bauzeitenplans und am LV. Die Karte eines Bauteils nennt Gewerk, Vergabe und Einbau, das Excel der Bauteile auch.
+  - **Assistenten** lesen Gewerk, Stand der Vergabe und Einbau je Bauteiltyp zusammen mit der Kostenberechnung.
+  - Nebenbei: Eine lange Karte ließ in Browsern ohne Grafikkarte neben sich einen Teil des 3D-Bilds weg. Jetzt rollt nur ihr Inhalt, Titel und Schließen bleiben stehen.
+- Archivos: neu `modell-ablauf.js`, `modell-bauablauf.js`, Kopien `supabase/functions/_office/{gewerke,modell-ablauf}.js`, `tests/office-modell-ablauf.test.mjs`, `tests/browser/office-modell-ablauf.chromium.mjs`; geändert `modell.{js,css,html}`, `modell-3d.js`, `modell-bauteile.js`, `modell-verweis.js`, `app/work.js`, `terminplan.html`, `lv.{js,html}`, `supabase/functions/_office/werkzeug-lesen.mjs`, `supabase/functions/office-werkzeug-lesen/index.ts`, Tests, Anleitungen, Workflow.
+- Base de datos: nichts.
+- Deploy de funciones: `office-werkzeug-lesen` nach dem Zusammenführen, noch nicht geschehen.
+- Cómo se probó: am erfundenen Haus mit erfundenem Plan: neun Prüfungen für Zuordnung, Reihenfolge, Geschosse, Fortschritt, Vergabe und Summen, sieben im Browser, auch mit der Technik von Safari und am Telefon. Mit dem Muster-Bauzeitenplan des Büros an drei fremden Modellen bis 3.600 Bauteile; der Regler braucht dort je Schritt höchstens vier Millisekunden. Das Lesen der Assistenten gegen das echte Schema.
+- Aprendizaje: Nennt ein Vorgang ein Geschoss, das am Bauteil anders heißt, darf er nicht aus Verlegenheit gewinnen: An einem fremden Modell lagen zuerst 934 Wände im Untergeschoss. Das Geschoss kommt jetzt auch aus der Höhe, und ein falsches schließt aus.
+- Quedó pendiente o sin probar: ein Modell und ein Bauzeitenplan desselben wirklichen Projekts; der Bauablauf in Pages.
+- Nachtrag: PR #531 wurde am 29.12.2026 um 12:50 zusammengeführt; `pages-tuer` ausgeliefert um 12:52; 16 Dateien verglichen, alle gleich.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-29 · Pages: das Haus im Browser, mit den Varianten am Haus · Claude
 - Qué cambió y por qué: Vierter Schritt der Verbindung von Modell und Projekt (Gari, 29.12.2026: alles zusammenführen, was zusammengehört). Der Bereich «Modell» in Pages war nur ein Platzhalter. Jetzt sieht die Bauherrschaft das Haus im Browser, auch am Telefon, und woran sie entscheidet, sieht sie am Haus statt in einer Liste.
   - **Das Haus** drehen, heranholen, Geschoss für Geschoss öffnen; Räume mit Namen und Fläche.

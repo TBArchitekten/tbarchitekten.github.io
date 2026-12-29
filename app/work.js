@@ -877,8 +877,8 @@ async function loadVergaben(pid){
  return {data:(data||[]).map(r=>({id:r.id,phase:(r.ve?'VE '+r.ve+' · ':'')+(r.titel||'Vergabe'),updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
 let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null,pagesZiel=null,skizzenZiel=null,modellZiel=null,kostenZiel='',produktZiel='';
-// Womit sich ein Bauteil im Modell nennen lässt: eine Position der Kostenberechnung, sein Bauteiltyp, eine Entscheidung, ein Produkt
-const MODELL_ZIELE=['position','typ','entscheidung','produkt'];
+// Womit sich ein Bauteil im Modell nennen lässt: eine Position der Kostenberechnung, sein Bauteiltyp, eine Entscheidung, ein Produkt, ein Vorgang des Bauzeitenplans, ein Gewerk
+const MODELL_ZIELE=['position','typ','entscheidung','produkt','vorgang','gewerk'];
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // Abschnitte je Projekt (Gari, 25.11.2026): Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller braucht
 // nicht jedes Projekt (eine Machbarkeitsstudie etwa keinen davon). Das Projekt nimmt sie über «+» am Ende der Reiter

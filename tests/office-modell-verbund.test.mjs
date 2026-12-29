@@ -104,8 +104,8 @@ test('Ohne Kostenberechnung und ohne alles andere bleiben die Mengen',()=>{
 });
 
 test('Die Werkzeuge führen ins Modell und zurück, mit denselben Namen auf beiden Seiten',()=>{
-  const w=lies('app/work.js'),modellJs=lies('modell.js'),ziele=/const MODELL_ZIELE=\[([^\]]+)\]/.exec(w)[1].replace(/'/g,'').split(',');assert.deepEqual(ziele,['position','typ','entscheidung','produkt']);for(const z of ziele)assert.ok(modellJs.includes("q.get('"+z+"')"),z);
-  for(const [d,z] of [['kostenberechnung.js','position:d.id'],['projektdokumente.js','entscheidung:el.dataset.z'],['produktbibliothek.js','produkt:e.id']])assert.ok(new RegExp('TBA_MODELL_VERWEIS\\.oeffne\\([^)]*\\{'+z.replace('.','\\.')+'\\}').test(lies(d)),d);
-  for(const d of ['kostenberechnung.html','projektdokumente.html','produktbibliothek.html']){const s=lies(d);assert.ok(s.indexOf('modell-verweis.js')>0&&s.indexOf('modell-verweis.js')<s.indexOf('./'+d.replace('.html','.js')),d)}
+  const w=lies('app/work.js'),modellJs=lies('modell.js'),ziele=/const MODELL_ZIELE=\[([^\]]+)\]/.exec(w)[1].replace(/'/g,'').split(',');assert.deepEqual(ziele,['position','typ','entscheidung','produkt','vorgang','gewerk']);for(const z of ziele)assert.ok(modellJs.includes("q.get('"+z+"')"),z);
+  for(const [d,z] of [['kostenberechnung.js','position:d.id'],['projektdokumente.js','entscheidung:el.dataset.z'],['produktbibliothek.js','produkt:e.id'],['lv.js','gewerk:aktuell.lv.gewerke[0]']])assert.ok(new RegExp('TBA_MODELL_VERWEIS\\.oeffne\\([^)]*\\{'+z.replace(/[.[\]]/g,'\\$&')+'\\}').test(lies(d)),d);assert.match(lies('terminplan.html'),/\{vorgang:t\.id\}:t\.gewerk\?\{gewerk:t\.gewerk\}/);
+  for(const d of ['kostenberechnung.html','projektdokumente.html','produktbibliothek.html','lv.html']){const s=lies(d);assert.ok(s.indexOf('modell-verweis.js')>0&&s.indexOf('modell-verweis.js')<s.indexOf('./'+d.replace('.html','.js')),d)}
   assert.match(lies('kostenberechnung.js'),/get\('position'\)/);
 });

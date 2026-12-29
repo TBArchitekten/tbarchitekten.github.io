@@ -99,12 +99,15 @@ Oben steht, was die Bauteile des Modells zusammen kosten, netto wie in der Koste
 | Preis | woher der Preis kommt: Angebot, Kennwert oder Annahme. Fehlt an einem Bauteil ein Preis, steht es unter «ohne Preis»; sonst zählt, woher der größte Teil des Betrags stammt. |
 | Entscheidung | entschieden, beim Bauherrn oder noch offen, nach der Entscheidungsliste |
 | Material | die Farbe des Produkts: des entschiedenen, sonst dessen, das im Projekt diesen Code trägt oder im Aufbau steht. Ohne eingetragene Farbe gilt die seines Fotos. |
+| Vergabe | wie weit das Gewerk ist, das dieses Bauteil baut: beauftragt, Angebote da, ausgeschrieben, geplant oder noch offen. Orange heißt: Der nächste Schritt ist überfällig. Diese Frage gibt es, sobald das Projekt Vergaben oder einen Bauzeitenplan hat. |
 
 - Eine Farbe antippen lässt nur diese Bauteile stehen, noch einmal antippen hebt es auf.
 - **Suchen** nimmt mehrere Worte zugleich: «AW-01 EG», «KG 334», «Putz».
 - Ist links ein Geschoss gewählt, zählen nur seine Bauteile.
 - Eine Zeile antippen zeigt ihre Bauteile am Haus und darunter Positionen, Entscheidungen, Produkte und Aufbau. Ein Bauteil im Bild antippen öffnet seine Zeile.
-- **Als Excel** nimmt mit, was in der Liste steht, Bauteil für Bauteil, mit dem Anteil am Betrag.
+- **Als Excel** nimmt mit, was in der Liste steht, Bauteil für Bauteil, mit dem Anteil am Betrag; mit Vergaben oder Bauzeitenplan auch Gewerk, Stand der Vergabe und Einbau.
+
+Unter **Vergabe** steht jedes Gewerk mit seinem Betrag; der Putz einer Wand zählt beim Putz, nicht beim Rohbau. Beauftragt ist ein Gewerk, wenn der Auftrag im Bauzeitenplan oder im Vergabeterminplan als erledigt eingetragen ist. Ein Datum allein ist ein Plan. Angebote zählen, sobald sie im LV oder im Kostenvergleich stehen; Bieter werden hier nicht genannt.
 
 ### Varianten am Haus ansehen
 
@@ -124,7 +127,23 @@ Den Unterschied gibt es, wenn die Menge der Variante aus der Kostenberechnung st
 
 ### Hin und zurück
 
-**Im Modell zeigen** steht in den Details einer Position, an einer Entscheidung der Entscheidungsliste und beim Produkt unter «Verwendet in». Das Modell zeigt dann nur diese Bauteile, bei einem Bodenbelag seine Räume; **Alle Bauteile** hebt es auf. Umgekehrt öffnet jede Position, jede Entscheidung und jedes Produkt hier sein Werkzeug.
+**Im Modell zeigen** steht in den Details einer Position, an einer Entscheidung der Entscheidungsliste, beim Produkt unter «Verwendet in», am Vorgang des Bauzeitenplans und am LV. Das Modell zeigt dann nur diese Bauteile, bei einem Bodenbelag seine Räume; **Alle Bauteile** hebt es auf. Umgekehrt öffnet jede Position, jede Entscheidung und jedes Produkt hier sein Werkzeug.
+
+## Bauablauf
+
+Hat das Projekt einen Bauzeitenplan, wächst das Haus hier nach seinen Vorgängen. Der Regler geht vom ersten Tag am Haus bis zur Übergabe, **Abspielen** läuft ihn ab. Blau ist, woran an diesem Tag gearbeitet wird; was noch kommt, steht als feine Linie da. Die Striche unter dem Regler sind Meilensteine, der orange ist heute.
+
+Daneben stehen die Vorgänge des Tages, was danach kommt und der nächste Meilenstein. Ein Vorgang angetippt zeigt alle seine Bauteile, ein Bauteil angetippt alle seine Vorgänge.
+
+Zugeordnet wird von selbst, zu verknüpfen ist nichts:
+
+- Das **Gewerk** kommt aus der Position der Kostenberechnung, ohne Position aus der Kostengruppe. Eine Außenwand hat mehrere: Rohbau, Außenputz, Innenputz. Ein Fußboden hat die seiner Schichten, etwa Estrich und Parkett.
+- Unter den Vorgängen dieses Gewerks zählen die Worte: das Bauteil («Wände», «Fenster»), innen oder außen, das Geschoss («Decke über Untergeschoss»).
+- In einem Vorgang wächst das Haus von unten nach oben, jedes Bauteil so lange wie sein Anteil an der Menge. Das ist eine Annahme für das Bild, kein Termin.
+
+**Hinter dem Plan** leuchtet orange, was heute fertig sein sollte und es nach dem Fortschritt im Bauzeitenplan nicht ist. Trägt dort niemand den Fortschritt ein, steht nichts da. Was wirklich begonnen oder geendet hat (Ist-Anfang, Ist-Ende), geht dem Plan vor.
+
+**Ohne Gegenstück** nennt die Vorgänge, zu denen das Modell kein Bauteil hat, wie Haustechnik und Garten, und die Bauteile ohne Vorgang. Passt etwas nicht, hilft der Name oder das Gewerk des Vorgangs im Bauzeitenplan.
 
 ## Mengen
 
