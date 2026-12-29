@@ -445,7 +445,7 @@ window.__nachrichten=[];addEventListener('message',e=>{if(e.origin===location.or
     await page.waitForFunction(()=>window.__nachrichten.length===1);
     assert.deepEqual(await page.evaluate(()=>window.__nachrichten),[{tbaOfficeTool:'abgebrochen'}]);
     // Anlegen: die neue Mappe öffnet sich über die Adresse der Seite (Work übernimmt sie beim Laden des Rahmens).
-    await rahmen().evaluate(p=>location.assign('/projektdokumente.html?projekt='+p+'&werkzeug=mustermappe&neu=1'),PID);
+    await rahmen().evaluate(p=>{setTimeout(()=>location.assign('/projektdokumente.html?projekt='+p+'&werkzeug=mustermappe&neu=1'))},PID);
     await f.locator('#pdDialog select[name="paket"]').waitFor();
     await f.locator('#pdDialog select[name="paket"]').selectOption('Bäder');
     await f.locator('#pdDialog button[type="submit"]').click();
