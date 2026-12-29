@@ -575,7 +575,7 @@ test('Als Reiter in Work: «Neue Vergabe» nur mit dem Dialog, Abbrechen gemelde
     await page.goto(adresse('__rahmen__.html'));
     const f=page.frameLocator('#f');
     const rahmen=()=>page.frames().find(x=>/lv\.html/.test(x.url()));
-    const neu=async()=>{await rahmen().evaluate(()=>location.assign('/lv.html?neu=22222222-2222-4222-8222-222222222222'));await f.locator('#lvDialog[open] form').waitFor()};
+    const neu=async()=>{await rahmen().evaluate(()=>{setTimeout(()=>location.assign('/lv.html?neu=22222222-2222-4222-8222-222222222222'))});await f.locator('#lvDialog[open] form').waitFor()};
     await f.locator('#lvDialog[open] form').waitFor();
     assert.equal(await f.locator('#lvDialog select[name="projekt"]').inputValue(),'22222222-2222-4222-8222-222222222222');
     assert.equal(await f.locator('h1',{hasText:'Leistungsverzeichnisse'}).count(),0,'hinter dem Dialog keine Liste aller Projekte');

@@ -208,7 +208,7 @@ test('Als Reiter in Work: Sitzung über die App, kein Rücksprung, Abbrechen gem
     await page.waitForFunction(()=>window.__nachrichten.length===1);
     assert.deepEqual(await page.evaluate(()=>window.__nachrichten),[{tbaOfficeTool:'abgebrochen'}]);
     // Anlegen: die Seite öffnet die neue Kostenberechnung im Rahmen, ohne «‹ Kostenberechnungen».
-    await rahmen().evaluate(()=>location.assign('/kostenberechnung.html?neu=22222222-2222-4222-8222-222222222222'));
+    await rahmen().evaluate(()=>{setTimeout(()=>location.assign('/kostenberechnung.html?neu=22222222-2222-4222-8222-222222222222'))});
     await f.locator('#kbNeu button[type="submit"]').click();
     // Im Reiter gibt es keine Überschrift mehr (B2): die Werkzeugzeile zeigt, dass die Kostenberechnung offen ist.
     await f.locator('.kb-zeile').waitFor();
