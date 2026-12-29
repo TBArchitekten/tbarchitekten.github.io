@@ -70,6 +70,7 @@ async function lade(sb,pid,codes,{frisch=false}={}){
       const [r,k]=await Promise.all([sb.from('office_vergaben').select('id,titel,ve,state').eq('project_id',pid).eq('is_archived',false).order('ve').limit(60),lvKern()]);if(r.error)throw r.error;d.vergaben=(r.data||[]).map(x=>vergabeKurz(x,k.L,k.P));
     }catch(e){console.warn('Karte: Vergaben',e)}})());
     if(hat('kostenvergleiche'))q.push(lies('kostenvergleiche',sb.from('office_kostenvergleiche').select('id').eq('project_id',pid).eq('is_archived',false).limit(100),l=>(l||[]).length));
+    if(z.ja&&hat('auftraege'))q.push(lies('auftraege',sb.from('office_auftraege').select('vergabe_id,auftrag_cent,auftrag_am').eq('project_id',pid).eq('is_archived',false).not('auftrag_cent','is',null).limit(200),l=>(l||[]).map(a=>({vergabe:s(a.vergabe_id),netto:Number(a.auftrag_cent)/100,am:s(a.auftrag_am)}))));
     if(z.ja&&hat('pages'))q.push((async()=>{try{
       const [r,p,g]=await Promise.all([sb.from('office_pages_seiten').select('project_id').eq('project_id',pid).maybeSingle(),sb.from('office_pages_plaene').select('id').eq('project_id',pid).limit(500),sb.from('office_pages_staende').select('datum').eq('project_id',pid).order('datum',{ascending:false}).limit(1)]);if(r.error)throw r.error;d.pages=r.data?{plaene:(p.data||[]).length,am:s(g.data?.[0]?.datum)}:null;
     }catch(e){console.warn('Karte: Pages',e)}})());
@@ -150,6 +151,8 @@ function zielIn(k,task,d){
   if(k==='gespraech'){const g=d?W().gespraecheZu(task,d)[0]:null;return g?{gespraech:g.id}:ids.length?{gespraech:passt(m?.g)}:{gespraech:'neu'}}
   if(k==='ausgabe'){const a=d?W().ausgabenZu(task,d)[0]:null;return a?{ausgabe:a.id}:ids.length?{vorgang:passt(m?.a)}:null}
   if(k==='vergabe'){const v=d?W().vergabeZu(task,d):null;return v?{id:v.id}:null}
+  // Bei der Einheit ihrer Vergabe; wo der Auftrag einzutragen ist und noch fehlt, gleich dort.
+  if(k==='verfolgung'){const v=d?W().vergabeZu(task,d):null;return v?{vergabe:v.id,...(d.auftraege&&!d.auftraege.some(a=>a.vergabe===v.id)&&W().teileVon(W().codeVon(task)).includes('L7.AUF.1')?{auftrag:true}:{})}:null}
   if(k==='mappe'){const v=d?W().mappenZu(task,d)[0]:null,z=v&&(d.listen?.entscheidungsvorlagen||[]).find(x=>x.daten===v);return z?{id:z.id}:null}
   return null;
 }

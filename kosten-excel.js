@@ -12,7 +12,8 @@
  * Alles rechnet nach: Netto = RUNDEN(Menge × EP; 2), Kostengruppen und Elemente mit TEILERGEBNIS (verschachtelte zählen nicht doppelt, ein
  * Filter nach GW zeigt gleich die Summe des Gewerks), Brutto mit dem Satz oben im Blatt. Jede Formel trägt ihren Wert aus dem Rechenkern
  * mit, damit auch eine Vorschau die Zahlen zeigt.
- * Rein und ohne DOM. mappe(state, {R, …}) beschreibt die Blätter, xlsx(mappe, X) schreibt die Datei (X: projektdokumente-export.js, zip).
+ * Rein und ohne DOM. mappe(state, {R, …}) beschreibt die Blätter, xlsx(mappe, X) schreibt die Datei (X: projektdokumente-export.js, zip). Auch die
+ * Kostenverfolgung schreibt so (kostenverfolgung-blatt.js); welche Spalten Beträge sind, sagt dort geld.
  */
 (function(root,factory){
   const api=factory();
@@ -149,7 +150,7 @@ function zelle(ref,w,s){
   return '<c r="'+ref+'" s="'+s+'" t="inlineStr"><is><t xml:space="preserve">'+esc(w)+'</t></is></c>';
 }
 function blattXml(b,S,kopfzeile){
-  const n=b.koepfe.length,ende=spalte(n-1),l=[],betraege=new Set(b.koepfe.flatMap((k,i)=>/^(EP netto|Netto|Brutto)/.test(k)?[i]:[])),mengen=b.koepfe.indexOf('Menge'),umbruch=new Set(b.koepfe.flatMap((k,i)=>/^(Bezeichnung|Position|Rechnung|Ort|Fundstelle|Punkt|Gewerk$)/.test(k)?[i]:[])),luft=new Set(b.koepfe.flatMap((k,i)=>/^(EH|Quelle)$/.test(k)?[i]:[]));
+  const n=b.koepfe.length,ende=spalte(n-1),l=[],betraege=new Set([...(b.geld||[]),...b.koepfe.flatMap((k,i)=>/^(EP netto|Netto|Brutto)/.test(k)?[i]:[])]),mengen=b.koepfe.indexOf('Menge'),umbruch=new Set(b.koepfe.flatMap((k,i)=>/^(Bezeichnung|Position|Rechnung|Ort|Fundstelle|Punkt|Gewerk$)/.test(k)?[i]:[])),luft=new Set(b.koepfe.flatMap((k,i)=>/^(EH|Quelle)$/.test(k)?[i]:[]));
   const OBEN={r:{grau:1,rechts:1},prozent:{format:FORMAT.satz,fett:1,rechts:1},menge:{format:FORMAT.menge,fett:1,rechts:1},fett:{fett:1},summe:{format:FORMAT.betrag,fett:1,rechts:1}};
   l.push('<row r="1" ht="20" customHeight="1">'+zelle('A1',b.titel,S.hole({fett:1,groesse:14}))+'</row>','<row r="2">'+zelle('A2',b.untertitel,S.hole({grau:1}))+'</row>','<row r="3">'+zelle('A3',b.projekt,S.hole({fett:1}))+'</row>');
   for(const z of [4,5])if(b.oben[z])l.push('<row r="'+z+'">'+b.oben[z].map(([i,w,art])=>zelle(spalte(i)+z,w,S.hole(OBEN[art]))).join('')+'</row>');

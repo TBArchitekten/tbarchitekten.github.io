@@ -1,0 +1,98 @@
+// Kostenverfolgung im Browser (29.12.2026): ein erfundenes Haus auf der Baustelle. Die Übersicht mit Prognose, Ursachen und zwei Ordnungen; ein Auftrag aus der Vergabe; ein
+// Nachtrag, der entschieden wird; eine Rechnung vom PDF bis zur Zahlung, mit Prüfvermerk; eine E-Rechnung ohne KI. Supabase ist im Speicher nachgebaut: kein Netz, keine
+// Produktion. FOTOS=<Ordner> für Bilder.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {seite,BAUSTELLE,LEER,rechnungPdf,glatt,ICH} from './fixtures/kostenverfolgung-seite.mjs';
+import * as F from '../fixtures/kostenverfolgung.mjs';
+const Z=createRequire(import.meta.url)('../fixtures/zugferd-pdf.cjs');
+const zeile=(page,name)=>page.locator('.kv-tabelle tbody tr',{has:page.getByRole('button',{name,exact:true})}),zellen=async l=>(await l.locator('td').allInnerTexts()).map(t=>glatt(t).replace(/ /g,' ')),pdf=(name,buffer)=>({name,mimeType:'application/pdf',buffer});
+
+test('Übersicht: was das Haus am Ende kostet, warum, und was zu tun ist',async()=>{
+  const t=await seite(),{page}=t;await t.foto('uebersicht');
+  assert.equal(glatt(await page.locator('.kv-gross').innerText()),'1.606.500 €');assert.match(await t.text('.kv-unter'),/^Prognose netto, 56\.500 € über dem Budget von 1\.550\.000 € \(Kostenberechnung vom 18\.12\.2026\)$/);
+  assert.match(await t.text('.kv-legende'),/abgerechnet 332\.900 € beauftragt 499\.900 € noch zu vergeben 773\.700 €/);
+  assert.deepEqual((await page.locator('.kv-warum li').allInnerTexts()).map(glatt),['Entscheidungen der Bauherrschaft Terrazzo statt Parkett, Raffstores +23.900 €','Nachträge Fels in der Baugrube, Stützwand 40 cm höher +19.200 €','Preise der Firmen vier Aufträge, ein Angebot, ein LV +13.400 €']);
+  assert.deepEqual(await zellen(zeile(page,'01 Rohbau')),['01 Rohbau beauftragt, 2 Nachträge','412.000','438.500','+26.500','65 %']);assert.deepEqual(await zellen(page.locator('.kv-tabelle tfoot tr')),['Zusammen','1.550.000','1.606.500','+56.500','21 %']);
+  // Was noch offen ist und kostet, was das Budget sagt, bleibt eine Zeile, bis jemand sie aufklappt
+  const n=await page.locator('.kv-tabelle tbody tr').count();await page.click('[data-kv=offene]');assert.equal(await page.locator('.kv-tabelle tbody tr').count(),n+2);await page.click('[data-kv=offene]');
+  // Je Kostengruppe geht es auf den Euro auf
+  await t.knopf('Nach Kostengruppe').click();await page.click('[data-kv=kg][data-id="300"]');await t.foto('kostengruppen');const zahl=x=>Number(x.replace(/\./g,'').replace('−','-').replace('+','')),ebene=async e=>Promise.all((await page.locator('.kv-tabelle tbody tr.e'+e).all()).map(zellen));
+  const eins=await ebene(1),zwei=await ebene(2);for(const k of [1,2,3])assert.equal(eins.reduce((s,z)=>s+zahl(z[k]),0),[0,1550000,1606500,56500][k]);for(const k of [1,2,3])assert.equal(zwei.reduce((s,z)=>s+zahl(z[k]),0),zahl(eins[0][k]),'300 aus ihren Teilen');
+  // Brutto ist dieselbe Rechnung mit der Umsatzsteuer; beides merkt sich das Gerät
+  await page.click('[data-kv=steuer]');assert.equal(glatt(await page.locator('.kv-gross').innerText()),'1.911.735 €');await page.reload();await page.locator('.kv-gross').waitFor();assert.match(await t.text('.kv-unter'),/^Prognose brutto/);assert.equal(await page.getAttribute('[data-kv=sicht][data-id=kg]','aria-pressed'),'true');
+  // Von dem, was zu tun ist, direkt dorthin; zurück führt zurück
+  await page.locator('.kv-jetzt').getByRole('button',{name:'Rechnung prüfen'}).click();await page.locator('h1',{hasText:'3. Abschlagsrechnung prüfen'}).waitFor();await page.goBack();await page.locator('.kv-gross').waitFor();
+  assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Auftrag erteilt: aus der Vergabe, mit den Bedingungen des Vertrags; ab da zählt er',async()=>{
+  const t=await seite(undefined,{frage:'&vergabe='+F.V(5)+'&auftrag=neu'}),{page}=t;await page.locator('dialog[open]',{hasText:'Auftrag erteilt'}).waitFor();
+  await t.fuelle({firma:'Haustechnik Beispiel GmbH',cent:'239.800 - 2 %',am:'2027-05-03',einbehalt:'12',skonto:'3'});await t.ja();assert.match(await t.text('dialog[open] .tf-fehler'),/ist kein Betrag|Mehr als zehn Prozent/);
+  await t.fuelle({cent:'235.000'});await t.ja();assert.match(await t.text('dialog[open] .tf-fehler'),/Mehr als zehn Prozent/);await t.fuelle({einbehalt:'5'});await t.ja();assert.match(await t.text('dialog[open] .tf-fehler'),/Zum Skonto gehört eine Frist/);await t.fuelle({skonto_tage:'10'});await t.foto('auftrag',{fullPage:false});await t.ja();
+  await t.melde('Auftrag festgehalten');const [a]=(await t.db('office_auftraege')).filter(a=>a.vergabe_id===F.V(5));assert.equal(a.auftrag_cent,23500000);assert.deepEqual([a.firma,a.auftrag_am,a.nr,a.bedingungen.einbehalt,a.bedingungen.skonto_tage,a.bedingungen.frist_abschlag],['Haustechnik Beispiel GmbH','2027-05-03','05',5,10,21]);
+  assert.match(await t.text(),/05 Heizung, Lüftung, Sanitär Haustechnik Beispiel GmbH · beauftragt .*Prognose 235\.000 € −1\.000 € zum Budget 5 % Sicherheitseinbehalt, 3 % Skonto binnen 10 Tagen\./);
+  await t.knopf('‹ Kostenverfolgung').click();assert.equal(glatt(await page.locator('.kv-gross').innerText()),'1.601.700 €');assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Nachträge: ein offener zählt mit, ein abgelehnter nie; die Nummer gibt es einmal',async()=>{
+  const t=await seite(),{page}=t;await t.knopf('01 Rohbau').click();await t.foto('einheit');assert.match(await t.text('.kv-kette'),/Budget 412\.000 € .*LV 428\.500 € .*Auftrag 419\.300 € .*Nachträge \+19\.200 € einer noch offen Prognose 438\.500 €/);
+  await page.getByRole('button',{name:/^N2 /}).click();await t.fuelle({stand:'abgelehnt'});await t.ja();await t.melde('Gespeichert');assert.match(await t.text('.kv-kette'),/Nachträge \+12\.400 € beauftragt Prognose 431\.700 €/);assert.equal((await t.db('office_nachtraege')).find(n=>n.id===F.N(2)).entschieden_am,'2027-05-04');
+  await page.locator('.kv-tun [data-kv=nachtrag]').click();await t.fuelle({titel:'Ringerder',angebot:'1.800 + 240',grund:'bauherrschaft'});await t.foto('nachtrag',{fullPage:false});await t.ja();await page.getByRole('button',{name:/^N4 /}).waitFor();const neu=(await t.db('office_nachtraege')).at(-1);assert.deepEqual([neu.nr,neu.angebot_cent,neu.cent,neu.stand,neu.auftrag_id],[4,204000,null,'offen',F.A(1)]);
+  assert.match(await t.text('.kv-kette'),/Prognose 433\.740 €/);await t.knopf('‹ Kostenverfolgung').click();assert.match(await t.text('.kv-warum'),/Entscheidungen der Bauherrschaft Terrazzo statt Parkett, Ringerder, Raffstores \+25\.940 €/);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Rechnung: vom PDF der Firma bis zur Zahlung, mit Korrektur und Prüfvermerk',async()=>{
+  const db=BAUSTELLE();db.office_rechnungen=db.office_rechnungen.filter(r=>r.id!==F.RE(3));const t=await seite(db,{gelesen:F.GELESEN()}),{page}=t;await t.knopf('01 Rohbau').click();await page.click('[data-kv=rechnung-neu]');
+  await page.locator('dialog[open] input[type=file]').setInputFiles(pdf('Rechnung 2027-118.pdf',rechnungPdf()));await page.locator('.kv-blatt canvas').waitFor();await page.locator('.kv-marke.frage').waitFor();await t.foto('rechnung');
+  // Was die Prüfung nicht braucht, ist nicht hinausgegangen
+  const [,frage]=(await t.rpc()).find(r=>r[0]==='fn:office-rechnung-ai');assert.equal(frage.action,'lesen');assert.match(frage.text,/02\.0030.*186,000/);assert.doesNotMatch(frage.text,/DE12|5001 0517|089 1234567/);
+  assert.match(await t.text(),/Eingegangen 04\.05\.2027, mit Skonto bis 18\.05\.2027, fällig am 25\.05\.2027/);const fragen=()=>page.locator('.kv-befunde li.frage');assert.equal(await fragen().count(),1);assert.match(glatt(await fragen().innerText()),/186 m² abgerechnet, im Auftrag 160 m² Das Aufmaß fehlt\. Über zehn Prozent mehr/);
+  // Die geprüfte Menge: gerechnet wird überall, mit Komma oder als kleine Rechnung
+  await page.getByRole('button',{name:'Andere Menge'}).click();await page.locator('dialog[open] input').fill('160 + 1,4');await t.ja();await page.locator('.kv-befunde',{hasText:'Korrigiert auf 161,4 m², −4.182,00 €.'}).waitFor();assert.equal(await fragen().count(),0);
+  assert.match(await t.text('.kv-rechnung'),/Korrekturen −4\.182,00 schon geprüft −212\.000,00 Diese Rechnung, netto 69\.818,00 Umsatzsteuer 19 % 13\.265,42 Rechnungsbetrag 83\.083,42 Sicherheitseinbehalt 5 % ändern −4\.154,17 .*Skonto 2 % bis 18\.05\.2027 −1\.578,59 Zu zahlen 77\.350,66 €/);
+  await page.fill('[data-vermerk]','Das Aufmaß der Bodenplatte liegt bei.');await t.knopf('Geprüft, an die Bauherrschaft').click();assert.match(await t.text('dialog[open]'),/^77\.350,66 € zur Zahlung freigeben\?/);await t.ja();await t.melde('Geprüft. Der Prüfvermerk liegt im Desktop');await t.foto('rechnung-geprueft');
+  const r=()=>t.db('office_rechnungen').then(l=>l.at(-1)),x=await r();assert.deepEqual([x.stand,x.geprueft_cent,x.einbehalt_cent,x.skonto_cent,x.zahlbar_cent,x.geprueft_von,x.nr,x.pruefung.vermerk],['geprueft',28181800,415417,157859,7735066,ICH,3,'Das Aufmaß der Bodenplatte liegt bei.']);assert.equal(Object.values(x.pruefung.kg).reduce((a,b)=>a+b,0),28181800-1240000,'je Kostengruppe, ohne den Nachtrag');
+  const dateien=await t.db('minds_work_files'),v=dateien.find(f=>f.id===x.vermerk_id);assert.equal(v.name,'Prüfvermerk 01 Rohbau 3. Abschlagsrechnung.pdf');assert.equal(dateien.filter(f=>f.folder_id===v.folder_id).length,2,'Rechnung und Vermerk liegen beieinander');
+  assert.equal(await page.locator('[data-kr=angaben],[data-kr=menge],[data-vermerk]').count(),0,'Geprüft ist fest');
+  // An die Bauherrschaft geht beides in einer Ausgabe
+  const [hin]=await Promise.all([page.waitForRequest(r=>/austausch\.html\?/.test(r.url())),page.click('[data-kr=senden]')]),u=new URL(hin.url());assert.equal(u.searchParams.get('dateien'),x.vermerk_id+','+x.datei_id);assert.equal(u.searchParams.get('titel'),'Rechnungsprüfung 01 Rohbau, 3. Abschlagsrechnung');assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Rechnung: zurücknehmen, bezahlt, zurück an die Firma; ohne Datei geht es von Hand',async()=>{
+  const t=await seite(undefined,{hash:'#rechnung='+F.RE(3)}),{page}=t;await page.locator('h1',{hasText:'3. Abschlagsrechnung prüfen'}).waitFor();assert.match(await t.text(),/Zu dieser Rechnung liegt keine Datei\..*Von Hand eingetragen\..*Zu zahlen 81\.983,86 €/);
+  await t.knopf('Geprüft, an die Bauherrschaft').click();await t.ja();await t.melde('Geprüft');await page.click('[data-kr=bezahlt]');await t.fuelle({am:'2099-01-01'});await t.ja();assert.match(await t.text('dialog[open] .tf-fehler'),/kommt erst noch/);await t.fuelle({am:'2027-05-04'});await t.ja();await t.melde('Als bezahlt eingetragen');
+  const r=()=>t.db('office_rechnungen').then(l=>l.find(q=>q.id===F.RE(3)));assert.deepEqual([(await r()).stand,(await r()).bezahlt_cent],['bezahlt',8198386]);await page.click('[data-kr=nicht-bezahlt]');await page.locator('[data-kr=oeffnen]').click();await t.melde('Wieder offen');assert.equal((await r()).zahlbar_cent,null);
+  await page.click('[data-kr=zurueck]');await page.locator('dialog[open] input,dialog[open] textarea').first().fill('Das Aufmaß fehlt.');await t.ja();await t.melde('Zurückgegeben');assert.match(await t.text(),/An die Firma zurückgegeben: Das Aufmaß fehlt\. Sie zählt nicht mit\./);await t.knopf('‹ 01 Rohbau').click();assert.match(await t.text(),/3\. Abschlag .*zurückgegeben|3\. Abschlag/);
+  // Die berichtigte kommt ohne Datei dazu, als dieselbe Nummer
+  await page.click('[data-kv=rechnung-neu]');await page.click('[data-ohne]');assert.equal(await page.inputValue('.kv-form [name=nr]'),'3');await t.fuelle({nummer:'2027-121',gefordert:'281.818',eingegangen:'2027-05-04'});await t.ja();await page.locator('h1',{hasText:'3. Abschlagsrechnung prüfen'}).waitFor();assert.match(await t.text('.kv-rechnung'),/Leistung bis heute laut Rechnung 281\.818,00 .*Diese Rechnung, netto 69\.818,00/);
+  assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('E-Rechnung im PDF: genau übernommen, ohne KI; der Prüfvermerk lässt sich laden',async()=>{
+  const t=await seite(),{page}=t;await t.knopf('02 Holzbau').click();await page.click('[data-kv=rechnung-neu]');const positionen=[{oz:'01.0010',text:'Außenwände, Holzrahmen',menge:'310.000',einheit:'m²',ep:'190.00',betrag:'58900.00'},{oz:'01.0020',text:'Dachtragwerk',menge:'1.000',einheit:'psch',ep:'30000.00',betrag:'30000.00'}];
+  await page.locator('dialog[open] input[type=file]').setInputFiles(pdf('RE 4711.pdf',Z.pdf({nummer:'4711',datum:'2027-05-03',art:'abschlag',firma:'Zimmerei Beispiel',bauvorhaben:'Haus am Hang',positionen,leistung:'88900.00',ust:'16891.00',brutto:'105791.00'})));await page.locator('.kv-blatt canvas').waitFor();
+  assert.match(await t.text(),/Nr\. 4711 vom 03\.05\.2027 .*✓ Firma, Auftrag und Bauvorhaben passen ✓ Richtig gerechnet .*Zu zahlen 105\.791,00 €/);assert.ok(!(await t.rpc()).some(r=>String(r[0]).startsWith('fn:')),'keine KI');
+  await t.knopf('Geprüft, an die Bauherrschaft').click();await t.ja();await t.melde('Geprüft');await page.click('[data-kr=pdf]');await page.waitForFunction(()=>window.__namen.length);assert.deepEqual(await t.namen(),['Prüfvermerk 02 Holzbau 1. Abschlagsrechnung.pdf']);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Zuordnen: eine Position wechselt die Einheit; eine neue Einheit nimmt sich ihr Gewerk',async()=>{
+  const t=await seite(),{page}=t;await t.knopf('02 Holzbau').click();await page.locator('.kv-mehr summary').click();await page.click('[data-kv=position-dazu]');await page.locator('dialog[open]',{hasText:'Einbaumöbel'}).waitFor();await page.locator('dialog[open]').getByText('Einbaumöbel und Küche').click();await t.ja();
+  await page.waitForFunction(()=>/304\.000/.test(document.querySelector('.kv-kette')?.innerText||''));assert.deepEqual((await t.db('office_auftraege')).find(a=>a.id===F.A(2)).positionen_dazu,['p:kv19']);await t.knopf('‹ Kostenverfolgung').click();
+  await page.click('[data-kv=neu]');await t.fuelle({nr:'08',titel:'Garten'});await page.locator('.kv-wahl label',{hasText:/Außenanlagen/}).locator('input').check();await t.ja();await page.locator('h1',{hasText:'08 Garten'}).waitFor();assert.match(await t.text('.kv-kette'),/Budget 74\.000 €/);
+  // Solange nichts daran hängt, lässt sie sich wieder auflösen
+  await page.click('[data-kv=bearbeiten]');await page.locator('dialog[open] [data-weg]').click();await page.locator('.kv-gross').waitFor();assert.ok(!(await t.db('office_auftraege')).some(a=>a.titel==='Garten'));assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Wer nicht zum Projekt gehört, sieht nur; ohne Kostenberechnung sagt die Seite, womit sie beginnt',async()=>{
+  const t=await seite({...BAUSTELLE(),office_projects:[{id:LEER.office_projects[0].id,number:'2701',name:'Haus am Hang',status:'aktiv',projektleiter_id:'22222222-2222-4222-8222-222222222222'}],office_project_members:[]}),{page}=t;assert.equal(await page.locator('[data-kv=neu],[data-kv=budget]').count(),0);await t.knopf('01 Rohbau').click();
+  assert.equal(await page.locator('[data-kv=auftrag],[data-kv=rechnung-neu],[data-kv=bearbeiten],.kv-tun [data-kv=nachtrag]').count(),0);await page.getByRole('button',{name:'3. Abschlag'}).click();await page.locator('.kv-rechnung').waitFor();assert.equal(await page.locator('.kv-knoepfe,[data-vermerk],[data-kr]').count(),0);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+  const l=await seite(LEER);assert.match(await l.text(),/beginnt mit einer Kostenberechnung/);assert.deepEqual(l.fehler,[]);await l.ctx.close();
+});
+
+test('Am Telefon: nichts läuft über den Rand, jede Taste ist groß genug',async()=>{
+  const db=BAUSTELLE();const t=await seite(db,{viewport:{width:390,height:844}}),{page}=t,passt=async w=>{const {breite,innen}=await page.evaluate(()=>({breite:document.documentElement.scrollWidth,innen:innerWidth}));assert.ok(breite<=innen,w+': '+breite+' > '+innen)};
+  await passt('Übersicht');await t.foto('telefon');await t.knopf('Nach Kostengruppe').click();await passt('Kostengruppen');await t.knopf('Nach Vergabe').click();await t.knopf('01 Rohbau').click();await passt('Einheit');await t.foto('telefon-einheit');await page.getByRole('button',{name:'3. Abschlag'}).click();await page.locator('.kv-rechnung').waitFor();await passt('Rechnung');await t.foto('telefon-rechnung');
+  for(const b of await page.locator('.kv-knoepfe .btn').all())assert.ok((await b.boundingBox()).height>=44);assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});

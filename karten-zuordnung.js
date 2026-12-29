@@ -293,7 +293,7 @@ const LPH6={
     p:{'01':'v vergabe vergabe:fachplanung','02':'s vergabe','03':'v vergabe','04':'s entscheidungen','05':'v vergabe vergabe:kontrolle','06':'v vergabe vergabe:fachplanung'}},
   'L6.BEP.1':{w:[['vergabe','LV bepreisen'],['kosten','Preise der Kostenberechnung'],['kostenvergleich','Frühere Preise']],
     p:{'01':'v vergabe vergabe:herkunft','02':'v vergabe vergabe:preise teil','03':'o vergabe vergabe:preise','04':'o vergabe vergabe:preise'}},
-  'L6.KKO.1':{w:[['vergabe','Kostenkontrolle ansehen'],['kosten','Kostenberechnung daneben'],['entscheidungen','Mehrkosten vorlegen']],
+  'L6.KKO.1':{w:[['vergabe','Kostenkontrolle ansehen'],['verfolgung','Was es für das ganze Haus heißt'],['kosten','Kostenberechnung daneben'],['entscheidungen','Mehrkosten vorlegen']],
     p:{'01':'o vergabe vergabe:kontrolle','02':'s vergabe','03':'s entscheidungen','04':'s kosten'}},
   'L6.VGU.1':{w:[['vergabe','Unterlagen erzeugen'],['planliste','Pläne und Planstand'],['mappe','Ergebnisse der Bemusterung'],['hersteller','Kontakte der Firmen'],['desktop','Unterlagen ablegen']],
     p:{'01':'o vergabe vergabe:aufforderung','02':'v vergabe','03':'v vergabe vergabe:positionen teil','04':'s','05':'s vergabe','06':'s'}},
@@ -321,10 +321,10 @@ const LPH6={
     p:{'01':'o vergabe vergabe:vorschlag teil','02':'s desktop'}},
   'L7.VTU.1':{v:'bauvertrag vob',w:[['vergabe','Auftragsschreiben und X86'],['terminplan','Ausführungsfristen'],['desktop','Vertrag ablegen']],
     p:{'01':'o vergabe vergabe:auftrag','02':'v vergabe vergabe:vorschlag teil','03':'v vergabe vergabe:auftrag'}},
-  'L7.AUF.1':{w:[['entscheidungen','Entscheidung festhalten'],['vergabe','Auftrag und Absagen'],['terminplan','Auftrag eintragen'],['pages','Firma in den Kontakten']],
+  'L7.AUF.1':{w:[['entscheidungen','Entscheidung festhalten'],['vergabe','Auftrag und Absagen'],['verfolgung','Auftrag eintragen'],['terminplan','Vorgang abschließen'],['pages','Firma in den Kontakten']],
     p:{'01':'v entscheidungen vergabe:entscheidung','02':'s vergabe','03':'v vergabe vergabe:vorschlag teil','04':'v terminplan fortgeschrieben'}},
-  'L7.KAN.1':{w:[['vergabe','Auftragspreise übergeben'],['kosten','Kostenstand fortschreiben'],['kostenvergleich','Abweichung ansehen'],['pages','Bauherrschaft informieren']],
-    p:{'01':'v vergabe vergabe:vorschlag teil','02':'s kosten','03':'o vergabe'}}
+  'L7.KAN.1':{w:[['verfolgung','Kostenstand fortschreiben'],['vergabe','Auftragspreise übergeben'],['kosten','Kostenberechnung daneben'],['pages','Bauherrschaft informieren']],
+    p:{'01':'o verfolgung auftrag','02':'s verfolgung','03':'o vergabe'}}
 };
 
 /* Die Grundleistungen der HOAI (Anlage 10, Nummer 10.1), je Phase in ihrem Wortlaut; kurz: die Überschrift in der Ansicht «Leistungen».

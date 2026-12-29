@@ -23,6 +23,10 @@ async function oeffne(blob){
       // Mit «print» malt pdf.js weiter, auch wenn jemand den Tab wechselt.
       await p.render({canvasContext:g,viewport:vp,intent:'print',background:'rgb(255,255,255)'}).promise;return c},
     async groesse(k=1){const {v}=await blatt(k);return {breite:v.width,hoehe:v.height}},
+    // Dateien im PDF: Eine E-Rechnung steckt als XML darin.
+    async anhaenge(){
+      const x=await doc.getAttachments().catch(()=>null),l=[];for(const [k,d] of x?(x instanceof Map?[...x]:Object.entries(x)).slice(0,20):[]){const bytes=d?.content??await doc.getAttachmentContent?.(k).catch(()=>null);if(bytes?.length)l.push({name:String(d?.filename||d?.rawFilename||k),bytes})}return l;
+    },
     ausschnitt(k,{x,y,b,h},f){const c=leinwand(b*f,h*f);let r=null,aus=false;return {bild:c,abbrechen(){aus=true;r?.cancel()},ende:(async()=>{const {p}=await blatt(k);if(aus)return null;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);r=p.render({canvasContext:g,viewport:p.getViewport({scale:f,offsetX:-x*f,offsetY:-y*f}),background:'rgb(255,255,255)'});try{await r.promise;return c}catch(e){if(aus||e?.name==='RenderingCancelledException')return null;throw e}})()}},
     // Über den Auftrag: Er beendet auch den Arbeiter; doc.destroy gibt es in dieser Fassung von pdf.js nicht mehr.
     schliesse(){void auf.destroy()}};

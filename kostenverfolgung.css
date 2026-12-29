@@ -1,0 +1,160 @@
+/* TBA Office · Kostenverfolgung (29.12.2026). Oben die Antwort, darunter warum, dann die Vergaben. Rahmen und Knöpfe aus produktbibliothek.css, Farben nur aus
+   shared/minds-design-tokens.css. Blau ist, was sich anklicken lässt; Orange heißt mehr als das Budget oder zu klären, Grün weniger oder abgerechnet. */
+#kv{max-width:1080px;margin:0 auto}
+.kv-seite{padding:26px 28px 72px;font-size:15px;line-height:1.5}
+.kv-seite button{font:inherit;color:inherit}
+.kv-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.kv-link{padding:0;border:0;background:none;color:var(--m-link)!important;cursor:pointer;text-align:left}
+.kv-link:hover{color:var(--m-link-hover)!important;text-decoration:underline;text-underline-offset:3px}
+.kv-seite :is(button,a,summary,input,select,textarea):focus-visible{outline:2px solid var(--m-focus);outline-offset:2px}
+.kv-seite h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-.018em;line-height:1.2;overflow-wrap:anywhere}
+.kv-seite h2{margin:36px 0 10px;font-size:17px;font-weight:650;letter-spacing:-.01em}
+.kv-seite .btn-primary{color:var(--m-on-blue)}
+.kv-seite .btn-quiet{color:var(--m-link)}
+.kv-weg{display:inline-flex;align-items:center;min-height:36px;padding:0;border:0;background:none;color:var(--m-link)!important;font-size:15px;text-decoration:none;cursor:pointer}
+.kv-weg:hover{color:var(--m-link-hover)!important}
+.kv-kopf{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 20px}
+.kv-kopf>div:first-child{min-width:0;flex:1 1 260px}
+.kv-kopf small{display:block;margin-top:2px;font-size:15px;color:var(--m-ink-soft)}
+.kv-tun{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.kv-sicht{display:inline-flex;padding:3px;border-radius:12px;background:var(--m-fill)}
+.kv-seite .kv-sicht button{min-height:38px;padding:0 15px;border:0;border-radius:9px;background:none;font-size:14.5px;font-weight:500;color:var(--m-link);cursor:pointer;white-space:nowrap}
+.kv-seite .kv-sicht button[aria-pressed=true]{background:var(--m-paper);color:var(--m-ink);font-weight:600;box-shadow:0 1px 3px var(--m-hairline)}
+
+/* Die Antwort */
+.kv-gross{margin:26px 0 2px;font-size:clamp(38px,6.4vw,54px);font-weight:700;letter-spacing:-.026em;line-height:1.05;font-variant-numeric:tabular-nums}
+.kv-unter{margin:0;font-size:16.5px;color:var(--m-ink-soft)}
+.kv-unter b{font-weight:650;color:var(--m-ink)}.kv-unter b.mehr{color:var(--m-attention)}.kv-unter b.weniger{color:var(--m-success)}
+.kv-balken{position:relative;margin:26px 0 0}
+.kv-balken>div{display:flex;gap:3px;height:22px}
+.kv-balken i{display:block;min-width:3px;border-radius:4px}
+.kv-balken i:nth-child(n+2){transition:flex-grow var(--m-motion-normal) var(--m-ease)}
+.kv-voll{background:var(--m-success-fill)}.kv-halb{background:color-mix(in srgb,var(--m-success-fill) 46%,var(--m-paper))}.kv-frei{background:var(--m-border-strong)}
+.kv-strich{position:absolute;top:-7px;bottom:-7px;width:2px;margin-left:-1px;background:var(--m-ink)}
+.kv-legende{display:flex;flex-wrap:wrap;gap:4px 24px;margin:14px 0 0;padding:0;list-style:none;font-size:14.5px;color:var(--m-ink-soft)}
+.kv-legende i{display:inline-block;width:11px;height:11px;margin-right:8px;border-radius:3px;vertical-align:-1px}
+.kv-legende i.strich{width:2px;height:14px;border-radius:0;background:var(--m-ink);vertical-align:-3px}
+.kv-legende b{font-weight:600;color:var(--m-ink);font-variant-numeric:tabular-nums}
+
+/* Was zu tun ist */
+.kv-jetzt{margin:28px 0 0;padding:4px 18px;list-style:none;border-radius:14px;background:var(--m-surface)}
+.kv-jetzt li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 16px;padding:11px 0;border-top:1px solid var(--m-border)}
+.kv-jetzt li:first-child{border-top:0}
+.kv-jetzt span{flex:1 1 260px;min-width:0}
+.kv-jetzt small{font-size:14px;color:var(--m-ink-soft)}.kv-jetzt small.spaet{color:var(--m-attention)}
+
+/* Warum */
+.kv-warum{margin:0;padding:0;list-style:none}
+.kv-warum li{display:grid;grid-template-columns:minmax(0,300px) minmax(40px,1fr) minmax(96px,auto);gap:4px 18px;align-items:center;padding:7px 0}
+.kv-warum span{font-weight:500}.kv-warum small{display:block;font-weight:400;font-size:14px;line-height:1.4;color:var(--m-ink-soft)}
+.kv-warum b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv-warum u{display:block;height:13px;min-width:3px;border-radius:0 4px 4px 0;background:var(--m-attention-fill);text-decoration:none}
+.kv-warum u.weniger{background:var(--m-success-fill)}
+
+/* Tabellen */
+.kv-tabelle{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.kv-tabelle th{padding:0 0 8px 16px;text-align:right;font-size:13.5px;font-weight:500;color:var(--m-ink-soft);white-space:nowrap}
+.kv-tabelle :is(th,td):first-child{padding-left:0;text-align:left}
+.kv-tabelle td{padding:11px 0 11px 16px;border-top:1px solid var(--m-border-soft);text-align:right;vertical-align:top;white-space:nowrap}
+.kv-tabelle td:first-child{white-space:normal}
+.kv-tabelle td small{display:block;font-size:14px;line-height:1.4;font-weight:400;color:var(--m-ink-soft)}
+.kv-tabelle .kv-link{font-weight:600}
+.kv-tabelle .mehr{color:var(--m-attention)}.kv-tabelle .weniger{color:var(--m-success)}.kv-tabelle .leise td{color:var(--m-ink-faint)}
+.kv-tabelle tfoot td{border-top:2px solid var(--m-ink);font-weight:700}
+.kv-tabelle tr[data-einheit]{cursor:pointer}.kv-tabelle tr[data-einheit]:hover td{background:var(--m-surface)}
+.kv-tabelle .e2 td:first-child{padding-left:22px}.kv-tabelle .e3 td:first-child{padding-left:44px}.kv-tabelle :is(.e2,.e3) td{padding-top:7px;padding-bottom:7px;border-top-color:transparent;color:var(--m-ink-soft)}
+.kv-tabelle .kv-auf{display:inline-flex;align-items:baseline;gap:7px;padding:0;border:0;background:none;color:var(--m-link);font-weight:600;text-align:left;cursor:pointer}
+.kv-tabelle .kv-auf::before{content:"";flex:none;width:6px;height:6px;margin:0 2px 2px 1px;border-right:2px solid;border-bottom:2px solid;transform:rotate(-45deg);transition:transform var(--m-motion-fast)}
+.kv-tabelle .kv-auf[aria-expanded=true]::before{transform:rotate(45deg)}
+.kv-tabelle em{display:inline-block;min-width:42px;font-style:normal}
+.kv-lauf{display:inline-block;width:64px;height:6px;margin-right:8px;border-radius:3px;overflow:hidden;vertical-align:middle;background:var(--m-fill)}
+.kv-lauf i{display:block;height:100%;background:var(--m-success-fill)}
+.kv-art{display:inline-block;padding:1px 9px;border-radius:7px;background:var(--m-fill);font-size:14px;color:var(--m-ink-soft)}
+
+/* Eine Vergabeeinheit: der Weg vom Budget zur Prognose */
+.kv-kette{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;margin:30px 0 0;padding:0;list-style:none}
+.kv-kette li{position:relative;padding:16px 12px 0 0;border-top:3px solid var(--m-border-strong)}
+.kv-kette li::before{content:"";position:absolute;top:-9px;left:0;width:15px;height:15px;border-radius:50%;background:var(--m-success-fill);box-shadow:0 0 0 3px var(--m-paper)}
+.kv-kette li.offen::before{background:var(--m-paper);border:3px solid var(--m-border-strong);width:9px;height:9px}
+.kv-kette li.jetzt::before{background:var(--m-ink)}
+.kv-kette span{display:block;font-size:14px;color:var(--m-ink-soft)}
+.kv-kette b{display:block;font-size:19px;font-weight:650;letter-spacing:-.012em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kv-kette small{display:block;font-size:13.5px;line-height:1.4;color:var(--m-ink-soft)}.kv-kette small.mehr{color:var(--m-attention)}.kv-kette small.weniger{color:var(--m-success)}
+.kv-leise{color:var(--m-ink-soft)}.kv-leise.klein{font-size:14px}
+.kv-mehr{margin-top:34px;border-top:1px solid var(--m-border)}
+.kv-mehr summary{display:flex;align-items:center;min-height:48px;font-weight:600;color:var(--m-link);cursor:pointer;list-style:none}
+.kv-mehr summary::-webkit-details-marker{display:none}
+.kv-mehr summary::before{content:"";flex:none;width:7px;height:7px;margin:0 12px 2px 3px;border-right:2px solid;border-bottom:2px solid;transform:rotate(-45deg)}
+.kv-mehr[open] summary::before{transform:rotate(45deg)}
+.kv-positionen{margin:0;padding:0;list-style:none}
+.kv-positionen li{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:4px 14px;align-items:baseline;padding:7px 0;border-top:1px solid var(--m-border-soft);font-variant-numeric:tabular-nums}
+.kv-positionen li>span:first-child{color:var(--m-ink-faint)}
+.kv-hinweise{margin:26px 0 0;padding:0;list-style:none;font-size:14.5px;color:var(--m-ink-soft)}
+.kv-hinweise li{padding:5px 0}
+
+/* Eine Rechnung prüfen */
+.kv-pruefen{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,1fr);gap:36px;margin-top:22px;align-items:start}
+.kv-blatt{position:sticky;top:12px;max-height:calc(100dvh - 40px);overflow:auto;border:1px solid var(--m-border);border-radius:10px;background:var(--m-surface)}
+.kv-blatt figure{position:relative;margin:0 0 10px;background:var(--m-paper)}.kv-blatt figure:last-child{margin:0}
+.kv-blatt canvas,.kv-blatt img{display:block;width:100%;height:auto}
+.kv-marke{position:absolute;border-radius:4px;pointer-events:none;mix-blend-mode:multiply;background:color-mix(in srgb,var(--m-blue) 17%,var(--m-paper))}
+.kv-marke.frage{background:color-mix(in srgb,var(--m-attention-fill) 24%,var(--m-paper))}
+.kv-marke.hier{outline:2px solid var(--m-attention-fill);outline-offset:1px}
+.kv-befunde{margin:0;padding:0;list-style:none}
+.kv-befunde>li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;padding:11px 0;border-top:1px solid var(--m-border-soft)}
+.kv-befunde>li:first-child{border-top:0;padding-top:0}
+.kv-befunde>li>i{font-style:normal;font-weight:700;line-height:1.5;color:var(--m-success)}.kv-befunde>li.frage>i{color:var(--m-attention-fill)}.kv-befunde>li.hinweis>i{color:var(--m-ink-faint)}
+.kv-befunde small{display:block;font-size:14px;line-height:1.45;color:var(--m-ink-soft)}
+.kv-befunde p{display:flex;flex-wrap:wrap;gap:4px 18px;margin:5px 0 0;font-size:14.5px}
+.kv-rechnung{width:100%;margin:20px 0 0;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.kv-rechnung td{padding:6px 0;vertical-align:baseline}.kv-rechnung td:last-child{padding-left:16px;text-align:right;white-space:nowrap}
+.kv-rechnung .zwischen td{border-top:1px solid var(--m-border)}
+.kv-rechnung .zahlen td{padding-top:12px;border-top:2px solid var(--m-ink);font-size:18.5px;font-weight:700}
+.kv-rechnung small{font-size:13.5px;color:var(--m-ink-soft)}
+.kv-angaben{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 16px;margin:0 0 18px;font-size:14.5px}
+.kv-angaben dt{color:var(--m-ink-soft)}.kv-angaben dd{margin:0;overflow-wrap:anywhere}
+.kv-knoepfe{display:grid;gap:10px;margin:24px 0 0}
+.kv-knoepfe .btn{justify-content:center}
+.kv-wurf{display:grid;place-items:center;gap:8px;min-height:120px;margin-top:14px;padding:20px;border:1.5px dashed var(--m-border-strong);border-radius:14px;text-align:center;color:var(--m-ink-soft)}
+.kv-wurf.drueber{border-color:var(--m-blue);background:var(--m-blue-soft)}
+.kv-wurf p{margin:0}
+.kv-melde{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));z-index:5;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));margin:0;padding:11px 18px;border-radius:12px;background:var(--m-ink);color:var(--m-paper);font-size:14.5px;box-shadow:var(--m-shadow-float)}
+.kv-melde:empty{display:none}.kv-melde.schlecht{background:var(--m-error-fill)}
+
+/* Formulare im Fenster (tf-fenster aus shared/fenster.css) */
+.tf-fenster.kv-form{width:min(560px,calc(100vw - 32px));max-height:min(820px,calc(100dvh - 32px))}
+.kv-felder{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-items:start;gap:14px;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -6px;padding:2px 6px 6px}
+.kv-felder>*{grid-column:span 6;min-width:0}.kv-felder>.halb{grid-column:span 3}.kv-felder>.drittel{grid-column:span 2}
+.kv-felder h3{margin:8px 0 -6px;font-size:15px;font-weight:650}
+.kv-felder :is(select,textarea){box-sizing:border-box;width:100%;min-height:46px;margin:0;padding:0 14px;border:1px solid var(--m-border-strong);border-radius:12px;background:var(--m-paper);color:var(--m-ink);font:inherit;font-size:16px}
+.kv-felder textarea{min-height:84px;padding:11px 14px;line-height:1.45;resize:vertical}
+.kv-felder :is(select,textarea):focus{outline:0;border-color:var(--m-blue);box-shadow:0 0 0 3px var(--m-blue-ring)}
+.kv-felder .tf-feld small{font-size:13px;line-height:1.4;color:var(--m-ink-soft)}
+.kv-wahl{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;border:0}
+.kv-wahl legend{margin-bottom:4px;font-size:13px;color:var(--m-ink-soft)}
+.kv-wahl label{display:flex;align-items:center;gap:8px;min-height:34px;font-size:15px;color:var(--m-ink)}
+.kv-wahl input{width:18px;height:18px;margin:0;accent-color:var(--m-blue)}
+
+@media(max-width:860px){
+  .kv-pruefen{grid-template-columns:minmax(0,1fr);gap:26px}
+  .kv-blatt{position:static;order:2;max-height:none}
+}
+@media(max-width:700px){
+  .kv-seite{padding:18px 16px 64px}
+  .kv-seite h1{font-size:23px}
+  .kv-sicht{width:100%}.kv-seite .kv-sicht button{flex:1;padding:0 8px}
+  .kv-warum li{grid-template-columns:minmax(0,1fr) auto;padding:9px 0}.kv-warum div{grid-column:1/-1;grid-row:2}
+  .kv-tabelle .weg{display:none}.kv-tabelle td small{white-space:normal}
+  .kv-tabelle :is(th,td){padding-left:10px}
+  .kv-kette{grid-auto-flow:row;border-left:3px solid var(--m-border-strong);margin-left:7px}
+  .kv-kette li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;padding:0 0 18px 20px;border-top:0}
+  .kv-kette li::before{top:3px;left:-9px}.kv-kette li.offen::before{left:-9px}
+  .kv-kette b{grid-column:2;grid-row:1/span 2;font-size:17px}
+  .kv-felder>.halb{grid-column:span 6}.kv-felder>.halb.eng{grid-column:span 3}
+}
+@media(pointer:coarse){.kv-ziehen{display:none}}
+@media print{
+  .kv-seite{padding:0}.kv-sicht,.kv-tun,.kv-weg,.kv-jetzt,.kv-hinweise,.kv-melde,.kv-knoepfe,.kv-mehr:not([open]){display:none!important}
+  .kv-tabelle tr,.kv-warum li{break-inside:avoid}.kv-seite .kv-link,.kv-tabelle .kv-auf{color:var(--m-ink)!important}.kv-tabelle .kv-auf::before{display:none}
+  .kv-balken i,.kv-legende i,.kv-warum u,.kv-lauf,.kv-lauf i{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}

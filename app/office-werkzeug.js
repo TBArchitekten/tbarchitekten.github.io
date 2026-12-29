@@ -8,7 +8,7 @@
 // ohne Rahmen bleibt es beim Seitenwechsel wie bisher.
 (function(){
   'use strict';
-  const SEITEN=new Set(['terminplan.html','kostenberechnung.html','kostenvergleich.html','controlling.html','produktbibliothek.html',
+  const SEITEN=new Set(['terminplan.html','kostenberechnung.html','kostenvergleich.html','kostenverfolgung.html','controlling.html','produktbibliothek.html',
     'herstellerkatalog.html','projektdokumente.html','projektstart.html','terminplan-hilfe.html','kostenberechnung-hilfe.html','planner-lph3-hilfe.html','bauablauf.html',
     'projekt-hub.html','lv.html','vergabe-hilfe.html','planner-lph5-hilfe.html','planner-lph2-hilfe.html','projektbeginn.html','leitidee.html','wochen.html','machbarkeit.html','austausch.html','anleitung.html','skizzenbuch.html','vorschriften.html','modell.html']);
   const WURZEL=new URL('../',location.href).pathname;
