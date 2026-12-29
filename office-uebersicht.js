@@ -179,7 +179,7 @@ function funktionName(schluessel){
 }
 const ZEITPLAENE={
   office_push_v1:'Mitteilungen aufs iPhone',office_romy_capability_runner_v1:'Assistent · Dateien erzeugen',
-  office_romy_chat_runner_v1:'Assistent · Chat im Hintergrund',office_romy_heartbeat_15m_v1:'Heartbeat des Assistenten',
+  office_romy_heartbeat_15m_v1:'Heartbeat des Assistenten',
   office_romy_mission_runner_v1:'Assistent · Aufträge',office_romy_routine_runner_v1:'Assistent · Routinen',
   office_romy_work_ingest_runner_v1:'Work · Dateien einlesen',office_client_fehler_aufraeumen_v1:'Fehler aus dem Browser aufräumen',office_cron_verlauf_aufraeumen_v1:'Verlauf der Zeitpläne aufräumen',office_projekt_ereignisse_aufraeumen_v1:'Protokoll der Projekte aufräumen',
   office_wissen_pflege_v1:'Wissenspflege des Projektwissens (nachts)',office_muster_abgleich_v1:'Musterabgleich (nachts)',office_abgleich_v1:'Fristen prüfen (werktags)',
@@ -558,6 +558,7 @@ function pruefungText(p){
     case 'pflege':return {titel:'Nächtliche Pflege des Assistenten',text:p.zuletzt_ok
       ?(s==='ok'?'Zuletzt am ':'Seit mehr als 30 Stunden nicht gelaufen; zuletzt am ')+datum(p.zuletzt_ok)+' um '+zeit(p.zuletzt_ok)+' Uhr.'
       :'Seit mehr als 30 Stunden nicht gelaufen.'};
+    case 'gespraeche':return {titel:'Gespräche mit dem Assistenten',text:ganz.format(p.antworten||0)+' Antworten in sieben Tagen'+(p.gescheitert?', '+ganz.format(p.gescheitert)+' davon gescheitert':'')+'.'+(p.zusammenfassungen?' '+(p.zusammenfassungen===1?'Eine Zusammenfassung des älteren Gesprächs ließ sich nicht ablegen.':ganz.format(p.zusammenfassungen)+' Zusammenfassungen älterer Gespräche ließen sich nicht ablegen.'):'')};
     case 'akte':{
       const n=Number(p.projekte)||0,m=Number(p.gescheitert)||0,wann=p.zuletzt_ok?datum(p.zuletzt_ok)+' um '+zeit(p.zuletzt_ok)+' Uhr':'';
       return {titel:'Vorschläge für die Projektakten (nachts)',text:m

@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-29 · Assistent: ohne Wartezeit vor der Antwort, mit GPT-6.1 Terra; Baurecht ohne Tagesgrenze · Claude
+- Qué cambió y por qué: Gari, 29.12.2026, zu drei offenen Fragen: Agnes auf GPT-6.1 Terra («mi respuesta es que sí»), die Grenze von 2 $ in 24 Stunden beim Lesen des Baurechts weg («Sí, quítalo»), in Window das Alte entfernen («sí, hazlo»).
+  - **Die Wartezeit vor der Antwort ist weg.** Beim Umstellen des Modells fiel in den Läufen auf: Seit dem 24.11.2026 wartete fast jede Frage 10 bis 20 Sekunden, bevor das Modell überhaupt begann. In dieser Zeit fasste ein zweites Modell den älteren Teil des Gesprächs zusammen. Jetzt beginnt die Antwort mit der Zusammenfassung, die es schon gibt, und die nächste entsteht daneben.
+  - **Die Zusammenfassung wird gespeichert.** Das Ablegen scheiterte im Office jedes Mal an einem fehlenden Recht, darum begann sie bei jeder Nachricht von vorn, 26-mal, und was früher im Gespräch gesagt worden war, ging der Assistentin verloren. Sie gehört der Person allein.
+  - **GPT-6.1 Terra** beantwortet die Fragen im Office, schreibt Entwürfe und liest Dokumente, zum halben Preis. Zurück geht es ohne Deploy mit `OPENAI_DEEP_MODEL`.
+  - **Baurecht** liest im Hintergrund weiter, bis alles gelesen ist. Was es kostet, steht in «Kosten». Ein aufgebrauchtes Guthaben zählt weiterhin nicht als Fehlversuch.
+  - **«Systemstatus»** nennt einen Bereich mehr: wie viele Antworten der letzten sieben Tage scheiterten und ob sich eine Zusammenfassung nicht ablegen ließ. Ohne Person.
+  - **Der Chat im Hintergrund** (`isabella-chat-runner`, Weg «durable») ist entfernt. Seit dem 11.11.2026 fragt niemand mehr danach, trotzdem sah er jede Minute nach und jede offene App alle sieben Sekunden. Die leere Tabelle bleibt.
+- Archivos: Motor aus Window (gari01234/minds #400 und #401, Stand `2784636`): `isabella-chat`, `_shared/cognitive.ts`, `_shared/chat-model-routing.mjs`; `app/app.js`, `_office/baurecht-pruefen.mjs`, `office-uebersicht.js`, `scripts/sync-window.mjs`, `supabase/retired-functions.txt`, Tests.
+- Base de datos: `20261229213000_office_gespraech_zusammenfassung.sql` (`minds_save_memory_checkpoint` schreibt selbst, nach denselben Prüfungen und nur für das eigene Gespräch eines Mitglieds; `office_systemstatus` mit dem Bereich «gespraeche») und `20261229213500_office_chat_runner_zeitplan.sql` (ein Zeitplan weniger). Noch nicht angewendet, nach dem Zusammenführen. Keine Zeile wird geändert oder gelöscht.
+- Deploy de funciones: `isabella-chat office-baurecht-ai office-projekt-check` nach dem Zusammenführen, noch nicht geschehen; danach der Workflow, der `isabella-chat-runner` entfernt.
+- Cómo se probó: Motor in Window mit 1.422 Tests; eine erdachte Büro-Frage mit dem neuen Modell (0,08 $): drei Runden mit 6,2, 4,4 und 5,9 s, richtig beantwortet. Das Ablegen am echten Schema mit Sitzungen: eigenes Gespräch, zweimal dasselbe, Lücke, fremdes Gespräch, kein Mitglied, ohne Anmeldung. Der Rest mit der Reihe und im Browser.
+- Aprendizaje: Der Fehler stand seit fünf Wochen in jedem Lauf, nur sah ihn niemand an. Was im Hintergrund scheitern darf, ohne die Antwort zu stören, braucht einen Platz, an dem es auffällt. Und: Vor einem anderen Modell zuerst messen, womit die Zeit vergeht.
+- Quedó pendiente o sin probar: die ersten wirklichen Fragen mit dem neuen Modell: Dauer, Länge der Antworten und Kosten ansehen.
+- Nachtrag: PR #533 wurde am 29.12.2026 um 22:00 zusammengeführt; fünf Funktionen ausgeliefert um 22:02; 27 Dateien verglichen, alle gleich.
+- PR: #535
+
+---
+
 ### 2026-12-29 · Planner: Die Karte sagt, wenn der Terminplan eine andere Frist nennt · Claude
 - Qué cambió y por qué: Gari, 29.12.2026: In einem Projekt trugen 23 Karten eine andere Frist als ihr Vorgang im Terminplan, und niemand sah es («¿no debería esto de tener algún tipo de notificación en las tarjetas …?»). Bisher musste jemand daran denken, «Termine aus Terminplan» zu drücken. Jetzt zeigt es sich von selbst:
   - **An der Karte** steht neben der Frist «Plan: 4. Dez.», über dem Board eine Zeile mit der Anzahl, in der offenen Karte ein Satz unter den Tagen. Solange alles stimmt, steht nichts da.

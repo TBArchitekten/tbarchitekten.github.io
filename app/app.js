@@ -3,8 +3,6 @@
 // proactive cycles are switched off (OFFICE); calendar, Heute, tasks and Work run as in Window.
 const OFFICE=true;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const assistantUi=(key,span)=>window.APP_PROFILE==='office'&&window.ASSISTANT_I18N
-  ?window.ASSISTANT_I18N.t(key):span;
 // Each member names the assistant (Gari, 28.11.2026); «KI-Assistent» until they do. {name} the bare name, {Wer}/{wer}
 // who, {wem} to whom, {wen} whom: the default keeps its article in a sentence (assistant-i18n.js).
 const KI=t=>{try{if(typeof window.MINDS_ASSISTANT_TEXT==='function')return String(window.MINDS_ASSISTANT_TEXT(t))}catch{}
@@ -275,15 +273,14 @@ function init(){
   bind();
   initSituationPullRefresh();
   renderMessages(true);
-  // Office on the shared engine (09.11.2026): same durable-answer polling and receipts as Window;
-  // without it an informational answer stayed «Romy arbeitet noch…» until the tab changed.
+  // Office on the shared engine (09.11.2026): same receipts as Window; an answer that arrived while the app was closed appears by itself.
   const engineChat=!OFFICE||window.APP_CHAT_RUNTIME!=='legacy';
   if(engineChat)void recoverReviewedTaskReceipts();
   renderToday();
   renderCalendar();
   if(engineChat){
-    void syncDurableChatJobs();
-    setInterval(()=>{if(!document.hidden)void syncDurableChatJobs()},7000);
+    void reconcileReadOnlyBrowserReceipts();
+    setInterval(()=>{if(!document.hidden)void reconcileReadOnlyBrowserReceipts()},7000);
   }
   const officeHash=new URLSearchParams(String(location.hash||'').replace(/^#/,'')).get('section');
   show(WINDOW_SECTIONS.includes(officeHash)?officeHash:state.screen);
@@ -298,7 +295,7 @@ function init(){
       // Über Mitternacht offen: stand der Kalender auf «heute», zeigt er beim nächsten Hinsehen den neuen Tag.
       const now=today();if(now!==calendarToday){const wasToday=state.date===calendarToday;calendarToday=now;if(wasToday){state.date=now;save();if(state.screen==='calendar')renderCalendar()}}
       void markPresenceSeen();
-      if(!OFFICE||window.APP_CHAT_RUNTIME!=='legacy'){void syncDurableChatJobs();void recoverReviewedTaskReceipts();}
+      if(!OFFICE||window.APP_CHAT_RUNTIME!=='legacy'){void reconcileReadOnlyBrowserReceipts();void recoverReviewedTaskReceipts();}
       if(state.screen==='calendar')window.ISABELLA_SYNC_PULL_NOW?.();
     }
   });
@@ -671,8 +668,6 @@ function sayKeyed(id,role,text,meta={}){
   return existing;
 }
 function say(role,text,meta={}){
-  if(role==='assistant'&&text==='Isabella sigue trabajando…')
-    text=assistantUi('chat_working',text);
   const message={
     id:meta.id||uid(),role,text,at:meta.at||new Date().toISOString(),reaction:null,
     replyTo:meta.replyTo&&meta.replyTo.id?{id:String(meta.replyTo.id),role:meta.replyTo.role==='assistant'?'assistant':'user',text:String(meta.replyTo.text||'')}:null,
@@ -2419,65 +2414,6 @@ async function reconcileReadOnlyBrowserReceipts(){
   }catch(e){console.warn('informational reply recovery failed',e)}
   finally{browserReceiptSyncBusy=false}
 }
-let durableChatSyncBusy=false;
-async function syncDurableChatJobs(){
-  if(durableChatSyncBusy)return;
-  const sb=window.MINDS_SUPABASE;if(!sb)return;
-  durableChatSyncBusy=true;
-  try{
-    const {data:{session}}=await sb.auth.getSession();if(!session)return;
-    const {data,error}=await sb.from('minds_chat_jobs')
-      .select('request_id,user_message,status,reply,incomplete_reason,created_at')
-      .gte('created_at',new Date(Date.now()-48*3600000).toISOString())
-      .order('created_at',{ascending:false}).limit(32);
-    if(error||!data?.length)return;
-    let changed=false;
-    for(const job of [...data].reverse()){
-      const key=String(job.request_id||'');if(!key)continue;
-      let user=state.messages.find(m=>m.role==='user'&&m.metadata?.durable_request_id===key);
-      if(!user){
-        // Older local/remote merges may have dropped the binding before the job returned.
-        // Rebind only an unclaimed, exact-text user turn sent close to this job.
-        const started=Date.parse(job.created_at||'');
-        const candidates=state.messages.filter(m=>m.role==='user'
-          &&String(m.text||'')===String(job.user_message||'')
-          &&!m.metadata?.durable_request_id
-          &&Number.isFinite(started)&&Math.abs(Date.parse(m.at||'')-started)<=90000);
-        if(candidates.length===1){
-          user=candidates[0];
-          user.metadata={...(user.metadata||{}),durable_request_id:key};
-        }else{
-          // A genuinely missing local turn is recovered with its original timestamp.
-          user=say('user',String(job.user_message||''),{metadata:{durable_request_id:key},at:job.created_at});
-        }
-        changed=true;
-      }
-      let answer=state.messages.find(m=>m.role==='assistant'&&m.metadata?.durable_request_id===key);
-      const status=String(job.status||'');
-      const resolved=['completed','incomplete','failed'].includes(status);
-      const reply=status==='completed'?String(job.reply||''):
-        status==='incomplete'?String(job.reply||'')||'Die Antwort wurde unterbrochen.':
-        status==='failed'?KI('{Wer} konnte diese Antwort nicht abschließen. Du kannst es erneut versuchen.'):
-        KI('{Wer} arbeitet noch…');
-      const desiredMeta={durable_request_id:key,durable_status:status,
-        incomplete_response:status==='incomplete',
-        incomplete_reason:status==='incomplete'?job.incomplete_reason||'provider_incomplete':null};
-      if(!answer){answer=say('assistant',reply,{metadata:desiredMeta});changed=true}
-      else if(answer.text!==reply||answer.metadata?.durable_status!==status){
-        answer.text=reply;answer.metadata={...(answer.metadata||{}),...desiredMeta,author:null};changed=true;
-      }
-      if(resolved&&user.metadata?.durable_status!==status){
-        user.metadata={...(user.metadata||{}),durable_status:status};changed=true;
-      }
-    }
-    if(changed){
-      state.messages.sort((a,b)=>String(a.at||'').localeCompare(String(b.at||'')));
-      save();renderMessages();
-    }
-  }catch(e){console.warn('durable chat reconciliation failed',e)}
-  finally{durableChatSyncBusy=false;void reconcileReadOnlyBrowserReceipts()}
-}
-
 let voiceTurnEpoch=0;
 async function handle(text,attachments=[],replyTo=null,options={}){
   const voiceTurn=++voiceTurnEpoch;
@@ -2503,17 +2439,6 @@ async function handle(text,attachments=[],replyTo=null,options={}){
       const result=await window.ISABELLA_AI.ask(text||'Ich sende dir dieses Bild.',state,{attachments:copy,replyTo,durableRequestId,continuation:candidate,onProgress:event=>{if(event?.phase==='reading')zeigeGelesen(userTurn?.id);if(event?.label){setChatActivity(event.label,event)}},onTextDelta:(delta,full)=>{setChatActivity(KI('✍️ {Wer} antwortet …'),{done:'Antwort geschrieben'});streamAssistantDelta(delta,full)},onTextReset:()=>clearAssistantStream()});
       state.pendingIntent=null;
       clearAssistantStream();
-      if(result?.durable){
-        const key=String(result.durable_request_id||'');
-        // Reconciliation can complete before this acknowledgement reaches Safari.
-        // Never append a second placeholder for the same accepted provider turn.
-        const existing=state.messages.find(m=>m.role==='assistant'&&m.metadata?.durable_request_id===key);
-        if(!existing)say('assistant','Isabella sigue trabajando…',{metadata:{
-          durable_request_id:key,durable_status:result.durable_status||'running'
-        }});
-        void syncDurableChatJobs();
-        return;
-      }
       if(durableRequestId){delete userTurn.metadata.durable_request_id;save()}
       // Missing server provenance is NOT permission to relabel a turn global.
       // Keep it local, including an otherwise reviewable proposal.
@@ -2603,7 +2528,7 @@ async function handle(text,attachments=[],replyTo=null,options={}){
     sayKeyed(assistantKeyFor(durableRequestId),'assistant',e?.message||localFallback(text),{metadata:{author:'system',...(durableRequestId?{
       durable_request_id:durableRequestId,durable_status:'unconfirmed'
     }:{})}});
-    void syncDurableChatJobs();
+    void reconcileReadOnlyBrowserReceipts();
   }
   finally{
     clearAssistantStream();setChatActivity('');setWorking($('#sendButton'),false);

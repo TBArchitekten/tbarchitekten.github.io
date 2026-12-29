@@ -1,6 +1,6 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "6a048a68a3fe47d01540a63a2aed586fe1844f84",
+  "source_sha": "278463643c4cce649ace0e9239a7a2fa9c0bfd92",
   "mode": "engine",
   "files": [
     {
@@ -84,8 +84,8 @@
     {
       "source": "supabase/functions/_shared/chat-model-routing.mjs",
       "target": "supabase/functions/_shared/chat-model-routing.mjs",
-      "sha": "3abe6177eb36814fbde9083fa44a7531fe0f37ce",
-      "bytes": 2009
+      "sha": "e3cf778fd1ea2541a101f0e994fda73985e654c7",
+      "bytes": 2286
     },
     {
       "source": "supabase/functions/_shared/cognitive-coverage-observability.mjs",
@@ -96,8 +96,8 @@
     {
       "source": "supabase/functions/_shared/cognitive.ts",
       "target": "supabase/functions/_shared/cognitive.ts",
-      "sha": "a583dce6d7e8df24b8c2c7ff84924ff40163c3df",
-      "bytes": 4447
+      "sha": "b8b3ff55f81705be625462432fe1e7ce951f85d0",
+      "bytes": 5037
     },
     {
       "source": "supabase/functions/_shared/constitutional-state.test.ts",
@@ -526,12 +526,6 @@
       "bytes": 12366
     },
     {
-      "source": "supabase/functions/isabella-chat-runner/index.ts",
-      "target": "supabase/functions/isabella-chat-runner/index.ts",
-      "sha": "5adc4089975fde9584633faa60e228fcb43502d2",
-      "bytes": 4927
-    },
-    {
       "source": "supabase/functions/isabella-chat/deno.json",
       "target": "supabase/functions/isabella-chat/deno.json",
       "sha": "d29ef0262a525187c7fb9e6a0096adc81adf9be1",
@@ -540,8 +534,8 @@
     {
       "source": "supabase/functions/isabella-chat/index.ts",
       "target": "supabase/functions/isabella-chat/index.ts",
-      "sha": "df732d05cd0279d38fb06a7ef76c5422e4cc2bc7",
-      "bytes": 332461
+      "sha": "6a5cc544681d345f41a6988259a501fff47ae488",
+      "bytes": 326845
     },
     {
       "source": "supabase/functions/isabella-delivery-runner/index.ts",

@@ -149,10 +149,6 @@ verify_jwt = true
 entrypoint = "./functions/isabella-chat/index.ts"
 import_map = "./functions/isabella-chat/deno.json"
 
-[functions.isabella-chat-runner]
-verify_jwt = false
-entrypoint = "./functions/isabella-chat-runner/index.ts"
-
 [functions.isabella-delivery-runner]
 verify_jwt = false
 entrypoint = "./functions/isabella-delivery-runner/index.ts"
