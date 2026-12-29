@@ -14,7 +14,8 @@ import { toContext as vergleichKontext } from '../../supabase/functions/office-k
 const require = createRequire(import.meta.url);
 const deps = { R: require('../../supabase/functions/office-kosten-ai/kosten-rechnen.js'), K: require('../../supabase/functions/office-kostenvergleich-ai/kostenvergleich-kern.js'),
   L: require('../../supabase/functions/office-werkzeug-lesen/lv-kern.js'), P: require('../../supabase/functions/office-werkzeug-lesen/preisspiegel-kern.js'), AF: require('../../supabase/functions/office-werkzeug-lesen/anforderungen-kern.js'),
-  V: require('../../modell-verbund.js'), B: require('../../modell-belaege.js'), G: require('../../gewerke.js'), M: require('../../modell-ablauf.js'), S: require('../../app/planner-terminplan-sync.js'), kostenKontext, vergleichKontext };
+  V: require('../../modell-verbund.js'), B: require('../../modell-belaege.js'), G: require('../../gewerke.js'), M: require('../../modell-ablauf.js'), S: require('../../app/planner-terminplan-sync.js'),
+  D: require('../../supabase/functions/office-werkzeug-lesen/vergabe-dokumente.js'), E: require('../../supabase/functions/office-projekt-check/kosten-entscheidungen.js'), KV: require('../../supabase/functions/_office/kostenverfolgung-kern.js'), kostenKontext, vergleichKontext };
 
 const env = Object.fromEntries(execFileSync('supabase', ['status', '-o', 'env'], { encoding: 'utf8' }).split(/\r?\n/)
   .map(l => /^([A-Z0-9_]+)=("?)(.*)\2$/.exec(l.trim())).filter(Boolean).map(m => [m[1], m[3]]));
@@ -60,7 +61,7 @@ function sitzung(sub) {
   } };
 }
 const A = 'a1000000-0000-4000-8000-0000000000a1', B = 'b1000000-0000-4000-8000-0000000000b1', C = 'c1000000-0000-4000-8000-0000000000c1', D = 'd1000000-0000-4000-8000-0000000000d1';
-const lies = (wer, werkzeug, extra = {}) => W.werkzeugLesen(sitzung(wer), { werkzeug, project: 'WL-1', ...extra }, deps);
+const lies = (wer, werkzeug, extra = {}) => W.werkzeugLesen(sitzung(wer), { werkzeug, project: 'WL-1', ...extra }, { ...deps, ich: wer });
 let gezaehlt = 0;
 const pruefe = async (name, f) => { try { await f(); gezaehlt++; console.log('ok · ' + name); } catch (e) { console.error('FEHLER · ' + name + '\n' + String(e?.message || e).slice(0, 1500)); process.exitCode = 1; } };
 
@@ -108,6 +109,16 @@ await pruefe('Projektleitung: Kostenvergleich, Vergabe, Produkte, Hersteller', a
   assert.equal(he.hersteller[0].firma, 'Muster-Parkett GmbH');
   assert.deepEqual(he.hersteller[0].kontakte, [{ art: 'muster', datum: '2026-11-18', notiz: 'Muster bis KW 48' }]);
 });
+await pruefe('Kostenverfolgung: das Team liest Prognose, Auftrag, Nachträge und Rechnungen; wer nicht dazugehört, erfährt nur das', async () => {
+  const klar = x => JSON.parse(JSON.stringify(x).replace(/\u00a0/g, ' ')), r = klar(await lies(C, 'kostenverfolgung'));
+  assert.deepEqual([r.status, r.budget_ist, r.budget_netto, r.prognose_netto, r.unterschied_netto, r.abgerechnet_netto], ['ok', 'die Kostenberechnung, wie sie heute steht', '9000.00', '11400.00', '2400.00', '800.00'], JSON.stringify(r).slice(0, 1200));
+  assert.deepEqual(r.warum, ['Entscheidungen der Bauherrschaft: +300 € (Insektenschutz)', 'Preise der Firmen: +2.100 € (ein Auftrag)']);
+  assert.deepEqual(r.zu_tun, ['Zahlung offen: 1. Abschlag, 05 Fenster, 932,96 € brutto' + (new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }) <= '2027-01-21' ? ', mit Skonto bis 21.01.2027' : '') + (new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }) > '2027-02-01' ? ', war fällig am ' : ', fällig am ') + '01.02.2027', 'Nachtrag entscheiden: N1 Insektenschutz, 05 Fenster, 300 € netto']);
+  const e = klar(await lies(A, 'kostenverfolgung', { ve: '5' })).vergabeeinheiten;
+  assert.equal(e.length, 1); assert.deepEqual([e[0].firma, e[0].auftrag_netto, e[0].auftrag_am, e[0].lv_netto], ['Muster-Fensterbau', '2100.00', '2026-12-18', '2000.00'], JSON.stringify(e));
+  assert.match(e[0].rechnungen[0], /^1\. Abschlag \(Nr\. R-7\), eingegangen am 11\.01\.2027: bis dahin geleistet 800 € netto, davon neu 800 €; geprüft, zu zahlen 932,96 € brutto, Skonto bis 21\.01\.2027, fällig am 01\.02\.2027$/);
+  const fremd = await lies(B, 'kostenverfolgung'); assert.equal(fremd.status, 'nur_projektteam'); assert.ok(!/netto/.test(JSON.stringify(fremd)), 'keine Zahl, die ohne die Aufträge falsch wäre');
+});
 await pruefe('Team: Mustermappe, Pages und Controlling (ohne Kalkulationssatz, Gehälter, Stunden)', async () => {
   const mm = await lies(C, 'mustermappe');
   assert.equal(mm.mappen?.[0]?.titel, 'Mustermappe Bodenbeläge', JSON.stringify(mm));
@@ -142,5 +153,5 @@ await pruefe('Kein Office-Mitglied: nicht einmal das Projekt', async () => {
   assert.equal(r.status, 'project_not_found');
   assert.deepEqual(r.kandidaten, []);
 });
-console.log(gezaehlt + ' von 7 Prüfungen bestanden.');
-if (gezaehlt !== 7) process.exitCode = 1;
+console.log(gezaehlt + ' von 8 Prüfungen bestanden.');
+if (gezaehlt !== 8) process.exitCode = 1;

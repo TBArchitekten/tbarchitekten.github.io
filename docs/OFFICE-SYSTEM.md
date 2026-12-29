@@ -13,7 +13,7 @@ Wie man ein Werkzeug bedient, steht in seiner eigenen Anleitung im Handbuch. Der
 Alles im Office gehört zu einem Projekt und seinem Team. Das **Projektteam** sieht und bearbeitet alles, was im Projekt liegt:
 - Planner, Terminpläne, Listen, Austausch;
 - Desktop, Projektwissen, Leitidee, Skizzenbuch;
-- Kostenberechnung, Kostenvergleich, Vergaben;
+- Kostenberechnung, Kostenvergleich, Vergaben, Kostenverfolgung;
 - Mustermappe, Pages.
 
 Privat bleiben: eigene Aufgaben, der eigene Kalender, das eigene Skizzenbuch, die Threads und das Gespräch mit dem eigenen Assistenten.
@@ -33,7 +33,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, das eigene Skizzenbuch, di
 - Panorama, Leitidee, Skizzenbuch, Wissen, Desktop, Planner;
 - Listen, Austausch, Baurecht, Modell, Controlling, Pages, Threads.
 
-**Über «+»** nimmt ein Projekt die Werkzeuge auf, die es braucht: Terminplan, Kostenberechnung, Kostenvergleich, Vergabe, Machbarkeit, Mustermappe, Produkte, Hersteller. Die Wahl gilt für das ganze Team. Ausblenden löscht nichts; «+» holt den Reiter zurück.
+**Über «+»** nimmt ein Projekt die Werkzeuge auf, die es braucht: Terminplan, Kostenberechnung, Kostenvergleich, Vergabe, Machbarkeit, Mustermappe, Produkte, Hersteller. Mit der Vergabe oder dem Kostenvergleich kommt die Kostenverfolgung. Die Wahl gilt für das ganze Team. Ausblenden löscht nichts; «+» holt den Reiter zurück.
 
 **Unter «Werkzeuge»** steht, was für alle Projekte gilt:
 - die Muster: Terminpläne, Muster-Planner, Muster-Kostenberechnung, Bürovorlagen des Projektstarts;
@@ -215,6 +215,17 @@ In der Kostenberechnung unter «Bericht» und «Vergleich».
 
 In Pages stehen freigegebene Kostenstände: als PDF mit Summen oder direkt aus der Kostenberechnung (ein festgehaltener Stand mit Summen je Kostengruppe der 1. Ebene); sieht ihn die Bauherrschaft, gilt er als abgegeben. Planstände kommen auf Knopfdruck in die Liste «Ausgaben»; Entscheidungen und Planstände schlägt das Office für den Verlauf vor.
 
+### Kostenverfolgung
+
+Reiter «Kostenverfolgung»: was das Haus am Ende kostet und warum. Er erscheint mit der Vergabe oder dem Kostenvergleich; sehen und eintragen kann das Projektteam.
+
+- Budget ist ein abgegebener Stand der Kostenberechnung. Je Vergabeeinheit zählt die jüngste Auskunft: LV, Angebot, Vorschlag, Auftrag mit Nachträgen, zuletzt die geprüfte Schlussrechnung.
+- Der Unterschied ist aufgeteilt: Entscheidungen der Bauherrschaft, Nachträge, Preise, Änderungen der Planung, Mengen und Abrechnung.
+- Dieselben Summen nach Vergabe oder nach Kostengruppe, als Excel mit Formeln.
+- Rechnungen als PDF, Foto oder E-Rechnung: Das Office rechnet nach, vergleicht mit Auftrag, Nachträgen, früheren Abschlägen und dem Modell und sagt, was zu klären ist. Freigegeben wird von einer Person; dabei entsteht der Prüfvermerk für die Bauherrschaft, der über den Austausch hinausgeht.
+- Skonto, Sicherheitseinbehalt und Fristen kommen aus dem Vertrag, sonst aus der VOB/B.
+- In Pages erscheint davon nichts.
+
 ## Vergabe und Leistungsverzeichnis
 
 **Leistungsverzeichnis** (Werkzeuge → Leistungsverzeichnis)
@@ -229,7 +240,8 @@ In Pages stehen freigegebene Kostenstände: als PDF mit Summen oder direkt aus d
 - Von dort geht es weiter:
   - in den Kostenvergleich (je Titel eine Teilleistung);
   - als Zeile in die Entscheidungsliste;
-  - als Bürovorlagen in Word: Aufforderung, Bietergespräch, Vergabevorschlag, Vergabevermerk, Auftragsschreiben, Absagen.
+  - als Bürovorlagen in Word: Aufforderung, Bietergespräch, Vergabevorschlag, Vergabevermerk, Auftragsschreiben, Absagen;
+  - mit «Auftrag erteilt» in die Kostenverfolgung.
 - Änderungen an Vergaben stehen im Verlauf des Projekts im eigenen Bereich «Vergabe»; der Assistent liest sie dort.
 
 **Kostenvorgaben:** «Aus der Kostenberechnung …» im LV holt je Kostengruppe den Wert der Kostenberechnung des Projekts (mit den Gewerken des LV nur deren Positionen); man wählt und übernimmt, die Herkunft steht dabei.
@@ -383,6 +395,7 @@ Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
   - Kostenberechnung: Summe, Kostengruppen, was fehlt, die Positionen einer Kostengruppe; mit einem abgelegten Modell auch je Bauteiltyp, was er kostet, woher der Preis kommt, was daran zu entscheiden ist, wer ihn baut, wie weit das vergeben ist und wann er eingebaut wird;
   - Kostenvergleich: Bieter, Summen, Rang;
   - Vergabe: LV mit Kostenkontrolle, Angebote mit Rang wie im Preisspiegel, Wahlpositionen (was sie kosten, wer dann vorn liegt), Termine, Vorschlag;
+  - Kostenverfolgung: Prognose gegen das Budget und warum, Aufträge, Nachträge, Rechnungen mit ihren Fristen;
   - Produkte und Hersteller des Projekts; Mustermappe mit Kennwerten und dem Abgleich der Anforderungen je Variante; Pages;
   - Controlling nur mit Zugang: Honorar, Leistungsstand, Zahlungen.
 - Die Änderungen in Planner, Terminplan, Listen, Desktop, Kostenberechnung, Kostenvergleich, Vergabe und Produkten (Projekt-Ereignisse der letzten 180 Tage).

@@ -26,5 +26,78 @@ test('Ein Haus auf der Baustelle: Prognose, Unterschied und woher er kommt', ()=
     ['01','Rohbau',412000,438500,26500,'beauftragt, 2 Nachträge'],['02','Holzbau',186000,178900,-7100,'beauftragt'],['03','Fenster und Außentüren',148000,160500,12500,'beauftragt, 1 Nachtrag'],['04','Dachabdichtung, Spengler',64000,61700,-2300,'beauftragt'],
     ['05','Heizung, Lüftung, Sanitär',236000,239800,3800,'3 Angebote da, das günstigste zählt'],['06','Elektro',128000,131500,3500,'LV bepreist, es zählt das LV'],['07','Estrich und Bodenbeläge',88000,107600,19600,'entschieden: Terrazzo statt Parkett'],
     ['','Putz und Stuck, Wärmedämmsysteme',96000,96000,0,'noch offen, es zählt das Budget'],['','Schreiner (Einbaumöbel, Küche)',118000,118000,0,'noch offen, es zählt das Budget'],['','Außenanlagen (Garten- und Landschaftsbau)',74000,74000,0,'noch offen, es zählt das Budget']]);
-  assert.deepEqual(x.zuTun.map(t=>[t.art,t.einheit.titel,t.cent,t.bis,t.skonto,t.spaet]),[['pruefen','Rohbau',7400000n,'2027-05-12','2027-05-12',false],['nachtrag','Rohbau',680000n,'','',undefined].slice(0,4).concat(undefined,false)]);
+  assert.deepEqual(x.zuTun.map(t=>[t.art,t.einheit.titel,t.cent,t.bis,t.skonto,t.spaet]),[['pruefen','Rohbau',7400000n,'2027-05-12','2027-05-12',false],['nachtrag','Rohbau',680000n,'',undefined,false]]);
+});
+
+test('Der Weg einer Vergabe: LV, Angebot, Vorschlag, Auftrag, Schlussrechnung; ein offenes LV sagt noch nichts', ()=>{
+  const ohne={auftraege:[],nachtraege:[],rechnungen:[]},v5=()=>structuredClone(F.VERGABEN[1]),rohbau=x=>zeile(x,'Heizung, Lüftung, Sanitär');let v=v5();
+  const von=v=>rohbau(bild({...ohne,vergaben:vergaben([v])}));v.state.angebote=[];assert.deepEqual([von(v).basis.art,von(v).prognose],['lv',23700000n]);
+  v.state.lv.bereiche[0].positionen[1].ep='';assert.deepEqual([von(v).basis.art,von(v).prognose,KV.satz(von(v))],['kosten',23600000n,'LV noch ohne alle Preise, es zählt die Kostenberechnung']);
+  v=v5();assert.deepEqual([von(v).basis.art,von(v).prognose],['angebot',23980000n]);v.state.vergabe.vorschlagDatei=v.state.angebote[0].datei;assert.deepEqual([von(v).basis.art,von(v).prognose,KV.satz(von(v))],['vorschlag',24850000n,'3 Angebote da, es zählt der Vergabevorschlag']);
+  // Ein Angebot, dem Preise fehlen, ist nicht das günstigste.
+  v=v5();v.state.angebote[1].gaeb.lv.bereiche[0].positionen[0].ep='';assert.equal(von(v).prognose,24850000n);
+  const a={id:F.A(5),vergabe_id:F.V(5),nr:'05',titel:'Heizung, Lüftung, Sanitär',gewerke:[],auftrag_cent:23500000,auftrag_am:'2027-05-03'},mit=(re,na=[])=>rohbau(bild({auftraege:[a],nachtraege:na,rechnungen:re,vergaben:vergaben([v5()])}));
+  assert.deepEqual([mit([]).basis.art,mit([]).prognose,mit([]).auftragNetto],['auftrag',23500000n,23500000n]);
+  const re=(art,nr,cent,stand,mehr={})=>({id:art+nr,auftrag_id:F.A(5),art,nr,gefordert_cent:cent,geprueft_cent:stand==='offen'||stand==='zurueck'?null:cent,stand,eingegangen_am:'2027-08-0'+nr,...mehr});
+  assert.deepEqual([mit([re('abschlag',1,9000000,'bezahlt')]).prognose,mit([re('abschlag',1,24000000,'offen')]).prognose],[23500000n,24000000n],'ein Abschlag über dem Auftrag hebt die Prognose');
+  const fertig=mit([re('abschlag',1,9000000,'bezahlt'),re('schluss',1,22800000,'geprueft')]);assert.deepEqual([fertig.prognose,fertig.fertig,KV.satz(fertig),fertig.ursachen.abrechnung],[22800000n,true,'abgerechnet',-700000n]);
+  assert.equal(mit([re('abschlag',1,9000000,'bezahlt'),re('schluss',1,22800000,'offen')]).fertig,false,'erst geprüft zählt sie');assert.equal(mit([re('abschlag',1,9000000,'zurueck')]).abgerechnet,0n,'was zurückging, zählt nicht');
+});
+
+test('Zuordnen: jede Position gehört zu genau einer Einheit, von Hand gesetzt gilt vor der Regel', ()=>{
+  const nur=(auftraege,mehr={})=>bild({auftraege,nachtraege:[],rechnungen:[],...mehr}),ids=e=>e.positionen.map(p=>p.id).sort();
+  // Holzbau nimmt die Einbaumöbel dazu und gibt das Dachtragwerk ab; es landet beim offenen Rest seines Gewerks.
+  const x=nur(F.AUFTRAEGE.map(a=>a.id===F.A(2)?{...a,positionen_dazu:['p:kv19'],positionen_weg:['p:kv8']}:a));stimmt(x,155000000n);assert.deepEqual(ids(zeile(x,'Holzbau')),['p:kv19','p:kv7']);
+  const rest=x.einheiten.find(e=>e.rest&&e.code==='ZI');assert.deepEqual([ids(rest),rest.uebrig,KV.satz(rest)],[['p:kv8'],true,'nicht in der Vergabe, es zählt die Kostenberechnung']);
+  // Zwei Einheiten wollen dieselbe Position: Eine bekommt sie.
+  const y=nur([...F.AUFTRAEGE,{id:F.A(9),nr:'09',titel:'Zimmerer, Teil 2',gewerke:['ZI'],positionen_dazu:['p:kv19']}].map(a=>a.id===F.A(2)?{...a,positionen_dazu:['p:kv19']}:a));stimmt(y,155000000n);
+  // Ein Auftrag, zu dem es keine Position gibt, zählt; ein LV ohne Gegenstück zählt erst, wenn jemand sagt, was es ersetzt.
+  const z=nur([{id:F.A(8),nr:'20',titel:'Bauschild',gewerke:['XYZ'],auftrag_cent:120000,auftrag_am:'2027-03-01'}]);assert.deepEqual([zeile(z,'Bauschild').budget,zeile(z,'Bauschild').prognose],[0n,120000n]);
+  const aufzug=structuredClone(F.VERGABEN[2]);Object.assign(aufzug,{id:F.V(7),titel:'Aufzug',ve:'12'});aufzug.state.lv.gewerke=['AUF'];aufzug.state.lv.bereiche[0].positionen[0].kg='461';const w=nur([],{vergaben:vergaben([aufzug])});assert.deepEqual([w.neben.map(e=>e.titel),w.hinweise.map(h=>h.art),w.summe.prognose],[['Aufzug'],['ohne_budget'],156960000n]);
+});
+
+test('Ein Kostenvergleich ohne Vergabe ist auch eine Einheit; seine Verknüpfungen sagen, was er ersetzt', ()=>{
+  const state=K.normalisiere({schema:'tba.office.kostenvergleich.v1',titel:'Einbaumöbel',kostenberechnung:F.KB,bieter:[{id:'b1',name:'Schreinerei Muster',brutto:false},{id:'b2',name:'Tischlerei Beispiel',brutto:false}],zeilen:[{id:'z1',titel:'Küche und Möbel',gruppe:'vergleichbar',kobe:{positionen:['p:kv19'],kgs:[]},werte:{b1:{betrag:'124000'},b2:{betrag:'119500'}}}],vergabe:{}});
+  const k=KV.ausKostenvergleich({id:'k1',titel:'Einbaumöbel',state},{K,R,kobe:F.heute()});assert.deepEqual([k.positionen,k.angebote,k.angebot?.cent,k.vorschlag],[['p:kv19'],2,11950000n,null]);
+  const x=bild({auftraege:[],nachtraege:[],rechnungen:[],vergleiche:[k]}),e=zeile(x,'Einbaumöbel');stimmt(x,155000000n);assert.deepEqual([e.budget,e.prognose,KV.satz(e)],[11800000n,11950000n,'2 Angebote da, das günstigste zählt']);
+});
+
+test('Warum sich etwas ändert: Entscheidung, Angebot in der Kostenberechnung, Planung; eine noch nicht eingerechnete Entscheidung ist nur ein Hinweis', ()=>{
+  const ohne={auftraege:[],nachtraege:[],rechnungen:[],vergaben:[]},mit=(f,mehr={})=>{const h=F.budget();f(h.positionen,h);return bild({...ohne,heute:h,entscheidungen:[],...mehr})},ur=x=>Object.fromEntries(x.ursachen.map(u=>[u.key,u.cent]));
+  assert.deepEqual(ur(mit(l=>{l[5].betrag='30000'})),{planung:600000n});assert.deepEqual(ur(mit(l=>{Object.assign(l[8],{betrag:'151000',kennwert:{art:'angebot',fundstelle:'Angebot Fensterbau Muster vom 04.01.2027'}})})),{preis:300000n});
+  assert.deepEqual(ur(mit(l=>{l.push({...l[0],id:'p:neu1',titel:'Fels',betrag:'9000'})})),{planung:900000n},'eine neue Position');assert.deepEqual(ur(mit(l=>{l[12].status='entfaellt'})),{planung:-10400000n});assert.deepEqual(mit(()=>{}).ursachen,[]);
+  const x=bild({...ohne,heute:F.budget(),entscheidungen:E.faelle({zeilen:F.ENTSCHEIDUNGEN,stand:F.budget(),id:F.KB,R})});assert.equal(x.summe.delta,0n);assert.deepEqual(x.hinweise.map(h=>[h.art,h.titel]),[['entscheidung','Terrazzo statt Parkett']]);
+  const l=mit((l,h)=>{l[5].betrag=''});assert.deepEqual(l.hinweise,[{art:'ohne_betrag',zahl:1}]);
+});
+
+test('Zufällige Häuser: jede Summe geht auf den Cent auf, gleich was vergeben, beauftragt und abgerechnet ist', ()=>{
+  let z=20261229;const n=k=>{z=(z*1103515245+12345)%2147483648;return z%k},eins=l=>l[n(l.length)],cent=(a,b)=>a+n(b-a);
+  for(let runde=0;runde<250;runde++){
+    const b=F.budget(),h=F.budget();for(const p of h.positionen){if(!n(3))p.betrag=String(cent(0,20000000)/100);if(!n(9))p.status='entfaellt';if(!n(7))p.gewerk=eins(['BM','ZI','FE','HLS','','XYZ']);if(!n(8))p.kennwert={art:'angebot',fundstelle:'Angebot '+n(9)}}
+    if(!n(3))h.positionen.splice(n(20),1+n(3));for(let i=n(3);i;i--)h.positionen.push({...eins(b.positionen),id:'p:neu'+i,betrag:String(cent(100,9000000)/100)});
+    const auftraege=F.AUFTRAEGE.filter(()=>n(4)).map(a=>({...a,auftrag_cent:n(4)?cent(100000,50000000):null,gewerke:n(3)?a.gewerke:[eins(['BM','ELT','HLS'])],positionen_dazu:n(3)?[]:[eins(b.positionen).id,'p:gibtsnicht'],positionen_weg:n(3)?[]:[eins(b.positionen).id]}));
+    const nachtraege=auftraege.flatMap(a=>Array.from({length:n(4)},(_,i)=>({id:a.id+i,auftrag_id:a.id,nr:i+1,titel:'N',grund:eins(Object.keys(KV.GRUND)),angebot_cent:n(5)?cent(-900000,2000000):null,cent:n(3)?null:cent(-900000,2000000),stand:eins(Object.keys(KV.STAND_NACHTRAG))})));
+    const rechnungen=auftraege.flatMap(a=>{let g=0;return Array.from({length:n(5)},(_,i)=>{g+=cent(0,9000000);const st=eins(['offen','geprueft','bezahlt','zurueck']);return {id:a.id+'r'+i,auftrag_id:a.id,art:i===3?'schluss':'abschlag',nr:i+1,eingegangen_am:'2027-03-0'+(i+1),gefordert_cent:g,geprueft_cent:['geprueft','bezahlt'].includes(st)?g-n(5000):null,stand:st,pruefung:n(3)?null:{kg:{331:n(900),351:n(900)}}}})});
+    const x=bild({budget:n(6)?b:null,heute:h,auftraege,nachtraege,rechnungen,vergaben:vergaben(F.VERGABEN.filter(()=>n(3)))});stimmt(x,x.summe.budget);
+    const alle=x.einheiten.concat(x.neben).flatMap(e=>e.positionen.map(p=>p.id));assert.equal(new Set(alle).size,alle.length,'keine Position zweimal');
+    const euro=KV.ganzeEuro(x.einheiten.map(e=>e.prognose));assert.equal(summe(euro),KV.teile(x.summe.prognose,100n));euro.forEach((v,i)=>assert.ok(v*100n-x.einheiten[i].prognose<=100n&&x.einheiten[i].prognose-v*100n<=100n));
+  }
+});
+
+test('Was zu zahlen ist: Umsatzsteuer, Einbehalt bis zur Grenze, Skonto; mit der Schlussrechnung wird er frei', ()=>{
+  const b={einbehalt:5,einbehalt_bis:5,einbehalt_schluss:3,skonto:2,skonto_tage:14},z=KV.zahlung({leistung:28600000n,vor:21200000n,bedingungen:b,auftrag:43170000n,einbehalten:1261400n});
+  assert.deepEqual([z.netto,z.ust,z.brutto,z.einbehalt,z.zwischen,z.skonto,z.zahlen,z.sicherheit],[7400000n,1406000n,8806000n,440300n,8365700n,167314n,8198386n,1701700n]);
+  // Höchstens fünf Prozent der Auftragssumme brutto: 25.686,15 €
+  const rand=KV.zahlung({leistung:28600000n,vor:21200000n,bedingungen:b,auftrag:43170000n,einbehalten:2400000n});assert.equal(rand.einbehalt,168615n);assert.equal(KV.zahlung({leistung:28600000n,vor:21200000n,bedingungen:b,auftrag:43170000n,einbehalten:2568615n}).einbehalt,0n);
+  const s=KV.zahlung({leistung:43000000n,vor:40000000n,art:'schluss',bedingungen:b,auftrag:43170000n,einbehalten:2568615n});assert.deepEqual([s.brutto,s.frei,s.einbehalt,s.zwischen],[3570000n,2568615n,1535100n,4603515n]);assert.equal(s.sicherheit,1535100n);
+  assert.deepEqual([KV.zahlung({leistung:1000000n,bedingungen:{ust:0}}).zahlen,KV.zahlung({leistung:1000000n,bedingungen:{einbehalt:25,ust:0}}).einbehalt,KV.zahlung({leistung:900000n,vor:1000000n,bedingungen:b}).zahlen],[1000000n,100000n,-119000n],'§ 13b ohne Umsatzsteuer; nie mehr als zehn Prozent; eine Überzahlung geht zurück');
+  assert.deepEqual(KV.zahlung({leistung:1000000n,bedingungen:b,fest:{einbehalt:0,skonto:0}}).zahlen,1190000n,'von Hand gesetzt gilt');
+  assert.deepEqual(KV.fristen({art:'abschlag',eingegangen_am:'2027-02-10'},b),{skonto:'2027-02-24',faellig:'2027-03-03',verzug:'2027-03-12'});assert.deepEqual(KV.fristen({art:'schluss',eingegangen_am:'2027-02-10'},{}),{skonto:'',faellig:'2027-03-12',verzug:'2027-03-12'});
+});
+
+test('Welche Kostenberechnung und welcher Stand gelten', ()=>{
+  const k=(id,phase,n,am)=>({id,phase,updated_at:am,state:{positionen:Array(n).fill({})}}),l=[k('a','LPH3',0,'2027-03'),k('b','LPH2',5,'2027-02'),k('c','LPH3',5,'2027-01'),k('d','LPH3',9,'2026-12')];
+  assert.deepEqual(KV.welcheKosten(l).map(x=>x.id),['c','d','b','a']);assert.equal(KV.welcheKosten(l,{kosten:'d'})[0].id,'d');assert.deepEqual(KV.welcheKosten([]),[]);
+  const v=(id,stufe,am)=>({id,stufe,abgegeben_am:am}),s=[v('1','schaetzung','2027-02-01'),v('2','berechnung','2026-12-18'),v('3','berechnung','2026-11-01'),v('4','berechnung',null)];
+  assert.deepEqual([KV.welchesBudget(s).id,KV.welchesBudget(s,{stand:'4'}).id,KV.welchesBudget(s,{stand:'heute'}),KV.welchesBudget(s,{stand:'weg'}).id,KV.welchesBudget([s[0]]).id,KV.welchesBudget([s[3]])],['2','4',null,'2','1',null]);
 });

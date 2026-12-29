@@ -256,6 +256,15 @@
       "worte": "LV GAEB Positionen Texte Ausschreibung"
     },
     {
+      "id": "kostenverfolgung",
+      "gruppe": "kosten",
+      "name": "Kostenverfolgung",
+      "titel": "Kostenverfolgung: vom Budget über Aufträge, Nachträge und Rechnungen bis zur Schlussrechnung",
+      "pfad": "docs/KOSTENVERFOLGUNG.md",
+      "kurz": "Was das Haus am Ende kostet und warum: Aufträge, Nachträge, Rechnungen prüfen.",
+      "worte": "Rechnungsprüfung Abschlag Schlussrechnung Nachtrag Skonto Sicherheitseinbehalt Prognose Budget Kostenkontrolle Kostenfeststellung E-Rechnung"
+    },
+    {
       "id": "controlling",
       "gruppe": "kosten",
       "name": "Controlling",

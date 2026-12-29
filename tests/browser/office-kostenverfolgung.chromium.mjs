@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {seite,BAUSTELLE,LEER,rechnungPdf,glatt,ICH} from './fixtures/kostenverfolgung-seite.mjs';
 import * as F from '../fixtures/kostenverfolgung.mjs';
-const Z=createRequire(import.meta.url)('../fixtures/zugferd-pdf.cjs');
+const require=createRequire(import.meta.url),Z=require('../fixtures/zugferd-pdf.cjs'),RE=require('../../rechnung-kern.js');
 const zeile=(page,name)=>page.locator('.kv-tabelle tbody tr',{has:page.getByRole('button',{name,exact:true})}),zellen=async l=>(await l.locator('td').allInnerTexts()).map(t=>glatt(t).replace(/ /g,' ')),pdf=(name,buffer)=>({name,mimeType:'application/pdf',buffer});
 
 test('Übersicht: was das Haus am Ende kostet, warum, und was zu tun ist',async()=>{
@@ -68,6 +68,30 @@ test('Rechnung: zurücknehmen, bezahlt, zurück an die Firma; ohne Datei geht es
   // Die berichtigte kommt ohne Datei dazu, als dieselbe Nummer
   await page.click('[data-kv=rechnung-neu]');await page.click('[data-ohne]');assert.equal(await page.inputValue('.kv-form [name=nr]'),'3');await t.fuelle({nummer:'2027-121',gefordert:'281.818',eingegangen:'2027-05-04'});await t.ja();await page.locator('h1',{hasText:'3. Abschlagsrechnung prüfen'}).waitFor();assert.match(await t.text('.kv-rechnung'),/Leistung bis heute laut Rechnung 281\.818,00 .*Diese Rechnung, netto 69\.818,00/);
   assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Abzüge: der Nachlass aus dem Auftrag, eine Umlage, die mitgeht, und nie mehr, als die Firma fordert',async()=>{
+  const db=BAUSTELLE(),datei={id:'dddddddd-0000-4000-8000-000000000009',project_id:db.office_projects[0].id,folder_id:null,name:'RE 118.pdf',mime_type:'application/pdf',size_bytes:9000,storage_path:'rechnung.pdf',metadata:{},created_at:'2027-04-28T08:00:00Z'},lesung=RE.normal({...F.GELESEN(),abzuege:[...F.GELESEN().abzuege,{art:'einbehalt',text:'5 % Sicherheit',nr:null,netto:null,brutto:'4403.00',zeile:''}],zahlbetrag:'83657.00',skonto_prozent:null,skonto_tage:null},RE.zeilen(F.blattText()));
+  db.minds_work_files=[datei];db.office_vergaben[0].state.angebote[0].gaeb.summen={nachlassProzent:'2'};db.office_auftraege[0].bedingungen={};Object.assign(db.office_rechnungen.find(r=>r.id===F.RE(3)),{lesung,datei_id:datei.id,nummer:'2027-118'});
+  const t=await seite(db,{hash:'#rechnung='+F.RE(3),blobs:{'rechnung.pdf':rechnungPdf()}}),{page}=t;await page.locator('.kv-blatt canvas').waitFor();const punkt=text=>page.locator('.kv-befunde li',{hasText:text});
+  // Im Auftrag steht kein Einbehalt, die Firma zieht ihn selbst ab: Gezahlt wird, was sie fordert.
+  await punkt('Die Firma fordert 83.657,00 €, hier wären 88.060,00 € zu zahlen').getByRole('button',{name:'Auch einbehalten'}).click();assert.match(await t.text('.kv-rechnung'),/Sicherheitseinbehalt ändern −4\.403,00 .*Zu zahlen 83\.657,00 €/);await punkt('Die Firma fordert').waitFor({state:'detached'});
+  await punkt('2 % Nachlass aus dem Auftrag fehlen').getByRole('button',{name:'Abziehen'}).click();assert.match(await t.text('.kv-rechnung'),/laut Rechnung 286\.000,00 Nachlass laut Auftrag, 2 % weg −5\.472,00 schon geprüft/);await punkt('Abgezogen, −5.472,00 €.').waitFor();
+  await page.click('[data-kr=abzug]');await t.fuelle({text:'Baustrom und Bauwasser',wert:'nichts'});await t.ja();assert.match(await t.text('dialog[open] .tf-fehler'),/Betrag oder Prozent/);await t.fuelle({wert:'0,5 %'});await t.ja();await page.locator('.kv-rechnung tr',{hasText:'Baustrom'}).waitFor();await t.foto('abzuege');
+  assert.match(await t.text('.kv-rechnung'),/Baustrom und Bauwasser 0,5 % weg −1\.430,00 schon geprüft −212\.000,00 Diese Rechnung, netto 67\.098,00/);await punkt('Bodenplatte').getByRole('button',{name:'160 m² nehmen'}).click();assert.match(await t.text('.kv-rechnung'),/Mengen und Preise −4\.420,00 Nachlass laut Auftrag, 2 % weg −5\.472,00 Baustrom und Bauwasser 0,5 % weg −1\.407,90/);
+  await t.knopf('Geprüft, an die Bauherrschaft').click();await t.ja();await t.melde('Geprüft');await t.knopf('‹ 01 Rohbau').click();
+  // Die nächste nennt wieder die Leistung bis heute: Die Umlage geht mit, der Nachlass wird neu geprüft, und was gekürzt war, steht dabei.
+  await page.click('[data-kv=rechnung-neu]');await page.click('[data-ohne]');await t.fuelle({nummer:'2027-140',gefordert:'340.000'});await t.ja();await page.locator('h1',{hasText:'4. Abschlagsrechnung prüfen'}).waitFor();const tab=await t.text('.kv-rechnung');assert.match(tab,/Baustrom und Bauwasser 0,5 % weg −1\.700,00/);assert.doesNotMatch(tab,/Nachlass/);
+  await punkt('Beim 3. Abschlag hat das Büro gekürzt').waitFor();assert.match(await t.text('.kv-befunde'),/Bodenplatte, Stahlbeton: 160 m² statt 186 m²\. Bitte sehen, ob es hier wieder dabei ist\./);await page.click('[data-kr=abzug-weg]');await page.locator('.kv-rechnung tr',{hasText:'Baustrom'}).waitFor({state:'detached'});
+  assert.deepEqual(t.fehler,[]);await t.ctx.close();
+});
+
+test('Nur die neue Leistung: ein Tippen zählt dazu, was schon geprüft ist; eine einzelne Rechnung schließt ab',async()=>{
+  const db=BAUSTELLE(),neu=RE.normal({...F.GELESEN(),leistung:'74000.00',netto:'74000.00',abzuege:[],positionen:[]},[]);Object.assign(db.office_rechnungen.find(r=>r.id===F.RE(3)),{lesung:neu,gefordert_cent:7400000});
+  const t=await seite(db,{hash:'#rechnung='+F.RE(3)}),{page}=t;await page.locator('.kv-befunde li',{hasText:'Frühere Abschläge sind nicht abgezogen'}).getByRole('button',{name:'Nur die neue Leistung'}).click();await page.locator('.kv-rechnung tr',{hasText:'286.000,00'}).waitFor();assert.match(await t.text('.kv-rechnung'),/Diese Rechnung, netto 74\.000,00/);assert.equal(await page.locator('.kv-befunde li',{hasText:'nicht abgezogen'}).count(),0);
+  assert.equal((await t.db('office_rechnungen')).find(r=>r.id===F.RE(3)).lesung.kumuliert,false);await t.ctx.close();
+  const e=BAUSTELLE();e.office_rechnungen.push({...e.office_rechnungen[0],id:F.RE(8),auftrag_id:F.A(4),nr:1,stand:'offen',gefordert_cent:6100000,geprueft_cent:null,geprueft_am:null,geprueft_von:null,zahlbar_cent:null,bezahlt_am:null,bezahlt_cent:null,einbehalt_cent:0,lesung:RE.normal({...F.GELESEN(),firma:'Spenglerei Beispiel',art:'einzel',nr:null,leistung:'61000.00',netto:'61000.00',ust:'11590.00',brutto:'72590.00',abzuege:[],positionen:[]},[])});
+  const u=await seite(e,{hash:'#rechnung='+F.RE(8)});await u.page.click('[data-kr=schluss]');await u.page.locator('h1',{hasText:'Schlussrechnung prüfen'}).waitFor();await u.knopf('Geprüft, an die Bauherrschaft').click();await u.ja();await u.melde('Geprüft');await u.knopf('‹ 04 Dachabdichtung, Spengler').click();assert.match(await u.text(),/Spenglerei Beispiel · abgerechnet .*Abgerechnet 61\.000 € −3\.000 € zum Budget/);assert.deepEqual([...t.fehler,...u.fehler],[]);await u.ctx.close();
 });
 
 test('E-Rechnung im PDF: genau übernommen, ohne KI; der Prüfvermerk lässt sich laden',async()=>{

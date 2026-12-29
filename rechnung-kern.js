@@ -4,7 +4,7 @@
      normal      eine Lesung in fester Form, mit dem, was sich in der Datei nicht wiederfindet (unbelegt)
      ausXml      dasselbe aus einer E-Rechnung
      pruefe      Firma, Summen, frühere Abschläge, Nachträge, Mengen und Preise gegen den Auftrag → [{key, art: 'gut'|'frage'|'hinweis', text, dazu, position, vorschlag}]
-     bisHeute    die Leistung bis heute laut Rechnung; korrekturen, was das Büro daran ändert
+     bisHeute    die Leistung bis heute laut Rechnung, nach ihrem Nachlass; korrekturen, was das Büro daran ändert
      marken      wo auf dem Blatt die gelesenen Werte stehen
    Rein, ohne DOM und Netz (Browser: window.TBA_RECHNUNG, Node: module.exports). Beträge netto in Cent als ganze Zahlen, damit sie sich speichern lassen. */
 (function(root,factory){
@@ -92,6 +92,14 @@ function ausXml(quelle){
 }
 
 /* ---------- Prüfen ---------- */
+const nahe=(a,b)=>a!==null&&b!==null&&Math.abs(a-b)<=2,abzuegeNetto=(x,art)=>x.abzuege.filter(a=>a.art===art&&a.netto!==null).reduce((n,a)=>n+a.netto,0);
+/* Ein Nachlass, den die Firma auf der Rechnung selbst abzieht, gehört nicht zur Leistung. Manche nennen die Leistung davor, manche danach: Das zeigt der Nettobetrag. → Cent, die
+   von der genannten Leistung noch abgehen */
+function nachlassVon(x){
+  const n=abzuegeNetto(x,'nachlass');if(!n||x.leistung===null)return 0;const f=abzuegeNetto(x,'abschlag');return x.netto!==null&&nahe(x.leistung-f,x.netto)&&!nahe(x.leistung-n-f,x.netto)?0:n;
+}
+// Was die Firma als Leistung bis heute verlangt, nach ihrem Nachlass
+const geleistet=x=>x.leistung===null?null:x.leistung-nachlassVon(x);
 const glatt=t=>s(t).toLocaleLowerCase('de').replace(/ß/g,'ss').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim(),FUELL=new Set('gmbh co kg ag ug mbh ohg gbr ek e k und der die das fuer fur bau firma inh'.split(' '));
 const worte=t=>glatt(t).split(' ').filter(w=>w.length>2&&!FUELL.has(w)),gleich=(a,b)=>{const x=worte(a),y=new Set(worte(b));return !x.length||!y.size?null:x.some(w=>y.has(w)||[...y].some(v=>v.length>4&&w.length>4&&(v.startsWith(w)||w.startsWith(v))))};
 const ozSchluessel=oz=>s(oz).split(/[.\s]+/).filter(Boolean).map(t=>/^\d+$/.test(t)?String(Number(t)):t.toUpperCase()).join('.');
@@ -123,11 +131,14 @@ function pruefe({lesung:x,auftrag={},projekt={},vertrag=[],nachtraege=[],vor=0,g
   if(einzeln.length&&x.leistung!==null&&Math.abs(summe-x.leistung)>2)fehler.push({text:'Die Positionen ergeben '+deCent(summe)+', die Rechnung nennt '+deCent(x.leistung)});
   if(x.netto!==null&&x.ust!==null&&x.ust_prozent!==null){const soll=Math.round(x.netto*Number(x.ust_prozent)/100);if(Math.abs(soll-x.ust)>1)fehler.push({text:deZahl(x.ust_prozent)+' % Umsatzsteuer aus '+deCent(x.netto)+' sind '+deCent(soll)+', auf der Rechnung stehen '+deCent(x.ust)})}
   if(x.netto!==null&&x.ust!==null&&x.brutto!==null&&Math.abs(x.netto+x.ust-x.brutto)>1)fehler.push({text:'Netto und Umsatzsteuer ergeben '+deCent(x.netto+x.ust)+', die Rechnung nennt '+deCent(x.brutto)});
+  // Von der Leistung über die Abzüge zum Nettobetrag. Was vor und was nach der Umsatzsteuer abgezogen ist, ist nicht immer klar: Nur wenn kein Weg hinführt, ist es eine Frage.
+  const weg=x.abzuege.filter(a=>a.netto!==null).map(a=>a.netto);
+  if(x.leistung!==null&&x.netto!==null&&weg.length&&weg.length<=10&&x.abzuege.length===weg.length&&!Array.from({length:2**weg.length},(_,m)=>weg.reduce((n,c,i)=>m>>i&1?n+c:n,0)).some(c=>nahe(x.leistung-c,x.netto)))fehler.push({text:'Nach den Abzügen bleiben '+deCent(x.leistung-weg.reduce((a,b)=>a+b,0))+', die Rechnung nennt '+deCent(x.netto)+' netto'});
   for(const e of fehler)dazu('rechnen','frage',e.text,e.position===undefined?{}:{position:e.position,vorschlag:e.vorschlag});
   // Was schon abgerechnet war, muss abgezogen sein, netto oder als geleistete Zahlung.
   const frueher=x.abzuege.filter(a=>a.art==='abschlag'),netto=frueher.length&&frueher.every(a=>a.netto!==null)?frueher.reduce((n,a)=>n+a.netto,0):null,brutto=frueher.length&&frueher.every(a=>a.brutto!==null)?frueher.reduce((n,a)=>n+a.brutto,0):null,mitUst=vor+Math.round(vor*Number(x.ust_prozent??19)/100);
-  const nah=(a,b)=>a!==null&&b!==null&&Math.abs(a-b)<=2,passt=nah(netto,vor)||nah(brutto,mitUst)||nah(brutto,gezahlt)||nah(netto,gezahlt)||nah(brutto,vor);let abzug='';
-  if(vor&&!frueher.length&&x.kumuliert&&x.netto!==null&&x.leistung!==null&&nah(x.netto,x.leistung))dazu('frueher','frage','Frühere Abschläge sind nicht abgezogen',{dazu:'Geprüft sind bisher '+deCent(vor)+' netto. Steht hier nur die neue Leistung, bitte «Nur die neue Leistung» wählen.'});
+  const nah=nahe,passt=nah(netto,vor)||nah(brutto,mitUst)||nah(brutto,gezahlt)||nah(netto,gezahlt)||nah(brutto,vor);let abzug='';
+  if(vor&&!frueher.length&&x.kumuliert&&x.netto!==null&&x.leistung!==null&&(nah(x.netto,x.leistung)||nah(x.netto,geleistet(x))))dazu('frueher','frage','Frühere Abschläge sind nicht abgezogen',{neu:true,dazu:'Geprüft sind bisher '+deCent(vor)+' netto.'});
   else if(vor&&frueher.length&&!passt)dazu('frueher','frage','Als früher abgerechnet zieht die Firma '+deCent(netto??brutto)+(netto===null?' brutto':'')+' ab, geprüft sind '+deCent(netto===null?mitUst:vor)+(netto===null?' brutto':''),{dazu:gezahlt!==null&&gezahlt!==mitUst?'Bezahlt sind bisher '+deCent(gezahlt)+'.':''});
   else if(vor&&frueher.length)abzug=', frühere Abschläge abgezogen';else if(!vor&&frueher.length)dazu('frueher','frage','Die Firma zieht frühere Abschläge ab ('+deCent(netto??brutto)+'), im Office steht noch keiner');
   if(!fehler.length&&x.leistung!==null)dazu('summe','gut',einzeln.length||x.brutto!==null?'Richtig gerechnet'+abzug:'Betrag gelesen'+abzug);
@@ -147,23 +158,33 @@ function pruefe({lesung:x,auftrag={},projekt={},vertrag=[],nachtraege=[],vor=0,g
     if(p.summe||p.nachtrag||nachtragNr(p)!==null)return;const v=zu[i];if(!v){if(vertrag.length&&p.betrag&&(p.menge!==''||p.ep!==''))ohne++;return}const name=v.text||p.text||p.oz,eh=v.einheit?'\u00a0'+v.einheit:'';
     if(p.ep!==''&&v.ep!==''&&Math.abs(Number(p.ep)-Number(v.ep))>.0049&&v.art!=='pauschal')dazu('preis','frage',name+': '+deZahl(p.ep)+'\u00a0€ je '+(v.einheit||'Einheit')+' abgerechnet, im Auftrag '+deZahl(v.ep)+'\u00a0€',{position:i,vorschlag:p.menge!==''?{ep:v.ep}:null});
     if(p.menge!==''&&v.menge!==''&&Number(v.menge)>0&&Number(p.menge)>Number(v.menge)*1.0001){
-      const w=menge(v),mehr=Number(p.menge)/Number(v.menge)-1,saetze=[!x.aufmass?'Das Aufmaß fehlt.':'',w?w.wo+' sind es '+deZahl(w.menge)+'\u00a0'+(w.einheit||v.einheit)+'.':'',mehr>.1?'Über zehn Prozent mehr: Für den Teil darüber kann ein neuer Preis verlangt werden (VOB/B § 2 Abs. 3).':''].filter(Boolean);
+      const w=menge(v),mehr=Number(p.menge)/Number(v.menge)-1,saetze=[!x.aufmass?x.quelle==='xml'?'Bitte am Aufmaß prüfen.':'Das Aufmaß fehlt.':'',w?w.wo+' sind es '+deZahl(w.menge)+'\u00a0'+(w.einheit||v.einheit)+'.':'',mehr>.1?'Über zehn Prozent mehr: Für den Teil darüber kann ein neuer Preis verlangt werden (VOB/B § 2 Abs. 3).':''].filter(Boolean);
       dazu('menge','frage',name+': '+deZahl(p.menge)+eh+' abgerechnet, im Auftrag '+deZahl(v.menge)+eh,{position:i,dazu:saetze.join(' '),vorschlag:{menge:w&&Number(w.menge)<Number(p.menge)?String(w.menge):v.menge},...(w?.position?{ziel:w.position}:{})});
     }else if(p.menge===''&&p.betrag!==null&&v.betrag!==null&&p.betrag>v.betrag+2)dazu('menge','frage',name+': '+deCent(p.betrag)+' abgerechnet, im Auftrag '+deCent(v.betrag),{position:i,vorschlag:{betrag:v.betrag}});
   });
   if(ohne)dazu('unbekannt','hinweis',ohne+(ohne===1?' Position findet sich':' Positionen finden sich')+' im Auftrag nicht wieder',{dazu:'Vielleicht unter einer anderen Ordnungszahl, oder ein Nachtrag.'});
-  const bisher=x.kumuliert?x.leistung:x.leistung===null?null:vor+x.leistung;
+  // Ein Nachlass aus dem Auftrag, den die Rechnung nicht abzieht. Er gilt für die Positionen des Auftrags; für Nachträge nur, wenn es so vereinbart ist.
+  const nl=auftrag.nachlass,mitNl=x.abzuege.some(a=>a.art==='nachlass')||x.positionen.some(p=>/\bnachla(?:ss|ß)\b/i.test(p.text)),gleichePreise=x.positionen.some((p,i)=>zu[i]&&p.ep!==''&&zu[i].ep!==''&&Number(p.ep)===Number(zu[i].ep))&&!out.some(b=>b.key==='preis');
+  if(nl&&!mitNl&&gleichePreise){
+    const basis=einzeln.filter(p=>!p.nachtrag&&nachtragNr(p)===null).reduce((n,p)=>n+p.betrag,0),c=nl.prozent?Math.round(basis*Number(nl.prozent)/100):x.art==='schluss'?Number(nl.cent)||0:0;
+    if(c>0)dazu('nachlass','frage',(nl.prozent?deZahl(nl.prozent)+' % Nachlass':'Der Nachlass von '+deCent(c))+' aus dem Auftrag fehl'+(nl.prozent?'en':'t'),{dazu:nl.prozent?'Das sind '+deCent(c)+' auf die Leistungen des Auftrags.':'',vorschlag:{nachlass:c,text:'Nachlass laut Auftrag'+(nl.prozent?', '+deZahl(nl.prozent)+' %':'')}});
+  }
+  if(x.ust_prozent!==null&&auftrag.ust!==undefined&&auftrag.ust!==null&&Number(x.ust_prozent)!==Number(auftrag.ust))dazu('ust','frage','Die Rechnung hat '+deZahl(x.ust_prozent)+' % Umsatzsteuer, im Auftrag stehen '+deZahl(auftrag.ust)+' %',{dazu:Number(x.ust_prozent)===0?'Schuldet die Bauherrschaft die Steuer selbst (§ 13b UStG), bitte im Auftrag 0 % eintragen.':'Gilt der Satz der Rechnung, bitte im Auftrag ändern.'});
+  if(x.skonto_prozent!==null&&x.skonto_tage&&auftrag.skonto===0)dazu('skonto','hinweis','Die Firma bietet '+deZahl(x.skonto_prozent)+' % Skonto binnen '+x.skonto_tage+' Tagen',{dazu:'Im Auftrag eingetragen, rechnet das Office damit.'});
+  const bis=geleistet(x),bisher=x.kumuliert?bis:bis===null?null:vor+bis;
   if(auftrag.cent!==null&&auftrag.cent!==undefined&&bisher!==null&&bisher>Number(auftrag.cent)+2)dazu('auftrag','frage','Bis heute '+deCent(bisher)+' abgerechnet, beauftragt sind '+deCent(Number(auftrag.cent)));
   const un=[...x.unbelegt.map(k=>({leistung:'Leistung bis heute',netto:'Nettobetrag',ust:'Umsatzsteuer',brutto:'Bruttobetrag',zahlbetrag:'Zahlbetrag',datum:'Datum'})[k]||k),...(x.positionen.some(p=>p.unbelegt)?[x.positionen.filter(p=>p.unbelegt).length+' Positionen']:[])];
   if(un.length)dazu('unbelegt','hinweis','Bitte in der Datei nachsehen: '+un.join(', '),{dazu:'Diese Zahlen ließen sich dort nicht wiederfinden.'});
   return out;
 }
 /* Die Leistung bis heute, wie die Firma sie abrechnet, netto in Cent. Nennt die Rechnung nur die neue Leistung, kommt dazu, was schon abgerechnet war. */
-const bisHeute=(x,vor=0,neu=!x?.kumuliert)=>!x||x.leistung===null?null:neu?vor+x.leistung:x.leistung;
-/* Was die Korrekturen des Büros ausmachen. korrektur: {positionen: {[i]: {menge, ep, betrag}}} → {cent, je: Map(i → Cent)} */
-function korrekturen(x,korrektur={}){
+const bisHeute=(x,vor=0,neu=!x?.kumuliert)=>!x||x.leistung===null?null:neu?vor+geleistet(x):geleistet(x);
+/* Was die Korrekturen des Büros ausmachen. korrektur: {positionen: {[i]: {menge, ep, betrag}}, abzuege: [{text, cent} oder {text, prozent}]}; Prozent gilt für die Leistung bis
+   heute nach den Korrekturen der Positionen. basis: diese Leistung laut Rechnung, in Cent. → {cent, je: Map(i → Cent), abzuege: [{text, cent}] (positiv: geht ab)} */
+function korrekturen(x,korrektur={},basis=0){
   const je=new Map();for(const [i,k] of Object.entries(korrektur?.positionen||{})){const p=x?.positionen[Number(i)];if(!p||p.betrag===null||!k)continue;const neu=Number.isSafeInteger(k.betrag)?k.betrag:mal(k.menge??p.menge,k.ep??p.ep);if(neu!==null)je.set(Number(i),neu-p.betrag)}
-  return {cent:[...je.values()].reduce((a,b)=>a+b,0),je};
+  const p=[...je.values()].reduce((a,b)=>a+b,0),abzuege=(Array.isArray(korrektur?.abzuege)?korrektur.abzuege:[]).map(a=>({text:s(a.text),prozent:a.prozent??null,cent:a.prozent?Math.round((Number(basis)+p)*Number(a.prozent)/100):Number(a.cent)||0}));
+  return {cent:p-abzuege.reduce((n,a)=>n+a.cent,0),je,abzuege};
 }
 
 /* Was bis heute je Kostengruppe geleistet ist, aus den Positionen des Auftrags, die sich in der Rechnung wiederfinden. Findet sich weniger als vier Fünftel wieder, sagt es
@@ -188,5 +209,5 @@ function marken(x,l,befunde=[]){
   if(x.orte.nummer)kasten(x.orte.nummer,{text:x.nummer},{key:'nummer'});if(x.datum&&x.orte.datum)kasten(x.orte.datum,{text:deTag(x.datum)},{key:'datum'});if(x.zeitraum&&x.orte.zeitraum)kasten(x.orte.zeitraum,{text:x.zeitraum},{key:'zeitraum'});
   return out;
 }
-return Object.freeze({zeilen,schwaerze,fuerKI,zahlenIn,normal,ausXml,vertragAus,zuordnen,pruefe,bisHeute,korrekturen,jeKostengruppe,marken,mal,cent,deCent,deZahl,ozSchluessel});
+return Object.freeze({zeilen,schwaerze,fuerKI,zahlenIn,normal,ausXml,vertragAus,zuordnen,pruefe,nachlassVon,bisHeute,korrekturen,jeKostengruppe,marken,mal,cent,deCent,deZahl,ozSchluessel});
 });

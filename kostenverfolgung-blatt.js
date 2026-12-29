@@ -53,7 +53,7 @@ function vermerk({projekt={},einheit='',firma='',rechnung:r,name='',zahlung:z,ko
   zeile(z.skonto?'Zu zahlen bis '+deTag(bis.skonto):'Zu zahlen bis '+deTag(bis.faellig),L.euro(z.zahlen),{strich:2,fett:true,g:12.5});y+=8;
   const absatz=(t,o={})=>{for(const q of PB.umbruch(t,innen,o.g||9.5)){platz(14);text(q,R,{g:9.5,...o});y+=13.5}};
   if(z.skonto)absatz('Nach dem '+deTag(bis.skonto)+' gilt kein Skonto mehr; dann sind bis '+deTag(bis.faellig)+' '+L.euro(z.zwischen)+' zu zahlen.',{farbe:grau});
-  if(korrekturen.length){y+=16;platz(40);text('Korrekturen',R,{fett:true});y+=17;for(const q of korrekturen){platz(30);const l=PB.umbruch(q.text+': '+q.wie,innen-90,9.5);rechts((q.cent>0?'+':'−')+ohne(BigInt(Math.abs(q.cent))),{g:9.5});l.forEach(t=>{text(t,R,{g:9.5});y+=13.5});y+=2}}
+  if(korrekturen.length){y+=16;platz(40);text('Korrekturen',R,{fett:true});y+=17;for(const q of korrekturen){platz(30);const l=PB.umbruch(q.text+(q.wie?': '+q.wie:''),innen-90,9.5);rechts((q.cent>0?'+':'−')+ohne(BigInt(Math.abs(q.cent))),{g:9.5});l.forEach(t=>{text(t,R,{g:9.5});y+=13.5});y+=2}}
   if(notiz){y+=16;platz(40);text('Vermerk',R,{fett:true});y+=17;absatz(notiz)}
   y+=30;platz(44);linie();y+=18;text('Rechnerisch und fachlich geprüft'+(am?' am '+deTag(am):'')+(wer?': '+wer:''),R);y+=15;text(BUERO,R,{farbe:grau,g:9.5});
   if(seiten.length>1)seiten.forEach((q,i)=>{const t='Seite '+(i+1)+' von '+seiten.length;q.teile.push({art:'text',x:B-R-PB.weite(t,8),y:H-R+10,s:t,g:8,farbe:grau})});
