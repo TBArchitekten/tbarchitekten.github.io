@@ -59,17 +59,19 @@ async function seite(db={},{adresse='?projekt='+P,viewport={width:1180,height:82
 }
 // Ist an dieser Stelle etwas gezeichnet? Liest einen Bildpunkt der Tafel.
 const dunkel=(page,x,y,r=3)=>page.evaluate(([x,y,r])=>{const c=document.querySelector('.sz-bild'),f=c.width/c.clientWidth,d=c.getContext('2d').getImageData(Math.round((x-r)*f),Math.round((y-r)*f),Math.round(2*r*f),Math.round(2*r*f)).data;let m=255;for(let i=0;i<d.length;i+=4)m=Math.min(m,(d[i]+d[i+1]+d[i+2])/3);return m},[x,y,r]);
+// Das Blatt trocknet in Scheiben, auf einer langsamen Maschine erst nach ein paar Bildern: nachsehen, bis es so weit ist, höchstens drei Sekunden.
+const bald=async(page,ok,...ort)=>{for(let i=0;;i++){if(ok(await dunkel(page,...ort)))return true;if(i>=60)return false;await page.waitForTimeout(50)}},dunkler=(page,n,...o)=>bald(page,m=>m<n,...o),heller=(page,n,...o)=>bald(page,m=>m>n,...o);
 
 test('Ein leeres Blatt: Striche sichern sich von selbst und sind nach dem Schließen noch da',async()=>{
   const t=await seite();const {page}=t;
   try{
     assert.match(await page.locator('.sb-leer').innerText(),/Noch keine Skizze/);await t.foto('leer');await t.neu();
     await page.evaluate(()=>zeichne(kurve(t=>[200+t*400,300+40*Math.sin(t*9)]),{druck:t=>.2+.6*t}));await t.stift('blei');await page.evaluate(()=>zeichne(kurve(t=>[200+t*400,420]),{flach:()=>.7}));
-    assert.ok(await dunkel(page,400,300+40*Math.sin(4.5))<60,'der Strich steht auf dem Blatt');await t.gesichert(2);
+    assert.ok(await dunkler(page,60,400,300+40*Math.sin(4.5)),'der Strich steht auf dem Blatt');await t.gesichert(2);
     const d=await t.dinge();assert.deepEqual(d.dinge.map(x=>[x.a,x.w,x.e]),[['s','feder',1],['s','blei',1]]);assert.ok(d.dinge[0].punkte>12&&d.dinge[0].punkte<66);
     await page.click('[data-zurueck]');await page.locator('.sz-tisch').waitFor({state:'detached'});const k=page.locator('.sb-karte');assert.equal(await k.count(),1);await page.locator('.sb-bild img').waitFor();
     const z=(await t.db('office_skizzen'))[0];assert.match(z.vorschau,/^data:image\/jpeg;base64,/);assert.equal(z.merkmale.striche,2);assert.equal(z.project_id,P);assert.equal(z.eigen,null);await t.foto('uebersicht');
-    await k.locator('a').click();await t.offen();await page.waitForTimeout(150);assert.ok(await dunkel(page,400,420,12)<150,'nach dem Öffnen wieder da');assert.match(page.url(),/skizze=/);
+    await k.locator('a').click();await t.offen();await page.waitForTimeout(150);assert.ok(await dunkler(page,150,400,420,12),'nach dem Öffnen wieder da');assert.match(page.url(),/skizze=/);
     await page.goBack();await page.locator('.sz-tisch').waitFor({state:'detached'});assert.doesNotMatch(page.url(),/skizze=/);assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
 });
@@ -81,13 +83,13 @@ test('Ein Blatt ohne Strich bleibt nicht liegen',async()=>{
 test('Rückgängig, Wiederholen, Radieren und die Gesten mit zwei und drei Fingern',async()=>{
   const t=await seite();const {page}=t;
   try{
-    await t.neu();await page.evaluate(async()=>{await zeichne(kurve(t=>[200+t*500,300]));await zeichne(kurve(t=>[200+t*500,360]))});assert.ok(await dunkel(page,450,360)<80);
-    await page.click('[data-undo]');await page.waitForTimeout(60);assert.ok(await dunkel(page,450,360,2)>200);await page.click('[data-redo]');await page.waitForTimeout(60);assert.ok(await dunkel(page,450,360)<80);
+    await t.neu();await page.evaluate(async()=>{await zeichne(kurve(t=>[200+t*500,300]));await zeichne(kurve(t=>[200+t*500,360]))});assert.ok(await dunkler(page,80,450,360));
+    await page.click('[data-undo]');await page.waitForTimeout(60);assert.ok(await heller(page,200,450,360,2));await page.click('[data-redo]');await page.waitForTimeout(60);assert.ok(await dunkler(page,80,450,360));
     // Zwei Finger tippen: zurück; drei: wieder vor
-    await page.evaluate(async()=>{finger('pointerdown',21,500,500);finger('pointerdown',22,600,500);await new Promise(r=>setTimeout(r,60));finger('pointerup',21,500,500);finger('pointerup',22,600,500)});await page.waitForTimeout(60);assert.ok(await dunkel(page,450,360,2)>200,'zwei Finger nehmen den Strich zurück');
-    await page.evaluate(async()=>{for(const [n,x] of [[31,500],[32,600],[33,650]])finger('pointerdown',n,x,500);await new Promise(r=>setTimeout(r,60));for(const [n,x] of [[31,500],[32,600],[33,650]])finger('pointerup',n,x,500)});await page.waitForTimeout(60);assert.ok(await dunkel(page,450,360)<80,'drei Finger holen ihn wieder');
-    await t.stift('radierer');await page.evaluate(()=>zeichne(kurve(t=>[450,260+t*140])));await page.waitForTimeout(60);assert.ok(await dunkel(page,450,300,2)>200&&await dunkel(page,450,360,2)>200);assert.ok(await dunkel(page,300,300)<80&&await dunkel(page,600,360)<80,'der Rest der Striche bleibt');
-    await page.click('[data-undo]');await page.waitForTimeout(60);assert.ok(await dunkel(page,450,300)<80,'Radieren ist ein Schritt');await t.gesichert(8);assert.equal((await t.dinge()).dinge.length,2);assert.deepEqual(t.fehler,[]);
+    await page.evaluate(async()=>{finger('pointerdown',21,500,500);finger('pointerdown',22,600,500);await new Promise(r=>setTimeout(r,60));finger('pointerup',21,500,500);finger('pointerup',22,600,500)});await page.waitForTimeout(60);assert.ok(await heller(page,200,450,360,2),'zwei Finger nehmen den Strich zurück');
+    await page.evaluate(async()=>{for(const [n,x] of [[31,500],[32,600],[33,650]])finger('pointerdown',n,x,500);await new Promise(r=>setTimeout(r,60));for(const [n,x] of [[31,500],[32,600],[33,650]])finger('pointerup',n,x,500)});await page.waitForTimeout(60);assert.ok(await dunkler(page,80,450,360),'drei Finger holen ihn wieder');
+    await t.stift('radierer');await page.evaluate(()=>zeichne(kurve(t=>[450,260+t*140])));await page.waitForTimeout(60);assert.ok(await heller(page,200,450,300,2)&&await heller(page,200,450,360,2));assert.ok(await dunkler(page,80,300,300)&&await dunkler(page,80,600,360),'der Rest der Striche bleibt');
+    await page.click('[data-undo]');await page.waitForTimeout(60);assert.ok(await dunkler(page,80,450,300),'Radieren ist ein Schritt');await t.gesichert(8);assert.equal((await t.dinge()).dinge.length,2);assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
 });
 
@@ -96,7 +98,7 @@ test('Wer schon zeichnet, während die Seite noch auf ihre Größe wächst, trif
   try{
     await t.neu();await page.waitForFunction(()=>!document.querySelector('.sz-tisch').getAnimations({subtree:true}).some(a=>a.playState==='running'&&a.effect.target===document.querySelector('.sz-tisch')));
     const m=await page.evaluate(async()=>{const e=document.querySelector('.sz-tisch');e.style.animation='none';e.style.transform='scale(.9)';const r=document.querySelector('.sz-tafel').getBoundingClientRect();await zeichne(kurve(t=>[300+t*400,300]));e.style.transform='';return [r.left,r.top]});
-    const x=q=>(q-m[0])/.9,y=q=>(q-m[1])/.9;await page.waitForTimeout(60);assert.ok(await dunkel(page,x(320),y(300))<80&&await dunkel(page,x(690),y(300))<80,'der Strich liegt, wo der Stift war');
+    const x=q=>(q-m[0])/.9,y=q=>(q-m[1])/.9;await page.waitForTimeout(60);assert.ok(await dunkler(page,80,x(320),y(300))&&await dunkler(page,80,x(690),y(300)),'der Strich liegt, wo der Stift war');
     await page.evaluate(()=>zeichne(kurve(t=>[300+t*400,500])));await t.gesichert(2);
     const l=await page.evaluate(()=>{const K=window.TBA_SKIZZE_KERN;return window.__db.office_skizze_schritte.flatMap(z=>z.was).map(([,x])=>K.punkteVon(x)).map(p=>[p.at(-1)[0]-p[0][0],Math.abs(p.at(-1)[1]-p[0][1])])});
     assert.ok(Math.abs(l[0][0]*.9-l[1][0])<.3,JSON.stringify(l));assert.ok(l[0][1]<.2,JSON.stringify(l));assert.deepEqual(t.fehler,[]);
@@ -204,7 +206,7 @@ test('Handballen und Finger: Ist der Stift da, malt kein Finger mehr; ohne Stift
     await t.neu();await page.evaluate(()=>zeichne(kurve(t=>[200+t*300,250]),{art:'touch'}));await t.gesichert(1);assert.equal((await t.dinge()).dinge[0].e,undefined,'ein Finger hat keinen Druck');
     await page.evaluate(async()=>{finger('pointerdown',41,700,600);await zeichne(kurve(t=>[200+t*300,320]));finger('pointermove',41,704,610);finger('pointerup',41,704,610)});await t.gesichert(2);await t.meldung('Ihr Stift ist da');
     const vorher=await page.evaluate(()=>document.querySelector('[data-zoom]').textContent);await page.evaluate(()=>zeichne(kurve(t=>[300+t*200,500-t*90]),{art:'touch',nr:44}));await page.waitForTimeout(1200);
-    assert.equal((await t.dinge()).dinge.length,2,'der Finger hat geschoben, nicht gezeichnet');assert.ok(await dunkel(page,250,250,2)>200,'das Papier ist gewandert');assert.equal(await page.evaluate(()=>document.querySelector('[data-zoom]').textContent),vorher);
+    assert.equal((await t.dinge()).dinge.length,2,'der Finger hat geschoben, nicht gezeichnet');assert.ok(await heller(page,200,250,250,2),'das Papier ist gewandert');assert.equal(await page.evaluate(()=>document.querySelector('[data-zoom]').textContent),vorher);
     await page.evaluate(async()=>{finger('pointerdown',51,500,400);finger('pointerdown',52,600,400);for(let i=1;i<=8;i++){finger('pointermove',51,500-i*10,400);finger('pointermove',52,600+i*10,400);await new Promise(r=>setTimeout(r,16))}finger('pointerup',51,420,400);finger('pointerup',52,680,400)});assert.ok(parseInt(await page.evaluate(()=>document.querySelector('[data-zoom]').textContent))>200,'zwei Finger zoomen');assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
 });
@@ -228,7 +230,7 @@ test('Auf einem Plan: der letzte Index in wirklicher Größe, der Maßstab aus d
     await t.gesichert(3);let d=await t.dinge();const u=d.dinge[0];assert.deepEqual([u.a,u.art,u.datei,u.nummer,u.index,u.mass,u.fest],['u','pdf',id(1),'2701-3-GR-EG-01','b',100,1]);assert.ok(Math.abs(u.w-420)<.1&&Math.abs(u.v-297)<.1,'A3 in Millimetern');assert.equal(await page.locator('[data-masszahl]').innerText(),'1:100');assert.match(await page.locator('[data-titel]').innerText(),/2701-3-GR-EG-01 · Grundriss Erdgeschoss/);
     await page.click('[data-blaetter]');await page.click('.sz-blase [data-neu]');await page.waitForTimeout(200);await page.keyboard.press('Escape');await page.evaluate(()=>zeichne(kurve(t=>[300+t*300,480])));await t.gesichert(5);d=await t.dinge();assert.equal(d.blaetter.length,2);assert.ok(d.blaetter[1].schleier>.4);assert.equal(d.dinge.find(x=>x.a==='s').b,d.blaetter[1].id,'gezeichnet wird auf dem neuen Papier');await t.foto('plan');
     // Ausblenden: Die Variante verschwindet, der Plan bleibt
-    await page.click('[data-blaetter]');await page.locator('[data-sicht]').first().click();await page.keyboard.press('Escape');await page.waitForTimeout(400);assert.ok(await dunkel(page,450,480,2)>150);
+    await page.click('[data-blaetter]');await page.locator('[data-sicht]').first().click();await page.keyboard.press('Escape');await page.waitForTimeout(400);assert.ok(await heller(page,150,450,480,2));
     // Hineinzoomen: Der sichtbare Teil wird aus dem PDF nachgeschärft
     await page.evaluate(async()=>{for(let i=0;i<14;i++)document.querySelector('.sz-tafel').dispatchEvent(new WheelEvent('wheel',{deltaY:-120,clientX:420,clientY:260,bubbles:true,cancelable:true}))});
     await page.waitForFunction(()=>window.__lupen>0||(()=>{const o=CanvasRenderingContext2D.prototype.drawImage;if(!o.__z){CanvasRenderingContext2D.prototype.drawImage=function(...a){if(a.length===5&&a[0] instanceof HTMLCanvasElement&&a[3]<200)window.__lupen=(window.__lupen||0)+1;return o.apply(this,a)};CanvasRenderingContext2D.prototype.drawImage.__z=1;document.querySelector('.sz-tafel').dispatchEvent(new WheelEvent('wheel',{deltaY:-120,clientX:420,clientY:260,bubbles:true,cancelable:true}))}return false})(),null,{timeout:15000});assert.deepEqual(t.fehler,[]);
@@ -266,8 +268,8 @@ test('Zu zweit: Was jemand anderes zeichnet, kommt von selbst dazu; Rückgängig
   try{
     await t.neu();await page.evaluate(()=>zeichne(kurve(t=>[200+t*300,250])));await t.gesichert(1);const s=(await t.db('office_skizzen'))[0].id;
     await page.evaluate(([s,wer])=>{const K=TBA_SKIZZE_KERN,l=kurve(t=>[60+t*40,60],20).map(p=>[...p,.6,0]),z={id:'x',nr:++window.__nr,skizze_id:s,kennung:'fremdfremd12',person:wer,was:[['+',{i:'fremd1',a:'s',b:'b0',w:'feder',c:'#c43a2c',g:1.4,e:1,p:K.packe(l,6)}]]};window.__db.office_skizze_schritte.push(z);window.__live('skizze-'+s,'postgres_changes',{new:z});window.__dabei={['skizze-'+s]:{[wer]:[{name:'Bruno Muster'}]}};window.__live('skizze-'+s,'presence',{})},[s,id(900)]);
-    await page.waitForTimeout(150);const ort=await page.evaluate(()=>{const z=5.2;return [24+80*z,76+60*z]});assert.ok(await dunkel(page,ort[0],ort[1],4)<170,'der fremde Strich ist da');assert.equal(await page.locator('.sz-dabei span').innerText(),'BM');await t.foto('zu-zweit');
-    await page.click('[data-undo]');await page.waitForTimeout(80);assert.ok(await dunkel(page,350,250,2)>200);assert.ok(await dunkel(page,ort[0],ort[1],4)<170);assert.ok(await page.locator('[data-undo]').isDisabled());assert.deepEqual(t.fehler,[]);
+    await page.waitForTimeout(150);const ort=await page.evaluate(()=>{const z=5.2;return [24+80*z,76+60*z]});assert.ok(await dunkler(page,170,ort[0],ort[1],4),'der fremde Strich ist da');assert.equal(await page.locator('.sz-dabei span').innerText(),'BM');await t.foto('zu-zweit');
+    await page.click('[data-undo]');await page.waitForTimeout(80);assert.ok(await heller(page,200,350,250,2));assert.ok(await dunkler(page,170,ort[0],ort[1],4));assert.ok(await page.locator('[data-undo]').isDisabled());assert.deepEqual(t.fehler,[]);
   }finally{await t.ctx.close()}
 });
 
