@@ -110,7 +110,7 @@ await pruefe('Projektleitung: Kostenvergleich, Vergabe, Produkte, Hersteller', a
   assert.deepEqual(he.hersteller[0].kontakte, [{ art: 'muster', datum: '2026-11-18', notiz: 'Muster bis KW 48' }]);
 });
 await pruefe('Kostenverfolgung: das Team liest Prognose, Auftrag, Nachträge und Rechnungen; wer nicht dazugehört, erfährt nur das', async () => {
-  const klar = x => JSON.parse(JSON.stringify(x).replace(/\u00a0/g, ' ')), r = klar(await lies(C, 'kostenverfolgung'));
+  const klar = x => JSON.parse(JSON.stringify(x).replace(/[\u00a0\u202f]/g, ' ')), r = klar(await lies(C, 'kostenverfolgung'));
   assert.deepEqual([r.status, r.budget_ist, r.budget_netto, r.prognose_netto, r.unterschied_netto, r.abgerechnet_netto], ['ok', 'die Kostenberechnung, wie sie heute steht', '9000.00', '11400.00', '2400.00', '800.00'], JSON.stringify(r).slice(0, 1200));
   assert.deepEqual(r.warum, ['Entscheidungen der Bauherrschaft: +300 € (Insektenschutz)', 'Preise der Firmen: +2.100 € (ein Auftrag)']);
   assert.deepEqual(r.zu_tun, ['Zahlung offen: 1. Abschlag, 05 Fenster, 932,96 € brutto' + (new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }) <= '2027-01-21' ? ', mit Skonto bis 21.01.2027' : '') + (new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }) > '2027-02-01' ? ', war fällig am ' : ', fällig am ') + '01.02.2027', 'Nachtrag entscheiden: N1 Insektenschutz, 05 Fenster, 300 € netto']);

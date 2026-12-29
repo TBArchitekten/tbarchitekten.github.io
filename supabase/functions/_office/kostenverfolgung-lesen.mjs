@@ -35,12 +35,14 @@ export async function verfolgungLesen(sb, projekt, { R, K, L, P, D, E, G, KV, ic
   const heil = f => { try { return f(); } catch { return null; } };
   const x = KV.bilde({ budget, heute: kobe.state, auftraege: muss(au, 'auftraege'), nachtraege: muss(na, 'nachtraege'), rechnungen: muss(re, 'rechnungen'), vergaben: va.filter(v => v.state?.lv).map(v => heil(() => KV.ausVergabe(v, { L, P, D }))).filter(Boolean),
     vergleiche: vg.map(v => heil(() => KV.ausKostenvergleich(v, { K, R, kobe: kobe.state }))).filter(Boolean), entscheidungen: E ? heil(() => E.faelle({ zeilen, stand: kobe.state, id: kobe.id, R })) || [] : [], katalog: G.index(ge.length ? ge : null), tag: heute, R });
-  return inWorten(x, { KV, R, ve, suche, budget: budget ? 'abgegeben am ' + KV.deTag(s(st.abgegeben_am || st.created_at, 10)) + (st.label ? ' («' + s(st.label, 80) + '»)' : '') : 'die Kostenberechnung, wie sie heute steht', titelKg: kg => R.katalogTitel(kobe.state, kg) || '' });
+  return inWorten(x, { KV, L, ve, suche, budget: budget ? 'abgegeben am ' + KV.deTag(s(st.abgegeben_am || st.created_at, 10)) + (st.label ? ' («' + s(st.label, 80) + '»)' : '') : 'die Kostenberechnung, wie sie heute steht', titelKg: kg => R.katalogTitel(kobe.state, kg) || '' });
 }
 
 /** Die Prognose und ihre Einheiten als knappe Antwort. Eine einzelne Einheit (ve oder suche) kommt ganz. */
-export function inWorten(x, { KV, R, ve = '', suche = '', budget = '', titelKg = () => '' }) {
-  const name = e => s([e.nr, e.titel || (e.kg ? 'KG ' + e.kg + ' ' + titelKg(e.kg) : 'Ohne Gewerk')].filter(Boolean).join(' '), 160), euro = c => R.euro(c), nr = t => s(t, 20).replace(/^ve\s*/iu, '').replace(/^0+(?=\d)/u, '').toLowerCase(), ws = wort(suche).split(' ').filter(w => w.length > 1).slice(0, 8);
+export function inWorten(x, { KV, L, ve = '', suche = '', budget = '', titelKg = () => '' }) {
+  const name = e => s([e.nr, e.titel || (e.kg ? 'KG ' + e.kg + ' ' + titelKg(e.kg) : 'Ohne Gewerk')].filter(Boolean).join(' '), 160), 
+    // Auf den Cent, glatte Beträge ohne «,00»
+    euro = c => L.euro(BigInt(c ?? 0)).replace(',00', ''), nr = t => s(t, 20).replace(/^ve\s*/iu, '').replace(/^0+(?=\d)/u, '').toLowerCase(), ws = wort(suche).split(' ').filter(w => w.length > 1).slice(0, 8);
   const alle = [...x.einheiten, ...x.neben], passend = alle.filter(e => (!s(ve) || nr(e.nr) === nr(ve)) && ws.every(w => wort([name(e), e.auftrag?.firma, ...e.nachtraege.map(n => n.n.titel)].join(' ')).includes(w))), eng = !!s(ve) || ws.length > 0, ganz = eng && passend.length <= 3;
   const einheit = e => {
     const b = KV.bedingungen(e.auftrag?.bedingungen);

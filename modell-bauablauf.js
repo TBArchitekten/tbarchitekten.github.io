@@ -14,13 +14,15 @@ function einrichten(o){
   const {sb,projekt,ton,neu}=o;let daten=null,laedt=null,tag=null,laeuft=0,vor=0,nur='',wunsch='',fremd='';
   const muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data||[]};
   async function hole(){
-    const [pl,lv,kv,gw]=await Promise.all([
+    const [pl,lv,kv,gw,au]=await Promise.all([
       sb.from('office_terminplan_instances').select('id,phase,state,updated_at').eq('project_id',projekt).eq('is_archived',false).in('phase',['LPH6','LPH8']).order('updated_at',{ascending:false}).limit(12),
       // Vom LV nur, was die Vergabe sagt: Die Angebote selbst sind groß.
       sb.from('office_vergaben').select('id,ve,titel,gewerke:state->lv->gewerke,termine:state->vergabe->termine,angebot:state->angebote->0->id').eq('project_id',projekt).eq('is_archived',false).limit(200),
       sb.from('office_kostenvergleiche').select('id,titel,bieter:state->bieter').eq('project_id',projekt).eq('is_archived',false).limit(200),
-      sb.from('office_gewerke').select('code,name,stlb,block,reihenfolge,vorlauf_wochen,witterung,aliase,aktiv').order('reihenfolge').limit(200)]);
-    const plaene=muss(pl),bau=plaene.filter(p=>p.phase==='LPH8'),katalog=G.index(muss(gw));return {plaene,bau:bau.find(p=>p.state?.project?.entwurf!==true)||bau[0]||null,katalog,vergaben:A.vergaben({plaene,lvs:muss(lv),vergleiche:muss(kv),heute:o.heute(),katalog})};
+      sb.from('office_gewerke').select('code,name,stlb,block,reihenfolge,vorlauf_wochen,witterung,aliase,aktiv').order('reihenfolge').limit(200),
+      // Aufträge sieht das Projektteam; ohne sie gilt, was die Pläne sagen.
+      sb.from('office_auftraege').select('vergabe_id,titel,gewerke,auftrag_cent,auftrag_am').eq('project_id',projekt).eq('is_archived',false).limit(200)]);
+    const plaene=muss(pl),bau=plaene.filter(p=>p.phase==='LPH8'),katalog=G.index(muss(gw));return {plaene,bau:bau.find(p=>p.state?.project?.entwurf!==true)||bau[0]||null,katalog,vergaben:A.vergaben({plaene,lvs:muss(lv),vergleiche:muss(kv),auftraege:au?.data||[],heute:o.heute(),katalog})};
   }
   function lade(){if(!laedt)laedt=hole().then(d=>{daten=d;const m=o.stand();if(m)m.ablauf=null;neu()}).catch(e=>{console.warn('Bauablauf',e?.message);daten={fehler:true,plaene:[],bau:null,katalog:G.index(null),vergaben:new Map()};neu()});return laedt}
   /* Je Stand des Modells einmal gerechnet */
