@@ -33,6 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: Verteilen von Hand nachgerechnet, 160 Kennwerte mit Umsatzsteuer, Index und Region ohne einen Cent Abweichung je m²; herausnehmen, aufheben, zu viel und zu wenig; Import, zwei Stände, Entscheidung, Angebot, Vorschlag des Assistenten; die Excel-Datei mit LibreOffice nachgerechnet (84 Formeln). Im Browser, auch mit der Technik von Safari und am Telefon.
 - Aprendizaje: Wer eine Sache in mehrere zerlegt, muss sagen, welche davon die alte ist: Der Import legt sonst die Position noch einmal an, und der Kostenvergleich rechnet still mit einem Teil.
 - Quedó pendiente o sin probar: die erste wirkliche Aufteilung in einem Projekt; eine Anfrage an den Assistenten mit dem neuen Schema.
+- Nachtrag: PR #526 wurde am 29.12.2026 um 10:10 zusammengeführt; kein Deploy.
 - PR: (siehe Merge)
 
 ---

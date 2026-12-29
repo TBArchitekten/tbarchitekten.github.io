@@ -320,7 +320,7 @@ test('die Werkzeuge führen zur Kostenberechnung, und sie zurück',()=>{
   assert.match(shell,/NAV_ICONS\.kosten='<svg /);
   assert.match(projekte,/getElementById\('officeToolsKosten'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/kostenberechnung\.html'\)\);/);
   assert.match(index,/\.\/shell\.js\?v=office100/);
-  assert.match(index,/\.\/office-projects\.js\?v=office93/);
+  assert.match(index,/\.\/office-projects\.js\?v=office94/);
   assert.match(ui,/href="\.\/app\/#section=tools">‹ Werkzeuge/);
 });
 
@@ -328,8 +328,8 @@ test('die Seite lädt den Office-Client wie der Terminplan, und die Module mit V
   assert.match(seite,/<html lang="de">/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(seite,/@supabase\/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
-  for(const s of ['./office-config.js?v=1','./shared/supabase-client.js?v=office7','./kosten-rechnen.js?v=office8',
-    './kosten-import.js?v=office6','./kosten-assistent.js?v=office8','./kosten-pool.js?v=office5','./vergabe-preise.js?v=3','./kostenberechnung.js?v=office34','./kostenberechnung.css?v=office21',
+  for(const s of ['./office-config.js?v=1','./shared/supabase-client.js?v=office7','./kosten-rechnen.js?v=office9',
+    './kosten-import.js?v=office7','./kosten-assistent.js?v=office9','./kosten-pool.js?v=office6','./vergabe-preise.js?v=3','./kostenberechnung.js?v=office35','./kostenberechnung.css?v=office22',
     './assistant-surface.css?v=office40','./assistant-window.js?v=1'])
     assert.ok(seite.includes(s),'fehlt: '+s);
   assert.ok(seite.indexOf('kosten-rechnen.js')<seite.indexOf('kosten-import.js')&&seite.indexOf('kosten-import.js')<seite.indexOf('kosten-assistent.js')&&
