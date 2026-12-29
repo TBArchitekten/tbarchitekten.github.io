@@ -12,7 +12,7 @@
   const node=typeof module==='object'&&module.exports,api=factory(node?require('./gewerke.js'):root.TBA_GEWERKE);if(node)module.exports=api;else root.TBA_KOSTENVERFOLGUNG=api;
 })(typeof globalThis!=='undefined'?globalThis:this,function(G){
 'use strict';
-const s=v=>v===null||v===undefined?'':String(v).trim(),ISO=/^\d{4}-\d\d-\d\d$/,KG=/^[1-8]\d\d$/;
+const s=v=>v===null||v===undefined?'':String(v).trim(),schlicht=t=>s(t).toLocaleLowerCase('de').replace(/[^\p{L}\p{N}]+/gu,''),ISO=/^\d{4}-\d\d-\d\d$/,KG=/^[1-8]\d\d$/;
 const cent=v=>{if(typeof v==='bigint')return v;if(v===null||v===undefined||v==='')return null;const n=Number(v);return Number.isFinite(n)?BigInt(Math.round(n)):null};
 const abs=c=>c<0n?-c:c,max=(a,b)=>a>b?a:b,min=(a,b)=>a<b?a:b,summe=l=>l.reduce((a,b)=>a+b,0n);
 // a/b, kaufmännisch gerundet
@@ -45,7 +45,7 @@ function ausVergabe(zeile,{L,P,D}){
   const st=zeile?.state||{},lv=st.lv||{},v=st.vergabe||{},r=L.rechne(lv),angebote=Array.isArray(st.angebote)?st.angebote:[],kgs=new Set(Object.keys(lv.kostenvorgaben||{}).filter(k=>KG.test(k)));let zahl=0,frei=0;
   for(const {position:p} of L.allePositionen(lv)){const x=r.positionen.get(p.id);if(KG.test(s(p.kg)))kgs.add(s(p.kg));if(x?.inSumme){zahl++;if(x.gpCent===null)frei++}}
   const out={id:s(zeile.id),nr:s(zeile.ve||lv.ve),titel:s(zeile.titel)||s(lv.titel)||'Vergabe',gewerke:(Array.isArray(lv.gewerke)?lv.gewerke:[]).map(s).filter(Boolean),kgs:[...kgs],lv:null,ohnePreis:frei,angebote:angebote.length,angebot:null,vorschlag:null,
-    auftragAm:ISO.test(s(v.termine?.auftrag))?v.termine.auftrag:'',vergleichId:s(v.kostenvergleich)};
+    auftragAm:ISO.test(s(v.termine?.auftrag))?v.termine.auftrag:'',stand:ISO.test(s(lv.stand))?lv.stand:'',vergleichId:s(v.kostenvergleich)};
   const je=q=>{const m=new Map();for(const [kg,c] of q)if(c)m.set(kg,(m.get(kg)||0n)+c);return m};
   // Ein LV, in dem noch Preise fehlen, sagt nichts über die Kosten.
   if(zahl&&!frei&&r.nettoCent>0n)out.lv={cent:r.nettoCent,je:je(L.kostenkontrolle(lv).map(k=>[k.kg,k.lvCent]))};
@@ -62,7 +62,7 @@ function ausVergabe(zeile,{L,P,D}){
 /* zeile: aus office_kostenvergleiche {id, titel, state}. K: kostenvergleich-kern.js, R: kosten-rechnen.js, kobe: Stand der Kostenberechnung. */
 function ausKostenvergleich(zeile,{K,R,kobe=null}){
   const st=K.normalisiere(zeile?.state||{}),r=K.rechne(st,{R,kobe}),mit=st.zeilen.filter(z=>z.gruppe==='vergleichbar'),out={id:s(zeile.id),nr:'',titel:s(zeile.titel)||s(st.titel)||'Kostenvergleich',gewerke:[],
-    positionen:[...new Set(mit.flatMap(z=>[...z.kobe.positionen.flatMap(id=>kobe?K.gemeint(kobe,z.kobe,id,R):[id]),z.uebernommen?.position]).filter(Boolean))],kgs:[...new Set(mit.flatMap(z=>z.kobe.kgs))],ohneKobe:[],angebote:st.bieter.length,angebot:null,vorschlag:null};
+    positionen:[...new Set(mit.flatMap(z=>[...z.kobe.positionen.flatMap(id=>kobe?K.gemeint(kobe,z.kobe,id,R):[id]),z.uebernommen?.position]).filter(Boolean))],kgs:[...new Set(mit.flatMap(z=>z.kobe.kgs))],ohneKobe:[],stand:[st.stand,...st.bieter.map(b=>b.angebot)].map(s).filter(t=>ISO.test(t)).sort().at(-1)||'',angebote:st.bieter.length,angebot:null,vorschlag:null};
   const erster=st.bieter.find(b=>r.rang[b.id]?.netto===1),nimm=b=>({cent:r.bieter[b.id].wertung.netto,je:new Map()});if(erster)out.angebot=nimm(erster);
   const b=st.bieter.find(x=>x.id===st.vergabe.bieter);if(b&&r.bieter[b.id].wertung.netto>0n)out.vorschlag={...nimm(b),firma:s(b.name),vollstaendig:r.bieter[b.id].vollstaendig};
   // Was angeboten ist und wozu in der Kostenberechnung nichts steht: Steht es dort an anderer Stelle, zählte es doppelt.
@@ -159,9 +159,11 @@ function bilde({budget=null,heute=null,auftraege=[],nachtraege=[],rechnungen=[],
   // Zuerst, wer sagt, was er ersetzt; einer ohne Verknüpfung nimmt sonst, was anderen gehört.
   for(const k of [...vergleiche].sort((a,b)=>Number(!sinn.get(a).length)-Number(!sinn.get(b).length))){
     if(einheiten.some(e=>e.vergleich===k))continue;const l=sinn.get(k);
-    // Richtpreise und die Vergabe, die ihnen folgt, sind eine Einheit, solange die Vergabe selbst noch keinen Preis kennt und beide dasselbe meinen.
+    // Ein Kostenvergleich und die Vergabe derselben Leistung sind eine Einheit: Sie heißen gleich oder meinen dasselbe. Weiß die Vergabe Jüngeres (Auftrag, Angebote, ein
+    // LV, das nach ihm bepreist wurde), ist er überholt.
+    const vergeben=einheiten.filter(e=>(e.vergabe||e.auftrag)&&!e.vergleich),heisst=e=>schlicht(e.titel)===schlicht(k.titel),weiter=e=>cent(e.auftrag?.auftrag_cent)!==null||!!(e.vergabe?.angebot||e.vergabe?.vorschlag)||!!e.vergabe?.lv&&!(k.stand&&e.vergabe.stand&&k.stand>e.vergabe.stand);
     const folgt=e=>{const q=[...alle.values()].filter(x=>passt(e,x,true)),w=deckt(l,q);return w>0n&&w*2n>=wert(l)&&w*10n>=wert(q)*9n};
-    const zu=einheiten.find(e=>e.vergabe&&e.vergabe.vergleichId===k.id&&!e.vergleich)||einheiten.find(e=>e.vergabe&&!e.vergleich&&!hatPreis(e)&&folgt(e));if(zu){zu.vergleich=k;continue}
+    const zu=einheiten.find(e=>e.vergabe&&e.vergabe.vergleichId===k.id&&!e.vergleich)||vergeben.find(e=>!weiter(e)&&(heisst(e)||folgt(e)));if(zu){zu.vergleich=k;continue}if(vergeben.some(heisst))continue;
     // Derselbe Kostenvergleich noch einmal, oder einer zu einer Vergabe, die es schon gibt: Er sagt etwas zu ihr, ist aber keine zweite Leistung.
     const c=katalog.aufloesen(G.ausTitel(k.titel)),da=einheiten.find(e=>e.codes.has(c));if(da&&!l.length){da.vergleich??=k;continue}neu('k:'+k.id,{vergleich:k});
   }

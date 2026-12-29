@@ -19,10 +19,26 @@ Zur Anleitung `docs/KOSTENVERFOLGUNG.md`.
 ## Regeln der Rechnung
 
 - Beträge sind netto in Cent (BigInt); was zu zahlen und einbehalten ist, brutto. Verteilt wird auf den Cent genau (`verteile`), gezeigt auf ganze Euro, die zusammen die Summe ergeben (`ganzeEuro`).
-- Jede Position der Kostenberechnung gehört zu genau einer Einheit: von Hand (`positionen_dazu`, `positionen_weg`), sonst über die Verknüpfung des Kostenvergleichs, sonst über Gewerk und Kostengruppe des LV. Was übrig bleibt, steht je Gewerk als offene Einheit.
+- Jede Position der Kostenberechnung gehört zu genau einer Einheit (nächster Abschnitt). Was übrig bleibt, steht je Gewerk als offene Einheit.
 - Jeder Cent des Unterschieds steht unter genau einer Ursache. Die zufälligen Prüfungen in `tests/office-kostenverfolgung.test.mjs` halten das fest.
 - Eine Vergabe wird erst zur Zeile in `office_auftraege`, wenn es etwas zu ihr festzuhalten gibt: Auftrag, Nachtrag, Rechnung oder eine andere Zuordnung.
 - Welche Kostenberechnung und welcher Stand gelten, sagen `welcheKosten` und `welchesBudget`; die Wahl steht in `office_projekt_angaben` unter `kostenverfolgung`.
+
+## Welche Position wohin gehört
+
+`bilde` geht in dieser Reihenfolge vor; was vergeben ist, bekommt niemand sonst:
+
+1. Von Hand: `positionen_dazu` und `positionen_weg` der Zeile in `office_auftraege`.
+2. Einheiten mit eigenem Preis (Auftrag, Angebote, bepreistes LV), nach Gewerk und Kostengruppe.
+3. Kostenvergleiche: genau die verknüpften Positionen und Kostengruppen, gleich in welchem Gewerk, wie im Kostenvergleich selbst (`gemeint` nimmt bei einer aufgeteilten Position alle Teile). Eine solche Einheit ist `genau` und bekommt nichts über ihr Gewerk; beim Auftrag bleibt `gewerke` deshalb leer. Nennen zwei verschiedene dieselbe Stelle, gehört sie der, die weniger nennt.
+4. Einheiten ohne eigenen Preis, nach Gewerk und Kostengruppe, zuletzt auch auf der Ebene darüber.
+
+Damit nichts zweimal zählt:
+
+- Ein Kostenvergleich und eine Vergabe sind eine Einheit, wenn sie gleich heißen oder fast dieselben Positionen meinen. Es zählt die jüngere Auskunft; Tage geben den Ausschlag, wo es nur ein bepreistes LV gibt.
+- Liegt der größere Teil dessen, was ein Kostenvergleich meint, schon bei einer Einheit mit Preis, ist er überholt (`statt`). Von zwei Kostenvergleichen für dasselbe zählt der jüngere, und der Hinweis nennt, wo die Positionen stehen (`bei`).
+- Abgelegte Vergaben und Kostenvergleiche zählen nur, wenn ein Auftrag auf ihnen beruht (`geltende`).
+- `luecke` nennt Leistungen eines Angebots, zu denen im Budget nichts steht.
 
 ## Datenbank
 

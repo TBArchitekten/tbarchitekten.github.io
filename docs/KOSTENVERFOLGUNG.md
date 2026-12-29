@@ -32,7 +32,7 @@ Jede Vergabe und jeder Kostenvergleich des Projekts ist eine Einheit. Welche Pos
 - bei einer **Vergabe** die Gewerke und Kostengruppen des LV,
 - bei einem **Kostenvergleich** die Positionen und Kostengruppen, die dort verknüpft sind, und nur diese.
 
-Folgt auf einen Kostenvergleich eine Vergabe für dieselbe Leistung, zählt sie, sobald das LV bepreist ist oder Angebote da sind; der Vergleich zählt dann nicht mehr mit. Was niemandem gehört, steht am Ende als «noch offen».
+Gibt es für dieselbe Leistung beides, sind sie eine Einheit, und es zählt die jüngere Auskunft. Was niemandem gehört, steht am Ende als «noch offen».
 
 Steht zu einem Teil eines Angebots im Budget nichts, nennt ihn die Seite. **Position dazunehmen** ordnet zu, was dort an anderer Stelle steht; sonst zählte es doppelt.
 
