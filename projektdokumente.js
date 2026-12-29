@@ -226,9 +226,13 @@ async function ladeProjekt(){
   const {data:docs,error}=await sb.from('office_projektdokumente').select(DOK).eq('project_id',projekt.id);
   if(error)throw error;
   for(const d of docs||[])dokumente[d.art]=d;
-  await Promise.all([ladeZeilen(),ladeTermine()]);planschluesselSetzen();
+  await Promise.all([ladeZeilen(),ladeTermine(),frageModell()]);planschluesselSetzen();
   try{localStorage.setItem(LETZTES,projekt.id)}catch{}
 }
+// Liegt im Projekt ein Modell, zeigt es zu einer Entscheidung, um welche Bauteile es geht.
+let modellDa=false;
+async function frageModell(){modellDa=await window.TBA_MODELL_VERWEIS?.hat(sb,projekt.id)||false}
+const anBauteilen=d=>!!(d.muster?.code||/\bKG\s*\d{3}\b/.test(d.kostenbezug||'')||(Array.isArray(d.optionen)?d.optionen:[]).some(o=>o?.kobe_ref));
 // Daten der Meilensteine (M00 … M11) aus dem Terminplan des Projekts: der Plan der LPH 3 zuerst, sonst der zuletzt
 // geänderte. Nur gelesen; geändert wird ein Termin im Terminplan.
 let termineDa=false;
@@ -1538,6 +1542,7 @@ function detailPanel(art){
     const v=d.vorlage_id&&zeilen.entscheidungsvorlagen.find(x=>x.id===d.vorlage_id);
     verknuepft.push(v?'<li>Vorlage <a href="'+esc(url({projekt:projekt.id,vorlage:v.id}))+'" data-nav>'+esc(K.nummer('entscheidungsvorlagen',v.nr))+' öffnen</a></li>':'<li><button type="button" class="pd-link" data-act="vorlage-anlegen" data-z="'+z.id+'">Vorlage anlegen</button></li>');
   }
+  if(art==='entscheidungsliste'&&modellDa&&anBauteilen(d))verknuepft.push('<li><button type="button" class="pd-link" data-act="im-modell" data-z="'+z.id+'">Im Modell zeigen</button> <span class="meta">die Bauteile, um die es geht, mit den Varianten</span></li>');
   if(art==='ausgaben')verknuepft.push('<li><button type="button" class="pd-link" data-act="austausch" data-z="'+z.id+'">'+(K.istAusgegeben(d)?'Im Austausch ansehen':'Im Austausch vorbereiten')+'</button> <span class="meta">Pläne, Planliste, Nachricht</span></li>');
   if(art==='planliste'&&K.plannummer(d))verknuepft.push('<li><button type="button" class="pd-link" data-act="auf-plan" data-z="'+z.id+'">Auf dem Plan skizzieren</button> <span class="meta">(Skizzenbuch, letzter Index)</span></li>');
   // Aus einer Marke im Skizzenbuch: zurück an die Stelle
@@ -4362,6 +4367,7 @@ root.addEventListener('click',e=>{
   else if(act==='pdf-liste')pdfDialog(art);
   // Austausch (22.12.2026): die Ausgabe mit Plänen vorbereiten und ausgeben, im Reiter daneben.
   else if(act==='gespraech'){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'austausch',gespraech:'neu'},location.origin);else location.href='./austausch.html?'+new URLSearchParams({projekt:projekt.id,gespraech:'neu'})}
+  else if(act==='im-modell')window.TBA_MODELL_VERWEIS.oeffne(projekt.id,{entscheidung:el.dataset.z});
   else if(act==='auf-plan'){const z=zeileVon(el.dataset.z),plan=z&&K.plannummer(z.daten);if(plan){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'skizzen',plan},location.origin);else location.href='./skizzenbuch.html?'+new URLSearchParams({projekt:projekt.id,plan})}}
   else if(act==='skizze'){const k=zeileVon(el.dataset.z)?.daten?.skizze;if(k?.id){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'skizzen',skizze:k.id,marke:k.marke||''},location.origin);else location.href='./skizzenbuch.html?'+new URLSearchParams({projekt:projekt.id,skizze:k.id,marke:k.marke||''})}}
   else if(act==='austausch'){if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind:'austausch',id:el.dataset.z||null},location.origin);else location.href='./austausch.html?'+new URLSearchParams({projekt:projekt.id,...(el.dataset.z?{zeile:el.dataset.z}:{})})}

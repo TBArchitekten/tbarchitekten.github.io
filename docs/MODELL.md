@@ -1,6 +1,6 @@
 # Modell
 
-Das Haus aus Archicad im Office. Sie exportieren eine IFC-Datei, das Office zeigt das Haus, prüft es nach den Modellierregeln des Büros, misst, was das Baurecht braucht, und zählt die Mengen für die Kostenberechnung.
+Das Haus aus Archicad im Office. Sie exportieren eine IFC-Datei, das Office zeigt das Haus, prüft es nach den Modellierregeln des Büros, misst, was das Baurecht braucht, und zählt die Mengen für die Kostenberechnung. An jedem Bauteil steht, was es kostet, woraus es ist und was daran noch zu entscheiden ist.
 
 Öffnen: im Projekt, Reiter **Modell**. Eine IFC-Datei auf dem Desktop des Projekts öffnet ebenfalls hier.
 
@@ -34,7 +34,7 @@ Dann bei jedem Export:
 
 Ziehen dreht, mit zwei Fingern oder der rechten Maustaste verschieben, Rad oder zwei Finger holen heran. Links die Geschosse: Ein Tippen schneidet das Haus auf 1,20 m über dem Fußboden auf. **Von oben** zeigt es wie im Grundriss, **Ganzes Haus** führt zurück.
 
-Ein Bauteil antippen nennt Kostengruppe, Bauteiltyp, Aufbau, Maße und Menge. **Alle Eigenschaften** zeigt, was Archicad mitgegeben hat. **Eindeutige ID kopieren** hilft beim Wiederfinden in Archicad, mit «Suchen & Aktivieren».
+Ein Bauteil antippen nennt Kostengruppe, Bauteiltyp, Aufbau, Maße und Menge, und was das Projekt sonst darüber weiß: Kosten, Entscheidung, Produkt. **Alle Eigenschaften** zeigt, was Archicad mitgegeben hat. **Eindeutige ID kopieren** hilft beim Wiederfinden in Archicad, mit «Suchen & Aktivieren».
 
 ## Prüfen
 
@@ -71,13 +71,53 @@ Liegt der Stand im Projekt, rechnet der Reiter **Baurecht** mit diesen Maßen. S
 
 Ob das Haus frei steht und ob es den Bebauungsplan einhält, sagt kein Modell. Danach fragt das Baurecht.
 
-## Räume und Mengen
+## Räume
 
 **Räume** zeigt den Grundriss mit Namen und Flächen, je Geschoss die Summe und die lichte Höhe bis zur Decke. Ein «~» heißt schräge Decke, im Mittel gemessen. **Als Excel** gibt die Liste mit.
 
-**Mengen** fasst die Bauteile je Kostengruppe zusammen: Wände eine Seite ohne Öffnungen, Decken und Dächer die Oberseite, Fenster und Türen Breite mal Höhe. Abbruch, Möbel und Technik zählen nicht mit.
+## Bauteile
 
-In die Kostenberechnung kommen sie dort über **Mengen aus Archicad**: den abgelegten Stand des Projekts wählen, oder die IFC-Datei selbst. Die Vorschau zeigt wie bei der Excel-Auswertung, was neu, geändert oder entfallen ist; erst «Übernehmen» schreibt.
+**Bauteile** verbindet das Modell mit dem Projekt. Der Faden ist der **Bauteiltyp**: «AW-01» steht an der Wand im Modell, an der Position der Kostenberechnung, als Kürzel am Aufbau und als Code am Muster. «AW 1» und «AW-01» gelten als derselbe.
+
+Oben steht, was die Bauteile des Modells zusammen kosten, netto wie in der Kostenberechnung. Darunter nimmt das Haus die Farbe der Frage an, die Sie stellen:
+
+| Frage | Das Haus zeigt |
+|---|---|
+| Preis | woher der Preis kommt: Angebot, Kennwert oder Annahme. Fehlt an einem Bauteil ein Preis, steht es unter «ohne Preis»; sonst zählt, woher der größte Teil des Betrags stammt. |
+| Entscheidung | entschieden, beim Bauherrn oder noch offen, nach der Entscheidungsliste |
+| Material | die Farbe des Produkts: des entschiedenen, sonst dessen, das im Projekt diesen Code trägt oder im Aufbau steht. Ohne eingetragene Farbe gilt die seines Fotos. |
+
+- Eine Farbe antippen lässt nur diese Bauteile stehen, noch einmal antippen hebt es auf.
+- **Suchen** nimmt mehrere Worte zugleich: «AW-01 EG», «KG 334», «Putz».
+- Ist links ein Geschoss gewählt, zählen nur seine Bauteile.
+- Eine Zeile antippen zeigt ihre Bauteile am Haus und darunter Positionen, Entscheidungen, Produkte und Aufbau. Ein Bauteil im Bild antippen öffnet seine Zeile.
+- **Als Excel** nimmt mit, was in der Liste steht, Bauteil für Bauteil, mit dem Anteil am Betrag.
+
+### Varianten am Haus ansehen
+
+Hat ein Bauteil eine Entscheidung mit Varianten, nennt jede ihren Unterschied zur Kostenberechnung von heute. Antippen zeigt sie: Das Bauteil nimmt ihr Material an, Zeile und Summe rechnen mit. Das geht mit mehreren Entscheidungen zugleich; **Wie gerechnet** führt zurück.
+
+Geändert wird dabei nichts. Entschieden wird in der Entscheidungsliste, und von dort kommt der Preis in die Kostenberechnung.
+
+Den Unterschied gibt es, wenn die Menge der Variante aus der Kostenberechnung stammt und ihr Kennwert ein eingebauter Preis ist. Sonst steht der Grund da, zum Beispiel «nur Material» oder «nicht verknüpft».
+
+### Welche Position zu welchem Bauteil gehört
+
+- Eine Position mit Bauteiltyp gilt für die Bauteile dieses Typs, auch wenn sie in einer anderen Kostengruppe steht, wie Putz und Dämmung einer Wand. Ist das Feld leer, zählt ein Code am Anfang der Bezeichnung: «AW-01 Außenputz».
+- Ohne Bauteiltyp gilt sie für die Bauteile ihrer Kostengruppe, die nicht schon genauer gerechnet sind. Nennt die Bezeichnung eine Art, «Haustür» etwa, gilt sie nur für diese. Das geht auch auf der 2. Ebene: «330» verteilt sich nach der Fläche auf Wände, Fenster und Türen.
+- Was kein Bauteil im Modell hat, die Baustelleneinrichtung etwa, steht unter **Nicht im Modell**.
+
+Über der Liste steht, was nicht zusammenpasst: Bauteiltypen, die in der Kostenberechnung fehlen, und Mengen, die im Modell anders sind. Beides klärt sich dort mit **Mengen aus Archicad**.
+
+### Hin und zurück
+
+**Im Modell zeigen** steht in den Details einer Position, an einer Entscheidung der Entscheidungsliste und beim Produkt unter «Verwendet in». Das Modell zeigt dann nur diese Bauteile; **Alle Bauteile** hebt es auf. Umgekehrt öffnet jede Position, jede Entscheidung und jedes Produkt hier sein Werkzeug.
+
+## Mengen
+
+Gemessen werden Wände auf einer Seite ohne Öffnungen, Decken und Dächer auf der Oberseite, Fenster und Türen Breite mal Höhe. Abbruch, Möbel und Technik zählen nicht mit.
+
+In die Kostenberechnung kommen die Mengen dort über **Mengen aus Archicad**: den abgelegten Stand des Projekts wählen, oder die IFC-Datei selbst. Die Vorschau zeigt wie bei der Excel-Auswertung, was neu, geändert oder entfallen ist; erst «Übernehmen» schreibt.
 
 ## Stände vergleichen
 

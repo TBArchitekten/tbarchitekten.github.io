@@ -39,6 +39,12 @@ insert into public.office_kosten_instances(id,project_id,template_version,projec
      {"id":"p2","kg":"335","titel":"WDVS","modus":"menge","menge":"120","einheit":"m²","mengenquelle":{"art":"manuell"},"kennwert":{"art":"kennwert","wert":""}}],
     "elemente":[],"gruppen":{}}');
 
+-- Ein abgelegtes Modell, wie es die Seite «Modell» beim Projekt festhält: Außenwände in 331 und ein Bodenbelag mit dem Code seines Musters.
+insert into public.office_projekt_angaben(project_id,schluessel,wert,stand,quelle,fundstelle) values
+ ('e1000000-0000-4000-8000-0000000000e1','haus_modell',
+  '{"version":"modell-1","id":"f1000000-0000-4000-8000-0000000000aa","name":"Werkzeughaus.ifczip","geschrieben":"2026-12-20T10:00:00","gemessen":"2026-12-21","werte":{},"belege":{},"raeume":[],"zahlen":{"bauteile":5},
+    "mengen":[{"kg":"331","art":"Wand","typ":"AW-01","n":4,"f":100,"l":40,"v":30},{"kg":"353","art":"Decke","typ":"BO-01","n":1,"f":80,"l":0,"v":1}]}','angegeben','dokument','Werkzeughaus.ifczip');
+
 -- Kostenvergleich «Fenster» mit zwei Bietern.
 insert into public.office_kostenvergleiche(id,project_id,titel,owner_id,state) values
  ('f1000000-0000-4000-8000-0000000000c1','e1000000-0000-4000-8000-0000000000e1','Fenster','a1000000-0000-4000-8000-0000000000a1',

@@ -11,7 +11,7 @@ import { fold, pickByName } from "../_shared/office-tools.mjs";
 import { fassungVon } from "./entscheidung-fassung.mjs";
 import { alle } from "./alle.mjs";
 
-export const VERSION = 'werkzeug-lesen-8';
+export const VERSION = 'werkzeug-lesen-9';
 export const WERKZEUGE = Object.freeze(['terminplan', 'kostenberechnung', 'kostenvergleich', 'vergabe', 'produkte', 'hersteller',
   'mustermappe', 'pages', 'controlling']);
 export const GRENZEN = Object.freeze({ vorgaenge: 120, positionen: 120, produkte: 80, hersteller: 60, punkte: 60, vergaben: 30,
@@ -207,6 +207,37 @@ export function kostenUeberblick(instanz, { R, kostenKontext, kg = '', projekt =
       : alle.length > positionen.length || k.weitere_positionen ? 'Nicht alle Positionen gezeigt: mit einer genaueren Kostengruppe (z. B. 334) lesen.' : '' });
 }
 
+// ---------- Modell und Kostenberechnung zusammen (29.12.2026): je Bauteiltyp, was er kostet, woher der Preis kommt und was daran entschieden ist ----------
+/** Die Mengen aus dem Steckbrief des Modells («haus_modell») in den Spalten der Auswertung, eine Zeile je Kostengruppe, Art und Bauteiltyp */
+export function mengenAusSteckbrief(w) {
+  const l = (Array.isArray(w?.mengen) ? w.mengen : []).filter(x => x?.kg);
+  return { zeilen: [[], ...l.map((x, i) => [s(x.kg, 3), s(x.typ, 40), '', s(x.art, 40), '', '', 'z' + i, Number(x.n) || 1, Number(x.f) || 0, Number(x.l) || 0, Number(x.v) || 0])], teile: l.map((_, i) => i), geraten: [] };
+}
+/** Dieselbe Verbindung wie im Reiter «Bauteile» (modell-verbund.js), in Worten. null, wenn kein Modell im Projekt liegt. */
+export async function modellBauteile(sb, projekt, kobe, { V, R } = {}, { kg = '', suche = '' } = {}) {
+  if (!V || !R || !kobe) return null;
+  const lies = async q => { try { const r = await q; return r?.error ? [] : [].concat(r?.data ?? []); } catch { return []; } };
+  const w = (await lies(sb.from('office_projekt_angaben').select('schluessel,wert').eq('project_id', projekt).eq('schluessel', 'haus_modell').limit(1)))[0]?.wert;
+  if (!w?.id || !w.mengen?.length) return null;
+  const [aufbauten, listen, verwendungen] = await Promise.all([
+    lies(sb.from('office_aufbauten').select('id,kuerzel,name,schichten,stand,archiviert').eq('project_id', projekt).limit(500)),
+    lies(sb.from('office_projektdokumente').select('id').eq('project_id', projekt).eq('art', 'entscheidungsliste').limit(1)),
+    lies(sb.from('office_produkt_verwendungen').select('produkt_id,code,status,raeume').eq('projekt_id', projekt).limit(1000))]);
+  const entscheidungen = listen[0] ? await lies(sb.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id', listen[0].id).order('nr', { ascending: true }).limit(1000)) : [];
+  const ids = [...new Set([...verwendungen.map(v => v.produkt_id), ...aufbauten.flatMap(a => (a.schichten || []).map(x => x?.produkt)), ...entscheidungen.flatMap(z => (z.daten?.optionen || []).map(x => x?.produkt_id))].filter(x => UUID.test(String(x || ''))))];
+  const produkte = ids.length ? await lies(sb.from('office_produkte').select('id,name,hersteller').in('id', ids).limit(1000)) : [];
+  let v; try { v = V.verbinde({ mengen: mengenAusSteckbrief(w), kobe, aufbauten, entscheidungen, verwendungen, produkte }); } catch { return null; }
+  if (!v.kobe) return null;
+  const m = x => Number(x).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), e = c => R.euro(c), ws = woerter(suche), stamm = String(kg || '').replace(/0+$/u, '');
+  const name = g => 'KG ' + g.kg + ' ' + [g.typ || g.arten.join(', '), g.aufbau?.name].filter(Boolean).join(' '), menge = g => [g.n + (g.n === 1 ? ' Bauteil' : ' Bauteile'), g.f > 0 ? m(g.f) + ' m²' : g.l > 0 ? m(g.l) + ' m' : g.v > 0 ? m(g.v) + ' m³' : ''].filter(Boolean).join(', ');
+  const entscheidung = ({ e: x }) => 'E-' + String(x.nr ?? '').padStart(2, '0') + ' ' + s(x.thema, 120) + ': ' + V.WEG[x.weg] + (x.wahl ? ' (Variante ' + x.wahl + ')' : '') + (x.bis && x.weg !== 'entschieden' ? ', bis ' + x.bis : '') + (x.wahl ? '' : x.optionen.slice(0, 6).map(o => { const q = V.variante(x, o.id); return ', ' + s(o.id, 3) + ' ' + s(o.text, 80) + ' ' + (q.mehr === undefined ? '(' + q.grund + ')' : q.mehr === 0n ? '(wie gerechnet)' : R.euro(q.mehr, { vorzeichen: true })); }).join(''));
+  const zeile = g => name(g) + ': ' + menge(g) + '; ' + (g.cent === null ? (g.positionen.length ? 'ohne Preis' : 'steht nicht in der Kostenberechnung') : e(g.cent) + ' netto, ' + (g.offen ? 'ein Preis fehlt' : 'überwiegend ' + V.PREIS[g.preis])) + g.entscheidungen.map(x => '; ' + entscheidung(x)).join('') + (g.produkte.length ? '; Produkt: ' + g.produkte.slice(0, 4).map(x => s([x.produkt.hersteller, x.produkt.name].filter(Boolean).join(' '), 100) + (x.status ? ' (' + x.status + ')' : '')).join(', ') : '');
+  const alle = v.gruppen.filter(g => (!stamm || g.kg.startsWith(stamm)) && trifft([name(g), ...g.positionen.map(q => q.pos.titel), ...g.entscheidungen.map(x => x.e.thema), ...g.produkte.map(x => x.produkt.name)].join(' '), ws)), da = alle.length || !ws.length ? alle : v.gruppen;
+  return kompakt({ modell: s(w.name, 160), stand: tag(w.geschrieben) || tag(w.gemessen), summe_netto: geld(v.summe.cent), davon_angebot: geld(v.summe.je.angebot), davon_kennwert: geld(v.summe.je.kennwert), davon_annahme: geld(v.summe.je.annahme),
+    ohne_preis: v.gruppen.filter(g => g.preis === 'ohne').slice(0, 30).map(g => name(g) + ', ' + menge(g)), andere_menge_als_im_modell: v.andereMenge.slice(0, 20).map(x => 'KG ' + x.p.kg + ' ' + s(x.titel, 80) + (x.p.bauteiltyp ? ' (' + s(x.p.bauteiltyp, 20) + ')' : '') + ': Kostenberechnung ' + m(x.andereMenge.kobe) + ' ' + x.andereMenge.einheit + ', Modell ' + m(x.andereMenge.modell) + ' ' + x.andereMenge.einheit),
+    bauteile: da.slice(0, GRENZEN.positionen).map(zeile), hinweis: 'Je Bauteiltyp des Modells, verbunden über Bauteiltyp und Kostengruppe. Im Reiter «Modell» unter «Bauteile» leuchtet jeder Typ am Haus, und die Varianten einer Entscheidung lassen sich dort ansehen.' });
+}
+
 // ---------- Vergabe: je Vergabeeinheit LV, Kostenkontrolle, Angebote, Termine, Vorschlag ----------
 const angebotsWert = a => { const x = a?.gaeb?.summen || {}; for (const k of ['nachNachlass', 'netto', 'total']) if (x[k] !== null && x[k] !== undefined && x[k] !== '') return Number(x[k]);
   const v = a?.gaeb?.summe; return v === null || v === undefined || v === '' ? null : Number(v); };
@@ -314,7 +345,7 @@ export async function projektFuer(sb, ref) { const r = await projekt(sb, ref); r
 /**
  * @param {any} sb Client mit der Sitzung der Person (RLS).
  * @param {any} a {werkzeug, project, phase?, suche?, von?, bis?, nur_offen?, kg?, ve?}
- * @param {{R?:any, K?:any, L?:any, P?:any, AF?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
+ * @param {{R?:any, K?:any, L?:any, P?:any, AF?:any, V?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
  */
 export async function werkzeugLesen(sb, a = {}, deps = {}) {
   const werkzeug = String(a?.werkzeug || '').toLowerCase().trim();
@@ -345,7 +376,8 @@ export async function werkzeugLesen(sb, a = {}, deps = {}) {
     const staende = muss(await sb.from('office_kosten_versions').select('id,instance_id,label,created_at,abgegeben_am,abgegeben_an').in('instance_id', rows.map(r => r.id)).order('created_at', { ascending: false }).limit(60), 'staende') || [];
     const letzte = [...staende].filter(v => v.abgegeben_am).sort((x, y) => String(y.abgegeben_am).localeCompare(String(x.abgegeben_am)))[0];
     if (letzte) letzte.state = muss(await sb.from('office_kosten_versions').select('state').eq('id', letzte.id).maybeSingle(), 'stand')?.state || null;
-    return { ...kopf, kostenberechnungen: rows.map(r => {
+    const bauteile = await modellBauteile(sb, P.id, rows[0], deps, { kg, suche: a?.suche });
+    return { ...kopf, ...(bauteile ? { modell_bauteile: bauteile } : {}), kostenberechnungen: rows.map(r => {
       try { return kostenUeberblick(r, { ...deps, kg, projekt: label(P), staende }); }
       catch (e) { return { phase: s(r.phase, 12), fehler: /too_large/u.test(String(e?.message)) ? 'Zu viele Positionen zum Lesen; bitte im Werkzeug ansehen.' : 'nicht lesbar' }; }
     }) };

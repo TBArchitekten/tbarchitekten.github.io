@@ -14,7 +14,7 @@ import { toContext as vergleichKontext } from '../../supabase/functions/office-k
 const require = createRequire(import.meta.url);
 const deps = { R: require('../../supabase/functions/office-kosten-ai/kosten-rechnen.js'), K: require('../../supabase/functions/office-kostenvergleich-ai/kostenvergleich-kern.js'),
   L: require('../../supabase/functions/office-werkzeug-lesen/lv-kern.js'), P: require('../../supabase/functions/office-werkzeug-lesen/preisspiegel-kern.js'), AF: require('../../supabase/functions/office-werkzeug-lesen/anforderungen-kern.js'),
-  kostenKontext, vergleichKontext };
+  V: require('../../modell-verbund.js'), kostenKontext, vergleichKontext };
 
 const env = Object.fromEntries(execFileSync('supabase', ['status', '-o', 'env'], { encoding: 'utf8' }).split(/\r?\n/)
   .map(l => /^([A-Z0-9_]+)=("?)(.*)\2$/.exec(l.trim())).filter(Boolean).map(m => [m[1], m[3]]));
@@ -83,6 +83,12 @@ await pruefe('Projektleitung: Kostenberechnung rechnet wie das Werkzeug, Positio
   const kg = await lies(A, 'kostenberechnung', { kg: '330' });
   assert.deepEqual(kg.kostenberechnungen[0].positionen.map(p => p.id), ['p1', 'p2']);
 });
+await pruefe('Projektleitung: Was jedes Bauteil des Modells kostet und was daran entschieden ist', async () => {
+  const b = (await lies(A, 'kostenberechnung')).modell_bauteile;
+  assert.deepEqual([b?.modell, b?.stand, b?.summe_netto, b?.davon_angebot], ['Werkzeughaus.ifczip', '2026-12-20', '9000.00', '9000.00'], JSON.stringify(b));
+  assert.equal(b.bauteile.length, 2);
+  assert.match(b.bauteile[1], /BO-01.*steht nicht in der Kostenberechnung; E-01 Boden Flure: entschieden \(Variante A\); Produkt: /);
+});
 await pruefe('Projektleitung: Kostenvergleich, Vergabe, Produkte, Hersteller', async () => {
   const kv = await lies(A, 'kostenvergleich');
   assert.equal(kv.inhalt[0].summen.bieter.b2.rang, 1, JSON.stringify(kv).slice(0, 800));
@@ -131,5 +137,5 @@ await pruefe('Kein Office-Mitglied: nicht einmal das Projekt', async () => {
   assert.equal(r.status, 'project_not_found');
   assert.deepEqual(r.kandidaten, []);
 });
-console.log(gezaehlt + ' von 6 Prüfungen bestanden.');
-if (gezaehlt !== 6) process.exitCode = 1;
+console.log(gezaehlt + ' von 7 Prüfungen bestanden.');
+if (gezaehlt !== 7) process.exitCode = 1;

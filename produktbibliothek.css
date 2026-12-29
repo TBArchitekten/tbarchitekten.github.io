@@ -243,3 +243,5 @@ label.btn:focus-within{outline:2px solid var(--pb-link);outline-offset:2px}
   border-radius:var(--m-radius-card);background:var(--m-surface-raised);font-size:13px;color:var(--m-ink-soft);line-height:1.5}
 .pb-hilfe-text p{margin:0 0 8px}.pb-hilfe-text p:last-child{margin:0}
 .im-reiter .pb-back[href^="./app/"]{display:none}
+.pb-im-modell{display:block;min-height:32px;padding:0}
+.pb-im-modell[hidden]{display:none}

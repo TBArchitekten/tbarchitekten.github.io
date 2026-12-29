@@ -50,7 +50,11 @@ async function einrichten(el,o={}){
   /* gruppen: [{ids oder netze, farbe}]; leer: Das Haus steht wieder ganz da */
   function hervor(gruppen,{geister:g=true}={}){
     leere(farbig);const l=gruppen.map(x=>({farbe:x.farbe,n:(x.netze||x.ids.map(id=>D?.netze.get(id))).filter(Boolean)})).filter(x=>x.n.length);zurueck(g&&l.length>0);
-    for(const x of l){const m=new T.Mesh(netz(x.n.map(q=>[q.d,0,q.d.length])),lack(x.farbe,{transparent:true}));m.userData.eigen=true;m.renderOrder=5;farbig.add(m);const k=x.n.map(q=>q.kanten).filter(Boolean);if(k.length){const s=new T.LineSegments(striche(k),new T.LineBasicMaterial({color:new T.Color(x.farbe).multiplyScalar(.55)}));s.userData.eigen=true;s.renderOrder=6;farbig.add(s)}}male();
+    for(const x of l){
+      // Glas bleibt Glas: Die Scheiben bekommen einen Hauch der Farbe, der Rahmen die ganze.
+      const fest=[],glas=[];for(const q of x.n){const g=q.glas>=0?q.glas:q.d.length;if(g)fest.push([q.d,0,g]);if(g<q.d.length)glas.push([q.d,g,q.d.length])}
+      for(const [teil,dazu,rang] of [[fest,{transparent:true},5],[glas,{transparent:true,opacity:.4,depthWrite:false},7]]){if(!teil.length)continue;const m=new T.Mesh(netz(teil),lack(x.farbe,dazu));m.userData.eigen=true;m.renderOrder=rang;farbig.add(m)}
+      const k=x.n.map(q=>q.kanten).filter(Boolean);if(k.length){const s=new T.LineSegments(striche(k),new T.LineBasicMaterial({color:new T.Color(x.farbe).multiplyScalar(.55)}));s.userData.eigen=true;s.renderOrder=6;farbig.add(s)}}male();
   }
   /* Räume als Flächen auf dem Boden, mit Namen: [{id, farbe, name, mass}] */
   function raeume(l){

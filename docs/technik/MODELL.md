@@ -11,6 +11,9 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/MODELL.md`
 | `modell-arbeiter.js`, `modell-leser.js` | Worker und der Weg zu ihm. Die Kostenberechnung nimmt denselben Weg. |
 | `modell-3d.js` | Das Bild mit three.js `0.180.0`: ein Netz je Bauteilart, gezeichnet nur bei Änderung; Schnitt mit einer Ebene, die Schnittflächen sind die Innenseiten in Dunkel. |
 | `modell-bcf.js` | BCF 2.1. Die Kennung eines Befunds folgt aus Projekt und Regel. Blickwinkel sind dort auf 45 bis 60 Grad beschränkt; die Kamera rückt entsprechend heran. |
+| `modell-verbund.js` | Verbindet die Bauteile mit Kostenberechnung, Aufbauten, Entscheidungen und Produkten: `verbinde`, `auswahl`, `suche`, `variante`, `betrag`, `ziel`. Rein; dieselbe Datei liegt in `supabase/functions/_office` für die Assistenten, ein Test hält beide gleich. |
+| `modell-bauteile.js` | Der Reiter «Bauteile»: Farben, Liste, Varianten, Excel. Liest `office_kosten_instances`, `office_aufbauten`, die Entscheidungsliste, `office_produkt_verwendungen`, `office_produkte`; schreibt nichts. |
+| `modell-verweis.js` | «Im Modell zeigen» in Kostenberechnung, Listen und Produktbibliothek: `hat(sb, projekt)`, `oeffne(projekt, ziel)`. |
 | `modell.html`, `modell.js`, `modell.css` | Die Seite. |
 
 **Warum selbst messen.** Archicad gibt Mengen nur mit, wenn der Übersetzer es sagt; ab Version 24 standardmäßig nicht. Gemessen wird deshalb immer, an Beispielen gegen die Mengen aus Archicad geprüft (Rauminhalt bis 0,5 %, Wandseiten bis 3 %). Steht in der Datei eine Netto-Menge, gilt sie.
@@ -23,8 +26,18 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/MODELL.md`
 
 **Wer es liest.** `vomProjekt` in `vorschriften-pruefen.js` nimmt `modell` nach dem Eingetragenen und vor dem Gelesenen, bei mehreren Häusern nur für das genannte (`haus`). Auf dem Server lesen es `_office/vorschriften-lesen.mjs` und `_office/werkzeug-lesen.mjs` (`modellLesen`: Räume und Mengen in Worten für den Assistenten). `projektangaben-kern.js` schreibt die Zeile im Panorama.
 
+**Wie verbunden wird.** `code()` macht aus «AW 1», «aw-01» und «AW-01» denselben Schlüssel. Eine Gruppe ist Kostengruppe und Code, ohne Code Kostengruppe und Bauteilart. Zuerst kommen die Positionen mit Bauteiltyp (mit Rezept der ganze Typ, sonst die Bauteile ihrer Kostengruppe, steht sie in einer anderen, wieder alle) und die eingelesenen ohne Typ (`ac:ohne-334:334`); danach die Positionen der 3. und zuletzt der 2. Ebene, nur für Bauteile, die noch nichts haben. Hat eine Kostengruppe Positionen je Typ, gehört eine weitere ohne Typ keinem einzelnen Bauteil. Der Betrag verteilt sich nach dem Maß der Einheit, `teileAuf` ohne Rundungsrest: Die Gruppen ergeben zusammen auf den Cent die Positionen.
+
+**Preis eines Bauteils.** `HERKUNFT` ordnet die Arten der Kostenberechnung in Angebot, Kennwert und Annahme. Fehlt ein Preis, gilt «ohne»; sonst die Art mit dem größten Betrag. Die Summen über der Liste rechnen je Position, nicht je Bauteil.
+
+**Varianten.** Gemeint ist die Position in `kobe_ref`, bei einem gemeinsamen Code auch die einzige Position eines anderen Bauteils mit diesem Code. Der Unterschied ist Kennwert mal Menge der Position minus ihr Betrag. Preise nur für das Material (`NUR_MATERIAL`) werden nicht verglichen.
+
+**Ziele.** `modell.html#position=`, `#typ=`, `#entscheidung=` und `#produkt=` öffnen den Reiter mit nur diesen Bauteilen. In der App geht ein offenes Modell selbst hin (`TBA_OFFICE_TOOL.ziel`, `geheHin` in `app/work.js`), ebenso eine offene Kostenberechnung mit `#tab=positionen&position=`.
+
+**Assistenten.** `modellBauteile` in `_office/werkzeug-lesen.mjs` baut aus den Mengen des Steckbriefs dieselben Zeilen und gibt je Bauteiltyp Betrag, Herkunft des Preises, Entscheidung mit Varianten und Produkt, zusammen mit der Kostenberechnung.
+
 **Regeln des Landes.** `TBA_VORSCHRIFTEN_BLATT.zahlenVon(land)` gibt die geltenden Zahlen mit ihrer Fundstelle; geprüft werden lichte Höhe, Höhe unter der Schräge und Fensterfläche. In kleinen Wohnhäusern ist die Höhe in einigen Ländern frei, dann entfällt die Prüfung.
 
 **Vorrat.** Geladene Stände bleiben in der Cache Storage des Browsers (`tba-modelle`, die letzten vier), damit ein Modell nicht bei jedem Öffnen neu kommt. Ohne Anmeldung wird er geleert.
 
-**Tests.** `tests/office-modell.test.mjs` rechnet ohne web-ifc an `tests/fixtures/ifc-haus.mjs`: ein erfundenes Haus als IFC-Text und als Dreiecke, sauber, mit eingebauten Fehlern und als nächster Stand. `tests/browser/office-modell.chromium.mjs` liest dieselbe Datei mit web-ifc und sieht im Bild nach, ob das Richtige leuchtet.
+**Tests.** `tests/office-modell.test.mjs` rechnet ohne web-ifc an `tests/fixtures/ifc-haus.mjs`: ein erfundenes Haus als IFC-Text und als Dreiecke, sauber, mit eingebauten Fehlern und als nächster Stand. `tests/browser/office-modell.chromium.mjs` liest dieselbe Datei mit web-ifc und sieht im Bild nach, ob das Richtige leuchtet. `tests/office-modell-verbund.test.mjs` und `tests/browser/office-modell-bauteile.chromium.mjs` hängen eine erfundene Kostenberechnung, Entscheidungen und Produkte daran (`tests/fixtures/modell-verbund.mjs`).

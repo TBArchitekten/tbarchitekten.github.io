@@ -52,7 +52,7 @@ test('Reiter: Terminplan und Kostenberechnung sind Ansichten von Work, mit eigen
   assert.match(projects,/if\(typeof onCreated==='function'\)\{window\.ISABELLA_APP\?\.closeModal\?\.\(\);onCreated\(data\.id\);return\}/);
   // Nur eine Kostenberechnung «anlegen» im Rahmen; abgebrochen meldet die Seite selbst.
   assert.match(work,/e\.origin!==location\.origin\|\|e\.data\?\.tbaOfficeTool!=='abgebrochen'/);
-  for(const v of ['work.js?v=office128','shell.js?v=office100','office-projects.js?v=office94','work-polish.css?v=11','work-buckets.css?v=6'])
+  for(const v of ['work.js?v=office129','shell.js?v=office100','office-projects.js?v=office94','work-polish.css?v=11','work-buckets.css?v=6'])
     assert.ok(index.includes(v),'Version fehlt: '+v);
 });
 
@@ -65,11 +65,11 @@ test('Werkzeugseiten im Rahmen: ohne Rücksprung, nie die App im Rahmen, Revisio
   assert.match(kbCss,/\.im-reiter \.kb-back,\.im-reiter \.kb-head \.kicker,\.im-reiter \.kb-head h1\{display:none\}/);
   assert.match(tp,/\$\('#officePlanLabel'\)\.textContent=IN_WORK&&phase\?phase:\[title,phase\]\.filter\(Boolean\)\.join\(' · '\);/);
   assert.match(tp,/window\.TBA_OFFICE_TOOL=Object\.freeze\(\{\n\s*kind:'terminplan',\n\s*revision:\(\)=>serverRevision,\n\s*pending:\(\)=>!!\(pendingSave\|\|inFlightSave\),/);
-  assert.match(kb,/window\.TBA_OFFICE_TOOL=Object\.freeze\(\{kind:'kosten',revision:\(\)=>serverRevision,pending:\(\)=>ausstehend\|\|laeuft,flush:\(\)=>speichernJetzt\(\)\}\)/);
+  assert.match(kb,/window\.TBA_OFFICE_TOOL=Object\.freeze\(\{kind:'kosten',revision:\(\)=>serverRevision,pending:\(\)=>ausstehend\|\|laeuft,flush:\(\)=>speichernJetzt\(\),ziel:/);
   assert.match(kb,/if\(IM_REITER\)\{fehler\('Bitte in TBA Office neu anmelden\.'\);return\}/);
   assert.match(kb,/if\(IM_REITER\)dialog\.addEventListener\('close',\(\)=>\{if\(!angelegt\)window\.parent\.postMessage\(\{tbaOfficeTool:'abgebrochen'\},location\.origin\)\},\{once:true\}\)/);
   assert.match(kbHtml,/kostenberechnung\.css\?v=office22/);
-  assert.match(kbHtml,/kostenberechnung\.js\?v=office35/);
+  assert.match(kbHtml,/kostenberechnung\.js\?v=office36/);
 });
 
 test('Im Rahmen leiht die Seite die Brücke der App (die App nimmt nur den Hauptrahmen an)',()=>{
@@ -117,7 +117,7 @@ test('Reiter Mustermappe, Produkte, Hersteller: Mappen je Projekt, eine Seite je
   assert.match(work,/if\(kind==='mustermappe'\)\{const frame=pane\.querySelector\('iframe'\);if\(frame\)await flushToolFrame\(frame\);showToolFrame\(pane,kind,pid,true\);return\}/);
   assert.match(work,/if\(frame&&pane\.dataset\.creating==='1'\)return;\n rememberToolPick\(pid,kind,pick\);/);
   // Produkte und Hersteller: eine Seite je Projekt, mit ?projekt=; Work verfolgt dort keine Fassung.
-  assert.match(work,/produkte:\{page:'\.\.\/produktbibliothek\.html',name:'Produkte',single:true,\n  src:pid=>'\.\.\/produktbibliothek\.html\?projekt='\+encodeURIComponent\(pid\)\}/);
+  assert.match(work,/produkte:\{page:'\.\.\/produktbibliothek\.html',name:'Produkte',single:true,\n  src:pid=>\{const z=produktZiel;produktZiel='';return '\.\.\/produktbibliothek\.html\?projekt='\+encodeURIComponent\(pid\)\+\(z\?'&id='\+encodeURIComponent\(z\):''\)\}\}/);
   assert.match(work,/hersteller:\{page:'\.\.\/herstellerkatalog\.html',name:'Hersteller',single:true,\n  src:pid=>'\.\.\/herstellerkatalog\.html\?projekt='\+encodeURIComponent\(pid\)\}/);
   assert.match(work,/if\(tool\.single\)\{if\(!pane\.querySelector\('\.work-tool-stage iframe'\)\)showToolFrame\(pane,kind,pid\);return\}/);
   assert.match(work,/const tool=WORK_TOOLS\[kind\];\n if\(tool\.single\)return;/);

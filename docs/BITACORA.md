@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-29 · Modell: jedes Bauteil mit Kosten, Material und Entscheidung · Claude
+- Qué cambió y por qué: Gari, 29.12.2026: Andere Programme verbinden das IFC-Modell mit der Kostenberechnung; wir gehen weiter und verbinden es auch mit Produktbibliothek, Mustern und allem, was im System zusammengehört. Bisher kannte der Reiter «Modell» nur Mengen je Kostengruppe. Jetzt ist jedes Bauteil der Zugang zu dem, was das Projekt darüber weiß.
+  - **Der Faden ist der Bauteiltyp** («AW-01»): Er steht im Modell, an der Position, am Aufbau und am Muster. Verknüpft wird von selbst; niemand legt Filter oder Vorlagen an. Fehlt er, helfen Code oder Art in der Bezeichnung, dann die Kostengruppe, auch auf der 2. Ebene.
+  - **Der Reiter «Bauteile»** (vorher «Mengen»): Das Haus nimmt die Farbe der Frage an. Preis: Angebot, Kennwert, Annahme, ohne Preis. Entscheidung: entschieden, beim Bauherrn, offen. Material: die Farbe des Produkts, auch aus seinem Foto. Darunter Summe, Suche, Liste; eine Zeile zeigt ihre Bauteile, ein Bauteil seine Zeile. Ein Geschoss links rechnet mit. Excel nimmt mit, was dasteht.
+  - **Varianten am Haus:** Jede Variante einer Entscheidung nennt ihren Unterschied zur Kostenberechnung von heute; angetippt nimmt das Haus ihr Material an, und die Summe rechnet mit. Geändert wird nichts.
+  - **Hin und zurück:** «Im Modell zeigen» in den Details einer Position, an einer Entscheidung und beim Produkt; umgekehrt führt jede Zeile in ihr Werkzeug. In der App bleiben beide Reiter offen und gehen selbst an die Stelle.
+  - **Was nicht passt,** steht über der Liste: Bauteiltypen ohne Position, Mengen, die im Modell anders sind.
+  - **Assistenten:** Zur Kostenberechnung bekommen sie je Bauteiltyp Betrag, Herkunft des Preises, Entscheidung mit Varianten und Produkt.
+- Archivos: `modell-verbund.js` (neu, Kopie in `supabase/functions/_office`), `modell-bauteile.js`, `modell-verweis.js` (neu), `modell.{js,css,html}`, `modell-3d.js` (Glas bleibt Glas), `app/work.js`, `kostenberechnung.{js,html}`, `projektdokumente.{js,html}`, `produktbibliothek.{js,css,html}`, `_office/werkzeug-lesen.mjs`, `office-werkzeug-lesen/index.ts`, Tests, `docs/MODELL.md`, `docs/technik/MODELL.md`, `docs/OFFICE-SYSTEM.md`, `kostenberechnung-hilfe.html`.
+- Base de datos: ninguna.
+- Deploy de funciones: `office-werkzeug-lesen` nach dem Zusammenführen, noch nicht geschehen.
+- Cómo se probó: am erfundenen Haus mit erfundenen Preisen: zwölf Prüfungen des Kerns (die Zeilen ergeben auf den Cent die Kostenberechnung; Rezept, 2. und 3. Ebene, Aufteilung, Varianten, Suche, der Weg zurück), acht Browserprüfungen in Chromium und WebKit, darunter beide Reiter in der App und das Telefon; Lesen mit dem echten Schema; 30.000 Bauteile verbindet der Kern in einer Viertelsekunde.
+- Aprendizaje: Eine Datei, die im Test erst nach `DOMContentLoaded` bereitlag, fehlte der Seite manchmal; Vorgaben gehören ganz an den Anfang.
+- Quedó pendiente o sin probar: ein Modell aus einem wirklichen Projekt; noch liegt keines im Office. Räume mit ihren Bodenbelägen, Mustermappe und Pages, Vergabe und Termine am Modell.
+- Nachtrag: PR #527 wurde am 29.12.2026 um 10:28 zusammengeführt; `office-kosten-ai`, `office-kostenvergleich-ai`, `office-werkzeug-lesen` und `office-projekt-check` ausgeliefert um 10:29, 33 Dateien verglichen, alle gleich.
+- PR: #528
+
+---
+
 ### 2026-12-29 · Kostenberechnung: ein Betrag für mehrere Kostengruppen · Claude
 - Qué cambió y por qué: Der Kostenbeitrag eines Fachplaners gilt für drei Kostengruppen, ein Holzbauangebot für Wand und Dach, ein BKI-Wert für die ganze 2. Ebene. Bisher stand so ein Betrag in einer Kostengruppe (und fehlte in den anderen), oder jemand verteilte ihn im Kopf und schrieb es in den Kommentar. Jetzt steht das Ganze einmal da, daneben die Anteile.
   - **Prozent, Betrag oder Rest:** Der Rest nimmt die Rundung auf, die Summe bleibt auf den Cent. Beim Kennwert je m² gilt das nach Umsatzsteuer, Index und Regionalfaktor.

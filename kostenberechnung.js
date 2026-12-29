@@ -271,8 +271,13 @@ async function ladeKostenberechnung(id){
   }
   ui.tab=tabAusHash()||'uebersicht';ui.zu=ladeZu();ui.seit=new URLSearchParams(location.hash.slice(1)).get('seit')||'';
   render();
-  void ladeStaende();void ladeProjektangabe();void ladeEntscheidungen();
+  void ladeStaende();void ladeProjektangabe();void ladeEntscheidungen();zuPosition(new URLSearchParams(location.hash.slice(1)).get('position'));
+  void window.TBA_MODELL_VERWEIS?.hat(sb,doc.project_id).then(da=>{if(da&&!istArchiv){hatModell=true;if(ui.auswahl)render()}});
 }
+// Aus dem Modell oder einem anderen Werkzeug: gleich bei einer Position (#tab=positionen&position=…)
+let hatModell=false;
+function zuPosition(id){const p=id&&(st?.positionen||[]).find(x=>x.id===id);if(p)geheZu({art:'position',kg:p.kg,id:p.id})}
+const imModell=p=>hatModell&&(p.bauteiltyp||R.ebene(p.kg)>1)&&p.status!=='entfaellt'?'<button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="im-modell" data-id="'+esc(p.id)+'">Im Modell zeigen</button>':'';
 // Kostenvorgabe aus den Angaben zum Projekt (22.12.2026): dieselbe Zahl steht nur einmal im Projekt; hier genügt ein Klick.
 let angabe=null,leitidee=null;
 async function ladeProjektangabe(){
@@ -346,7 +351,7 @@ window.addEventListener('beforeunload',e=>{if(ausstehend||laeuft){e.preventDefau
 // Am Tablet verschwindet eine Seite ohne Rückfrage, wenn jemand die App wechselt: dann gleich speichern, nicht erst nach der Pause (23.12.2026).
 document.addEventListener('visibilitychange',()=>{if(document.hidden)void speichernJetzt()});
 // Für Work (Reiter): Revision und ausstehende Speicherung abfragen; vor dem Schließen des Rahmens speichern.
-window.TBA_OFFICE_TOOL=Object.freeze({kind:'kosten',revision:()=>serverRevision,pending:()=>ausstehend||laeuft,flush:()=>speichernJetzt()});
+window.TBA_OFFICE_TOOL=Object.freeze({kind:'kosten',revision:()=>serverRevision,pending:()=>ausstehend||laeuft,flush:()=>speichernJetzt(),ziel:z=>zuPosition(z?.position)});
 function sichernAlsDatei(){
   const blob=new Blob([JSON.stringify({kostenberechnung:doc?.id,revision:serverRevision,state:st},null,2)],{type:'application/json'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Kostenberechnung-'+(doc?.project_number||'')+'-'+heuteIso()+'.json';
@@ -1297,7 +1302,7 @@ function panelPosition(p,r){
       'Offen: '+esc(r.fehlt.map(f=>({kg:'Kostengruppe',menge:'Menge',betrag:'Betrag',kennwert:'Kennwert',mengenquelle:'Herkunft der Menge',quelle:'Quelle',fundstelle:'Fundstelle',aufteilung:'Aufteilung'}[f]||f)).join(', ')))+'</p>'+
     (gruppe?'<p class="meta hinweis">Gilt für die ganze KG '+esc(p.kg)+'. Ihre Unter-Kostengruppen ohne eigene Position gelten als enthalten.</p>':'')+
     (p.assistent?'<p class="meta">Vom Assistenten vorgeschlagen, übernommen am '+esc(datum(p.assistent))+'.</p>':'')+
-    (KG_MUSTER.test(String(p.kg||''))?'<p class="kl-neu-zeile" style="margin:8px 0 0"><button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="kg" data-kg="'+esc(p.kg)+'">Zur KG '+esc(p.kg)+'</button>'+klNeuKnopf(p.kg,p.id)+'</p>':'')+
+    (KG_MUSTER.test(String(p.kg||''))?'<p class="kl-neu-zeile" style="margin:8px 0 0"><button type="button" class="btn btn-quiet" style="padding:0;min-height:0" data-act="kg" data-kg="'+esc(p.kg)+'">Zur KG '+esc(p.kg)+'</button>'+imModell(p)+klNeuKnopf(p.kg,p.id)+'</p>':'')+
     panelKlaerungen(klFuerPosition(p.id))+
     (P&&p.modus!=='betrag'&&!g?'<div class="pool-auf"><button type="button" class="btn" data-act="pool" data-id="'+esc(p.id)+'">Kennwert aus eigenen Projekten</button>'+
       '<span class="meta">'+(istArchiv?'Vergleichen mit den anderen Kostenberechnungen des Büros.':'Werte mit Herkunft aus den Kostenberechnungen des Büros, auch aus dem Kostenarchiv.')+'</span></div>':'')+
@@ -2020,6 +2025,7 @@ root.addEventListener('click',ev=>{
   if(act==='drucken'){if(ui.tab!=='bericht'){ui.tab='bericht';render()}setTimeout(()=>window.print(),50);return}
   if(act==='import'&&kannBearbeiten){dialogImport();return}
   if(act==='neu-verteilen'&&kannBearbeiten){const r=I.neuVerteilen(st);if(r){st=r.state;ui.meldung='Mengen neu verteilt: '+r.bericht.neu+' neue, '+r.bericht.aktualisiert+' aktualisierte Positionen'+(r.bericht.entfernt?', '+r.bericht.entfernt+' ohne Menge aus der Auswertung':'')+vonHandText(r.bericht)+'.';geaendert();render()}return}
+  if(act==='im-modell'){window.TBA_MODELL_VERWEIS.oeffne(doc.project_id,{position:d.id});return}
   if(act==='bauteile'){const p=(st.positionen||[]).find(x=>x.id===d.id);if(p)void dialogBauteile(p);return}
   if(act==='sichern'){sichernAlsDatei();return}
   if(act==='klassifizierung'){klassifizierungLaden();return}
@@ -2210,7 +2216,7 @@ dialog.addEventListener('click',ev=>{if(ev.target.closest('[data-gw-act="neu"]')
 dialog.addEventListener('change',ev=>{const el=ev.target.closest('[data-gw-feld]');if(!el)return;
   void katalogAendern(el.dataset.code,el.dataset.gwFeld,el.type==='checkbox'?el.checked:el.value)});
 function tabAusHash(){const t=new URLSearchParams(location.hash.slice(1)).get('tab');return TABS.some(([k])=>k===t)?t:null}
-window.addEventListener('hashchange',()=>{const t=tabAusHash(),s=new URLSearchParams(location.hash.slice(1)).get('seit');if(s)ui.seit=s;if(t&&(t!==ui.tab||s)&&st){ui.tab=t;render()}});
+window.addEventListener('hashchange',()=>{const t=tabAusHash(),s=new URLSearchParams(location.hash.slice(1)).get('seit');if(s)ui.seit=s;if(t&&(t!==ui.tab||s)&&st){ui.tab=t;render()}zuPosition(new URLSearchParams(location.hash.slice(1)).get('position'))});
 
 // KI-Assistent (kosten-assistent.js): im gemeinsamen Fenster der Assistenten (wie beim Terminplan), unten rechts als
 // Reiter, verschiebbar. Er liest den Stand, schlägt vor und übernimmt erst nach «Prüfen und übernehmen»; gespeichert
