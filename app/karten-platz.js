@@ -11,7 +11,7 @@ const skripte=new Map();
 function skript(src,fertig){if(fertig())return Promise.resolve(fertig());if(!skripte.has(src))skripte.set(src,new Promise(ok=>{const x=document.createElement('script');x.src=src;x.onload=()=>ok(fertig()||null);x.onerror=()=>{x.remove();skripte.delete(src);ok(null)};document.head.append(x)}));return skripte.get(src)}
 
 // ---------- Lesen ----------
-const rechnen=()=>skript('../kosten-rechnen.js?v=office9',()=>window.TBA_KOSTEN_RECHNEN||null),stufen=()=>skript('../kosten-stand.js?v=2',()=>window.TBA_KOSTEN_STAND||null);
+const rechnen=()=>skript('../kosten-rechnen.js?v=office10',()=>window.TBA_KOSTEN_RECHNEN||null),stufen=()=>skript('../kosten-stand.js?v=2',()=>window.TBA_KOSTEN_STAND||null);
 const lvKern=async()=>{const L=await skript('../lv-kern.js?v=4',()=>window.TBA_LV||null);return {L,P:L?await skript('../preisspiegel-kern.js?v=2',()=>window.TBA_PREISSPIEGEL||null):null}},plaeneDerVergabe=()=>skript('../vergabe.js?v=3',()=>window.TBA_VERGABE||null);
 /* Ob jemand den Stand des Projekts sehen darf. Listen, Austausch und Leitidee gibt die Datenbank nur dem Team, der Projektleitung und der Büroleitung,
    den Desktop nur dem Team: Wer nichts sieht, bekommt hier «nicht dabei», nicht «noch nicht angelegt». */

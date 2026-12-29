@@ -250,7 +250,7 @@ test('Die Funktion rechnet mit denselben Kernen wie die Seite; Anmeldung und RLS
 
 test('Seite, Work, Werkzeuge und Anleitung',()=>{
   const html=lies('kostenvergleich.html'),js=lies('kostenvergleich.js'),css=lies('kostenvergleich.css');
-  const reihenfolge=['kosten-rechnen.js?v=office9','kosten-import.js?v=office7','projektdokumente-export.js?v=office8','kostenvergleich-kern.js?v=office5',
+  const reihenfolge=['kosten-rechnen.js?v=office10','kosten-import.js?v=office7','projektdokumente-export.js?v=office8','kostenvergleich-kern.js?v=office5',
     'assistant-window.js?v=1','kostenvergleich-assistent.js?v=office3','kostenvergleich.js?v=office9'];
   let vorher=-1;for(const s of reihenfolge){const i=html.indexOf(s);assert.ok(i>vorher,'Reihenfolge: '+s);vorher=i}
   assert.match(html,/kostenberechnung\.css\?v=office22/);assert.match(html,/kostenvergleich\.css\?v=office2/);
