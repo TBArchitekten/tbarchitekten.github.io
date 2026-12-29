@@ -60,7 +60,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, das eigene Skizzenbuch, di
 
 ## Das Modell aus Archicad
 
-**Modell**: das Haus als IFC-Datei. Das Office zeigt es in 3D, prüft es nach den Modellierregeln des Büros und gibt die Befunde als Liste nach Archicad zurück; es misst den obersten Fußboden, Geschosse und Flächen für das Baurecht, liest Räume und Mengen und vergleicht zwei Stände. Gelesen wird auf dem eigenen Gerät; ins Projekt kommt ein Stand erst mit «Im Projekt ablegen».
+**Modell**: das Haus als IFC-Datei. Das Office zeigt es in 3D, prüft es nach den Modellierregeln des Büros und gibt die Befunde als Liste nach Archicad zurück; es misst den obersten Fußboden, Geschosse und Flächen für das Baurecht, liest Räume und Mengen und vergleicht zwei Stände. Unter «Bauteile» steht an jedem, was es kostet, woher der Preis kommt, woraus es ist und was daran zu entscheiden ist; das Haus nimmt die Farbe dieser Frage an. Die Varianten einer Entscheidung lassen sich am Haus ansehen, mit ihrem Unterschied in Euro. «Im Modell zeigen» führt aus Kostenberechnung, Entscheidungsliste und Produktbibliothek dorthin und von dort zurück. Gelesen wird auf dem eigenen Gerät; ins Projekt kommt ein Stand erst mit «Im Projekt ablegen».
 
 ## Austausch: ausgeben, annehmen, besprechen
 
@@ -377,7 +377,7 @@ Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
 - Meilensteine der Terminpläne (45 Tage) von selbst.
 - Auf Nachfrage oder bevor er etwas vorschlägt, den Inhalt der Werkzeuge eines Projekts, so wie die Person sie sieht:
   - Terminplan: alle Vorgänge mit PSP, Dauer, Status, Verantwortlichen und Vorgängern; ein Vergabeterminplan im Entwurf ist als Entwurf erkennbar; dazu Angaben zum Projekt, «Braucht Sie», Leitidee, Machbarkeit, Räume und Mengen des abgelegten Modells und was hinausging, ankam und besprochen wurde;
-  - Kostenberechnung: Summe, Kostengruppen, was fehlt, die Positionen einer Kostengruppe;
+  - Kostenberechnung: Summe, Kostengruppen, was fehlt, die Positionen einer Kostengruppe; mit einem abgelegten Modell auch je Bauteiltyp, was er kostet, woher der Preis kommt und was daran zu entscheiden ist;
   - Kostenvergleich: Bieter, Summen, Rang;
   - Vergabe: LV mit Kostenkontrolle, Angebote mit Rang wie im Preisspiegel, Wahlpositionen (was sie kosten, wer dann vorn liegt), Termine, Vorschlag;
   - Produkte und Hersteller des Projekts; Mustermappe mit Kennwerten und dem Abgleich der Anforderungen je Variante; Pages;

@@ -525,6 +525,8 @@ function renderProdukt(e){
   root.querySelectorAll('[data-preis-weg]').forEach(b=>b.addEventListener('click',()=>preisEntfernen(e,b.dataset.preisWeg)));
   root.querySelectorAll('[data-dok-lesen]').forEach(b=>b.addEventListener('click',()=>bestehendesLesen(e,b.dataset.dokLesen)));
   root.querySelectorAll('[data-status]').forEach(s=>s.addEventListener('change',()=>statusAendern(e,s.dataset.status,s.value)));
+  // Liegt im Projekt ein Modell, zeigt es, wo das Produkt steckt.
+  root.querySelectorAll('[data-im-modell]').forEach(b=>{b.addEventListener('click',()=>window.TBA_MODELL_VERWEIS.oeffne(b.dataset.imModell,{produkt:e.id}));void window.TBA_MODELL_VERWEIS?.hat(sb,b.dataset.imModell).then(da=>{b.hidden=!da})});
   root.querySelector('#pbDokDatei').addEventListener('change',ev=>{const f=ev.target.files?.[0];if(f)void dokumentHochladen(e,f,root.querySelector('#pbDokArt').value)});
   root.querySelector('[data-foto]').addEventListener('change',ev=>{const f=ev.target.files?.[0];if(f)void dokumentHochladen(e,f,'bild')});
   if(root.querySelector('[data-pool]'))void zeigePool(e);
@@ -588,7 +590,7 @@ function preisTabelle(liste,eigene,familie=false){
 function verwendungsTabelle(liste){
   return `<div class="pb-tabelle"><table><thead><tr><th scope="col">Projekt</th><th scope="col">Code</th><th scope="col">Stand der Bemusterung</th><th scope="col">Notiz</th></tr></thead><tbody>${
     liste.map(v=>{const p=projekt(v.projekt_id),darf=darfProjekt(p);
-      return `<tr><td>${esc(projektName(p)||'Projekt')}</td><td>${esc(v.code||'—')}</td>
+      return `<tr><td>${esc(projektName(p)||'Projekt')}${v.status!=='verworfen'&&(!IM_REITER||v.projekt_id===PROJEKT)?'<button type="button" class="btn btn-quiet pb-im-modell" data-im-modell="'+esc(v.projekt_id)+'" hidden>Im Modell zeigen</button>':''}</td><td>${esc(v.code||'—')}</td>
         <td>${darf?'<label class="sr" for="st-'+esc(v.id)+'">Stand</label><select id="st-'+esc(v.id)+'" class="pb-input" data-status="'+esc(v.id)+'">'+STATI.map(s=>'<option'+(s===v.status?' selected':'')+'>'+s+'</option>').join('')+'</select>':esc(v.status)}
         </td><td>${esc(v.notiz||'—')}</td></tr>`}).join('')}</tbody></table></div>`;
 }

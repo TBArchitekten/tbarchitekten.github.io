@@ -791,9 +791,9 @@ function workAvatarInitials(name){
 const WORK_TOOLS={
  terminplan:{table:'office_terminplan_instances',page:'../terminplan.html',name:'Terminplan',
   none:'Für dieses Projekt gibt es noch keinen Terminplan.',create:'Terminplan anlegen'},
- // «Braucht Sie» öffnet sie gleich beim Vergleich mit dem abgegebenen Stand (kostenZiel, einmal).
+ // «Braucht Sie» öffnet sie gleich beim Vergleich mit dem abgegebenen Stand, das Modell bei einer Position (kostenZiel, einmal).
  kosten:{table:'office_kosten_instances',page:'../kostenberechnung.html',name:'Kostenberechnung',
-  src:(pid,target,neu)=>{const z=neu?'':kostenZiel;kostenZiel='';return '../kostenberechnung.html'+(neu?'?neu=':'?id=')+encodeURIComponent(target)+(z?'#tab=vergleich&seit='+z:'')},
+  src:(pid,target,neu)=>{const z=neu?'':kostenZiel;kostenZiel='';return '../kostenberechnung.html'+(neu?'?neu=':'?id=')+encodeURIComponent(target)+(z?.position?'#'+new URLSearchParams({tab:'positionen',position:z.position}):z?'#tab=vergleich&seit='+z:'')},
   none:'Für dieses Projekt gibt es noch keine Kostenberechnung.',create:'Kostenberechnung anlegen'},
  // Kostenvergleich (Gari, 30.11.2026): je Vergabeeinheit einer (etwa Holzbau, Fenster), gewählt über ihren Titel.
  kostenvergleich:{table:'office_kostenvergleiche',page:'../kostenvergleich.html',name:'Kostenvergleich',load:loadKostenvergleiche,
@@ -827,7 +827,7 @@ const WORK_TOOLS={
  // Modell (Edgar Martínez, 26.12.2026: «trabajar más con un IFC Modell en Office»): das Haus aus Archicad, geprüft nach den Modellierregeln des Büros. Aus dem
  // Desktop öffnet es mit der angetippten Datei, aus dem Baurecht mit dem Maß, um das es geht (modellZiel, einmal).
  modell:{page:'../modell.html',name:'Modell',single:true,
-  src:pid=>{const p={projekt:pid};if(/^[0-9a-f-]{36}$/i.test(modellZiel?.datei||''))p.datei=modellZiel.datei;if(/^[a-z]{3,20}$/.test(modellZiel?.mass||''))p.mass=modellZiel.mass;modellZiel=null;return '../modell.html?'+new URLSearchParams(p)}},
+  src:pid=>{const p={projekt:pid};if(/^[0-9a-f-]{36}$/i.test(modellZiel?.datei||''))p.datei=modellZiel.datei;if(/^[a-z]{3,20}$/.test(modellZiel?.mass||''))p.mass=modellZiel.mass;const [k,wert]=MODELL_ZIELE.map(k=>[k,String(modellZiel?.[k]||'')]).find(x=>x[1])||[];modellZiel=null;return '../modell.html?'+new URLSearchParams(p)+(k?'#'+new URLSearchParams({[k]:wert}):'')}},
  // Machbarkeit (Edgar Martínez, 22.12.2026: «que todo lo hagamos nosotros»): eine Seite je Projekt mit ihren Studien.
  machbarkeit:{page:'../machbarkeit.html',name:'Machbarkeit',single:true,
   src:pid=>'../machbarkeit.html?projekt='+encodeURIComponent(pid)},
@@ -846,7 +846,7 @@ const WORK_TOOLS={
   none:'Für dieses Projekt gibt es noch keine Mustermappe.',create:'Mustermappe anlegen',add:'Neue Mustermappe',
   src:(pid,id,neu)=>'../projektdokumente.html?'+new URLSearchParams(neu?{projekt:pid,werkzeug:'mustermappe',neu:'1'}:{projekt:pid,vorlage:id})},
  produkte:{page:'../produktbibliothek.html',name:'Produkte',single:true,
-  src:pid=>'../produktbibliothek.html?projekt='+encodeURIComponent(pid)},
+  src:pid=>{const z=produktZiel;produktZiel='';return '../produktbibliothek.html?projekt='+encodeURIComponent(pid)+(z?'&id='+encodeURIComponent(z):'')}},
  hersteller:{page:'../herstellerkatalog.html',name:'Hersteller',single:true,
   src:pid=>'../herstellerkatalog.html?projekt='+encodeURIComponent(pid)}
 };
@@ -876,7 +876,9 @@ async function loadVergaben(pid){
  if(error)return {data:null,error};
  return {data:(data||[]).map(r=>({id:r.id,phase:(r.ve?'VE '+r.ve+' · ':'')+(r.titel||'Vergabe'),updated_at:r.updated_at,server_revision:r.server_revision})),error:null};
 }
-let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null,pagesZiel=null,skizzenZiel=null,modellZiel=null,kostenZiel='';
+let listenAblauf=null,listenZiel=null,leitideeZiel=null,austauschZiel=null,pagesZiel=null,skizzenZiel=null,modellZiel=null,kostenZiel='',produktZiel='';
+// Womit sich ein Bauteil im Modell nennen lässt: eine Position der Kostenberechnung, sein Bauteiltyp, eine Entscheidung, ein Produkt
+const MODELL_ZIELE=['position','typ','entscheidung','produkt'];
 const WORK_TOOL_PICK_KEY='tba-office-work-tool-v1';
 // Abschnitte je Projekt (Gari, 25.11.2026): Terminplan, Kostenberechnung, Mustermappe, Produkte und Hersteller braucht
 // nicht jedes Projekt (eine Machbarkeitsstudie etwa keinen davon). Das Projekt nimmt sie über «+» am Ende der Reiter
@@ -1023,7 +1025,12 @@ function reiterNeu(kind){
 function oeffneLeitidee(ziel=null){if(ziel){leitideeZiel=ziel;reiterNeu('leitidee')}void openToolTab('leitidee')}
 function oeffneAustausch(ziel=null){if(ziel){austauschZiel=ziel;reiterNeu('austausch')}void openToolTab('austausch')}
 function oeffneSkizzen(ziel=null){if(ziel){skizzenZiel=ziel;reiterNeu('skizzen')}void openToolTab('skizzen')}
-function oeffneModell(ziel=null){if(ziel){modellZiel=ziel;reiterNeu('modell')}void openToolTab('modell')}
+// Ein offenes Modell und eine offene Kostenberechnung gehen selbst an die Stelle; sie neu zu laden dauerte, und man verlöre, wo man war.
+function geheHin(kind,ziel,id=''){
+ const f=$$('#workToolHost [data-work-tool-pane="'+kind+'"]').filter(p=>p.dataset.workToolProject===String(project?.id)&&!p.dataset.retiring).map(p=>p.querySelector('iframe')).find(x=>toolFrameApi(x)?.ziel&&(!id||x.dataset.toolId===id));
+ if(!f)return false;void toolFrameApi(f).ziel(ziel);return true;
+}
+function oeffneModell(ziel=null){if(ziel&&(ziel.datei||!geheHin('modell',ziel))){modellZiel=ziel;reiterNeu('modell')}void openToolTab('modell')}
 function oeffnePages(ziel=null){if(ziel){pagesZiel=ziel;reiterNeu('hub')}void openToolTab('hub')}
 async function openToolTab(kind,id=null){
  if(!isToolView(kind)||!project?.id)return;
@@ -1090,7 +1097,10 @@ function onToolOeffnen(e){
  if(e.data.kind==='listen'){if(project?.id)openListe(String(project.id),e.data.liste,id||'');return}
  if(e.data.kind==='pages'){oeffnePages(e.data.ansicht);return}
  if(e.data.kind==='skizzen'){oeffneSkizzen({skizze:e.data.skizze,marke:e.data.marke,datei:e.data.datei,plan:e.data.plan,lageplan:e.data.lageplan});return}
- if(e.data.kind==='modell'){oeffneModell(e.data.mass?{mass:String(e.data.mass)}:null);return}
+ if(e.data.kind==='modell'){const k=['mass',...MODELL_ZIELE].find(k=>e.data[k]);oeffneModell(k?{[k]:String(e.data[k]).slice(0,120)}:null);return}
+ // Aus dem Modell: die Position in der Kostenberechnung, das Produkt in der Bibliothek
+ if(e.data.kind==='kosten'&&id&&e.data.position){const z={position:String(e.data.position).slice(0,120)};if(!geheHin('kosten',z,id)){kostenZiel=z;reiterNeu('kosten')}void openToolTab('kosten',id);return}
+ if(e.data.kind==='produkte'&&id){produktZiel=id;reiterNeu('produkte');void openToolTab('produkte');return}
  if(e.data.kind==='austausch'){oeffneAustausch(e.data.dateien?.length?{dateien:String(e.data.dateien[0]),titel:String(e.data.titel||'')}:e.data.gespraech==='neu'?{gespraech:'neu'}:id?{zeile:id}:null);return}
  void openToolTab(e.data.kind,id);
 }

@@ -115,15 +115,71 @@ html.ganz #mo.ist-offen{height:calc(100dvh - var(--rand-oben) - var(--rand-unten
 .mo-kg :is(th,td):first-child{width:48px}
 .mo-kg :is(th,td):nth-child(n+2){width:auto}
 .mo-tafel thead th{font-size:12.5px;color:var(--m-ink-faint)}
-.mo-mengen>li{border-bottom:1px solid var(--m-border-soft)}
-.mo-mengen summary{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:10px;min-height:44px;padding:10px 0;align-items:baseline;cursor:pointer;list-style:none}
-.mo-mengen summary::-webkit-details-marker{display:none}
-.mo-mengen summary b{font-weight:600;color:var(--m-link);font-variant-numeric:tabular-nums}
-.mo-mengen summary:hover b{color:var(--m-link-hover);text-decoration:underline;text-underline-offset:3px}
-.mo-mengen i{font-style:normal;white-space:nowrap;font-variant-numeric:tabular-nums}
-.mo-mengen small{font-size:13px;color:var(--m-ink-soft)}
-.mo-mengen details ul{padding:0 0 10px 46px}
-.mo-mengen details li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;padding:3px 0;font-size:13.5px;line-height:1.4;align-items:baseline}
+.mo-karte dd .bt-farbe{margin-right:7px;vertical-align:0}
+
+/* Bauteile: Bild und Liste in den Farben derselben Frage */
+.bt-farbe{display:inline-block;flex:none;width:10px;height:10px;border-radius:3px;background:var(--m-paper);box-shadow:inset 0 0 0 1px rgba(25,28,36,.16)}
+.bt .mo-summe{margin:0!important;font-size:14px;color:var(--m-ink-soft)}
+.bt .mo-summe>b{display:block;font-size:26px;font-weight:650;letter-spacing:-.02em;line-height:1.25;color:var(--m-ink);font-variant-numeric:tabular-nums}
+.bt-ziel{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;margin:0 0 12px!important;padding-bottom:10px;border-bottom:1px solid var(--m-border-soft)}
+.bt-ziel b{font-weight:650}
+.bt-probe{display:block;color:var(--m-ink)}
+.bt-fragen{display:flex;gap:2px;margin:16px 0 12px;padding:3px;border-radius:11px;background:var(--m-fill)}
+.mo .bt-fragen button{flex:1;min-height:36px;padding:0 8px;border:0;border-radius:8px;background:none;font-size:14px;color:var(--m-link);cursor:pointer}
+.mo .bt-fragen button[aria-pressed=true]{background:var(--m-paper);color:var(--m-ink);font-weight:600;box-shadow:0 1px 3px rgba(32,42,57,.14)}
+.bt-balken{display:flex;gap:2px;height:8px;margin:0 0 6px}
+.bt-balken i{min-width:3px;border-radius:2px}
+.mo-inhalt .bt-stufen{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}
+.mo .bt-stufen button{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;min-height:36px;padding:0;border:0;background:none;font-size:14px;text-align:left;cursor:pointer}
+.bt-stufen span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--m-link)}
+.bt-stufen b{font-weight:400;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bt-stufen button:hover span{color:var(--m-link-hover);text-decoration:underline;text-underline-offset:3px}
+.bt-stufen button[aria-pressed=true]{font-weight:600}
+.bt-stufen button[aria-pressed=true] :is(span,b){color:var(--m-ink);font-weight:650}
+.bt-hinweise{margin:8px 0 0!important;font-size:14px;color:var(--m-attention)}
+.bt-hinweise li{padding:3px 0}
+.bt-suche{display:block;margin:14px 0 4px}
+.mo .bt-suche input{width:100%;min-height:42px;padding:0 14px;border:1px solid var(--m-field);border-radius:10px;background:var(--m-paper);font:inherit;font-size:15px;color:var(--m-ink)}
+.mo .bt-suche input:focus{outline:none;border-color:var(--m-focus);box-shadow:0 0 0 3px var(--m-blue-ring)}
+.bt-kg{display:flex;justify-content:space-between;gap:12px;padding:16px 0 5px;font-size:13.5px;color:var(--m-ink-soft)}
+.bt-kg b{font-weight:650;color:var(--m-ink);font-variant-numeric:tabular-nums}
+.bt-nr{font-style:normal;font-size:13px;color:var(--m-ink-soft);font-variant-numeric:tabular-nums}
+.bt-zeile{border-top:1px solid var(--m-border-soft);scroll-margin-top:8px}
+.mo .bt-zeile>button{display:grid;grid-template-columns:24px 10px minmax(0,1fr) auto 78px;gap:0 10px;align-items:baseline;width:100%;min-height:40px;padding:9px 0;border:0;background:none;text-align:left;line-height:1.35;cursor:pointer}
+.bt-zeile>button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--m-ink-soft);font-size:14px}
+.bt-zeile>button b{font-weight:600;color:var(--m-link)}
+.bt-zeile>button:hover b{color:var(--m-link-hover);text-decoration:underline;text-underline-offset:3px}
+.bt-zeile>button small{font-size:13.5px;color:var(--m-ink-soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.bt em{font-style:normal;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bt-mehr{padding:0 0 18px 34px}
+.bt-pos{width:100%;border-collapse:collapse;font-size:14px}
+.bt-pos :is(th,td){padding:6px 0;border-top:1px solid var(--m-border-soft);font-weight:400;text-align:left;vertical-align:top;line-height:1.35}
+.bt-pos small{display:block;font-size:13px;color:var(--m-ink-soft)}
+.bt-pos td{padding-left:12px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bt-pos td .bt-farbe{margin-right:7px}
+.bt .achtung,.mo-karte .achtung{color:var(--m-attention)}
+.bt-wahl h4{margin:14px 0 2px;font-size:14px;font-weight:650}
+.bt-wahl h4 .mo-link{font:inherit}
+.bt-wahl h4 small{font-weight:400;font-size:13px;color:var(--m-ink-soft)}
+.mo-inhalt .bt-wahl p{margin:0 0 6px;font-size:13.5px;color:var(--m-ink-soft)}
+.mo .bt-wahl li button{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;margin-top:6px;padding:5px 12px 5px 5px;border:1px solid var(--m-border);border-radius:10px;background:var(--m-paper);font-size:14px;line-height:1.3;text-align:left;cursor:pointer}
+.bt-wahl li button:hover{border-color:var(--m-blue-line)}
+.bt-wahl li button[aria-pressed=true]{border-color:var(--m-blue);box-shadow:inset 0 0 0 1px var(--m-blue)}
+.bt-wahl li b{display:block;font-weight:600;color:var(--m-link)}
+.bt-wahl li small{display:block;font-size:12.5px;color:var(--m-ink-soft)}
+.bt-foto{display:grid;place-content:center;width:40px;height:40px;border-radius:7px;background:var(--m-fill) center/cover;color:var(--m-ink-soft);font-weight:600}
+.mo-inhalt .bt-produkte{margin-top:12px}
+.bt-produkte li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;padding:4px 0;line-height:1.35}
+.bt-foto.gross{width:56px;height:56px}
+.bt-produkte b{display:block;font-weight:600}
+.bt-produkte small{font-size:13px;color:var(--m-ink-soft)}
+.bt-aufbau{font-size:14px}
+.bt-aufbau b{font-weight:600}
+.bt-rest{margin-top:18px;border-top:1px solid var(--m-border-soft)}
+.bt-rest summary{min-height:42px;padding:10px 0;color:var(--m-link);cursor:pointer}
+.bt-rest li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:5px 0;font-size:14px}
+.bt-rest small{grid-column:1;font-size:13px;color:var(--m-attention)}
+.bt-rest em{grid-column:2;grid-row:1}
 .mo-staende li,.mo-anders li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 16px;padding:10px 0;border-bottom:1px solid var(--m-border-soft)}
 .mo-staende b{font-weight:600;overflow-wrap:anywhere}
 .mo-staende small{grid-column:1;grid-row:2;font-size:13px;color:var(--m-ink-soft)}
@@ -163,6 +219,7 @@ html.ganz #mo.ist-offen{height:calc(100dvh - var(--rand-oben) - var(--rand-unten
   .mo-geschosse{top:10px;left:10px;max-height:calc(100% - 20px)}
   .mo-blick{top:10px;right:10px}
   .mo-karte{left:10px;right:10px;bottom:10px;width:auto;max-height:78%}
+  .bt-zeile{scroll-margin-top:calc(46dvh + 56px)}
   .mo-melde{position:fixed}
   .mo-leer{padding:28px 20px 12vh}
 }

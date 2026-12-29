@@ -313,3 +313,20 @@ test('Antwort begrenzt: die längste Liste wird gekürzt und das gesagt; Funktio
   assert.doesNotMatch(m, /\.(insert|update|upsert|delete|rpc)\(/, 'nur lesen');
   assert.doesNotMatch(m, /office_controlling_(saetze|stunden|einstellungen)/);
 });
+
+test('Kostenberechnung und Modell zusammen: je Bauteiltyp Betrag, Herkunft des Preises, Entscheidung mit Varianten und Produkt, aus dem Steckbrief des Modells', async () => {
+  const V = require('../modell-verbund.js'), IFC = require('../ifc-lesen.js'), MK = require('../modell-kern.js'), { haus } = await import('./fixtures/ifc-haus.mjs'), F = await import('./fixtures/modell-verbund.mjs');
+  const h = haus({}), modell = IFC.modell(IFC.lies(new TextEncoder().encode(h.ifc))), c = MK.umfeld(modell, h.netze), mengen = MK.auswertung(c), wert = MK.steckbrief({ id: 'm1', name: 'Haus am Hang.ifczip', heute: '2026-12-28', ergebnis: { modell, haus: MK.haus(c), mengen, befunde: [] } });
+  const db = { office_projects: PROJEKTE, office_projekt_angaben: [{ project_id: P, schluessel: 'haus_modell', wert }], office_kosten_instances: [{ ...F.kostenberechnung(mengen), project_id: P, is_archived: false }], office_aufbauten: F.AUFBAUTEN.map(x => ({ ...x, project_id: P })), office_projektdokumente: [{ id: 'd1', project_id: P, art: 'entscheidungsliste' }],
+    office_projektdokument_zeilen: F.ENTSCHEIDUNGEN.map(z => ({ ...z, dokument_id: 'd1' })), office_produkt_verwendungen: F.VERWENDUNGEN.map(v => ({ ...v, projekt_id: P })), office_produkte: F.PRODUKTE };
+  const lies = (extra = {}, d = db, mehr = {}) => W.werkzeugLesen(fakeSb(d), { werkzeug: 'kostenberechnung', project: 'T-01', ...extra }, { ...deps, V, ...mehr }), b = (await lies()).modell_bauteile;
+  assert.deepEqual([b.modell, b.stand, b.summe_netto, b.davon_angebot, b.davon_annahme], ['Haus am Hang.ifczip', '2026-12-20', '133924.69', '38714.85', '18922.84']);assert.deepEqual(b.ohne_preis, ['KG 342 TW-01, 1 Bauteil, 12,2 m²', 'KG 363 DB-01, 1 Bauteil, 80,0 m²']);assert.equal(b.andere_menge_als_im_modell, undefined, 'die Rundung im Steckbrief ist kein Unterschied');
+  const aw = b.bauteile.find(x => x.startsWith('KG 331 ')).replace(/\s/gu, ' ');assert.match(aw, /^KG 331 AW-01 Ziegel, einschalig: 8 Bauteile, 165,2 m²; 45\.266 € netto, überwiegend Kennwert; E-04 Fassade: beim Bauherrn, bis 2027-01-22, A Kalkputz \(wie gerechnet\), B Lärchenschalung \+20\.155 €, C Klinker \+29\.076 €; Produkt: /u);
+  assert.match(b.bauteile.find(x => x.includes('Fenster')).replace(/\s/gu, ' '), /E-02 Fenster: entschieden \(Variante B\); Produkt: Fensterbau Muster Holz-Aluminium-Fenster \(freigegeben\)$/u);
+  // Mit Kostengruppe oder Suchwort nur diese; ohne Treffer alle, damit nichts wie «gibt es nicht» aussieht.
+  assert.deepEqual((await lies({ kg: '340' })).modell_bauteile.bauteile.map(x => x.slice(0, 6)), ['KG 341', 'KG 342', 'KG 344']);assert.equal((await lies({ suche: 'Fassade' })).modell_bauteile.bauteile.length, 1);assert.equal((await lies({ suche: 'Zwiebelturm' })).modell_bauteile.bauteile.length, 12);
+  // Ohne Modell im Projekt bleibt die Antwort, wie sie war; lesen darf niemand mehr als vorher.
+  assert.equal((await lies({}, { ...db, office_projekt_angaben: [] })).modell_bauteile, undefined);assert.equal((await lies({}, db, { V: undefined })).modell_bauteile, undefined);assert.equal((await lies()).kostenberechnungen.length, 1);
+  assert.equal(read('modell-verbund.js'), read('supabase/functions/_office/modell-verbund.js'), 'die Funktion rechnet mit demselben Kern wie die Seite');
+  const index = read('supabase/functions/office-werkzeug-lesen/index.ts'), wo = x => index.indexOf(x);assert.ok(wo('kosten-rechnen.js') < wo('modell-verbund.js') && wo('kosten-entscheidungen.js') < wo('modell-verbund.js'), 'der Kern findet, womit er rechnet');
+});

@@ -4,15 +4,15 @@
    Rechnen: ifc-lesen.js, modell-masse.js, modell-gestalt.js, modell-kern.js · Bild: modell-3d.js · zurück nach Archicad: modell-bcf.js */
 (()=>{
 'use strict';
-const K=window.TBA_MODELL,L=window.TBA_MODELL_LESER,D3=window.TBA_MODELL_3D,BCF=window.TBA_MODELL_BCF,EX=window.TBA_PROJEKTDOKUMENTE_EXPORT,FE=window.TBA_FENSTER,sb=window.MINDS_SUPABASE;
+const K=window.TBA_MODELL,L=window.TBA_MODELL_LESER,D3=window.TBA_MODELL_3D,BCF=window.TBA_MODELL_BCF,EX=window.TBA_PROJEKTDOKUMENTE_EXPORT,FE=window.TBA_FENSTER,BT=window.TBA_MODELL_BAUTEILE,sb=window.MINDS_SUPABASE;
 const root=document.getElementById('mo'),inApp=!!window.WINDOW_NATIVE?.available,params=new URLSearchParams(location.search),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug',BUCKET='minds-work',GRENZE=50*1024*1024,VORRAT='tba-modelle';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),$=q=>root.querySelector(q),$$=q=>[...root.querySelectorAll(q)];
 const de=(n,k=2)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:k,maximumFractionDigits:k}).replace(/^-/,'−'),ton=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim(),heute=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'});
 const muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data},safeName=n=>s(n||'modell').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,120)||'modell',ohneEndung=n=>s(n).replace(/\.ifc(?:zip)?$/i,'');
 const tag=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Berlin'})},geschrieben=t=>{const x=/^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(s(t));return x?x[3]+'.'+x[2]+'.'+x[1]+(x[4]?', '+x[4]+':'+x[5]:''):''};
-const viele=(n,e,p)=>n.toLocaleString('de-DE')+' '+(n===1?e:p),und=l=>l.length<2?l[0]||'':l.slice(0,-1).join(', ')+' und '+l[l.length-1],ANLEITUNG='./anleitung.html?id=modell';
-const REITER=[['pruefen','Prüfen'],['baurecht','Baurecht'],['raeume','Räume'],['mengen','Mengen'],['staende','Stände']],STUFE={fehler:['Fehler','--m-error-fill'],pruefen:['Ansehen','--m-attention-fill'],hinweis:['Hinweise','--m-blue']};
+const viele=(n,e,p)=>n.toLocaleString('de-DE')+' '+(n===1?e:p),ANLEITUNG='./anleitung.html?id=modell';
+const REITER=[['pruefen','Prüfen'],['baurecht','Baurecht'],['raeume','Räume'],['bauteile','Bauteile'],['staende','Stände']],STUFE={fehler:['Fehler','--m-error-fill'],pruefen:['Ansehen','--m-attention-fill'],hinweis:['Hinweise','--m-blue']};
 let ich='',mail='',projekt=null,darf=false,imTeam=false,dateien=[],angaben={},recht=null,regeln={},m=null,alt=null,bild=null,reiter='pruefen',geschoss='',lauf=0,nr=0,gewaehlt=null,vergleich=null,uhr=0;
 const benannt=t=>!t.name||t.name.startsWith(t.art)?t.name||t.art:t.art+' '+t.name;
 const mengen=new Map(),merke=ids=>{const k='t'+(mengen.size+1);mengen.set(k,ids);return k};
@@ -20,7 +20,15 @@ const mengen=new Map(),merke=ids=>{const k='t'+(mengen.size+1);mengen.set(k,ids)
 const zurueck='./app/#section=work&project='+PROJEKT;
 function fehler(text){root.className='pb';root.innerHTML='<div class="pb-wrap">'+(IM_REITER?'':'<a class="pb-back" href="'+(PROJEKT?zurueck:'./app/#section=tools')+'">‹ '+(PROJEKT?'Zum Projekt':'Werkzeuge')+'</a>')+'<div class="pb-banner warn">'+esc(text)+'</div></div>'}
 function melde(text,schlecht=false){const e=$('[data-melde]');if(!e)return;clearTimeout(uhr);e.textContent=text;e.classList.toggle('schlecht',schlecht);if(text)uhr=setTimeout(()=>{if(e.isConnected)e.textContent=''},schlecht?12000:4500)}
-const oeffneWerkzeug=(kind,adresse)=>{if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind},location.origin);else location.href=adresse};
+const oeffneWerkzeug=(kind,adresse,mehr={})=>{if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind,...mehr},location.origin);else location.href=adresse};
+/* Der Reiter «Bauteile»: Kosten, Aufbau, Produkte und Entscheidungen an jedem Bauteil (modell-bauteile.js) */
+const bt=BT.einrichten({sb,projekt:PROJEKT,stand:()=>m,bild:()=>bild,geschoss:()=>geschoss,ton,tabelle:(was,blatt)=>tabelle(was,blatt),merke:ids=>merke(ids),neu:()=>{if(m&&reiter==='bauteile')wechsle();if(m&&gewaehlt!==null)waehle(gewaehlt)},oeffne:(kind,mehr)=>oeffneWerkzeug(kind,{kosten:'./kostenberechnung.html?id='+encodeURIComponent(mehr.id||'')+'#'+new URLSearchParams({tab:'positionen',position:mehr.position||''}),listen:'./projektdokumente.html?'+new URLSearchParams({projekt:PROJEKT,liste:'entscheidungsliste',zeile:mehr.id||''}),produkte:'./produktbibliothek.html?'+new URLSearchParams({projekt:PROJEKT,id:mehr.id||''})}[kind],mehr)});
+/* Aus einem anderen Werkzeug: #position=, #typ=, #entscheidung= und #produkt= zeigen ihre Bauteile, ein Maß seine Stelle am Haus */
+let ziel=(()=>{const q=new URLSearchParams(location.hash.slice(1)),z={position:q.get('position'),typ:q.get('typ'),entscheidung:q.get('entscheidung'),produkt:q.get('produkt'),mass:params.get('mass')},k=Object.keys(z).find(x=>z[x]);return k?{[k]:z[k]}:null})();
+function hin(z){
+  if(!m){ziel=z;return}ziel=null;if(z.mass){const t=m.e.haus.belege[z.mass]?.teile;if(!t)return;reiter='baurecht';wechsle();if(t.length)leuchte(t,'--m-blue');return}
+  if(gewaehlt!==null)waehle(null);if(geschoss){geschoss='';geschossKnopf();bild?.schneide(null)}reiter='bauteile';bt.hin(z);wechsle();$('[data-inhalt]').scrollTop=0;
+}
 
 async function start(){
   if(!sb)return fehler('Office-Verbindung nicht verfügbar.');
@@ -62,7 +70,7 @@ async function lade(quelle){
   try{
     const neu=await eines(quelle,'m'+(++nr));if(mein!==lauf){void L.vergiss(neu.schluessel);return}for(const x of [m,alt])if(x)void L.vergiss(x.schluessel);m=neu;alt=null;geschoss='';
     await regelnHolen();if(mein!==lauf)return;warten('');rahmen();await zeigeBild();if(mein!==lauf)return;
-    const mass=params.get('mass');if(mass&&m.e.haus.belege[mass]){params.delete('mass');reiter='baurecht';wechsle();const t=m.e.haus.belege[mass].teile;if(t.length)leuchte(t,'--m-blue')}
+    if(ziel)hin(ziel);
     // Ein abgelegter Stand, den eine ältere Fassung gemessen hat oder noch niemand: seine Maße gehören zum Projekt.
     if(m.datei&&m.datei.id===staende()[0]?.id&&darf&&(angaben.haus_modell?.id!==m.datei.id||angaben.haus_modell?.version!==K.VERSION))await schreibe(true);
   }catch(e){if(mein!==lauf)return;console.warn('Modell',name,e?.message);warten('');if(m){rahmen();await zeigeBild()}else leer(null);melde(e?.message?.startsWith('Die Datei')?e.message:L.grund(e),true)}
@@ -103,7 +111,7 @@ function rahmen(){
 }
 function wechsle(){
   const f=befunde().filter(b=>!b.gewollt&&b.stufe!=='hinweis').length;$('.mo-reiter').innerHTML=REITER.map(([k,n])=>'<button type="button" data-mo="reiter" data-wert="'+k+'"'+(k===reiter?' aria-current="true"':'')+'>'+n+(k==='pruefen'&&f?' <span class="mo-zahl">'+f+'</span>':'')+'</button>').join('');
-  $('[data-inhalt]').innerHTML={pruefen:seitePruefen,baurecht:seiteBaurecht,raeume:seiteRaeume,mengen:seiteMengen,staende:seiteStaende}[reiter]();bild?.raeume([]);bild?.hervor([]);if(reiter==='raeume')raeumeZeigen();else if(reiter==='staende'&&vergleich)unterschiedZeigen('');
+  $('[data-inhalt]').innerHTML={pruefen:seitePruefen,baurecht:seiteBaurecht,raeume:seiteRaeume,bauteile:bt.seite,staende:seiteStaende}[reiter]();bild?.raeume([]);bild?.hervor([]);if(reiter==='raeume')raeumeZeigen();else if(reiter==='bauteile')bt.zeige();else if(reiter==='staende'&&vergleich)unterschiedZeigen('');
 }
 function leer(f){
   rahmen();$('.mo').classList.add('ohne');const l=andere(),e=document.createElement('div');e.className='mo-leer';e.dataset.leer='';
@@ -122,17 +130,17 @@ async function zeigeBild(){
 function leuchte(ids,farbe,{hin=true,geister=true}={}){if(!bild)return;if(geschoss&&hin){geschoss='';bild.schneide(null);geschossKnopf()}bild.hervor(ids.length?[{ids,farbe:ton(farbe)}]:[],{geister});if(hin&&ids.length)bild.hin(ids)}
 const geschossKnopf=()=>$$('[data-mo=geschoss]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.wert===s(geschoss))));
 function schnitt(id){
-  geschoss=id;geschossKnopf();const g=m.e.modell.geschosse.find(x=>String(x.id)===s(id));if(!bild)return;if(!g){bild.schneide(null);bild.zuhause()}else{bild.schneide(g.hoehe+Math.min(1.2,g.naechstes?(g.naechstes-g.hoehe)*.45:1.2));bild.geschoss(g.hoehe-.3,g.hoehe+2)}if(reiter==='raeume')raeumeZeigen();
+  geschoss=id;geschossKnopf();const g=m.e.modell.geschosse.find(x=>String(x.id)===s(id));if(!bild)return;if(!g){bild.schneide(null);bild.zuhause()}else{bild.schneide(g.hoehe+Math.min(1.2,g.naechstes?(g.naechstes-g.hoehe)*.45:1.2));bild.geschoss(g.hoehe-.3,g.hoehe+2)}if(reiter==='raeume')raeumeZeigen();else if(reiter==='bauteile')bt.frisch();
 }
 const schichten=t=>(t.schichten||[]).filter(x=>x.stoff).map(x=>'<li><span>'+esc(x.stoff)+'</span>'+(x.dicke===null?'':'<b>'+de(x.dicke*100,1).replace(/,0$/,'')+' cm</b>')+'</li>').join('');
 function waehle(id){
-  const e=$('[data-karte]'),t=id===null?null:m.teil.get(id);gewaehlt=t?id:null;if(!t){if(!e.hidden){e.hidden=true;bild.hervor([])}return}
+  const e=$('[data-karte]'),t=id===null?null:m.teil.get(id);gewaehlt=t?id:null;if(!t){if(!e.hidden){e.hidden=true;if(reiter==='bauteile')bt.zeige();else bild.hervor([])}return}
   const x=t.mengen||{},b=m.e.koerper.get(id),zeile=(n,v)=>v?'<div><dt>'+n+'</dt><dd>'+v+'</dd></div>':'',g=m.e.modell.geschosse.find(q=>q.id===t.geschoss),i=m.e.mengen.teile.indexOf(id),z=i<0?null:m.e.mengen.zeilen[i+1],vor=m.e.mengen.geraten.includes(id),wo=befunde().filter(q=>!q.gewollt&&q.teile.includes(id));
   const mass=t.breite&&t.hoehe?de(t.breite)+' × '+de(t.hoehe)+' m':[x.laenge&&'L '+de(x.laenge)+' m',x.hoehe&&'H '+de(x.hoehe)+' m',x.dicke&&'D '+de(x.dicke,3).replace(/0$/,'')+' m'].filter(Boolean).join(', ')||(b?[0,1,2].map(q=>de(b[q+3]-b[q])).join(' × ')+' m':'');
-  e.innerHTML='<header><h2>'+(t.name&&!t.name.startsWith(t.art)?esc(t.art)+' <small>'+esc(t.name)+'</small>':esc(t.name||t.art))+'</h2><button type="button" class="mo-zu" data-mo="zu" aria-label="Schließen">×</button></header><dl>'+zeile('Kostengruppe',t.kg?esc(t.kg):vor?esc(z[0])+' <small>nach der Tabelle des Büros, im Modell steht keine</small>':'<small>keine</small>')+zeile('Bauteiltyp',esc(t.bauteiltyp))+zeile('Aufbau',t.schichten?.length>1?'<ul class="mo-schichten">'+schichten(t)+'</ul>':esc(t.aufbau))+zeile('Maße',mass)+
-    zeile('Menge',z?[z[8]&&de(z[8])+' m²',z[9]&&de(z[9])+' m',z[10]&&!t.in&&de(z[10])+' m³'].filter(Boolean).join(' · '):'')+zeile('Geschoss',esc(g?.name))+'</dl>'+(wo.length?'<ul class="mo-dazu">'+wo.map(q=>'<li><button type="button" class="mo-link" data-mo="zum-befund" data-wert="'+esc(q.id)+'">'+esc(q.titel)+'</button></li>').join('')+'</ul>':'')+
+  const kurz=reiter==='bauteile';e.innerHTML='<header><h2>'+(t.name&&!t.name.startsWith(t.art)?esc(t.art)+' <small>'+esc(t.name)+'</small>':esc(t.name||t.art))+'</h2><button type="button" class="mo-zu" data-mo="zu" aria-label="Schließen">×</button></header><dl>'+(kurz?'':zeile('Kostengruppe',t.kg?esc(t.kg):vor?esc(z[0])+' <small>nach der Tabelle des Büros, im Modell steht keine</small>':'<small>keine</small>')+zeile('Bauteiltyp',esc(t.bauteiltyp))+zeile('Aufbau',t.schichten?.length>1?'<ul class="mo-schichten">'+schichten(t)+'</ul>':esc(t.aufbau)))+zeile('Maße',mass)+
+    zeile('Menge',z?[z[8]&&de(z[8])+' m²',z[9]&&de(z[9])+' m',z[10]&&!t.in&&de(z[10])+' m³'].filter(Boolean).join(' · '):'')+zeile('Geschoss',esc(g?.name))+bt.karte(id,{kurz})+'</dl>'+(wo.length?'<ul class="mo-dazu">'+wo.map(q=>'<li><button type="button" class="mo-link" data-mo="zum-befund" data-wert="'+esc(q.id)+'">'+esc(q.titel)+'</button></li>').join('')+'</ul>':'')+
     '<p class="mo-wege">'+(t.kennung?'<button type="button" class="mo-link" data-mo="kopiere" data-wert="'+esc(t.kennung)+'">Eindeutige ID kopieren</button>':'')+'<button type="button" class="mo-link" data-mo="alles" data-wert="'+id+'">Alle Eigenschaften</button></p><div data-alles hidden></div>';
-  e.hidden=false;bild.hervor([{ids:[id],farbe:ton('--m-blue')}],{geister:false});
+  e.hidden=false;if(reiter==='bauteile')bt.gewaehlt(id);else bild.hervor([{ids:[id],farbe:ton('--m-blue')}],{geister:false});
 }
 async function alles(id){
   const e=$('[data-alles]');if(!e.hidden){e.hidden=true;return}e.hidden=false;e.innerHTML='<p class="meta">Wird gelesen …</p>';const x=await L.eigenschaften(m.schluessel,id).catch(()=>({})),wert=v=>v===true?'Ja':v===false?'Nein':typeof v==='number'?v.toLocaleString('de-DE',{maximumFractionDigits:4}):s(v);
@@ -173,6 +181,7 @@ async function speichereAngabe(schluessel,wert,fundstelle){
 async function insTeam(){if(imTeam)return true;if(!window.TBA_PROJEKTTEAM||!await window.TBA_PROJEKTTEAM.sicher({sb,projekt,ich}))return false;return imTeam=true}
 const lade_=(daten,name,typ)=>{const u=URL.createObjectURL(daten instanceof Blob?daten:new Blob([daten],{type:typ})),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
 const dateiName=(was,endung)=>[was,projekt.number,heute()].filter(Boolean).join(' ')+endung;
+const tabelle=(was,blatt)=>lade_(EX.xlsx({untertitel:[projekt.number,projekt.name].filter(Boolean).join(' ')+' · '+ohneEndung(m.name)+(m.e.modell.datei.erstellt?', gesichert '+geschrieben(m.e.modell.datei.erstellt):''),name:was,...blatt}),dateiName(was,'.xlsx'),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 async function bcf(knopf){
   const l=befunde().filter(b=>!b.gewollt);knopf.disabled=true;const text=knopf.textContent;knopf.textContent='Wird geschrieben …';
   try{
@@ -208,21 +217,13 @@ function raeumeZeigen(){
   const n=x=>x.length>18?x.slice(0,17)+'…':x;bild.raeume(m.e.haus.raeume.filter(r=>m.e.modell.raeume.find(x=>x.id===r.id)?.geschoss===g.id).map(r=>({id:r.id,farbe:raumFarbe(r),name:n(r.name||r.nr),mass:r.flaeche?de(r.flaeche,1)+' m²':''})));
 }
 function raumExcel(){
-  const l=m.e.haus.raeume;lade_(EX.xlsx({titel:'Räume aus dem Modell',untertitel:[projekt.number,projekt.name].filter(Boolean).join(' ')+' · '+ohneEndung(m.name)+(m.e.modell.datei.erstellt?', gesichert '+geschrieben(m.e.modell.datei.erstellt):''),name:'Räume',koepfe:['Geschoss','Nr.','Raum','Kategorie','Fläche m²','Lichte Höhe m','Fenster m²'],breiten:[20,10,30,20,12,14,12],
-    zeilen:l.map(r=>[r.geschoss,r.nr,r.name,r.kategorie,r.flaeche?de(r.flaeche):'',r.hoehe?de(r.hoehe):'',r.fenster?de(r.fenster):''])}),dateiName('Räume','.xlsx'),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  const l=m.e.haus.raeume;tabelle('Räume',{titel:'Räume aus dem Modell',koepfe:['Geschoss','Nr.','Raum','Kategorie','Fläche m²','Lichte Höhe m','Fenster m²'],breiten:[20,10,30,20,12,14,12],
+    zeilen:l.map(r=>[r.geschoss,r.nr,r.name,r.kategorie,r.flaeche?de(r.flaeche):'',r.hoehe?de(r.hoehe):'',r.fenster?de(r.fenster):''])});
 }
 
 // ---------- Mengen ----------
-const mengeText=g=>[g.f&&de(g.f,1)+' m²',g.l&&de(g.l,1)+' m',!g.f&&!g.l&&g.v&&de(g.v,1)+' m³'].filter(Boolean).join(' · ')||viele(g.n,'Stück','Stück');
-const jeKg=x=>{const o=new Map();for(const g of K.gruppen(x)){let e=o.get(g.kg);if(!e)o.set(g.kg,e={kg:g.kg,n:0,f:0,l:0,v:0,arten:[],teile:[],geraten:0,l_:[]});e.n+=g.n;e.f+=g.f;e.l+=g.l;e.v+=g.v;e.geraten+=g.geraten;e.teile.push(...g.teile);if(!e.arten.includes(g.art))e.arten.push(g.art);e.l_.push(g)}return [...o.values()]};
-function seiteMengen(){
-  const x=m.e.mengen,l=jeKg(x);if(!l.length)return '<h2>Keine Mengen</h2><p>Kein Bauteil lässt sich einer Kostengruppe zuordnen.</p>';
-  return (x.vorgeschlagen?'<p class="meta">'+(x.vorgeschlagen===x.gezaehlt?'Im Modell stehen keine Kostengruppen. Diese Zuordnung folgt':viele(x.vorgeschlagen,'Bauteil hat','Bauteile haben')+' im Modell keine Kostengruppe. '+(x.vorgeschlagen===1?'Seine':'Ihre')+' Zuordnung folgt')+' der Tabelle des Büros und ist zu prüfen.</p>':'')+
-    '<ul class="mo-mengen">'+l.map(g=>'<li><details><summary data-mo="kg" data-teile="'+merke(g.teile)+'"><b>'+esc(g.kg)+'</b><span>'+esc(und(g.arten.map(a=>K.MEHR[a]||a)))+(g.geraten?' <small>'+(g.geraten===g.n?'nach Tabelle':g.geraten+' nach Tabelle')+'</small>':'')+'</span><i>'+mengeText(g)+'</i></summary><ul>'+g.l_.map(t=>'<li><button type="button" class="mo-link" data-mo="teile" data-teile="'+merke(t.teile)+'">'+esc([t.typ,t.aufbau||t.art].filter(Boolean).join(' · '))+'</button><small>'+t.n+' × </small><i>'+mengeText(t)+'</i></li>').join('')+'</ul></details></li>').join('')+'</ul>'+
-    (x.ohne.length?'<p><button type="button" class="mo-link" data-mo="teile" data-teile="'+merke(x.ohne)+'">'+viele(x.ohne.length,'Bauteil','Bauteile')+' ohne Zuordnung</button></p>':'')+
-    '<p class="mo-los"><button type="button" class="btn btn-primary" data-mo="werkzeug" data-wert="kosten">Zur Kostenberechnung</button><span>Dort «Mengen aus Archicad»: '+(m.datei?'Der Stand steht zur Wahl.':'die IFC-Datei wählen, oder den Stand vorher ablegen.')+'</span></p><p><button type="button" class="mo-link" data-mo="mengen-csv">Als Tabelle speichern</button></p>';
-}
-
+// Je Kostengruppe zusammengefasst, für den Vergleich zweier Stände
+const jeKg=x=>{const o=new Map();for(const g of K.gruppen(x)){const e=o.get(g.kg)||{kg:g.kg,n:0,f:0,l:0,v:0};for(const k of ['n','f','l','v'])e[k]+=g[k];o.set(g.kg,e)}return [...o.values()]};
 // ---------- Stände ----------
 function seiteStaende(){
   const l=staende(),q=andere();
@@ -264,29 +265,30 @@ async function legeAb(knopf){
     }
     dateien=[f,...dateien.filter(x=>x.id!==f.id)];m.datei=f;
     if(recht?.haeuser?.length>1&&!hausName()){const n=await FE.waehle('Welches Haus zeigt das Modell?',recht.haeuser.map(x=>({id:x,name:x})),{knopf:'Übernehmen'});if(n?.id)angaben.haus_modell={...(angaben.haus_modell||{}),haus:n.id}}
-    const gut=await schreibe(false);$('.mo-kopf').outerHTML=kopf();if(['baurecht','mengen','staende'].includes(reiter))wechsle();if(gut)melde('Liegt im Projekt. «Baurecht» rechnet mit diesen Maßen.');
+    const gut=await schreibe(false);$('.mo-kopf').outerHTML=kopf();if(['baurecht','staende'].includes(reiter))wechsle();if(gut)melde('Liegt im Projekt. «Baurecht» rechnet mit diesen Maßen.');
   }catch(e){console.warn('Ablegen',e?.message);knopf.disabled=false;knopf.textContent=text;melde(/passen 50 MB/.test(e?.message)?e.message:'Nicht abgelegt. Bitte noch einmal versuchen.',true)}
 }
 /* Die Maße, Räume und Mengen des Stands zum Projekt */
 async function schreibe(leise){const w=K.steckbrief({id:m.datei.id,name:m.name,ergebnis:{...m.e,befunde:befunde()},heute:heute(),haus:hausName()});if(leise&&!imTeam)return false;return speichereAngabe('haus_modell',w,m.name.slice(0,400))}
 
 // ---------- Hand ----------
-const nimmDatei=f=>{if(!f)return;if(!/\.ifc(?:zip)?$/i.test(f.name))return melde('Gebraucht wird eine IFC-Datei (.ifc oder .ifczip).',true);params.delete('mass');void lade({file:f})};
-const TUN={
+const nimmDatei=f=>{if(!f)return;if(!/\.ifc(?:zip)?$/i.test(f.name))return melde('Gebraucht wird eine IFC-Datei (.ifc oder .ifczip).',true);ziel=null;void lade({file:f})};
+const TUN={...bt.TUN,
   waehlen:()=>$('[data-mo-datei]').click(),ablegen:k=>void ablegen(k),bcf:k=>void bcf(k),zu:()=>waehle(null),ganz:()=>schnitt(''),oben:()=>bild?.vonOben(),
   reiter:k=>{reiter=k.dataset.wert;const war=k.dataset.wert;if(war!=='raeume'&&geschoss){geschoss='';geschossKnopf();bild?.schneide(null);bild?.zuhause()}wechsle();$('[data-inhalt]').scrollTop=0;$('.mo-reiter [aria-current]')?.focus()},
-  geschoss:k=>schnitt(k.dataset.wert),befund:k=>klappe(k.closest('[data-befund]')),teile:k=>leuchte(mengen.get(k.dataset.teile)||[],k.dataset.farbe||'--m-blue'),kg:k=>{const zu=k.parentElement.open;leuchte(zu?[]:mengen.get(k.dataset.teile)||[],'--m-blue')},
+  geschoss:k=>schnitt(k.dataset.wert),befund:k=>klappe(k.closest('[data-befund]')),teile:k=>leuchte(mengen.get(k.dataset.teile)||[],k.dataset.farbe||'--m-blue'),
   'zum-befund':k=>{reiter='pruefen';wechsle();const li=$('[data-befund="'+CSS.escape(k.dataset.wert)+'"]');if(li){klappe(li,true);li.scrollIntoView({block:'nearest'})}},gewollt:k=>void gewollt(k.dataset.wert),alles:k=>void alles(Number(k.dataset.wert)),
   kopiere:async k=>{try{await navigator.clipboard.writeText(k.dataset.wert);melde('Kopiert. In Archicad mit «Suchen & Aktivieren» nach der eindeutigen ID suchen.')}catch{melde(k.dataset.wert)}},
-  raum:k=>{const id=Number(k.dataset.wert);leuchte([id],'--m-blue')},'raum-excel':raumExcel,'mengen-csv':()=>lade_('\ufeff'+m.e.mengen.zeilen.map((z,i)=>z.map((x,j)=>'"'+(i&&j>6?s(x).replace('.',','):s(x)).replace(/"/g,'""')+'"').join(';')).join('\r\n'),dateiName('Mengen','.csv'),'text/csv'),
+  raum:k=>{const id=Number(k.dataset.wert);leuchte([id],'--m-blue')},'raum-excel':raumExcel,
   werkzeug:k=>{const w=k.dataset.wert;oeffneWerkzeug(w,w==='kosten'?zurueck:'./vorschriften.html?projekt='+PROJEKT+'&pruefen=1')},
   oeffne:k=>{const f=dateien.find(x=>x.id===k.dataset.wert);if(f)void lade({datei:f})},vergleiche:k=>void vergleiche(k.dataset.wert),unterschied:k=>unterschiedZeigen(k.dataset.wert),'vergleich-zu':()=>{vergleich=null;wechsle()}
 };
 root.addEventListener('click',e=>{const k=e.target.closest('[data-mo]');if(k&&TUN[k.dataset.mo]&&!k.disabled)TUN[k.dataset.mo](k)});
 root.addEventListener('change',e=>{const t=e.target;if(t.matches('[data-mo-datei]')){nimmDatei(t.files?.[0]);t.value=''}else if(t.matches('[data-mo-stand]')){const f=dateien.find(x=>x.id===t.value);if(f)void lade({datei:f})}else if(t.matches('[data-mo-haus]')){angaben.haus_modell={...(angaben.haus_modell||{}),haus:t.value};einordnen();m.befunde=null;if(m.datei)void schreibe(false).then(ok=>{if(ok)melde('Gespeichert, für das ganze Team.')});wechsle()}});
+root.addEventListener('input',e=>{bt.tippt(e)});
 root.addEventListener('keydown',e=>{if(e.key==='Escape'&&gewaehlt!==null){e.preventDefault();waehle(null)}});
 for(const n of ['dragover','drop'])document.addEventListener(n,e=>{if(![...(e.dataTransfer?.types||[])].includes('Files'))return;e.preventDefault();root.classList.toggle('zieht',n==='dragover');if(n==='drop')nimmDatei(e.dataTransfer.files[0])});document.addEventListener('dragleave',e=>{if(!e.relatedTarget)root.classList.remove('zieht')});
 // Solange ein Stand ins Projekt geht, wartet die App mit dem Schließen.
-window.TBA_OFFICE_TOOL=Object.freeze({kind:'modell',revision:()=>0,pending:()=>!!ablage,flush:()=>ablage||Promise.resolve()});
+window.TBA_OFFICE_TOOL=Object.freeze({kind:'modell',revision:()=>0,pending:()=>!!ablage,flush:()=>ablage||Promise.resolve(),ziel:z=>hin(z||{})});
 void start();
 })();
