@@ -9,7 +9,7 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/MODELL.md`
 | `modell-masse.js` | Misst: Rauminhalt, Flächen, Hauptrichtung; Raster von 10 cm für Umriss, Überdeckung und Gelände. |
 | `modell-kern.js` | `umfeld` → `pruefe`, `haus`, `raumbuch`, `raumPruefung`, `auswertung`, `gruppen`, `vergleiche`, `steckbrief`. Rein, ohne DOM und Netz. |
 | `modell-arbeiter.js`, `modell-leser.js` | Worker und der Weg zu ihm. Die Kostenberechnung nimmt denselben Weg. |
-| `modell-3d.js` | Das Bild mit three.js `0.180.0`: ein Netz je Bauteilart, gezeichnet nur bei Änderung; Schnitt mit einer Ebene, die Schnittflächen sind die Innenseiten in Dunkel. |
+| `modell-3d.js` | Das Bild mit three.js `0.180.0`: ein Netz je Bauteilart, gezeichnet nur bei Änderung; Schnitt mit einer Ebene, die Schnittflächen sind die Innenseiten in Dunkel. Pages zeichnet damit auch (`grund`: die Farbe dahinter). |
 | `modell-bcf.js` | BCF 2.1. Die Kennung eines Befunds folgt aus Projekt und Regel. Blickwinkel sind dort auf 45 bis 60 Grad beschränkt; die Kamera rückt entsprechend heran. |
 | `modell-verbund.js` | Verbindet die Bauteile mit Kostenberechnung, Aufbauten, Entscheidungen und Produkten: `verbinde`, `auswahl`, `suche`, `variante`, `betrag`, `ziel`. Rein; dieselbe Datei liegt in `supabase/functions/_office` für die Assistenten, ein Test hält beide gleich. |
 | `modell-bauteile.js` | Der Reiter «Bauteile»: Farben, Liste, Varianten, Excel. Liest `office_kosten_instances`, `office_aufbauten`, die Entscheidungsliste, `office_produkt_verwendungen`, `office_produkte`; schreibt nichts. |
@@ -18,6 +18,8 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/MODELL.md`
 | `modell-plan.js` | Zeichnet je Geschoss den Grundriss aus den Körpern, 1,20 m über dem Fußboden geschnitten: Wände, Fenster und Türen als Rechteck, Stufen, Räume. Läuft im Worker (`grundrisse`), wenn ein Stand abgelegt wird. |
 | `belagsplan.js` | Der Belagsplan der Mustermappe: `inhalt` (welcher Raum welche Farbe, Legende, was offen ist), `massstaebe`, `svg` in Millimetern Papier. |
 | `shared/bildfarbe.js` | Die mittlere Farbe eines Fotos, für Produkte ohne eigene Farbe. |
+| `modell-ansicht.js` | Die leichte Fassung zum Ansehen als GLB-Datei: `packe`, `lies`, `vereine`. Rein; der Aufbau steht in `docs/technik/PAGES.md`. |
+| `modell-pages.js` | «In Pages» unter «Stände»: `zusammenstellen` (rein: was mitkommt, und was dazu im Office bleibt) und das Ablegen. |
 | `modell-verweis.js` | «Im Modell zeigen» in Kostenberechnung, Listen und Produktbibliothek: `hat(sb, projekt)`, `oeffne(projekt, ziel)`. |
 | `modell.html`, `modell.js`, `modell.css` | Die Seite. |
 
@@ -51,4 +53,4 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/MODELL.md`
 
 **Vorrat.** Geladene Stände bleiben in der Cache Storage des Browsers (`tba-modelle`, die letzten vier), damit ein Modell nicht bei jedem Öffnen neu kommt. Ohne Anmeldung wird er geleert.
 
-**Tests.** `tests/office-modell.test.mjs` rechnet ohne web-ifc an `tests/fixtures/ifc-haus.mjs`: ein erfundenes Haus als IFC-Text und als Dreiecke, sauber, mit eingebauten Fehlern und als nächster Stand. `tests/browser/office-modell.chromium.mjs` liest dieselbe Datei mit web-ifc und sieht im Bild nach, ob das Richtige leuchtet. `tests/office-modell-verbund.test.mjs` und `tests/browser/office-modell-bauteile.chromium.mjs` hängen eine erfundene Kostenberechnung, Entscheidungen und Produkte daran (`tests/fixtures/modell-verbund.mjs`); `tests/office-modell-belaege.test.mjs` und `tests/browser/office-modell-raeume.chromium.mjs` ebenso Muster für die Böden, `tests/office-belagsplan.test.mjs` und `tests/browser/office-belagsplan.chromium.mjs` den Weg bis in die Mustermappe.
+**Tests.** `tests/office-modell.test.mjs` rechnet ohne web-ifc an `tests/fixtures/ifc-haus.mjs`: ein erfundenes Haus als IFC-Text und als Dreiecke, sauber, mit eingebauten Fehlern und als nächster Stand. `tests/browser/office-modell.chromium.mjs` liest dieselbe Datei mit web-ifc und sieht im Bild nach, ob das Richtige leuchtet. `tests/office-modell-verbund.test.mjs` und `tests/browser/office-modell-bauteile.chromium.mjs` hängen eine erfundene Kostenberechnung, Entscheidungen und Produkte daran (`tests/fixtures/modell-verbund.mjs`); `tests/office-modell-belaege.test.mjs` und `tests/browser/office-modell-raeume.chromium.mjs` ebenso Muster für die Böden, `tests/office-belagsplan.test.mjs` und `tests/browser/office-belagsplan.chromium.mjs` den Weg bis in die Mustermappe, `tests/office-pages-haus.test.mjs` und `tests/browser/office-pages-haus.chromium.mjs` den bis zur Bauherrschaft.

@@ -88,7 +88,7 @@ function einrichten(o){
       zeilen:l.map(r=>[r.geschoss,r.nr,r.name,r.kategorie,r.flaeche?de(r.flaeche,2):'',r.hoehe?de(r.hoehe,2):'',r.fenster?de(r.fenster,2):'',...wo.map(w=>{const x=w.get(r.key);return x?x.m.code+' '+x.m.name:''})])});
   }
   const TUN={'ra-frage':k=>{frage=k.dataset.wert;nur='';frisch()},'ra-nur':k=>{nur=nur===k.dataset.wert?'':k.dataset.wert;frisch()},'ra-liste':()=>void inListe(),'raum-excel':excel};
-  return Object.freeze({seite,zeige,waehle,hin,TUN});
+  return Object.freeze({seite,zeige,waehle,hin,raeume,TUN});
 }
 root.TBA_MODELL_RAEUME=Object.freeze({einrichten});
 })(window);

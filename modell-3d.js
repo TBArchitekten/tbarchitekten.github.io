@@ -1,7 +1,7 @@
 /* TBA Office · Modell: das Bild (26.12.2026, Claude). Das Haus in Weiß mit feinen Kanten, wie ein Arbeitsmodell: drehen, verschieben, heranholen mit Maus, Finger oder
    Stift; ein Klick nennt das Bauteil. Was gemeint ist, steht in Farbe da, der Rest tritt zurück. Ein Schnitt in jeder Höhe zeigt das Geschoss wie im Grundriss, mit
    dunklen Schnittflächen. Gezeichnet wird nur, wenn sich etwas ändert. three.js (MIT) kommt von jsDelivr. Koordinaten: Meter wie in der Datei, z nach oben.
-   window.TBA_MODELL_3D.einrichten(element, {gewaehlt(id | null)}) → Bild */
+   window.TBA_MODELL_3D.einrichten(element, {gewaehlt(id | null), verloren, grund: Name der Hintergrundfarbe}) → Bild. Auch Pages zeigt damit das Haus (pages/haus.js). */
 (function(root){
 'use strict';
 const RAD=Math.PI/180,DREI='https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js';let lib=null;
@@ -13,7 +13,7 @@ async function einrichten(el,o={}){
   let R;try{R=new T.WebGLRenderer({canvas:leinwand,antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'})}catch{throw Error('Dieses Gerät zeigt kein 3D.')}
   el.append(leinwand,schilder);R.outputColorSpace=T.SRGBColorSpace;
   const szene=new T.Scene(),kam=new T.PerspectiveCamera(20,1,.1,9000),haus=new T.Group(),farbig=new T.Group(),flaechen=new T.Group(),sonne=new T.DirectionalLight(0xffffff,1.25);kam.up.set(0,0,1);
-  szene.background=new T.Color(ton('--m-surface','#f7f7f6'));szene.add(new T.HemisphereLight(0xffffff,0xe4e4de,2.35),sonne,sonne.target,haus,farbig,flaechen);
+  szene.background=new T.Color(ton(o.grund||'--m-surface','#f7f7f6'));szene.add(new T.HemisphereLight(0xffffff,0xe4e4de,2.35),sonne,sonne.target,haus,farbig,flaechen);
   const blick={ziel:new T.Vector3(),weit:40,dreh:-150,steil:32},messer=new T.Plane(new T.Vector3(0,0,-1),1e9);let D=null,o0=[0,0,0],schnitt=null,offen=false,tot=false,etiketten=[],geister=false,flug=0,sucht=false;
 
   const male=()=>{if(offen||tot)return;offen=true;requestAnimationFrame(()=>{offen=false;if(!tot&&el.isConnected)bild1()})};

@@ -7,6 +7,12 @@
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {DISZIPLIN,ENTSCHEIDUNG_SICHTEN,FRAGEN_SICHTEN,PAGES_KEY,PAGES_URL,PLANLAUF_ART,PLANLAUF_SICHTEN,SICHT_AUS_AUDIENZ,angekommen,beitragTitel,bereichAn,dateienPruefen,dateiFreigegeben,disziplinAus,planlaufAus,tagAus,downloadName,entscheidungenAus,filtern,frageFehler,fragenAus,startbilderAus,
   kleinPfad,terminplanAus,termineAus,wahlEintrag,wahlPruefen} from "./logik.mjs";
+// Die Kerne des Reiters «Modell», in dieser Reihenfolge: Der Verbund rechnet mit den ersten beiden.
+import "../office-kosten-ai/kosten-rechnen.js";
+import "../office-projekt-check/kosten-entscheidungen.js";
+import "../_office/modell-verbund.js";
+import "../_office/modell-belaege.js";
+import {hausWo} from "./haus.mjs";
 
 const URSPRUENGE=new Set(["https://tbarchitekten.github.io"]);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -71,12 +77,26 @@ async function sichtFuer(k:Konto,pid:string){
   return s?{sicht:s,bearbeiten:false,projekt}:null;
 }
 
-async function signiere(pfade:string[]){
+async function signiere(pfade:string[],ort=BUCKET){
   const liste=[...new Set(pfade.filter(Boolean))];
   const out=new Map<string,string>();
   if(!liste.length)return out;
-  const {data}=await db.storage.from(BUCKET).createSignedUrls(liste,3600);
+  const {data}=await db.storage.from(ort).createSignedUrls(liste,3600);
   for(const x of data||[])if(x.signedUrl&&x.path)out.set(x.path,x.signedUrl);
+  return out;
+}
+
+// Fotos und Farben der Produkte, die in vorgelegten Varianten stehen: das erste Bild der Produktbibliothek, wie im Reiter «Modell».
+const PRODUKTBILDER="office-produkte";
+type Varianten=Record<string,any>[];
+const produktIds=(zeilen:Varianten)=>[...new Set(zeilen.flatMap(z=>(Array.isArray(z.daten?.optionen)?z.daten.optionen:[]).map((o:Record<string,unknown>)=>String(o?.produkt_id||""))).filter((x:string)=>UUID.test(x)))] as string[];
+async function produktFotos(zeilen:Varianten){
+  const ids=produktIds(zeilen),out=new Map<string,{bild:string|null,farbe:string|null}>();
+  if(!ids.length)return out;
+  const [p,b]=await Promise.all([db.from("office_produkte").select("id,farbe").in("id",ids),db.from("office_produkt_dokumente").select("produkt_id,storage_path,created_at").eq("art","bild").in("produkt_id",ids).order("created_at").limit(1000)]);
+  const erstes=new Map<string,string>();for(const x of b.data||[])if(x.storage_path&&!erstes.has(x.produkt_id))erstes.set(x.produkt_id,x.storage_path);
+  const url=await signiere([...erstes.values()],PRODUKTBILDER);
+  for(const x of p.data||[])out.set(x.id,{bild:url.get(erstes.get(x.id)||"")||null,farbe:x.farbe||null});
   return out;
 }
 
@@ -155,7 +175,8 @@ async function seite(k:Konto,pid:string){
         db.from("office_pages_wahlen").select("zeile_id,variante,variante_text,wer,am,fassung").eq("project_id",pid).order("am",{ascending:false}).limit(500)]);
       // Der Tag und der Spielraum kommen aus dem Terminplan, an dem die Entscheidung hängt; ohne ihn bleibt es beim eingetragenen Tag.
       const {data:tps}=(zl.data||[]).length?await db.from("office_terminplan_instances").select("id,phase,state").eq("project_id",pid).eq("is_archived",false).limit(10):{data:[]};
-      if(!zl.error)entscheidungen=entscheidungenAus({sicht,seite:s,dokumente:doks||[],zeilen:zl.data||[],wahlen:wl.error?[]:wl.data||[],plaene:tps||[],heute:heuteInBerlin()});
+      const fotos=(zl.data||[]).length?await produktFotos(zl.data||[]).catch(()=>new Map()):new Map();
+      if(!zl.error)entscheidungen=entscheidungenAus({sicht,seite:s,dokumente:doks||[],zeilen:zl.data||[],wahlen:wl.error?[]:wl.data||[],plaene:tps||[],heute:heuteInBerlin(),fotos});
     }
   }
   // Fragen zwischen Büro und Bauherrschaft (23.12.2026), mit ihren Klärungen. Auch hier nimmt ein Lesefehler nur diesen Bereich.
@@ -198,6 +219,32 @@ async function seite(k:Konto,pid:string){
       gesamt_brutto:x.gesamt_brutto,notiz:x.notiz,freigegeben_am:x.freigegeben_am,datei:x.datei_id?info(x.datei_id):null,
       vorschau:x.vorschau_pfad?url.get(x.vorschau_pfad)||null:null,klein:klein(x.vorschau_pfad),...schalter(x)})),
     termine,terminplan}};
+}
+
+// Das Haus im Browser (29.12.2026): welche vorgelegte Entscheidung wo am Haus steckt. Die Datei selbst kommt wie jede andere über «datei»; hier gehen
+// nur die Nummern ihrer Netze und Räume hinaus. Was sie bedeuten, liest die Tür aus der Kostenberechnung und der Entscheidungsliste und behält es.
+async function haus(k:Konto,pid:string,id:string){
+  const zugang=await sichtFuer(k,pid);
+  if(!zugang)return {status:403,body:{error:"no_access"}};
+  const {sicht}=zugang;
+  const [{data:e},{data:se},{data:st}]=await Promise.all([db.from("office_pages_medien").select("*").eq("id",id).eq("project_id",pid).maybeSingle(),
+    db.from("office_pages_seiten").select("bereiche").eq("project_id",pid).maybeSingle(),
+    db.from("office_pages_staende").select("id,veroeffentlicht,fuer_bauherr,fuer_fachplanung").eq("project_id",pid)]);
+  if(e?.art!=="modell"||!dateiFreigegeben({sicht,seite:se,art:"medium",eintrag:e,staende:st||[]}))return {status:404,body:{error:"not_found"}};
+  const leer={status:200,body:{strategien:[],entscheidungen:{}}};
+  if(!ENTSCHEIDUNG_SICHTEN.has(sicht)||!bereichAn(se,"entscheidungen",sicht))return leer;
+  const [{data:d},{data:doks},{data:ko}]=await Promise.all([db.from("minds_work_files").select("ansicht:metadata->ansicht").eq("id",e.datei_id).maybeSingle(),
+    db.from("office_projektdokumente").select("id").eq("project_id",pid).eq("art","entscheidungsliste"),
+    db.from("office_kosten_instances").select("id,phase,state").eq("project_id",pid).eq("is_archived",false).order("updated_at",{ascending:false}).limit(1)]);
+  const ids=(doks||[]).map((x:{id:string})=>x.id),ansicht=(d as {ansicht?:unknown}|null)?.ansicht;
+  if(!ansicht||!ids.length)return leer;
+  const {data:zeilen}=await db.from("office_projektdokument_zeilen").select("id,nr,daten").in("dokument_id",ids).order("nr").limit(1000);
+  const offen=(zeilen||[]).filter((z:Record<string,any>)=>z.daten?.status==="vorgelegt").map((z:{id:string})=>z.id);
+  if(!offen.length)return leer;
+  const pids=produktIds(zeilen||[]),{data:produkte}=pids.length?await db.from("office_produkte").select("id,kategorie").in("id",pids.slice(0,500)):{data:[]};
+  // deno-lint-ignore no-explicit-any
+  const g=globalThis as any;
+  return {status:200,body:hausWo({ansicht,zeilen:zeilen||[],offen,kobe:ko?.[0]||null,produkte:produkte||[]},{V:g.TBA_MODELL_VERBUND,B:g.TBA_MODELL_BELAEGE})};
 }
 
 // Die Bauherrschaft meldet ihre Wahl zu einer vorgelegten Entscheidung. Nur Konten von Pages mit der Sicht
@@ -345,6 +392,12 @@ Deno.serve(async req=>{
       const id=String(body.id||"");
       if(!UUID.test(id))return new Response(JSON.stringify({error:"invalid_id"}),{status:400,headers:h});
       const r=await dateiUrl(k,pid,String(body.art||""),id,String(body.zweck||"oeffnen"));
+      return new Response(JSON.stringify(r.body),{status:r.status,headers:h});
+    }
+    if(aktion==="haus"){
+      const id=String(body.id||"");
+      if(!UUID.test(id))return new Response(JSON.stringify({error:"invalid_id"}),{status:400,headers:h});
+      const r=await haus(k,pid,id);
       return new Response(JSON.stringify(r.body),{status:r.status,headers:h});
     }
     if(aktion==="waehlen"){

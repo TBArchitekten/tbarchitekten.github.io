@@ -32,7 +32,7 @@ Gari, 17.12.2026: «hazlo como tú propones» zum Konzept «eine Tür» (Konzept
 - **Fragen** (seit 23.12.2026): eigener Abschnitt unten, «Fragen zwischen Bauherrschaft und Büro».
 - **Planlauf** (seit 23.12.2026): eigener Abschnitt unten, «Planlauf der Fachplanung».
 - **Kopfleiste:** reicht der Platz nicht, fallen zuerst Ort und Phase neben dem Projekt weg (`.leiste.kurz`, seit 23.12.2026; die Bauherrschaft behält die Wörter bis rund 1020 px). Reicht das nicht (das Büro hat mehr Bereiche), zeigt sie nur die Symbole mit dem Namen als Titel. Neben «Entscheidungen» und «Fragen» steht, wie viele auf die Person warten. Reichen auch die Symbole nicht (Büro bei rund 1000 px), wird das Projekt links schmaler (`.leiste.eng`); der Name des Projekts bleibt immer ganz, Ort und Phase werden gekürzt.
-- **Modell:** Platz für ein IFC-Modell; der Betrachter folgt mit dem ersten IFC. Bilder aus D5 stehen unter Bilder.
+- **Modell** (seit 29.12.2026): eigener Abschnitt unten, «Das Haus im Browser». Bilder aus D5 stehen unter Bilder.
 - **Einspielen durch Claude:** die Funktion `pages-import` arbeitet mit einem einmaligen Schlüssel. In `office_pages_import_schluessel` steht nur sein Hash mit Ablauf, Besitzer und Projekten. Sie gibt nur Adressen zum Hochladen in den Desktop dieser Projekte aus.
   - Präsentationen und Studien als PDF (seit 21.12.2026, Gari: «¿Le has bajado la calidad al documento de pdf …?»): die Bilder in ihrer eigenen Auflösung (höchstens 3600 px, JPEG 88; vorher 2000 px, JPEG 80, auf A3 sichtbar weich), linearisiert, damit die erste Seite früh kommt; so bleiben sie unter rund 50 MB (Grenze beim Hochladen). Eine Datei im Desktop ändert ihren Speicherort nie (`office_desktop_file_guard`): die bessere Fassung kommt als neue Datei, `office_pages_medien.datei_id` zeigt auf sie, die vorige bleibt im Ordner «Pages» als «… (komprimiert).pdf» (für das Wissen des Projekts schon gelesen).
 - **Die bisherige Seite** (`pages/alt.html`, Daten im Projekt von Pages) bleibt erreichbar. Der Inhalt von Bernried ist seit 17.12.2026 im Office (Vorabzug 01 mit 9 Plänen, Dokumente, Visualisierungen, Verlauf, Rundgang). Wer auf `/pages/` nur Projekte ohne Seite im Office hat, kommt nach der Anmeldung gleich dorthin.
@@ -60,6 +60,16 @@ Technik:
 - Funktionen `supabase/functions/pages-tuer/` (Regeln in `logik.mjs`) und `supabase/functions/pages-import/` (Regeln in `core.mjs`); beide mit `verify_jwt = false`, weil sie selbst prüfen.
 - Seite: `pages/index.html`, `pages/pages.js`, `pages/pages.css`.
 - Tests: `tests/office-pages.test.mjs`, `tests/browser/office-pages.chromium.mjs`, `tests/sql/office-pages-wahlen-acceptance.sql`; im Office `tests/browser/office-projektdokumente.chromium.mjs` (Wahl in der Entscheidungsliste) und `tests/browser/office-listen-pages.chromium.mjs` (Terminplan und Fragen in den Listen).
+
+## Das Haus im Browser (seit 29.12.2026)
+
+- **Datei:** `modell-ansicht.js` packt aus den Körpern eines abgelegten Stands eine GLB-Datei (glTF 2.0, `KHR_mesh_quantization`): je Kostengruppe, Bauteiltyp und Art ein Netz mit seinen Kanten, Punkte als ganze Zahlen mit einem gemeinsamen Schritt (größte Ausdehnung durch 65 000, bei 60 m also ein Millimeter). Rund 15 Byte je Dreieck, 2 bis 5 MB für ein großes Haus. Über 450 000 Dreiecken fallen Möbel, Technik und Kleinteile weg (`ENTBEHRLICH`), über dem Doppelten bricht sie ab. Geprüft mit dem Validator von Khronos: keine Fehler.
+- **Was darin steht:** Netze mit einer Nummer und ihrer Art («Wand»), Räume mit Name und Fläche, Geschosse mit Höhen. Was die Nummern bedeuten (Kostengruppe, Bauteiltyp, Raumkategorie, Kennung des Raums), steht in `minds_work_files.metadata.ansicht` und verlässt das Office nicht.
+- **Ablegen:** `modell-pages.js` im Reiter «Modell» unter «Stände», für Projektleitung und Admins (RLS von `office_pages_medien`). Je Projekt eine Zeile mit `art = 'modell'`; ein neuer Stand bekommt eine neue Datei, die Zeile zeigt danach auf sie, Schalter und Kennung bleiben. Die alte Datei geht, wenn sie derselben Person gehört.
+- **Tür:** Die Datei kommt über `datei` (Adresse für zehn Minuten, im Zugangsnachweis). `haus` sagt, wo die vorgelegten Entscheidungen stecken (`haus.mjs`): je Entscheidung die Nummern der Netze (`teile`, `innen`, wenn alle im Haus liegen) oder der Räume je Strategie (`belag`). Gerechnet wird mit `modell-verbund.js` und `modell-belaege.js`, mit der neuesten Kostenberechnung und der ganzen Liste, damit ein Belag nur die Räume bekommt, die kein genaueres Muster nennt. Ohne den Bereich «Entscheidungen» ist die Antwort leer. Die Seite fragt danach erst nach dem Laden.
+- **Fotos:** Eine Variante mit `produkt_id` bekommt in `seite` das erste Bild des Produkts (Adresse für eine Stunde) und seine Farbe, nie das Produkt. Ohne Farbe rechnet der Browser die mittlere des Fotos (`shared/bildfarbe.js`).
+- **Seite:** `pages/haus.js` zeichnet mit `modell-3d.js`. Es bleibt stehen, solange Projekt und Stand gleich sind (`hausSchluessel`). Was außen sitzt, zeigt das ganze Haus; was innen liegt, macht den Rest durchsichtig; Beläge öffnen das Geschoss mit der größten Fläche.
+- **Tests:** `tests/office-pages-haus.test.mjs`, `tests/browser/office-pages-haus.chromium.mjs`, das Haus dazu in `tests/fixtures/pages-haus.mjs`.
 
 ## Entscheidungen für die Bauherrschaft (seit 21.12.2026)
 
@@ -223,6 +233,6 @@ Passwort vergessen: die Projektleitung setzt im Werkzeug ein neues Startpasswort
 
 - **Entscheidungen:** gebaut am 21.12.2026 (oben). Offen: Fotos der Mustermappe zu den Varianten.
 - **Fragen:** gebaut am 23.12.2026 (oben).
-- **Bauablauf:** wartet, bis die Bauherren-Ansicht eines Bauzeitenplans angesehen ist. **Modellansicht:** wartet auf das erste IFC.
+- **Bauablauf:** wartet, bis die Bauherren-Ansicht eines Bauzeitenplans angesehen ist.
 - **Projektverlauf:** aus dem Office seit 21.12.2026 als Vorschläge im Bearbeiten («Vorschläge aus dem Office»: Entscheidungen der Entscheidungsliste und Planstände, die noch nicht im Verlauf stehen; nur Angehaktes, nicht veröffentlicht). Termine folgen.
 - **Die alte Seite `/Bernried/`:** auf `/pages/` umleiten, sobald ihr Repository in der Sitzung ist; danach die Gruppenzugänge entfernen.

@@ -4,7 +4,7 @@
    Rechnen: ifc-lesen.js, modell-masse.js, modell-gestalt.js, modell-kern.js · Bild: modell-3d.js · zurück nach Archicad: modell-bcf.js */
 (()=>{
 'use strict';
-const K=window.TBA_MODELL,L=window.TBA_MODELL_LESER,D3=window.TBA_MODELL_3D,BCF=window.TBA_MODELL_BCF,EX=window.TBA_PROJEKTDOKUMENTE_EXPORT,FE=window.TBA_FENSTER,BT=window.TBA_MODELL_BAUTEILE,RA=window.TBA_MODELL_RAEUME,PL=window.TBA_MODELL_PLAN,sb=window.MINDS_SUPABASE;
+const K=window.TBA_MODELL,L=window.TBA_MODELL_LESER,D3=window.TBA_MODELL_3D,BCF=window.TBA_MODELL_BCF,EX=window.TBA_PROJEKTDOKUMENTE_EXPORT,FE=window.TBA_FENSTER,BT=window.TBA_MODELL_BAUTEILE,RA=window.TBA_MODELL_RAEUME,PA=window.TBA_MODELL_PAGES,PL=window.TBA_MODELL_PLAN,sb=window.MINDS_SUPABASE;
 const root=document.getElementById('mo'),inApp=!!window.WINDOW_NATIVE?.available,params=new URLSearchParams(location.search),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug',BUCKET='minds-work',GRENZE=50*1024*1024,VORRAT='tba-modelle';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),$=q=>root.querySelector(q),$$=q=>[...root.querySelectorAll(q)];
@@ -13,7 +13,7 @@ const muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.da
 const tag=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Berlin'})},geschrieben=t=>{const x=/^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(s(t));return x?x[3]+'.'+x[2]+'.'+x[1]+(x[4]?', '+x[4]+':'+x[5]:''):''};
 const viele=(n,e,p)=>n.toLocaleString('de-DE')+' '+(n===1?e:p),ANLEITUNG='./anleitung.html?id=modell';
 const REITER=[['pruefen','Prüfen'],['baurecht','Baurecht'],['raeume','Räume'],['bauteile','Bauteile'],['staende','Stände']],STUFE={fehler:['Fehler','--m-error-fill'],pruefen:['Ansehen','--m-attention-fill'],hinweis:['Hinweise','--m-blue']};
-let ich='',mail='',projekt=null,darf=false,imTeam=false,dateien=[],angaben={},recht=null,regeln={},m=null,alt=null,bild=null,reiter='pruefen',geschoss='',lauf=0,nr=0,gewaehlt=null,vergleich=null,uhr=0;
+let ich='',mail='',projekt=null,darf=false,imTeam=false,leitet=false,dateien=[],angaben={},recht=null,regeln={},m=null,alt=null,bild=null,reiter='pruefen',geschoss='',lauf=0,nr=0,gewaehlt=null,vergleich=null,uhr=0;
 const benannt=t=>!t.name||t.name.startsWith(t.art)?t.name||t.art:t.art+' '+t.name;
 const mengen=new Map(),merke=ids=>{const k='t'+(mengen.size+1);mengen.set(k,ids);return k};
 
@@ -25,6 +25,8 @@ const oeffneWerkzeug=(kind,adresse,mehr={})=>{if(IM_REITER)window.parent.postMes
 const bt=BT.einrichten({sb,projekt:PROJEKT,stand:()=>m,bild:()=>bild,geschoss:()=>geschoss,ton,tabelle:(was,blatt)=>tabelle(was,blatt),merke:ids=>merke(ids),neu:()=>{if(m&&(reiter==='bauteile'||reiter==='raeume'))wechsle();if(m&&gewaehlt!==null)waehle(gewaehlt)},oeffne:(kind,mehr)=>oeffneWerkzeug(kind,{kosten:'./kostenberechnung.html?id='+encodeURIComponent(mehr.id||'')+'#'+new URLSearchParams({tab:'positionen',position:mehr.position||''}),listen:'./projektdokumente.html?'+new URLSearchParams({projekt:PROJEKT,liste:'entscheidungsliste',zeile:mehr.id||''}),produkte:'./produktbibliothek.html?'+new URLSearchParams({projekt:PROJEKT,id:mehr.id||''})}[kind],mehr)});
 /* Der Reiter «Räume»: Nutzung und Beläge im Grundriss (modell-raeume.js) */
 const ra=RA.einrichten({sb,stand:()=>m,bild:()=>bild,geschoss:()=>geschoss,schnitt:id=>schnitt(id),ton,kennung:id=>kennung(id),daten:bt.daten,farben:bt.farben,farbe:bt.farbe,darf:()=>darf,team:()=>insTeam(),tabelle:(was,blatt)=>tabelle(was,blatt),melde,sage:()=>kanal?.postMessage({projekt:PROJEKT})});
+/* Das Haus für die Bauherrschaft, unter «Stände» (modell-pages.js) */
+const pg=PA.einrichten({sb,projekt:PROJEKT,ich:()=>ich,stand:()=>m,abgelegt:()=>staende().find(f=>f.id===m?.datei?.id)||null,raeume:()=>ra.raeume(),darf:()=>leitet,team:()=>insTeam(),melde,neu:()=>{if(m&&reiter==='staende')wechsle()},oeffne:()=>oeffneWerkzeug('pages','./pages/?projekt='+encodeURIComponent(PROJEKT)+'#modell',{ansicht:'modell'})});
 // Die Entscheidungsliste steht oft in einem zweiten Reiter offen; was dort gespeichert wird, gilt gleich auch hier, und umgekehrt.
 const kanal=typeof BroadcastChannel==='function'?new BroadcastChannel('tba-office-listen'):null;let kanalUhr=null;
 if(kanal)kanal.onmessage=e=>{if(e.data?.projekt!==PROJEKT||!bt.daten())return;clearTimeout(kanalUhr);kanalUhr=setTimeout(()=>void bt.nochmal(),300)};
@@ -52,7 +54,7 @@ async function start(){
       sb.from('minds_work_files').select('id,name,mime_type,size_bytes,storage_path,created_at,metadata').eq('project_id',PROJEKT).order('created_at',{ascending:false}).limit(1000)
     ]);
     if(!mi.data?.is_active)return fehler('Kein Zugriff auf TBA Office.');projekt=pr.data;if(!projekt)return fehler('Dieses Projekt gibt es nicht, oder es fehlt der Zugriff.');
-    imTeam=!!te.data?.length;darf=imTeam||mi.data.role==='admin'||projekt.projektleiter_id===ich;angaben=Object.fromEntries((an.data||[]).map(a=>[a.schluessel,a.wert]));dateien=(da.data||[]).filter(f=>/\.ifc(?:zip)?$/i.test(f.name));
+    imTeam=!!te.data?.length;leitet=mi.data.role==='admin'||projekt.projektleiter_id===ich;darf=imTeam||leitet;angaben=Object.fromEntries((an.data||[]).map(a=>[a.schluessel,a.wert]));dateien=(da.data||[]).filter(f=>/\.ifc(?:zip)?$/i.test(f.name));
     rahmen();const f=dateien.find(x=>x.id===params.get('datei'))||staende()[0];
     // Unterwegs lädt ein großes Modell erst auf Wunsch.
     if(f&&(params.get('datei')||f.size_bytes<12e6||!matchMedia('(pointer:coarse)').matches&&!navigator.connection?.saveData))await lade({datei:f});else leer(f);
@@ -217,7 +219,7 @@ const jeKg=x=>{const o=new Map();for(const g of K.gruppen(x)){const e=o.get(g.kg
 // ---------- Stände ----------
 function seiteStaende(){
   const l=staende(),q=andere();
-  return (vergleich?unterschied():'')+(l.length?'<h2>Im Projekt</h2><ul class="mo-staende">'+l.map(f=>{const hier=f.id===m.datei?.id,z=f.metadata||{};return '<li><b>'+esc(ohneEndung(f.name))+'</b><small>'+esc([standVom(f),z.bauteile&&viele(z.bauteile,'Bauteil','Bauteile'),z.fehler?viele(z.fehler,'Fehler','Fehler'):''].filter(Boolean).join(' · '))+'</small><span>'+(hier?'geöffnet':'<button type="button" class="mo-link" data-mo="oeffne" data-wert="'+f.id+'">Öffnen</button><button type="button" class="mo-link" data-mo="vergleiche" data-wert="'+f.id+'">Vergleichen</button>')+'</span></li>'}).join('')+'</ul>':'<h2>Noch kein Stand im Projekt</h2><p>Mit «Im Projekt ablegen» bleibt dieser Stand erhalten. Der nächste lässt sich dann damit vergleichen.</p>')+
+  return (vergleich?unterschied():'')+(l.length?'<h2>Im Projekt</h2><ul class="mo-staende">'+l.map(f=>{const hier=f.id===m.datei?.id,z=f.metadata||{};return '<li><b>'+esc(ohneEndung(f.name))+'</b><small>'+esc([standVom(f),z.bauteile&&viele(z.bauteile,'Bauteil','Bauteile'),z.fehler?viele(z.fehler,'Fehler','Fehler'):''].filter(Boolean).join(' · '))+'</small><span>'+(hier?'geöffnet':'<button type="button" class="mo-link" data-mo="oeffne" data-wert="'+f.id+'">Öffnen</button><button type="button" class="mo-link" data-mo="vergleiche" data-wert="'+f.id+'">Vergleichen</button>')+'</span></li>'}).join('')+'</ul>':'<h2>Noch kein Stand im Projekt</h2><p>Mit «Im Projekt ablegen» bleibt dieser Stand erhalten. Der nächste lässt sich dann damit vergleichen.</p>')+pg.seite()+
     (q.length?'<h2>Auf dem Desktop</h2><ul class="mo-staende">'+q.slice(0,12).map(f=>'<li><b>'+esc(f.name)+'</b><small>'+tag(f.created_at)+'</small><span>'+(f.id===m.datei?.id?'geöffnet':'<button type="button" class="mo-link" data-mo="oeffne" data-wert="'+f.id+'">Öffnen</button>')+'</span></li>').join('')+'</ul>':'');
 }
 function unterschied(){
@@ -273,7 +275,7 @@ async function schreibe(leise){const w=K.steckbrief({id:m.datei.id,name:m.name,e
 
 // ---------- Hand ----------
 const nimmDatei=f=>{if(!f)return;if(!/\.ifc(?:zip)?$/i.test(f.name))return melde('Gebraucht wird eine IFC-Datei (.ifc oder .ifczip).',true);ziel=null;void lade({file:f})};
-const TUN={...bt.TUN,...ra.TUN,
+const TUN={...bt.TUN,...ra.TUN,...pg.TUN,
   waehlen:()=>$('[data-mo-datei]').click(),ablegen:k=>void ablegen(k),bcf:k=>void bcf(k),zu:()=>waehle(null),ganz:()=>schnitt(''),oben:()=>bild?.vonOben(),
   reiter:k=>{reiter=k.dataset.wert;const war=k.dataset.wert;if(war!=='raeume'&&geschoss){geschoss='';geschossKnopf();bild?.schneide(null);bild?.zuhause()}wechsle();$('[data-inhalt]').scrollTop=0;$('.mo-reiter [aria-current]')?.focus()},
   geschoss:k=>schnitt(k.dataset.wert),befund:k=>klappe(k.closest('[data-befund]')),teile:k=>leuchte(mengen.get(k.dataset.teile)||[],k.dataset.farbe||'--m-blue'),
@@ -289,6 +291,6 @@ root.addEventListener('input',e=>{bt.tippt(e)});
 root.addEventListener('keydown',e=>{if(e.key==='Escape'&&gewaehlt!==null){e.preventDefault();waehle(null)}});
 for(const n of ['dragover','drop'])document.addEventListener(n,e=>{if(![...(e.dataTransfer?.types||[])].includes('Files'))return;e.preventDefault();root.classList.toggle('zieht',n==='dragover');if(n==='drop')nimmDatei(e.dataTransfer.files[0])});document.addEventListener('dragleave',e=>{if(!e.relatedTarget)root.classList.remove('zieht')});
 // Solange ein Stand ins Projekt geht, wartet die App mit dem Schließen.
-window.TBA_OFFICE_TOOL=Object.freeze({kind:'modell',revision:()=>0,pending:()=>!!ablage,flush:()=>ablage||Promise.resolve(),ziel:z=>hin(z||{})});
+window.TBA_OFFICE_TOOL=Object.freeze({kind:'modell',revision:()=>0,pending:()=>!!ablage||!!pg.lauf(),flush:()=>Promise.all([ablage,pg.lauf()]),ziel:z=>hin(z||{})});
 void start();
 })();
