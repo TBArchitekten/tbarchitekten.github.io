@@ -258,6 +258,8 @@ function gruppen(mengen){
    Die Zeile fasst 12.000 Zeichen; ist das Haus groß, fallen zuerst kleine Räume und Mengen weg. */
 // So lang wird ein Wert als jsonb geschrieben: mit einem Leerzeichen nach jedem Komma und Doppelpunkt. Danach misst die Datenbank.
 const alsJsonb=v=>Array.isArray(v)?'['+v.map(alsJsonb).join(', ')+']':v&&typeof v==='object'?'{'+Object.entries(v).filter(([,x])=>x!==undefined).map(([k,x])=>JSON.stringify(k)+': '+alsJsonb(x)).join(', ')+'}':JSON.stringify(v??null),platz=v=>new TextEncoder().encode(alsJsonb(v)).length;
+// Kurze Kennung eines Bauteils oder Raums, aus seiner Eindeutigen ID in Archicad: sechs, sieben Zeichen, die in jedem Stand dieselben sind
+function kurz(t){const k=s(t?.kennung||t?.guid);let h=2166136261;for(let i=0;i<k.length;i++){h^=k.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
 const PLATZ=11800,VERSION='modell-1';
 function steckbrief({id,name,ergebnis,heute,haus=''}){
   const {modell,haus:h,mengen,befunde}=ergebnis,k=(x,n)=>s(x).slice(0,n),satz=Object.fromEntries(Object.entries(h.belege).map(([f,b])=>[f,k([b.satz,b.hinweis].filter(Boolean).join(' '),260)])),zaehle=st=>befunde.filter(b=>b.stufe===st&&!b.gewollt).length;
@@ -284,5 +286,5 @@ function vergleiche(a,b){
   const RA=new Map(a.modell.raeume.map(x=>[schluessel(x),x]));for(const x of b.modell.raeume){const v=RA.get(schluessel(x));if(!v){r.raeume.neu.push(x);continue}RA.delete(schluessel(x));const was=[];if(v.name!==x.name)was.push('heißt jetzt '+x.name);if(v.flaeche!==null&&x.flaeche!==null&&Math.abs(v.flaeche-x.flaeche)>.05)was.push(qm(v.flaeche)+' → '+qm(x.flaeche));if(was.length)r.raeume.anders.push({alt:v,neu:x,was})}r.raeume.weg=[...RA.values()];
   return r;
 }
-return Object.freeze({VERSION,PLATZ,platz,umfeld,haus,pruefe,raumPruefung,raumbuch,reihe,auswertung,gruppen,steckbrief,vergleiche,kgVorschlag,kgErlaubt,istHilfe,hoehen,lichte,licht,bodenIm,KOPF,MEHR,wieviele,jeArt,KEIN_AUFENTHALT});
+return Object.freeze({VERSION,PLATZ,kurz,platz,umfeld,haus,pruefe,raumPruefung,raumbuch,reihe,auswertung,gruppen,steckbrief,vergleiche,kgVorschlag,kgErlaubt,istHilfe,hoehen,lichte,licht,bodenIm,KOPF,MEHR,wieviele,jeArt,KEIN_AUFENTHALT});
 });

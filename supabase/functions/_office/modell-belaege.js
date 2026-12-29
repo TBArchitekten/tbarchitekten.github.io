@@ -117,5 +117,11 @@ function abweichend(raeume,muster,mehr){
   const st=strategien(muster).map(x=>({b:bilanz(raeume,muster,x),t:ordne(raeume,muster,x,{text:true})}));
   return muster.filter(m=>st.some(({b,t})=>{const z=b.zeilen.find(x=>x.m===m);return !!z&&(z.anders||z.liste===null&&z.flaeche>0||raeume.some(r=>(t.get(r.key)?.m===m)!==(b.wo.get(r.key)?.m===m)))})).map(m=>({m,neu:fuerListe(raeume,muster,m,mehr)})).filter(({m,neu})=>neu.zonen!==m.zonenText||flaecheAus(neu.flaeche)!==flaecheAus(m.flaecheText));
 }
-return Object.freeze({zonen,flaecheAus,preisAus,belaege,strategien,passt,ordne,bilanz,setze,fuerListe,abweichend,etage});
+/* ---------- Farben ---------- */
+// Ein Belag ohne Farbe und ohne Foto bekommt den Ton seines Materials; ist der vergeben oder das Material unbekannt, den nächsten freien
+const MATERIAL=[[/eiche|esche|holz|parkett|diele|kork/i,'--m-stift-sand'],[/terrazzo|kalkstein|travertin/i,'--m-stift-grau1'],[/estrich|beton|zement/i,'--m-stift-grau2'],[/feinstein|fliese|naturstein|granit|schiefer/i,'--m-stift-grau3'],[/teppich|velours/i,'--m-stift-himmel'],[/lino|kautschuk|vinyl/i,'--m-stift-oliv'],[/beschichtung|epoxid/i,'--m-stift-rosa']],
+  TOENE=['--m-stift-sand','--m-stift-himmel','--m-stift-oliv','--m-stift-rosa','--m-stift-grau2','--m-stift-gelb','--m-stift-grau3','--m-stift-violett','--m-stift-grau1','--m-stift-braun'];
+/* → Map(id → Name der Farbe aus minds-design-tokens.css) */
+function toene(l){const da=new Set(),out=new Map();for(const m of l){const w=MATERIAL.find(([q])=>q.test(m.name))?.[1],t=w&&!da.has(w)?w:TOENE.find(x=>!da.has(x)&&x!==w)||w||TOENE[0];da.add(t);out.set(m.id,t)}return out}
+return Object.freeze({zonen,flaecheAus,preisAus,belaege,strategien,toene,passt,ordne,bilanz,setze,fuerListe,abweichend,etage});
 });

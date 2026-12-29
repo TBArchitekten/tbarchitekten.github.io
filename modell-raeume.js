@@ -1,16 +1,12 @@
 /* TBA Office · Modell: der Reiter «Räume» (26.12.2026; mit den Belägen seit 29.12.2026, Claude, Auftrag Gari). Der Grundriss in den Farben seiner Nutzung oder der Beläge,
    die die Muster der Entscheidungsliste vorsehen, je Strategie. Daneben die Fläche jedes Belags, wie das Modell sie misst, gegen die der Liste. Ein Raum bekommt einen
    anderen Belag, indem man ihn hier wählt; Zonen und Flächen gehen auf Wunsch in die Liste. Zugeordnet wird in modell-belaege.js.
-   window.TBA_MODELL_RAEUME.einrichten({sb, stand, bild, geschoss, schnitt, ton, kennung, daten, farben, farbe, darf, team, tabelle, melde, oeffne}) → Reiter */
+   window.TBA_MODELL_RAEUME.einrichten({sb, stand, bild, geschoss, schnitt, ton, kennung, daten, farben, farbe, darf, team, tabelle, melde, sage}) → Reiter */
 (function(root){
 'use strict';
 const B=root.TBA_MODELL_BELAEGE,FE=root.TBA_FENSTER,ZEILEN='office_projektdokument_zeilen',FELDER='id,nr,daten,server_revision';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const de=(n,k=1)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:k,maximumFractionDigits:k}).replace(/^-/,'−'),viele=(n,e,p)=>n.toLocaleString('de-DE')+' '+(n===1?e:p),qm=l=>l.reduce((n,r)=>n+(r.flaeche||0),0);
-// Ein Belag ohne Farbe und ohne Foto bekommt den Ton seines Materials; ist der vergeben oder das Material unbekannt, den nächsten freien
-const MATERIAL=[[/eiche|esche|holz|parkett|diele|kork/i,'--m-stift-sand'],[/terrazzo|kalkstein|travertin/i,'--m-stift-grau1'],[/estrich|beton|zement/i,'--m-stift-grau2'],[/feinstein|fliese|naturstein|granit|schiefer/i,'--m-stift-grau3'],[/teppich|velours/i,'--m-stift-himmel'],[/lino|kautschuk|vinyl/i,'--m-stift-oliv'],[/beschichtung|epoxid/i,'--m-stift-rosa']],
-  TOENE=['--m-stift-sand','--m-stift-himmel','--m-stift-oliv','--m-stift-rosa','--m-stift-grau2','--m-stift-gelb','--m-stift-grau3','--m-stift-violett','--m-stift-grau1','--m-stift-braun'];
-function toene(l){const da=new Set(),out=new Map();for(const m of l){const w=MATERIAL.find(([q])=>q.test(m.name))?.[1],t=w&&!da.has(w)?w:TOENE.find(x=>!da.has(x)&&x!==w)||w||TOENE[0];da.add(t);out.set(m.id,t)}return out}
 const rund=x=>{const k=x<1000?10:x<20000?100:x<200000?500:1000;return (Math.round(x/k)*k).toLocaleString('de-DE')},vonBis=k=>rund(k[0])===rund(k[1])?'rund '+rund(k[0])+' €':rund(k[0])+' bis '+rund(k[1])+' €';
 
 function einrichten(o){
@@ -18,7 +14,7 @@ function einrichten(o){
   const name=r=>[r.nr,r.name].filter((q,i,z)=>q&&z.indexOf(q)===i).join(' ')||'Raum ohne Namen';
   function raeume(){const m=o.stand();return m.raeumeMitZonen=m.raeumeMitZonen||m.e.haus.raeume.map(r=>({...r,key:o.kennung(r.id),zonen:m.e.modell.raeume.find(x=>x.id===r.id)?.zonen||[]}))}
   const muster=()=>{const d=o.daten();return d?B.belaege(d.entscheidungen,d.produkte):[]},st=()=>frage==='A'||frage==='B'?frage:'',belag=()=>frage!=='nutzung';
-  const farbe=(m,l)=>o.farbe(m.produkt)||ton(toene(l.filter(x=>!o.farbe(x.produkt))).get(m.id)),nutzung=r=>ton(r.aussen?'--m-success-soft':r.aufenthalt?'--m-attention-soft':'--m-fill');
+  const farbe=(m,l)=>o.farbe(m.produkt)||ton(B.toene(l.filter(x=>!o.farbe(x.produkt))).get(m.id)),nutzung=r=>ton(r.aussen?'--m-success-soft':r.aufenthalt?'--m-attention-soft':'--m-fill');
 
   /* ---------- Die Seite ---------- */
   function seite(){
@@ -75,7 +71,7 @@ function einrichten(o){
         await holeNeu();let alle=true;for(const {id,patch} of was()){const z=o.daten().entscheidungen.find(x=>x.id===id),r=await sb.from(ZEILEN).update({daten:{...z.daten,muster:{...(z.daten?.muster||{}),...patch}}}).eq('id',id).eq('server_revision',z.server_revision).select(FELDER);if(r.error)throw Error(r.error.message);if(!r.data?.length){alle=false;break}setzeZeile(r.data[0])}
         if(alle)break;if(mal===2)throw Error('geändert');
       }
-      o.melde(gut);
+      o.sage();o.melde(gut);
     }catch(e){wartet.clear();console.warn('Beläge',e?.message);o.melde(e?.message==='geändert'?'Nicht gespeichert: Gerade ändert jemand anderes diese Entscheidung.':'Nicht gespeichert. Bitte noch einmal versuchen.',true)}frisch();
   });
   function waehle(e){const t=e.target;if(!t.matches?.('[data-ra-belag]'))return false;const key=t.dataset.raBelag,wert=t.value,welche=st(),k=welche+'|'+key;wartet.set(k,wert);void schreibe(()=>{const l=B.setze(raeume(),muster(),welche,key,wert);if(wartet.get(k)===wert)wartet.delete(k);return l.map(x=>({id:x.id,patch:{raeume:x.raeume}}))},'Gespeichert, für das ganze Team.');return true}

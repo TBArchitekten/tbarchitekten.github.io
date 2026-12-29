@@ -86,6 +86,8 @@ Führt die Entscheidungsliste Muster für die Böden, lässt sich der Grundriss 
 
 Nennt die Liste eine andere Fläche als das Modell, steht sie daneben. **Flächen in die Liste** zeigt, was sich an Zonen und Flächen ändert, und schreibt es nach Ihrem Ja in die Entscheidungsliste; die Mustermappe zeigt dann dasselbe.
 
+Aus dem abgelegten Stand macht die Mustermappe Belagspläne im Maßstab, je Geschoss und Strategie eine Seite: dort **+ › Belagspläne aus dem Modell**.
+
 ## Bauteile
 
 **Bauteile** verbindet das Modell mit dem Projekt. Der Faden ist der **Bauteiltyp**: «AW-01» steht an der Wand im Modell, an der Position der Kostenberechnung, als Kürzel am Aufbau und als Code am Muster. «AW 1» und «AW-01» gelten als derselbe.

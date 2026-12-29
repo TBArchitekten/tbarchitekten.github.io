@@ -239,6 +239,7 @@ In Pages stehen freigegebene Kostenstände: als PDF mit Summen oder direkt aus d
 - Je Themenpaket Seiten A3 quer, zum Präsentieren im Bemusterungstermin.
 - Jede Position hat Varianten aus der Produktbibliothek und wird eine Entscheidung in der Entscheidungsliste.
 - Mengen und Kennwerte kommen aus der Kostenberechnung.
+- Belagspläne aus dem Modell: je Geschoss und Strategie der Grundriss im Maßstab in den Farben der Beläge, mit Legende und Flächen.
 - Anforderungen prüfen: nur im Büro sichtbar, je Anforderung und Variante erfüllt, nicht erfüllt, von Hand prüfen oder keine Angabe; feste Regeln mit den Kennwerten, ohne KI.
 - Nach der Entscheidung: «In die Kostenberechnung übernehmen» bringt den Kennwert der gewählten Variante in die verknüpfte Position, mit der Entscheidung als Fundstelle; vorher hält die Kostenberechnung ihren Stand fest.
 

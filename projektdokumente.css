@@ -481,7 +481,8 @@ td .pd-r{position:absolute;top:4px;right:4px;margin:0}
   display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));gap:calc(var(--mm) * 4)}
 .mm-r{position:relative;min-width:0;min-height:0;overflow:hidden}
 /* Titel im Kopf: Versalhöhe auf der oberen Kante des Rahmens (wie die Fotos); Chrome und Safari, Firefox etwa 1 mm tiefer. */
-.mm-r-kopf{text-box:trim-start cap alphabetic}
+/* Was darüber steht, die Punkte von Ä, Ö und Ü und die Oberlängen, gehört zum Text: Oben schneidet dieser Rahmen erst 3 mm höher ab. */
+.mm-r-kopf{text-box:trim-start cap alphabetic;overflow:visible;clip-path:inset(calc(var(--mm) * -3) 0 0)}
 .mm-kopfzeile,.mm-fusszeile{position:absolute;left:calc(var(--mm) * 20);right:calc(var(--mm) * 20);display:flex;justify-content:space-between;gap:calc(var(--mm) * 8);
   font-size:calc(var(--mm) * 2.822);line-height:calc(var(--mm) * 4);white-space:nowrap;text-box:trim-end cap alphabetic}
 .mm-kopfzeile{bottom:calc(var(--mm) * 281);text-transform:uppercase;letter-spacing:.02em}
@@ -513,6 +514,26 @@ td .pd-r{position:absolute;top:4px;right:4px;margin:0}
 .mm-foto-frei{object-fit:contain;object-position:left top;background:transparent}
 .mm-rahmen{position:relative;overflow:hidden}
 .mm-rahmen>.mm-foto-bild{display:block;width:100%;height:100%;object-fit:cover}
+/* Belagsplan (29.12.2026): Die Zeichnung rechnet in Millimetern Papier, Linien und Schrift auch. */
+.bp{display:block;width:100%;height:100%}
+.bp-raum{fill:var(--m-paper)}
+.bp-aussen{fill:var(--m-surface)}
+.bp-wand{fill:var(--m-ink)}
+.bp-glas,.bp-tuer{fill:var(--m-paper);stroke:var(--m-ink);stroke-width:.13}
+.bp-linie{fill:none;stroke:var(--m-ink);stroke-width:.1}
+.bp-text{fill:var(--m-ink);font-size:2.646px;text-anchor:middle}
+.bp-name{font-weight:700}
+.bp-hell{fill:var(--m-paper)}
+.bp-leiste{fill:none;stroke:var(--m-ink);stroke-width:.18}
+.bp-klein{fill:var(--m-ink);font-size:2.3px}
+.mm-legende{display:grid;align-content:start;gap:calc(var(--mm) * 4)}
+.mm-legende>div{display:grid;grid-template-columns:calc(var(--mm) * 4) calc(var(--mm) * 28) minmax(0,1fr);height:calc(var(--mm) * 28)}
+.mm-legende>div>div{min-width:0;padding-left:calc(var(--mm) * 4);overflow:hidden}
+.mm-legende .mm-leg-foto{display:block;width:100%;height:calc(var(--mm) * 28)}
+.mm-leg-farbe{display:block}
+.mm-legende-klein>div{grid-template-columns:calc(var(--mm) * 4) calc(var(--mm) * 12) minmax(0,1fr);height:calc(var(--mm) * 12)}
+.mm-legende-klein .mm-leg-foto{height:calc(var(--mm) * 12)}
+.mm-legende-klein p{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
 /* Bearbeiten: Text direkt auf der Seite; leer zeigt den Platzhalter, für diese Mappe geändert = blau umrandet.
    Umrandungen als Schatten, damit sich nichts verschiebt. */
 .mm-ed{outline:none;border-radius:calc(var(--mm) * .6);cursor:text;transition:background-color var(--m-motion-fast) var(--m-ease)}

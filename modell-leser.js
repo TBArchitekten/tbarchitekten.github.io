@@ -1,5 +1,5 @@
 /* TBA Office · Modell: der Weg zum Worker (26.12.2026, Claude). Für die Seite «Modell» und für die Kostenberechnung, die ihre Mengen auch aus einer IFC-Datei nimmt.
-   window.TBA_MODELL_LESER: {lies(datei|bytes, {schluessel, bild, fortschritt}), eigenschaften(schluessel, id), vergleiche(a, b), vergiss(schluessel), packe(datei|bytes, name) → .ifczip,
+   window.TBA_MODELL_LESER: {lies(datei|bytes, {schluessel, bild, fortschritt}), eigenschaften(schluessel, id), grundrisse(schluessel), vergleiche(a, b), vergiss(schluessel), packe(datei|bytes, name) → .ifczip,
    grund(fehler)} */
 (function(root){
 'use strict';
@@ -16,5 +16,5 @@ async function lies(datei,{schluessel='modell',bild=false,fortschritt=null}={}){
 async function packe(datei,name){const bytes=await alsBytes(datei);return frage('packe',{bytes,name},[bytes])}
 const GRUND={kein_ifc:'Das ist keine IFC-Datei.',leeres_ifc:'In der Datei stehen keine Bauteile.',abgebrochen:'Das Modell ist für dieses Gerät zu groß.',stand_fehlt:'Einer der beiden Stände ist nicht mehr geladen.',kein_programm:'Das Programm für die Körper lädt nicht. Ohne Internet geht es nicht.'};
 const grund=e=>GRUND[e?.message]||'Das Modell lässt sich nicht lesen.';
-root.TBA_MODELL_LESER=Object.freeze({lies,eigenschaften:(schluessel,id)=>frage('eigenschaften',{schluessel,id}),vergleiche:(a,b)=>frage('vergleiche',{a,b}),vergiss:schluessel=>frage('vergiss',{schluessel}),packe,grund});
+root.TBA_MODELL_LESER=Object.freeze({lies,eigenschaften:(schluessel,id)=>frage('eigenschaften',{schluessel,id}),vergleiche:(a,b)=>frage('vergleiche',{a,b}),grundrisse:schluessel=>frage('grundrisse',{schluessel}),vergiss:schluessel=>frage('vergiss',{schluessel}),packe,grund});
 })(window);

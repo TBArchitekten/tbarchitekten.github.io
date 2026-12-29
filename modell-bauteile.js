@@ -35,6 +35,8 @@ function einrichten(o){
   function lade(){
     if(!laedt)laedt=hole().then(d=>{daten=d;const m=o.stand();if(m)m.verbund=null;neu()}).catch(e=>{console.warn('Bauteile',e?.message);daten={fehler:true,aufbauten:[],entscheidungen:[],verwendungen:[],produkte:[],bilder:[],kobe:null};neu()});return laedt;
   }
+  // Jemand hat in der Entscheidungsliste etwas gespeichert: noch einmal holen, bis dahin gilt das Alte
+  function nochmal(){laedt=null;return lade()}
   function verbund(){
     const m=o.stand();if(!m)return null;if(!daten){void lade();return null}
     if(!m.verbund){
@@ -56,7 +58,7 @@ function einrichten(o){
   /* Hat ein Produkt ein Foto, aber keine Farbe, nimmt das Haus die mittlere aus der Mitte des Fotos. */
   async function holeFarben(){
     const l=(daten?.produkte||[]).filter(p=>!p.farbe&&!ausFoto.has(p.id)&&daten.bilder.some(b=>b.produkt_id===p.id));if(!l.length)return false;for(const p of l)ausFoto.set(p.id,'');await holeFotos(l.map(p=>p.id));
-    await Promise.all(l.map(async p=>{const u=fotos.get(p.id);if(!u)return;try{const b=new Image();b.crossOrigin='anonymous';await new Promise((ja,nein)=>{b.onload=ja;b.onerror=nein;b.src=u});const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d',{willReadFrequently:true}),q=Math.min(b.naturalWidth,b.naturalHeight)*.6;x.drawImage(b,(b.naturalWidth-q)/2,(b.naturalHeight-q)/2,q,q,0,0,8,8);const d=x.getImageData(0,0,8,8).data,m=[0,0,0];for(let i=0;i<d.length;i+=4)for(let k=0;k<3;k++)m[k]+=d[i+k]/64;ausFoto.set(p.id,'#'+m.map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''))}catch{/* ohne Foto bleibt es ohne Farbe */}}));
+    await Promise.all(l.map(async p=>{ausFoto.set(p.id,await root.TBA_BILDFARBE(fotos.get(p.id)))}));
     return l.some(p=>ausFoto.get(p.id));
   }
   const gewaehlt_=(g,x)=>!!x.variante&&g.entscheidungen.some(q=>q.e.nr===x.nr&&q.e.wahl===x.variante);
@@ -174,7 +176,7 @@ function einrichten(o){
     'bt-variante':k=>{const id=k.dataset.e,w=k.dataset.wert;if(probe.get(id)===w)probe.delete(id);else probe.set(id,w);halte(offen,()=>{frage='material';nur='';frisch({alles:true})});document.querySelector('[data-mo=bt-variante][data-e="'+CSS.escape(id)+'"][data-wert="'+CSS.escape(w)+'"]')?.focus({preventScroll:true})},'bt-zurueck':()=>{probe.clear();frisch({alles:true})},'bt-position':k=>o.oeffne('kosten',{id:verbund().kobe.id,position:k.dataset.wert}),'bt-entscheidung':k=>o.oeffne('listen',{liste:'entscheidungsliste',id:k.dataset.wert}),'bt-produkt':k=>o.oeffne('produkte',{id:k.dataset.wert}),
     'bt-alle':()=>{nurDiese=null;offen='';frisch({alles:true})}
   };
-  return Object.freeze({lade,seite,zeige,frisch,tippt,karte,gewaehlt,hin,TUN,daten:()=>daten,farben:holeFarben,farbe:id=>farbeVon(daten?.produkte.find(p=>p.id===id))});
+  return Object.freeze({lade,nochmal,seite,zeige,frisch,tippt,karte,gewaehlt,hin,TUN,daten:()=>daten,farben:holeFarben,farbe:id=>farbeVon(daten?.produkte.find(p=>p.id===id))});
 }
 root.TBA_MODELL_BAUTEILE=Object.freeze({einrichten});
 })(window);

@@ -957,12 +957,15 @@ function aufgabeAusKlaerung(z,{dokumentId,projektId}){
 const gleich=(a,b)=>JSON.stringify(a??'')===JSON.stringify(b??'');
 // Drei Stände eines Felds: was der Client zuletzt vom Server hatte (basis), was hier geändert wurde (lokal) und was
 // inzwischen auf dem Server steht. Hier Geändertes gilt; der Rest kommt vom Server. Haben beide dasselbe Feld
-// verschieden geändert, steht es in «kollisionen» (hier gilt dann die eigene Eingabe, wie in einer Tabelle).
+// verschieden geändert, steht es in «kollisionen» (hier gilt dann die eigene Eingabe, wie in einer Tabelle). Die Angaben eines
+// Musters (Zonen, Fläche, die Räume am Modell …) zählen jede für sich: Sie ändern sich in der Mustermappe und im Modell.
+const angaben=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
 function zusammenfuehren(basis,lokal,server){
   const daten={...server},kollisionen=[];
   const keys=new Set([...Object.keys(basis||{}),...Object.keys(lokal||{})]);
   for(const k of keys){
     if(gleich(lokal?.[k],basis?.[k]))continue;
+    if(k==='muster'&&angaben(lokal?.[k])&&angaben(server?.[k])){const m=zusammenfuehren(basis?.[k],lokal[k],server[k]);daten[k]=m.daten;if(m.kollisionen.length)kollisionen.push(k);continue}
     if(!gleich(server?.[k],basis?.[k])&&!gleich(server?.[k],lokal?.[k]))kollisionen.push(k);
     if(lokal&&k in lokal)daten[k]=lokal[k];else delete daten[k];
   }

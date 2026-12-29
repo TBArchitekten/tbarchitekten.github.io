@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-29 · Mustermappe: Belagspläne aus dem Modell, im Maßstab · Claude
+- Qué cambió y por qué: Dritter Schritt der Verbindung von Modell und Projekt (Gari, 29.12.2026). Zur Bemusterung gehört ein Grundriss, in dem jeder Belag seine Farbe hat; bisher zeichnete ihn jemand in Archicad nach und legte ihn als Bild in die Mappe. Das Modell weiß, wo welcher Raum liegt, die Entscheidungsliste, was hineinkommt.
+  - **Grundriss je Geschoss:** Beim Ablegen eines Modells entsteht aus den Körpern eine Zeichnung, 1,20 m über dem Fußboden geschnitten: Wände mit ihren Öffnungen, Fenster, Türen, Stufen, Räume. Wenige Kilobyte je Geschoss; niemand muss dafür die IFC-Datei laden, auch nicht am Telefon. Ein schräg im Koordinatensystem stehendes Haus liegt gerade auf dem Blatt.
+  - **Belagsplan** als Seite der Mustermappe, je Geschoss und Strategie: im größten üblichen Maßstab, der passt, oder in dem gewählten; Räume in der Farbe des Produkts oder seines Fotos, Legende mit Foto, Produkt und Fläche. Vektoren, also scharf auf A3.
+  - **Er bleibt aktuell:** Wird im Modell ein Raum umgezogen, ändert sich der Plan mit, auch im zweiten offenen Reiter. Der vorgelegte Stand behält seinen.
+  - **Nur im Büro** steht darunter, was offen ist: Räume ohne Belag, Beläge aus einer anderen Mappe, Flächen, die in der Liste anders sind.
+  - **Gleichzeitig arbeiten:** Die Angaben eines Musters werden einzeln zusammengeführt. Vorher hätte jemand mit einer alten Mappe die Wahl aus dem Modell überschrieben, ohne es zu merken.
+  - Nebenbei: Auf den Seiten der Mappe fehlten in den Titeln die Punkte über Ä, Ö und Ü, auch im PDF («Ubersicht»). Der Rahmen schnitt sie ab.
+- Archivos: neu `modell-plan.js`, `belagsplan.js`, `shared/bildfarbe.js`, `supabase/migrations/20261229104000_office_modell_grundrisse.sql`, `tests/sql/office-modell-grundrisse-acceptance.sql`; geändert `mustermappe-kern.js`, `projektdokumente.{js,css,html}`, `projektdokumente-kern.js` (Kopie in `office-dokumente-ai`), `modell-belaege.js` (Kopie in `_office`), `modell-{arbeiter,leser,kern,bauteile,raeume}.js`, `modell.{js,html}`, Tests, Anleitungen.
+- Base de datos: Migration `20261229104000_office_modell_grundrisse.sql`, nur Neues: Tabelle `office_modell_grundrisse` mit RLS (Projektteam, Projektleitung, Admins; nur zu einer Datei desselben Projekts; kein Löschen von Hand, mit der Datei gehen ihre Zeichnungen). Angewendet wird sie nach der Zusammenführung, noch nicht geschehen; bis dahin fehlt nur der Belagsplan.
+- Deploy de funciones: `office-dokumente-ai`, `office-werkzeug-lesen` (nur die gleichen Kopien) nach dem Zusammenführen, noch nicht geschehen.
+- Cómo se probó: am erfundenen Haus: fünf Prüfungen für Grundriss und Zeichnung (Flächen der Züge gegen die Räume, Öffnungen, schräges Haus, Stütze und Stufen, Maßstab auf ein Hundertstel, Beschriftung in Räumen um die Ecke), vier im Browser vom Ablegen bis zum vorgelegten Stand, auch mit der Technik von Safari; RLS in einer zurückgerollten Transaktion.
+- Aprendizaje: Listen in kleinen Vorschauseiten zählen mit, wenn eine Seite ihre eigenen Einträge zählt; auf den Blättern der Mappe stehen deshalb keine Listenelemente.
+- Quedó pendiente o sin probar: ein Modell aus einem wirklichen Projekt; Grundriss und Modell in Pages.
+- Nachtrag: PR #529 wurde am 29.12.2026 um 11:46 zusammengeführt; `office-werkzeug-lesen` ausgeliefert um 11:47, 16 Dateien verglichen, alle gleich.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-29 · Modell: jeder Raum mit seinem Belag, je Strategie · Claude
 - Qué cambió y por qué: Zweiter Schritt der Verbindung von Modell und Projekt (Gari, 29.12.2026: das IFC auch mit Produktbibliothek und Bemusterungsmappe zusammenführen). Die Mustermappe sagt in Worten, welcher Bodenbelag wohin kommt, «Büro 43 · Flur 18 m²»; die Flächen hat jemand im Plan abgelesen. Das Modell kennt die Räume und misst sie. Beides stand nebeneinander und lief mit jedem neuen Stand auseinander.
   - **Grundriss in den Farben der Beläge** im Reiter «Räume», bei zwei Strategien für jede einer. Welcher Belag in welchen Raum gehört, liest das Office aus den Zonen des Musters: Raumnummer, Name, Raumkategorie, Geschoss, das Genauere zuerst.
