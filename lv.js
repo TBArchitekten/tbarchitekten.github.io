@@ -46,7 +46,7 @@ const zahlEin=(t,stellen)=>{const v=L.dezimal(t);if(v===null||v===undefined)retu
 
 let muster=null,musterAngebote=null,aktuell=null,ohnePreise=false,ansicht='lv',psSicht='ep',meldung=null;
 // Vergaben im Projekt: Person, Mitgliedschaft, Liste, Rechte und Speichern (wie der Kostenvergleich).
-let nutzer=null,mitglied=null,listeDaten=null,kannBearbeiten=false,bearbeiten=false,staende=null;
+let nutzer=null,mitglied=null,listeDaten=null,kannBearbeiten=false,bearbeiten=false,staende=null,imModell=false;
 let serverRevision=0,speichernTimer=null,laeuft=false,ausstehend=false,konflikt=false,speicherText='';
 const imProjekt=()=>aktuell?.quelle==='projekt';
 const offen=new Set();
@@ -275,9 +275,10 @@ async function ladeVergabe(id){
   const {data:row,error}=await sb.from('office_vergaben').select('id,project_id,titel,ve,owner_id,state,server_revision,updated_at,is_archived').eq('id',id).maybeSingle();
   if(error)throw error;
   if(!row)throw Error('Vergabe nicht gefunden.');
-  const [p,t]=await Promise.all([
+  const [p,t,modell]=await Promise.all([
     sb.from('office_projects').select('id,number,name,status,projektleiter_id').eq('id',row.project_id).maybeSingle(),
-    sb.from('office_project_members').select('user_id').eq('project_id',row.project_id).eq('user_id',nutzer.id).maybeSingle()]);
+    sb.from('office_project_members').select('user_id').eq('project_id',row.project_id).eq('user_id',nutzer.id).maybeSingle(),
+    window.TBA_MODELL_VERWEIS?.hat(sb,row.project_id)]);imModell=!!modell;
   const st=V.normalisiere(row.state);
   aktuell={quelle:'projekt',doc:row,projekt:p.data||null,lv:st.lv,vergabe:st.vergabe,info:null,
     angebote:st.angebote.map(a=>({datei:a.datei,gaeb:V.angebotZumLesen(a),warnungen:a.warnungen}))};
@@ -740,6 +741,7 @@ function zeichne(){
     istAngebot?'':'<button type="button" class="btn" data-act="preisspiegel">Preisspiegel'+(aktuell.angebote?.length?' ('+aktuell.angebote.length+')':'')+'</button>',
     istAngebot?'':'<button type="button" class="btn" data-act="vergabe">Vergabe</button>',
     '<button type="button" class="btn" data-act="preise" aria-pressed="'+ohnePreise+'">'+(ohnePreise?'Mit Preisen zeigen':'Ohne Preise zeigen')+'</button>',
+    quelle==='projekt'&&lv.gewerke?.length&&imModell?'<button type="button" class="btn" data-act="im-modell">Im Modell zeigen</button>':'',
     '<button type="button" class="btn" data-act="drucken">Drucken</button>',
     hilfe('lv')
   ].join('');
@@ -1287,6 +1289,7 @@ root.addEventListener('click',ev=>{
   if(act==='insprojekt'){dialogNeu({grundlage:'muster:'+aktuell.lv.ve});return}
   if(act==='bearbeiten'){bearbeiten=!bearbeiten;meldung=null;zeichne();return}
   if(act==='stand'){dialogStand();return}
+  if(act==='im-modell'){window.TBA_MODELL_VERWEIS.oeffne(aktuell.doc.project_id,{gewerk:aktuell.lv.gewerke[0]});return}
   if(act==='neuladen'){ausstehend=false;clearTimeout(speichernTimer);location.reload();return}
   if(act==='preisspiegel'||act==='zumlv'||act==='vergabe'){if(ansicht==='vergabe')leseFormular();zeige(act==='zumlv'?'lv':act);return}
   if(act==='x86'||act==='auftragspreise'){auftragLaden(act);return}

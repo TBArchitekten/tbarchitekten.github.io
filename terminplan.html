@@ -232,11 +232,15 @@
   .modal-head{padding:18px 21px;border-bottom:1px solid var(--line);display:flex;align-items:center}
   .modal-head h2{font-size:17px;margin:0}
   .modal-head button{margin-left:auto;border:0;background:transparent;font-size:22px}
-  .modal-body{padding:20px;display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
-  .field{display:flex;flex-direction:column;gap:5px}
+  /* minmax(0,…): Ein langer Vorgangsname in «Vorgänger» darf die Spalten nicht über den Dialog hinaus schieben. */
+  .modal-body{padding:20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .tp-modell{align-self:flex-start;min-height:32px;padding:0;border:0;background:none;color:var(--m-link);font:inherit;font-size:13.5px;cursor:pointer}
+  .tp-modell:hover{color:var(--m-link-hover);text-decoration:underline;text-underline-offset:3px}
   .field.full{grid-column:1/-1}
   .field label{font-size:12px;color:#5b6570;font-weight:650}
-  .field input,.field select,.field textarea{border:1px solid var(--line-strong);border-radius:7px;padding:9px;background:#fff}
+  .field select{text-overflow:ellipsis}
+  .field input,.field select,.field textarea{min-width:0;border:1px solid var(--line-strong);border-radius:7px;padding:9px;background:#fff}
   .field textarea{min-height:70px;resize:vertical}
   .modal-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
   .context{
@@ -796,7 +800,7 @@ html.tp-pages #tpInsights{display:none!important}
       <div class="field"><label>Anfang</label><input type="date" id="taskStart" required></div>
       <div class="field"><label>Ende</label><input type="date" id="taskEnd" required></div>
       <div class="field"><label>Verantwortlich</label><input id="taskOwner"></div>
-      <div class="field" id="taskGewerkField" hidden><label>Gewerk (GW)</label><input id="taskGewerk" maxlength="8" autocomplete="off" list="taskGewerkListe" placeholder="z. B. ZI"><datalist id="taskGewerkListe"></datalist></div>
+      <div class="field" id="taskGewerkField" hidden><label>Gewerk (GW)</label><input id="taskGewerk" maxlength="8" autocomplete="off" list="taskGewerkListe" placeholder="z. B. ZI"><datalist id="taskGewerkListe"></datalist><button type="button" class="tp-modell" id="taskModell" hidden>Im Modell zeigen</button></div>
       <div class="field"><label>Fortschritt %</label><input type="number" id="taskProgress" min="0" max="100" step="5"></div>
       <div class="field"><label>Kategorie</label>
         <select id="taskCategory">
@@ -870,6 +874,7 @@ html.tp-pages #tpInsights{display:none!important}
 <script src="./terminplan-features.js?v=office7"></script>
 <script src="./kosten-rechnen.js?v=office9"></script>
 <script src="./gewerke.js?v=2"></script>
+<script src="./modell-verweis.js?v=2"></script>
 <script src="./bauzeit.js?v=4"></script>
 <script src="./terminplan-bauzeit.js?v=4"></script>
 <script src="./vergabe.js?v=3"></script>
@@ -2529,6 +2534,12 @@ html.tp-pages #tpInsights{display:none!important}
     task.pred=first?.pred||'';
     task.rel=first?.rel||'EA';
   }
+  // Vom Vorgang zu seinen Bauteilen am Haus (29.12.2026); eine Vergabe oder Lieferzeit führt zu ihrem Gewerk.
+  function imModell(t){
+    const k=$('#taskModell'),W=window.TBA_MODELL_VERWEIS,pid=currentPlan?.project_id;k.hidden=true;if(!t||!pid||TEMPLATE_ID||!W)return;
+    const ziel=t.category==='bau'&&!t.lieferzeit&&!t.wartezeit&&t.type!=='milestone'?{vorgang:t.id}:t.gewerk?{gewerk:t.gewerk}:null;if(!ziel)return;
+    k.onclick=()=>W.oeffne(pid,ziel);void W.hat(sb,pid).then(da=>{k.hidden=!da||$('#taskId').value!==String(t.id)});
+  }
   function openTask(id=null,type='task'){
     if(!canEdit)return;
     const t=id?data.tasks.find(x=>x.id===id):null;
@@ -2541,7 +2552,7 @@ html.tp-pages #tpInsights{display:none!important}
     $('#taskEnd').value=t?.end||data.project.start;
     $('#taskOwner').value=t?.owner||'';
     // Gewerk nur beim Bauzeitenplan (08.12.2026): Kürzel aus dem Katalog des Büros (Mittelabfluss, Hinweise).
-    {const bau=!!window.TBATerminplanBauzeit?.istBauzeit(data);$('#taskGewerkField').hidden=!bau;$('#taskGewerk').value=t?.gewerk||'';
+    {const bau=!!window.TBATerminplanBauzeit?.istBauzeit(data);$('#taskGewerkField').hidden=!bau;$('#taskGewerk').value=t?.gewerk||'';imModell(bau?t:null);
      if(bau&&window.TBA_GEWERKE){const l=$('#taskGewerkListe');l.replaceChildren(...window.TBA_GEWERKE.STANDARD.map(g=>new Option(g.name,g.code)))}}
     $('#taskProgress').value=t?.progress||0;
     $('#taskCategory').value=t?.category||'arch';

@@ -20,7 +20,7 @@ html.ganz #mo.ist-offen{height:calc(100dvh - var(--rand-oben) - var(--rand-unten
 .mo .btn-primary{color:var(--m-on-blue)}
 
 /* Das Haus */
-.mo-platz{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,420px)}
+.mo-platz{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,440px)}
 .mo-bild{position:relative;min-width:0;min-height:0;overflow:hidden;background:var(--m-surface)}
 .mo-3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 .mo-3d.greifbar{cursor:grab}
@@ -47,9 +47,10 @@ html.ganz #mo.ist-offen{height:calc(100dvh - var(--rand-oben) - var(--rand-unten
 .mo-kein{position:absolute;inset:0;display:grid;place-content:center;margin:0;padding:24px;text-align:center;color:var(--m-ink-soft)}
 
 /* Ein Bauteil */
-.mo-karte{position:absolute;z-index:1;left:14px;bottom:14px;width:min(380px,calc(100% - 28px));max-height:min(62%,460px);overflow:auto;padding:14px 18px 16px;border-radius:14px;background:var(--m-paper);box-shadow:var(--m-shadow-float);font-size:14px;line-height:1.45}
+.mo-karte{position:absolute;z-index:1;left:14px;bottom:14px;width:min(380px,calc(100% - 28px));max-height:min(62%,460px);display:flex;flex-direction:column;overflow:hidden;border-radius:14px;background:var(--m-paper);box-shadow:var(--m-shadow-float);font-size:14px;line-height:1.45}
 .mo-karte[hidden]{display:none}
-.mo-karte header{display:flex;align-items:flex-start;gap:10px}
+.mo-karte header{display:flex;align-items:flex-start;gap:10px;padding:14px 18px 0}
+.mo-rollt{min-height:0;overflow:auto;padding:0 18px 16px}
 .mo-karte h2{flex:1;margin:0;font-size:15.5px;font-weight:650;overflow-wrap:anywhere}
 .mo-karte h2 small{font-weight:400;font-size:14px;color:var(--m-ink-soft)}
 .mo-karte h3{margin:14px 0 2px;font-size:12.5px;font-weight:600;color:var(--m-ink-faint)}
@@ -62,6 +63,8 @@ html.ganz #mo.ist-offen{height:calc(100dvh - var(--rand-oben) - var(--rand-unten
 .mo-karte dd small{color:var(--m-ink-soft)}
 .mo-schichten,.mo-dazu{list-style:none;margin:0;padding:0}
 .mo-schichten li{display:flex;justify-content:space-between;gap:12px}
+.mo-dazu.ba-vorgaenge{margin:0}
+.ba-vorgaenge small{display:block}
 .mo-schichten b{font-weight:400;white-space:nowrap;font-variant-numeric:tabular-nums}
 .mo-dazu{margin-top:8px}
 .mo-dazu li{padding:2px 0}
@@ -69,7 +72,7 @@ html.ganz #mo.ist-offen{height:calc(100dvh - var(--rand-oben) - var(--rand-unten
 
 /* Was es sagt */
 .mo-seite{min-width:0;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);border-left:1px solid var(--m-border)}
-.mo-reiter{display:flex;gap:20px;padding:0 20px;border-bottom:1px solid var(--m-border);overflow-x:auto;scrollbar-width:none}
+.mo-reiter{display:flex;gap:14px;padding:0 20px;border-bottom:1px solid var(--m-border);overflow-x:auto;scrollbar-width:none}
 .mo .mo-reiter button{min-height:46px;padding:0;border:0;border-bottom:2px solid transparent;background:none;font-size:14.5px;color:var(--m-link);white-space:nowrap;cursor:pointer}
 .mo .mo-reiter button[aria-current]{color:var(--m-ink);font-weight:650;border-bottom-color:var(--m-ink)}
 .mo-zahl{font-weight:400;color:var(--m-ink-soft);font-variant-numeric:tabular-nums}
@@ -240,3 +243,24 @@ html.ganz #mo.ist-offen{height:calc(100dvh - var(--rand-oben) - var(--rand-unten
   .mo-leer{padding:28px 20px 12vh}
 }
 @media (prefers-reduced-motion:reduce){.mo-befund>button::after{transition:none}}
+
+/* Bauablauf: der Regler des Bauzeitenplans, darunter die Meilensteine als Striche */
+.ba-kopf .mo-summe{margin-bottom:2px}
+.ba-regler{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:12px;margin:14px 0 18px}
+.mo .ba-spiel{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--m-blue);color:var(--m-on-blue);display:grid;place-items:center;cursor:pointer}
+.mo .ba-spiel:hover{background:var(--m-blue-hover)}
+.ba-bahn{position:relative;display:block;padding-bottom:12px}
+.ba-bahn input{display:block;width:100%;height:32px;margin:0;accent-color:var(--m-blue);cursor:pointer}
+.ba-marken{position:absolute;left:8px;right:8px;bottom:0;height:10px;pointer-events:none}
+.ba-marken i{position:absolute;top:0;width:2px;height:8px;margin-left:-1px;border-radius:1px;background:var(--m-ink-faint)}
+.ba-marken i.heute{height:10px;background:var(--m-attention-fill)}
+.ba h3{margin:16px 0 4px;font-size:13px;font-weight:600;color:var(--m-ink-soft)}
+.ba-liste{list-style:none;margin:0;padding:0}
+.mo .ba-liste button,.ba-fest{display:grid;grid-template-columns:38px minmax(0,1fr);align-items:baseline;gap:8px;width:100%;min-height:44px;padding:9px 8px;border:0;border-radius:10px;background:none;text-align:left;font-size:14.5px;color:var(--m-ink)}
+.mo .ba-liste button{cursor:pointer}.mo .ba-liste button:hover{background:var(--m-fill)}.mo .ba-liste button[aria-pressed=true]{background:var(--m-blue-soft)}
+.ba-liste small{display:block;margin-top:1px;font-size:13px;color:var(--m-ink-soft)}
+.ba-marke{margin:16px 0 0;padding:10px 12px;border-radius:10px;background:var(--m-surface)}
+.mo-inhalt .bt-stufen.lang{grid-template-columns:minmax(0,1fr)}
+.mo .bt-stufen.lang button{min-height:44px;padding:4px 0}
+.bt-stufen span small{display:block;overflow:hidden;text-overflow:ellipsis;font-size:12.5px;font-weight:400;color:var(--m-ink-soft)}
+.mo .ba h3.ba-spaet{color:var(--m-attention)}

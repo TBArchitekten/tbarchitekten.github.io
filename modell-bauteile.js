@@ -10,9 +10,9 @@ const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c
 const de=(n,k=1)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:k,maximumFractionDigits:k}).replace(/^-/,'−'),viele=(n,e,p)=>n.toLocaleString('de-DE')+' '+(n===1?e:p),tag=t=>{const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s(t));return m?m[3]+'.'+m[2]+'.'+m[1]:s(t)};
 const euro=(c,o)=>c===null||c===undefined?'':R.euro(typeof c==='bigint'?c:BigInt(Math.round(c)),o),und=l=>l.length<2?l[0]||'':l.slice(0,-1).join(', ')+' und '+l[l.length-1];
 // Die Farben im Haus, mit Weiß gemischt wie an einem Arbeitsmodell. Der Kennwert ist der Normalfall und bleibt fast weiß; ins Auge fallen soll, was unsicher ist oder fehlt.
-const TON={preis:{angebot:['--m-success-fill',.28],kennwert:['--m-stift-himmel',.45],annahme:['--m-attention-fill',.22],ohne:['--m-error-fill',.12]},entscheidung:{entschieden:['--m-success-fill',.28],vorgelegt:['--m-decision',.3],offen:['--m-attention-fill',.22]}};
+const TON={preis:{angebot:['--m-success-fill',.28],kennwert:['--m-stift-himmel',.45],annahme:['--m-attention-fill',.22],ohne:['--m-error-fill',.12]},entscheidung:{entschieden:['--m-success-fill',.28],vorgelegt:['--m-decision',.3],offen:['--m-attention-fill',.22]},vergabe:{auftrag:['--m-success-fill',.28],angebote:['--m-blue',.4],laeuft:['--m-stift-himmel',.3],geplant:['--m-stift-violett',.55],spaet:['--m-attention-fill',.22],offen:['--m-stift-grau2',.35]}};
 const hell=(f,a)=>{const m=/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(f);return m?'#'+m.slice(1).map(x=>Math.round(parseInt(x,16)*(1-a)+255*a).toString(16).padStart(2,'0')).join(''):f};
-const FRAGEN=[['preis','Preis'],['entscheidung','Entscheidung'],['material','Material']],BUCKET='office-produkte',QUELLE=Object.fromEntries(Object.entries(R.ARTEN).map(([k,a])=>[k,a.kurz]));
+const FRAGEN=[['preis','Preis'],['entscheidung','Entscheidung'],['material','Material'],['vergabe','Vergabe']],BUCKET='office-produkte',QUELLE=Object.fromEntries(Object.entries(R.ARTEN).map(([k,a])=>[k,a.kurz]));
 
 function einrichten(o){
   const {sb,projekt,neu}=o,ton=([n,a])=>hell(o.ton(n),a);let daten=null,laedt=null,frage='',wort='',nur='',offen='',nurDiese=null,wunsch=null,heran=false,uhr=0;const probe=new Map(),fotos=new Map(),ausFoto=new Map();
@@ -33,7 +33,7 @@ function einrichten(o){
   }
   /* Einmal je Seite; danach nur noch das Rechnen je Stand des Modells */
   function lade(){
-    if(!laedt)laedt=hole().then(d=>{daten=d;const m=o.stand();if(m)m.verbund=null;neu()}).catch(e=>{console.warn('Bauteile',e?.message);daten={fehler:true,aufbauten:[],entscheidungen:[],verwendungen:[],produkte:[],bilder:[],kobe:null};neu()});return laedt;
+    if(!laedt)laedt=Promise.all([hole(),o.vergabeLaden?.()]).then(([d])=>{daten=d;const m=o.stand();if(m)m.verbund=null;neu()}).catch(e=>{console.warn('Bauteile',e?.message);daten={fehler:true,aufbauten:[],entscheidungen:[],verwendungen:[],produkte:[],bilder:[],kobe:null};neu()});return laedt;
   }
   // Jemand hat in der Entscheidungsliste etwas gespeichert: noch einmal holen, bis dahin gilt das Alte
   function nochmal(){laedt=null;return lade()}
@@ -46,7 +46,7 @@ function einrichten(o){
     return m.verbund;
   }
   /* Der Weg aus einem anderen Werkzeug: nur die Bauteile, um die es dort geht */
-  function hin(z){const v=o.stand()?.verbund;if(!v){wunsch=z;return}wunsch=null;const x=V.ziel(v,z);if(!x)return;wort=nur='';nurDiese=x;offen=x.gruppen.length===1?x.gruppen[0]:'';heran=x.gruppen.length>0;if(x.gruppen.length)frage=z.entscheidung?'entscheidung':z.produkt?'material':v.kobe?'preis':frage}
+  function hin(z){const v=o.stand()?.verbund;if(!v){wunsch=z;return}wunsch=null;if(z.gewerk){if(vergabe()){frage='vergabe';wort=offen='';nurDiese=null;nur=vergabe().code(z.gewerk);heran=true}return}const x=V.ziel(v,z);if(!x)return;wort=nur='';nurDiese=x;offen=x.gruppen.length===1?x.gruppen[0]:'';heran=x.gruppen.length>0;if(x.gruppen.length)frage=z.entscheidung?'entscheidung':z.produkt?'material':v.kobe?'preis':frage}
   /* Bilder der Produkte, erst wenn eine Zeile sie zeigt */
   async function holeFotos(ids){
     const l=ids.filter(id=>!fotos.has(id)).map(id=>[id,daten.bilder.find(b=>b.produkt_id===id)?.storage_path]).filter(x=>x[1]);if(!l.length)return;for(const [id] of l)fotos.set(id,'');
@@ -67,8 +67,9 @@ function einrichten(o){
     for(const {e} of g.entscheidungen){const id=probe.get(e.id);if(id){const p=s(e.optionen.find(x=>s(x.id)===id)?.produkt_id);return daten.produkte.find(x=>x.id===p)||null}}
     return (g.produkte.find(x=>gewaehlt_(g,x))||g.produkte.find(x=>x.wie.includes('code'))||g.produkte.find(x=>x.wie.includes('aufbau')))?.produkt||null;
   }
-  const farbe=g=>frage==='preis'?(g.preis&&daten.kobe?ton(TON.preis[g.preis]):''):frage==='entscheidung'?(g.weg?ton(TON.entscheidung[g.weg]):''):farbeVon(material(g));
-  const inStufe=g=>!nur||(frage==='preis'?nur==='ohne'?g.preis==='ohne':g.preis===nur||g.je?.[nur]>0n:frage==='entscheidung'?(nur==='ohne'?!g.weg:g.entscheidungen.some(x=>x.e.weg===nur)):material(g)?.id===nur);
+  const vergabe=()=>{const x=o.vergabe?.();return x?.da()?x:null};
+  const farbe=g=>frage==='vergabe'?ton(TON.vergabe[vergabe()?.stufe(nur&&nur!=='-'?nur:vergabe().gewerk(g))||'offen']):frage==='preis'?(g.preis&&daten.kobe?ton(TON.preis[g.preis]):''):frage==='entscheidung'?(g.weg?ton(TON.entscheidung[g.weg]):''):farbeVon(material(g));
+  const inStufe=g=>!nur||(frage==='vergabe'?nur==='-'?!vergabe()?.gewerk(g):!!vergabe()?.wer(g).includes(nur):frage==='preis'?nur==='ohne'?g.preis==='ohne':g.preis===nur||g.je?.[nur]>0n:frage==='entscheidung'?(nur==='ohne'?!g.weg:g.entscheidungen.some(x=>x.e.weg===nur)):material(g)?.id===nur);
   // Ist ein Geschoss gewählt, zählen nur seine Bauteile.
   const sichtbar=()=>gemeint().filter(inStufe);
   function gemeint(){const v=verbund();if(!v)return [];const p=V.suche(wort),etage=s(o.geschoss()),teil=o.stand().teil;return V.auswahl(v,(e,g)=>(!nurDiese||nurDiese.gruppen.includes(g.id))&&(!etage||s(teil.get(e.id)?.geschoss)===etage)&&p(e,g))}
@@ -93,10 +94,13 @@ function einrichten(o){
       return '<div class="bt-balken" aria-hidden="true">'+V.PREISE.filter(k=>u.je[k]>0n).map(k=>'<i style="flex:'+(Number(u.je[k])/ganz).toFixed(4)+' 1 0;background:'+ton(TON.preis[k])+'"></i>').join('')+'</div>'+stufen(l);
     }
     if(frage==='entscheidung'){const alle=new Set(da.flatMap(g=>g.entscheidungen.map(x=>x.e))),l=V.WEGE.map(k=>[k,V.WEG[k],[...alle].filter(e=>e.weg===k).length,ton(TON.entscheidung[k])]).filter(x=>x[2]).map(([k,n,z,f])=>[k,n,String(z),f]);return l.length?stufen(l):'<p class="meta">Zu keinem Bauteil dieses Modells steht etwas in der Entscheidungsliste.</p>'}
+    if(frage==='vergabe'){
+      const x=vergabe();return x?stufen(x.je(da).filter(e=>e.code||e.gruppen.size).map(e=>[e.code||'-',e.code?x.name(e.code):'ohne Gewerk',e.cent>0n?euro(e.cent):'',ton(TON.vergabe[x.stufe(e.code)]),e.code?x.satz(e.code):'']),true):'';
+    }
     const je=new Map();for(const g of da){const p=material(g);if(!p)continue;const e=je.get(p.id)||{p,f:0,n:0};e.f+=g.f;e.n+=g.n;je.set(p.id,e)}const l=[...je.values()].sort((a,b)=>b.f-a.f).map(({p,f,n})=>[p.id,[p.hersteller,p.name].filter(Boolean).join(' · '),f?de(f)+' m²':viele(n,'Stück','Stück'),farbeVon(p)]);
     return l.length?stufen(l):'<p class="meta">Noch hat kein Bauteil ein Produkt aus der Produktbibliothek.</p>';
   }
-  const stufen=l=>'<ul class="bt-stufen">'+l.map(([k,n,z,f])=>'<li><button type="button" data-mo="bt-nur" data-wert="'+esc(k)+'" aria-pressed="'+(nur===k)+'">'+punkt(f)+'<span>'+esc(n)+'</span><b>'+esc(z)+'</b></button></li>').join('')+'</ul>';
+  const stufen=(l,lang=false)=>'<ul class="bt-stufen'+(lang?' lang':'')+'">'+l.map(([k,n,z,f,dazu])=>'<li><button type="button" data-mo="bt-nur" data-wert="'+esc(k)+'" aria-pressed="'+(nur===k)+'">'+punkt(f)+'<span>'+esc(n)+(dazu?'<small>'+esc(dazu)+'</small>':'')+'</span><b>'+esc(z)+'</b></button></li>').join('')+'</ul>';
   /* Was eine Entscheidung an diesen Bauteilen ändert: jede Variante als Knopf, der sie am Haus zeigt */
   function entscheidung({e,wie}){
     const auf=probe.get(e.id)||'';
@@ -132,7 +136,7 @@ function einrichten(o){
   }
   function seite(){
     const m=o.stand(),x=m.e.mengen,v=verbund();if(!x.gezaehlt)return '<h2>Keine Bauteile</h2><p>Kein Bauteil lässt sich einer Kostengruppe zuordnen.</p>';if(!v)return '<p class="meta">Wird geladen …</p>';
-    return '<div class="bt" data-bt><div data-bt-kopf>'+kopf(v)+'</div><div class="bt-fragen" role="group" aria-label="Das Haus färben nach">'+FRAGEN.map(([k,n])=>'<button type="button" data-mo="bt-frage" data-wert="'+k+'" aria-pressed="'+(k===frage)+'">'+n+'</button>').join('')+'</div><div data-bt-legende>'+legende(v)+'</div>'+hinweise(v)+
+    return '<div class="bt" data-bt><div data-bt-kopf>'+kopf(v)+'</div><div class="bt-fragen" role="group" aria-label="Das Haus färben nach">'+FRAGEN.filter(([k])=>k!=='vergabe'||vergabe()).map(([k,n])=>'<button type="button" data-mo="bt-frage" data-wert="'+k+'" aria-pressed="'+(k===frage)+'">'+n+'</button>').join('')+'</div><div data-bt-legende>'+legende(v)+'</div>'+hinweise(v)+
       '<label class="bt-suche"><span class="mo-vh">Bauteil suchen</span><input type="search" data-bt-suche placeholder="Suchen: AW-01, Fenster EG, Putz …" value="'+esc(wort)+'" autocomplete="off" spellcheck="false"></label><div data-bt-liste>'+liste(v)+'</div>'+
       (x.vorgeschlagen?'<p class="meta">'+(x.vorgeschlagen===x.gezaehlt?'Im Modell stehen keine Kostengruppen. Diese Zuordnung folgt':viele(x.vorgeschlagen,'Bauteil hat','Bauteile haben')+' im Modell keine Kostengruppe. '+(x.vorgeschlagen===1?'Seine':'Ihre')+' Zuordnung folgt')+' der Tabelle des Büros und ist zu prüfen.</p>':'')+
       (x.ohne.length?'<p><button type="button" class="mo-link" data-mo="teile" data-teile="'+o.merke(x.ohne)+'">'+viele(x.ohne.length,'Bauteil','Bauteile')+' ohne Zuordnung</button></p>':'')+
@@ -145,11 +149,11 @@ function einrichten(o){
   }
   const tippt=e=>{if(!e.target.matches('[data-bt-suche]'))return false;clearTimeout(uhr);uhr=setTimeout(()=>{wort=e.target.value;offen='';if(wort)nurDiese=null;frisch()},160);return true};
 
-  /* Was in der Liste steht, Bauteil für Bauteil. Die Spalten sind die der Archicad-Auswertung, dazu Betrag, Preis, Entscheidung und Produkt. */
+  /* Was in der Liste steht, Bauteil für Bauteil. Die Spalten sind die der Archicad-Auswertung, dazu Betrag, Preis, Entscheidung und Produkt, und wenn das Projekt so weit ist, Gewerk, Vergabe und Einbau. */
   function excel(){
-    const v=verbund();if(!v)return;const raum=new Map(o.stand().e.mengen.teile.map((id,i)=>[id,o.stand().e.mengen.zeilen[i+1]])),x=n=>n>0?{betrag:n}:'';
-    o.tabelle('Bauteile',{titel:'Bauteile aus dem Modell',hinweis:v.kobe?'Beträge netto, anteilig aus der Kostenberechnung':'',koepfe:[...K.KOPF.slice(0,8),'Fläche m²','Länge m','Volumen m³',...(v.kobe?['Betrag netto €','Preis']:[]),'Entscheidung','Produkt'],breiten:[7,12,30,14,18,18,38,8,11,11,11,...(v.kobe?[15,13]:[]),34,34],fixiert:{spalten:2,zeilen:6},
-      zeilen:sichtbar().flatMap(g=>{const p=material(g);return g.teile.map(e=>{const z=raum.get(e.id)||[];return [...z.slice(0,7).map(s),e.n,x(e.f),x(e.l),x(e.v),...(v.kobe?[e.cent===null?'':{betrag:Math.round(e.cent)/100},V.PREIS[g.preis]]:[]),g.entscheidungen.map(q=>q.e.thema+' ('+satzWeg(q.e)+')').join('; '),p?[p.hersteller,p.name].filter(Boolean).join(', '):'']})})});
+    const v=verbund();if(!v)return;const raum=new Map(o.stand().e.mengen.teile.map((id,i)=>[id,o.stand().e.mengen.zeilen[i+1]])),x=n=>n>0?{betrag:n}:'',bau=o.vergabe?.()?.spalten();
+    o.tabelle('Bauteile',{titel:'Bauteile aus dem Modell',hinweis:v.kobe?'Beträge netto, anteilig aus der Kostenberechnung':'',koepfe:[...K.KOPF.slice(0,8),'Fläche m²','Länge m','Volumen m³',...(v.kobe?['Betrag netto €','Preis']:[]),'Entscheidung','Produkt',...(bau?['Gewerk','Vergabe','Einbau von','Einbau bis']:[])],breiten:[7,12,30,14,18,18,38,8,11,11,11,...(v.kobe?[15,13]:[]),34,34,...(bau?[30,34,12,12]:[])],fixiert:{spalten:2,zeilen:6},
+      zeilen:sichtbar().flatMap(g=>{const p=material(g);return g.teile.map(e=>{const z=raum.get(e.id)||[];return [...z.slice(0,7).map(s),e.n,x(e.f),x(e.l),x(e.v),...(v.kobe?[e.cent===null?'':{betrag:Math.round(e.cent)/100},V.PREIS[g.preis]]:[]),g.entscheidungen.map(q=>q.e.thema+' ('+satzWeg(q.e)+')').join('; '),p?[p.hersteller,p.name].filter(Boolean).join(', '):'',...(bau?.(e.id,g)||[])]})})});
   }
   // Klappt eine Zeile auf oder zu, bleibt sie dort stehen, wo man sie angetippt hat.
   function halte(id,tun){
@@ -176,7 +180,7 @@ function einrichten(o){
     'bt-variante':k=>{const id=k.dataset.e,w=k.dataset.wert;if(probe.get(id)===w)probe.delete(id);else probe.set(id,w);halte(offen,()=>{frage='material';nur='';frisch({alles:true})});document.querySelector('[data-mo=bt-variante][data-e="'+CSS.escape(id)+'"][data-wert="'+CSS.escape(w)+'"]')?.focus({preventScroll:true})},'bt-zurueck':()=>{probe.clear();frisch({alles:true})},'bt-position':k=>o.oeffne('kosten',{id:verbund().kobe.id,position:k.dataset.wert}),'bt-entscheidung':k=>o.oeffne('listen',{liste:'entscheidungsliste',id:k.dataset.wert}),'bt-produkt':k=>o.oeffne('produkte',{id:k.dataset.wert}),
     'bt-alle':()=>{nurDiese=null;offen='';frisch({alles:true})}
   };
-  return Object.freeze({lade,nochmal,seite,zeige,frisch,tippt,karte,gewaehlt,hin,TUN,daten:()=>daten,farben:holeFarben,farbe:id=>farbeVon(daten?.produkte.find(p=>p.id===id))});
+  return Object.freeze({lade,nochmal,verbund,seite,zeige,frisch,tippt,karte,gewaehlt,hin,TUN,daten:()=>daten,farben:holeFarben,farbe:id=>farbeVon(daten?.produkte.find(p=>p.id===id))});
 }
 root.TBA_MODELL_BAUTEILE=Object.freeze({einrichten});
 })(window);

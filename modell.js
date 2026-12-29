@@ -4,7 +4,7 @@
    Rechnen: ifc-lesen.js, modell-masse.js, modell-gestalt.js, modell-kern.js · Bild: modell-3d.js · zurück nach Archicad: modell-bcf.js */
 (()=>{
 'use strict';
-const K=window.TBA_MODELL,L=window.TBA_MODELL_LESER,D3=window.TBA_MODELL_3D,BCF=window.TBA_MODELL_BCF,EX=window.TBA_PROJEKTDOKUMENTE_EXPORT,FE=window.TBA_FENSTER,BT=window.TBA_MODELL_BAUTEILE,RA=window.TBA_MODELL_RAEUME,PA=window.TBA_MODELL_PAGES,PL=window.TBA_MODELL_PLAN,sb=window.MINDS_SUPABASE;
+const K=window.TBA_MODELL,L=window.TBA_MODELL_LESER,D3=window.TBA_MODELL_3D,BCF=window.TBA_MODELL_BCF,EX=window.TBA_PROJEKTDOKUMENTE_EXPORT,FE=window.TBA_FENSTER,BT=window.TBA_MODELL_BAUTEILE,RA=window.TBA_MODELL_RAEUME,PA=window.TBA_MODELL_PAGES,BA=window.TBA_MODELL_BAUABLAUF,PL=window.TBA_MODELL_PLAN,sb=window.MINDS_SUPABASE;
 const root=document.getElementById('mo'),inApp=!!window.WINDOW_NATIVE?.available,params=new URLSearchParams(location.search),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PROJEKT=UUID.test(params.get('projekt')||'')?params.get('projekt'):null,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug',BUCKET='minds-work',GRENZE=50*1024*1024,VORRAT='tba-modelle';
 const s=v=>v===null||v===undefined?'':String(v),esc=t=>s(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),$=q=>root.querySelector(q),$$=q=>[...root.querySelectorAll(q)];
@@ -12,8 +12,8 @@ const de=(n,k=2)=>Number(n).toLocaleString('de-DE',{minimumFractionDigits:k,maxi
 const muss=r=>{if(r?.error)throw Error(r.error.message||s(r.error));return r?.data},safeName=n=>s(n||'modell').normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,120)||'modell',ohneEndung=n=>s(n).replace(/\.ifc(?:zip)?$/i,'');
 const tag=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Berlin'})},geschrieben=t=>{const x=/^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d))?/.exec(s(t));return x?x[3]+'.'+x[2]+'.'+x[1]+(x[4]?', '+x[4]+':'+x[5]:''):''};
 const viele=(n,e,p)=>n.toLocaleString('de-DE')+' '+(n===1?e:p),ANLEITUNG='./anleitung.html?id=modell';
-const REITER=[['pruefen','Prüfen'],['baurecht','Baurecht'],['raeume','Räume'],['bauteile','Bauteile'],['staende','Stände']],STUFE={fehler:['Fehler','--m-error-fill'],pruefen:['Ansehen','--m-attention-fill'],hinweis:['Hinweise','--m-blue']};
-let ich='',mail='',projekt=null,darf=false,imTeam=false,leitet=false,dateien=[],angaben={},recht=null,regeln={},m=null,alt=null,bild=null,reiter='pruefen',geschoss='',lauf=0,nr=0,gewaehlt=null,vergleich=null,uhr=0;
+const REITER=[['pruefen','Prüfen'],['baurecht','Baurecht'],['raeume','Räume'],['bauteile','Bauteile'],['ablauf','Bauablauf'],['staende','Stände']],STUFE={fehler:['Fehler','--m-error-fill'],pruefen:['Ansehen','--m-attention-fill'],hinweis:['Hinweise','--m-blue']};
+let ich='',mail='',projekt=null,darf=false,imTeam=false,leitet=false,bauplan=false,dateien=[],angaben={},recht=null,regeln={},m=null,alt=null,bild=null,reiter='pruefen',geschoss='',lauf=0,nr=0,gewaehlt=null,vergleich=null,uhr=0;
 const benannt=t=>!t.name||t.name.startsWith(t.art)?t.name||t.art:t.art+' '+t.name;
 const mengen=new Map(),merke=ids=>{const k='t'+(mengen.size+1);mengen.set(k,ids);return k};
 
@@ -22,18 +22,22 @@ function fehler(text){root.className='pb';root.innerHTML='<div class="pb-wrap">'
 function melde(text,schlecht=false){const e=$('[data-melde]');if(!e)return;clearTimeout(uhr);e.textContent=text;e.classList.toggle('schlecht',schlecht);if(text)uhr=setTimeout(()=>{if(e.isConnected)e.textContent=''},schlecht?12000:4500)}
 const oeffneWerkzeug=(kind,adresse,mehr={})=>{if(IM_REITER)window.parent.postMessage({tbaOfficeTool:'oeffnen',kind,...mehr},location.origin);else location.href=adresse};
 /* Der Reiter «Bauteile»: Kosten, Aufbau, Produkte und Entscheidungen an jedem Bauteil (modell-bauteile.js) */
-const bt=BT.einrichten({sb,projekt:PROJEKT,stand:()=>m,bild:()=>bild,geschoss:()=>geschoss,ton,tabelle:(was,blatt)=>tabelle(was,blatt),merke:ids=>merke(ids),neu:()=>{if(m&&(reiter==='bauteile'||reiter==='raeume'))wechsle();if(m&&gewaehlt!==null)waehle(gewaehlt)},oeffne:(kind,mehr)=>oeffneWerkzeug(kind,{kosten:'./kostenberechnung.html?id='+encodeURIComponent(mehr.id||'')+'#'+new URLSearchParams({tab:'positionen',position:mehr.position||''}),listen:'./projektdokumente.html?'+new URLSearchParams({projekt:PROJEKT,liste:'entscheidungsliste',zeile:mehr.id||''}),produkte:'./produktbibliothek.html?'+new URLSearchParams({projekt:PROJEKT,id:mehr.id||''})}[kind],mehr)});
+const bt=BT.einrichten({sb,projekt:PROJEKT,vergabe:()=>ba.vergabe,vergabeLaden:()=>ba.lade(),stand:()=>m,bild:()=>bild,geschoss:()=>geschoss,ton,tabelle:(was,blatt)=>tabelle(was,blatt),merke:ids=>merke(ids),neu:()=>{if(m&&['bauteile','raeume','ablauf'].includes(reiter))wechsle();if(m&&gewaehlt!==null)waehle(gewaehlt)},oeffne:(kind,mehr)=>oeffneWerkzeug(kind,{kosten:'./kostenberechnung.html?id='+encodeURIComponent(mehr.id||'')+'#'+new URLSearchParams({tab:'positionen',position:mehr.position||''}),listen:'./projektdokumente.html?'+new URLSearchParams({projekt:PROJEKT,liste:'entscheidungsliste',zeile:mehr.id||''}),produkte:'./produktbibliothek.html?'+new URLSearchParams({projekt:PROJEKT,id:mehr.id||''})}[kind],mehr)});
 /* Der Reiter «Räume»: Nutzung und Beläge im Grundriss (modell-raeume.js) */
 const ra=RA.einrichten({sb,stand:()=>m,bild:()=>bild,geschoss:()=>geschoss,schnitt:id=>schnitt(id),ton,kennung:id=>kennung(id),daten:bt.daten,farben:bt.farben,farbe:bt.farbe,darf:()=>darf,team:()=>insTeam(),tabelle:(was,blatt)=>tabelle(was,blatt),melde,sage:()=>kanal?.postMessage({projekt:PROJEKT})});
+/* Der Reiter «Bauablauf»: der Bauzeitenplan am Haus (modell-bauablauf.js); ihn gibt es, sobald das Projekt einen hat. */
+const ba=BA.einrichten({sb,projekt:PROJEKT,stand:()=>m,bild:()=>bild,ton,verbund:()=>bt.verbund(),heute:()=>heute(),neu:()=>{if(m&&reiter==='ablauf')wechsle();if(m&&gewaehlt!==null)waehle(gewaehlt)},oeffne:id=>oeffneWerkzeug('terminplan','./terminplan.html?id='+encodeURIComponent(id),{id})});
 /* Das Haus für die Bauherrschaft, unter «Stände» (modell-pages.js) */
 const pg=PA.einrichten({sb,projekt:PROJEKT,ich:()=>ich,stand:()=>m,abgelegt:()=>staende().find(f=>f.id===m?.datei?.id)||null,raeume:()=>ra.raeume(),darf:()=>leitet,team:()=>insTeam(),melde,neu:()=>{if(m&&reiter==='staende')wechsle()},oeffne:()=>oeffneWerkzeug('pages','./pages/?projekt='+encodeURIComponent(PROJEKT)+'#modell',{ansicht:'modell'})});
 // Die Entscheidungsliste steht oft in einem zweiten Reiter offen; was dort gespeichert wird, gilt gleich auch hier, und umgekehrt.
 const kanal=typeof BroadcastChannel==='function'?new BroadcastChannel('tba-office-listen'):null;let kanalUhr=null;
 if(kanal)kanal.onmessage=e=>{if(e.data?.projekt!==PROJEKT||!bt.daten())return;clearTimeout(kanalUhr);kanalUhr=setTimeout(()=>void bt.nochmal(),300)};
-/* Aus einem anderen Werkzeug: #position=, #typ=, #entscheidung= und #produkt= zeigen ihre Bauteile, ein Maß seine Stelle am Haus */
-let ziel=(()=>{const q=new URLSearchParams(location.hash.slice(1)),z={position:q.get('position'),typ:q.get('typ'),entscheidung:q.get('entscheidung'),produkt:q.get('produkt'),mass:params.get('mass')},k=Object.keys(z).find(x=>z[x]);return k?{[k]:z[k]}:null})();
+/* Aus einem anderen Werkzeug: #position=, #typ=, #entscheidung=, #produkt=, #vorgang= und #gewerk= zeigen ihre Bauteile, ein Maß seine Stelle am Haus */
+let ziel=(()=>{const q=new URLSearchParams(location.hash.slice(1)),z={position:q.get('position'),typ:q.get('typ'),entscheidung:q.get('entscheidung'),produkt:q.get('produkt'),vorgang:q.get('vorgang'),gewerk:q.get('gewerk'),mass:params.get('mass')},k=Object.keys(z).find(x=>z[x]);return k?{[k]:z[k]}:null})();
 function hin(z){
   if(!m){ziel=z;return}ziel=null;if(z.mass){const t=m.e.haus.belege[z.mass]?.teile;if(!t)return;reiter='baurecht';wechsle();if(t.length)leuchte(t,'--m-blue');return}
+  if(z.vorgang&&bauplan){if(gewaehlt!==null)waehle(null);if(geschoss){geschoss='';geschossKnopf();bild?.schneide(null)}reiter='ablauf';ba.hin(z.vorgang);wechsle();$('[data-inhalt]').scrollTop=0;return}
+  if(z.gewerk&&!ba.daten()){void ba.lade().then(()=>hin(z));return}
   // Eine Entscheidung oder ein Produkt kann ein Bodenbelag sein: Dann geht es um Räume. Das weiß erst, wer die Liste kennt.
   if((z.entscheidung||z.produkt)&&!bt.daten()){void bt.lade().then(()=>hin(z));return}if(gewaehlt!==null)waehle(null);const raum=ra.hin(z);
   if(raum){reiter='raeume';wechsle();schnitt(raum.geschoss)}else{if(geschoss){geschoss='';geschossKnopf();bild?.schneide(null)}reiter='bauteile';bt.hin(z);wechsle()}$('[data-inhalt]').scrollTop=0;
@@ -46,15 +50,16 @@ async function start(){
   if(error||!session){void globalThis.caches?.delete(VORRAT);if(inApp){void window.WINDOW_NATIVE.call('session.signIn');return fehler('Bitte in der App anmelden.')}if(IM_REITER)return fehler('Bitte in TBA Office neu anmelden.');location.href='./';return}
   ich=session.user.id;mail=s(session.user.email);
   try{
-    const [mi,pr,te,an,da]=await Promise.all([
+    const [mi,pr,te,an,da,bz]=await Promise.all([
       sb.from('office_members').select('user_id,display_name,role,is_active').eq('user_id',ich).maybeSingle(),
       sb.from('office_projects').select('id,number,name,status,projektleiter_id').eq('id',PROJEKT).maybeSingle(),
       sb.from('office_project_members').select('user_id').eq('project_id',PROJEKT).eq('user_id',ich).limit(1),
       sb.from('office_projekt_angaben').select('schluessel,wert').eq('project_id',PROJEKT).in('schluessel',['ort','haus','haus_gelesen','haus_modell','modell_gewollt','aufgabe','baurecht']),
-      sb.from('minds_work_files').select('id,name,mime_type,size_bytes,storage_path,created_at,metadata').eq('project_id',PROJEKT).order('created_at',{ascending:false}).limit(1000)
+      sb.from('minds_work_files').select('id,name,mime_type,size_bytes,storage_path,created_at,metadata').eq('project_id',PROJEKT).order('created_at',{ascending:false}).limit(1000),
+      sb.from('office_terminplan_instances').select('id').eq('project_id',PROJEKT).eq('phase','LPH8').eq('is_archived',false).limit(1)
     ]);
     if(!mi.data?.is_active)return fehler('Kein Zugriff auf TBA Office.');projekt=pr.data;if(!projekt)return fehler('Dieses Projekt gibt es nicht, oder es fehlt der Zugriff.');
-    imTeam=!!te.data?.length;leitet=mi.data.role==='admin'||projekt.projektleiter_id===ich;darf=imTeam||leitet;angaben=Object.fromEntries((an.data||[]).map(a=>[a.schluessel,a.wert]));dateien=(da.data||[]).filter(f=>/\.ifc(?:zip)?$/i.test(f.name));
+    imTeam=!!te.data?.length;leitet=mi.data.role==='admin'||projekt.projektleiter_id===ich;darf=imTeam||leitet;bauplan=!!bz.data?.length;angaben=Object.fromEntries((an.data||[]).map(a=>[a.schluessel,a.wert]));dateien=(da.data||[]).filter(f=>/\.ifc(?:zip)?$/i.test(f.name));
     rahmen();const f=dateien.find(x=>x.id===params.get('datei'))||staende()[0];
     // Unterwegs lädt ein großes Modell erst auf Wunsch.
     if(f&&(params.get('datei')||f.size_bytes<12e6||!matchMedia('(pointer:coarse)').matches&&!navigator.connection?.saveData))await lade({datei:f});else leer(f);
@@ -120,8 +125,8 @@ function rahmen(){
   $('.mo-blick').innerHTML='<button type="button" data-mo="oben">Von oben</button><button type="button" data-mo="ganz">Ganzes Haus</button>';wechsle();
 }
 function wechsle(){
-  const f=befunde().filter(b=>!b.gewollt&&b.stufe!=='hinweis').length;$('.mo-reiter').innerHTML=REITER.map(([k,n])=>'<button type="button" data-mo="reiter" data-wert="'+k+'"'+(k===reiter?' aria-current="true"':'')+'>'+n+(k==='pruefen'&&f?' <span class="mo-zahl">'+f+'</span>':'')+'</button>').join('');
-  $('[data-inhalt]').innerHTML={pruefen:seitePruefen,baurecht:seiteBaurecht,raeume:ra.seite,bauteile:bt.seite,staende:seiteStaende}[reiter]();bild?.raeume([]);bild?.hervor([]);if(reiter==='raeume'){void bt.lade();ra.zeige()}else if(reiter==='bauteile')bt.zeige();else if(reiter==='staende'&&vergleich)unterschiedZeigen('');
+  const f=befunde().filter(b=>!b.gewollt&&b.stufe!=='hinweis').length;$('.mo-reiter').innerHTML=REITER.filter(([k])=>k!=='ablauf'||bauplan).map(([k,n])=>'<button type="button" data-mo="reiter" data-wert="'+k+'"'+(k===reiter?' aria-current="true"':'')+'>'+n+(k==='pruefen'&&f?' <span class="mo-zahl">'+f+'</span>':'')+'</button>').join('');
+  $('[data-inhalt]').innerHTML={pruefen:seitePruefen,baurecht:seiteBaurecht,raeume:ra.seite,bauteile:bt.seite,ablauf:ba.seite,staende:seiteStaende}[reiter]();if(reiter!=='ablauf')ba.weg();bild?.raeume([]);bild?.hervor([]);if(reiter==='ablauf'){void bt.lade();ba.zeige()}else if(reiter==='raeume'){void bt.lade();ra.zeige()}else if(reiter==='bauteile')bt.zeige();else if(reiter==='staende'&&vergleich)unterschiedZeigen('');
 }
 function leer(f){
   rahmen();$('.mo').classList.add('ohne');const l=andere(),e=document.createElement('div');e.className='mo-leer';e.dataset.leer='';
@@ -144,12 +149,12 @@ function schnitt(id){
 }
 const schichten=t=>(t.schichten||[]).filter(x=>x.stoff).map(x=>'<li><span>'+esc(x.stoff)+'</span>'+(x.dicke===null?'':'<b>'+de(x.dicke*100,1).replace(/,0$/,'')+' cm</b>')+'</li>').join('');
 function waehle(id){
-  const e=$('[data-karte]'),t=id===null?null:m.teil.get(id);gewaehlt=t?id:null;if(!t){if(!e.hidden){e.hidden=true;if(reiter==='bauteile')bt.zeige();else bild.hervor([])}return}
+  const e=$('[data-karte]'),t=id===null?null:m.teil.get(id);gewaehlt=t?id:null;if(!t){if(!e.hidden){e.hidden=true;if(reiter==='bauteile')bt.zeige();else if(reiter==='ablauf')ba.zeige();else bild.hervor([])}return}
   const x=t.mengen||{},b=m.e.koerper.get(id),zeile=(n,v)=>v?'<div><dt>'+n+'</dt><dd>'+v+'</dd></div>':'',g=m.e.modell.geschosse.find(q=>q.id===t.geschoss),i=m.e.mengen.teile.indexOf(id),z=i<0?null:m.e.mengen.zeilen[i+1],vor=m.e.mengen.geraten.includes(id),wo=befunde().filter(q=>!q.gewollt&&q.teile.includes(id));
   const mass=t.breite&&t.hoehe?de(t.breite)+' × '+de(t.hoehe)+' m':[x.laenge&&'L '+de(x.laenge)+' m',x.hoehe&&'H '+de(x.hoehe)+' m',x.dicke&&'D '+de(x.dicke,3).replace(/0$/,'')+' m'].filter(Boolean).join(', ')||(b?[0,1,2].map(q=>de(b[q+3]-b[q])).join(' × ')+' m':'');
-  const kurz=reiter==='bauteile';e.innerHTML='<header><h2>'+(t.name&&!t.name.startsWith(t.art)?esc(t.art)+' <small>'+esc(t.name)+'</small>':esc(t.name||t.art))+'</h2><button type="button" class="mo-zu" data-mo="zu" aria-label="Schließen">×</button></header><dl>'+(kurz?'':zeile('Kostengruppe',t.kg?esc(t.kg):vor?esc(z[0])+' <small>nach der Tabelle des Büros, im Modell steht keine</small>':'<small>keine</small>')+zeile('Bauteiltyp',esc(t.bauteiltyp))+zeile('Aufbau',t.schichten?.length>1?'<ul class="mo-schichten">'+schichten(t)+'</ul>':esc(t.aufbau)))+zeile('Maße',mass)+
-    zeile('Menge',z?[z[8]&&de(z[8])+' m²',z[9]&&de(z[9])+' m',z[10]&&!t.in&&de(z[10])+' m³'].filter(Boolean).join(' · '):'')+zeile('Geschoss',esc(g?.name))+bt.karte(id,{kurz})+'</dl>'+(wo.length?'<ul class="mo-dazu">'+wo.map(q=>'<li><button type="button" class="mo-link" data-mo="zum-befund" data-wert="'+esc(q.id)+'">'+esc(q.titel)+'</button></li>').join('')+'</ul>':'')+
-    '<p class="mo-wege">'+(t.kennung?'<button type="button" class="mo-link" data-mo="kopiere" data-wert="'+esc(t.kennung)+'">Eindeutige ID kopieren</button>':'')+'<button type="button" class="mo-link" data-mo="alles" data-wert="'+id+'">Alle Eigenschaften</button></p><div data-alles hidden></div>';
+  const kurz=reiter==='bauteile',bau=reiter==='ablauf';e.innerHTML='<header><h2>'+(t.name&&!t.name.startsWith(t.art)?esc(t.art)+' <small>'+esc(t.name)+'</small>':esc(t.name||t.art))+'</h2><button type="button" class="mo-zu" data-mo="zu" aria-label="Schließen">×</button></header><div class="mo-rollt"><dl>'+(kurz||bau?'':zeile('Kostengruppe',t.kg?esc(t.kg):vor?esc(z[0])+' <small>nach der Tabelle des Büros, im Modell steht keine</small>':'<small>keine</small>')+zeile('Bauteiltyp',esc(t.bauteiltyp))+zeile('Aufbau',t.schichten?.length>1?'<ul class="mo-schichten">'+schichten(t)+'</ul>':esc(t.aufbau)))+(bau?zeile('Bauteiltyp',esc(t.bauteiltyp)):zeile('Maße',mass))+
+    zeile('Menge',z?[z[8]&&de(z[8])+' m²',z[9]&&de(z[9])+' m',z[10]&&!t.in&&de(z[10])+' m³'].filter(Boolean).join(' · '):'')+zeile('Geschoss',esc(g?.name))+(bau?'':bt.karte(id,{kurz}))+ba.karte(id,{lang:bau})+'</dl>'+(wo.length?'<ul class="mo-dazu">'+wo.map(q=>'<li><button type="button" class="mo-link" data-mo="zum-befund" data-wert="'+esc(q.id)+'">'+esc(q.titel)+'</button></li>').join('')+'</ul>':'')+
+    '<p class="mo-wege">'+(t.kennung?'<button type="button" class="mo-link" data-mo="kopiere" data-wert="'+esc(t.kennung)+'">Eindeutige ID kopieren</button>':'')+'<button type="button" class="mo-link" data-mo="alles" data-wert="'+id+'">Alle Eigenschaften</button></p><div data-alles hidden></div></div>';
   e.hidden=false;if(reiter==='bauteile')bt.gewaehlt(id);else bild.hervor([{ids:[id],farbe:ton('--m-blue')}],{geister:false});
 }
 async function alles(id){
@@ -275,7 +280,7 @@ async function schreibe(leise){const w=K.steckbrief({id:m.datei.id,name:m.name,e
 
 // ---------- Hand ----------
 const nimmDatei=f=>{if(!f)return;if(!/\.ifc(?:zip)?$/i.test(f.name))return melde('Gebraucht wird eine IFC-Datei (.ifc oder .ifczip).',true);ziel=null;void lade({file:f})};
-const TUN={...bt.TUN,...ra.TUN,...pg.TUN,
+const TUN={...bt.TUN,...ra.TUN,...ba.TUN,...pg.TUN,
   waehlen:()=>$('[data-mo-datei]').click(),ablegen:k=>void ablegen(k),bcf:k=>void bcf(k),zu:()=>waehle(null),ganz:()=>schnitt(''),oben:()=>bild?.vonOben(),
   reiter:k=>{reiter=k.dataset.wert;const war=k.dataset.wert;if(war!=='raeume'&&geschoss){geschoss='';geschossKnopf();bild?.schneide(null);bild?.zuhause()}wechsle();$('[data-inhalt]').scrollTop=0;$('.mo-reiter [aria-current]')?.focus()},
   geschoss:k=>schnitt(k.dataset.wert),befund:k=>klappe(k.closest('[data-befund]')),teile:k=>leuchte(mengen.get(k.dataset.teile)||[],k.dataset.farbe||'--m-blue'),
@@ -287,7 +292,7 @@ const TUN={...bt.TUN,...ra.TUN,...pg.TUN,
 };
 root.addEventListener('click',e=>{const k=e.target.closest('[data-mo]');if(k&&TUN[k.dataset.mo]&&!k.disabled)TUN[k.dataset.mo](k)});
 root.addEventListener('change',e=>{const t=e.target;if(ra.waehle(e))return;if(t.matches('[data-mo-datei]')){nimmDatei(t.files?.[0]);t.value=''}else if(t.matches('[data-mo-stand]')){const f=dateien.find(x=>x.id===t.value);if(f)void lade({datei:f})}else if(t.matches('[data-mo-haus]')){angaben.haus_modell={...(angaben.haus_modell||{}),haus:t.value};einordnen();m.befunde=null;if(m.datei)void schreibe(false).then(ok=>{if(ok)melde('Gespeichert, für das ganze Team.')});wechsle()}});
-root.addEventListener('input',e=>{bt.tippt(e)});
+root.addEventListener('input',e=>{if(!ba.zieht(e))bt.tippt(e)});
 root.addEventListener('keydown',e=>{if(e.key==='Escape'&&gewaehlt!==null){e.preventDefault();waehle(null)}});
 for(const n of ['dragover','drop'])document.addEventListener(n,e=>{if(![...(e.dataTransfer?.types||[])].includes('Files'))return;e.preventDefault();root.classList.toggle('zieht',n==='dragover');if(n==='drop')nimmDatei(e.dataTransfer.files[0])});document.addEventListener('dragleave',e=>{if(!e.relatedTarget)root.classList.remove('zieht')});
 // Solange ein Stand ins Projekt geht, wartet die App mit dem Schließen.

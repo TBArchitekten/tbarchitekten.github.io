@@ -14,7 +14,7 @@ import { toContext as vergleichKontext } from '../../supabase/functions/office-k
 const require = createRequire(import.meta.url);
 const deps = { R: require('../../supabase/functions/office-kosten-ai/kosten-rechnen.js'), K: require('../../supabase/functions/office-kostenvergleich-ai/kostenvergleich-kern.js'),
   L: require('../../supabase/functions/office-werkzeug-lesen/lv-kern.js'), P: require('../../supabase/functions/office-werkzeug-lesen/preisspiegel-kern.js'), AF: require('../../supabase/functions/office-werkzeug-lesen/anforderungen-kern.js'),
-  V: require('../../modell-verbund.js'), B: require('../../modell-belaege.js'), kostenKontext, vergleichKontext };
+  V: require('../../modell-verbund.js'), B: require('../../modell-belaege.js'), G: require('../../gewerke.js'), M: require('../../modell-ablauf.js'), kostenKontext, vergleichKontext };
 
 const env = Object.fromEntries(execFileSync('supabase', ['status', '-o', 'env'], { encoding: 'utf8' }).split(/\r?\n/)
   .map(l => /^([A-Z0-9_]+)=("?)(.*)\2$/.exec(l.trim())).filter(Boolean).map(m => [m[1], m[3]]));
@@ -88,6 +88,8 @@ await pruefe('Projektleitung: Was jedes Bauteil des Modells kostet und was daran
   assert.deepEqual([b?.modell, b?.stand, b?.summe_netto, b?.davon_angebot], ['Werkzeughaus.ifczip', '2026-12-20', '9000.00', '9000.00'], JSON.stringify(b));
   assert.equal(b.bauteile.length, 2);
   assert.match(b.bauteile[1], /BO-01.*steht nicht in der Kostenberechnung; E-01 Boden Flure: entschieden \(Variante A\); Produkt: /);
+  // «noch offen» sagt die Antwort nur, wenn sie die Vergaben des Projekts gelesen hat (JSON-Pfade in office_vergaben und office_kostenvergleiche).
+  assert.match(b.bauteile[0], /; Gewerk Rohbau \(Beton- und Maurerarbeiten\), noch offen$/);
 });
 await pruefe('Projektleitung: Kostenvergleich, Vergabe, Produkte, Hersteller', async () => {
   const kv = await lies(A, 'kostenvergleich');

@@ -1,7 +1,7 @@
-/* TBA Office · Der Weg ins Modell (29.12.2026, Claude): «Im Modell zeigen» in der Kostenberechnung, der Entscheidungsliste und der Produktbibliothek. Das Modell zeigt
-   dann nur die Bauteile, um die es dort geht (modell-verbund.js, ziel).
+/* TBA Office · Der Weg ins Modell (29.12.2026, Claude): «Im Modell zeigen» in der Kostenberechnung, der Entscheidungsliste, der Produktbibliothek, dem
+   Bauzeitenplan und der Vergabe. Das Modell zeigt dann nur die Bauteile, um die es dort geht (modell-verbund.js, ziel; modell-bauablauf.js, hin).
      hat(sb, projekt)       → liegt im Projekt ein Modell? (der Steckbrief «haus_modell»; gefragt wird einmal je Projekt)
-     oeffne(projekt, ziel)  ziel: {position | typ | entscheidung | produkt}
+     oeffne(projekt, ziel)  ziel: {position | typ | entscheidung | produkt | vorgang | gewerk}
    window.TBA_MODELL_VERWEIS */
 (function(root){
 'use strict';

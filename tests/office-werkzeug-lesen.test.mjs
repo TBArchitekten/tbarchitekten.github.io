@@ -328,6 +328,12 @@ test('Kostenberechnung und Modell zusammen: je Bauteiltyp Betrag, Herkunft des P
   // Ohne Modell im Projekt bleibt die Antwort, wie sie war; lesen darf niemand mehr als vorher.
   assert.equal((await lies({}, { ...db, office_projekt_angaben: [] })).modell_bauteile, undefined);assert.equal((await lies({}, db, { V: undefined })).modell_bauteile, undefined);assert.equal((await lies()).kostenberechnungen.length, 1);
   assert.equal(read('modell-verbund.js'), read('supabase/functions/_office/modell-verbund.js'), 'die Funktion rechnet mit demselben Kern wie die Seite');
+  // Hat das Projekt Vergaben oder einen Bauzeitenplan, steht dabei, wer es baut, wie weit das vergeben ist und wann es an der Reihe ist; Bieter nennt die Antwort nicht.
+  const G = require('../gewerke.js'), M = require('../modell-ablauf.js'), bau = { ...db, office_terminplan_instances: [{ project_id: P, phase: 'LPH8', is_archived: false, updated_at: '2026-12-20', state: F.BAUPLAN }], office_vergaben: [], office_kostenvergleiche: [{ project_id: P, is_archived: false, titel: 'Innentüren', bieter: [{ name: 'Geheim Eins' }, { name: 'Geheim Zwei' }] }], office_gewerke: [] };
+  const g = (await lies({}, bau, { G, M })).modell_bauteile, satz = kg => g.bauteile.find(x => x.startsWith('KG ' + kg)).replace(/\s/gu, ' ');
+  assert.match(satz('331'), /; Gewerk Rohbau \(Beton- und Maurerarbeiten\), beauftragt am 05\.02\.2027; Einbau nach dem Bauzeitenplan 2027-03-22 bis 2027-05-14$/u); assert.match(satz('342'), /; Gewerk Trockenbau, noch offen; Einbau nach dem Bauzeitenplan 2027-06-07 bis 2027-06-18$/u); assert.match(satz('344'), /; Gewerk Innentüren, 2 Angebote da; Einbau/u);
+  assert.match(g.hinweis, /«Bauablauf»/); assert.doesNotMatch(JSON.stringify(g), /Geheim/); assert.equal((await lies({ suche: 'Trockenbau' }, bau, { G, M })).modell_bauteile.bauteile.length, 1);
+  assert.doesNotMatch(JSON.stringify((await lies({}, { ...bau, office_terminplan_instances: [], office_kostenvergleiche: [] }, { G, M })).modell_bauteile), /Gewerk|Bauablauf/u, 'ohne Plan und Vergabe bleibt die Antwort, wie sie war');
   const index = read('supabase/functions/office-werkzeug-lesen/index.ts'), wo = x => index.indexOf(x);assert.ok(wo('kosten-rechnen.js') < wo('modell-verbund.js') && wo('kosten-entscheidungen.js') < wo('modell-verbund.js'), 'der Kern findet, womit er rechnet');
 });
 

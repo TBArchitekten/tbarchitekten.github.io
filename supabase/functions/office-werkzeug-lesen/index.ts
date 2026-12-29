@@ -8,6 +8,8 @@ import "../office-kosten-ai/kosten-rechnen.js";
 import "../office-projekt-check/kosten-entscheidungen.js";
 import "../_office/modell-verbund.js";
 import "../_office/modell-belaege.js";
+import "../_office/gewerke.js";
+import "../_office/modell-ablauf.js";
 import "../office-kostenvergleich-ai/kostenvergleich-kern.js";
 import "./lv-kern.js";
 import "./preisspiegel-kern.js";
@@ -58,7 +60,7 @@ Deno.serve(async req => {
       if (urteil) return antwort(200, {version: VERSION, werkzeug: "vorschriften", ...begrenzen(await nachfragen(urteil, {url, key, authorization: authHeader}) || {status: "nicht_verfuegbar", hinweis: "Die Datenbanken der Gerichte sind gerade nicht erreichbar. Nichts aus dem Gedächtnis ergänzen."})});
       return antwort(200, {version: VERSION, werkzeug: "vorschriften", ...begrenzen(await vorschriftenLesen(sb, body, {K: g.TBA_VORSCHRIFTEN, projekt: pr}))});
     }
-    const ergebnis = await werkzeugLesen(sb, body || {}, {R: g.TBA_KOSTEN_RECHNEN, K: g.TBA_KOSTENVERGLEICH, L: g.TBA_LV, P: g.TBA_PREISSPIEGEL, AF: g.TBA_ANFORDERUNGEN, V: g.TBA_MODELL_VERBUND, B: g.TBA_MODELL_BELAEGE, kostenKontext, vergleichKontext});
+    const ergebnis = await werkzeugLesen(sb, body || {}, {R: g.TBA_KOSTEN_RECHNEN, K: g.TBA_KOSTENVERGLEICH, L: g.TBA_LV, P: g.TBA_PREISSPIEGEL, AF: g.TBA_ANFORDERUNGEN, V: g.TBA_MODELL_VERBUND, G: g.TBA_GEWERKE, M: g.TBA_MODELL_ABLAUF, B: g.TBA_MODELL_BELAEGE, kostenKontext, vergleichKontext});
     return antwort(200, {version: VERSION, ...begrenzen(ergebnis)});
   } catch (e) {
     console.error("werkzeug_lesen_fehler", String((e as Error)?.message || e).slice(0, 120));

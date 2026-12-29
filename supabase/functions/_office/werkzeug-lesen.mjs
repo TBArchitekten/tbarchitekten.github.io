@@ -213,8 +213,24 @@ export function mengenAusSteckbrief(w) {
   const l = (Array.isArray(w?.mengen) ? w.mengen : []).filter(x => x?.kg);
   return { zeilen: [[], ...l.map((x, i) => [s(x.kg, 3), s(x.typ, 40), '', s(x.art, 40), '', '', 'z' + i, Number(x.n) || 1, Number(x.f) || 0, Number(x.l) || 0, Number(x.v) || 0])], teile: l.map((_, i) => i), geraten: [] };
 }
+/** Wer ein Bauteil baut, wie weit das vergeben ist und wann es an der Reihe ist (modell-ablauf.js), aus den Plänen und Vergaben des Projekts. Firmen werden nicht genannt. */
+async function bauAmModell(lies, sb, projekt, { G, M } = {}) {
+  const leer = { satz: () => '', gewerk: () => '', plan: false }; if (!G || !M) return leer;
+  const [plaene, lvs, vergleiche, zeilen] = await Promise.all([
+    lies(sb.from('office_terminplan_instances').select('phase,state').eq('project_id', projekt).eq('is_archived', false).in('phase', ['LPH6', 'LPH8']).order('updated_at', { ascending: false }).limit(12)),
+    lies(sb.from('office_vergaben').select('ve,titel,gewerke:state->lv->gewerke,termine:state->vergabe->termine,angebot:state->angebote->0->id').eq('project_id', projekt).eq('is_archived', false).limit(200)),
+    lies(sb.from('office_kostenvergleiche').select('titel,bieter:state->bieter').eq('project_id', projekt).eq('is_archived', false).limit(200)),
+    lies(sb.from('office_gewerke').select('code,name,stlb,block,reihenfolge,vorlauf_wochen,witterung,aliase,aktiv').order('reihenfolge').limit(200))]);
+  const heute = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' }), katalog = G.index(zeilen), plan = plaene.find(p => p.phase === 'LPH8')?.state || null, stand = M.vergaben({ plaene, lvs, vergleiche, heute, katalog });
+  if (!plan && !stand.size) return leer;
+  const code = g => { const e = g.teile[0], l = M.gewerke(e, g, { katalog }); return (l.find(x => x.kg === g.kg) || l[0])?.code || ''; }, gewerk = g => { const c = code(g); return c ? s(katalog.name(c) || c, 80) : ''; };
+  return { plan: !!plan, gewerk, satz: g => {
+    const c = code(g), z = plan ? M.zeitraum({ gruppe: g, plan, katalog }) : null, wie = M.satz(stand.get(c), stand.size > 0);
+    return (c ? '; Gewerk ' + gewerk(g) + (wie ? ', ' + wie : '') : '') + (z ? '; Einbau nach dem Bauzeitenplan ' + M.tag(z.von) + ' bis ' + M.tag(z.bis) : '');
+  } };
+}
 /** Dieselbe Verbindung wie im Reiter «Bauteile» (modell-verbund.js), in Worten. null, wenn kein Modell im Projekt liegt. */
-export async function modellBauteile(sb, projekt, kobe, { V, R } = {}, { kg = '', suche = '' } = {}) {
+export async function modellBauteile(sb, projekt, kobe, { V, R, G, M } = {}, { kg = '', suche = '' } = {}) {
   if (!V || !R || !kobe) return null;
   const lies = async q => { try { const r = await q; return r?.error ? [] : [].concat(r?.data ?? []); } catch { return []; } };
   const w = (await lies(sb.from('office_projekt_angaben').select('schluessel,wert').eq('project_id', projekt).eq('schluessel', 'haus_modell').limit(1)))[0]?.wert;
@@ -226,16 +242,17 @@ export async function modellBauteile(sb, projekt, kobe, { V, R } = {}, { kg = ''
   const entscheidungen = listen[0] ? await lies(sb.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id', listen[0].id).order('nr', { ascending: true }).limit(1000)) : [];
   const ids = [...new Set([...verwendungen.map(v => v.produkt_id), ...aufbauten.flatMap(a => (a.schichten || []).map(x => x?.produkt)), ...entscheidungen.flatMap(z => (z.daten?.optionen || []).map(x => x?.produkt_id))].filter(x => UUID.test(String(x || ''))))];
   const produkte = ids.length ? await lies(sb.from('office_produkte').select('id,name,hersteller').in('id', ids).limit(1000)) : [];
+  const bau = await bauAmModell(lies, sb, projekt, { G, M });
   let v; try { v = V.verbinde({ mengen: mengenAusSteckbrief(w), kobe, aufbauten, entscheidungen, verwendungen, produkte }); } catch { return null; }
   if (!v.kobe) return null;
   const m = x => Number(x).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }), e = c => R.euro(c), ws = woerter(suche), stamm = String(kg || '').replace(/0+$/u, '');
   const name = g => 'KG ' + g.kg + ' ' + [g.typ || g.arten.join(', '), g.aufbau?.name].filter(Boolean).join(' '), menge = g => [g.n + (g.n === 1 ? ' Bauteil' : ' Bauteile'), g.f > 0 ? m(g.f) + ' m²' : g.l > 0 ? m(g.l) + ' m' : g.v > 0 ? m(g.v) + ' m³' : ''].filter(Boolean).join(', ');
   const entscheidung = ({ e: x }) => 'E-' + String(x.nr ?? '').padStart(2, '0') + ' ' + s(x.thema, 120) + ': ' + V.WEG[x.weg] + (x.wahl ? ' (Variante ' + x.wahl + ')' : '') + (x.bis && x.weg !== 'entschieden' ? ', bis ' + x.bis : '') + (x.wahl ? '' : x.optionen.slice(0, 6).map(o => { const q = V.variante(x, o.id); return ', ' + s(o.id, 3) + ' ' + s(o.text, 80) + ' ' + (q.mehr === undefined ? '(' + q.grund + ')' : q.mehr === 0n ? '(wie gerechnet)' : R.euro(q.mehr, { vorzeichen: true })); }).join(''));
-  const zeile = g => name(g) + ': ' + menge(g) + '; ' + (g.cent === null ? (g.positionen.length ? 'ohne Preis' : 'steht nicht in der Kostenberechnung') : e(g.cent) + ' netto, ' + (g.offen ? 'ein Preis fehlt' : 'überwiegend ' + V.PREIS[g.preis])) + g.entscheidungen.map(x => '; ' + entscheidung(x)).join('') + (g.produkte.length ? '; Produkt: ' + g.produkte.slice(0, 4).map(x => s([x.produkt.hersteller, x.produkt.name].filter(Boolean).join(' '), 100) + (x.status ? ' (' + x.status + ')' : '')).join(', ') : '');
-  const alle = v.gruppen.filter(g => (!stamm || g.kg.startsWith(stamm)) && trifft([name(g), ...g.positionen.map(q => q.pos.titel), ...g.entscheidungen.map(x => x.e.thema), ...g.produkte.map(x => x.produkt.name)].join(' '), ws)), da = alle.length || !ws.length ? alle : v.gruppen;
+  const zeile = g => name(g) + ': ' + menge(g) + '; ' + (g.cent === null ? (g.positionen.length ? 'ohne Preis' : 'steht nicht in der Kostenberechnung') : e(g.cent) + ' netto, ' + (g.offen ? 'ein Preis fehlt' : 'überwiegend ' + V.PREIS[g.preis])) + g.entscheidungen.map(x => '; ' + entscheidung(x)).join('') + (g.produkte.length ? '; Produkt: ' + g.produkte.slice(0, 4).map(x => s([x.produkt.hersteller, x.produkt.name].filter(Boolean).join(' '), 100) + (x.status ? ' (' + x.status + ')' : '')).join(', ') : '') + bau.satz(g);
+  const alle = v.gruppen.filter(g => (!stamm || g.kg.startsWith(stamm)) && trifft([name(g), ...g.positionen.map(q => q.pos.titel), ...g.entscheidungen.map(x => x.e.thema), ...g.produkte.map(x => x.produkt.name), bau.gewerk(g)].join(' '), ws)), da = alle.length || !ws.length ? alle : v.gruppen;
   return kompakt({ modell: s(w.name, 160), stand: tag(w.geschrieben) || tag(w.gemessen), summe_netto: geld(v.summe.cent), davon_angebot: geld(v.summe.je.angebot), davon_kennwert: geld(v.summe.je.kennwert), davon_annahme: geld(v.summe.je.annahme),
     ohne_preis: v.gruppen.filter(g => g.preis === 'ohne').slice(0, 30).map(g => name(g) + ', ' + menge(g)), andere_menge_als_im_modell: v.andereMenge.slice(0, 20).map(x => 'KG ' + x.p.kg + ' ' + s(x.titel, 80) + (x.p.bauteiltyp ? ' (' + s(x.p.bauteiltyp, 20) + ')' : '') + ': Kostenberechnung ' + m(x.andereMenge.kobe) + ' ' + x.andereMenge.einheit + ', Modell ' + m(x.andereMenge.modell) + ' ' + x.andereMenge.einheit),
-    bauteile: da.slice(0, GRENZEN.positionen).map(zeile), hinweis: 'Je Bauteiltyp des Modells, verbunden über Bauteiltyp und Kostengruppe. Im Reiter «Modell» unter «Bauteile» leuchtet jeder Typ am Haus, und die Varianten einer Entscheidung lassen sich dort ansehen.' });
+    bauteile: da.slice(0, GRENZEN.positionen).map(zeile), hinweis: 'Je Bauteiltyp des Modells, verbunden über Bauteiltyp und Kostengruppe. Im Reiter «Modell» unter «Bauteile» leuchtet jeder Typ am Haus, und die Varianten einer Entscheidung lassen sich dort ansehen.' + (bau.plan ? ' Unter «Bauablauf» wächst das Haus nach dem Bauzeitenplan.' : '') });
 }
 
 // ---------- Vergabe: je Vergabeeinheit LV, Kostenkontrolle, Angebote, Termine, Vorschlag ----------
@@ -366,7 +383,7 @@ export async function projektFuer(sb, ref) { const r = await projekt(sb, ref); r
 /**
  * @param {any} sb Client mit der Sitzung der Person (RLS).
  * @param {any} a {werkzeug, project, phase?, suche?, von?, bis?, nur_offen?, kg?, ve?}
- * @param {{R?:any, K?:any, L?:any, P?:any, AF?:any, V?:any, B?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
+ * @param {{R?:any, K?:any, L?:any, P?:any, AF?:any, V?:any, B?:any, G?:any, M?:any, kostenKontext?:Function, vergleichKontext?:Function}} deps Rechenkerne der Werkzeuge.
  */
 export async function werkzeugLesen(sb, a = {}, deps = {}) {
   const werkzeug = String(a?.werkzeug || '').toLowerCase().trim();
