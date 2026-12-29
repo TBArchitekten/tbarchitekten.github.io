@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Der Fehler stand seit fünf Wochen in jedem Lauf, nur sah ihn niemand an. Was im Hintergrund scheitern darf, ohne die Antwort zu stören, braucht einen Platz, an dem es auffällt. Und: Vor einem anderen Modell zuerst messen, womit die Zeit vergeht.
 - Quedó pendiente o sin probar: die ersten wirklichen Fragen mit dem neuen Modell: Dauer, Länge der Antworten und Kosten ansehen.
 - Nachtrag: PR #533 wurde am 29.12.2026 um 22:00 zusammengeführt; fünf Funktionen ausgeliefert um 22:02; 27 Dateien verglichen, alle gleich.
-- PR: (siehe Merge)
+- PR: #535
 
 ---
 
