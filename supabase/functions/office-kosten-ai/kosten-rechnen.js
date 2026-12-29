@@ -11,7 +11,9 @@
    Dann gilt der letzte Wert, wie in der Praxis üblich, und die Kette sagt es («index_vorlaeufig»).
    Eine Lücke in der Reihe oder ein Quartal vor ihrem Anfang bleibt «index_fehlt».
    29.12.2026: Rechnen im Feld («rechne», «rechenweg»): Eine Menge oder ein Betrag darf als Rechnung dastehen und bleibt als solche
-   stehen (Mengenermittlung). Was gilt, ist weiter die Zahl in der Position; weicht der Rechenweg von ihr ab, sagt es ein Hinweis. */
+   stehen (Mengenermittlung). Was gilt, ist weiter die Zahl in der Position; weicht der Rechenweg von ihr ab, sagt es ein Hinweis.
+   29.12.2026: Aufteilen («aufteilungen»): Ein Betrag oder Kennwert gehört zu mehreren Kostengruppen. Das Ganze und die Anteile stehen im Stand, jeder Teil
+   ist eine gewöhnliche Position mit ausgerechnetem Wert. */
 (function(root,factory){
   const api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -358,6 +360,158 @@ function modellAnders(p){
   return {menge:m,einheit,delta:gleicheEh&&n!==null&&n!==undefined?textAusMikro(mikro(m)-mikro(n),3):null};
 }
 
+// ---------- Aufteilen ----------
+// Die Pauschale eines Fachplaners, ein Angebot über mehrere Bauteile, ein Kennwert der 2. Ebene: Das Ganze steht in state.aufteilungen, jeder Teil ist eine
+// gewöhnliche Position mit ausgerechnetem Betrag (oder Kennwert) und aufteilung = Kennung. Wer nur Positionen liest, muss davon nichts wissen.
+//   {id, modus: betrag|menge, kg: Kostengruppe davor, betrag | kennwert:{wert}, rechenweg, teile:[{position, art: rest|prozent|betrag, wert}]}
+// Menge, Einheit und Quelle sind bei allen Teilen dieselben. Der erste Teil behält die Kennung der Position von vorher: Der Import aus Archicad, eine
+// Entscheidung oder ein Kostenvergleich, die auf sie zeigen, meinen das Ganze.
+const GEMEINSAM=new Set(['modus','menge','einheit','mengenquelle.art','mengenquelle.text','kennwert.art','kennwert.fundstelle','kennwert.kostenstand','kennwert.brutto','kennwert.regional','kennwert.zuschlag','kennwert.indexieren']);
+const kopie=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x));
+const mitKennung=(state,id)=>(state?.positionen||[]).find(p=>p?.id===id)||null;
+const alsDezimal=x=>{const d=dezimal(x);return d===undefined?null:d};
+/* Ein Ganzes auf Anteile verteilen: Prozent, fester Wert oder der Rest (höchstens einer). Ergeben die Prozente hundert, bekommt der größte Teil die Rundung.
+   → {werte:[Text|null], offen: Text (was keinem Teil gehört, negativ: zu viel) oder null, wenn das Ganze fehlt, zuviel, rest: Index oder −1} */
+function verteile(ganzes,anteile,stellen=2){
+  const schritt=10n**BigInt(6-stellen),ein=x=>{const d=alsDezimal(x);return d===null?null:teile(mikro(d),schritt)},text=x=>x===null?null:textAusMikro(x*schritt,stellen);
+  const l=Array.isArray(anteile)?anteile:[],g=ein(ganzes),rest=l.findIndex(x=>x?.art==='rest'),betrag=x=>x<0n?-x:x;
+  const w=l.map((x,i)=>{if(i===rest||x?.art==='rest')return i===rest?null:0n;const z=x?.art==='prozent'?alsDezimal(x.wert):null;return x?.art==='prozent'?(g===null||z===null?null:teile(g*mikro(z),100n*MIKRO)):ein(x?.wert)});
+  if(g===null)return {werte:w.map(text),offen:null,zuviel:false,rest};
+  let offen=g-w.reduce((a,x)=>a+(x??0n),0n);
+  if(rest>=0){w[rest]=offen;return {werte:w.map(text),offen:'0',zuviel:g<0n?offen>0n:offen<0n,rest}}
+  const prozente=l.flatMap((x,i)=>x?.art==='prozent'&&w[i]!==null?[i]:[]),hundert=prozente.reduce((a,i)=>a+mikro(alsDezimal(l[i].wert)),0n);
+  if(offen!==0n&&prozente.length&&w.every(x=>x!==null)&&(betrag(offen)<=BigInt(prozente.length)||prozente.length===l.length&&betrag(hundert-100n*MIKRO)<=MIKRO/100n)){
+    w[prozente.reduce((a,i)=>betrag(w[i])>betrag(w[a])?i:a,prozente[0])]+=offen;offen=0n;
+  }
+  return {werte:w.map(text),offen:text(offen),zuviel:g<0n?offen>0n:offen<0n,rest};
+}
+// Die Aufteilung zu ihrer Kennung oder zur Kennung eines Teils.
+function aufteilungVon(state,id){return id&&(state?.aufteilungen||[]).find(a=>a?.id===id||(a?.teile||[]).some(t=>t?.position===id))||null}
+const teileVon=(state,a)=>(a?.teile||[]).flatMap((t,i)=>{const p=mitKennung(state,t?.position);return p?[{t,i,p}]:[]});
+const ersterTeil=(state,a)=>teileVon(state,a)[0]?.p||null;
+const ganzerWert=a=>alsDezimal(a?.modus==='betrag'?a.betrag:a?.kennwert?.wert);
+/* Eine Aufteilung ausgerechnet, ohne etwas zu ändern. → {ganzes, stellen, offen, zuviel, passt, teile:[{i,p,art,wert,soll,prozent}]} */
+function verteilt(state,a){
+  const l=teileVon(state,a),g=ganzerWert(a),pauschal=a?.modus==='betrag',nach=(String(g??'').split('.')[1]||'').length,stellen=pauschal?2:Math.min(4,Math.max(2,nach));
+  const v=verteile(g,l.map(x=>x.t),stellen);
+  // Beim Kennwert wird jeder Teil nach Umsatzsteuer, Index und Faktoren auf den Cent gerundet; der Rest (oder größte Teil) nimmt auf, was dabei fehlt.
+  if(!pauschal&&l.length>1&&v.offen==='0'&&!v.zuviel&&v.werte.every(x=>x!==null)){
+    const kw=l[0].p.kennwert||{},netto=wert=>kennwertKette({...kw,wert},state).nettoCent,summe=netto(g),n=v.werte.map(netto);
+    if(summe&&n.every(x=>x!==null)){
+      const fehlt=summe-n.reduce((x,y)=>x+y,0n),i=v.rest>=0?v.rest:n.reduce((b,x,j)=>x>n[b]?j:b,0);
+      if(fehlt!==0n){const wert=textAusMikro(teile(mikro(g)*(n[i]+fehlt),summe),4);if(netto(wert)===n[i]+fehlt)v.werte[i]=wert}
+    }
+  }
+  const ist=p=>alsDezimal(pauschal?p.betrag:p.kennwert?.wert),spiel=pauschal?0n:20000n,gleich=(x,y)=>x===null||y===null?x===y:(d=>(d<0n?-d:d)<=spiel)(mikro(x)-mikro(y)),G=g===null?0:Number(g);
+  const teile_=l.map((x,j)=>({i:x.i,p:x.p,art:x.t.art||'betrag',wert:alsDezimal(x.t.wert),soll:v.werte[j],prozent:G&&v.werte[j]!==null?Number(v.werte[j])/G*100:null}));
+  return {ganzes:g,stellen,offen:v.offen,zuviel:v.zuviel,passt:teile_.every(x=>gleich(ist(x.p),x.soll)),teile:teile_};
+}
+// Die Werte der Teile neu ausrechnen und eintragen.
+function rechneAufteilung(state,a){
+  const v=verteilt(state,a);
+  for(const x of v.teile)if(a.modus==='betrag')x.p.betrag=x.soll;else x.p.kennwert={...(x.p.kennwert||{}),wert:x.soll};
+  return {...v,passt:true};
+}
+// Wer eine Angabe trägt: Was allen Teilen gemeinsam ist, steht beim ersten; alles andere bei der Position selbst.
+function zustaendig(state,p,pfad){const a=p?.aufteilung&&GEMEINSAM.has(pfad)?aufteilungVon(state,p.id):null;return a&&ersterTeil(state,a)||p}
+// Menge, Einheit, Quelle und Mengenermittlung von einem Teil auf die anderen übertragen und neu rechnen.
+function gleichziehen(state,von){
+  const a=aufteilungVon(state,von?.id);if(!a)return null;
+  for(const {p} of teileVon(state,a)){
+    if(p===von)continue;
+    if(a.modus==='betrag'){p.kennwert=kopie(von.kennwert)||{};continue}
+    p.kennwert={...(kopie(von.kennwert)||{}),wert:p.kennwert?.wert??null};
+    Object.assign(p,{menge:von.menge??null,einheit:von.einheit||'m²',mengenquelle:kopie(von.mengenquelle)||{}});
+    const {menge:_,...rest}=p.rechenweg||{};if(von.rechenweg?.menge?.length)rest.menge=kopie(von.rechenweg.menge);if(Object.keys(rest).length)p.rechenweg=rest;else delete p.rechenweg;
+  }
+  return rechneAufteilung(state,a);
+}
+// Das Ganze als eine Position, wie sie ohne Aufteilung aussähe.
+function ganzes(state,id){
+  const a=aufteilungVon(state,id),p=a&&ersterTeil(state,a);if(!p)return null;
+  const {aufteilung:_,...x}=kopie(p),kg=a.kg&&liegtUnter(String(p.kg),a.kg)?a.kg:String(p.kg||'');
+  if(kg!==x.kg){if(!x.titel||x.titel===katalogTitel(state,x.kg))x.titel=katalogTitel(state,kg);Object.assign(x,{kg,element:''})}
+  if(a.modus==='betrag')x.betrag=a.betrag??null;else x.kennwert={...(x.kennwert||{}),wert:a.kennwert?.wert??null};
+  if(a.rechenweg)x.rechenweg={...(x.rechenweg||{}),...kopie(a.rechenweg)};
+  return x;
+}
+// Das Ganze mit neuem Preis zurückschreiben (x aus ganzes()). → false, wenn die Position nicht aufgeteilt ist
+function setzeGanzes(state,x){
+  const a=aufteilungVon(state,x?.id),p=a&&ersterTeil(state,a);if(!p)return false;
+  const feld=a.modus==='betrag'?'betrag':'kennwert.wert',weg=x.rechenweg?.[feld];
+  if(a.modus==='betrag')a.betrag=x.betrag??null;else a.kennwert={wert:x.kennwert?.wert??null};
+  if(weg?.length)a.rechenweg={[feld]:kopie(weg)};else delete a.rechenweg;
+  p.kennwert=kopie(x.kennwert)||{};if(x.notiz!==undefined)p.notiz=x.notiz;gleichziehen(state,p);return true;
+}
+const einordnen=(state,p)=>{let nach=-1;state.positionen.forEach((x,i)=>{if(x.kg===p.kg)nach=i});if(nach>=0)state.positionen.splice(nach+1,0,p);else state.positionen.push(p)};
+// Ein weiterer Teil: dieselbe Leistung in einer anderen Kostengruppe.
+function teilDazu(state,a,{id,kg,titel='',art='betrag',wert=null}){
+  const p=ersterTeil(state,a);if(!p)return null;
+  const eigen=p.titel&&p.titel!==katalogTitel(state,p.kg)?p.titel:'';
+  const n={id,kg:String(kg||''),titel:titel||eigen||katalogTitel(state,kg),gewerk:p.gewerk||'',ort:p.ort||'',element:'',bauteiltyp:p.bauteiltyp||'',...(p.aufbau?{aufbau:p.aufbau}:{}),notiz:'',modus:a.modus,kennwert:{},...(a.modus==='betrag'?{betrag:null}:{}),aufteilung:a.id};
+  einordnen(state,n);a.teile.push({position:id,art,wert});gleichziehen(state,p);return n;
+}
+const klaerungenZu=(state,von,nach)=>{for(const k of Array.isArray(state.klaerungen)?state.klaerungen:[])if(k?.position===von)k.position=nach};
+/* Aufheben: Aus den Teilen wird wieder eine Position mit dem ganzen Wert. → die Position */
+function hebeAuf(state,id){
+  const a=aufteilungVon(state,id);if(!a)return null;
+  const l=teileVon(state,a),p=l[0]?.p,x=p&&ganzes(state,a.id);state.aufteilungen=state.aufteilungen.filter(y=>y!==a);if(!p)return null;
+  for(const y of l.slice(1))klaerungenZu(state,y.p.id,p.id);
+  const weg=new Set(l.slice(1).map(y=>y.p));state.positionen=state.positionen.filter(y=>!weg.has(y));
+  delete p.aufteilung;return Object.assign(p,x);
+}
+/* Einen Teil herausnehmen: Das Ganze bleibt, der Rest nimmt seinen Betrag auf; ohne Rest wird der erste Teil zum Rest. Bleibt nur einer, ist es wieder eine
+   Position. Geht der erste, übernimmt der nächste seine Kennung. → die Position, die den Betrag jetzt trägt */
+function teilWeg(state,id){
+  const a=aufteilungVon(state,id),l=a?teileVon(state,a):[],j=l.findIndex(x=>x.p.id===id);if(j<0)return null;
+  a.teile=l.map(x=>x.t);let weg=l[j].p;
+  if(j===0&&l.length>1){
+    const erster=l[0].p,z=l[1].p;for(const k of ['kg','titel','ort','gewerk','element','notiz','status'])if(z[k]===undefined)delete erster[k];else erster[k]=z[k];
+    klaerungenZu(state,erster.id,'');klaerungenZu(state,z.id,erster.id);a.teile[0]={...a.teile[1],position:erster.id};a.teile.splice(1,1);weg=z;
+  }else a.teile.splice(j,1);
+  state.positionen=state.positionen.filter(p=>p!==weg);
+  if(a.teile.length<2){const p=mitKennung(state,a.teile[0]?.position);if(!p)return null;const kg=p.kg,titel=p.titel,element=p.element,x=hebeAuf(state,a.id);return Object.assign(x,{kg,titel,element})}
+  if(!a.teile.some(t=>t.art==='rest'))a.teile[0]={position:a.teile[0].position,art:'rest'};
+  rechneAufteilung(state,a);return mitKennung(state,a.teile.find(t=>t.art==='rest').position);
+}
+/* Eine Position (oder eine Aufteilung) auf diese Kostengruppen verteilen. Teile, deren Kostengruppe bleibt, behalten Bezeichnung und Kommentar.
+   anteile: [{kg, titel, art, wert}], neueId(vorsatz). → die Aufteilung oder null */
+function setzeAufteilung(state,id,anteile,{neueId}){
+  let rest=0;const l=(Array.isArray(anteile)?anteile:[]).filter(x=>KG.test(String(x?.kg||''))).map(x=>x.art==='rest'&&rest++?{...x,art:'betrag',wert:null}:x);let a=aufteilungVon(state,id);const p=a?ersterTeil(state,a):mitKennung(state,id);if(!p||l.length<2)return null;
+  if(!a){
+    a={id:neueId('t:'),modus:p.modus==='betrag'?'betrag':'menge',kg:String(p.kg||''),teile:[{position:p.id,art:'rest'}]};
+    const feld=a.modus==='betrag'?'betrag':'kennwert.wert';if(a.modus==='betrag')a.betrag=p.betrag??null;else a.kennwert={wert:p.kennwert?.wert??null};
+    if(p.rechenweg?.[feld]){const {[feld]:weg,...andere}=p.rechenweg;a.rechenweg={[feld]:weg};if(Object.keys(andere).length)p.rechenweg=andere;else delete p.rechenweg}
+    (state.aufteilungen=state.aufteilungen||[]).push(a);p.aufteilung=a.id;
+  }
+  const da=new Map(teileVon(state,a).slice(1).map(x=>[String(x.p.kg),x.p])),vorn=Math.max(0,l.findIndex(x=>String(x.kg)===String(p.kg))),erster=l[vorn],teil=(position,x)=>({position,art:['rest','prozent'].includes(x.art)?x.art:'betrag',...(x.art==='rest'?{}:{wert:alsDezimal(x.wert)})});
+  if(String(p.kg)!==String(erster.kg)){if(!p.titel||p.titel===katalogTitel(state,p.kg))p.titel=katalogTitel(state,erster.kg);Object.assign(p,{kg:String(erster.kg),element:''})}
+  if(erster.titel)p.titel=erster.titel;
+  a.teile=[teil(p.id,erster)];
+  for(const x of l.filter((_,i)=>i!==vorn)){
+    const alt=da.get(String(x.kg));if(alt){da.delete(String(x.kg));if(x.titel)alt.titel=x.titel;a.teile.push(teil(alt.id,x))}
+    else teilDazu(state,a,{id:neueId('p:'),kg:String(x.kg),titel:x.titel||'',...teil('',x)});
+  }
+  const weg=new Set(da.values());for(const x of weg)klaerungenZu(state,x.id,p.id);if(weg.size)state.positionen=state.positionen.filter(x=>!weg.has(x));
+  gleichziehen(state,p);return a;
+}
+// Der Stand mit jeder Aufteilung als einer Position (aufgeteilt: ihre Kostengruppen): zum Vergleich zweier Stände. Was nicht aufgeht oder zum Teil entfällt, bleibt, wie es ist.
+function zusammen(state){
+  const statt=new Map(),weg=new Set(),fertig=new Set();
+  for(const a of state?.aufteilungen||[]){
+    const v=verteilt(state,a);if(v.teile.length<2||!v.passt||v.offen!=='0'||v.teile.some(x=>x.p.status==='entfaellt'||kette(String(x.p.kg||'')).some(k=>state.gruppen?.[k]?.status==='entfaellt')))continue;
+    const [erster,...andere]=v.teile;statt.set(erster.p.id,{...ganzes(state,a.id),aufgeteilt:v.teile.map(x=>String(x.p.kg)),teile:v.teile.map(x=>x.p.id)});for(const x of andere)weg.add(x.p.id);fertig.add(a);
+  }
+  return statt.size?{...state,positionen:state.positionen.filter(p=>!weg.has(p.id)).map(p=>statt.get(p.id)||p),aufteilungen:state.aufteilungen.filter(a=>!fertig.has(a))}:state;
+}
+// «20 % von 60.000,00 €», «Rest von 60.000,00 €», «Teil von 650,00 €/m²»; mit den anderen Kostengruppen: «… (mit KG 422, 423)».
+function anteilText(state,id,{mit=false}={}){
+  const a=aufteilungVon(state,id),v=a&&verteilt(state,a),x=v?.teile.find(t=>t.p.id===id);if(!x)return '';
+  const g=v.ganzes===null?'einem Ganzen ohne Betrag':a.modus==='betrag'?euro(centAusMikro(mikro(v.ganzes)),{nachkomma:true}):preisText(v.ganzes)+' €/'+(x.p.einheit||'m²'),andere=v.teile.filter(t=>t!==x).map(t=>t.p.kg||'–');
+  return (x.art==='rest'?'Rest von ':x.art==='prozent'&&x.wert!==null?zahl(x.wert,2)+' % von ':'Teil von ')+g+(mit&&andere.length?' (mit KG '+andere.join(', ')+')':'');
+}
+const preisText=x=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:2,maximumFractionDigits:4}).format(Number(x));
+
 // ---------- Position ----------
 function position(pos,state){
   const kg=String(pos?.kg||'');
@@ -422,8 +576,12 @@ function berechne(state){
   const positionen=[];
   let bekannt=0n,offenPos=0,anzahl=0;
   const herkunft={};
+  // Aufteilungen: Was keinem Teil gehört, fehlt in der Summe; darum ist der erste Teil dann offen.
+  const aufteilungen=new Map(),bei=new Map();
+  for(const a of Array.isArray(state.aufteilungen)?state.aufteilungen:[]){const v=verteilt(state,a);if(!v.teile.length)continue;aufteilungen.set(a.id,v);bei.set(v.teile[0].p.id,v)}
   for(const pos of state.positionen||[]){
     const r=position(pos,state);positionen.push(r);
+    const v=bei.get(pos?.id);if(v&&r.status!=='entfaellt'){if(v.zuviel||v.offen!==null&&v.offen!=='0'){r.fehlt.push('aufteilung');r.status='offen'}if(!v.passt)r.hinweise.push('aufteilung_passt_nicht')}
     if(!KG.test(r.kg))continue;
     r.ausgeschlossen=entfaelltMarkiert(r.kg);
     if(r.ausgeschlossen)continue;
@@ -506,7 +664,7 @@ function berechne(state){
   if(!blaetter.size){erledigt=positionen.filter(p=>!p.ausgeschlossen&&p.status!=='offen').length;gesamtZahl=positionen.filter(p=>!p.ausgeschlossen).length}
   const ergebnis={
     schema:'tba.office.kostenberechnung.ergebnis.v1',
-    positionen,knoten,blaetter,elemente,gewerke,
+    positionen,knoten,blaetter,elemente,gewerke,aufteilungen,
     gesamt:{bekanntCent:bekannt,gesamtCent:vollstaendig?bekannt:null,offen:offenPos+leer.length,offenePositionen:offenPos,ohneAnsatz:leer.length,anzahl,vollstaendig},
     ustCent,bruttoCent:bekannt+ustCent,
     vollstaendigkeit:{erledigt,gesamt:gesamtZahl,prozent:gesamtZahl?Math.floor(erledigt*100/gesamtZahl):0,nachKg:blaetter.size>0,vorbelegt:vorbelegt.size},
@@ -531,16 +689,22 @@ const HINWEIS_TEXT=Object.freeze({
   regionalfaktor_fehlt:'Regionalfaktor fehlt (BKI-Werte sind Bundesdurchschnitt)',
   zuschlag_fehlt:'Zuschlag für Gemeinkosten, Wagnis und Gewinn fehlt',
   nicht_mehr_im_modell:'nicht mehr im Archicad-Modell',
-  rechenweg_passt_nicht:'Der Rechenweg ergibt einen anderen Wert als der eingetragene'
+  rechenweg_passt_nicht:'Der Rechenweg ergibt einen anderen Wert als der eingetragene',
+  aufteilung_passt_nicht:'Die Teile der Aufteilung ergeben nicht den Gesamtwert'
 });
 const FEHLT_TEXT=Object.freeze({kg:'Kostengruppe',quelle:'Quelle',fundstelle:'Fundstelle',betrag:'Betrag',menge:'Menge',
-  mengenquelle:'Herkunft der Menge',kennwert:'Kennwert'});
+  mengenquelle:'Herkunft der Menge',kennwert:'Kennwert',aufteilung:'Aufteilung'});
 
 const FEHLT_REIHE=['kg','menge','betrag','kennwert','mengenquelle','quelle','fundstelle'];
 function fehltText(fehlt){
   const t=[...fehlt].sort((a,b)=>FEHLT_REIHE.indexOf(a)-FEHLT_REIHE.indexOf(b)).map(f=>FEHLT_TEXT[f]||f);
   if(t.length===1)return t[0]+' fehlt';
   return t.slice(0,-1).join(', ')+' und '+t[t.length-1]+' fehlen';
+}
+// «5.000,00 € sind noch keiner Kostengruppe zugeordnet» oder «Die Anteile ergeben 2.000,00 € mehr als das Ganze»
+function aufteilungFehlt(v,pos){
+  const minus=v.teile.find(x=>x.art==='rest')?.soll,x=v.zuviel?(v.offen!=='0'?v.offen:minus):v.offen,t=x===null||x===undefined?'':(pos?.modus==='betrag'?euro(centAusMikro(mikro(x.replace(/^-/,''))),{nachkomma:true}):preisText(x.replace(/^-/,''))+' €/'+(pos?.einheit||'m²'));
+  return v.zuviel?'Die Anteile ergeben '+t+' mehr als das Ganze':t+' sind noch keiner Kostengruppe zugeordnet';
 }
 const GRUNDLAGE=new Set(['index_fehlt','index_vorlaeufig','regionalfaktor_fehlt','zuschlag_fehlt']);
 function wasFehlt(state,e,leer){
@@ -551,10 +715,12 @@ function wasFehlt(state,e,leer){
   for(const kg of leer){const p=ebene(kg)===3?kg.slice(0,2)+'0':kg[0]+'00';if(!jeEltern.has(p))jeEltern.set(p,[]);jeEltern.get(p).push(kg)}
   for(const [p,kgs] of jeEltern)liste.push({art:'leer',schwere:'hoch',kg:p,kgs,
     text:name(p)+': '+(kgs.length===1?'KG '+kgs[0]:kgs.join(', '))+' ohne Ansatz'});
-  // Pauschale und Einzelpositionen in derselben KG zugleich.
+  // Pauschale und Einzelpositionen in derselben KG zugleich. Teile einer Aufteilung sind kein Doppel: Der Rest steht noch oben, der Anteil schon unten.
+  const teilVon=new Map([...e.aufteilungen].flatMap(([id,v])=>v.teile.map(x=>[x.p.id,id])));
   for(const k of e.knoten.values()){
-    if(k.ebene===3||!k.direkt)continue;
-    if(k.anzahl-k.entfaellt-k.direkt>0)liste.push({art:'doppelt',schwere:'hoch',kg:k.kg,
+    if(k.ebene===3||!k.direkt||!(k.anzahl-k.entfaellt-k.direkt>0))continue;
+    const hier=new Set(e.positionen.filter(p=>!p.ausgeschlossen&&p.status!=='entfaellt'&&(p.kg===k.kg||liegtUnter(p.kg,k.kg))).map(p=>teilVon.get(p.id)||''));
+    if(hier.size>1||hier.has(''))liste.push({art:'doppelt',schwere:'hoch',kg:k.kg,
       text:name(k.kg)+': Pauschale und Positionen in den Unter-Kostengruppen zugleich – doppelt gezählt?'});
   }
   for(const p of e.positionen){
@@ -562,8 +728,9 @@ function wasFehlt(state,e,leer){
     const pos=(state.positionen||[]).find(x=>x.id===p.id)||{};
     const titel=pos.titel||katalogTitel(state,p.kg)||'';
     if(p.status==='offen'){
-      liste.push({art:'position',schwere:'hoch',kg:p.kg,positionId:p.id,
-        text:'KG '+p.kg+(titel?' '+titel:'')+(pos.bauteiltyp?' · '+pos.bauteiltyp:'')+': '+fehltText(p.fehlt)});
+      const fehlt=p.fehlt.filter(f=>f!=='aufteilung'),v=p.fehlt.length>fehlt.length?e.aufteilungen.get(pos.aufteilung):null,wo='KG '+p.kg+(titel?' '+titel:'')+(pos.bauteiltyp?' · '+pos.bauteiltyp:'')+': ';
+      if(fehlt.length)liste.push({art:'position',schwere:'hoch',kg:p.kg,positionId:p.id,text:wo+fehltText(fehlt)});
+      if(v)liste.push({art:'position',schwere:'hoch',kg:p.kg,positionId:p.id,text:wo+aufteilungFehlt(v,pos)});
     }
     for(const h of [...new Set(p.hinweise)]){
       if(GRUNDLAGE.has(h)){grundlagen.set(h,(grundlagen.get(h)||0)+1);continue}
@@ -622,5 +789,6 @@ function prozent(p,{vorzeichen=false}={}){
 }
 
 return Object.freeze({SCHEMA,ARTEN,MENGENQUELLEN,EINHEITEN,PAARE,STELLEN,dezimal,eingabe,rechne,rechenweg,zeilenAus,mikro,textAusMikro,centAusMikro,teile,
+  verteile,verteilt,aufteilungVon,ersterTeil,zustaendig,rechneAufteilung,gleichziehen,ganzes,setzeGanzes,setzeAufteilung,teilDazu,teilWeg,hebeAuf,zusammen,anteilText,aufteilungFehlt,
   ebene,eltern,kette,liegtUnter,gewerkKurz,katalogTitel,quartalIndex,quartalText,kennwertKette,vonHand,ausModell,modellAnders,position,berechne,rezeptVorschlag,euro,zahl,prozent});
 });

@@ -7,6 +7,7 @@
  *  - Blatt «Gewerke»: je Gewerk die Summe seiner Positionen.
  *  - Blatt «Mengenermittlung»: Zeile für Zeile, woraus sich eine Menge ergibt; die Menge im Blatt «Kostenberechnung» verweist darauf. Nur, wenn
  *    eine Position einen Rechenweg hat.
+ *  - Blatt «Aufteilung»: Beträge, die zu mehreren Kostengruppen gehören: das Ganze einmal, darunter die Anteile; nur, wenn es welche gibt.
  *  - Blatt «Offene Punkte»: Annahmen und was noch fehlt; nur, wenn es etwas gibt.
  * Alles rechnet nach: Netto = RUNDEN(Menge × EP; 2), Kostengruppen und Elemente mit TEILERGEBNIS (verschachtelte zählen nicht doppelt, ein
  * Filter nach GW zeigt gleich die Summe des Gewerks), Brutto mit dem Satz oben im Blatt. Jede Formel trägt ihren Wert aus dem Rechenkern
@@ -19,7 +20,7 @@
   if(root)root.TBA_KOSTEN_EXCEL=api;
 })(typeof globalThis!=='undefined'?globalThis:null,function(){
 'use strict';
-const BLATT='Kostenberechnung',MENGEN='Mengenermittlung',KOPF=6,ERSTE=7;
+const BLATT='Kostenberechnung',MENGEN='Mengenermittlung',TEILE='Aufteilung',KOPF=6,ERSTE=7;
 const SPALTEN=Object.freeze([['KG',7],['GW',7],['Bezeichnung',52],['Ort',16],['Menge',11],['EH',6],['EP netto',12],['Netto',15],['Brutto',15],['Quelle',15],['Fundstelle · Kommentar',46],['Stand',11]]);
 const zahl=c=>Number(c)/100;
 
@@ -35,18 +36,35 @@ function mappe(state,{R,art='Kostenberechnung',projekt='',stand='',grundlage='',
   const reihen=[],zeileVon=new Map(),r0=()=>ERSTE+reihen.length,mengen=[];
   // Der Rechenweg einer Zahl, wenn er sie wirklich ergibt; sonst gilt die Zahl allein.
   const wegZu=(p,feld,wert)=>{const l=p.rechenweg?.[feld];if(!Array.isArray(l)||!l.length)return null;const w=R.rechenweg(l,R.STELLEN[feld]);return w.wert!==null&&R.mikro(w.wert)===R.mikro(wert)?w:null};
+  const mengeVon=new Map();
   const alsMenge=(p,zahl)=>{
     const w=wegZu(p,'menge',R.dezimal(p.menge));if(!w)return {n:zahl};
-    const kopf={art:'kg3',ebene:0,zellen:[String(p.kg),bezeichnung(p)+(p.ort?' · '+p.ort:''),'',{n:zahl},p.einheit||'m²']};mengen.push(kopf);const von=ERSTE+mengen.length;
+    // Teile einer Aufteilung haben eine gemeinsame Mengenermittlung; sie steht einmal da.
+    const a=e.aufteilungen.get(p.aufteilung),da=a&&mengeVon.get(p.aufteilung);if(da)return {f:da,n:zahl};
+    const kopf={art:'kg3',ebene:0,zellen:[a?a.teile.map(x=>x.p.kg).join(', '):String(p.kg),bezeichnung(p)+(p.ort?' · '+p.ort:''),'',{n:zahl},p.einheit||'m²']};mengen.push(kopf);const von=ERSTE+mengen.length;
     for(const z of w.zeilen)if(z.text||z.formel)mengen.push({art:z.formel?'pos':'el',ebene:1,zellen:['',z.text,z.formel,z.wert===null?'':{f:'ROUND('+z.excel+',3)',n:Number(z.wert)},'']});
-    kopf.zellen[3]={f:'SUM(D'+von+':D'+(ERSTE+mengen.length-1)+')',n:zahl};return {f:"'"+MENGEN+"'!D"+(von-1),n:zahl};
+    kopf.zellen[3]={f:'SUM(D'+von+':D'+(ERSTE+mengen.length-1)+')',n:zahl};const f="'"+MENGEN+"'!D"+(von-1);if(a)mengeVon.set(p.aufteilung,f);return {f,n:zahl};
   };
   // Eine Pauschale, die sich aus Beträgen zusammensetzt, bleibt auch in Excel eine Rechnung.
-  const alsBetrag=(p,cent)=>{const w=wegZu(p,'betrag',R.dezimal(p.betrag));return w?{f:'ROUND('+w.zeilen.filter(z=>z.formel).map(z=>w.rechnungen>1?'ROUND('+z.excel+',2)':z.excel).join('+')+',2)',n:zahl(cent)}:{n:zahl(cent)}};
+  const alsRechnung=(p,cent)=>{const w=wegZu(p,'betrag',R.dezimal(p.betrag));return w?{f:'ROUND('+w.zeilen.filter(z=>z.formel).map(z=>w.rechnungen>1?'ROUND('+z.excel+',2)':z.excel).join('+')+',2)',n:zahl(cent)}:{n:zahl(cent)}};
+  // Aufteilungen: Wer in Excel das Ganze oder einen Anteil ändert, ändert alle Teile mit. Was beim Runden übrig bleibt, trägt der Rest.
+  const geteilt=[],teilZelle=new Map(),cent=x=>R.centAusMikro(R.mikro(x));
+  for(const [id,v] of e.aufteilungen){
+    const a=(state.aufteilungen||[]).find(x=>x.id===id);if(!a||a.modus!=='betrag'||v.ganzes===null||!v.passt||v.zuviel||v.teile.length<2||v.teile.some(x=>x.soll===null))continue;
+    const ganz=R.ganzes(state,id),oben=ERSTE+geteilt.length;geteilt.push({art:'kg3',ebene:0,zellen:[String(ganz.kg),bezeichnung(ganz),'',alsRechnung(ganz,cent(v.ganzes))]});
+    const nr=v.teile.map((_,i)=>oben+1+i),gerundet=x=>R.teile(cent(v.ganzes)*R.mikro(x.wert),100000000n);
+    let rest=v.teile.findIndex(x=>x.art==='rest');if(rest<0)rest=v.teile.findIndex(x=>x.art==='prozent'&&gerundet(x)!==cent(x.soll));
+    v.teile.forEach((x,i)=>{
+      const n=zahl(cent(x.soll));teilZelle.set(x.p.id,"'"+TEILE+"'!D"+nr[i]);
+      geteilt.push({art:'pos',ebene:1,zellen:[String(x.p.kg),titelVon.get(String(x.p.kg))||'',x.art==='prozent'?{n:Number((Number(x.wert)/100).toFixed(8)),prozent:'genau'}:x.art==='rest'?'Rest':'',
+        i===rest&&v.offen==='0'?{f:'D'+oben+nr.filter((_,j)=>j!==i).map(y=>'-D'+y).join(''),n}:x.art==='prozent'?{f:'ROUND(D'+oben+'*C'+nr[i]+',2)',n}:{n}]});
+    });
+  }
+  const alsBetrag=(p,c)=>teilZelle.has(p.id)?{f:teilZelle.get(p.id),n:zahl(c)}:alsRechnung(p,c);
   const position=(p,ebene)=>{
     const r=erg.get(p.id),kw=p.kennwert||{},n=r0(),aus=r.status==='entfaellt',bet=p.modus==='betrag',menge=bet?1:Number(R.dezimal(p.menge)??NaN),ep=bet?r.betragCent:r.kennwertCent,da=r.betragCent!==null&&!aus;
     reihen.push({art:aus?'weg':'pos',ebene,zellen:['',r.gewerk||'–',bezeichnung(p),p.ort||'',Number.isFinite(menge)?bet||aus?{n:menge}:alsMenge(p,menge):'',bet?'psch':p.einheit||'',ep===null||ep===undefined||aus?'':bet?alsBetrag(p,ep):{n:zahl(ep)},
-      da?{f:'ROUND(E'+n+'*G'+n+',2)',n:zahl(r.betragCent)}:'',da?{f:'ROUND(H'+n+'*(1+$I$4),2)',n:brutto(r.betragCent)}:'',R.ARTEN[kw.art]?.kurz||'',[kw.fundstelle,p.notiz].map(x=>String(x||'').trim()).filter(Boolean).join(' · '),aus?'entfällt':r.status==='offen'?'offen':'']});
+      da?{f:'ROUND(E'+n+'*G'+n+',2)',n:zahl(r.betragCent)}:'',da?{f:'ROUND(H'+n+'*(1+$I$4),2)',n:brutto(r.betragCent)}:'',R.ARTEN[kw.art]?.kurz||'',[R.anteilText(state,p.id,{mit:true}),kw.fundstelle,p.notiz].map(x=>String(x||'').trim()).filter(Boolean).join(' · '),aus?'entfällt':r.status==='offen'?'offen':'']});
   };
   // Eine Summe über die Zeilen darunter; steht erst fest, wenn sie geschrieben sind.
   const summe=(zeile,cent)=>{const n=zeile.nr,bis=r0()-1;if(bis<=n){return}zeile.zellen[7]={f:'SUBTOTAL(9,H'+(n+1)+':H'+bis+')',n:zahl(cent)};zeile.zellen[8]={f:'ROUND(H'+n+'*(1+$I$4),2)',n:brutto(cent)}};
@@ -95,10 +113,11 @@ function mappe(state,{R,art='Kostenberechnung',projekt='',stand='',grundlage='',
   const gewerke={name:'Gewerke',titel:'Kosten nach Gewerken',untertitel,projekt,breiten:[8,58,17,17,10],koepfe:['GW','Gewerk','Netto','Brutto','Anteil'],reihen:gw,letzte:ERSTE+Math.max(gw.length,1)-1,fix:{spalten:0,zeilen:KOPF},quer:false,papier:9,oben:{}};
 
   const ermittlung={name:MENGEN,titel:'Mengenermittlung',untertitel,projekt,breiten:[7,58,58,14,7],koepfe:['KG','Position · Bezeichnung','Rechnung','Menge','EH'],reihen:mengen,letzte:ERSTE+Math.max(mengen.length,1)-1,fix:{spalten:0,zeilen:KOPF},gliederung:true,quer:true,papier:9,oben:{}};
+  const aufteilung={name:TEILE,titel:'Aufteilung auf Kostengruppen',untertitel,projekt,breiten:[7,66,10,16],koepfe:['KG','Position · Kostengruppe','Anteil','Netto'],reihen:geteilt,letzte:ERSTE+Math.max(geteilt.length,1)-1,fix:{spalten:0,zeilen:KOPF},gliederung:true,quer:false,papier:9,oben:{}};
   const punkte=[...String(state.annahmen||'').split(/\n+/).map(x=>x.trim()).filter(Boolean).map(x=>['Annahme','',x]),
     ...[...e.fehlt].sort((a,b)=>Number(b.schwere==='hoch')-Number(a.schwere==='hoch')).map(f=>[f.schwere==='hoch'?'offen':'Hinweis',f.kg||'',f.text])];
   const offen={name:'Offene Punkte',titel:'Annahmen und offene Punkte',untertitel,projekt,breiten:[12,8,110],koepfe:['Art','KG','Punkt'],reihen:punkte.map(z=>({art:'pos',ebene:0,zellen:z})),letzte:ERSTE+Math.max(punkte.length,1)-1,fix:{spalten:0,zeilen:KOPF},quer:true,papier:9,oben:{}};
-  return {titel:'Kostenberechnung'+(projekt?' '+projekt:''),blaetter:[uebersicht,detail,...(mengen.length?[ermittlung]:[]),...(gw.length?[gewerke]:[]),...(punkte.length?[offen]:[])]};
+  return {titel:'Kostenberechnung'+(projekt?' '+projekt:''),blaetter:[uebersicht,detail,...(mengen.length?[ermittlung]:[]),...(geteilt.length?[aufteilung]:[]),...(gw.length?[gewerke]:[]),...(punkte.length?[offen]:[])]};
 }
 
 // ---------- Die Datei ----------
@@ -138,7 +157,7 @@ function blattXml(b,S,kopfzeile){
   b.reihen.forEach((z,j)=>{
     const r=ERSTE+j,a=ART[z.art]||{},bez=b.koepfe.indexOf('Bezeichnung');
     l.push('<row r="'+r+'"'+(b.gliederung&&z.ebene?' outlineLevel="'+Math.min(z.ebene,7)+'"':'')+'>'+z.zellen.map((w,i)=>{
-      const zahlig=typeof w==='object'&&w,o={...a,rand:1,...(zahlig&&w.prozent?{format:FORMAT.prozent,rechts:1}:betraege.has(i)?{format:FORMAT.betrag,rechts:1}:i===mengen?{format:FORMAT.menge,rechts:1}:umbruch.has(i)?{umbruch:1,...(i===bez&&b.gliederung&&z.ebene>1?{einzug:z.ebene-1}:{})}:luft.has(i)?{einzug:1}:{})};
+      const zahlig=typeof w==='object'&&w,o={...a,rand:1,...(zahlig&&w.prozent?{format:w.prozent==='genau'?FORMAT.satz:FORMAT.prozent,rechts:1}:betraege.has(i)?{format:FORMAT.betrag,rechts:1}:i===mengen?{format:FORMAT.menge,rechts:1}:umbruch.has(i)?{umbruch:1,...(i===bez&&b.gliederung&&z.ebene>1?{einzug:z.ebene-1}:{})}:luft.has(i)?{einzug:1}:{})};
       return zelle(spalte(i)+r,w,S.hole(o))}).join('')+'</row>');
   });
   (b.nach||[]).forEach((t,i)=>{const r=b.letzte+2+i;l.push('<row r="'+r+'">'+zelle('B'+r,t,S.hole({grau:1}))+'</row>')});

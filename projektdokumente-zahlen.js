@@ -137,12 +137,13 @@ function positionen(instanz,R,P,text='',{grenze=40}={}){
   const out=[];
   for(const p of st.positionen||[]){
     if(!p||p.status==='entfaellt'||p.modus==='betrag'||p.einheit==='psch'||!R.EINHEITEN.includes(p.einheit))continue;
+    const ganz=p.aufteilung?R.ganzes(st,p.id):null;if(ganz&&ganz.id!==p.id)continue;
     const menge=R.dezimal(p.menge);if(menge===null||menge===undefined)continue;
     const titel=s(p.titel).trim()||R.katalogTitel(st,p.kg)||'Position';
     const score=f.tri.size?P.aehnlich(f,eintrag(titel,s(p.notiz),P)):0;
     if(f.tri.size&&score<0.3)continue;
-    let r=null;try{r=R.position(p,st)}catch{}
-    out.push({position:p,id:s(p.id),score,titel,kg:s(p.kg),menge,einheit:p.einheit,epCent:r?.kennwertCent??null,betragCent:r?.betragCent??null,
+    let r=null;try{r=R.position(ganz||p,st)}catch{}
+    out.push({position:ganz||p,id:s(p.id),score,titel,kg:s((ganz||p).kg),menge,einheit:p.einheit,epCent:r?.kennwertCent??null,betragCent:r?.betragCent??null,
       mengenquelle:R.MENGENQUELLEN[p.mengenquelle?.art]||'',kennwertArt:R.ARTEN[p.kennwert?.art]?.kurz||''});
   }
   return out.sort((a,b)=>b.score-a.score||a.kg.localeCompare(b.kg)).slice(0,grenze);
@@ -262,7 +263,8 @@ function entscheidungInKobe({zeile,nummer='',instanz,positionId='',R}){
   const [refKobe,refPos]=s(o.kobe_ref).split(':');
   const pid=s(positionId)||(refKobe===s(instanz.id)?s(refPos):'');
   if(!pid)return {variante:o.id,ohnePosition:true,grund:'Variante '+o.id+' ist mit keiner Position der Kostenberechnung verknüpft: bitte eine wählen.'};
-  const p=(Array.isArray(st.positionen)?st.positionen:[]).find(x=>s(x?.id)===pid);
+  // Aufgeteilt auf mehrere Kostengruppen: Gemeint ist das Ganze; die Anteile bleiben.
+  const p=R.ganzes(st,pid)||(Array.isArray(st.positionen)?st.positionen:[]).find(x=>s(x?.id)===pid);
   if(!p)return {variante:o.id,ohnePosition:true,grund:'Die verknüpfte Position steht nicht mehr in der Kostenberechnung: bitte eine wählen.'};
   if(p.status==='entfaellt')return {variante:o.id,positionId:pid,grund:'Die Position entfällt in der Kostenberechnung.'};
   if(p.modus==='betrag')return {variante:o.id,positionId:pid,grund:'Die Position ist ein Betrag (Pauschale): bitte in der Kostenberechnung von Hand.'};
@@ -281,12 +283,15 @@ function entscheidungInKobe({zeile,nummer='',instanz,positionId='',R}){
     gleich:s(p.kennwert?.art)===neu.art&&altWert===neu.wert};
 }
 // Den Kennwert in den Stand der Kostenberechnung schreiben (Kopie); die Notiz der Position sagt, woher er kommt.
-function inKobe(state,{positionId,neu,notiz=''}){
-  const st=JSON.parse(JSON.stringify(state||{}));
-  const p=(Array.isArray(st.positionen)?st.positionen:[]).find(x=>s(x?.id)===s(positionId));
+function inKobe(state,{positionId,neu,notiz='',R=null}){
+  const st=JSON.parse(JSON.stringify(state||{})),ganz=R?.ganzes?.(st,s(positionId));
+  const p=ganz||(Array.isArray(st.positionen)?st.positionen:[]).find(x=>s(x?.id)===s(positionId));
   if(!p)throw Error('Die Position steht nicht mehr in der Kostenberechnung.');
   p.kennwert={art:s(neu?.art),wert:s(neu?.wert),fundstelle:s(neu?.fundstelle).slice(0,240),...(s(neu?.kostenstand)?{kostenstand:s(neu.kostenstand)}:{})};
   if(s(notiz).trim())p.notiz=(s(notiz).trim()+(s(p.notiz).trim()?' '+s(p.notiz).trim():'')).slice(0,1000);
+  // Der alte Rechenweg ergab den alten Preis.
+  if(p.rechenweg){delete p.rechenweg['kennwert.wert'];if(!Object.keys(p.rechenweg).length)delete p.rechenweg}
+  if(ganz)R.setzeGanzes(st,ganz);
   return st;
 }
 

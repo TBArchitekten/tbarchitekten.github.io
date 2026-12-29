@@ -49,10 +49,14 @@ function paare(alt,neu,name){
 function vergleiche(alt,neu,{R,name=null}={}){
   const heisst=name||((p,st)=>s(p.titel)||s(p.bauteiltyp)||R.katalogTitel(st==='alt'?alt:neu,s(p.kg))||'Position');
   const e0=R.berechne(alt),e2=R.berechne(neu);
+  // Eine Aufteilung ist eine Leistung: Verglichen wird das Ganze, mit der Summe seiner Teile. Sonst sähe Aufteilen nach neuen Kosten aus.
+  const altG=R.zusammen(alt),neuG=R.zusammen(neu),nachTeilen=(e,ganz,stand)=>{
+    const roh=new Map(e.positionen.map(r=>[r.id,r]));if(ganz===stand)return roh;
+    const out=new Map(R.berechne(ganz).positionen.map(r=>[r.id,r]));for(const p of ganz.positionen)if(p.teile)out.set(p.id,{...out.get(p.id),betragCent:p.teile.reduce((x,id)=>x+(roh.get(id)?.betragCent??0n),0n)});return out};
   // Der alte Stand mit den Grundlagen von heute: Was sich allein durch Index, Regionalfaktor und Zuschlag bewegt, hat niemand entschieden.
-  const e1=R.berechne({...alt,kostenstand:neu.kostenstand,indizes:neu.indizes,regionalfaktor:neu.regionalfaktor,zuschlag:neu.zuschlag,ustProzent:neu.ustProzent});
-  const nach=e=>new Map(e.positionen.map(r=>[r.id,r])),r0=nach(e0),r1=nach(e1),r2=nach(e2),summe={grundlage:0n,menge:0n,preis:0n,neu:0n,weg:0n,anders:0n},positionen=[];let gleich=0;
-  for(const [p,q] of paare(alt.positionen||[],neu.positionen||[],heisst)){
+  const e1=R.berechne({...altG,kostenstand:neu.kostenstand,indizes:neu.indizes,regionalfaktor:neu.regionalfaktor,zuschlag:neu.zuschlag,ustProzent:neu.ustProzent});
+  const r0=nachTeilen(e0,altG,alt),r1=new Map(e1.positionen.map(r=>[r.id,r])),r2=nachTeilen(e2,neuG,neu),summe={grundlage:0n,menge:0n,preis:0n,neu:0n,weg:0n,anders:0n},positionen=[];let gleich=0;
+  for(const [p,q] of paare(altG.positionen||[],neuG.positionen||[],heisst)){
     const a0=p?r0.get(p.id):null,a1=p?r1.get(p.id):null,b=q?r2.get(q.id):null,za=zaehlt(a0),zb=zaehlt(b);
     if(!za&&!zb)continue;
     const x=q||p,z={id:x.id,kg:s(x.kg),name:heisst(x,q?'neu':'alt'),altCent:za?a0.betragCent:0n,neuCent:zb?b.betragCent:0n,grundlageCent:0n,mengeCent:0n,preisCent:0n,
@@ -71,10 +75,11 @@ function vergleiche(alt,neu,{R,name=null}={}){
       else{z.andersCent=rest;z.art=rest?'anders':'gleich'}
       // Verschoben in eine andere Kostengruppe: der Betrag bleibt, die Gruppen ändern sich.
       if(s(p.kg)!==z.kg)z.vonKg=s(p.kg);
+      if(q.aufgeteilt&&s(q.aufgeteilt)!==s(p.aufgeteilt))z.aufgeteilt=q.aufgeteilt;else if(p.aufgeteilt&&!q.aufgeteilt)z.aufgeteilt=[z.kg];
       summe.grundlage+=z.grundlageCent;summe.menge+=z.mengeCent;summe.preis+=z.preisCent;summe.anders+=z.andersCent||0n;
     }
     if(!za)summe.neu+=z.neuCent;else if(!zb)summe.weg-=z.altCent;
-    if(z.art==='gleich'&&!z.vonKg||z.deltaCent===0n&&!z.vonKg&&['gleich','grundlage'].includes(z.art)){gleich++;continue}
+    if(!z.vonKg&&!z.aufgeteilt&&(z.art==='gleich'||z.deltaCent===0n&&z.art==='grundlage')){gleich++;continue}
     positionen.push(z);
   }
   const groesse=z=>abs(z.deltaCent)>0n?abs(z.deltaCent):0n;
@@ -103,6 +108,7 @@ function satz(z,R){
   if(z.art==='preis'||z.art==='beides')teile.push('Preis '+ep(z.epAlt)+' → '+ep(z.epNeu)+je+(mehrere?' ('+e(z.preisCent)+')':''));
   if(z.grundlageCent)teile.push('Index und Grundlagen'+(mehrere||z.art!=='grundlage'?' ('+e(z.grundlageCent)+')':''));
   if(z.vonKg)teile.push('aus KG '+z.vonKg);
+  if(z.aufgeteilt)teile.push(z.aufgeteilt.length>1?'auf KG '+z.aufgeteilt.slice(0,-1).join(', ')+' und '+z.aufgeteilt.at(-1)+' aufgeteilt':'nicht mehr aufgeteilt');
   return teile.join(', ');
 }
 

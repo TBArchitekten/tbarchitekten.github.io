@@ -17,6 +17,27 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-29 · Kostenberechnung: ein Betrag für mehrere Kostengruppen · Claude
+- Qué cambió y por qué: Der Kostenbeitrag eines Fachplaners gilt für drei Kostengruppen, ein Holzbauangebot für Wand und Dach, ein BKI-Wert für die ganze 2. Ebene. Bisher stand so ein Betrag in einer Kostengruppe (und fehlte in den anderen), oder jemand verteilte ihn im Kopf und schrieb es in den Kommentar. Jetzt steht das Ganze einmal da, daneben die Anteile.
+  - **Prozent, Betrag oder Rest:** Der Rest nimmt die Rundung auf, die Summe bleibt auf den Cent. Beim Kennwert je m² gilt das nach Umsatzsteuer, Index und Regionalfaktor.
+  - **Jeder Teil ist eine gewöhnliche Position** mit ausgerechnetem Wert (`aufteilung` nennt das Ganze). Darum stimmen Summen, Gewerke, Leistungsverzeichnis, Projekt-Check und jede ältere Auswertung, ohne etwas davon zu wissen.
+  - **Der erste Teil behält die Kennung** der Position von vorher. Der Import aus Archicad, eine Entscheidung und ein Kostenvergleich, die auf sie zeigen, meinen weiter das Ganze.
+  - **Anteile aus eigenen Projekten:** wie sich dieselben Kostengruppen in den anderen Kostenberechnungen verteilen, je Projekt und im Mittel.
+  - **Kostenvergleich:** Gehört eine Teilleistung zu mehreren Kostengruppen, landete das Angebot bisher ganz in der ersten. Jetzt wird es aufgeteilt wie die Kosten, die es ersetzt; vor dem Übernehmen steht da, wie.
+  - **Zwei Stände:** Aufteilen erscheint als «auf KG 421 und 422 aufgeteilt», nicht als neue und entfallene Kosten.
+  - **Assistenten:** Der Kostenassistent schlägt Aufteilungen vor, neue und an vorhandenen Positionen; im Projektstand lesen auch die anderen den Anteil mit.
+  - Nebenbei: Eine Entscheidung, die einen Preis ablöst, ließ die alte Rechnung dahinter stehen; sie geht jetzt mit weg.
+- Archivos: `kosten-rechnen.js` (Abschnitt «Aufteilen»; zwei Kopien), `kostenberechnung.{js,css}`, `kosten-{pool,import,stand,excel,entscheidungen,assistent}.js`, `kostenvergleich{,-kern}.js`, `projektdokumente{,-zahlen}.js`, `office-kosten-ai/core.mjs`, Tests, `kostenberechnung-hilfe.html`, `docs/OFFICE-SYSTEM.md`.
+- Base de datos: keine Migration; Aufteilungen stehen im Stand der Kostenberechnung.
+- Deploy de funciones: `office-kosten-ai`, `office-kostenvergleich-ai`, `office-werkzeug-lesen`, `office-projekt-check`; noch nicht geschehen.
+- Cómo se probó: Verteilen von Hand nachgerechnet, 160 Kennwerte mit Umsatzsteuer, Index und Region ohne einen Cent Abweichung je m²; herausnehmen, aufheben, zu viel und zu wenig; Import, zwei Stände, Entscheidung, Angebot, Vorschlag des Assistenten; die Excel-Datei mit LibreOffice nachgerechnet (84 Formeln). Im Browser, auch mit der Technik von Safari und am Telefon.
+- Aprendizaje: Wer eine Sache in mehrere zerlegt, muss sagen, welche davon die alte ist: Der Import legt sonst die Position noch einmal an, und der Kostenvergleich rechnet still mit einem Teil.
+- Quedó pendiente o sin probar: die erste wirkliche Aufteilung in einem Projekt; eine Anfrage an den Assistenten mit dem neuen Schema.
+- Nachtrag: PR #526 wurde am 29.12.2026 um 10:10 zusammengeführt; kein Deploy.
+- PR: #527
+
+---
+
 ### 2026-12-29 · Rechnen im Feld: Tippen nach dem Tabulator ersetzt die ganze Rechnung · Claude
 - Qué cambió y por qué: Wer mit dem Tabulator in ein Feld mit Rechnung kam und sofort tippte, hängte die neue Zahl an die alte Rechnung an («2 × 3,5» und «7» wurde «2 × 3,57»). Der Browser markiert vor dem Ereignis, an dem die Rechnung statt der Zahl ins Feld kommt; die Markierung ging dabei verloren und kam eine Aufgabe zu spät zurück. Jetzt wird sie sofort neu gesetzt; Safari markiert danach, dafür wird noch einmal nachgesehen.
 - Archivos: `rechenweg-feld.js`, `tests/browser/office-rechenweg.chromium.mjs`.

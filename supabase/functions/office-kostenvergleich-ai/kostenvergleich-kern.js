@@ -11,7 +11,8 @@
      0 €; fehlt einer vergleichbaren Zeile ein Betrag, ist die Summe dieses Bieters unvollständig und sagt es;
    - Abweichungen zum günstigsten Bieter und zur Kostenberechnung in € und %, auffällige Werte markiert, nie entfernt;
    - «In die Kostenberechnung übernehmen»: der gewählte Betrag wird eine Position mit Herkunft «Angebot» (Firma, Datum),
-     die bisher verknüpften Positionen bleiben stehen, aber außerhalb der Summe (rückgängig über die Stände);
+     die bisher verknüpften Positionen bleiben stehen, aber außerhalb der Summe (rückgängig über die Stände). Gehört die
+     Teilleistung zu mehreren Kostengruppen, wird er aufgeteilt wie die Kosten, die er ersetzt (29.12.2026);
    - der Preisspiegel als Excel.
    Rein und ohne DOM, in Node geprüft (tests/office-kostenvergleich.test.mjs). Geld in Cent (BigInt) mit den Rundungen
    des Rechenkerns der Kostenberechnung (R = kosten-rechnen.js). */
@@ -125,7 +126,13 @@ function prozentVon(diff,basis){if(basis===null||basis===undefined||basis<=0n)re
 function kobeIndex(kobe,R){
   if(!kobe)return null;
   let calc;try{calc=R.berechne(kobe)}catch{return null}
-  return {calc,positionen:new Map(calc.positionen.map(r=>[r.id,r])),titel:new Map((kobe.positionen||[]).map(p=>[p.id,p]))};
+  return {kobe,calc,positionen:new Map(calc.positionen.map(r=>[r.id,r])),titel:new Map((kobe.positionen||[]).map(p=>[p.id,p]))};
+}
+// Eine Position, die in der Kostenberechnung auf mehrere Kostengruppen aufgeteilt ist: Ist nur ihr erster Teil verknüpft, zählt das Ganze (die
+// Verknüpfung ist älter als die Aufteilung, und der erste Teil hat ihre Kennung behalten). → die Kennungen, für die eine Verknüpfung steht
+function gemeint(kobe,k,id,R){
+  const a=R.aufteilungVon(kobe,id);if(!a||R.ersterTeil(kobe,a)?.id!==id)return [id];
+  const teile=a.teile.map(t=>t.position);return teile.some(x=>x!==id&&(k?.positionen||[]).includes(x))?[id]:teile;
 }
 function kobeWert(zeile,idx,R){
   const k=zeile.kobe||{};
@@ -144,7 +151,7 @@ function kobeWert(zeile,idx,R){
     if(n.status==='entfaellt'){entfaellt++;continue}
     if(n.bekanntCent>0n){cent+=n.bekanntCent;gezaehlt++}
   }
-  for(const id of k.positionen||[]){
+  for(const id of (k.positionen||[]).flatMap(id=>gemeint(idx.kobe,k,id,R))){
     const r=idx.positionen.get(id);
     if(!r){fehlt.push(id);continue}
     if((k.kgs||[]).some(kg=>kg===r.kg||R.liegtUnter(r.kg,kg)))continue;
@@ -275,6 +282,27 @@ function zeileVerschieben(st,id,richtung){
 // («entfällt», mit dem Grund). Rein: liefert den neuen Stand der Kostenberechnung und was die Zeile sich merkt.
 function quartalVon(iso){if(!datumGueltig(iso))return '';return iso.slice(0,4)+'-Q'+(Math.floor((Number(iso.slice(5,7))-1)/3)+1)}
 const deDatum=iso=>datumGueltig(iso)?iso.slice(8,10)+'.'+iso.slice(5,7)+'.'+iso.slice(0,4):'';
+// Was der Betrag ersetzt: die verknüpften Positionen und alles unter den verknüpften Kostengruppen.
+function ersetztVon(z,kobe,R){
+  const ids=new Set(z.kobe.positionen.flatMap(id=>gemeint(kobe,z.kobe,id,R))),out=new Set();
+  for(const p of kobe.positionen)if(p?.id&&(ids.has(p.id)||z.kobe.kgs.some(kg=>String(p.kg)===kg||R.liegtUnter(String(p.kg),kg))))out.add(p.id);
+  return out;
+}
+/* Wie sich diese Kosten bisher verteilen: je verknüpfter Kostengruppe, sonst je Kostengruppe der Positionen. Nur, was zählt und einen Betrag hat.
+   → [{kg, prozent}] mit zusammen hundert, oder null, wenn es nur eine Kostengruppe ist */
+const TEILE_MAX=24;
+function verteilung(z,kobe,R,ersetzt=ersetztVon(z,kobe,R)){
+  let calc;try{calc=R.berechne(kobe)}catch{return null}
+  const je=new Map(),kgs=[...z.kobe.kgs].sort((a,b)=>R.ebene(a)-R.ebene(b));
+  for(const r of calc.positionen){
+    if(!ersetzt.has(r.id)||r.ausgeschlossen||r.status==='entfaellt'||r.betragCent===null||r.betragCent<=0n)continue;
+    const kg=kgs.find(k=>k===r.kg||R.liegtUnter(r.kg,k))||r.kg;je.set(kg,(je.get(kg)||0n)+r.betragCent);
+  }
+  if(je.size<2||je.size>TEILE_MAX)return null;
+  const summe=[...je.values()].reduce((a,b)=>a+b,0n),l=[...je].sort((a,b)=>a[0].localeCompare(b[0])).map(([kg,c])=>({kg,prozent:Number(R.teile(c*10000n,summe))/100}));
+  const groesste=l.reduce((a,b)=>b.prozent>a.prozent?b:a);groesste.prozent=Math.round((100-l.filter(x=>x!==groesste).reduce((a,x)=>a+x.prozent,0))*100)/100;
+  return l;
+}
 function uebernahme(stand,{zeileId,bieterId,kobe,R,neueId:neu,heute}){
   const st=normalisiere(stand);
   const z=st.zeilen.find(x=>x.id===zeileId),b=st.bieter.find(x=>x.id===bieterId);
@@ -287,11 +315,7 @@ function uebernahme(stand,{zeileId,bieterId,kobe,R,neueId:neu,heute}){
   const ust=ustMikro(st,R),netto=b.brutto?nettoAusBrutto(cent,ust,R):cent;
   // Kostengruppe der neuen Position: die erste verknüpfte Kostengruppe, sonst die der ersten verknüpften Position.
   const katalog=new Set((kobe.katalog||[]).map(k=>String(k.kg)));
-  const ersetzt=new Set();
-  for(const p of kobe.positionen){
-    if(!p?.id)continue;
-    if(z.kobe.positionen.includes(p.id)||z.kobe.kgs.some(kg=>String(p.kg)===kg||R.liegtUnter(String(p.kg),kg)))ersetzt.add(p.id);
-  }
+  const ersetzt=ersetztVon(z,kobe,R),anteile=verteilung(z,kobe,R,ersetzt);
   const erste=kobe.positionen.find(p=>ersetzt.has(p.id));
   const kg=z.kobe.kgs.find(x=>katalog.has(x))||(erste&&katalog.has(String(erste.kg))?String(erste.kg):'');
   if(!kg)throw Error('Erst die Zeile mit der Kostenberechnung verknüpfen (Kostengruppe oder Positionen).');
@@ -314,7 +338,13 @@ function uebernahme(stand,{zeileId,bieterId,kobe,R,neueId:neu,heute}){
   // Hinter die letzte ersetzte Position derselben Kostengruppe, sonst ans Ende.
   let pos=-1;neuerStand.positionen.forEach((p,i)=>{if(ersetzt.has(p.id)&&String(p.kg)===kg)pos=i});
   if(pos>=0)neuerStand.positionen.splice(pos+1,0,position);else neuerStand.positionen.push(position);
-  return {kobe:neuerStand,positionId:id,ersetzt:[...ersetzt],nettoCent:netto,kg,
+  // Mehrere Kostengruppen: Der größte Anteil trägt den Rest, damit die Summe auf den Cent stimmt.
+  if(anteile){
+    const groesste=anteile.reduce((a,b)=>b.prozent>a.prozent?b:a);
+    const a=R.setzeAufteilung(neuerStand,id,anteile.map(x=>x===groesste?{kg:x.kg,art:'rest'}:{kg:x.kg,art:'prozent',wert:x.prozent.toFixed(2)}),{neueId:v=>v==='t:'?'t:'+id:neu()});
+    if(a)a.grundlage='Anteile wie die Kosten, die das Angebot ersetzt.';
+  }
+  return {kobe:neuerStand,positionId:id,ersetzt:[...ersetzt],nettoCent:netto,kg,anteile,
     zeile:{uebernommen:{bieter:b.id,am:datumGueltig(heute)?heute:'',position:id,betrag:R.textAusMikro(netto*10000n,2)},
       // Danach zeigt die Zeile die neue Position: verknüpft über die Kostengruppe bleibt es so, sonst die neue Position.
       kobe:z.kobe.kgs.length?z.kobe:{...z.kobe,positionen:[id]}}};
@@ -357,5 +387,5 @@ function preisspiegel(r,{sicht='brutto',projekt=''}={}){
 }
 
 return Object.freeze({SCHEMA,STATUS,GRUPPEN,ARTEN,GRENZE,leer,normalisiere,betragText,prozentText,eingabe,rechne,kobeWert,
-  bieterHinzu,zeileHinzu,bieterEntfernen,zeileEntfernen,zeileVerschieben,uebernahme,quartalVon,deDatum,preisspiegel});
+  bieterHinzu,zeileHinzu,bieterEntfernen,zeileEntfernen,zeileVerschieben,verteilung,uebernahme,quartalVon,deDatum,preisspiegel});
 });

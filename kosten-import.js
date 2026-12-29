@@ -345,6 +345,8 @@ function anwenden(state,gruppen,meta={}){
       }
     });
   }
+  // Teile einer Aufteilung: Der erste trägt die Kennung aus dem Modell, die anderen bekommen dieselbe Menge.
+  for(const a of st.aufteilungen||[]){const p=R.ersterTeil(st,a);if(p)R.gleichziehen(st,p)}
   let entfernt=0;
   for(const p of st.positionen)if(p.import&&!beruehrt.has(p.id)&&!p.ausImportEntfernt){p.ausImportEntfernt=true;entfernt++}
   st.importe=[{datum,datei:meta.datei||'',zeilen:meta.zeilen||0,...(meta.id?{id:meta.id}:{}),...(meta.modellstand?{modellstand:meta.modellstand}:{}),gruppen},...(st.importe||[])].slice(0,5);

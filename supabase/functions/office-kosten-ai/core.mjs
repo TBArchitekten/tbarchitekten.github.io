@@ -13,7 +13,7 @@ export const QUELLEN=Object.freeze(["bki","heinze","eigen","angebot","fachplanun
 const MIT_FUNDSTELLE=new Set(["bki","heinze","eigen","angebot","fachplanung","internet"]);
 export const EINHEITEN=Object.freeze(["m²","m","m³","St","psch","kg","t"]);
 export const MENGENQUELLEN=Object.freeze(["manuell","fachplanung","archicad"]);
-export const GRENZE=Object.freeze({rechenweg:60,text:4000,elemente:40,positionen:80,aenderungen:100,entfallen:100,fragen:4,links:8,kontext:90000});
+export const GRENZE=Object.freeze({rechenweg:60,teile:24,aufteilungen:40,text:4000,elemente:40,positionen:80,aenderungen:100,entfallen:100,fragen:4,links:8,kontext:90000});
 const QUARTAL=/^\d{4}-Q[1-4]$/;
 const s=(t,n)=>String(t??"").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,"").trim().slice(0,n);
 export function validId(id){return typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)}
@@ -47,8 +47,10 @@ export function pruefeLinks(liste){
 }
 
 const TEXT={type:"string"};
+// Ein Betrag, der zu mehreren Kostengruppen gehört: je Kostengruppe ihr Anteil («40 %», «15000» oder «rest»).
+const TEILE={type:"array",items:{type:"object",additionalProperties:false,required:["kg","titel","anteil"],properties:{kg:TEXT,titel:TEXT,anteil:TEXT}}};
 export const SCHEMA={
-  type:"object",additionalProperties:false,required:["kind","text","links","elemente","positionen","aenderungen","entfallen","fragen"],
+  type:"object",additionalProperties:false,required:["kind","text","links","elemente","positionen","aenderungen","aufteilungen","entfallen","fragen"],
   properties:{
     kind:{type:"string",enum:["antwort","vorschlag","rueckfrage"]},
     text:TEXT,
@@ -56,15 +58,16 @@ export const SCHEMA={
     elemente:{type:"array",items:{type:"object",additionalProperties:false,required:["ref","kg","titel","notiz"],
       properties:{ref:TEXT,kg:TEXT,titel:TEXT,notiz:TEXT}}},
     positionen:{type:"array",items:{type:"object",additionalProperties:false,
-      required:["kg","element","gewerk","titel","ort","modus","menge","rechenweg","einheit","mengenquelle","ep","betrag","quelle","fundstelle","kostenstand","brutto","notiz"],
+      required:["kg","element","gewerk","titel","ort","modus","menge","rechenweg","einheit","mengenquelle","ep","betrag","quelle","fundstelle","kostenstand","brutto","notiz","aufteilung"],
       properties:{kg:TEXT,element:TEXT,gewerk:TEXT,titel:TEXT,ort:TEXT,
         modus:{type:"string",enum:["menge","pauschal"]},menge:TEXT,
         rechenweg:{type:"array",items:{type:"object",additionalProperties:false,required:["text","formel"],properties:{text:TEXT,formel:TEXT}}},einheit:TEXT,
         mengenquelle:{type:"string",enum:[...MENGENQUELLEN]},ep:TEXT,betrag:TEXT,
-        quelle:{type:"string",enum:["",...QUELLEN]},fundstelle:TEXT,kostenstand:TEXT,brutto:{type:"boolean"},notiz:TEXT}}},
+        quelle:{type:"string",enum:["",...QUELLEN]},fundstelle:TEXT,kostenstand:TEXT,brutto:{type:"boolean"},notiz:TEXT,aufteilung:TEILE}}},
     aenderungen:{type:"array",items:{type:"object",additionalProperties:false,required:["id","feld","wert","grund"],
       properties:{id:TEXT,feld:{type:"string",enum:["titel","gewerk","ort","menge","einheit","ep","betrag","quelle","fundstelle","notiz"]},
         wert:TEXT,grund:TEXT}}},
+    aufteilungen:{type:"array",items:{type:"object",additionalProperties:false,required:["id","teile","grund"],properties:{id:TEXT,teile:TEILE,grund:TEXT}}},
     entfallen:{type:"array",items:{type:"object",additionalProperties:false,required:["kg","begruendung"],
       properties:{kg:TEXT,begruendung:TEXT}}},
     fragen:{type:"array",items:TEXT}
@@ -83,6 +86,7 @@ export function anweisungen(){return [
   "Kostengruppen nur aus dem katalog, bevorzugt die 3. Ebene. Ein Betrag für eine ganze Kostengruppe der 2. Ebene (etwa ein Kostenbeitrag der Fachplanung) ist eine Position mit modus=pauschal an dieser Kostengruppe.",
   "Zahlen in Vorschlägen als Text mit Punkt als Dezimalzeichen, ohne Tausendertrennzeichen und ohne Einheit, etwa \"638.94\" oder \"35000\". einheit: m², m, m³, St, psch, kg, t. Pauschalen: modus=pauschal mit betrag; sonst modus=menge mit menge, einheit und ep. mengenquelle: manuell (Handermittlung, altes Excel, Angebot), fachplanung (Kostenbeitrag der Fachplanung) oder archicad (nur, wenn die Menge aus der Archicad-Auswertung stammt).",
   "Ergibt sich eine Menge aus Maßen oder eine Pauschale aus mehreren Beträgen, steht die Rechnung in rechenweg, Zeile für Zeile: text ist die Bezeichnung (Nordwand, Erdgeschoss), formel die Rechnung mit Zahlen, Klammern und + − × ÷, etwa \"2 × (12,50 + 8,20) × 2,75\"; Abzüge sind eigene Zeilen mit einem Minus davor (\"−3 × 1,01 × 2,13\"). Dort deutsch mit Komma als Dezimalzeichen und ohne Tausenderpunkt, Längen in Metern. Das Ergebnis rechnet das Werkzeug aus; menge (oder betrag) nennt deines zur Kontrolle. Ohne Rechnung bleibt rechenweg leer. In aenderungen darf wert bei menge, ep und betrag eine solche Rechnung sein, mehrere Zeilen mit Strichpunkt getrennt: \"Nordwand: 12,50 × 2,75; Fenster: −3 × 1,01 × 2,13\".",
+  "Gehört ein Betrag oder Einheitspreis zu mehreren Kostengruppen (die Pauschale einer Fachplanung für KG 421 bis 423, ein Angebot über Wand und Dach, ein Wert der 2. Ebene), ist er EINE Position mit dem ganzen Betrag, und aufteilung nennt je Kostengruppe den Anteil: \"40 %\", ein Nettobetrag wie \"15000\" oder \"rest\" (höchstens einmal; nimm ihn für den größten Teil, dann geht es auf). titel nur, wenn der Teil anders heißt als das Ganze. Sonst bleibt aufteilung leer. Eine vorhandene Position teilst du mit einem Eintrag in aufteilungen auf (id der Position oder eines ihrer Teile, teile vollständig). Im Kontext steht an solchen Positionen teil, etwa \"20 % von 60.000,00 € (mit KG 421, 423)\"; ihren Betrag änderst du über aufteilungen, nicht über aenderungen. Sag im text, worauf die Anteile beruhen.",
   "Elemente sind Gruppen von Positionen in einer Kostengruppe der 3. Ebene, wie im Büro-Excel «WDVS Mineralwolle 160–200 mm + Putz» mit Dämmung, Putz und Zulagen. Neue Elemente stehen in elemente mit einer ref wie \"E1\"; eine Position verweist im Feld element auf diese ref oder auf die id eines bestehenden Elements derselben Kostengruppe, sonst bleibt element leer. gewerk ist das Kürzel des Gewerks wie im Büro (etwa BM, PU, MA), wenn bekannt.",
   "Altes Büro-Excel oder CSV (anhang_tabelle, Zeilen mit Nummer): jede Zeile mit Menge, Einheit und Einheitspreis wird eine Position in ihrer Kostengruppe; Zwischenüberschriften mit eigener Summe werden Elemente; Summen- und Leerzeilen übernimmst du nicht. «nicht vorhanden» bei einer Kostengruppe ohne Positionen wird ein Eintrag in entfallen. Die Spalte Kommentar liefert die Quelle («BKI» → bki); fundstelle ist dann «<Dateiname>, Zeile <n>». Angebote und Kostenbeiträge (PDF oder Foto): Positionen mit Menge, Einheit und Einheitspreis; fundstelle nennt Firma, Datum und Position.",
   "aenderungen nur für Positionen, die mit ihrer id im Kontext stehen, mit kurzem grund. Wechselt mit einem ep die quelle, gilt er zum Kostenstand der Berechnung und mit der üblichen Umsatzsteuer der neuen Quelle (bki mit, alle anderen ohne): rechne ihn vorher so um.",
@@ -111,7 +115,7 @@ export function toContext(state,R,{projekt="",auswahl={},darfBearbeiten=false}={
       modus:p.modus==="betrag"?"pauschal":"menge",menge:s(p.menge,30),rechenweg:s(wegText(p.rechenweg?.[p.modus==="betrag"?"betrag":"menge"]),300),einheit:p.modus==="betrag"?"":s(p.einheit,6),
       menge_im_modell:R.modellAnders(p)?s(p.modell.menge+" "+(p.modell.einheit||""),40):"",
       ep:s(kw.wert,30),betrag:s(p.betrag,30),quelle:s(kw.art,20),fundstelle:s(kw.fundstelle,120),kostenstand:s(kw.kostenstand,8),
-      netto:geld(r.betragCent),stand:r.ausgeschlossen?"entfaellt":(r.status||""),fehlt:(r.fehlt||[]).slice(0,6),notiz:s(p.notiz,160)})});
+      teil:s(R.anteilText(state,p.id,{mit:true}),120),netto:geld(r.betragCent),stand:r.ausgeschlossen?"entfaellt":(r.status||""),fehlt:(r.fehlt||[]).slice(0,6),notiz:s(p.notiz,160)})});
   // Sehr große Berechnungen: die Positionen des Bereichs der Auswahl ganz, der Rest steht als Summe im katalog.
   let positionen=alle,weitere=0;
   if(JSON.stringify(alle).length>GRENZE.kontext){
@@ -159,6 +163,27 @@ export function rechenwegAus(roh,R,stellen,kontrolle=""){
 // In einer Änderung steht die Rechnung als Text, Zeilen mit Strichpunkt oder Umbruch getrennt.
 const zeilenAusText=(text,R)=>s(text,2000).split(/[;\n]+/).map(t=>t.trim()).filter(Boolean).map(t=>{const x=R.rechne(t,6);return {text:x?.text||"",formel:x&&!x.fehler?x.formel:t}});
 
+// → {teile:[{kg,titel,art,wert}]}, null (keine Aufteilung) oder {fehler}
+function teileAus(roh,katalog,R){
+  if(!Array.isArray(roh)||!roh.length)return null;
+  const l=[];
+  for(const t of roh.slice(0,GRENZE.teile)){
+    const kg=s(t?.kg,3),a=s(t?.anteil,40),titel=s(t?.titel,300);
+    if(!katalog.has(kg))return {fehler:"KG "+(kg||"–")+" steht nicht in der Gliederung"};
+    if(l.some(x=>x.kg===kg))return {fehler:"KG "+kg+" steht zweimal darin"};
+    if(/^rest\.?$/i.test(a)){if(l.some(x=>x.art==="rest"))return {fehler:"zweimal «Rest»"};l.push({kg,titel,art:"rest"});continue}
+    // «15.000» ist hier fünfzehntausend: Drei Stellen nach dem Komma hat kein Betrag.
+    const pz=/%/.test(a),wert=R.eingabe(a);if(!wert||Number(wert)<0||pz&&Number(wert)>100)return {fehler:"Anteil «"+a+"» nicht lesbar"};
+    l.push({kg,titel,art:pz?"prozent":"betrag",wert});
+  }
+  return l.length>1?{teile:l}:{fehler:"nur eine Kostengruppe"};
+}
+// Gehen die Anteile auf? → Hinweis oder ""
+function teileHinweis(ganzes,teile,R){
+  const v=R.verteile(ganzes,teile,2);if(v.zuviel)return "Die Anteile ergeben mehr als das Ganze.";
+  return v.offen&&v.offen!=="0"?R.zahl(v.offen,2)+" € sind noch keiner Kostengruppe zugeordnet.":"";
+}
+
 const EINHEIT_ALIAS={"m2":"m²","qm":"m²","m^2":"m²","m3":"m³","cbm":"m³","m^3":"m³","lfm":"m","lm":"m","stk":"St","stk.":"St","st.":"St",
   "stück":"St","stueck":"St","pausch":"psch","pauschal":"psch","psch.":"psch","pa":"psch"};
 export function einheit(x){const t=s(x,12);if(EINHEITEN.includes(t))return t;return EINHEIT_ALIAS[t.toLowerCase()]||null}
@@ -195,7 +220,9 @@ export function pruefeAntwort(raw,state,R,optionen={}){
     const kg=s(p?.kg,3),titel=s(p?.titel,300);
     if(!katalog.has(kg)){hinweise.push("Position «"+(titel||"ohne Bezeichnung")+"»: KG "+(kg||"–")+" steht nicht in der Gliederung; weggelassen.");continue}
     if(!titel){hinweise.push("Eine Position ohne Bezeichnung wurde weggelassen.");continue}
-    const pauschal=p?.modus==="pauschal"||hatKinder(kg);
+    const auf=teileAus(p?.aufteilung,katalog,R),teile=auf?.teile||null;
+    if(auf?.fehler)hinweise.push("Position «"+titel+"»: Aufteilung weggelassen ("+auf.fehler+").");
+    const pauschal=p?.modus==="pauschal"||hatKinder(kg)&&!teile;
     let element=s(p?.element,40);
     if(element&&!(refs.get(element)===kg||elementeBestand.get(element)===kg)){hinweise.push("Position «"+titel+"»: Element passt nicht zur KG "+kg+"; ohne Element übernommen.");element=""}
     let quelle=QUELLEN.includes(p?.quelle)?p.quelle:"";
@@ -236,8 +263,9 @@ export function pruefeAntwort(raw,state,R,optionen={}){
       quelle="ki";fundstelle="";
     }
     const kostenstand=QUARTAL.test(s(p?.kostenstand,8))?s(p.kostenstand,8):"";
+    const passt=teile?teileHinweis(pauschal?betrag:ep,teile,R):"";if(passt)hinweise.push("Position «"+titel+"»: "+passt);
     positionen.push({kg,element,gewerk:R.gewerkKurz(p?.gewerk),titel,ort:s(p?.ort,60),modus:pauschal?"pauschal":"menge",menge,einheit:eh,
-      mengenquelle:MENGENQUELLEN.includes(p?.mengenquelle)?p.mengenquelle:"manuell",ep,betrag,quelle,fundstelle,kostenstand,brutto:p?.brutto===true,notiz,...(rechenweg?{rechenweg}:{})});
+      mengenquelle:MENGENQUELLEN.includes(p?.mengenquelle)?p.mengenquelle:"manuell",ep,betrag,quelle,fundstelle,kostenstand,brutto:p?.brutto===true,notiz,...(rechenweg?{rechenweg}:{}),...(teile?{aufteilung:teile}:{})});
   }
   const aenderungen=[];
   const felder=new Set(["titel","gewerk","ort","menge","einheit","ep","betrag","quelle","fundstelle","notiz"]);
@@ -245,6 +273,7 @@ export function pruefeAntwort(raw,state,R,optionen={}){
     const id=s(a?.id,80),feld=s(a?.feld,12),bestand=positionenBestand.get(id);
     if(!bestand||!felder.has(feld)){hinweise.push("Eine Änderung an einer unbekannten Position wurde weggelassen.");continue}
     const name=titelVon(bestand,R,state);
+    if(bestand.aufteilung&&(feld==="ep"||feld==="betrag")){hinweise.push("«"+name+"» ist Teil einer Aufteilung: Ihr Betrag ergibt sich aus dem Ganzen; Änderung weggelassen.");continue}
     let wert=s(a?.wert,300),rechenweg=null;
     if(["menge","ep","betrag"].includes(feld)){
       let d=zahl(wert,R);
@@ -274,8 +303,17 @@ export function pruefeAntwort(raw,state,R,optionen={}){
     aenderungenOk.push({id,feld:"quelle",wert:"ki",grund:"neuer Preis ohne Fundstelle"},{id,feld:"fundstelle",wert:"",grund:"die alte Fundstelle belegt den neuen Preis nicht"});
     hinweise.push("Neuer Preis für «"+titelVon(p,R,state)+"» ohne Fundstelle; als «Annahme KI» gekennzeichnet.");
   }
+  const aufteilungen=[];
+  for(const a of (Array.isArray(raw.aufteilungen)?raw.aufteilungen:[]).slice(0,GRENZE.aufteilungen)){
+    const id=s(a?.id,80),bestand=positionenBestand.get(id);
+    if(!bestand||bestand.status==="entfaellt"){hinweise.push("Eine Aufteilung an einer unbekannten oder entfallenen Position wurde weggelassen.");continue}
+    const name=titelVon(bestand,R,state),auf=teileAus(a?.teile,katalog,R);
+    if(!auf?.teile){hinweise.push("«"+name+"»: Aufteilung weggelassen ("+(auf?.fehler||"keine Kostengruppen")+").");continue}
+    const ganz=R.ganzes(state,id)||bestand,passt=teileHinweis(ganz.modus==="betrag"?ganz.betrag:ganz.kennwert?.wert,auf.teile,R);if(passt)hinweise.push("«"+name+"»: "+passt);
+    aufteilungen.push({id,teile:auf.teile,grund:s(a?.grund,200)});
+  }
   // «Entfällt» nur für Kostengruppen ohne Positionen; sonst entschiede das Modell über vorhandene Kosten.
-  const mitPositionen=kg=>(state.positionen||[]).some(p=>String(p.kg)===kg||R.liegtUnter(String(p.kg),kg))||positionen.some(p=>p.kg===kg||R.liegtUnter(p.kg,kg));
+  const mitPositionen=kg=>(state.positionen||[]).some(p=>String(p.kg)===kg||R.liegtUnter(String(p.kg),kg))||positionen.some(p=>p.kg===kg||R.liegtUnter(p.kg,kg))||[...positionen.map(p=>p.aufteilung),...aufteilungen.map(a=>a.teile)].flat().some(t=>t&&(t.kg===kg||R.liegtUnter(t.kg,kg)));
   const entfallen=[];
   for(const x of (Array.isArray(raw.entfallen)?raw.entfallen:[]).slice(0,GRENZE.entfallen)){
     const kg=s(x?.kg,3),b=s(x?.begruendung,200);
@@ -285,10 +323,10 @@ export function pruefeAntwort(raw,state,R,optionen={}){
     entfallen.push({kg,begruendung:b});
   }
   const fragen=(Array.isArray(raw.fragen)?raw.fragen:[]).map(f=>s(f,300)).filter(Boolean).slice(0,GRENZE.fragen);
-  let leer=!elemente.length&&!positionen.length&&!aenderungenOk.length&&!entfallen.length;
+  let leer=!elemente.length&&!positionen.length&&!aenderungenOk.length&&!aufteilungen.length&&!entfallen.length;
   if(!darfBearbeiten&&!leer){hinweise.push("Nur Ansicht: Vorschläge sind ausgeblendet.");leer=true}
   if(kind==="vorschlag"&&leer)kind="antwort";
   const text=s(raw.text,GRENZE.text)||(kind==="rueckfrage"?"Ich brauche noch eine Angabe.":"Keine Antwort.");
   const links=pruefeLinks([...(Array.isArray(raw.links)?raw.links:[]),...(Array.isArray(zitate)?zitate:[])]);
-  return {kind,text,links,vorschlag:leer?null:{elemente,positionen,aenderungen:aenderungenOk,entfallen},fragen,hinweise:[...new Set(hinweise)].slice(0,20)};
+  return {kind,text,links,vorschlag:leer?null:{elemente,positionen,aenderungen:aenderungenOk,aufteilungen,entfallen},fragen,hinweise:[...new Set(hinweise)].slice(0,20)};
 }
