@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-29 · Pages: das Haus im Browser, mit den Varianten am Haus · Claude
+- Qué cambió y por qué: Vierter Schritt der Verbindung von Modell und Projekt (Gari, 29.12.2026: alles zusammenführen, was zusammengehört). Der Bereich «Modell» in Pages war nur ein Platzhalter. Jetzt sieht die Bauherrschaft das Haus im Browser, auch am Telefon, und woran sie entscheidet, sieht sie am Haus statt in einer Liste.
+  - **Das Haus** drehen, heranholen, Geschoss für Geschoss öffnen; Räume mit Namen und Fläche.
+  - **Die vorgelegten Entscheidungen** stehen daneben: Eine Variante antippen, und Fassade oder Fenster nehmen die Farbe des Materials an. Was im Haus liegt, macht den Rest durchsichtig. Bodenbeläge liegen im Grundriss, je Strategie. «Zur Entscheidung» und «Am Haus ansehen» führen hin und zurück; gewählt wird weiter bei der Entscheidung, mit Beträgen und Folgen.
+  - **Fotos:** Varianten mit einem Produkt der Bibliothek zeigen dort jetzt ihr Foto, bei den anderen steht die Farbe.
+  - **Ablegen** im Reiter «Modell» unter «Stände → In Pages zeigen», nur Projektleitung und Admins. Wer es sieht, sagt die Person dabei; vorgeschlagen ist «Noch niemand». Der nächste Stand kommt an dieselbe Stelle und bleibt für dieselben sichtbar.
+  - **Was hinausgeht:** eine leichte GLB-Datei mit Netzen, Nummern, Arten und Räumen. Preise, Kostengruppen, Bauteiltypen und Raumkategorien bleiben an der Datei im Office; die Tür liest sie und gibt je Entscheidung nur Nummern weiter.
+- Archivos: neu `modell-ansicht.js`, `modell-pages.js`, `pages/haus.js`, `supabase/functions/pages-tuer/haus.mjs`, `tests/fixtures/pages-haus.mjs`, `tests/office-pages-haus.test.mjs`, `tests/browser/office-pages-haus.chromium.mjs`; geändert `pages/pages.{js,css}`, `pages/index.html`, `supabase/functions/pages-tuer/{index.ts,logik.mjs}`, `modell.{js,html}`, `modell-3d.js`, `modell-raeume.js`, Anleitungen.
+- Base de datos: nichts. Die Angaben zur Datei stehen in `minds_work_files.metadata`, die Zeile in `office_pages_medien` (Art «modell», gab es schon).
+- Deploy de funciones: `pages-tuer` nach dem Zusammenführen, noch nicht geschehen.
+- Cómo se probó: am erfundenen Haus: fünf Prüfungen für die Datei (jeder Punkt auf einen halben Millimeter, Kanten, Glas), für das, was im Office bleibt, und für die Tür; fünf im Browser vom Ablegen bis zur Wahl, am Telefon, ohne 3D, ohne Freigabe, auch mit der Technik von Safari. Die GLB-Datei besteht den Validator von Khronos; fremde Beispielmodelle bis 300 000 Dreiecke ergeben 2 bis 5 MB.
+- Aprendizaje: Ein Format, das andere auch lesen, kostet hier nichts: Die eigene Datei ist zugleich eine gültige glTF-Datei, und der Validator findet Fehler, die man im eigenen Betrachter nicht sieht.
+- Quedó pendiente o sin probar: ein Modell aus einem wirklichen Projekt; ein älteres Telefon mit einem großen Haus.
+- Nachtrag: PR #530 wurde am 29.12.2026 um 12:24 zusammengeführt; Migration `office_modell_grundrisse` angewendet um 12:24; `office-dokumente-ai` und `office-werkzeug-lesen` ausgeliefert um 12:25; 28 Dateien verglichen, alle gleich.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-29 · Mustermappe: Belagspläne aus dem Modell, im Maßstab · Claude
 - Qué cambió y por qué: Dritter Schritt der Verbindung von Modell und Projekt (Gari, 29.12.2026). Zur Bemusterung gehört ein Grundriss, in dem jeder Belag seine Farbe hat; bisher zeichnete ihn jemand in Archicad nach und legte ihn als Bild in die Mappe. Das Modell weiß, wo welcher Raum liegt, die Entscheidungsliste, was hineinkommt.
   - **Grundriss je Geschoss:** Beim Ablegen eines Modells entsteht aus den Körpern eine Zeichnung, 1,20 m über dem Fußboden geschnitten: Wände mit ihren Öffnungen, Fenster, Türen, Stufen, Räume. Wenige Kilobyte je Geschoss; niemand muss dafür die IFC-Datei laden, auch nicht am Telefon. Ein schräg im Koordinatensystem stehendes Haus liegt gerade auf dem Blatt.

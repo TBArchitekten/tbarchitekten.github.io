@@ -337,7 +337,8 @@ Pages ist die Seite eines Projekts für Bauherrschaft und Fachplanung: Start, Pl
 Woraus sie besteht:
 - **Termine** aus dem verknüpften Terminplan: für die Bauherrschaft Meilensteine und die Vorgänge von Bauherr und Bau, für die Fachplanung auch die der Planung.
 - **Planstände** aus dem Desktop (Ordner «Pages»): Präsentation, Vorabzug (VA), Freigabe (a, b, c), mit Vergleich der Fassungen.
-- **Dokumente, Bilder, Videos** und ein Modell aus dem Desktop.
+- **Dokumente, Bilder, Videos** aus dem Desktop.
+- **Modell**: das Haus im Browser, zu drehen und Geschoss für Geschoss zu öffnen, daneben die vorgelegten Entscheidungen mit ihren Varianten am Haus. Abgelegt wird es im Reiter «Modell» unter «Stände».
 - **Kostenstände**, von Hand freigegeben.
 - **Entscheidungen** «vorgelegt» aus der Entscheidungsliste, nur für die Bauherrschaft und nur eingeschaltet. Ihre Wahl gilt für die vorgelegte Fassung; «entschieden» setzt die Projektleitung. Eigener Schalter: wie lange eine Entscheidung warten kann.
 - **Fragen**, nur eingeschaltet: Die Bauherrschaft fragt (Klärung und «Braucht Sie»), oder das Büro stellt ihr eine Klärung.
@@ -451,7 +452,7 @@ Fällt die KI eine Nacht aus, geht nichts verloren: Die Unterlagen kommen in der
 - **Austausch:** Er verschickt nichts selbst und hat kein eigenes Postfach; gesendet wird aus dem Mailprogramm. Schnitte und Schemata der Fachplaner vergleicht er nicht mit unseren.
 - **Machbarkeit:** Hochwasser und Schutzgebiete fragt sie in Baden-Württemberg und Bayern ab, in den anderen Ländern nicht.
 - **Muster:** Es gibt sie für die LPH 1 bis 3, 5 bis 7 und den Bauzeitenplan (LPH 8), nicht für die LPH 4 und 9.
-- **Pages:** Der Bauablauf und ein drehbares Modell gehören nicht dazu.
+- **Pages:** Der Bauablauf gehört nicht dazu.
 
 ## Anleitungen des Office
 

@@ -163,12 +163,14 @@ const variantenVon=d=>(Array.isArray(d?.optionen)?d.optionen:[]).filter(o=>o&&ty
 // «Entscheidung bis» ist der eingetragene Tag oder der des Vorgangs, an dem die Entscheidung hängt, dieser nur aus einem freigegebenen
 // Terminplan. Der Spielraum steht in Worten da, wenn «spielraum» eingeschaltet ist (Edgar Martínez, 21.12.2026); wie viele Tage es sind, geht
 // nicht hinaus. Das Büro sieht den Satz immer, dazu, ob er draußen steht.
-/** @param {{sicht:string,seite:any,dokumente?:any[],zeilen?:any[],wahlen?:any[],plaene?:any[],heute?:string}} a */
-export function entscheidungenAus({sicht,seite,dokumente=[],zeilen=[],wahlen=[],plaene=[],heute=""}){
+// Zu einer Variante mit einem Produkt der Bibliothek kommen sein Foto (Adresse für eine Stunde) und seine Farbe dazu (29.12.2026), nie das Produkt selbst.
+/** @param {{sicht:string,seite:any,dokumente?:any[],zeilen?:any[],wahlen?:any[],plaene?:any[],heute?:string,fotos?:Map<string,{bild?:string|null,farbe?:string|null}>}} a */
+export function entscheidungenAus({sicht,seite,dokumente=[],zeilen=[],wahlen=[],plaene=[],heute="",fotos=new Map()}){
   if(!ENTSCHEIDUNG_SICHTEN.has(sicht)||!bereichAn(seite,"entscheidungen",sicht))return [];
   const listen=new Set(dokumente.filter(d=>d&&d.art==="entscheidungsliste").map(d=>d.id));
   const T=globalThis.TBA_ENTSCHEIDUNG_TERMIN,P=globalThis.TBATerminplanPlanning,frei=plaene.filter(p=>p?.state?.project?.entwurf!==true);
   const raum=d=>{if(sicht!=="buero"&&!bereichAn(seite,"spielraum",sicht))return "";try{return T.satz(T.raum(d,frei,P),heute)}catch{return ""}};
+  const foto=o=>{const p=fotos.get(txt(o.produkt_id));return {...(p?.bild?{bild:p.bild}:{}),...(/^#[0-9a-f]{6}$/i.test(txt(p?.farbe))?{farbe:p.farbe}:{})}};
   const letzte=new Map();
   for(const w of [...wahlen].filter(Boolean).sort((a,b)=>zeit(b.am)-zeit(a.am)))if(!letzte.has(w.zeile_id))letzte.set(w.zeile_id,w);
   return zeilen.filter(z=>z&&listen.has(z.dokument_id)&&z.daten?.status==="vorgelegt").map(z=>{
@@ -176,7 +178,7 @@ export function entscheidungenAus({sicht,seite,dokumente=[],zeilen=[],wahlen=[],
     return {id:z.id,nr:nummerText(z.nr),thema:kurz(d.thema,200),frage:kurz(d.frage,1500),
       optionen:variantenVon(d).map(o=>({id:kurz(o.id,20),text:kurz(o.text,800),produkt:kurz(o.produkt,200),kennwert:kurz(o.kennwert,60),
         menge:kurz(o.menge,60),betrag:kurz(o.betrag,60),kosten:kurz(o.kosten,400),termine:kurz(o.termine,400),qualitaet:kurz(o.qualitaet,400),
-        genehmigung:kurz(o.genehmigung,400),beleg:belegText(o).slice(0,500),fassung:fassungVon(o)})),
+        genehmigung:kurz(o.genehmigung,400),beleg:belegText(o).slice(0,500),fassung:fassungVon(o),...foto(o)})),
       empfehlung:kurz(d.empfehlung,200),begruendung:kurz(d.begruendung,1500),festliegt:kurz(d.festliegt,1500),bis:T.bis(d,frei),spielraum:raum(d),vorgelegt_am:isoTag(d.vorgelegt_am),
       wahl:w?{variante:kurz(w.variante,20),text:kurz(w.variante_text,500),wer:kurz(w.wer,200),am:w.am||null,aktuell:wahlAktuell(d,w)}:null};
   }).sort((a,b)=>(a.bis||"9999").localeCompare(b.bis||"9999")||a.nr.localeCompare(b.nr));

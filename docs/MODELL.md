@@ -132,6 +132,12 @@ Gemessen werden Wände auf einer Seite ohne Öffnungen, Decken und Dächer auf d
 
 In die Kostenberechnung kommen die Mengen dort über **Mengen aus Archicad**: den abgelegten Stand des Projekts wählen, oder die IFC-Datei selbst. Die Vorschau zeigt wie bei der Excel-Auswertung, was neu, geändert oder entfallen ist; erst «Übernehmen» schreibt.
 
+## Der Bauherrschaft zeigen
+
+**Stände → In Pages zeigen** legt den offenen Stand als leichte Fassung in Pages ab: das Haus, seine Geschosse, Namen und Flächen der Räume. Wer es sieht, sagt die Projektleitung dabei selbst. Preise, Kostengruppen und Bauteiltypen bleiben im Büro. Die vorgelegten Entscheidungen lassen sich dort am Haus ansehen, jede Variante in der Farbe ihres Materials (`docs/PAGES.md`).
+
+Vorher lohnt ein Blick auf die Namen der Räume: Die Bauherrschaft liest sie so, wie sie in Archicad stehen. Bauteile auf «Abbruch» und was weit neben dem Haus liegt, kommen nicht mit.
+
 ## Stände vergleichen
 
 Jedes **Im Projekt ablegen** ist ein Stand. Unter **Stände** lässt sich der offene mit jedem früheren vergleichen: Grün ist neu, Orange geändert, Rot entfallen. Darunter steht, was sich an jedem Bauteil geändert hat, und der Unterschied der Mengen je Kostengruppe.

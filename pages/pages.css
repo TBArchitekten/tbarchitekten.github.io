@@ -472,6 +472,8 @@ body.eingebettet.auf-start .leiste .nav{visibility:visible}
 .ev-variante>.row b{font-weight:700}
 .ev-variante.gewaehlt{border-color:var(--m-success);box-shadow:inset 0 0 0 1px var(--m-success)}
 .ev-variante button{margin-top:auto;align-self:flex-start}
+.ev-bild{display:block;aspect-ratio:3/2;background:var(--m-surface);margin-bottom:6px;overflow:hidden}.ev-bild img{display:block;width:100%;height:100%;object-fit:cover}
+.ev{scroll-margin-top:calc(var(--pg-kopf) + 4px)}.ev:focus{outline:none}
 .ev-betrag{font-variant-numeric:tabular-nums}.ev-folgen{list-style:none;padding:0;margin:0;display:grid;gap:2px;font-size:15px}
 .ev-beleg{font-size:13px}.ev-empfehlung{background:var(--m-surface);border-left:2px solid var(--m-blue);padding:12px 14px;margin-top:4px}
 .ev-empfehlung p{margin-top:4px}.ev-wahl{margin-top:12px;color:var(--m-success)}
@@ -490,3 +492,36 @@ body.eingebettet.auf-start .leiste .nav{visibility:visible}
 #planlauf .drop{max-width:760px}#planlauf textarea{margin-top:14px}#planlauf .fr-antwort{margin:10px 0 0}#planlauf a.lnk{color:var(--m-blue);text-decoration:none}#planlauf select{max-width:360px}#planlauf .drop[aria-disabled]{opacity:.55;cursor:default}
 .fr button.lnk,.fr p button.lnk{min-height:0;padding:0;border:0;background:transparent;color:var(--m-blue);font:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.wand-bild :is(img,video){opacity:1}}
+
+/* Modell (29.12.2026): das Haus auf dem weißen Grund der Seite, daneben, was zur Entscheidung vorliegt; am Telefon darunter. Geschosse als Textlinks wie jede
+   Darstellung. Auf dem Bild selbst dreht der Finger das Haus, sonst rollt er die Seite. */
+.hs{display:grid;grid-template:"leiste wahl" auto "bild wahl" 1fr / minmax(0,1fr) 320px;gap:10px 40px;height:max(440px,calc(100svh - var(--pg-kopf) - 118px))}
+.hs.ohne-wahl{grid-template:"leiste" auto "bild" 1fr / minmax(0,1fr)}
+.hs-leiste{grid-area:leiste;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 28px;min-height:32px}
+.hs-bild{grid-area:bild;position:relative;min-height:0;overflow:hidden;margin-left:calc(-1 * var(--pg-rand))}
+/* Das Gelände läuft zum Rand hin aus, statt an ihm abzubrechen. */
+.hs .mo-3d{-webkit-mask-image:linear-gradient(to right,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 8%,#000 90%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(to right,#000 88%,transparent),linear-gradient(to bottom,transparent,#000 8%,#000 90%,transparent);mask-composite:intersect}
+.hs .mo-3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+.hs .mo-3d.greifbar{cursor:grab}.hs .mo-3d.greifbar:active{cursor:grabbing}
+.hs .mo-3d:focus-visible{box-shadow:inset 0 0 0 2px var(--m-focus)}
+.hs .mo-schilder{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hs .mo-schilder span{position:absolute;left:0;top:0;padding:2px 7px 3px;background:color-mix(in srgb,var(--m-paper) 80%,transparent);text-align:center;font-size:13px;line-height:1.25;white-space:nowrap}
+.hs .mo-schilder b{display:block;font-weight:400}.hs .mo-schilder small{font-size:12px;color:var(--m-ink-soft)}
+.hs-warten{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center;color:var(--m-ink-soft)}.hs-warten[hidden]{display:none}
+.hs-wahl{grid-area:wahl;overflow-y:auto;scrollbar-width:thin;border-top:1px solid var(--m-ink)}.hs-wahl[hidden]{display:none}
+.hs-frage{border-bottom:1px solid var(--m-border);padding-bottom:0}.hs-frage.auf{padding-bottom:14px}
+.hs-frage h2{font-size:17px}
+.hs-frage h2 button{display:flex;align-items:baseline;justify-content:space-between;gap:12px;width:100%;min-height:50px;padding:10px 0;border:0;border-radius:0;background:none;text-align:left;font-size:17px}
+.hs-frage h2 button:hover{color:var(--m-ink-soft)}.hs-frage h2 small{flex:none;font-size:var(--pg-klein);color:var(--m-ink-soft);white-space:nowrap}
+.hs-frage ul{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
+.hs-frage .umschalter{margin:0 0 10px}
+.hs-frage li button{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;gap:14px;width:100%;min-height:64px;padding:4px;border:1px solid transparent;background:none;text-align:left}
+.hs-frage li button:hover{background:var(--m-surface);border-color:transparent}
+.hs-frage li button[aria-pressed=true]{border-color:var(--m-ink)}
+.hs-frage li b{display:block;font-weight:400;line-height:1.3;overflow-wrap:anywhere}.hs-frage li small{display:block;font-size:var(--pg-klein);line-height:1.35;color:var(--m-ink-soft)}
+.hs-probe{display:grid;place-items:center;width:72px;height:54px;background:var(--m-surface);color:var(--m-ink-soft);overflow:hidden}.hs-probe img{width:100%;height:100%;object-fit:cover}
+.hs-stand{margin-top:10px}
+@media (max-width:949px){
+  .hs,.hs.ohne-wahl{display:flex;flex-direction:column;gap:8px;height:auto}
+  .hs-leiste{order:1}.hs-bild{order:2;height:min(58svh,520px);margin:0 -16px}.hs .mo-3d{-webkit-mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 92%,transparent);mask-image:linear-gradient(to bottom,transparent,#000 7%,#000 92%,transparent)}.hs-wahl{order:3;overflow:visible;margin-top:12px}
+}

@@ -190,7 +190,7 @@ async function laden(){
   try{localStorage.setItem('tba-pages-projekt',projektId)}catch{}
   ROH=P;if(!P.bearbeiten)bearb=false;anwenden();
   $('#laden').classList.add('hidden');$('#app').classList.remove('hidden');
-  zeigen();
+  zeigen();void hausWo();
 }
 
 /* ---------- Vorschau: das Büro sieht die Seite so, wie Bauherrschaft oder Fachplanung sie sehen ---------- */
@@ -635,16 +635,18 @@ function entscheidungKarte(e,kunde,vorschau){
   // Eine Wahl gilt nur für die Fassung, die vorgelegt war (Befund von Dot, 21.12.2026): hat das Büro die gewählte Variante
   // seitdem geändert, ist sie eine frühere Rückmeldung, und die Variante ist wieder wählbar.
   const emp=e.optionen.some(o=>o.id===e.empfehlung)?e.empfehlung:'',w=e.wahl,aktuell=!!w?.aktuell;
+  // Hat eine Variante ein Foto, steht bei jeder ein Feld: das Foto, sonst die Farbe ihres Produkts. So bleiben sie nebeneinander vergleichbar.
+  const bilder=e.optionen.some(o=>o.bild);
   const varianten=e.optionen.map(o=>{
     const m=mk.get(o.id),gewaehlt=aktuell&&w.variante===o.id;
     const folgen=FOLGEN.filter(([k])=>o[k]).map(([k,t])=>`<li><span class="meta">${t}</span> ${esc(o[k])}</li>`).join('');
-    return `<div class="ev-variante${gewaehlt?' gewaehlt':''}"><div class="row"><b>Variante ${esc(o.id)}</b>${o.id===emp?'<span class="chip bl">Empfehlung des Büros</span>':''}${gewaehlt?`<span class="chip ok">${kunde?'Ihre Wahl':'gewählt'}</span>`:''}</div>`+
+    return `<div class="ev-variante${gewaehlt?' gewaehlt':''}">${bilder?`<span class="ev-bild"${o.farbe?` style="background-color:${esc(o.farbe)}"`:''} aria-hidden="true">${o.bild?`<img src="${esc(o.bild)}" alt="" loading="lazy">`:''}</span>`:''}<div class="row"><b>Variante ${esc(o.id)}</b>${o.id===emp?'<span class="chip bl">Empfehlung des Büros</span>':''}${gewaehlt?`<span class="chip ok">${kunde?'Ihre Wahl':'gewählt'}</span>`:''}</div>`+
       (o.text?`<p>${esc(o.text)}</p>`:'')+(o.produkt?`<p class="meta">Produkt: ${esc(o.produkt)}</p>`:'')+betragHtml(o)+
       (m?`<p class="meta">${m.netto>=0n?'Mehrkosten':'Minderkosten'} gegenüber Variante ${esc(m.gegenueber)}: ${esc(mitZeichen(m.netto))} netto · ${esc(mitZeichen(m.brutto))} brutto</p>`:'')+
       (folgen?`<ul class="ev-folgen">${folgen}</ul>`:'')+(o.beleg?`<p class="meta ev-beleg">Beleg: ${esc(o.beleg)}</p>`:'')+
       (kunde?`<button type="button"${gewaehlt?'':' class="b"'} data-wahl="${esc(e.id)}|${esc(o.id)}|${esc(o.fassung||'')}"${vorschau||gewaehlt?' disabled':''}>${gewaehlt?'Gewählt':'Variante '+esc(o.id)+' wählen'}</button>`:'')+'</div>';
   }).join('');
-  return `<article class="card ev"><div class="row"><span class="chip">${esc(e.nr)}</span>${e.bis?`<span class="chip ${e.bis<heute()?'at':'dc'}">Entscheidung bis ${esc(datum(e.bis))}</span>`:''}</div>`+
+  return `<article class="card ev" id="ev-${esc(e.id)}" tabindex="-1"><div class="row"><span class="chip">${esc(e.nr)}</span>${e.bis?`<span class="chip ${e.bis<heute()?'at':'dc'}">Entscheidung bis ${esc(datum(e.bis))}</span>`:''}<span data-am-haus-platz="${esc(e.id)}">${amHausKnopf(e.id)}</span></div>`+
     `<h3>${esc(e.thema||e.frage)}</h3>${e.thema&&e.frage?`<p class="ev-frage">${esc(e.frage)}</p>`:''}<div class="ev-varianten">${varianten}</div>`+
     (e.festliegt?`<p class="ev-fest"><b>Was danach festliegt</b> ${esc(e.festliegt)}</p>`:'')+
     (e.spielraum?`<p class="ev-raum">${esc(e.spielraum)}<span class="meta">Gerechnet nach dem Terminplan, wenn nur diese Entscheidung später kommt.${!kunde&&P.seite.bereiche?.spielraum!==true?' Die Bauherrschaft sieht diesen Satz nicht; einschalten unter «Seite bearbeiten».':''}</span></p>`:'')+
@@ -661,6 +663,8 @@ R.entscheidungen=()=>{
     :'Was die Bauherrschaft hier sieht: die Entscheidungen der Entscheidungsliste mit Status «vorgelegt», mit Belegen, ohne Fundstellen. Entschieden wird nur in der Entscheidungsliste.'+(b.entscheidungen===true?'':' Für die Bauherrschaft ist der Bereich noch ausgeschaltet (Seite bearbeiten → Entscheidungen).')));
   $('#entscheidungen').innerHTML=oben+(vorschau&&l.length?'<p class="meta">Vorschau: wählen kann nur die Bauherrschaft mit ihrem Zugang.</p>':'')+
     (l.length?l.map(e=>entscheidungKarte(e,kunde,vorschau)).join(''):`<p class="leer">${kunde?'Zurzeit liegt keine Entscheidung vor.':'Keine Entscheidung mit Status «vorgelegt».'}</p>`);
+  // Der Weg vom Haus zur Entscheidung, nachdem die Seite nach oben gerollt ist
+  if(Z.entscheidung){const a=$('#ev-'+CSS.escape(Z.entscheidung));Z.entscheidung='';if(a)requestAnimationFrame(()=>{a.scrollIntoView({block:'start'});a.focus({preventScroll:true})})}
 };
 // Die Seite schickt die Fassung mit, die sie zeigt. Hat das Büro die Variante inzwischen geändert (auch während die Seite
 // offen war), speichert die Tür nichts; die Seite lädt neu und bittet, die Variante noch einmal anzusehen.
@@ -965,9 +969,35 @@ R.kontakt=()=>{
   const person=x=>`<div class="card"><span class="meta">${esc(x.rolle||'')}</span><h2>${esc(x.name||'')}</h2>${wege(x)}</div>`;
   $('#kontakt').innerHTML=kopf('kontakt','Kontakt')+`<div class="kg">${b?`<div class="card"><span class="meta">Architektur</span><h2>${esc(b.name||'')}</h2>${b.adresse?`<p class="meta">${esc(b.adresse)}</p>`:''}${wege({mail:b.mail,telefon:b.telefon})}</div>`:''}${b?.leitung?.name?person({rolle:'Geschäftsführung',...b.leitung}):''}${(k.personen||[]).map(person).join('')}</div>`;
 };
+/* Modell (29.12.2026): das Haus im Browser (haus.js). Es bleibt stehen, wenn man den Bereich wechselt; ein neuer Stand oder ein anderes Projekt lädt es neu.
+   Wo die vorgelegten Entscheidungen an ihm stecken, fragt die Seite die Tür nach dem Laden, damit sie darauf nicht wartet. */
+let HAUS=null,HAUSWO=null;
+const istHaus=m=>m.datei?.typ==='model/gltf-binary'||/\.glb$/i.test(m.datei?.name||'');
+const hausMedium=()=>medien(['modell']).filter(istHaus).sort((a,b)=>String(b.datum||'').localeCompare(String(a.datum||'')))[0]||null;
+const hausSchluessel=m=>[projektId,m.id,m.datum,m.datei?.groesse].join('|');
+function hausWeg(){HAUS?.inst.ende();HAUS=null}
+const amHaus=id=>HAUSWO?.projekt===projektId?HAUSWO.wo.entscheidungen?.[id]:null;
+const amHausKnopf=id=>amHaus(id)?`<button type="button" class="lnk" data-am-haus="${esc(id)}">Am Haus ansehen</button>`:'';
+async function hausWo(){
+  const m=hausMedium(),fuer=projektId,k=m&&hausSchluessel(m);if(!m||!(P.entscheidungen||[]).length){HAUSWO=null;return}
+  let wo=null;try{wo=await tuer('haus',{projekt:fuer,id:m.id})}catch(e){console.warn('Haus',e?.message)}
+  if(!wo||projektId!==fuer)return;HAUSWO={projekt:fuer,schluessel:k,wo};
+  for(const e of $$('[data-am-haus-platz]'))e.innerHTML=amHausKnopf(e.dataset.amHausPlatz);
+  HAUS?.inst.setze({entscheidungen:P.entscheidungen||[],wo});
+}
 R.modell=()=>{
-  const l=medien(['modell']);
-  $('#modell').innerHTML=kopf('modell','Modell','Das Modell (IFC) aus Archicad. Die Ansicht im Browser kommt als Nächstes.')+`${l.map(m=>`<div class="card" style="margin-bottom:12px"><b>${esc(m.titel)}</b><p class="meta">${[datum(m.datum),groesse(m.datei?.groesse)].filter(Boolean).join(' · ')}</p><div class="row" style="margin-top:8px"><button data-datei="medium|${m.id}|laden">IFC laden</button></div></div>`).join('')}`;
+  const m=hausMedium(),box=$('#modell'),dateien=medien(['modell']).filter(x=>!istHaus(x)),k=m&&hausSchluessel(m);
+  if(!m||HAUS&&HAUS.schluessel!==k)hausWeg();
+  if(!$('#hausOben'))box.innerHTML='<div id="hausOben"></div><div id="haus"></div><div id="hausUnten"></div>';
+  $('#hausOben').innerHTML=kopf('modell','Modell')+(m&&edit()?`<div class="card bearbeiten" style="margin-bottom:16px"><b>Das Haus vom ${esc(datum(m.datum))}</b>${nichtVeroeffentlicht(m)}${schalter('office_pages_medien',m)}<div class="row" style="margin-top:6px"><button data-loeschen="office_pages_medien|${m.id}">Von der Seite nehmen</button><span class="meta">Einen neueren Stand zeigt im Office der Reiter «Modell» unter «Stände».</span></div></div>`:'');
+  $('#hausUnten').innerHTML=(m?`<p class="meta hs-stand">${m.datum?'Stand vom '+esc(datum(m.datum))+'. ':''}Ziehen dreht das Haus, zwei Finger oder das Mausrad holen es heran.</p>`:'')+dateien.map(x=>`<div class="card" style="margin-top:12px"><b>${esc(x.titel)}</b><p class="meta">${[datum(x.datum),groesse(x.datei?.groesse)].filter(Boolean).join(' · ')}</p><div class="row" style="margin-top:8px"><button data-datei="medium|${x.id}|laden">Laden</button></div></div>`).join('');
+  if(!m)return;
+  if(!HAUS)HAUS={schluessel:k,inst:window.TBA_PAGES_HAUS.einrichten($('#haus'),{datum,wahlText:P.sicht==='bauherr'?'Ihre Wahl':'gewählt',
+    holeDatei:async()=>{const r=await tuer('datei',{projekt:projektId,art:'medium',id:m.id,zweck:'oeffnen'}),d=await fetch(r.url);if(!d.ok)throw new Error('HTTP '+d.status);return d.arrayBuffer()},
+    zurEntscheidung:id=>{Z.entscheidung=id;location.hash='entscheidungen'}})};
+  HAUS.inst.setze({entscheidungen:P.entscheidungen||[],wo:HAUSWO?.schluessel===k?HAUSWO.wo:null});
+  if(Z.haus){const id=Z.haus;Z.haus='';HAUS.inst.hin(id)}
+  HAUS.inst.male();
 };
 
 /* ---------- Dateien öffnen und laden ---------- */
@@ -1349,13 +1379,14 @@ document.addEventListener('click',e=>{
   else if('vollbild' in d)planVollbild();
   else if(d.fassungStand){Z.stand=d.fassungStand;Z.vgl=false;R.plaene()}
   else if('vgl' in d){Z.vgl=!Z.vgl;R.plaene()}
-  else if(d.projekt){menueZu();if(d.projekt!==projektId){projektId=d.projekt;Object.assign(Z,{stand:null,plan:null,gruppe:'alle',vgl:false,album:'alle'});Object.assign(FR,{text:{},bis:{},geloest:{},kennung:''});projektMenue();laden().then(()=>{location.hash='start'})}}
+  else if(d.projekt){menueZu();if(d.projekt!==projektId){projektId=d.projekt;hausWeg();HAUSWO=null;Object.assign(Z,{stand:null,plan:null,gruppe:'alle',vgl:false,album:'alle'});Object.assign(FR,{text:{},bis:{},geloest:{},kennung:''});projektMenue();laden().then(()=>{location.hash='start'})}}
   else if(d.datei){const [art,id,zweck]=d.datei.split('|');datei(art,id,zweck)}
   else if(d.album){Z.album=d.album;R.bilder()}
   else if(d.bild)zeigeBild(d.bild);
   else if(d.video)zeigeFilm(d.video);
   else if(d.standlink){e.preventDefault();Object.assign(Z,{stand:d.standlink,plan:null,gruppe:'alle',vgl:false});if(location.hash==='#plaene')R.plaene();else location.hash='plaene';scrollTo(0,0)}
   else if(d.wahl){const [z,v,f]=d.wahl.split('|');waehle(z,v,f)}
+  else if(d.amHaus){Z.haus=d.amHaus;location.hash='modell'}
   else if(d.fr){const [was,id]=d.fr.split('|');void frage(was,id,t)}
   else if(d.pl)void planlauf(d.pl,t)
   else if(d.aktion){const [a,arg]=d.aktion.split('|');AKTION[a]?.(arg)}
