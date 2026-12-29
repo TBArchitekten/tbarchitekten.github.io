@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Datei, die im Test erst nach `DOMContentLoaded` bereitlag, fehlte der Seite manchmal; Vorgaben gehören ganz an den Anfang.
 - Quedó pendiente o sin probar: ein Modell aus einem wirklichen Projekt; noch liegt keines im Office. Räume mit ihren Bodenbelägen, Mustermappe und Pages, Vergabe und Termine am Modell.
 - Nachtrag: PR #527 wurde am 29.12.2026 um 10:28 zusammengeführt; `office-kosten-ai`, `office-kostenvergleich-ai`, `office-werkzeug-lesen` und `office-projekt-check` ausgeliefert um 10:29, 33 Dateien verglichen, alle gleich.
-- PR: (siehe Merge)
+- PR: #528
 
 ---
 
