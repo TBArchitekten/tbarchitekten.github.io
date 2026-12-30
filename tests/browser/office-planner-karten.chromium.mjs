@@ -364,7 +364,8 @@ test('Reiter Mustermappe, Produkte und Hersteller: Mappen wählen, weitere anleg
     await page.frames().find(f=>/projektdokumente/.test(f.url())).evaluate(()=>parent.postMessage({tbaOfficeTool:'abgebrochen'},location.origin));
     await page.waitForFunction(()=>/vorlage=mm-1/.test(document.querySelector('[data-work-tool-pane="mustermappe"] iframe')?.contentWindow?.location.search||''));
     // Angelegt: die Seite öffnet die neue Mappe über ihre Adresse; Work wählt sie.
-    await neu.click();await bereit(page,'mustermappe');
+    // Erst die neue Seite im Rahmen, dann «bereit»: Die alte ist auch bereit und geht gerade.
+    await neu.click();await page.waitForFunction(()=>/neu=1/.test(document.querySelector('[data-work-tool-pane="mustermappe"] iframe')?.contentWindow?.location.search||''));await bereit(page,'mustermappe');
     await page.evaluate(()=>{FIX.office_projektdokument_zeilen.push({id:'mm-2',dokument_id:'dok-v',nr:2,themenpaket:'Bäder',titel:'Mustermappe Bäder',updated_at:'2026-11-25T08:00:00Z',server_revision:1})});
     await page.frames().find(f=>/projektdokumente/.test(f.url())).evaluate(()=>{setTimeout(()=>location.assign('/projektdokumente.html?projekt=p1&vorlage=mm-2'))});
     await page.waitForFunction(()=>JSON.parse(localStorage.getItem('tba-office-work-tool-v1')||'{}').p1?.mustermappe==='mm-2');

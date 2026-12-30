@@ -94,6 +94,13 @@ select.pb-input{padding-right:28px}
 .pb-verwendung{margin:0;font-size:13px;color:#3f4650}
 .pb-karte-aktionen{display:flex;gap:8px;margin-top:auto;padding-top:6px}
 .pb-karte-aktionen .btn{flex:1}
+.pb-karte-aktionen .btn-quiet{flex:0 0 auto}
+/* «… ist im Archiv.» mit «Zurückholen», unten im Bild, solange man weiterschaut */
+.pb-ansage{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;
+  width:max-content;max-width:min(92vw,560px);padding:10px 10px 10px 16px;border-radius:14px;background:var(--pb-ink);color:#fff;font-size:14px;line-height:1.35;box-shadow:0 12px 35px rgb(0 0 0 / .2)}
+.pb-ansage span{min-width:0;overflow-wrap:anywhere}
+.pb-ansage button{flex:0 0 auto;min-height:40px;padding:0 14px;border:1px solid rgb(255 255 255 / .35);border-radius:10px;background:transparent;color:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.pb-ansage button:hover{background:rgb(255 255 255 / .12)}
 .pb-leer{padding:22px;display:flex;flex-direction:column;gap:6px}
 .pb-leer p{margin:0}
 .pb-zahl{margin:0}

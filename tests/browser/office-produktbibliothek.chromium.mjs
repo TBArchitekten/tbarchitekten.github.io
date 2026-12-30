@@ -163,6 +163,49 @@ test('Viele Produkte: ganze Fotos, kein Preis vom Nachbarn, Kategorie in der Adr
   }finally{await ctx.close()}
 });
 
+// Ein Paket mit vielen Vorschlägen durchsehen (30.12.2026): ein Tipp je Karte, und wer ein Blatt ansieht, kommt an dieselbe Stelle zurück.
+test('Durchsehen: Entwürfe auf der Karte archivieren und zurückholen; vom Blatt an dieselbe Stelle, mit derselben Suche',async()=>{
+  const {ctx,page,fehler}=await oeffne('produktbibliothek.html',{width:390,height:844});
+  try{
+    await page.evaluate(()=>{
+      const F=window.__fake,d=F.db,zeit=n=>new Date(Date.UTC(2026,0,1,0,n)).toISOString(),id=n=>'e'+String(n).padStart(7,'0')+'-1111-4111-8111-111111111111';
+      const p=(n,mehr={})=>({id:id(n),typ:'produkt',kategorie:'heizkoerper',name:'Modell '+String(n).padStart(2,'0'),hersteller:'Wärmewerk',hersteller_id:null,serie:null,familie:'Heizkörper',beschreibung:null,merkmale:[],fehlend:[],farbe:null,quelle_url:null,bestand:false,
+        status:'entwurf',archiviert:false,created_by:F.UID,created_at:zeit(n),updated_at:zeit(n),...mehr});
+      for(let n=1;n<=9;n++)d.office_produkte.push(p(n));
+      d.office_produkte.push(p(10,{status:'geprueft'}),p(11));
+      d.office_produkt_verwendungen.push({id:id(90),projekt_id:d.office_projects[0].id,produkt_id:id(11),code:'HK-01',status:'vorgeschlagen',einsatzort:null,menge:null,einheit:null,notiz:null,created_by:F.UID,created_at:zeit(1),updated_at:zeit(1)});
+      F.sichern();
+    });
+    await page.goto(adresse('produktbibliothek.html?kategorie=heizkoerper'));
+    const pille=page.locator('[data-kat="heizkoerper"]'),knopf=n=>karte(page,'Modell '+n).locator('[data-karte-archiv]'),da=async n=>(await db(page)).office_produkte.find(x=>x.name==='Modell '+n).archiviert;
+    await page.locator('.pill',{hasText:'Heizkörper · 11'}).waitFor();
+    // Nur ein Entwurf ohne Projekt hat den schnellen Knopf; Geprüftes und Verwendetes nicht.
+    assert.deepEqual([await knopf('01').count(),await knopf('10').count(),await knopf('11').count()],[1,0,0]);
+    // Ein doppelter Tipp nimmt die Karte nicht mit, die an dieselbe Stelle rückt.
+    await knopf('05').scrollIntoViewIfNeeded();const wo=await knopf('05').boundingBox();await page.mouse.dblclick(wo.x+wo.width/2,wo.y+wo.height/2);
+    await page.locator('.pb-ansage',{hasText:'«Modell 05» ist im Archiv.'}).waitFor();
+    assert.deepEqual([await karte(page,'Modell 05').count(),await pille.textContent(),await da('05')],[0,'Heizkörper · 10',true]);assert.match(await page.locator('[data-zahl]').textContent(),/^10 Einträge/);
+    await page.locator('.pb-ansage button').click();await karte(page,'Modell 05').waitFor();assert.deepEqual([await pille.textContent(),await da('05'),await page.locator('.pb-ansage').count()],['Heizkörper · 11',false,0]);
+    // Aufs Blatt und zurück: dieselbe Suche, dieselbe Stelle.
+    await page.fill('#pbSuche','modell 0');await page.locator('[data-zahl]',{hasText:'9 Einträge'}).waitFor();
+    const y=await karte(page,'Modell 03').evaluate(k=>{k.scrollIntoView({block:'center'});return Math.round(scrollY)});assert.ok(y>500,'die Liste ist lang: '+y);
+    await karte(page,'Modell 03').locator('h2 a').click();await page.locator('h1',{hasText:'Modell 03'}).waitFor();
+    assert.equal(await page.locator('.pb-back').getAttribute('href'),'./produktbibliothek.html?kategorie=heizkoerper');
+    await page.click('[data-archivieren]');await page.locator('#pbDialog button[value="ja"]').click();
+    await page.locator('.pb-ansage',{hasText:'«Modell 03» ist im Archiv.'}).waitFor();
+    assert.deepEqual([await page.inputValue('#pbSuche'),await da('03'),await karte(page,'Modell 03').count()],['modell 0',true,0]);assert.match(await page.locator('[data-zahl]').textContent(),/^8 Einträge/);
+    assert.ok(Math.abs(await page.evaluate(()=>scrollY)-y)<40,'an derselben Stelle');
+    // Eine Liste aus dem Zwischenspeicher des Browsers holt nach, was sich inzwischen geändert hat.
+    await page.evaluate(()=>{window.__fake.db.office_produkte.find(x=>x.name==='Modell 07').archiviert=true;window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))});
+    await page.locator('[data-zahl]',{hasText:'7 Einträge'}).waitFor();assert.equal(await karte(page,'Modell 07').count(),0);
+    // Im Archiv holt derselbe Platz auf der Karte zurück.
+    await page.click('[data-archiv]');await page.locator('[data-zahl]',{hasText:'2 Einträge'}).waitFor();
+    assert.equal(await knopf('07').textContent(),'Zurückholen');assert.equal(await karte(page,'Modell 07').locator('[data-zu-projekt]').count(),0);
+    await knopf('07').click();await page.locator('[data-zahl]',{hasText:'1 Eintrag'}).waitFor();assert.equal(await da('07'),false);
+    await foto(page,'10-durchsehen');assert.ok(await ohneQuerscrollen(page));assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 test('Datenblatt: die KI liest, die Person prüft, gespeichert wird erst danach',async()=>{
   const {ctx,page,fehler}=await oeffne('produktbibliothek.html?neu=datenblatt');
   try{
@@ -332,10 +375,11 @@ test('Zu Projekt, Preis eintragen, Stand ändern und Entfernen nur nach Rückfra
     await page.locator('select[data-status]').selectOption('freigegeben');
     await page.locator('.pb-banner.info',{hasText:'Stand geändert: freigegeben.'}).waitFor();
     assert.equal((await db(page)).office_produkt_verwendungen.find(x=>x.code==='BO-01').status,'freigegeben');
-    // Archivieren mit Rückfrage; danach steht der Eintrag nur im Archiv.
+    // Archivieren mit Rückfrage; danach geht es in die Liste, und der Eintrag steht nur im Archiv.
     await page.click('[data-archivieren]');
     await dlg.locator('button[value="ja"]').click();
-    await page.locator('.kicker',{hasText:'archiviert'}).waitFor();
+    await page.locator('.pb-ansage',{hasText:'«Kalkstein, geschliffen» ist im Archiv.'}).waitFor();
+    assert.match(page.url(),/produktbibliothek\.html\?kategorie=bodenbelag$/);assert.equal(await karte(page,'Kalkstein, geschliffen').count(),0);
     assert.equal((await db(page)).office_produkte.find(x=>x.id===ids.S1).archiviert,true);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
