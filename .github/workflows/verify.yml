@@ -38,6 +38,7 @@ on:
       - 'tests/sql/office-entscheidung*.sql'
       - 'tests/sql/office-pages-*.sql'
       - 'tests/sql/office-werkzeug-lesen-*.sql'
+      - 'tests/sql/office-verbundene-apps-*.sql'
       - 'tests/local/office-werkzeug-lesen.local.mjs'
       - 'tests/local/office-projektbeginn.local.mjs'
       - 'tests/local/office-projekt-check.local.mjs'
@@ -45,6 +46,7 @@ on:
       - 'tests/local/office-vorschriften.local.mjs'
       - 'tests/local/office-baurecht.local.mjs'
       - 'tests/local/office-abfragen.local.mjs'
+      - 'tests/local/office-verbundene-apps.local.mjs'
       # Jede Seite und jede Funktion stellt Abfragen (office-abfragen.local.mjs)
       - '*.js'
       - 'app/**.js'
@@ -440,6 +442,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-baurecht-acceptance.sql
+      - name: Verify connected apps (a person, a visitor and the service pass; an app only through its connector; same rule for files and live tables)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-verbundene-apps-acceptance.sql
       - name: Verify no generated fixtures persist in the ephemeral database
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
@@ -463,3 +470,9 @@ jobs:
         run: node tests/local/office-baurecht.local.mjs
       - name: Every query in pages and functions names tables, columns and relations that exist (real PostgREST, no rows read)
         run: node tests/local/office-abfragen.local.mjs
+      - name: Connected apps against the real services (REST, storage, sign-in; the Muster connector with its own code)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-verbundene-apps-fixtures.sql
+          node tests/local/office-verbundene-apps.local.mjs

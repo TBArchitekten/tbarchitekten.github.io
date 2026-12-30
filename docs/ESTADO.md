@@ -170,6 +170,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 **Connectoren**
 - `office-mcp`: Claude-Connector «TBA Office» (OAuth, Login der Person, Projektakte nur fürs Projektteam; `docs/OFFICE-CONNECTOR.md`).
 - `office-muster-mcp`: liest für Dot (Assistent in ChatGPT) nur die Muster (Produktbibliothek, Herstellerkatalog ohne Kontakte, Muster-Terminpläne, Muster-Kostenberechnung ohne Beträge, Aufgabenbibliothek, Bürovorlagen) und nimmt Vorabzüge an, die die Person im Chat bestätigt (`docs/OFFICE-MUSTER-CONNECTOR.md`).
+- **Verbundene Apps** (seit 30.12.2026): Ein Token, das eine App nennt (`client_id`), gilt nur über ihren Konnektor. PostgREST ruft vor jeder Anfrage `public.office_vor_anfrage()` (`pgrst.db_pre_request`); Dateien und die Tabellen in `supabase_realtime` tragen die Regel `office_app_nur_konnektor`. Der Konnektor weist sich mit `x-office-konnektor` aus (`_office/konnektor.mjs`, Wert in `isabella_runtime_secrets`). Ausgenommen ist der Connector in Claude, erkannt an seiner Adresse. Funktionen mit Dienstschlüssel fragen `connectedApp` (Motor).
 
 **Leitfaden «Was darf ins TBA Office?»** (`app/office-leitfaden.js`): gebaut, mit «Gelesen»-Bestätigung, seit 23.12.2026 mit dem Abschnitt «Warum das erlaubt ist» (Stand 2026-12-23); ausgeschaltet (siehe unten).
 

@@ -242,7 +242,7 @@ test('Muster-Terminpläne: ohne Phase die Liste, mit Phase Gruppen und Vorgänge
   await assert.rejects(()=>t.scheduleTemplates({phase:'LPH2'}),/keinen aktiven Muster-Terminplan/);
 });
 
-test('Der Server: eigene OAuth-Metadaten, eigenes 401, nur aktive Mitglieder, nur Lesewerkzeuge, kein Dienstschlüssel',()=>{
+test('Der Server: eigene OAuth-Metadaten, eigenes 401, nur aktive Mitglieder, nur Lesewerkzeuge; gelesen wird mit der Anmeldung der Person',()=>{
   const src=read('supabase/functions/office-muster-mcp/index.ts');
   assert.match(src,/const RESOURCE=SUPABASE_URL\+"\/functions\/v1\/office-muster-mcp";/);
   assert.match(src,/authorization_servers:\[SUPABASE_URL\+"\/auth\/v1"\]/);
@@ -250,6 +250,9 @@ test('Der Server: eigene OAuth-Metadaten, eigenes 401, nur aktive Mitglieder, nu
   assert.match(src,/if\(memberError\|\|!member\?\.is_active\)return json\(\{error:"not_an_active_member"/);
   assert.match(src,/if\(member\.must_change_password\)/);
   assert.doesNotMatch(src,/SERVICE_ROLE|service_role|WRITE/);
+  // Der Dienst holt nur den Ausweis des Konnektors; alle Werkzeuge arbeiten mit der Anmeldung der Person.
+  assert.equal((src.match(/dienst\b/g)||[]).length,3);assert.match(src,/const dienst=dienstFuer\(createClient\),schein=dienst\?await ausweis\(dienst\):"";/);
+  assert.match(src,/headers:\{Authorization:"Bearer "\+token,\.\.\.ausweisKopf\(schein\)\}/);assert.match(src,/createMusterTools\(\{sb,/);
   const tools=[...src.matchAll(/server\.registerTool\("([a-z_]+)"/g)].map(m=>m[1]);
   assert.deepEqual(tools,['overview','search_products','read_product','read_document','search_manufacturers','read_manufacturer','schedule_templates',
     'cost_template','task_library','propose_changes','my_proposals','project_start_templates']);

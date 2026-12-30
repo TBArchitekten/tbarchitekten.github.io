@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-30 · Verbundene Apps arbeiten über ihren Konnektor · Claude
+- Qué cambió y por qué: Gari, 30.12.2026, zum Vorschlag, dass der Zugang eines Assistenten außerhalb des Office nur den Konnektor für die Muster öffnet: «te digo a las tres que si».
+  - **Die Datenbank kennt jetzt verbundene Apps.** Der Token einer App nennt sie; vor jeder Anfrage wird danach gefragt. Angenommen wird sie, wenn ihr Konnektor fragt; er weist sich mit einem Wert aus, der in der Datenbank entsteht. Dieselbe Regel gilt für Dateien und für das, was laufend an Browser geht. Der Connector in Claude arbeitet wie bisher.
+  - **Die Funktionen des Assistenten und die Verwaltung** gehören der Person auf der Seite oder in der App und antworten einer verbundenen App mit 403 (Motor zuerst in Window, dort in allen zwölf Funktionen für den Browser).
+  - **Vorgesorgt:** Der Anmeldedienst nimmt die Tokens verbundener Apps an der alten Stelle nur noch vorläufig an. Beide Konnektoren fragen dann dort, wo er es für Apps vorsieht; bis dahin ändert sich nichts.
+  - Für Personen auf den Seiten und in der App ändert sich nichts.
+- Archivos: `_office/konnektor.mjs` (neu), `office-muster-mcp/index.ts`, `office-mcp/index.ts`, `office-admin/index.ts`, `pages-tuer/index.ts`, `office-push/index.ts`, Motor (`_shared/connected-app.mjs` und sieben Funktionen), Anleitungen der Konnektoren, `AGENTS.md`, Tests (neu: `tests/office-konnektor.test.mjs`, `tests/sql/office-verbundene-apps-acceptance.sql`, `tests/local/office-verbundene-apps.local.mjs` mit seinen Zeilen).
+- Base de datos: `20261230093000_office_verbundene_apps.sql`: zwei Funktionen, drei zusätzliche Regeln, ein Wert in `isabella_runtime_secrets` und die Einstellung `pgrst.db_pre_request`; nichts Bestehendes ändert sich. Noch nicht angewendet: erst die Funktionen ausliefern, dann die Migration.
+- Deploy de funciones: `office-muster-mcp office-mcp office-admin pages-tuer office-push isabella-artifact isabella-artifact-intake isabella-capability-runtime isabella-chat isabella-live-session isabella-operating-model isabella-transcribe` nach dem Zusammenführen, noch nicht geschehen. In Window ausgeliefert am 30.12.2026 um 08:26 (PR #403).
+- Cómo se probó: am echten Schema zwölf Fälle, jeder vor einer Anfrage und an einer Datei: Person, Besucher, Dienst, App mit und ohne Ausweis, falscher und leerer Ausweis, Claude mit einer und zwei Adressen, eine gelöschte App, eine unbekannte und eine, deren Adresse nur so ähnlich heißt. Dazu im CI gegen die echten Dienste (Datenbank-Schnittstelle, Dateien, Anmeldung): Der Konnektor für die Muster läuft mit seinem eigenen Code und liest Übersicht, Suche, Produkt und Datenblatt. Ein Test hält die Liste der Funktionen vollständig, auch für künftige.
+- Aprendizaje: Eine Funktion, die vor jeder Anfrage läuft, hat drei Leser mit verschiedenen Rechten; Besucher und Dienst dürfen das Schema `private` nicht betreten. Darum ist sie für alle ohne App nach der ersten Zeile fertig und braucht dort nichts.
+- Quedó pendiente o sin probar: der erste Aufruf eines Assistenten nach der Umstellung.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-30 · Karten folgen dem Terminplan; «Braucht Sie» denkt an Skonto und Fälligkeit · Claude
 - Qué cambió y por qué: Gari, 30.12.2026, zu zwei Vorschlägen: «Respondo que si».
   - **Karten im Planner ziehen von selbst mit**, wenn sich im Terminplan ihr Vorgang verschiebt: Beginn, Frist und PSP-Nummer. Der Hinweis «Plan: …» bleibt für die Karten, deren Frist jemand von Hand gesetzt hat. Nimmt man die Änderung im Terminplan zurück, gehen auch die Karten zurück. Der Terminplan sagt nach dem Speichern, wie viele es waren; im Planner steht es einmal über dem Board, mit den Tagen vorher und nachher, und zwei Wochen lang in der offenen Karte. «Wochen» zeigt jetzt die Tage der Karten: Sie stimmen, und eine bewusst andere Frist gilt auch dort.

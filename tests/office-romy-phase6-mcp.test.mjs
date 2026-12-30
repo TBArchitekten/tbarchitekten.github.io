@@ -80,8 +80,9 @@ test('Phase 6: OAuth identity and mandatory active membership precede MCP tools'
   const src=readFileSync(new URL('../supabase/functions/office-mcp/index.ts',import.meta.url),'utf8');
   for(const t of ['open_project','open_topic','search_akte','turn_diagnostics'])
     assert.ok(src.includes('server.registerTool("'+t+'"'));
-  assert.ok(src.indexOf('sb.auth.getUser(token)')<src.indexOf('createOfficeAkteTools({sb,userId:data.user.id'));
-  assert.ok(src.indexOf('must_change_password')<src.indexOf('createOfficeAkteTools({sb,userId:data.user.id'));
+  // Wer fragt, sagt der Anmeldedienst (_office/konnektor.mjs), nie der Token selbst.
+  const wer=src.indexOf('const person=await werFragt(sb,token,'),werkzeuge=src.indexOf('createOfficeAkteTools({sb,userId:person.id');
+  assert.ok(wer>0&&wer<werkzeuge);assert.ok(src.indexOf('must_change_password')>wer&&src.indexOf('must_change_password')<werkzeuge);
   const scope=readFileSync(new URL('../supabase/functions/office-mcp/office-akte.mjs',import.meta.url),'utf8');
   assert.match(scope,/office_project_members/);
   assert.doesNotMatch(src,/Deno\.env\.get\("SUPABASE_SERVICE_ROLE_KEY"\)/);
