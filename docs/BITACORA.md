@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Wer viele Vorschläge hereinholt, braucht einen kurzen Weg, sie auszusortieren. Der gehört zum Aufnehmen dazu.
 - Quedó pendiente o sin probar: nichts an dieser Änderung; zu #543 siehe den Nachtrag.
 - Nachtrag zu #543 (zusammengeführt um 11:32): Die Seite ist live (Kontakt von einer Stelle). **Die Migration `20261230120000_office_produkt_ablage.sql` ist noch nicht angewendet, und `office-mcp` ist noch nicht neu ausgeliefert:** Die Datenbank verlangt eine Bestätigung von Gari, die nicht rechtzeitig kam. Erst die Migration, dann die Funktion; bis dahin läuft der Konnektor in der Fassung von #542 und nimmt Pakete auf wie heute Vormittag.
-- PR: (siehe Merge)
+- PR: #544
 
 ---
 
