@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Funktion, die vor jeder Anfrage läuft, hat drei Leser mit verschiedenen Rechten; Besucher und Dienst dürfen das Schema `private` nicht betreten. Darum ist sie für alle ohne App nach der ersten Zeile fertig und braucht dort nichts.
 - Quedó pendiente o sin probar: der erste Aufruf eines Assistenten nach der Umstellung.
 - Nachtrag zu #538 (zusammengeführt um 08:38): Die Migration `20261230083000_office_produkte_heizkoerper.sql` ist seit 08:38 angewendet (dort `20261230073844`); beide Prüfregeln und die Prüfung der Vorschläge lesen die eine Liste, 72 Produkte und 58 Firmen sind unverändert. `office-produkt-ai` und `office-muster-mcp` sind seit 08:40 ausgeliefert (401 ohne Anmeldung); alle 29 Dateien der Seiten sind live.
-- PR: (siehe Merge)
+- PR: #539
 
 ---
 
