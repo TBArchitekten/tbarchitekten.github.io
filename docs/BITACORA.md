@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Es braucht kein Merkmal «von Hand geändert», das jemand vergessen könnte. Die Datenbank kennt beim Speichern den alten und den neuen Terminplan: Trug die Karte die alte Frist, folgt sie. Und wer einen Hinweis baut, prüft auch, was «Später» damit macht: Bei einer Frist in drei Tagen wäre er erst nach vier weiteren wiedergekommen.
 - Quedó pendiente o sin probar: die erste wirkliche Verschiebung und die erste wirkliche Rechnung.
 - Nachtrag: PR #536 wurde am 30.12.2026 um 00:23 zusammengeführt, die Migration `office_kostenverfolgung` angewendet um 00:25 (Datei und Datenbank gleich), `office-rechnung-ai`, `office-werkzeug-lesen` und `isabella-chat` ausgeliefert um 00:26; 43 Dateien verglichen, alle gleich. Mit einer Sitzung aus dem Team in einer zurückgerollten Transaktion geprüft: anlegen, prüfen, Verlauf; wer nicht im Team ist, sieht nichts.
-- PR: (siehe Merge)
+- PR: #537
 
 ---
 
