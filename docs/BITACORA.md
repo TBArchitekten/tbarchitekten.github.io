@@ -17,6 +17,27 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-30 · Produktbibliothek: ein ganzes Paket auf einmal, Kategorie «Heizkörper» · Claude
+- Qué cambió y por qué: Gari, 30.12.2026, zu zwei Vorschlägen: «te digo a las tres que si»; und zu den Produkten, die er unterwegs findet: «si en el reel vienen 10 productos, que haga los 10».
+  - **«Unterlagen hochladen» nimmt ein ganzes Paket:** ein ZIP oder einen Ordner mit der Tabelle «Produkte.csv» und den Dateien, bis 40 Produkte. Vor dem Lesen steht da, was vorhanden ist und was fehlt, auch ein «PDF», das in Wahrheit eine Fehlerseite ist. Fehlt etwas, legt man es dazu.
+  - **Je Produkt ein Datenblatt, gezielt gelesen.** Das Office weiß, welches Produkt und welche Größe gemeint sind; aus einem dicken Katalog gehen nur die Seiten mit, die es nennen. Beschreibt das PDF ein anderes Produkt, sagt die Karte es, und das PDF bleibt draußen.
+  - **Zehn Karten auf einen Blick:** Bild, Name, Preis und was offen ist. Aufgeklappt ist nur, wo jemand entscheiden muss. Neues kommt als «Entwurf»; wer die Daten verglichen hat, setzt «geprüft», auf der Karte oder später mit einem Knopf auf dem Produktblatt.
+  - **Preis:** Die Bibliothek führt netto. Brutto wird umgerechnet, und das steht dabei; ohne Angabe wird gefragt. Die Quelle eines Preises ist jetzt ein Link, ebenso die Seite des Herstellers.
+  - **Kontakt:** Neue Firmen kommen in den Herstellerkatalog, vorhandene bekommen nur, was ihnen fehlt.
+  - **Heizkörper:** eigene Kategorie (Kürzel HK). Das Produktblatt rechnet aus der Normleistung, was bei 55/45 und 45/35 °C bleibt, für Raum und Bad; mit einer Wärmepumpe ist das die Zahl, auf die es ankommt.
+  - **Mehrere Fotos** je Produkt, zum Antippen; große werden beim Speichern kleiner.
+  - Dazu: Fehlermeldungen aus dem Browser nennen die Fassung des Skripts, das zur Seite gehört, nicht die der ersten Datei.
+- Archivos: `produktbibliothek-paket.js`, `heizleistung.js` (neu); `produktbibliothek.{html,css,js}`, `herstellerkatalog.js`, `aufbauten-dialog.js`, `projektdokumente-zahlen.js`, `app/app.js`, `shared/fehler-melden.js`, `office-produkt-ai/`, `office-muster-mcp/office-muster.mjs`, Anleitungen, Tests (neu: `tests/office-produkt-paket.test.mjs`, `tests/browser/office-produkt-paket.chromium.mjs`, `tests/sql/office-produkt-kategorien-acceptance.sql`).
+- Base de datos: `20261230083000_office_produkte_heizkoerper.sql` (OK von Gari für genau diese Änderung): Die Kategorien stehen jetzt einmal, in `private.office_produkt_kategorien()`; die beiden Prüfregeln und die Prüfung der Vorschläge lesen sie dort. Eine weitere Kategorie ist künftig nur ein neuer Eintrag in dieser Funktion. Noch nicht angewendet, nach dem Zusammenführen.
+- Deploy de funciones: `office-produkt-ai office-muster-mcp` nach dem Zusammenführen, noch nicht geschehen.
+- Cómo se probó: Die Tabelle so, wie sie wirklich ankommt: andere Trenner und Spaltennamen, Markdown, Zeichen aus Windows, fehlende und doppelte Nummern, «nicht gefunden», Preise in 18 Schreibweisen. Im Browser (Chromium und Safari) vom ZIP bis zum Produktblatt mit vier erfundenen Produkten: abgebrochene Verbindung mitten im Speichern, voller Dienst, dasselbe Paket zweimal; nichts entsteht doppelt. Die Heizleistung gegen veröffentlichte Werte eines Herstellers: Abweichung höchstens 4 W.
+- Aprendizaje: Wer einem anderen Assistenten einen Auftrag gibt, soll nur verlangen, was er besser kann: finden und laden. Technische Daten liest das Office selbst aus dem Datenblatt, mit der Seite; was sich rechnen lässt, rechnet es. Der Auftrag wurde so auf ein Drittel kürzer. Und eine Liste, die an drei Stellen steht, gehört an eine.
+- Quedó pendiente o sin probar: das erste wirkliche Paket.
+- Nachtrag: PR #537 wurde am 30.12.2026 um 04:48 zusammengeführt, die Migration `office_karten_folgen_dem_terminplan` um 04:48 angewendet (Datei und Datenbank gleich), `office-projekt-check` und `office-werkzeug-lesen` ausgeliefert um 04:49; 26 Dateien verglichen, alle gleich. In einer zurückgerollten Transaktion drei wirkliche Terminpläne um sieben Tage verschoben: 45 von 45, 33 von 38 und 45 von 45 Karten gingen mit, die übrigen fünf tragen eine eigene Frist; zurückgeschoben stand alles wie vorher. Die erste Nacht (05:10) lief ohne Fehler. Eine wirkliche Verschiebung mit Karten und eine wirkliche Rechnung stehen noch aus.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-30 · Karten folgen dem Terminplan; «Braucht Sie» denkt an Skonto und Fälligkeit · Claude
 - Qué cambió y por qué: Gari, 30.12.2026, zu zwei Vorschlägen: «Respondo que si».
   - **Karten im Planner ziehen von selbst mit**, wenn sich im Terminplan ihr Vorgang verschiebt: Beginn, Frist und PSP-Nummer. Der Hinweis «Plan: …» bleibt für die Karten, deren Frist jemand von Hand gesetzt hat. Nimmt man die Änderung im Terminplan zurück, gehen auch die Karten zurück. Der Terminplan sagt nach dem Speichern, wie viele es waren; im Planner steht es einmal über dem Board, mit den Tagen vorher und nachher, und zwei Wochen lang in der offenen Karte. «Wochen» zeigt jetzt die Tage der Karten: Sie stimmen, und eine bewusst andere Frist gilt auch dort.

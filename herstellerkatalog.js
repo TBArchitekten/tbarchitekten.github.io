@@ -21,7 +21,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Dieselben Kategorien wie die Produktbibliothek, dazu Licht.
 const KATEGORIEN=[['bodenbelag','Bodenbeläge'],['wandbelag','Wandbeläge'],['decke','Decken'],['fassade','Fassade'],
-  ['fenster_tueren','Fenster und Türen'],['sanitaer','Sanitär'],['licht','Licht'],['beschlaege','Beschläge'],['sonstiges','Sonstiges']];
+  ['fenster_tueren','Fenster und Türen'],['sanitaer','Sanitär'],['heizkoerper','Heizkörper'],['licht','Licht'],['beschlaege','Beschläge'],['sonstiges','Sonstiges']];
 const KAT=new Map(KATEGORIEN);
 const TYPEN=[['hersteller','Hersteller'],['systemhersteller','Systemhersteller'],['ausfuehrender','Ausführender'],
   ['vertrieb','Vertrieb'],['verband','Verband']];

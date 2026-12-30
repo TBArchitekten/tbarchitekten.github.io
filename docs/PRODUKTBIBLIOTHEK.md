@@ -4,7 +4,7 @@ Werkzeuge › Produktbibliothek und im Projekt der Reiter «Produkte» in Work.
 
 ## Wozu
 
-Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbeläge, Decken, Fassade, Fenster und Türen, Sanitär, Licht, Beschläge und Sonstiges. Jedes Produkt hängt an seiner Firma im Herstellerkatalog; Karte und Produktblatt zeigen deren Kontakt.
+Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbeläge, Decken, Fassade, Fenster und Türen, Sanitär, Heizkörper, Licht, Beschläge und Sonstiges. Jedes Produkt hängt an seiner Firma im Herstellerkatalog; Karte und Produktblatt zeigen deren Kontakt.
 
 ## Ansichten
 
@@ -14,10 +14,27 @@ Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbe
 
 ## Ein Produkt aufnehmen
 
-1. «Herstellerdatenblatt hochladen» und «Von der KI lesen lassen»: die KI liest das Datenblatt und ordnet die Angaben (Merkmale mit Seite, Preise aus dem Dokument).
-2. «Prüfen und übernehmen»: die Person prüft jede erkannte Angabe; gespeichert wird erst dann. Was nicht im Dokument steht, bleibt «Nicht im Dokument».
-3. Ohne Datenblatt: «Von Hand anlegen» oder «Ohne Lesen von Hand übernehmen».
-4. Was über «Prüfen und übernehmen» kommt, ist «geprüft» (mit Datum); im Formular steht ein Produkt auf «Entwurf» oder «geprüft». Nicht mehr verwendete Produkte werden archiviert, nicht gelöscht.
+1. **«Unterlagen hochladen»**: Datenblätter, Prospekte, Preislisten, Angebote und Fotos, bis zu zwölf Dateien auf einmal. Die KI liest jede Datei, ordnet, was zum selben Produkt gehört, erkennt Einträge, die es schon gibt, und holt die Fotos aus den PDFs.
+2. **Karten prüfen**: Jede Angabe nennt Datei und Seite. Was nicht stimmt, verliert seinen Haken; gespeichert wird erst mit «übernehmen».
+3. **«Von Hand anlegen»**, wenn es kein Datenblatt gibt.
+
+Ein Produkt ist «geprüft», wenn jemand die technischen Daten mit dem Datenblatt verglichen hat, sonst «Entwurf». Auf dem Produktblatt genügt dafür «Mit dem Datenblatt verglichen: geprüft». Nicht mehr verwendete Produkte werden archiviert, nicht gelöscht.
+
+## Ein ganzes Paket aufnehmen
+
+Für viele Produkte auf einmal, etwa nach einer Recherche: ein ZIP oder ein Ordner mit einer Tabelle und den Dateien, bis zu 40 Produkte. Es geht über denselben Knopf «Unterlagen hochladen».
+
+- **Tabelle «Produkte.csv»**, eine Zeile je Produkt, mit Semikolon getrennt: Nr; Name; Hersteller; Produktseite; Preis; Einheit; Preis gilt für; Preis Stand; Preisquelle; Kontakt; Adresse; Telefon; E-Mail; Website; Hinweis. Pflicht ist nur der Name; Spalten dürfen fehlen.
+- **Preis** mit dem Wort «netto» oder «brutto». Die Bibliothek führt netto: Ein Bruttopreis wird umgerechnet, ein Preis ohne Angabe wartet auf eine Entscheidung.
+- **Dateien** mit der Nummer des Produkts vorn: 01_Datenblatt.pdf, 01_Foto1.jpg, 02_Datenblatt.pdf …
+
+Vor dem Lesen steht da, was vorhanden ist und was fehlt, zum Beispiel ein «PDF», das in Wahrheit eine Fehlerseite ist. Eine fehlende Datei lässt sich dazulegen. Dann liest die KI je Produkt sein Datenblatt, aus einem dicken Katalog nur die Seiten, die es nennen.
+
+Die Karten zeigen auf einen Blick, wo jemand hinsehen muss: Produkt unsicher, das PDF beschreibt ein anderes Produkt, Preis ohne «netto» oder «brutto». Neue Produkte kommen als «Entwurf». Der Kontakt des Herstellers geht in den Herstellerkatalog; was dort schon steht, bleibt. Bricht die Verbindung beim Speichern ab, macht «übernehmen» dort weiter, wo es aufgehört hat.
+
+## Heizkörper
+
+Ein Datenblatt nennt die Leistung meist bei 75/65 °C. Eine Wärmepumpe arbeitet mit 55 °C und weniger, und dann bleibt oft nur die Hälfte oder ein Drittel. Das Produktblatt rechnet deshalb die Leistung für 55/45 und 45/35 °C aus, für einen Raum mit 20 °C und ein Bad mit 24 °C. Fett steht, was das Datenblatt selbst nennt. Es ist eine Hilfe für die Auswahl; für die Auslegung gilt die Berechnung der Fachplanung.
 
 ## Preise
 

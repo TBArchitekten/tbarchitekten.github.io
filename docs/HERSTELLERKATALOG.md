@@ -16,6 +16,8 @@ Der Katalog sammelt je Firma, was sie anbietet, den Kontakt und die Projekte, in
 
 «Firma anlegen»: Firma, Typ (Hersteller, Systemhersteller, Ausführender, Vertrieb, Verband), Kategorien wie in der Produktbibliothek, was sie anbietet, Kontakt und Notiz. Die Website beginnt mit https://. Firmen, die nicht mehr gebraucht werden, kommen ins Archiv.
 
+Mit einem Paket der Produktbibliothek kommen neue Firmen samt Kontakt von selbst herein. Bei einer Firma, die schon im Katalog steht, werden nur leere Felder ergänzt.
+
 ## Kontakt eintragen
 
 «Kontakt eintragen» im Firmenblatt: Projekt, wer aus dem Büro den Kontakt hatte, Art des Kontakts und Datum, mit kurzer Notiz.

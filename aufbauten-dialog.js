@@ -20,7 +20,7 @@ async function archivieren(sb,t){const {data,error}=await sb.from('office_aufbau
 
 // Produkte: einmal geladen, solange die Seite offen ist
 let produkte=null;const holeProdukte=sb=>produkte||(produkte=sb.from('office_produkte').select('id,name,hersteller,serie,kategorie,merkmale,farbe').eq('archiviert',false).order('name').limit(1000).then(({data,error})=>{if(error){produkte=null;throw Error(error.message)}return data||[]}));
-const KAT={bodenbelag:'Bodenbelag',wandbelag:'Wandbelag',decke:'Decke',fassade:'Fassade',fenster_tueren:'Fenster und Türen',sanitaer:'Sanitär',beschlaege:'Beschläge',sonstiges:'Sonstiges'};
+const KAT={bodenbelag:'Bodenbelag',wandbelag:'Wandbelag',decke:'Decke',fassade:'Fassade',fenster_tueren:'Fenster und Türen',sanitaer:'Sanitär',heizkoerper:'Heizkörper',beschlaege:'Beschläge',sonstiges:'Sonstiges'};
 
 /* Suchen und wählen in der Produktbibliothek, in ein Element e. ab: die Abteilung, die oben steht; nimm(produkt) */
 async function auswahl(e,{sb,ab='',wahl=null,nimm}){
