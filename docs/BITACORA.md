@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-30 · Produktbibliothek: Produkte aus einem Chat mit Claude, und «Kamine und Öfen» · Claude
+- Qué cambió y por qué: Gari, 30.12.2026, 09:49, mit drei weiteren Paketen: «Agrega tú este y los otros zip que te estoy pasando al Produktbibliothek y revisa que salgan todos bien».
+  - **Drei Werkzeuge im Konnektor des Office** (`office-mcp`): `search_products` sucht in der Bibliothek, `add_products` legt Produkte und Hersteller an oder ergänzt sie, `add_product_files` trägt Datenblätter und Fotos ein. Damit genügt im Chat mit Claude ein Satz: «Nimm das in die Produktbibliothek auf.» Es gelten die Regeln der Seite: alles als «Entwurf», Preise netto mit Quelle, jede Angabe mit Seite und Dokument; was in der Bibliothek steht, bleibt, und zweimal dasselbe ergibt nichts doppelt, auch nach einem Abbruch.
+  - **Dateien gehen am Werkzeug vorbei:** `add_products` nennt je Datei eine Adresse, die zwei Stunden gilt und nur für diese Datei; sie entsteht mit den Rechten der Person. Eingetragen wird nur, was wirklich angekommen ist.
+  - **Ein Paket wird ganz geprüft, bevor etwas geschrieben wird,** und alles, was nicht passt, steht auf einmal in der Antwort.
+  - **Kategorie «Kamine und Öfen»** (Kürzel KA) in Bibliothek, Herstellerkatalog, Mustermappe, beim Lesen der Datenblätter und im Konnektor «Muster». Beim Lesen fragt die KI nach dem, was die Planung braucht: Brennstoff, Rauchrohr, Verbrennungsluft, Abstände.
+- Archivos: `supabase/functions/office-mcp/{office-produkte.mjs,index.ts}`, `supabase/functions/_office/produktbibliothek-import.js` (Kopie der Seite), Listen der Kategorien, `tests/office-produkte-konnektor.test.mjs`, `tests/local/office-produkte-konnektor.local.mjs`, Anleitungen.
+- Base de datos: migración `20261230113000_office_produkte_kamine.sql` (nur die Funktion mit der Liste, ein Eintrag mehr) — todavía no aplicada.
+- Deploy de funciones: `office-mcp office-produkt-ai office-muster-mcp`, nach der Zusammenführung.
+- Cómo se probó: der ganze Weg mit Rechten, Prüfregeln und Dateien gegen das echte Schema (im CI mit der echten Schnittstelle und dem echten Dateidienst): aufnehmen, hochladen, eintragen, wiederholen, ergänzen, ein fremder Pfad. Abnahme der Kategorien in SQL.
+- Aprendizaje: Wenn jemand dieselbe Arbeit zum zweiten Mal in den Chat gibt, gehört sie als Werkzeug in den Konnektor, nicht als Handgriff in ein Skript.
+- Quedó pendiente o sin probar: der erste wirkliche Aufruf aus dem Chat, mit den vier Paketen von Gari.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-30 · Produktbibliothek: das erste wirkliche Paket · Claude
 - Qué cambió y por qué: Gari, 30.12.2026, 09:18: «Aquí va el primer zip. Fíjate si funciona». Tabelle, PDFs und Fotos fanden sich auf Anhieb. Was meine erfundenen Beispiele nicht hatten, ist jetzt richtig:
   - **Netto oder brutto:** «brutto (inkl. MwSt., zzgl. Versand)» galt als netto, weil «zzgl.» als Hinweis auf die Steuer zählte. Jetzt entscheidet das Wort «netto» oder «brutto»; sonst zählt «zzgl.» oder «inkl.» nur mit der Steuer dahinter.

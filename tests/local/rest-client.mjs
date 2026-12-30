@@ -52,6 +52,8 @@ export function sitzung(env, sub, { hole = fetch, app = {}, koepfe = {} } = {}) 
     storage: { from: bucket => ({
       upload: async (pfad, file, o = {}) => rufe('/storage/v1/object/' + bucket + '/' + pfad, { method: 'POST', body: Buffer.from(await file.arrayBuffer()), headers: { 'Content-Type': o.contentType || 'application/octet-stream' } }),
       download: async pfad => { const r = await hole(url + '/storage/v1/object/' + bucket + '/' + pfad, { headers: kopf }); return r.ok ? { data: await r.blob(), error: null } : { data: null, error: { code: String(r.status), message: (await r.text()).slice(0, 200) } }; },
+      createSignedUploadUrl: async pfad => { const r = await rufe('/storage/v1/object/upload/sign/' + bucket + '/' + pfad, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } }); return r.error ? r : { data: { signedUrl: url + '/storage/v1' + r.data.url, path: pfad }, error: null }; },
+      list: async (prefix, o = {}) => rufe('/storage/v1/object/list/' + bucket, { method: 'POST', body: JSON.stringify({ prefix, limit: 100, offset: 0, sortBy: { column: 'name', order: 'asc' }, ...o }), headers: { 'Content-Type': 'application/json' } }),
       remove: async pfade => rufe('/storage/v1/object/' + bucket, { method: 'DELETE', body: JSON.stringify({ prefixes: pfade }), headers: { 'Content-Type': 'application/json' } })
     }) }
   };

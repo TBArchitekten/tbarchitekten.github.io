@@ -4,7 +4,7 @@ Werkzeuge › Produktbibliothek und im Projekt der Reiter «Produkte» in Work.
 
 ## Wozu
 
-Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbeläge, Decken, Fassade, Fenster und Türen, Sanitär, Heizkörper, Licht, Beschläge und Sonstiges. Jedes Produkt hängt an seiner Firma im Herstellerkatalog; Karte und Produktblatt zeigen deren Kontakt.
+Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbeläge, Decken, Fassade, Fenster und Türen, Sanitär, Heizkörper, Kamine und Öfen, Licht, Beschläge und Sonstiges. Jedes Produkt hängt an seiner Firma im Herstellerkatalog; Karte und Produktblatt zeigen deren Kontakt.
 
 ## Ansichten
 
@@ -31,6 +31,12 @@ Für viele Produkte auf einmal, etwa nach einer Recherche: ein ZIP oder ein Ordn
 Vor dem Lesen steht da, was vorhanden ist und was fehlt, zum Beispiel ein «PDF», das in Wahrheit eine Fehlerseite ist. Eine fehlende Datei lässt sich dazulegen. Dann liest die KI je Produkt sein Datenblatt, aus einem dicken Katalog nur die Seiten, die es nennen.
 
 Die Karten zeigen auf einen Blick, wo jemand hinsehen muss: Produkt unsicher, Modell nur angenommen, das PDF beschreibt ein anderes Produkt, Preis ohne «netto» oder «brutto». Neue Produkte kommen als «Entwurf». Der Kontakt geht in den Herstellerkatalog; was dort schon steht, bleibt. Verkauft ein Händler das Produkt, steht er dort beim Ansprechpartner als «Vertrieb in Deutschland»; Website und Adresse der Firma sind nur ihre eigenen. Bricht die Verbindung beim Speichern ab, macht «übernehmen» dort weiter, wo es aufgehört hat.
+
+## Aus einem Chat mit Claude
+
+Wer in Claude mit dem Connector «TBA Office» arbeitet, gibt das Paket oder das Ergebnis einer Recherche dort ab: «Nimm das in die Produktbibliothek auf.» Claude liest die Datenblätter, legt Produkte und Hersteller an und lädt Unterlagen und Fotos hoch. Es gilt dasselbe wie auf der Seite: Alles kommt als «Entwurf», Preise sind netto und nennen ihre Quelle, jede Angabe zeigt auf ihre Seite im Datenblatt, und was schon in der Bibliothek steht, wird ergänzt, nie überschrieben. Geprüft wird im Office: ansehen, vergleichen, «Mit dem Datenblatt verglichen: geprüft».
+
+Claude findet dort auch, was es schon gibt: «Haben wir einen Kaminofen unter 100 kg?»
 
 ## Heizkörper
 

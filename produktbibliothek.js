@@ -25,7 +25,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KATEGORIEN=[['bodenbelag','Bodenbeläge','Bodenbelag','BO'],['wandbelag','Wandbeläge','Wandbelag','WA'],['decke','Decken','Decke','DE'],
   ['fassade','Fassade','Fassade','FA'],['fenster_tueren','Fenster und Türen','Fenster und Türen','FE'],['sanitaer','Sanitär','Sanitär','SA'],
-  ['heizkoerper','Heizkörper','Heizkörper','HK'],['licht','Licht','Licht','LI'],
+  ['heizkoerper','Heizkörper','Heizkörper','HK'],['kamine','Kamine und Öfen','Kamin oder Ofen','KA'],['licht','Licht','Licht','LI'],
   ['beschlaege','Beschläge','Beschlag','BE'],['sonstiges','Sonstiges','Sonstiges','SO']];
 const KAT=new Map(KATEGORIEN.map(([k,mehr,eins,kurz])=>[k,{mehr,eins,kurz}]));
 const PREISARTEN={listenpreis_material:'Listenpreis Material',angebot_material:'Angebot Material',angebot_eingebaut:'Angebot eingebaut',
@@ -51,7 +51,7 @@ const katName=k=>KAT.get(k)?.mehr||'Sonstiges';
 const katEins=k=>KAT.get(k)?.eins||'Sonstiges';
 // Kostengruppe der Bodenbeläge nach DIN 276:2018-12: auf der Bodenplatte 324, auf Decken 353 (Muster der Kostenberechnung).
 const KG_HINWEIS={bodenbelag:'die Kostengruppe ergibt sich aus der Verwendung: auf der Bodenplatte KG 324, auf Decken KG 353',
-  fenster_tueren:'Außenfenster und Außentüren KG 334, Innentüren KG 344, Dachfenster und Lichtkuppeln KG 362',heizkoerper:'Heizkörper und Handtuchwärmer KG 423'};
+  fenster_tueren:'Außenfenster und Außentüren KG 334, Innentüren KG 344, Dachfenster und Lichtkuppeln KG 362',heizkoerper:'Heizkörper und Handtuchwärmer KG 423',kamine:'Kamine und Öfen gehören zu KG 420; ein eigener Schornstein zählt extra'};
 
 let nutzer=null,mitglied=null;
 const daten={produkte:[],preise:[],dokumente:[],verwendungen:[],projekte:[],team:new Set(),hersteller:[]};

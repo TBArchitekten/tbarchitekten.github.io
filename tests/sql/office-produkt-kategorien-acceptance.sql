@@ -1,6 +1,7 @@
--- Abnahme · Kategorien der Produktbibliothek an einer Stelle (Migration 20261230083000_office_produkte_heizkoerper.sql).
+-- Abnahme · Kategorien der Produktbibliothek an einer Stelle (Migrationen 20261230083000_office_produkte_heizkoerper.sql und
+-- 20261230113000_office_produkte_kamine.sql).
 -- Eine erfundene Person; alles läuft in einer Transaktion, die am Ende zurückgerollt wird.
--- Geprüft wird: Ein Mitglied legt Heizkörper und eine Firma dafür an, der Dienst (Dateien aus einem Import) ebenso; eine Kategorie,
+-- Geprüft wird: Ein Mitglied legt Heizkörper, einen Kamin und eine Firma dafür an, der Dienst (Dateien aus einem Import) ebenso; eine Kategorie,
 -- die es nicht gibt, wird überall abgewiesen; ein Vorschlag für die Muster kennt die neue Kategorie; jede bisherige gilt weiter.
 begin;
 insert into auth.users(id,aud,role,email,instance_id) values
@@ -12,15 +13,16 @@ do $test$
 declare
   r text := ''; k text; v jsonb;
   ua constant text := '{"sub":"f9800000-0000-4000-8000-00000000000a","role":"authenticated"}';
-  erwartet constant text := 'heizkoerper=ok; firma=ok; unbekannt=verweigert; firma_unbekannt=verweigert; dienst=ok; vorschlag=ok; vorschlag_unbekannt=verweigert; alle=10; ';
+  erwartet constant text := 'heizkoerper=ok; kamine=ok; firma=ok; unbekannt=verweigert; firma_unbekannt=verweigert; dienst=ok; vorschlag=ok; vorschlag_unbekannt=verweigert; alle=11; ';
 begin
   perform set_config('request.jwt.claims', ua, true);
   execute 'set local role authenticated';
   insert into public.office_produkte(kategorie,name) values ('heizkoerper','Testheizkörper'); r := r || 'heizkoerper=ok; ';
-  insert into public.office_hersteller(firma,kategorien) values ('Testfirma Wärme','{heizkoerper,sanitaer}'); r := r || 'firma=ok; ';
-  begin insert into public.office_produkte(kategorie,name) values ('kamin','Testkamin'); r := r || 'unbekannt=ERLAUBT(FEHLER); ';
+  insert into public.office_produkte(kategorie,name) values ('kamine','Testkamin'); r := r || 'kamine=ok; ';
+  insert into public.office_hersteller(firma,kategorien) values ('Testfirma Wärme','{heizkoerper,kamine}'); r := r || 'firma=ok; ';
+  begin insert into public.office_produkte(kategorie,name) values ('moebel','Testmöbel'); r := r || 'unbekannt=ERLAUBT(FEHLER); ';
   exception when check_violation then r := r || 'unbekannt=verweigert; '; end;
-  begin insert into public.office_hersteller(firma,kategorien) values ('Testfirma Kamin','{heizkoerper,kamin}'); r := r || 'firma_unbekannt=ERLAUBT(FEHLER); ';
+  begin insert into public.office_hersteller(firma,kategorien) values ('Testfirma Möbel','{heizkoerper,moebel}'); r := r || 'firma_unbekannt=ERLAUBT(FEHLER); ';
   exception when check_violation then r := r || 'firma_unbekannt=verweigert; '; end;
   execute 'reset role';
 
@@ -33,10 +35,10 @@ begin
   perform set_config('request.jwt.claims', ua, true);
   v := private.office_muster_vorschlag_pruefen('{"art":"produkt_neu","felder":{"name":"Testheizkörper 3","kategorie":"heizkoerper","hersteller":"Testfirma Wärme"},"begruendung":"Für die Abnahme.","quellen":[{"titel":"Seite des Herstellers","url":"https://example.invalid/heizkoerper"}]}'::jsonb);
   r := r || case when v ? 'fehler' then 'vorschlag=' || (v->>'fehler') || '; ' else 'vorschlag=ok; ' end;
-  v := private.office_muster_vorschlag_pruefen('{"art":"produkt_neu","felder":{"name":"Testkamin","kategorie":"kamin","hersteller":"Testfirma Wärme"},"begruendung":"Für die Abnahme.","quellen":[{"titel":"Seite des Herstellers","url":"https://example.invalid/kamin"}]}'::jsonb);
+  v := private.office_muster_vorschlag_pruefen('{"art":"produkt_neu","felder":{"name":"Testmöbel","kategorie":"moebel","hersteller":"Testfirma Wärme"},"begruendung":"Für die Abnahme.","quellen":[{"titel":"Seite des Herstellers","url":"https://example.invalid/kamin"}]}'::jsonb);
   r := r || case when v ? 'fehler' then 'vorschlag_unbekannt=verweigert; ' else 'vorschlag_unbekannt=ERLAUBT(FEHLER); ' end;
 
-  foreach k in array array['bodenbelag','wandbelag','decke','fassade','fenster_tueren','sanitaer','heizkoerper','licht','beschlaege','sonstiges'] loop
+  foreach k in array array['bodenbelag','wandbelag','decke','fassade','fenster_tueren','sanitaer','heizkoerper','kamine','licht','beschlaege','sonstiges'] loop
     insert into public.office_produkte(kategorie,name,created_by) values (k,'Test '||k,'f9800000-0000-4000-8000-00000000000a');
   end loop;
   r := r || 'alle=' || cardinality(private.office_produkt_kategorien()) || '; ';
