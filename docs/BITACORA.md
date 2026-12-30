@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-30 · Produktbibliothek: Dateien aus einem Chat eintragen, ohne sie aufzuzählen; Kontakt von einer Stelle · Claude
+- Qué cambió y por qué: Beim Aufnehmen der vier Pakete von Gari (30.12.2026: «Agrega tu este y los otros zip que te estoy pasando al Produktbibliothek y revisa que salgan todos bien») fielen zwei Dinge auf:
+  - **176 Dateien zweimal genannt.** Der Assistent musste nach dem Hochladen jede Datei mit fünf Kennungen zurückmelden. Jetzt merkt sich das Office, was es erwartet, und `add_product_files` braucht keine Angaben mehr: Es trägt ein, was angekommen ist, und nennt, was fehlt. Bricht das Hochladen ab, gibt derselbe Aufruf von `add_products` für den Rest neue Adressen zum selben Platz; jede Angabe zeigt weiter auf ihr Dokument, und das erste Foto des Pakets steht vorn, auch wenn es später ankommt.
+  - **Telefon der einen, E-Mail der anderen Firma.** Hatte ein Hersteller im Ausland nur eine Telefonnummer, stand auf der Karte daneben die E-Mail des deutschen Händlers. Beides kommt jetzt von derselben Stelle, zuerst von einer in Deutschland.
+  - Dazu: «m2» gilt im Konnektor als m². Manche Oberfläche zeigt einem Assistenten die Hochzahl nicht.
+- Archivos: `supabase/functions/office-mcp/{index.ts,office-produkte.mjs}`, `produktbibliothek.js`, `docs/OFFICE-CONNECTOR.md`, `docs/ESTADO.md`, `.github/workflows/verify.yml`, Tests.
+- Base de datos: `20261230120000_office_produkt_ablage.sql`: neue Tabelle `office_produkt_ablage` (jede Person nur ihre eigenen Zeilen) und Funktion `office_produkt_dateien_eintragen()` mit den Rechten der Person. Nichts Bestehendes ändert sich.
+- Deploy de funciones: `office-mcp`, nach der Zusammenführung und der Migration.
+- Cómo se probó: Abnahme in der Datenbank (eigene und fremde Zeilen, eine unerlaubte Datei, abgelaufene Zeilen), der ganze Weg mit unterbrochenem Hochladen gegen das echte Schema, die vier Pakete noch einmal zur Probe, der Browsertest der Bibliothek.
+- Aprendizaje: Was ein Werkzeug schon weiß, fragt es nicht zurück. Ein Assistent, der lange Listen abschreibt, kostet Zeit und kann sich verschreiben.
+- Quedó pendiente o sin probar: der erste Lauf mit einem neuen Paket.
+- Nachtrag zu #542 (zusammengeführt um 10:58): `office-mcp` ist seit 10:59 ausgeliefert (401 ohne Anmeldung), die 18 geänderten Dateien sind live, geprüft um 11:08. Danach aufgenommen: 38 Produkte, 38 Firmen, 23 Preise, 176 Dateien, alles «Entwurf». Um 11:07 Feld für Feld und Datei für Datei mit den Paketen verglichen: keine Abweichung. Ein geprüftes Produkt hängt seitdem an seiner Firma, sonst blieb der Bestand unberührt (72 → 110 Einträge).
+- PR: #543
+
+---
+
 ### 2026-12-30 · Produktbibliothek: Karten und Blätter zeigen das ganze Produkt · Claude
 - Qué cambió y por qué: Vor dem Aufnehmen der vier Pakete lief alles einmal zur Probe: 38 Produkte und 176 Dateien mit dem echten Werkzeugcode gegen das nachgebaute Office, danach jede Karte und jedes Blatt angesehen. Gari, 30.12.2026: «revisa que salgan todos bien». Was dabei nicht gut war:
   - **Zwei Firmen wurden eine.** Trugen zwei Hersteller dasselbe allgemeine Wort am Anfang («Ceramica …»), bekam der eine Telefon und E-Mail des anderen. Allgemeine Wörter (Ceramica, Terrazzo, Fliesen, Rubinetterie, Studio …) zählen jetzt nicht mehr; dieselbe Regel gilt im Konnektor, beim Paket und beim Bearbeiten.

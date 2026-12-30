@@ -112,7 +112,7 @@ test('Viele Produkte: ganze Fotos, kein Preis vom Nachbarn, Kategorie in der Adr
       const F=window.__fake,d=F.db,id=n=>'b'+n+'111111-1111-4111-8111-111111111111',zeit=new Date().toISOString();
       const bild=(malen,b=300,h=300)=>{const c=document.createElement('canvas');c.width=b;c.height=h;malen(c.getContext('2d'),b,h);return c.toDataURL('image/png').split(',')[1]};
       const frei=bild((x,b,h)=>{x.fillStyle='#e6e4df';x.fillRect(0,0,b,h);x.fillStyle='#805030';x.fillRect(120,20,60,260)}),raum=bild((x,b,h)=>{const g=x.createLinearGradient(0,0,b,h);g.addColorStop(0,'#102030');g.addColorStop(1,'#f0e0c0');x.fillStyle=g;x.fillRect(0,0,b,h)});
-      d.office_hersteller.push({id:id(9),firma:'Rohrwerk',typ:'hersteller',produkte:null,kategorien:['sanitaer'],adresse:null,telefon:null,email:null,website:'https://rohrwerk.invalid',ansprechpartner:'Vertrieb in Deutschland: Badladen e.K., Tel. +49 40 1234567, info@badladen.invalid',
+      d.office_hersteller.push({id:id(9),firma:'Rohrwerk',typ:'hersteller',produkte:null,kategorien:['sanitaer'],adresse:null,telefon:'+39 030 765432',email:null,website:'https://rohrwerk.invalid',ansprechpartner:'Vertrieb in Deutschland: Badladen e.K., Tel. +49 40 1234567, info@badladen.invalid',
         notiz:'Gemerkt aus einem Post: https://www.posts.invalid/p/Ab-1/. Dort stand nur die Marke.',archiviert:false,created_at:zeit,updated_at:zeit});
       const p=(n,name,mehr={})=>({id:id(n),typ:'produkt',kategorie:'sanitaer',name,hersteller:'Rohrwerk',hersteller_id:id(9),serie:null,familie:'Waschtischarmatur',beschreibung:'Einhebelmischer.',merkmale:[{feld:'Ausladung',wert:'126 mm',seite:1,dokument_id:null}],fehlend:['Durchfluss'],
         farbe:null,quelle_url:null,bestand:false,status:'entwurf',archiviert:false,created_by:F.UID,created_at:zeit,updated_at:zeit,...mehr});
@@ -134,6 +134,8 @@ test('Viele Produkte: ganze Fotos, kein Preis vom Nachbarn, Kategorie in der Adr
     // Preis auf den Cent; das Produkt ohne Preis zeigt nicht den Listenpreis des anderen.
     assert.match(await bogen.locator('.pb-preis').textContent(),/^149,40 €\/St Material$/);assert.match(await bogen.textContent(),/Listenpreis, ohne Einbau/);
     assert.equal(await kante.locator('.pb-preis').textContent(),'noch kein Preis');
+    // Telefon und E-Mail von derselben Stelle: der Vertrieb in Deutschland, nicht die Nummer der einen und die E-Mail der anderen Firma.
+    assert.equal(await kante.locator('.pb-hersteller',{hasText:'Kontakt'}).textContent(),'+49 40 1234567 · info@badladen.invalid · Kontakt');
     // Die Kategorie steht in der Adresse, und vom Produktblatt geht es dorthin zurück.
     await page.locator('[data-kat="heizkoerper"]').click();assert.match(page.url(),/kategorie=heizkoerper/);
     await page.goto(adresse('produktbibliothek.html?id='+ids.zwei));await page.locator('h1',{hasText:'Mischer Kante'}).waitFor();

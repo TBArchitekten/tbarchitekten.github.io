@@ -2,7 +2,7 @@
 // oder ein ganzes Paket bekommt (Tabelle, Datenblätter, Fotos), gibt es hier ab, statt es abzutippen:
 //   search_products    was es schon gibt;
 //   add_products       legt Produkte und Hersteller an oder ergänzt sie und nennt je Datei eine Adresse zum Hochladen;
-//   add_product_files  trägt ein, was dort angekommen ist.
+//   add_product_files  trägt ein, was dort angekommen ist. Was erwartet wird, merkt sich das Office (office_produkt_ablage), nicht der Chat.
 // Die Regeln der Seite gelten auch hier: Alles kommt als «Entwurf», geprüft wird von einem Menschen. Was in der Bibliothek steht, bleibt;
 // ergänzt wird nur, was fehlt. Zweimal dasselbe ergibt nichts doppelt, auch nicht nach einem Abbruch. Preise sind netto und nennen ihre
 // Quelle. Geschrieben wird mit den Rechten der Person; die Dateien gehen am Werkzeug vorbei direkt in die Ablage (Adresse zwei Stunden gültig).
@@ -18,9 +18,10 @@ export const DOKUMENTARTEN=Object.freeze(['datenblatt','preisliste','verlegeanle
 export const PREISARTEN=Object.freeze(['listenpreis_material','angebot_material','angebot_eingebaut']);
 const ENDUNG=Object.freeze({'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'});
 const MAX_BYTES=25*1024*1024,MAX_MERKMALE=40;
-const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const FIRMA=Object.freeze({website:300,adresse:300,telefon:300,email:300,ansprechpartner:600,notiz:2000});
 const SEITE='https://tbarchitekten.github.io/produktbibliothek.html?id=';
+// «m2» geschrieben, m² gemeint: Nicht jeder Chat zeigt die Hochzahl.
+const HOCHZAHL=Object.freeze({m2:'m²',m3:'m³'});
 const rein=v=>String(v??'').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g,'').trim();
 const gleicheFirma=(a,b)=>!!a&&!!b&&(IMP.falten(a)===IMP.falten(b)||IMP.gleicheFirma(a,b));
 const dasselbe=(p,e)=>IMP.falten(p.name)===IMP.falten(e.name)&&(p.hersteller&&e.hersteller?gleicheFirma(p.hersteller,e.hersteller):!p.hersteller&&!e.hersteller);
@@ -62,7 +63,7 @@ export function pruefePaket(a){
     const felder=o.merkmale.map(m=>IMP.falten(m.feld));if(new Set(felder).size!==felder.length)sag(wo,'ein Merkmal steht doppelt');
     o.fehlend=liste(p?.fehlend,20,wo,'fehlend').map(f=>rein(f).slice(0,120)).filter(Boolean);
     o.preise=liste(p?.preise,10,wo,'preise').map((x,j)=>{
-      const da=wo+', Preis '+(j+1),b=Math.round(Number(x?.betrag)*100)/100,y={art:rein(x?.art)||'listenpreis_material',betrag:b,einheit:rein(x?.einheit),stand:text(x,'stand',10,da),kommentar:text(x,'kommentar',1000,da),seite:seite(x?.seite,da),datei:datei(x,da)};
+      const da=wo+', Preis '+(j+1),b=Math.round(Number(x?.betrag)*100)/100,y={art:rein(x?.art)||'listenpreis_material',betrag:b,einheit:HOCHZAHL[rein(x?.einheit)]||rein(x?.einheit),stand:text(x,'stand',10,da),kommentar:text(x,'kommentar',1000,da),seite:seite(x?.seite,da),datei:datei(x,da)};
       y.quelle=y.datei||text(x,'quelle',300,da,true);
       if(!PREISARTEN.includes(y.art))sag(da,'art ist eine von '+PREISARTEN.join(', '));
       if(!Number.isFinite(b)||b<=0)sag(da,'betrag ist eine Zahl über 0, netto in Euro');
@@ -78,12 +79,14 @@ export function pruefePaket(a){
   return {hersteller,produkte};
 }
 
-/** @param {{sb:any,userId:string,uuid?:()=>string,now?:()=>Date}} o */
-export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(),now=()=>new Date()}){
+/** @param {{sb:any,userId:string,uuid?:()=>string}} o */
+export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID()}){
   if(!sb||!userId)throw new TypeError('office_produkte_context_required');
   const bibliothek=async()=>must(await alle(()=>sb.from('office_produkte').select('id,typ,kategorie,name,hersteller,hersteller_id,serie,familie,beschreibung,farbe,merkmale,fehlend,quelle_url,status')
     .eq('archiviert',false).order('id')),'Produkte');
   const katalog=async()=>must(await alle(()=>sb.from('office_hersteller').select('id,firma,kategorien,website,adresse,telefon,email,ansprechpartner,notiz').eq('archiviert',false).order('id')),'Hersteller');
+  // Trägt ein, was in der Ablage angekommen ist, und nennt, was noch fehlt (Migration 20261230120000).
+  const eintragen=async()=>must(await sb.rpc('office_produkt_dateien_eintragen'),'Dateien');
   const kurz=e=>({id:e.id,name:e.name,hersteller:e.hersteller||null,kategorie:e.kategorie,stand:e.status==='geprueft'?'geprüft':'Entwurf',link:SEITE+e.id});
 
   async function searchProducts({query='',kategorie='',limit=12}={}){
@@ -126,7 +129,9 @@ export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(
   async function produktAblegen(p,bestand,firmen){
     const alt=bestand.find(e=>e.typ==='produkt'&&dasselbe(p,e)),id=alt?.id||uuid(),firma=firmen.find(f=>gleicheFirma(f.firma,p.hersteller));
     const da=alt?must(await sb.from('office_produkt_dokumente').select('id,name,size_bytes').eq('produkt_id',id).limit(200),'Dokumente'):[];
-    const dateien=p.dateien.map(d=>{const liegt=da.find(x=>x.name===d.name&&Number(x.size_bytes)===d.bytes);return {...d,liegt:!!liegt,dokument_id:liegt?.id||uuid()}});
+    // Was beim letzten Mal nicht angekommen ist, behält Kennung und Platz: Die Angaben zeigen schon darauf.
+    const wartend=alt?must(await sb.from('office_produkt_ablage').select('dokument_id,name,storage_path').eq('produkt_id',id).limit(200),'Dateien'):[];
+    const dateien=p.dateien.map((d,reihe)=>{const liegt=da.find(x=>x.name===d.name&&Number(x.size_bytes)===d.bytes),wartet=wartend.find(x=>x.name===d.name);return {...d,reihe,liegt:!!liegt,wartet,dokument_id:liegt?.id||wartet?.dokument_id||uuid()}});
     const merkmale=p.merkmale.map(m=>({feld:m.feld,wert:m.wert,seite:m.seite,dokument_id:m.datei?dateien.find(d=>d.name===m.datei).dokument_id:null}));
     const offen=(liste,hat)=>{const f=new Set(hat.map(m=>IMP.falten(m.feld)));return [...new Set(liste)].filter(x=>!f.has(IMP.falten(x))).slice(0,20)};
     let ergaenzt=[];
@@ -142,17 +147,17 @@ export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(
       ergaenzt=[...neu.map(m=>m.feld),...Object.keys(felder).filter(k=>!['merkmale','fehlend','hersteller_id'].includes(k))];
       if(Object.keys(felder).length)must(await sb.from('office_produkte').update(felder).eq('id',id).select('id').single(),'Produkt');
     }
+    const zuLaden=dateien.filter(d=>!d.liegt).map(d=>({...d,pfad:d.wartet?.storage_path||[userId,id,uuid()+'.'+ENDUNG[d.mime]].join('/')}));
+    const erwartet=zuLaden.filter(d=>!d.wartet).map(d=>({dokument_id:d.dokument_id,produkt_id:id,art:d.art,name:d.name,storage_path:d.pfad,seiten:d.seiten,gelesen:d.gelesen,reihe:d.reihe}));
+    if(erwartet.length)must(await sb.from('office_produkt_ablage').insert(erwartet).select('dokument_id'),'Dateien');
     const preise=alt?must(await sb.from('office_produkt_preise').select('art,betrag,einheit,stand').eq('produkt_id',id).limit(200),'Preise'):[];
     const neuePreise=p.preise.filter(x=>!preise.some(y=>y.art===x.art&&Number(y.betrag)===x.betrag&&y.einheit===x.einheit&&(y.stand||null)===(x.stand||null)));
-    // Das Dokument eines Preises gibt es erst, wenn die Datei da ist: add_product_files hängt beides zusammen (über den Namen in quelle).
+    // Das Dokument eines Preises gibt es erst, wenn die Datei da ist: Das Eintragen hängt beides zusammen (über den Namen in quelle).
     if(neuePreise.length)must(await sb.from('office_produkt_preise').insert(neuePreise.map(({datei:_,...x})=>({produkt_id:id,...x}))).select('id'),'Preise');
-    const laden=[];
-    for(const d of dateien){
-      if(d.liegt)continue;
-      const pfad=[userId,id,uuid()+'.'+ENDUNG[d.mime]].join('/'),r=await sb.storage.from(BUCKET).createSignedUploadUrl(pfad);
-      if(r.error||!r.data?.signedUrl)throw new Error('Ablage: '+(r.error?.message||'keine Adresse'));
-      laden.push({produkt_id:id,dokument_id:d.dokument_id,pfad,name:d.name,art:d.art,mime:d.mime,bytes:d.bytes,seiten:d.seiten,gelesen:d.gelesen,url:r.data.signedUrl});
-    }
+    const laden=await Promise.all(zuLaden.map(async d=>{
+      const r=await sb.storage.from(BUCKET).createSignedUploadUrl(d.pfad);if(r.error||!r.data?.signedUrl)throw new Error('Ablage: '+(r.error?.message||'keine Adresse'));
+      return {produkt:alt?.name||p.name,name:d.name,mime:d.mime,url:r.data.signedUrl};
+    }));
     const aehnlich=alt?[]:IMP.kandidaten([p],bestand.filter(e=>e.typ==='produkt'),{schwelle:0.75,max:3}).map(e=>({name:e.name,hersteller:e.hersteller,link:SEITE+e.id}));
     if(!alt)bestand.push({id,typ:'produkt',...p,merkmale});
     return {eintrag:{name:alt?.name||p.name,hersteller:alt?.hersteller||p.hersteller,id,link:SEITE+id,stand:alt?(ergaenzt.length||neuePreise.length?'ergänzt':'schon da'):'neu',
@@ -160,41 +165,22 @@ export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(
   }
 
   async function addProducts(a={}){
-    const paket=pruefePaket(paketAus(a)),bestand=await bibliothek(),firmen=await katalog();
+    const paket=pruefePaket(paketAus(a));
+    await eintragen();
+    const bestand=await bibliothek(),firmen=await katalog();
     const hersteller=await firmenAblegen(paket,firmen,bestand),produkte=[],dateien=[],nicht=[];
     for(const p of paket.produkte){
       try{const r=await produktAblegen(p,bestand,firmen);produkte.push(r.eintrag);dateien.push(...r.laden)}
       catch(e){console.error('office_produkt_nicht_abgelegt',e instanceof Error?e.message:String(e));nicht.push(p.name)}
     }
     return {hersteller,produkte,...(nicht.length?{nicht_abgelegt:nicht,noch_einmal:'Derselbe Aufruf macht dort weiter, ohne etwas zu verdoppeln.'}:{}),dateien,
-      weiter:dateien.length?'Jede Datei mit PUT an ihre url schicken (Inhalt = die Datei, Content-Type = mime; zwei Stunden gültig). Danach add_product_files mit denselben Einträgen, ohne url.':'Alle Dateien liegen schon in der Bibliothek.'};
+      weiter:dateien.length?'Jede Datei mit PUT an ihre url schicken (Inhalt = die Datei, Content-Type = mime; zwei Stunden gültig). Danach einmal add_product_files, ohne Angaben.':'Alle Dateien liegen schon in der Bibliothek.'};
   }
 
-  async function addProductFiles(a={}){
-    const {dateien}=paketAus(a);
-    if(!Array.isArray(dateien)||!dateien.length||dateien.length>MAX_PRODUKTE*MAX_DATEIEN)throw new ToolError('dateien: die Einträge aus add_products.');
-    const muster=new RegExp('^'+userId+'/([0-9a-f-]{36})/[0-9a-f-]{36}\\.(pdf|jpg|png|webp)$','i');
-    const liste=dateien.map(d=>{
-      const pfad=rein(d?.pfad),name=rein(d?.name).slice(0,200),art=rein(d?.art),seiten=d?.seiten==null?null:Number(d.seiten);
-      if(muster.exec(pfad)?.[1]!==d?.produkt_id||!UUID.test(d?.dokument_id||'')||!name||!DOKUMENTARTEN.includes(art)||(seiten!==null&&!(Number.isInteger(seiten)&&seiten>=1&&seiten<=2000)))
-        throw new ToolError('Der Eintrag «'+(name||pfad||'ohne Namen').slice(0,80)+'» passt nicht zu dem, was add_products genannt hat.');
-      return {id:d.dokument_id,produkt_id:d.produkt_id,storage_path:pfad,name,art,seiten,gelesen:d.gelesen===true};
-    });
-    let gespeichert=0,schonDa=0;const fehlt=[],produkte=[...new Set(liste.map(d=>d.produkt_id))];
-    for(const id of produkte){
-      const liegt=must(await sb.storage.from(BUCKET).list(userId+'/'+id,{limit:200}),'Ablage')||[],groesse=new Map(liegt.map(x=>[userId+'/'+id+'/'+x.name,x.metadata||{}]));
-      const da=new Set(must(await sb.from('office_produkt_dokumente').select('id').eq('produkt_id',id).limit(200),'Dokumente').map(x=>x.id));
-      // Das zuletzt gespeicherte Foto steht in der Bibliothek vorn: rückwärts, damit es das erste aus dem Paket ist.
-      for(const d of liste.filter(x=>x.produkt_id===id).reverse()){
-        if(da.has(d.id)){schonDa++;continue}
-        const m=groesse.get(d.storage_path);if(!m||!ENDUNG[m.mimetype]||!(Number(m.size)>0)){fehlt.push(d.name);continue}
-        const {gelesen,...zeile}=d;
-        must(await sb.from('office_produkt_dokumente').insert({...zeile,mime_type:m.mimetype,size_bytes:Number(m.size),gelesen_am:gelesen?now().toISOString():null}).select('id').single(),'Dokument');
-        gespeichert++;
-        if(d.art!=='bild')must(await sb.from('office_produkt_preise').update({dokument_id:d.id}).eq('produkt_id',id).eq('quelle',d.name).is('dokument_id',null).select('id'),'Preise');
-      }
-    }
-    return {gespeichert,...(schonDa?{schon_da:schonDa}:{}),...(fehlt.length?{nicht_angekommen:fehlt,noch_einmal:'Diese Dateien noch einmal schicken und den Aufruf wiederholen.'}:{}),produkte:produkte.map(id=>SEITE+id)};
+  async function addProductFiles(){
+    const {gespeichert=0,fehlt=[],produkte=[]}=await eintragen()||{};
+    if(!gespeichert&&!fehlt.length)return {gespeichert,hinweis:'Es wartet keine Datei: Was angekommen ist, steht schon bei seinem Produkt.'};
+    return {gespeichert,...(fehlt.length?{nicht_angekommen:fehlt,noch_einmal:'Diese Dateien noch einmal an ihre Adresse schicken und den Aufruf wiederholen. Eine neue Adresse gibt derselbe Aufruf von add_products.'}:{}),produkte:produkte.map(id=>SEITE+id)};
   }
   return {searchProducts,addProducts,addProductFiles};
 }
