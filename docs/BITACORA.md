@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Liste erst mit der wirklichen Menge ansehen. Was bei zwanzig Karten passt, fällt bei zweihundert auf.
 - Quedó pendiente o sin probar: Einige Fotos aus den Paketen haben statt eines durchsichtigen Grunds einen schwarzen; die helle Fassung kommt dazu, die schwarze entfernt nur, wer es erlaubt.
 - Nachtrag zu #546 (zusammengeführt um 13:39): Die Migration ist seit 13:39 angewendet, der Text dort und hier ist gleich (Prüfsumme). `office-mcp`, `office-produkt-ai` und `office-muster-mcp` sind seit 13:40 ausgeliefert (401 ohne Anmeldung), die 25 geänderten Dateien sind live, geprüft um 13:41.
-- PR: (siehe Merge)
+- PR: #547
 
 ---
 
