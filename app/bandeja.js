@@ -117,10 +117,10 @@ async function listenvorschlagVerwerfen(id){
   if(error||!data?.length)return {ok:false,message:'Das konnte nicht gespeichert werden.'};
   return {ok:true,message:'Vorschlag verworfen.'};
 }
-// Eine Frage des Projekts um eine Woche aufschieben; beantwortet wird sie im Panorama.
+// Eine Frage des Projekts aufschieben, wie im Panorama (projekt-check-kern.js, spaeterBis); beantwortet wird sie dort.
 async function projektfrageSpaeter(id){
   const sb=window.MINDS_SUPABASE;if(!sb)return {ok:false,message:'Gerade keine Verbindung.'};
-  const x=new Date();x.setDate(x.getDate()+7);const bis=[x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');
+  const x=new Date(),heute=[x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-'),bis=window.TBA_PROJEKT_CHECK.spaeterBis((eintraege||[]).find(e=>e.art==='projektfrage'&&e.id===id),heute);
   const {data,error}=await sb.from('office_projekt_fragen').update({status:'spaeter',spaeter_bis:bis}).eq('id',id).eq('status','offen').select('id');
   if(error||!data?.length)return {ok:false,message:'Das konnte nicht gespeichert werden.'};
   return {ok:true,message:'Kommt am '+bis.split('-').reverse().join('.')+' wieder.'};

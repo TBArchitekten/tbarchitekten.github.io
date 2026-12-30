@@ -96,6 +96,8 @@ Die Prüfung ersetzt kein Aufmaß. Ob die Leistung erbracht ist, weiß, wer auf 
 
 Oben auf der Übersicht stehen Rechnungen, die zu prüfen oder zu zahlen sind, die mit der nächsten Frist zuerst, und Nachträge, über die zu entscheiden ist.
 
+Bevor ein Skonto verfällt oder eine Rechnung fällig wird, steht sie auch im Panorama des Projekts unter «Braucht Sie»: so früh, dass nach der Prüfung noch Zeit zum Zahlen bleibt.
+
 ## Excel und Assistent
 
 **Excel** lädt vier Blätter: Vergaben, Kostengruppen, Nachträge und Rechnungen. Prognose, Unterschied und Summen rechnen dort nach.

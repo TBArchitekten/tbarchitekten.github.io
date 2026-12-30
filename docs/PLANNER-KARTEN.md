@@ -31,7 +31,7 @@ Oben links im Planner stehen **Board** und **Wochen**. «Wochen» zeigt dieselbe
 - **«Nur meine»** oder eine Person im Filter zeigt die Wochen dieser Person.
 - Abhaken, eine Karte öffnen und alles andere geht wie im Board.
 
-Die Tage kommen aus dem Terminplan. Hat sich dort etwas verschoben, stehen die Wochen schon richtig, auch wenn eine Karte noch ihren alten Termin trägt; «Termine übernehmen …» bringt die Karten nach.
+Es gelten die Tage der Karten. Sie folgen dem Terminplan; wo jemand eine Frist bewusst geändert hat, gilt sie auch hier.
 
 Im Muster-Planner (LPH 1 und 2, LPH 3, LPH 5) gibt es dieselbe Ansicht als Woche 1, 2, 3 …, und die Anleitungen der Leistungsphasen beginnen damit, dort auch getrennt nach Projektleitung und Mitarbeiter/in.
 
@@ -94,16 +94,26 @@ Eine Karte aus der Bibliothek darf schließen, obwohl ein Prüfpunkt offen blieb
 
 Sind alle Karten eines Vorgangs erledigt, steht über dem Board eine Zeile: «Alle Karten zu … sind erledigt. Im Terminplan abschließen …». Nach dem Klick bekommt der Vorgang den Stand «Abgeschlossen» und das Ist-Ende (vorgeschlagen ist der Tag der letzten Karte). Geplante Termine ändern sich dadurch nicht. «Später» blendet die Zeile bis zum nächsten Besuch aus.
 
-## Wenn Karte und Terminplan verschiedene Fristen nennen
+## Karten folgen dem Terminplan
 
-Der Terminplan gibt die Tage vor, die verknüpften Karten folgen ihm. Weicht die Frist einer Karte ab, steht es
+Verschiebt sich im Terminplan ein Vorgang, ziehen seine Karten mit: Beginn, Frist und PSP-Nummer. Das geschieht von selbst, auf jedem Weg, auf dem sich ein Terminplan ändert, auch während eine neue Fassung in Arbeit ist. Nimmt jemand die Änderung im Terminplan zurück, gehen auch die Karten zurück.
+
+- Der Terminplan sagt nach dem Speichern, wie viele Karten es waren.
+- Im Planner steht einmal über dem Board: «Der Terminplan hat sich geändert: 12 Karten haben jetzt ihren neuen Termin.» «Ansehen …» zeigt die Tage vorher und nachher.
+- In der geöffneten Karte steht zwei Wochen lang, wann sie verschoben wurde und welche Frist vorher galt.
+
+Nicht mit ziehen erledigte Karten und solche, deren Frist jemand von Hand gesetzt hat.
+
+### Wenn eine Karte ihre eigene Frist hat
+
+Dann steht der Unterschied
 - an der Karte neben ihrer Frist («Plan: 4. Dez.»),
 - in einer Zeile über dem Board («5 Karten haben eine andere Frist als im Terminplan.»),
 - und in der geöffneten Karte unter ihren Tagen.
 
 Entscheiden lässt es sich mit einem Klick:
-- «Termin übernehmen»: Die Karte bekommt Beginn und Frist des Terminplans.
+- «Termin übernehmen»: Die Karte bekommt Beginn und Frist des Terminplans und folgt ihm wieder.
 - «So lassen»: Die Karte behält ihre Frist. Der Hinweis kommt erst wieder, wenn der Terminplan etwas anderes sagt.
 - «Terminplan öffnen»: wenn nicht die Karte, sondern der Terminplan nachzuziehen ist, meist weil sein Tag schon vorbei ist.
 
-Mehrere Karten auf einmal zeigt «Termine aus Terminplan». Tage, die im Terminplan schon zurückliegen, stehen dort für sich und ohne Haken; übernommen wird, was angehakt ist. «Rückgängig» stellt die vorigen Fristen wieder her. Von selbst ändert sich keine Frist.
+Mehrere Karten auf einmal zeigt «Termine aus Terminplan». Tage, die im Terminplan schon zurückliegen, stehen dort für sich und ohne Haken; übernommen wird, was angehakt ist. «Rückgängig» stellt die vorigen Fristen wieder her.

@@ -11,6 +11,8 @@ import "./terminplan-planning.js";
 import "./vergabe.js";
 import "../office-kosten-ai/kosten-rechnen.js";   // derselbe Rechenkern wie im Werkzeug
 import "./kosten-entscheidungen.js";
+import "../_office/gewerke.js";
+import "../_office/kostenverfolgung-kern.js";   // Skonto und Fälligkeit von Rechnungen, wie in der Kostenverfolgung
 import "../_office/vorschriften-themen.js";
 import "../_office/vorschriften-verweis.js";
 import "../_office/vorschriften-kern.js";
@@ -74,7 +76,7 @@ Deno.serve(async req => {
     verbrauch: (payload: unknown) => verbrauchSchreiben(sb, {funktion: "baurecht", modell: HAUS_MODELL, payload, projectId: a.projekt, details: {aufgabe: String(a.aufgabe)}})}) : null};
   // Und geht das Baurecht dieses Hauses durch, Paket für Paket (baurecht-pruefen.mjs): dasselbe wie beim Öffnen des Reiters.
   const baurecht = {module: {B: g.TBA_BAURECHT, K: g.TBA_VORSCHRIFTEN, L: g.TBA_VORSCHRIFTEN_LAENDER, P: g.TBA_VORSCHRIFTEN_PRUEFEN}, rufe: haus.rufe};
-  const lauf = () => checkLauf({sb, C: g.TBA_PROJEKT_CHECK, A: g.TBA_PROJEKTANGABEN, R: g.TBA_KOSTEN_RECHNEN, E: g.TBA_KOSTEN_ENTSCHEIDUNGEN, planung: g.TBATerminplanPlanning, vergabe: g.TBA_VERGABE, V: g.TBA_VORSCHRIFTEN, rufe, haus, baurecht, probe: body?.probe === true},
+  const lauf = () => checkLauf({sb, C: g.TBA_PROJEKT_CHECK, A: g.TBA_PROJEKTANGABEN, R: g.TBA_KOSTEN_RECHNEN, E: g.TBA_KOSTEN_ENTSCHEIDUNGEN, KV: g.TBA_KOSTENVERFOLGUNG, planung: g.TBATerminplanPlanning, vergabe: g.TBA_VERGABE, V: g.TBA_VORSCHRIFTEN, rufe, haus, baurecht, probe: body?.probe === true},
     {projekt: typeof body?.projekt === "string" ? body.projekt : null, eilig: body?.eilig === true});
   // Einen anderen Auftrag für das Baurecht am wirklichen Haus versuchen: {probe:true, projekt, baurecht:{paket, anweisung, aufwand}}. Abgelegt wird nichts.
   if (body?.probe === true && body?.baurecht?.paket) {

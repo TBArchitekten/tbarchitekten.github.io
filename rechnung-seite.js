@@ -188,7 +188,9 @@ function einrichten(o){
   let wartet=Promise.resolve();
   const sichern=()=>{clearTimeout(uhr);if(!offen)return wartet;const id=r?.id,neu=JSON.parse(JSON.stringify(pr)),mein=r;return wartet=wartet.then(async()=>{if(!mein||mein.id!==id)return;offen=false;const q=await tu(()=>o.schreibe('office_rechnungen',mein,{pruefung:neu}));if(q)Object.assign(mein,{server_revision:q.server_revision,pruefung:neu})})};
   const geaendert=()=>{merke();seite();marken()};
-  async function stand(neu){await sichern();return tu(async()=>{const q=await o.schreibe('office_rechnungen',r,neu);if(!q)return null;await o.frisch();return q})}
+  // «Braucht Sie» nennt eine Rechnung, solange sie wartet (projekt-check-kern.js, rechnungenWarten); mit einem neuen Stand ist die Karte erledigt.
+  const frageZu=id=>sb.from('office_projekt_fragen').update({status:'erledigt',antwort_quelle:'system'}).eq('project_id',o.PROJEKT).like('schluessel','rechnung:'+id+':%').eq('status','offen').then(()=>{},()=>{});
+  async function stand(neu){await sichern();return tu(async()=>{const id=r.id,q=await o.schreibe('office_rechnungen',r,neu);if(!q)return null;void frageZu(id);await o.frisch();return q})}
   // Was an Mengen und Preisen geändert ist, in Worten: für den Prüfvermerk und für die nächste Rechnung
   const kuerzungen=()=>[...RE.korrekturen(lesung,pr.korrektur).je].filter(([,c])=>c).map(([i,c])=>{const q=lesung.positionen[i],k=pr.korrektur.positionen[i];return {text:[q.oz,q.text].filter(Boolean).join(' '),wie:k.menge?RE.deZahl(k.menge)+' '+q.einheit+' statt '+RE.deZahl(q.menge)+' '+q.einheit:k.ep?RE.deZahl(k.ep)+' € statt '+RE.deZahl(q.ep)+' € je Einheit':k.betrag===0?'nicht anerkannt':euro(k.betrag)+' statt '+euro(q.betrag),cent:c}});
   async function vermerk(){
@@ -232,7 +234,7 @@ function einrichten(o){
       case 'lesen':return void lesenNoch();case 'freigeben':return void freigeben();case 'senden':return void senden();case 'bezahlt':return void bezahlt();case 'pdf':return void tu(async()=>{const d=await vermerk();D.herunter(d,d.name)});
       case 'zurueck':{const t=await FE.eingabe('Zurück an die Firma?',{label:'Was fehlt oder nicht stimmt',leer:'',max:400,knopf:'Zurückgeben',platz:'zum Beispiel: Das Aufmaß fehlt.'});if(t===null)return;pr.zurueck=t;offen=true;if(await stand({stand:'zurueck'}))melde('Zurückgegeben. Die berichtigte Rechnung kommt als neue dazu.');return}
       case 'oeffnen':if(await stand({stand:'offen'}))melde('Wieder offen.');return;case 'nicht-bezahlt':await stand({stand:'geprueft'});return;
-      case 'loeschen':if(!await FE.ja('Diese Rechnung löschen?',{text:'Die Datei bleibt im Desktop des Projekts.',knopf:'Löschen',gefahr:true}))return;{const u=e.id;await tu(async()=>{clearTimeout(uhr);offen=false;muss(await sb.from('office_rechnungen').delete().eq('id',r.id));weg();await o.frisch();o.gehe({einheit:u},{statt:true})})}
+      case 'loeschen':if(!await FE.ja('Diese Rechnung löschen?',{text:'Die Datei bleibt im Desktop des Projekts.',knopf:'Löschen',gefahr:true}))return;{const u=e.id;await tu(async()=>{clearTimeout(uhr);offen=false;muss(await sb.from('office_rechnungen').delete().eq('id',r.id));void frageZu(r.id);weg();await o.frisch();o.gehe({einheit:u},{statt:true})})}
     }
   });
   async function lesenNoch(){

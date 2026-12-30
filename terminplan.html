@@ -1101,6 +1101,16 @@ html.tp-pages #tpInsights{display:none!important}
     $('#conflictBanner').hidden=false;
     setSaveStatus('Speicherkonflikt · nicht gespeichert');
   }
+  // Karten des Planners mit der Frist dieses Plans folgen ihm in der Datenbank (private.office_karten_folgen, 30.12.2026); hier steht, wie viele es mit
+  // diesem Speichern waren.
+  async function meldeKarten(revision){
+    try{
+      if(!currentPlan?.project_id)return;
+      const {count}=await sb.from('isabella_tasks').select('id',{count:'exact',head:true}).eq('project_id',currentPlan.project_id).eq('metadata->office_planner->terminplan->>instance_id',PLAN_ID)
+        .eq('metadata->office_planner->terminplan->gefolgt->>fassung',String(revision));
+      if(count&&revision===serverRevision&&!pendingSave&&!inFlightSave)setSaveStatus('gespeichert · Revision '+revision+' · '+(count===1?'eine Karte':count+' Karten')+' im Planner verschoben');
+    }catch(error){console.warn('Karten am Terminplan',error?.message||error)}
+  }
   async function flushSave(){
     if(inFlightSave||!pendingSave||!canEdit||!PLAN_ID||saveConflict)return;
     if(!Number.isSafeInteger(serverRevision)||serverRevision<1){
@@ -1165,6 +1175,7 @@ html.tp-pages #tpInsights{display:none!important}
         }
       }
       if(!pendingSave)setSaveStatus('gespeichert · Revision '+serverRevision);
+      void meldeKarten(serverRevision);
       if(manualChange&&pendingProactiveIds.length){
         const changed=pendingProactiveIds.slice();
         pendingProactiveIds=[];

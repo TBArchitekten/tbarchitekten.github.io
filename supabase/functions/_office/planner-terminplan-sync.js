@@ -1,7 +1,7 @@
 /*
  * TBA Office · Planner ↔ Terminplan.
  * Pure and deterministic: computes the dates of Planner tasks from the project Terminplan.
- * Nothing is written here; the Planner shows the changes and saves them only after confirmation.
+ * Nothing is written here. Cards that carry the plan's date follow it in the database; the others the Planner shows, and saves only after confirmation.
  *
  * Link stored in task.metadata.office_planner.terminplan:
  *   { instance_id, executes:[Vorgang-ID], waits_for:[Vorgang-ID], anchor:{id, field:'start'|'end'} | null }
@@ -9,6 +9,8 @@
  * a task without own Vorgang but with an anchor is due on the anchor date (its start stays).
  * Links use Vorgang-IDs, never PSP or titles; the PSP text is derived from the current order.
  * terminplan.eigen {start_date, due_date}: what the plan said when somebody kept another date on purpose («So lassen»); it holds until the plan says something else.
+ * terminplan.gefolgt {um, fassung, start_date, due_date}: written by the database when the plan moved and the card moved with it (private.office_karten_folgen, 30.12.2026).
+ * The database computes the same dates in SQL (private.office_plan_vorgaenge, private.office_plan_tage): change both, tests/local/office-projektbeginn.local.mjs compares them.
  */
 (function(root,factory){
   'use strict';

@@ -360,6 +360,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-kostenverfolgung-acceptance.sql
+      - name: Verify that Planner cards follow the Terminplan (cards with the plan's date move with it, cards changed by hand stay, one event for all)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-karten-folgen-acceptance.sql
       - name: Verify Frist notices (team reads, nobody writes directly, «Passt so» by the team, one notice per project to members with a device)
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
