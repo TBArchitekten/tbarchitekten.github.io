@@ -83,6 +83,27 @@ if(PROJEKT)document.addEventListener('click',ev=>{
 },true);
 let bilder=new Map();
 
+// ---------- Die Stelle in der Liste ----------
+// Vom Produktblatt zurück steht die Liste wieder dort, wo man war, mit derselben Suche. Gemerkt wird nur in diesem Fenster, eine Stunde lang.
+const ORT='tba_pb_ort',WEG='tba_pb_archiviert';
+const merke=(k,v)=>{try{sessionStorage.setItem(k,JSON.stringify({...v,zeit:Date.now()}));return true}catch{return false}};
+const nimm=(k,behalten=false)=>{try{const o=JSON.parse(sessionStorage.getItem(k)||'null');if(!behalten)sessionStorage.removeItem(k);return o&&Date.now()-o.zeit<3600000?o:null}catch{return null}};
+// Woher man kommt: 'liste', 'blatt' oder etwas anderes.
+const herkunft=()=>{try{const u=new URL(document.referrer);if(u.origin!==location.origin||!/\/produktbibliothek\.html$/.test(u.pathname))return '';return u.searchParams.has('id')?'blatt':['neu','bearbeiten'].some(k=>u.searchParams.has(k))?'':'liste'}catch{return ''}};
+const listenAdresse=e=>{const o=herkunft()==='liste'?nimm(ORT,true):null;return mitProjekt('./produktbibliothek.html'+(o?o.adresse:PROJEKT?'':'?kategorie='+encodeURIComponent(e.kategorie)))};
+function zurStelle(){
+  if(herkunft()!=='blatt'&&performance.getEntriesByType('navigation')[0]?.type!=='back_forward')return null;
+  const o=nimm(ORT,true);if(!o||o.adresse!==location.search)return null;
+  for(const k of ['suche','herkunft','sort','projekt','archiv'])if(typeof o.ui?.[k]===typeof ui[k])ui[k]=o.ui[k];
+  return o;
+}
+addEventListener('pagehide',()=>{if(root.querySelector('[data-ergebnis]'))merke(ORT,{adresse:location.search,y:Math.round(scrollY),ui:{...ui}})});
+// Zurück aus dem Zwischenspeicher des Browsers steht die Liste noch da wie vorher: Was inzwischen archiviert oder geändert wurde, kommt nach.
+addEventListener('pageshow',async ev=>{
+  if(!ev.persisted||!mitglied||!root.querySelector('[data-ergebnis]'))return;
+  try{await ladeAlles();await ladeBilder(daten.produkte.filter(e=>ui.archiv===!!e.archiviert));renderErgebnis()}catch(e){console.error('Produktbibliothek',e)}
+});
+
 function fehler(text){root.innerHTML='<div class="pb-wrap"><a class="pb-back" href="./app/#section=tools">‹ Werkzeuge</a><div class="pb-banner warn">'+esc(text)+'</div></div>'}
 function meldung(text,art='info'){const el=root.querySelector('[data-meldung]');if(el){el.className='pb-banner '+art;el.textContent=text;el.hidden=!text}}
 
@@ -107,7 +128,7 @@ async function start(){
     else if(NEU==='datenblatt')zeigeLeser();
     else if(NEU==='unterlagen')zeigeImport();
     else if(NEU==='hand')zeigeFormular(null);
-    else await zeigeListe();
+    else{const ort=zurStelle();await zeigeListe();if(ort)scrollTo(0,ort.y);const weg=nimm(WEG);if(weg)sagArchiv(weg)}
   }catch(e){console.error('Produktbibliothek',e);fehler(e?.message||'Produktbibliothek nicht erreichbar.')}
 }
 async function ladeAlles(){
@@ -406,9 +427,11 @@ function hilfe(saetze){
   return '<details class="pb-hilfe"><summary title="Erklärung" aria-label="Erklärung">?</summary><div class="pb-hilfe-text">'+
     saetze.filter(Boolean).map(t=>'<p>'+esc(t)+'</p>').join('')+'</div></details>';
 }
+function zaehleKategorien(){const z=new Map();for(const e of daten.produkte)if((ui.archiv?e.archiviert:!e.archiviert)&&(!PROJEKT||imProjekt(e)))z.set(e.kategorie,(z.get(e.kategorie)||0)+1);return z}
+const pillenText=(k,z)=>k==='alle'?'Alle':katName(k)+(z.get(k)?' · '+z.get(k):'');
 function renderListe(){
-  const zaehler=new Map();for(const e of daten.produkte)if((ui.archiv?e.archiviert:!e.archiviert)&&(!PROJEKT||imProjekt(e)))zaehler.set(e.kategorie,(zaehler.get(e.kategorie)||0)+1);
-  const chips=[...KATEGORIEN.filter(([k])=>!PROJEKT||zaehler.get(k)).map(([k,mehr])=>[k,mehr+(zaehler.get(k)?' · '+zaehler.get(k):'')]),['alle','Alle']]
+  const zaehler=zaehleKategorien();
+  const chips=[...KATEGORIEN.filter(([k])=>!PROJEKT||zaehler.get(k)).map(([k])=>k),'alle'].map(k=>[k,pillenText(k,zaehler)])
     .map(([k,text])=>'<button type="button" class="pill" aria-pressed="'+(ui.kategorie===k)+'" data-kat="'+k+'">'+esc(text)+'</button>').join('');
   root.innerHTML=`<div class="pb-wrap${PROJEKT?' pb-auswahl':''}">
     ${kopfListe()}
@@ -450,7 +473,8 @@ function renderListe(){
 }
 function renderErgebnis(){
   const el=root.querySelector('[data-ergebnis]');if(!el)return;
-  const liste=gefiltert(),anzahl=root.querySelector('[data-zahl]');
+  const liste=gefiltert(),anzahl=root.querySelector('[data-zahl]'),zaehler=zaehleKategorien();
+  root.querySelectorAll('[data-kat]').forEach(b=>{b.textContent=pillenText(b.dataset.kat,zaehler)});
   const fuer=ui.projekt!=='alle'?projekt(ui.projekt):null;
   const firma=ui.hersteller?daten.hersteller.find(h=>h.id===ui.hersteller):null;
   // Im Reiter (B2) steht das Projekt schon links: kurz «38 Produkte», der volle Satz im Tooltip.
@@ -465,6 +489,7 @@ function renderErgebnis(){
       '<p class="meta">Am schnellsten mit «Unterlagen hochladen»: Die KI liest Datenblätter, Preislisten und Angebote, Sie prüfen, die Bibliothek übernimmt.</p></div>')}`;
   passeBilderEin(el);
   el.querySelectorAll('[data-zu-projekt]').forEach(b=>b.addEventListener('click',()=>zuProjekt(daten.produkte.find(e=>e.id===b.dataset.zuProjekt))));
+  el.querySelectorAll('[data-karte-archiv]').forEach(b=>b.addEventListener('click',()=>void ausDerListe(b)));
   // Gari (01.12.2026): ein Klick irgendwo auf die Karte öffnet das Produktblatt, nicht nur auf den Namen. Knöpfe und
   // Links in der Karte (Zu Projekt, Telefon, E-Mail, Kontakt) behalten ihre eigene Wirkung; markierter Text bleibt markiert;
   // ein neuer Tab (Strg, Cmd, Umschalt) behält im Projekt das Projekt, wie ein Klick auf den Namen.
@@ -493,8 +518,32 @@ function karte(e){
       <p class="meta">${esc(b.meta)}</p>
       ${badges.length?'<div class="pb-chips">'+badges.map(badge).join('')+'</div>':''}
       <p class="pb-verwendung">${esc(verwendungsZeile(e))}</p>
-      ${PROJEKT?'':'<div class="pb-karte-aktionen"><button type="button" class="btn" data-zu-projekt="'+esc(e.id)+'">Zu Projekt</button></div>'}
+      ${PROJEKT?'':'<div class="pb-karte-aktionen">'+(e.archiviert?'':'<button type="button" class="btn" data-zu-projekt="'+esc(e.id)+'">Zu Projekt</button>')+kartenArchiv(e)+'</div>'}
     </div></article>`;
+}
+
+// Ein Entwurf, den noch kein Projekt verwendet, geht mit einem Tipp ins Archiv: So ist ein Paket mit vielen Vorschlägen schnell durchgesehen.
+// Ohne Rückfrage, denn «Zurückholen» steht danach da. Geprüftes und Verwendetes archiviert man auf dem Produktblatt.
+const kartenArchiv=e=>e.archiviert?'<button type="button" class="btn" data-karte-archiv="'+esc(e.id)+'">Zurückholen</button>':
+  e.typ==='produkt'&&e.status==='entwurf'&&!verwendungenVon(e).length?'<button type="button" class="btn btn-quiet" data-karte-archiv="'+esc(e.id)+'" aria-label="'+esc(e.name)+' archivieren">Archivieren</button>':'';
+async function setzeArchiv(e,archiviert){
+  const {data,error}=await sb.from('office_produkte').update({archiviert}).eq('id',e.id).select('*').maybeSingle();
+  if(error||!data){meldung('Das hat nicht geklappt'+(error?': '+error.message:'.'),'warn');return null}
+  daten.produkte=daten.produkte.map(p=>p.id===e.id?data:p);return data;
+}
+// Die nächste Karte rückt an dieselbe Stelle: Ein doppelter Tipp soll sie nicht mitnehmen.
+let archivUhr=0,archivBis=0;
+async function ausDerListe(knopf){
+  const e=daten.produkte.find(p=>p.id===knopf.dataset.karteArchiv);if(!e||knopf.disabled||Date.now()<archivBis)return;
+  knopf.disabled=true;archivBis=Date.now()+400;const neu=await setzeArchiv(e,!e.archiviert);if(!neu){knopf.disabled=false;return}
+  archivBis=Date.now()+400;renderErgebnis();if(neu.archiviert)sagArchiv(neu);
+}
+function sagArchiv({id,name}){
+  document.querySelector('.pb-ansage')?.remove();clearTimeout(archivUhr);
+  const el=document.createElement('div');el.className='pb-ansage';el.setAttribute('role','status');
+  el.innerHTML='<span>«'+esc(name)+'» ist im Archiv.</span><button type="button">Zurückholen</button>';document.body.append(el);
+  archivUhr=setTimeout(()=>el.remove(),9000);
+  el.querySelector('button').addEventListener('click',async()=>{const e=daten.produkte.find(p=>p.id===id);el.remove();if(!e)return;if(await setzeArchiv(e,false)){if(!bilder.has(id))await ladeBilder([e]);renderErgebnis()}});
 }
 
 // ---------- Produktblatt ----------
@@ -520,7 +569,7 @@ function renderProdukt(e){
   // Was das Büro für die Familie angesetzt oder bezahlt hat, steht offen da; Listenpreise anderer Produkte klappen auf.
   const familieBuero=familie.filter(x=>x.art!=='listenpreis_material'),familieListe=familie.filter(x=>x.art==='listenpreis_material'),hinweiseFamilie=hinweiseFuer(familieBuero);
   root.innerHTML=`<div class="pb-wrap">
-    <a class="pb-back" href="${esc(mitProjekt('./produktbibliothek.html'+(PROJEKT?'':'?kategorie='+encodeURIComponent(e.kategorie))))}">${PROJEKT?'‹ Auswahl des Projekts':'‹ Produktbibliothek'}</a>
+    <a class="pb-back" href="${esc(listenAdresse(e))}">${PROJEKT?'‹ Auswahl des Projekts':'‹ Produktbibliothek'}</a>
     <header class="pb-head"><div class="pb-head-text"><p class="kicker">${e.typ==='leistung'?'Leistung':'Produkt'} · ${esc(katEins(e.kategorie))}${e.bestand?' · Bestand':''}${e.archiviert?' · archiviert':''}</p>
       <h1>${esc(e.name)}</h1><p class="pb-intro">${esc(kopf)}${/^https:\/\//.test(e.quelle_url||'')?' · <a href="'+esc(e.quelle_url)+'" target="_blank" rel="noopener noreferrer">Seite des Herstellers</a>':''}</p></div>
       <div class="pb-actions"><button type="button" class="btn btn-primary" data-zu-projekt>Zu Projekt</button>
@@ -739,9 +788,9 @@ async function statusAendern(e,id,status){
 async function archivieren(e){
   const zurueck=e.archiviert;
   if(!zurueck&&!await frage('Archivieren?','«'+e.name+'» verschwindet aus der Bibliothek, bleibt aber mit Preisen und Dokumenten im Archiv.','Archivieren'))return;
-  const {data,error}=await sb.from('office_produkte').update({archiviert:!zurueck}).eq('id',e.id).select('*').single();
-  if(error){meldung('Das hat nicht geklappt: '+error.message,'warn');return}
-  daten.produkte=daten.produkte.map(p=>p.id===e.id?data:p);renderProdukt(data);
+  const data=await setzeArchiv(e,!zurueck);if(!data)return;
+  // Archiviert: gleich zurück in die Liste, an die Stelle von vorher; dort steht «Zurückholen».
+  if(zurueck||!merke(WEG,{id:data.id,name:data.name}))renderProdukt(data);else location.replace(listenAdresse(data));
 }
 
 // ---------- Preis eintragen ----------

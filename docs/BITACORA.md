@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-30 · Produktbibliothek: ein Paket schnell durchsehen · Claude
+- Qué cambió y por qué: Nach dem Aufnehmen der ersten Pakete geht es ans Durchsehen: behalten oder archivieren. Dafür musste man jedes Produktblatt öffnen, archivieren, bestätigen und wieder in die Liste gehen, und die begann oben.
+  - **Archivieren auf der Karte.** Ein Entwurf, den noch kein Projekt verwendet, geht mit einem Tipp ins Archiv. Statt einer Rückfrage steht unten «… ist im Archiv» mit «Zurückholen». Geprüftes und Verwendetes archiviert man weiter auf dem Produktblatt, mit Rückfrage. Im Archiv steht «Zurückholen» auf jeder Karte.
+  - **Zurück an dieselbe Stelle.** Vom Produktblatt geht es dorthin zurück, wo man in der Liste war, mit derselben Suche und denselben Filtern; nach dem Archivieren auf dem Blatt von selbst.
+  - **Die Liste ist aktuell.** Holt der Browser sie beim Zurückgehen aus seinem Zwischenspeicher (iPhone), stand dort noch, was gerade archiviert war. Jetzt lädt sie nach. Auch die Zahlen an den Kategorien gehen mit.
+- Archivos: `produktbibliothek.{js,css}`, `docs/PRODUKTBIBLIOTHEK.md`, `docs/ESTADO.md`, `tests/browser/office-produktbibliothek.chromium.mjs`.
+- Base de datos: keine.
+- Deploy de funciones: keiner.
+- Cómo se probó: neuer Browsertest auf Telefonbreite in Chromium und WebKit (Karte, Zurückholen, Stelle und Suche, Zwischenspeicher, doppelter Tipp); angesehen mit dem ganzen Bestand am Rechner und am Telefon.
+- Aprendizaje: Wer viele Vorschläge hereinholt, braucht einen kurzen Weg, sie auszusortieren. Der gehört zum Aufnehmen dazu.
+- Quedó pendiente o sin probar: nichts.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-30 · Produktbibliothek: Dateien aus einem Chat eintragen, ohne sie aufzuzählen; Kontakt von einer Stelle · Claude
 - Qué cambió y por qué: Beim Aufnehmen der vier Pakete von Gari (30.12.2026: «Agrega tu este y los otros zip que te estoy pasando al Produktbibliothek y revisa que salgan todos bien») fielen zwei Dinge auf:
   - **176 Dateien zweimal genannt.** Der Assistent musste nach dem Hochladen jede Datei mit fünf Kennungen zurückmelden. Jetzt merkt sich das Office, was es erwartet, und `add_product_files` braucht keine Angaben mehr: Es trägt ein, was angekommen ist, und nennt, was fehlt. Bricht das Hochladen ab, gibt derselbe Aufruf von `add_products` für den Rest neue Adressen zum selben Platz; jede Angabe zeigt weiter auf ihr Dokument, und das erste Foto des Pakets steht vorn, auch wenn es später ankommt.

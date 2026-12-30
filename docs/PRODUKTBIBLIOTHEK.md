@@ -18,7 +18,7 @@ Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbe
 2. **Karten prüfen**: Jede Angabe nennt Datei und Seite. Was nicht stimmt, verliert seinen Haken; gespeichert wird erst mit «übernehmen».
 3. **«Von Hand anlegen»**, wenn es kein Datenblatt gibt.
 
-Ein Produkt ist «geprüft», wenn jemand die technischen Daten mit dem Datenblatt verglichen hat, sonst «Entwurf». Auf dem Produktblatt genügt dafür «Mit dem Datenblatt verglichen: geprüft». Nicht mehr verwendete Produkte werden archiviert, nicht gelöscht.
+Ein Produkt ist «geprüft», wenn jemand die technischen Daten mit dem Datenblatt verglichen hat, sonst «Entwurf». Auf dem Produktblatt genügt dafür «Mit dem Datenblatt verglichen: geprüft». Nicht mehr verwendete Produkte werden archiviert, nicht gelöscht. Ein Entwurf, den noch kein Projekt verwendet, lässt sich gleich auf der Karte archivieren; «Zurückholen» macht es rückgängig, später unter «Archiv».
 
 ## Ein ganzes Paket aufnehmen
 
