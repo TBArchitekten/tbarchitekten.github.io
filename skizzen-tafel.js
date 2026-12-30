@@ -149,16 +149,19 @@ function neu(ort,{melde=()=>{},bilder=null,grundzoom=5}={}){
   // Pipette: Die Farbe eines Punkts, wie er auf dem Schirm steht. Ein Finger, der still liegen bleibt, nimmt sie auf; der Handballen ist dafür zu breit.
   const farbeBei=p=>{const q=b.getImageData(K.klemme(Math.round(p[0]*dpr),0,bild.width-1),K.klemme(Math.round(p[1]*dpr),0,bild.height-1),1,1).data;return '#'+[q[0],q[1],q[2]].map(n=>n.toString(16).padStart(2,'0')).join('')};
   function pipetteBei(p){geste.p=p;geste.c=farbeBei(p);ring.hidden=true;melde('pipette',{schirm:p,farbe:geste.c})}
+  /* Kommen die Bilder spät (das Gerät lädt gerade), liegt noch bereit, was der Stift inzwischen getan hat. Wer wissen will, ob jemand still
+     hält, fragt deshalb erst zwei Bilder später: Bis dahin hat sich jede Bewegung gemeldet. */
+  const nachBildern=f=>requestAnimationFrame(()=>requestAnimationFrame(f));
   let halteUhr=0;
-  function halte(e){clearTimeout(halteUhr);const id=e.pointerId;if(Math.max(e.width||0,e.height||0)>44)return;halteUhr=setTimeout(()=>{
+  function halte(e){clearTimeout(halteUhr);const id=e.pointerId;if(Math.max(e.width||0,e.height||0)>44)return;halteUhr=setTimeout(()=>nachBildern(()=>{
     const q=zeiger.get(id);if(!q||zeiger.size!==1||q.weg>6||schwebt)return;if(zug){if(zug.id!==id||!zug.finger||!['s','f'].includes(zug.art)||zug.form)return;brichAb()}else if(geste?.art!=='finger'||geste.n!==1||geste.zoomt)return;
-    geste={art:'pipette',id};pipetteBei(q.p)},540)}
+    geste={art:'pipette',id};pipetteBei(q.p)}),540)}
   // Eine halbe Sekunde still: Der Zug wird zur Form. Danach zieht der Stift sie noch zurecht.
-  let stillUhr=0,stillBei=null;
-  function still(p){stillBei=p;clearTimeout(stillUhr);if(zug&&(zug.art==='s'||zug.art==='f')&&!fest&&!zug.kante)stillUhr=setTimeout(()=>{
-    if(!zug||zug.form||zug.weg*v.z<26)return;const l=zug.glatt.jetzt(),f=K.erkenne(l,{klein:14/v.z,fang:fangRichtungen()});if(!f||zug.art==='f'&&['linie','bogen','zug'].includes(f.form))return;
+  let stillUhr=0,stillNr=0,stillBei=null;
+  function still(p){stillBei=p;clearTimeout(stillUhr);const nr=++stillNr;if(zug&&(zug.art==='s'||zug.art==='f')&&!fest&&!zug.kante)stillUhr=setTimeout(()=>nachBildern(()=>{
+    if(nr!==stillNr||!zug||zug.form||zug.weg*v.z<26)return;const l=zug.glatt.jetzt(),f=K.erkenne(l,{klein:14/v.z,fang:fangRichtungen()});if(!f||zug.art==='f'&&['linie','bogen','zug'].includes(f.form))return;
     zug.form=f;zug.ende=l.at(-1);zug.mitte=K.schwerpunkt(f.punkte.length>2?f.punkte:[...f.punkte,f.punkte[0]]);zug.urform=f.punkte;zug.druck=l.reduce((s,q)=>s+q[2],0)/l.length;melde('form',{form:f.form});maleNass();if(f.form==='linie')zeigeLaenge(...f.punkte)
-  },420)}
+  }),420)}
   const fangRichtungen=()=>{const f=d.seite.papier;return f==='iso'?[30,90,150]:[0,45,90,135]};
   // In der Perspektive rasten Linien auf die Fluchtpunkte ein.
   function rasteLinie(a,c){const f=d.seite.papier==='flucht'?d.seite.flucht||[]:[];for(const q of f){const w=K.winkel(a,q),u=K.winkel(a,c),x=Math.abs(((u-w)%180+270)%180-90);if(x<4){const l=K.abstand(a,c),t=w*Math.PI/180,s=Math.cos(t)*(c[0]-a[0])+Math.sin(t)*(c[1]-a[1])<0?-1:1;return [a,[a[0]+s*Math.cos(t)*l,a[1]+s*Math.sin(t)*l]]}}return K.rasten(a,c,fangRichtungen())}
