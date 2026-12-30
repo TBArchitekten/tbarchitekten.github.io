@@ -17,6 +17,20 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-30 · Skizzenbuch: Ein Strich bleibt ein Strich, auch wenn das Gerät kurz stockt · Claude
+- Qué cambió y por qué: Ein Browsertest mit WebKit schlug an einem Zweig fehl, der das Skizzenbuch nicht berührt. Wiederholt lief er durch, auch unter Last. Gemessen statt vermutet: Kommt ein Bild erst nach mehr als 420 ms (das Gerät lädt gerade einen Plan), hält die Uhr für «am Ende eines Strichs still halten» das für Stillhalten und macht mitten im Zug eine Form daraus; der Stift war längst weiter.
+  - Die Uhr fragt jetzt erst zwei Bilder später. Bis dahin hat sich jede Bewegung gemeldet, die noch bereitlag; wer sich bewegt hat, hat nicht still gehalten. Dasselbe gilt für den Finger, der still liegen bleibt und die Farbe aufnimmt.
+  - Wer wirklich still hält, bekommt die Form wie bisher, zwei Bilder später.
+- Archivos: `skizzen-tafel.js`, `tests/browser/office-skizzen.chromium.mjs`.
+- Base de datos: keine.
+- Deploy de funciones: keiner.
+- Cómo se probó: neuer Browsertest, bei dem 700 ms lang kein Bild kommt, in Chromium und WebKit; mit dem alten Stand schlägt er fehl, mit dem neuen nicht. Dazu alle Browsertests von Skizzenbuch und Leitidee.
+- Aprendizaje: Ein Test, der einmal fehlschlägt und dann wieder läuft, zeigt oft etwas, das auch Menschen trifft, nur seltener. Erst nachstellen, dann neu starten.
+- Quedó pendiente o sin probar: am iPad mit dem Pencil, während ein großer Plan lädt.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-30 · Produktbibliothek: ein ganzes Paket auf einmal, Kategorie «Heizkörper» · Claude
 - Qué cambió y por qué: Gari, 30.12.2026, zu zwei Vorschlägen: «te digo a las tres que si»; und zu den Produkten, die er unterwegs findet: «si en el reel vienen 10 productos, que haga los 10».
   - **«Unterlagen hochladen» nimmt ein ganzes Paket:** ein ZIP oder einen Ordner mit der Tabelle «Produkte.csv» und den Dateien, bis 40 Produkte. Vor dem Lesen steht da, was vorhanden ist und was fehlt, auch ein «PDF», das in Wahrheit eine Fehlerseite ist. Fehlt etwas, legt man es dazu.
