@@ -34,7 +34,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Wer einem anderen Assistenten einen Auftrag gibt, soll nur verlangen, was er besser kann: finden und laden. Technische Daten liest das Office selbst aus dem Datenblatt, mit der Seite; was sich rechnen lässt, rechnet es. Der Auftrag wurde so auf ein Drittel kürzer. Und eine Liste, die an drei Stellen steht, gehört an eine.
 - Quedó pendiente o sin probar: das erste wirkliche Paket.
 - Nachtrag: PR #537 wurde am 30.12.2026 um 04:48 zusammengeführt, die Migration `office_karten_folgen_dem_terminplan` um 04:48 angewendet (Datei und Datenbank gleich), `office-projekt-check` und `office-werkzeug-lesen` ausgeliefert um 04:49; 26 Dateien verglichen, alle gleich. In einer zurückgerollten Transaktion drei wirkliche Terminpläne um sieben Tage verschoben: 45 von 45, 33 von 38 und 45 von 45 Karten gingen mit, die übrigen fünf tragen eine eigene Frist; zurückgeschoben stand alles wie vorher. Die erste Nacht (05:10) lief ohne Fehler. Eine wirkliche Verschiebung mit Karten und eine wirkliche Rechnung stehen noch aus.
-- PR: (siehe Merge)
+- PR: #538
 
 ---
 
