@@ -349,6 +349,7 @@ test('Was im Archiv liegt, bleibt dort: ohne Haken geschieht nichts, mit Haken k
     assert.match(await karte(page,0).locator('[data-paket-kopf]').textContent(),/Griff Oval.*liegt im Archiv/s);assert.doesNotMatch(await karte(page,1).textContent(),/Archiv/);
     await karte(page,0).locator('summary',{hasText:'Ansehen und ändern'}).click();
     assert.equal(await karte(page,0).locator('[data-k="ziel"] option:checked').textContent(),'aus dem Archiv holen: «Griff Oval»');assert.match(await karte(page,0).locator('.pb-warn').textContent(),/^Liegt im Archiv\. Mit «Übernehmen» kommt der Eintrag zurück in die Bibliothek\./);
+    await foto(page,'6-im-archiv');
     if(await karte(page,1).locator('[data-k="kategorie"]').inputValue()==='')await karte(page,1).locator('[data-k="kategorie"]').selectOption('beschlaege');
     await page.locator('[data-import-speichern]',{hasText:'1 Karte übernehmen'}).click();await page.locator('[data-meldung]',{hasText:'1 Karte übernommen.'}).waitFor({timeout:20000});
     assert.deepEqual(await griffe(),[['Griff Oval',true],['Griff Rund',false]],'der archivierte bleibt, wo er ist');
