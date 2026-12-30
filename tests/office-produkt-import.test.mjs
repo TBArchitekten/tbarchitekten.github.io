@@ -95,6 +95,8 @@ test('Vorhandene Einträge: gleicher Hersteller und Typ sind ähnlich, ein ander
   assert.ok(K.aehnlichkeit({name:'GGU 0066',hersteller:'Fenster AG Deutschland GmbH',serie:'GGU'},BIB[0])>=0.8);
   assert.equal(K.aehnlichkeit({name:'Schwingfenster GGU 0066',hersteller:'Fenster AG'},BIB[2]),0,'anderer Hersteller');
   assert.ok(K.gleicheFirma('Fenster AG','FENSTER AG Deutschland GmbH'));
+  // Was viele Firmen im Namen tragen, macht zwei nicht zu einer; ohne es ist es dieselbe.
+  assert.ok(!K.gleicheFirma('Ceramica Nord','Ceràmica Süd'));assert.ok(!K.gleicheFirma('Terrazzo Nord GmbH','Terrazzo-Beton GmbH'));assert.ok(K.gleicheFirma('Rubinetterie Rohrwerk','Rohrwerk'));assert.ok(K.gleicheFirma('Terrazzo-Beton GmbH','Terrazzo Beton'));
   const k=K.kandidaten(GELESEN[0].ergebnis.produkte,BIB);
   assert.deepEqual(k.map(e=>e.id),[BIB[0].id]);
 });
@@ -197,7 +199,7 @@ test('Seite: Unterlagen hochladen statt eines einzelnen Datenblatts, auch im Pro
   assert.match(ui,/dokument_id:m\.seite&&dokId\[m\.datei\]\?dokId\[m\.datei\]:null/);
   assert.match(ui,/const dok=await speichereDokument\(eintrag\.id,datei,'bild',null,false\);/);
   assert.match(ui,/if\(error\.code!=='23505'\|\|versuch\)throw/,'ein belegter Code wird einmal neu vergeben');
-  for(const s of ['./kosten-rechnen.js?v=office10','./kosten-pool.js?v=office6','./vergabe-preise.js?v=3','./produktbibliothek-import.js?v=1','./produktbibliothek.js?v=office22'])
+  for(const s of ['./kosten-rechnen.js?v=office10','./kosten-pool.js?v=office6','./vergabe-preise.js?v=3','./produktbibliothek-import.js?v=2','./produktbibliothek.js?v=office23'])
     assert.ok(html.includes(s),s);
   assert.ok(html.indexOf('produktbibliothek-import.js')<html.indexOf('produktbibliothek.js?v='),'der Kern vor der Seite');
   assert.match(read('produktbibliothek.css'),/\.pb-thumb\[aria-pressed="true"\]\{border:2px solid var\(--m-blue\)/);

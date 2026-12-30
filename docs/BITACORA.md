@@ -17,6 +17,27 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-30 · Produktbibliothek: Karten und Blätter zeigen das ganze Produkt · Claude
+- Qué cambió y por qué: Vor dem Aufnehmen der vier Pakete lief alles einmal zur Probe: 38 Produkte und 176 Dateien mit dem echten Werkzeugcode gegen das nachgebaute Office, danach jede Karte und jedes Blatt angesehen. Gari, 30.12.2026: «revisa que salgan todos bien». Was dabei nicht gut war:
+  - **Zwei Firmen wurden eine.** Trugen zwei Hersteller dasselbe allgemeine Wort am Anfang («Ceramica …»), bekam der eine Telefon und E-Mail des anderen. Allgemeine Wörter (Ceramica, Terrazzo, Fliesen, Rubinetterie, Studio …) zählen jetzt nicht mehr; dieselbe Regel gilt im Konnektor, beim Paket und beim Bearbeiten.
+  - **Ein fremder Preis auf der Karte.** Neun Armaturen ohne Preis zeigten die Listenpreise ihrer Nachbarn. Ohne eigenen Preis zeigt eine Karte jetzt nur, was das Büro für die Familie angesetzt oder bezahlt hat; Listenpreise anderer Produkte klappen auf dem Blatt auf.
+  - **Halbe Produkte.** Von Armaturen und Heizkörpern war nur die Mitte zu sehen. Ein Produkt vor glattem Grund steht jetzt ganz in der Karte, und sein Grund läuft bis an den Rand weiter; Räume füllen die Karte wie bisher. Auf dem Blatt steht das Foto in seinem eigenen Format.
+  - **Produktblatt:** technische Angaben in zwei Spalten statt vier, Werte linksbündig; Fotos und fremde Listenpreise zugeklappt; die Notiz des Herstellers mit ihren Links; vom Preis direkt auf die Seite der Preisliste; Beträge mit Cent; «ohne Einbau» statt «ohne Verlegung», wo nichts verlegt wird.
+  - **Telefon:** Kategorien in einer Zeile, Preise als Blöcke, die Leistung eines Heizkörpers ganz im Bild, Angaben und Preise vor Hersteller und Dokumenten.
+  - **Adresse:** `?kategorie=` öffnet eine Kategorie; vom Blatt geht es in die Kategorie des Produkts zurück.
+  - **Konnektor:** Kommt eine Firma neu in den Katalog, hängen Produkte, die sie schon hatte, ab dann an ihr.
+- Archivos: `produktbibliothek.{js,css}`, `produktbibliothek-import.js` und seine Kopie in `_office/`, `supabase/functions/office-mcp/office-produkte.mjs`, `docs/PRODUKTBIBLIOTHEK.md`, `docs/ESTADO.md`, Tests.
+- Base de datos: keine.
+- Deploy de funciones: `office-mcp`, nach der Zusammenführung.
+- Cómo se probó: die Generalprobe mit den wirklichen Paketen (sie liegen nicht im Repo), am Rechner und am Telefon; ein neuer Browsertest mit erfundenen Produkten für jeden der Punkte; der Weg des Konnektors gegen das echte Schema.
+- Aprendizaje: Erst mit vielen Einträgen auf einmal zeigt eine Seite, was sie falsch macht. Eine Probe mit allen kostet eine Minute, ein falscher Kontakt im Katalog fällt womöglich erst beim Anruf auf.
+- Quedó pendiente o sin probar: das Aufnehmen selbst; es folgt nach dieser Zusammenführung.
+- Nachtrag zu #540 (zusammengeführt um 10:06): Die 23 geänderten Dateien sind live, geprüft um 10:09.
+- Nachtrag zu #541 (zusammengeführt um 10:25): Die Migration `20261230113000_office_produkte_kamine.sql` ist seit 10:26 angewendet (dort `20261230092603`, Text gleich), die drei Funktionen sind seit 10:27 ausgeliefert (401 ohne Anmeldung). Die neuen Werkzeuge erscheinen in einem laufenden Chat nicht sofort: Claude merkt sich die Liste der Werkzeuge eines Konnektors eine Weile.
+- PR: #542
+
+---
+
 ### 2026-12-30 · Produktbibliothek: Produkte aus einem Chat mit Claude, und «Kamine und Öfen» · Claude
 - Qué cambió y por qué: Gari, 30.12.2026, 09:49, mit drei weiteren Paketen: «Agrega tú este y los otros zip que te estoy pasando al Produktbibliothek y revisa que salgan todos bien».
   - **Drei Werkzeuge im Konnektor des Office** (`office-mcp`): `search_products` sucht in der Bibliothek, `add_products` legt Produkte und Hersteller an oder ergänzt sie, `add_product_files` trägt Datenblätter und Fotos ein. Damit genügt im Chat mit Claude ein Satz: «Nimm das in die Produktbibliothek auf.» Es gelten die Regeln der Seite: alles als «Entwurf», Preise netto mit Quelle, jede Angabe mit Seite und Dokument; was in der Bibliothek steht, bleibt, und zweimal dasselbe ergibt nichts doppelt, auch nach einem Abbruch.
