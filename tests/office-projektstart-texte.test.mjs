@@ -182,7 +182,7 @@ test('Kick-off und Listen: Lieferumfang ↔ Eingang, Rückfragen → Fragenliste
 test('Seite: Texte eingebunden, Ansicht «text», alle Arten mit Zeilen, Karten statt «Noch nicht gebaut»',()=>{
   const html=read('projektdokumente.html'),js=read('projektdokumente.js'),css=read('projektdokumente.css');
   assert.ok(html.indexOf('projektdokumente-texte.js?v=office5')>0&&html.indexOf('projektdokumente-texte.js?v=')<html.indexOf('projektdokumente.js?v='),'Texte vor der Seite');
-  assert.match(html,/projektdokumente\.js\?v=office60/);assert.match(html,/projektdokumente\.css\?v=office30/);
+  assert.match(html,/projektdokumente\.js\?v=office61/);assert.match(html,/projektdokumente\.css\?v=office30/);
   assert.match(js,/const ARTEN=\[\.\.\.K\.ARTEN,\.\.\.TEXTE\];/);
   assert.ok(!/for\(const a of K\.ARTEN\)|K\.ARTEN\.(some|flatMap|map)/.test(js),'Schleifen über alle Arten, auch die Texte');
   assert.match(js,/else if\(istText\(liste\)\)\{/);
