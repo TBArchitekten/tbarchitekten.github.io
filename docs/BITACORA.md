@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-30 · Produktbibliothek: Was archiviert ist, kommt nicht von selbst wieder · Claude
+- Qué cambió y por qué: Beim ersten Lauf des neuen Wegs (#543) fiel auf: Wer ein Produkt archiviert, bekäme es als neuen Eintrag zurück, sobald ein Paket es noch einmal mitbringt. Das ist bald der Fall, denn dieselben Posts werden mehrmals geteilt.
+  - **Auf der Seite:** Ein archiviertes Produkt ist im Paket nicht angehakt und trägt «liegt im Archiv». Mit Haken kommt der alte Eintrag zurück und wird ergänzt; ein zweiter entsteht nie.
+  - **Im Konnektor:** `add_products` lässt es im Archiv, meldet den Stand «im Archiv» und sagt dem Assistenten, dass er es nennen soll.
+- Archivos: `produktbibliothek.js`, `produktbibliothek-import.js` und seine Kopie in `_office/`, `supabase/functions/office-mcp/{index.ts,office-produkte.mjs}`, `docs/PRODUKTBIBLIOTHEK.md`, `docs/OFFICE-CONNECTOR.md`, Tests.
+- Base de datos: keine.
+- Deploy de funciones: `office-mcp`, nach der Zusammenführung.
+- Cómo se probó: neuer Browsertest (ohne Haken, mit Haken), Einheitstests, der Weg des Konnektors gegen das echte Schema.
+- Aprendizaje: Jeder Weg hinein muss kennen, was jemand schon weggelegt hat.
+- Quedó pendiente o sin probar: nichts.
+- Nachtrag zu #543: Gari hat die Migration um 12:08 bestätigt («Haz la tabla nueva :) . Tienes el sí mío»). Sie ist seit 12:08 angewendet (dort `20261230110850`, Text gleich), `office-mcp` seit 12:10 ausgeliefert (401 ohne Anmeldung). Live geprüft mit einem Paket, das schon da war: sechs Produkte «schon da», keine Datei, nichts doppelt.
+- Nachtrag zu #544 (zusammengeführt um 12:04): Die 17 geänderten Dateien sind live, geprüft um 12:07.
+- PR: #545
+
+---
+
 ### 2026-12-30 · Produktbibliothek: ein Paket schnell durchsehen · Claude
 - Qué cambió y por qué: Nach dem Aufnehmen der ersten Pakete geht es ans Durchsehen: behalten oder archivieren. Dafür musste man jedes Produktblatt öffnen, archivieren, bestätigen und wieder in die Liste gehen, und die begann oben.
   - **Archivieren auf der Karte.** Ein Entwurf, den noch kein Projekt verwendet, geht mit einem Tipp ins Archiv. Statt einer Rückfrage steht unten «… ist im Archiv» mit «Zurückholen». Geprüftes und Verwendetes archiviert man weiter auf dem Produktblatt, mit Rückfrage. Im Archiv steht «Zurückholen» auf jeder Karte.

@@ -52,6 +52,9 @@ test('Klappt ein Produkt nicht, kommen die anderen trotzdem, und derselbe Aufruf
     // Was noch nicht angekommen ist, behält seinen Platz: dieselbe Adresse, nichts steht zweimal in der Liste.
     assert.equal(zeilen.office_produkt_ablage.length,2);assert.equal(zwei.dateien.find(d=>d.produkt==='Lamella Plan').url,r.dateien[0].url);assert.deepEqual(Object.keys(r.dateien[0]),['produkt','name','mime','url']);
     const e=await t.addProductFiles();assert.deepEqual([e.gespeichert,e.nicht_angekommen],[0,['Datenblatt.pdf','Datenblatt.pdf']]);zeilen.office_produkt_ablage=[];assert.match((await t.addProductFiles()).hinweis,/Es wartet keine Datei/);
+    // Was jemand archiviert hat, bleibt archiviert: kein neuer Eintrag, keine Datei, und der Assistent erfährt es.
+    zeilen.office_produkte.find(z=>z.name==='Kugel').archiviert=true;const drei=await t.addProducts(paket);
+    assert.deepEqual([drei.produkte.map(p=>[p.name,p.stand,p.dateien]),zeilen.office_produkte.length],[[['Kugel','im Archiv',0],['Lamella Plan','schon da',1]],2]);assert.match(drei.im_archiv,/^Im Büro archiviert und deshalb nicht noch einmal angelegt: «Kugel»\./);assert.equal(zwei.im_archiv,undefined);
   }finally{console.error=laut}
 });
 

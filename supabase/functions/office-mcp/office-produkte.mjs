@@ -82,8 +82,8 @@ export function pruefePaket(a){
 /** @param {{sb:any,userId:string,uuid?:()=>string}} o */
 export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID()}){
   if(!sb||!userId)throw new TypeError('office_produkte_context_required');
-  const bibliothek=async()=>must(await alle(()=>sb.from('office_produkte').select('id,typ,kategorie,name,hersteller,hersteller_id,serie,familie,beschreibung,farbe,merkmale,fehlend,quelle_url,status')
-    .eq('archiviert',false).order('id')),'Produkte');
+  const mitArchiv=async()=>must(await alle(()=>sb.from('office_produkte').select('id,typ,kategorie,name,hersteller,hersteller_id,serie,familie,beschreibung,farbe,merkmale,fehlend,quelle_url,status,archiviert').order('id')),'Produkte');
+  const bibliothek=async()=>(await mitArchiv()).filter(e=>!e.archiviert);
   const katalog=async()=>must(await alle(()=>sb.from('office_hersteller').select('id,firma,kategorien,website,adresse,telefon,email,ansprechpartner,notiz').eq('archiviert',false).order('id')),'Hersteller');
   // Trägt ein, was in der Ablage angekommen ist, und nennt, was noch fehlt (Migration 20261230120000).
   const eintragen=async()=>must(await sb.rpc('office_produkt_dateien_eintragen'),'Dateien');
@@ -126,7 +126,10 @@ export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(
   }
 
   // Ein Produkt mit seinen Preisen; die Dateien bekommen hier schon ihre Nummer, damit jede Angabe auf ihr Dokument zeigt.
-  async function produktAblegen(p,bestand,firmen){
+  async function produktAblegen(p,bestand,firmen,archiv){
+    // Was jemand im Büro weggelegt hat, kommt nicht als neuer Eintrag wieder.
+    const weg=bestand.some(e=>e.typ==='produkt'&&dasselbe(p,e))?null:IMP.imArchiv(p,archiv);
+    if(weg)return {eintrag:{name:weg.name,hersteller:weg.hersteller,id:weg.id,link:SEITE+weg.id,stand:'im Archiv',preise:0,dateien:0},laden:[]};
     const alt=bestand.find(e=>e.typ==='produkt'&&dasselbe(p,e)),id=alt?.id||uuid(),firma=firmen.find(f=>gleicheFirma(f.firma,p.hersteller));
     const da=alt?must(await sb.from('office_produkt_dokumente').select('id,name,size_bytes').eq('produkt_id',id).limit(200),'Dokumente'):[];
     // Was beim letzten Mal nicht angekommen ist, behält Kennung und Platz: Die Angaben zeigen schon darauf.
@@ -167,13 +170,14 @@ export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(
   async function addProducts(a={}){
     const paket=pruefePaket(paketAus(a));
     await eintragen();
-    const bestand=await bibliothek(),firmen=await katalog();
+    const stand=await mitArchiv(),bestand=stand.filter(e=>!e.archiviert),archiv=stand.filter(e=>e.archiviert),firmen=await katalog();
     const hersteller=await firmenAblegen(paket,firmen,bestand),produkte=[],dateien=[],nicht=[];
     for(const p of paket.produkte){
-      try{const r=await produktAblegen(p,bestand,firmen);produkte.push(r.eintrag);dateien.push(...r.laden)}
+      try{const r=await produktAblegen(p,bestand,firmen,archiv);produkte.push(r.eintrag);dateien.push(...r.laden)}
       catch(e){console.error('office_produkt_nicht_abgelegt',e instanceof Error?e.message:String(e));nicht.push(p.name)}
     }
-    return {hersteller,produkte,...(nicht.length?{nicht_abgelegt:nicht,noch_einmal:'Derselbe Aufruf macht dort weiter, ohne etwas zu verdoppeln.'}:{}),dateien,
+    const weg=produkte.filter(p=>p.stand==='im Archiv').map(p=>'«'+p.name+'»');
+    return {hersteller,produkte,...(weg.length?{im_archiv:'Im Büro archiviert und deshalb nicht noch einmal angelegt: '+weg.join(', ')+'. Zurück in die Bibliothek holt man das im Office, unter «Archiv».'}:{}),...(nicht.length?{nicht_abgelegt:nicht,noch_einmal:'Derselbe Aufruf macht dort weiter, ohne etwas zu verdoppeln.'}:{}),dateien,
       weiter:dateien.length?'Jede Datei mit PUT an ihre url schicken (Inhalt = die Datei, Content-Type = mime; zwei Stunden gültig). Danach einmal add_product_files, ohne Angaben.':'Alle Dateien liegen schon in der Bibliothek.'};
   }
 

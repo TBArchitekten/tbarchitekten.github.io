@@ -101,6 +101,13 @@ test('Vorhandene Einträge: gleicher Hersteller und Typ sind ähnlich, ein ander
   assert.deepEqual(k.map(e=>e.id),[BIB[0].id]);
 });
 
+test('Im Archiv: derselbe Name derselben Firma, auch anders geschrieben; ein anderes Modell und ein aktiver Eintrag nicht',()=>{
+  const b=[{id:1,typ:'produkt',name:'Griff Oval',hersteller:'Beschlag Werk',archiviert:true},{id:2,typ:'produkt',name:'Griff Rund',hersteller:'Beschlag Werk',archiviert:false},{id:3,typ:'leistung',name:'Griff montieren',archiviert:true}];
+  assert.equal(K.imArchiv({name:'griff  OVAL',hersteller:'Beschlag Werk GmbH'},b).id,1);assert.equal(K.imArchiv({name:'Griff Oval'},b).id,1);
+  for(const p of [{name:'Griff Oval',hersteller:'Rohrwerk'},{name:'Griff Rund',hersteller:'Beschlag Werk'},{name:'Griff Oval 2',hersteller:'Beschlag Werk'},{name:'Griff montieren'},{name:''},null])assert.equal(K.imArchiv(p,b),null,JSON.stringify(p));
+  assert.equal(K.imArchiv({name:'Griff Oval'},undefined),null);
+});
+
 test('Ordnen: Produkte mit ref, Unterlagen ohne Produkt, ähnliche Einträge; nicht Gelesenes fehlt',()=>{
   const e=K.ordnenEingabe(GELESEN,BIB);
   assert.deepEqual(e.produkte.map(p=>p.ref),['D1P1','D2P1','D2P2']);
@@ -199,7 +206,7 @@ test('Seite: Unterlagen hochladen statt eines einzelnen Datenblatts, auch im Pro
   assert.match(ui,/dokument_id:m\.seite&&dokId\[m\.datei\]\?dokId\[m\.datei\]:null/);
   assert.match(ui,/const dok=await speichereDokument\(eintrag\.id,datei,'bild',null,false\);/);
   assert.match(ui,/if\(error\.code!=='23505'\|\|versuch\)throw/,'ein belegter Code wird einmal neu vergeben');
-  for(const s of ['./kosten-rechnen.js?v=office10','./kosten-pool.js?v=office6','./vergabe-preise.js?v=3','./produktbibliothek-import.js?v=2','./produktbibliothek.js?v=office25'])
+  for(const s of ['./kosten-rechnen.js?v=office10','./kosten-pool.js?v=office6','./vergabe-preise.js?v=3','./produktbibliothek-import.js?v=3','./produktbibliothek.js?v=office26'])
     assert.ok(html.includes(s),s);
   assert.ok(html.indexOf('produktbibliothek-import.js')<html.indexOf('produktbibliothek.js?v='),'der Kern vor der Seite');
   assert.match(read('produktbibliothek.css'),/\.pb-thumb\[aria-pressed="true"\]\{border:2px solid var\(--m-blue\)/);

@@ -164,6 +164,12 @@ function kandidaten(produkte,bibliothek,{schwelle=0.45,max=40}={}){
   return out.sort((a,b)=>b.score-a.score||String(a.e.name).localeCompare(String(b.e.name),'de')).slice(0,max).map(x=>x.e);
 }
 
+/** Dasselbe Produkt im Archiv: Jemand hat es weggelegt. Es kommt nicht als neuer Eintrag wieder, sondern nur, wenn man es zurückholt. */
+function imArchiv(p,bibliothek){
+  const gleich=e=>falten(e.name)===falten(p?.name)&&(!p.hersteller||!e.hersteller||falten(p.hersteller)===falten(e.hersteller)||gleicheFirma(p.hersteller,e.hersteller));
+  return falten(p?.name)?(bibliothek||[]).find(e=>e.archiviert&&e.typ!=='leistung'&&gleich(e))||null:null;
+}
+
 // ---------- Ordnen ----------
 const ref=(i,j)=>'D'+(i+1)+(j==null?'':'P'+(j+1));
 /** Was «ordnen» bekommt: die gelesenen Produkte, Unterlagen ohne eigenes Produkt und ähnliche Einträge. */
@@ -251,5 +257,5 @@ function naechsterFreierCode(kurz,benutzt){
 }
 
 return Object.freeze({MAX_LESEN,MAX_DATEI,MAX_DATEIEN,MIMES,falten,woerter,gleicheFirma,dateiPlan,seitenText,bildBoxen,waehleBoxen,
-  erwaehnungsSeiten,aehnlichkeit,kandidaten,ordnenEingabe,gruppenOhneKi,karte,merkmaleMischen,naechsterFreierCode});
+  erwaehnungsSeiten,aehnlichkeit,kandidaten,imArchiv,ordnenEingabe,gruppenOhneKi,karte,merkmaleMischen,naechsterFreierCode});
 });
