@@ -29,7 +29,29 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: am echten Schema zwölf Fälle, jeder vor einer Anfrage und an einer Datei: Person, Besucher, Dienst, App mit und ohne Ausweis, falscher und leerer Ausweis, Claude mit einer und zwei Adressen, eine gelöschte App, eine unbekannte und eine, deren Adresse nur so ähnlich heißt. Dazu im CI gegen die echten Dienste (Datenbank-Schnittstelle, Dateien, Anmeldung): Der Konnektor für die Muster läuft mit seinem eigenen Code und liest Übersicht, Suche, Produkt und Datenblatt. Ein Test hält die Liste der Funktionen vollständig, auch für künftige.
 - Aprendizaje: Eine Funktion, die vor jeder Anfrage läuft, hat drei Leser mit verschiedenen Rechten; Besucher und Dienst dürfen das Schema `private` nicht betreten. Darum ist sie für alle ohne App nach der ersten Zeile fertig und braucht dort nichts.
 - Quedó pendiente o sin probar: der erste Aufruf eines Assistenten nach der Umstellung.
+- Nachtrag zu #538 (zusammengeführt um 08:38): Die Migration `20261230083000_office_produkte_heizkoerper.sql` ist seit 08:38 angewendet (dort `20261230073844`); beide Prüfregeln und die Prüfung der Vorschläge lesen die eine Liste, 72 Produkte und 58 Firmen sind unverändert. `office-produkt-ai` und `office-muster-mcp` sind seit 08:40 ausgeliefert (401 ohne Anmeldung); alle 29 Dateien der Seiten sind live.
 - PR: (siehe Merge)
+
+---
+
+### 2026-12-30 · Produktbibliothek: ein ganzes Paket auf einmal, Kategorie «Heizkörper» · Claude
+- Qué cambió y por qué: Gari, 30.12.2026, zu zwei Vorschlägen: «te digo a las tres que si»; und zu den Produkten, die er unterwegs findet: «si en el reel vienen 10 productos, que haga los 10».
+  - **«Unterlagen hochladen» nimmt ein ganzes Paket:** ein ZIP oder einen Ordner mit der Tabelle «Produkte.csv» und den Dateien, bis 40 Produkte. Vor dem Lesen steht da, was vorhanden ist und was fehlt, auch ein «PDF», das in Wahrheit eine Fehlerseite ist. Fehlt etwas, legt man es dazu.
+  - **Je Produkt ein Datenblatt, gezielt gelesen.** Das Office weiß, welches Produkt und welche Größe gemeint sind; aus einem dicken Katalog gehen nur die Seiten mit, die es nennen. Beschreibt das PDF ein anderes Produkt, sagt die Karte es, und das PDF bleibt draußen.
+  - **Zehn Karten auf einen Blick:** Bild, Name, Preis und was offen ist. Aufgeklappt ist nur, wo jemand entscheiden muss. Neues kommt als «Entwurf»; wer die Daten verglichen hat, setzt «geprüft», auf der Karte oder später mit einem Knopf auf dem Produktblatt.
+  - **Preis:** Die Bibliothek führt netto. Brutto wird umgerechnet, und das steht dabei; ohne Angabe wird gefragt. Die Quelle eines Preises ist jetzt ein Link, ebenso die Seite des Herstellers.
+  - **Kontakt:** Neue Firmen kommen in den Herstellerkatalog, vorhandene bekommen nur, was ihnen fehlt.
+  - **Heizkörper:** eigene Kategorie (Kürzel HK). Das Produktblatt rechnet aus der Normleistung, was bei 55/45 und 45/35 °C bleibt, für Raum und Bad; mit einer Wärmepumpe ist das die Zahl, auf die es ankommt.
+  - **Mehrere Fotos** je Produkt, zum Antippen; große werden beim Speichern kleiner.
+  - Dazu: Fehlermeldungen aus dem Browser nennen die Fassung des Skripts, das zur Seite gehört, nicht die der ersten Datei.
+- Archivos: `produktbibliothek-paket.js`, `heizleistung.js` (neu); `produktbibliothek.{html,css,js}`, `herstellerkatalog.js`, `aufbauten-dialog.js`, `projektdokumente-zahlen.js`, `app/app.js`, `shared/fehler-melden.js`, `office-produkt-ai/`, `office-muster-mcp/office-muster.mjs`, Anleitungen, Tests (neu: `tests/office-produkt-paket.test.mjs`, `tests/browser/office-produkt-paket.chromium.mjs`, `tests/sql/office-produkt-kategorien-acceptance.sql`).
+- Base de datos: `20261230083000_office_produkte_heizkoerper.sql` (OK von Gari für genau diese Änderung): Die Kategorien stehen jetzt einmal, in `private.office_produkt_kategorien()`; die beiden Prüfregeln und die Prüfung der Vorschläge lesen sie dort. Eine weitere Kategorie ist künftig nur ein neuer Eintrag in dieser Funktion. Noch nicht angewendet, nach dem Zusammenführen.
+- Deploy de funciones: `office-produkt-ai office-muster-mcp` nach dem Zusammenführen, noch nicht geschehen.
+- Cómo se probó: Die Tabelle so, wie sie wirklich ankommt: andere Trenner und Spaltennamen, Markdown, Zeichen aus Windows, fehlende und doppelte Nummern, «nicht gefunden», Preise in 18 Schreibweisen. Im Browser (Chromium und Safari) vom ZIP bis zum Produktblatt mit vier erfundenen Produkten: abgebrochene Verbindung mitten im Speichern, voller Dienst, dasselbe Paket zweimal; nichts entsteht doppelt. Die Heizleistung gegen veröffentlichte Werte eines Herstellers: Abweichung höchstens 4 W.
+- Aprendizaje: Wer einem anderen Assistenten einen Auftrag gibt, soll nur verlangen, was er besser kann: finden und laden. Technische Daten liest das Office selbst aus dem Datenblatt, mit der Seite; was sich rechnen lässt, rechnet es. Der Auftrag wurde so auf ein Drittel kürzer. Und eine Liste, die an drei Stellen steht, gehört an eine.
+- Quedó pendiente o sin probar: das erste wirkliche Paket.
+- Nachtrag: PR #537 wurde am 30.12.2026 um 04:48 zusammengeführt, die Migration `office_karten_folgen_dem_terminplan` um 04:48 angewendet (Datei und Datenbank gleich), `office-projekt-check` und `office-werkzeug-lesen` ausgeliefert um 04:49; 26 Dateien verglichen, alle gleich. In einer zurückgerollten Transaktion drei wirkliche Terminpläne um sieben Tage verschoben: 45 von 45, 33 von 38 und 45 von 45 Karten gingen mit, die übrigen fünf tragen eine eigene Frist; zurückgeschoben stand alles wie vorher. Die erste Nacht (05:10) lief ohne Fehler. Eine wirkliche Verschiebung mit Karten und eine wirkliche Rechnung stehen noch aus.
+- PR: #538
 
 ---
 
