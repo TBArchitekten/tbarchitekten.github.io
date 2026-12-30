@@ -52,10 +52,10 @@ test('meldet einen Skriptfehler mit Ort im Code (Version bleibt) und Seite ohne 
 test('Die Fassung ist die des Skripts, das zur Seite gehört, nicht die der ersten Datei',async()=>{
   const fassung=async(pathname,skripte)=>{const {handlers,calls}=seite({pathname,skripte});handlers.error({message:'x ist nicht da',filename:'https://office.example/a.js',lineno:1,colno:1});await warten();return calls[0].args.p_version};
   const vorn=['./office-config.js?v=1','./shared/netz.js?v=1'];
-  assert.equal(await fassung('/produktbibliothek.html',[...vorn,'./produktbibliothek-import.js?v=1','./produktbibliothek.js?v=office20','./karten-verweis.js?v=3']),'produktbibliothek.js?v=office20');
-  assert.equal(await fassung('/app/',['../office-config.js?v=1','./app.js?v=office140','./office-nachrichten.js?v=7']),'app.js?v=office140');
-  assert.equal(await fassung('/pages/',['../office-config.js?v=1','pages.js?v=33']),'pages.js?v=33');
-  assert.equal(await fassung('/anleitung.html',[...vorn,'./handbuch.js?v=4']),'handbuch.js?v=4','heißt keines wie die Seite, das letzte');
+  assert.equal(await fassung('/beispiel.html',[...vorn,'./beispiel-kern.js?v=1','./beispiel.js?v=2','./beispiel-ende.js?v=3']),'beispiel.js?v=2');
+  assert.equal(await fassung('/app/',['../office-config.js?v=1','./app.js?v=office62','./beispiel-ende.js?v=3']),'app.js?v=office62');
+  assert.equal(await fassung('/pages/',['../office-config.js?v=1','beispiel-kern.js?v=1','pages.js?v=2']),'pages.js?v=2');
+  assert.equal(await fassung('/anleitung.html',[...vorn,'./beispiel.js?v=2']),'beispiel.js?v=2','heißt keines wie die Seite, das letzte');
   assert.equal(await fassung('/leer.html',[]),null);
 });
 
