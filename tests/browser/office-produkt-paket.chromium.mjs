@@ -223,7 +223,7 @@ test('Nur die Marke war bekannt, verkauft wird über Händler: Am Telefon entsch
   const {ctx,page,fehler}=await oeffne('produktbibliothek.html?neu=unterlagen',{width:390,height:844});
   try{
     const heiz=(name,firma,mehr)=>gelesen(produkt(name,firma,{kategorie:'heizkoerper',merkmale:[{feld:'Gewicht',wert:'9 kg',seite:1}],...mehr}));
-    await leser(page,{lesen:{'01_Datenblatt.pdf':heiz('Stufe, einfaches Modul','Rohrwerk'),'02_Datenblatt.pdf':heiz('Serie T [T1M]','Lamellenhaus'),'03_Datenblatt.pdf':heiz('Relief towel warmer','Steinwerk')}});
+    await leser(page,{lesen:{'01_Datenblatt.pdf':heiz('Stufe, einfaches Modul','Rohrwerk'),'02_Datenblatt.pdf':heiz('Serie T [T1M]','Lamellenhaus'),'03_Datenblatt.pdf':{...heiz('Relief towel warmer','Steinwerk'),dokument_art:'preisliste'}}});
     const marke='unsicher: Reel nennt nur die Marke, kein Modell; das Flaggschiff gewählt.';
     await page.setInputFiles('#pbImportDateien',{name:'radiatoren.zip',mimeType:'application/zip',buffer:zip([['Produkte.csv',KOPF.replace(/; /g,';')+
       '01;Stufe (elektrisch);Rohrwerk Radiatori;https://www.rohrwerkradiatori.invalid/en/stufe/;1.428,00 € brutto (inkl. MwSt., zzgl. Versand);Stück;H 120 cm;2026-12-30;https://www.badladen.invalid/stufe;BADLADEN e.K.;Hafenstraße 3, 20000 Hamburg, Deutschland;+49 (0)40-70 980 400;kontakt@badladen.invalid;https://www.badladen.invalid;'+marke+'\n'+
@@ -255,6 +255,10 @@ test('Nur die Marke war bekannt, verkauft wird über Händler: Am Telefon entsch
     await page.locator('.pb-back').click();await page.locator('h1',{hasText:'Produktbibliothek'}).waitFor();assert.equal(await fenster.count(),0);
     await page.goto(adresse('produktbibliothek.html?id='+stufe.id));const box=page.locator('section',{has:page.locator('h2',{hasText:'Hersteller'})}).first();await box.waitFor();
     assert.deepEqual(await box.locator('dd a').evaluateAll(l=>l.map(a=>a.getAttribute('href'))),['https://www.rohrwerkradiatori.invalid','tel:+494070980400','mailto:kontakt@badladen.invalid']);
+    // Die Angaben eines Produkts stehen nur in einer Preisliste: Die Seite führt dorthin, und verglichen wird mit ihr.
+    const relief=d.office_produkte.find(p=>p.name==='Relief & Relief Falte'),liste=d.office_produkt_dokumente.find(x=>x.produkt_id===relief.id&&x.art==='preisliste');
+    await page.goto(adresse('produktbibliothek.html?id='+relief.id));await page.locator('[data-geprueft]').waitFor();
+    assert.deepEqual([await page.locator('[data-seite]').first().getAttribute('data-dok'),await page.locator('[data-geprueft]').textContent()],[liste.id,'Mit der Unterlage verglichen: geprüft']);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });

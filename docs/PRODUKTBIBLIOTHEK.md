@@ -4,7 +4,7 @@ Werkzeuge › Produktbibliothek und im Projekt der Reiter «Produkte» in Work.
 
 ## Wozu
 
-Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbeläge, Decken, Fassade, Fenster und Türen, Sanitär, Heizkörper, Licht, Beschläge und Sonstiges. Jedes Produkt hängt an seiner Firma im Herstellerkatalog; Karte und Produktblatt zeigen deren Kontakt.
+Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbeläge, Decken, Fassade, Fenster und Türen, Sanitär, Heizkörper, Kamine und Öfen, Licht, Beschläge und Sonstiges. Jedes Produkt hängt an seiner Firma im Herstellerkatalog; Karte und Produktblatt zeigen deren Kontakt.
 
 ## Ansichten
 

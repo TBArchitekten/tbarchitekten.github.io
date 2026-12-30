@@ -14,6 +14,7 @@ import {Buffer} from "node:buffer";
 import {createOfficeTools,ToolError} from "./office-tools.mjs";
 import {createOfficeAkteTools} from "./office-akte.mjs";
 import {createOfficeWissenTools} from "./office-wissen.mjs";
+import {createOfficeProdukteTools,DOKUMENTARTEN,EINHEITEN,KATEGORIEN,PREISARTEN} from "./office-produkte.mjs";
 import "../_office/vorschriften-themen.js";
 import "../_office/vorschriften-verweis.js";
 import "../_office/vorschriften-laender.js";
@@ -93,13 +94,17 @@ Projektwissen (the shared knowledge pool of each project; the whole project team
 - On request ("pflege el conocimiento", "Wissen pflegen"): read the pages, merge duplicates, update stale statements, resolve or name contradictions, integrate open contributions; then report what changed.
 - Nothing is deleted: every earlier version of a page stays in its history; a decision is replaced by a newer one, never removed.
 - Decisions are made in the Entscheidungsliste. What is «entschieden» there is in the decisions as beschlossen by itself (aus: «Entscheidungsliste …»); cite it on pages as (Entscheidungsliste E-03), never record it again and never replace it.
+Produktbibliothek (products, data sheets, prices and makers of the whole office):
+- When the person hands over products to keep (a package with a table, data sheets and photos, or what was researched in the chat): read every data sheet yourself, then add_products, PUT the files to the addresses it returns, then add_product_files. Everything enters as «Entwurf»: a person checks it in the Office; never call it checked.
+- Only what the sources say, in German, each Merkmal with its page. Prices are net euros with their source and date: convert a gross German price (divide by 1.19) and say so in kommentar; a price in another currency, or one that names neither net nor gross, is no price: say it in fehlend. A shop is not the maker: its price is a «Händlerpreis» (kommentar), its contact goes into the maker's ansprechpartner as «Vertrieb in Deutschland: …». If a source names only the brand and the model is your choice, say so in the maker's notiz, with the link to the source.
+- Heizkörper use these Merkmale names, so the Office can compute the output for a heat pump: «Wärmeleistung 75/65/20 °C», «Wärmeleistung 55/45/20 °C», «Heizkörperexponent»; the size stands in the value («587 W (1800 × 500 mm)»).
 - Diagnostics are private to the signed-in account and omit message contents. Never infer colleague access from an admin role.\n- Keep tool calls lean: read_file is paged (next_offset).`;
 
 const text=(value:unknown)=>({content:[{type:"text" as const,text:typeof value==="string"?value:JSON.stringify(value)}]});
 const READ={readOnlyHint:true,destructiveHint:false,openWorldHint:false};
 const WRITE={readOnlyHint:false,destructiveHint:false,openWorldHint:false};
 
-function buildServer(tools:ReturnType<typeof createOfficeTools>,akte:ReturnType<typeof createOfficeAkteTools>,wissen:ReturnType<typeof createOfficeWissenTools>,recht:(a:any)=>Promise<unknown>,urteile:(a:any)=>Promise<unknown>){
+function buildServer(tools:ReturnType<typeof createOfficeTools>,akte:ReturnType<typeof createOfficeAkteTools>,wissen:ReturnType<typeof createOfficeWissenTools>,produkte:ReturnType<typeof createOfficeProdukteTools>,recht:(a:any)=>Promise<unknown>,urteile:(a:any)=>Promise<unknown>){
   const server=new McpServer({name:"TBA Office",version:"1.0.0"},{instructions:INSTRUCTIONS});
   const run=(fn:(args:any)=>Promise<unknown>)=>async(args:any)=>{
     try{return text(await fn(args||{}))}
@@ -155,6 +160,25 @@ function buildServer(tools:ReturnType<typeof createOfficeTools>,akte:ReturnType<
     inputSchema:z.object({project:z.string(),query:z.string(),limit:z.number().int().min(1).max(30).optional()}),annotations:READ},run(a=>wissen.suchen(a)));
   server.registerTool("read_contribution",{title:"Beitrag lesen",description:"Read one contribution of the Projektwissen unchanged (the source of pages), paged like read_file.",
     inputSchema:z.object({project:z.string(),beitrag_id:z.string(),offset:z.number().int().min(0).optional(),max_chars:z.number().int().min(1000).max(60000).optional()}),annotations:READ},run(a=>wissen.beitragLesen(a)));
+  // Produktbibliothek (30.12.2026): Produkte aus einem Chat aufnehmen; alles kommt als «Entwurf», geprüft wird im Office.
+  server.registerTool("search_products",{title:"Produktbibliothek durchsuchen",description:"Search the office's product library (name, maker, series, properties). Up to three hits come with properties, net prices and documents; more come as a list.",
+    inputSchema:z.object({query:z.string().max(200).optional(),kategorie:z.enum(KATEGORIEN as unknown as [string,...string[]]).optional(),limit:z.number().int().min(1).max(50).optional()}),annotations:READ},run(a=>produkte.searchProducts(a)));
+  server.registerTool("add_products",{title:"Produkte in die Bibliothek aufnehmen",description:"Add products and their makers to the office's product library as «Entwurf» (up to 20 products a call). An entry with the same name and maker is only completed, never overwritten; calling twice adds nothing twice. Texts in German; prices net in euros. The first file with art 'bild' is the picture shown in the library. Pass the fields, or the same object as JSON in text. Returns the entries with links and, per file, an address: PUT the file there (Content-Type = mime), then call add_product_files with the same entries.",
+    inputSchema:z.object({
+      text:z.string().max(400000).optional().describe("Instead of the fields: {\"hersteller\":[…],\"produkte\":[…]} as JSON text"),
+      hersteller:z.array(z.object({firma:z.string(),website:z.string().optional().describe("https, the maker's own site"),adresse:z.string().optional(),telefon:z.string().optional(),email:z.string().optional(),
+        ansprechpartner:z.string().optional().describe("Contact, e.g. 'Vertrieb in Deutschland: Firma, Adresse, Tel. +49 …, name@firma.de'"),notiz:z.string().optional()})).max(40).optional(),
+      produkte:z.array(z.object({name:z.string(),hersteller:z.string().optional(),kategorie:z.enum(KATEGORIEN as unknown as [string,...string[]]),serie:z.string().optional(),
+        familie:z.string().optional().describe("Kind of work in a cost estimate, e.g. 'Feinsteinzeug, Dünnbett'"),beschreibung:z.string().optional().describe("One German sentence"),farbe:z.string().optional().describe("#rrggbb"),
+        quelle_url:z.string().optional().describe("https, the maker's product page"),
+        merkmale:z.array(z.object({feld:z.string(),wert:z.string(),seite:z.number().int().optional(),datei:z.string().optional().describe("Name of the file it stands in")})).max(40).optional(),
+        fehlend:z.array(z.string()).max(20).optional().describe("What planning needs and the sources do not say"),
+        preise:z.array(z.object({betrag:z.number().describe("Net, euros"),einheit:z.enum(EINHEITEN as unknown as [string,...string[]]),stand:z.string().optional().describe("YYYY-MM-DD"),quelle:z.string().optional(),
+          kommentar:z.string().optional(),datei:z.string().optional(),seite:z.number().int().optional(),art:z.enum(PREISARTEN as unknown as [string,...string[]]).optional()})).max(10).optional(),
+        dateien:z.array(z.object({name:z.string(),art:z.enum(DOKUMENTARTEN as unknown as [string,...string[]]),mime:z.enum(["application/pdf","image/jpeg","image/png","image/webp"]),bytes:z.number().int(),
+          seiten:z.number().int().optional(),gelesen:z.boolean().optional().describe("true if you read it")})).max(12).optional()})).max(20).optional()}),annotations:WRITE},run(a=>produkte.addProducts(a)));
+  server.registerTool("add_product_files",{title:"Dateien der Produkte eintragen",description:"After the files of add_products have been uploaded: record them, so data sheets and photos appear with their products. Pass the entries of dateien as they came back (url is not needed), or {\"dateien\":[…]} as JSON in text. Names files that have not arrived.",
+    inputSchema:z.object({text:z.string().max(400000).optional(),dateien:z.array(z.object({produkt_id:z.string(),dokument_id:z.string(),pfad:z.string(),name:z.string(),art:z.string(),seiten:z.number().int().nullable().optional(),gelesen:z.boolean().optional()})).max(240).optional()}),annotations:WRITE},run(a=>produkte.addProductFiles(a)));
   // Vorschriften (25.12.2026): dieselben geprüften Sätze und derselbe Wortlaut wie auf der Seite, damit niemand das Baurecht aus dem Gedächtnis zitiert.
   server.registerTool("search_vorschriften",{title:"Baurecht nach Themen",description:"German building law for the design, by topic: one sentence per rule, checked against the wording in force, with its citation (Bund, Bavaria with its Technische Baubestimmungen and the guidelines on pipes, ventilation, timber, industrial buildings, high-rises and fire brigade access, Landesbauordnung of Baden-Württemberg, VOB/A, VOB/B, DSGVO; compared with the official source every night or once a week). For the other Länder it gives the paragraphs on that topic in their official wording (paragrafen), with checked figures (regeln) where there are any: the Bauordnung of most Länder, for many also garages, places of assembly, shops, neighbour law, monuments and homes; land_hinweis says what the Office does not have: answer only from them. frage: a topic or German words, e.g. 'Rettungswege', 'Abstandsflächen', 'Höhe Geländer', 'Baugenehmigung Fristen'; without frage it lists the topics; 'Was ändert sich 2027?' or 'Änderungen BayBO' gives what is decided or has just changed, old and new sentence side by side (aenderungen). With a project its Land and Gebäudeklasse apply; otherwise pass land. am_haus: what follows for this house when its measures are known (facts of the project, its feasibility study, haus, or the question itself: '5 Geschosse, 12 Wohnungen, oberster Fußboden 13,4 m: Aufzug?'; nicht_eindeutig: ask the person what is meant): Gebäudeklasse, procedure, proofs, escape routes, lift, accessibility …; frage 'Haus prüfen' or 'Was gilt für unser Haus?' gives all of it; aendert_sich in it: what is decided differently for this house from a known day on. A day in the question ('Fristen Bauantrag 11.01.2027') returns the calculated dates (termine); never calculate them yourself. vergleich:true puts Bavaria and Baden-Württemberg side by side, with the same figures in every Land whose building code is here (zahlen_der_laender). Use it before stating any rule of building law, HOAI or Bauvertrag, and cite the stelle. 'ab' means: decided, in force from that day ('beschlossen, noch nicht verkündet': the day is not known yet); 'bis': in force until that day.",
     inputSchema:z.object({frage:z.string().max(400).optional(),project:z.string().optional().describe("Project name or number"),land:z.string().optional().describe("e.g. 'Bayern', 'BW'"),gebaeudeklasse:z.number().int().min(1).max(5).optional(),vergleich:z.boolean().optional(),
@@ -189,6 +213,7 @@ Deno.serve(async(req:Request)=>{
   const akte=createOfficeAkteTools({sb,userId:person.id,base:tools});
   // Projektwissen nur mit ausdrücklicher Mitgliedschaft im Projektteam, dieselbe Prüfung wie die Projektakte.
   const wissen=createOfficeWissenTools({sb,userId:person.id,scope:akte.scopedProject});
+  const produkte=createOfficeProdukteTools({sb,userId:person.id});
   const recht=async(a:any)=>{
     const p=a.project?await tools.resolveProject(a.project):null;
     return vorschriftenLesen(sb,a,{K:(globalThis as any).TBA_VORSCHRIFTEN,projekt:p?{id:p.id,name:[p.number,p.name].filter(Boolean).join(" · ")}:null});
@@ -198,7 +223,7 @@ Deno.serve(async(req:Request)=>{
     if(a.stelle&&!q?.norm)return {status:"stelle_unbekannt",hinweis:"Diese Vorschrift hat das Office nicht. Nur Bundesrecht und bayerisches Recht."};
     return await nachfragen(q,{url:SUPABASE_URL,key,authorization:"Bearer "+token})||{status:"nicht_verfuegbar",hinweis:"Die Datenbanken der Gerichte sind gerade nicht erreichbar. Nichts aus dem Gedächtnis ergänzen."};
   };
-  const handler=createMcpHandler(()=>buildServer(tools,akte,wissen,recht,urteile));
+  const handler=createMcpHandler(()=>buildServer(tools,akte,wissen,produkte,recht,urteile));
   const res=await handler.fetch(req);
   const headers=new Headers(res.headers);for(const [k,v] of Object.entries(CORS))headers.set(k,v);
   return new Response(res.body,{status:res.status,statusText:res.statusText,headers});

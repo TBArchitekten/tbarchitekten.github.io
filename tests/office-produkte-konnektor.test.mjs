@@ -1,0 +1,65 @@
+// Produkte aus einem Chat in die Bibliothek (30.12.2026, Claude): was der Konnektor des Office annimmt, bevor er etwas schreibt, und was er
+// nie tut. Der ganze Weg mit Datenbank, Rechten und Dateien läuft in tests/local/office-produkte-konnektor.local.mjs. Firmen sind erfunden.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createOfficeProdukteTools,pruefePaket,paketAus,KATEGORIEN,EINHEITEN,DOKUMENTARTEN,PREISARTEN} from '../supabase/functions/office-mcp/office-produkte.mjs';
+import {ToolError} from '../supabase/functions/office-mcp/office-tools.mjs';
+const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+const datei={name:'Datenblatt.pdf',art:'datenblatt',mime:'application/pdf',bytes:1200,seiten:2,gelesen:true};
+const gut={name:'Lamella Plan',hersteller:'Wärmewerk',kategorie:'heizkoerper',dateien:[datei],merkmale:[{feld:'Gewicht',wert:'24 kg',seite:2,datei:'Datenblatt.pdf'}],preise:[{betrag:1190.004,einheit:'St',stand:'2026-10-01',datei:'Datenblatt.pdf',seite:1}]};
+const meldung=p=>{try{pruefePaket(p)}catch(e){assert.ok(e instanceof ToolError,String(e));return e.message}return ''};
+
+test('Ein gutes Paket geht durch: Preis auf den Cent, Quelle ist das Dokument, leere Felder sind leer',()=>{
+  const {produkte:[p],hersteller:[h]}=pruefePaket({hersteller:[{firma:' Wärmewerk ',website:'https://waermewerk.invalid',telefon:''}],produkte:[{...gut,fehlend:['Preis',' '],beschreibung:''}]});
+  assert.deepEqual([p.name,p.beschreibung,p.serie,p.fehlend],['Lamella Plan',null,null,['Preis']]);
+  assert.deepEqual(p.preise,[{art:'listenpreis_material',betrag:1190,einheit:'St',stand:'2026-10-01',kommentar:null,seite:1,datei:'Datenblatt.pdf',quelle:'Datenblatt.pdf'}]);
+  assert.deepEqual([h.firma,h.website,h.telefon],['Wärmewerk','https://waermewerk.invalid',null]);
+});
+
+test('Alles, was nicht passt, steht auf einmal da, und geschrieben ist noch nichts',()=>{
+  const t=meldung({hersteller:[{firma:'',website:'www.waermewerk.invalid'}],produkte:[
+    {name:'',kategorie:'moebel',quelle_url:'http://alt.invalid',farbe:'rot'},
+    {...gut,merkmale:[{feld:'Gewicht',wert:'24 kg'},{feld:'gewicht',wert:'25 kg'},{feld:'Maße',wert:'',datei:'fehlt.pdf',seite:'zwei'}],
+      preise:[{betrag:0,einheit:'Stück',stand:'10/2026'},{betrag:'auf Anfrage',einheit:'St',quelle:'Preisliste'}],dateien:[datei,{...datei,bytes:30*1024*1024},{name:'Plan.dwg',art:'plan',mime:'image/vnd.dwg',bytes:5}]},gut,gut]});
+  for(const satz of ['Noch nichts geschrieben','Hersteller 1: firma fehlt','Hersteller 1: website muss mit https:// beginnen','Produkt 1: name fehlt','Produkt 1: kategorie ist eine von bodenbelag','quelle_url muss mit https:// beginnen','farbe als Hex-Farbe',
+    'Produkt 2 («Lamella Plan»): ein Merkmal steht doppelt','Merkmal 3: wert fehlt','die Datei «fehlt.pdf» steht nicht unter dateien','seite muss eine ganze Zahl sein','Preis 1: betrag ist eine Zahl über 0','Preis 1: einheit ist eine von m²','Preis 1: stand als JJJJ-MM-TT','Preis 1: quelle fehlt',
+    'Preis 2: betrag ist eine Zahl über 0','zwei Dateien heißen gleich','Datei 2: bytes: die Größe der Datei','Datei 3: art ist eine von datenblatt','Datei 3: mime ist PDF, JPEG, PNG oder WebP','Produkt 3: «Lamella Plan» steht zweimal im Paket'])assert.ok(t.includes(satz),satz+'\n'+t);
+  assert.match(meldung({}),/Paket: es ist leer/);assert.match(meldung({produkte:Array(21).fill(gut)}),/produkte: höchstens 20/);
+  assert.match(meldung({produkte:[{...gut,beschreibung:'x'.repeat(4001)}]}),/beschreibung hat 4001 Zeichen, möglich sind 4000/);
+});
+
+test('Felder oder derselbe Inhalt als Text; anderes ist kein Paket',()=>{
+  assert.deepEqual(paketAus({text:'{"produkte":[1]}'}),{produkte:[1]});assert.deepEqual(paketAus({produkte:[2]}),{produkte:[2]});
+  for(const text of ['{kaputt','[1]','"x"'])assert.throws(()=>paketAus({text}),/kein lesbares JSON-Objekt/);
+});
+
+test('Klappt ein Produkt nicht, kommen die anderen trotzdem, und derselbe Aufruf macht dort weiter',async()=>{
+  const zeilen={office_produkte:[],office_hersteller:[],office_produkt_dokumente:[],office_produkt_preise:[]};let bricht='Kugel';
+  const sb={from:t=>{const q={w:[],n:null};const k={select:()=>k,eq:(a,b)=>{q.w.push(z=>z[a]===b);return k},order:()=>k,limit:()=>k,range:()=>k,single:()=>{q.eins=true;return k},insert:v=>{q.neu=[].concat(v);return k},update:v=>{q.auf=v;return k},
+    then:(ja,nein)=>Promise.resolve().then(()=>{
+      if(q.neu){if(q.neu.some(z=>z.name===bricht))return {data:null,error:{message:'abgerissen'}};const l=q.neu.map(z=>({id:'x'+zeilen[t].length,archiviert:false,...z}));zeilen[t].push(...l);return {data:q.eins?l[0]:l,error:null}}
+      const l=zeilen[t].filter(z=>q.w.every(f=>f(z)));if(q.auf)for(const z of l)Object.assign(z,q.auf);return {data:q.eins?l[0]:l,error:null}}).then(ja,nein)};return k},
+    storage:{from:()=>({createSignedUploadUrl:async pfad=>({data:{signedUrl:'https://ablage.invalid/'+pfad},error:null})})}};
+  const t=createOfficeProdukteTools({sb,userId:'11111111-1111-4111-8111-111111111111'}),laut=console.error;console.error=()=>{};
+  try{
+    const paket={hersteller:[{firma:'Wärmewerk'}],produkte:[{...gut,name:'Kugel'},gut]},r=await t.addProducts(paket);
+    assert.deepEqual([r.nicht_abgelegt,r.produkte.map(p=>p.name),r.dateien.length],[['Kugel'],['Lamella Plan'],1]);assert.equal(zeilen.office_produkte[0].status,'entwurf');
+    bricht='';const zwei=await t.addProducts(paket);assert.deepEqual(zwei.produkte.map(p=>p.stand),['neu','schon da']);assert.equal(zeilen.office_produkte.length,2);assert.equal(zeilen.office_hersteller.length,1);assert.equal(zeilen.office_produkt_preise.length,2);
+  }finally{console.error=laut}
+});
+
+test('Die Listen sind die der Bibliothek; die Regeln für gleiche Namen und Firmen sind die der Seite',()=>{
+  const seite=read('produktbibliothek.js'),liste=/array\[([^\]]+)\]::text\[\]\n\$\$/.exec(read('supabase/migrations/20261230113000_office_produkte_kamine.sql'))[1].match(/[a-z_]+/g);
+  assert.deepEqual([...KATEGORIEN],liste);assert.ok(seite.includes("const EINHEITEN=['"+EINHEITEN.join("','")+"'];"));
+  const arten=Object.keys(Object.fromEntries([.../const DOKARTEN=\{([^}]+)\}/.exec(seite)[1].matchAll(/([a-z]+):'/g)].map(m=>[m[1],1])));assert.deepEqual([...DOKUMENTARTEN].sort(),arten.sort());
+  for(const a of PREISARTEN)assert.ok(new RegExp('\\b'+a+":'").test(seite),a);assert.ok(!PREISARTEN.includes('ansatz_kobe'),'ein Ansatz kommt nur aus einer Kostenberechnung');
+  assert.equal(read('supabase/functions/_office/produktbibliothek-import.js'),read('produktbibliothek-import.js'),'nach einer Änderung neu kopieren');
+});
+
+test('Der Konnektor: drei Werkzeuge, mit den Rechten der Person; nichts gilt als geprüft, nichts wird gelöscht',()=>{
+  const ts=read('supabase/functions/office-mcp/index.ts'),m=read('supabase/functions/office-mcp/office-produkte.mjs');
+  assert.match(ts,/registerTool\("search_products",[\s\S]{0,700}annotations:READ\}/);for(const n of ['add_products','add_product_files'])assert.match(ts,new RegExp('registerTool\\("'+n+'",[\\s\\S]{0,4200}?annotations:WRITE\\}'),n);
+  assert.match(ts,/createOfficeProdukteTools\(\{sb,userId:person\.id\}\)/);assert.match(ts,/Everything enters as «Entwurf»: a person checks it in the Office/);
+  assert.match(m,/status:'entwurf'/);assert.doesNotMatch(m,/status:'geprueft'|\.delete\(|\.remove\(|SERVICE_ROLE|geprueft_von/);
+});

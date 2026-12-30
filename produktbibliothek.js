@@ -25,7 +25,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KATEGORIEN=[['bodenbelag','Bodenbeläge','Bodenbelag','BO'],['wandbelag','Wandbeläge','Wandbelag','WA'],['decke','Decken','Decke','DE'],
   ['fassade','Fassade','Fassade','FA'],['fenster_tueren','Fenster und Türen','Fenster und Türen','FE'],['sanitaer','Sanitär','Sanitär','SA'],
-  ['heizkoerper','Heizkörper','Heizkörper','HK'],['licht','Licht','Licht','LI'],
+  ['heizkoerper','Heizkörper','Heizkörper','HK'],['kamine','Kamine und Öfen','Kamin oder Ofen','KA'],['licht','Licht','Licht','LI'],
   ['beschlaege','Beschläge','Beschlag','BE'],['sonstiges','Sonstiges','Sonstiges','SO']];
 const KAT=new Map(KATEGORIEN.map(([k,mehr,eins,kurz])=>[k,{mehr,eins,kurz}]));
 const PREISARTEN={listenpreis_material:'Listenpreis Material',angebot_material:'Angebot Material',angebot_eingebaut:'Angebot eingebaut',
@@ -51,7 +51,7 @@ const katName=k=>KAT.get(k)?.mehr||'Sonstiges';
 const katEins=k=>KAT.get(k)?.eins||'Sonstiges';
 // Kostengruppe der Bodenbeläge nach DIN 276:2018-12: auf der Bodenplatte 324, auf Decken 353 (Muster der Kostenberechnung).
 const KG_HINWEIS={bodenbelag:'die Kostengruppe ergibt sich aus der Verwendung: auf der Bodenplatte KG 324, auf Decken KG 353',
-  fenster_tueren:'Außenfenster und Außentüren KG 334, Innentüren KG 344, Dachfenster und Lichtkuppeln KG 362',heizkoerper:'Heizkörper und Handtuchwärmer KG 423'};
+  fenster_tueren:'Außenfenster und Außentüren KG 334, Innentüren KG 344, Dachfenster und Lichtkuppeln KG 362',heizkoerper:'Heizkörper und Handtuchwärmer KG 423',kamine:'Kamine und Öfen gehören zu KG 420; ein eigener Schornstein zählt extra'};
 
 let nutzer=null,mitglied=null;
 const daten={produkte:[],preise:[],dokumente:[],verwendungen:[],projekte:[],team:new Set(),hersteller:[]};
@@ -470,6 +470,8 @@ function renderProdukt(e){
   const doks=dokumenteVon(e),eigene=preiseVon(e),familie=familienPreise(e),verw=verwendungenVon(e);
   const datenblatt=doks.find(d=>d.art==='datenblatt');
   const merkmale=(e.merkmale||[]).filter(m=>m&&m.feld);
+  // Ohne Datenblatt stehen die Angaben oft in einer Preisliste oder Montageanleitung: Dann führt die Seite dorthin.
+  const beleg=datenblatt||doks.find(d=>d.art!=='bild'&&merkmale.some(m=>m.dokument_id===d.id));
   const kopf=[e.typ==='leistung'?'Leistung, kein Produkt':(e.hersteller||'Hersteller offen'),e.serie?'Serie '+e.serie:'',e.familie?'Familie «'+e.familie+'»':'',kgText(e),
     e.status==='geprueft'&&e.geprueft_am?'geprüft am '+datum(e.geprueft_am):'Entwurf'].filter(Boolean).join(' · ');
   const hinweise=hinweiseFuer(eigene),hinweiseFamilie=hinweiseFuer(familie);
@@ -500,10 +502,10 @@ function renderProdukt(e){
         </section>
       </div>
       <div class="pb-main">
-        <section class="card pb-box"><div class="pb-box-kopf"><h2 class="pb-h2">Technische Daten</h2><p class="meta">${datenblatt?'Jede Angabe nennt die Seite im Datenblatt':'Ohne Datenblatt: Angaben von Hand'}</p></div>
-          ${merkmale.length?'<dl class="pb-merkmale">'+merkmale.map(m=>`<div><dt>${esc(m.feld)}</dt><dd>${esc(m.wert)}${m.seite&&datenblatt?' <button type="button" class="pb-seite" data-seite="'+Number(m.seite)+'" data-dok="'+esc(m.dokument_id||datenblatt.id)+'">S. '+Number(m.seite)+'</button>':''}</dd></div>`).join('')+'</dl>':'<p class="meta">Noch keine Angaben.</p>'}
+        <section class="card pb-box"><div class="pb-box-kopf"><h2 class="pb-h2">Technische Daten</h2><p class="meta">${datenblatt?'Jede Angabe nennt die Seite im Datenblatt':beleg?'Jede Angabe nennt ihre Seite':'Ohne Datenblatt: Angaben von Hand'}</p></div>
+          ${merkmale.length?'<dl class="pb-merkmale">'+merkmale.map(m=>`<div><dt>${esc(m.feld)}</dt><dd>${esc(m.wert)}${m.seite&&beleg?' <button type="button" class="pb-seite" data-seite="'+Number(m.seite)+'" data-dok="'+esc(m.dokument_id||beleg.id)+'">S. '+Number(m.seite)+'</button>':''}</dd></div>`).join('')+'</dl>':'<p class="meta">Noch keine Angaben.</p>'}
           ${(e.fehlend||[]).length?'<p class="pb-fehlt">Nicht im Datenblatt: '+esc((e.fehlend||[]).join(' · '))+'</p>':''}
-          ${e.typ==='produkt'&&e.status!=='geprueft'&&!e.archiviert&&datenblatt&&merkmale.length?'<button type="button" class="btn" data-geprueft>Mit dem Datenblatt verglichen: geprüft</button>':''}
+          ${e.typ==='produkt'&&e.status!=='geprueft'&&!e.archiviert&&beleg&&merkmale.length?'<button type="button" class="btn" data-geprueft>Mit '+(datenblatt?'dem Datenblatt':'der Unterlage')+' verglichen: geprüft</button>':''}
         </section>
         ${e.kategorie==='heizkoerper'?heizBox(merkmale):''}
         <section class="card pb-box"><div class="pb-box-kopf"><h2 class="pb-h2">Preise</h2><p class="meta">netto · jeder Preis mit Stand, Art und Quelle</p></div>

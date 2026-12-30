@@ -47,6 +47,7 @@ on:
       - 'tests/local/office-baurecht.local.mjs'
       - 'tests/local/office-abfragen.local.mjs'
       - 'tests/local/office-verbundene-apps.local.mjs'
+      - 'tests/local/office-produkte-konnektor.local.mjs'
       # Jede Seite und jede Funktion stellt Abfragen (office-abfragen.local.mjs)
       - '*.js'
       - 'app/**.js'
@@ -481,3 +482,5 @@ jobs:
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-verbundene-apps-fixtures.sql
           node tests/local/office-verbundene-apps.local.mjs
+      - name: Products from a chat into the library (real REST and storage; the connector's own code, signed uploads, called twice)
+        run: node tests/local/office-produkte-konnektor.local.mjs
