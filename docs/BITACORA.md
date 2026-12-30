@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Was ein Werkzeug schon weiß, fragt es nicht zurück. Ein Assistent, der lange Listen abschreibt, kostet Zeit und kann sich verschreiben.
 - Quedó pendiente o sin probar: der erste Lauf mit einem neuen Paket.
 - Nachtrag zu #542 (zusammengeführt um 10:58): `office-mcp` ist seit 10:59 ausgeliefert (401 ohne Anmeldung), die 18 geänderten Dateien sind live, geprüft um 11:08. Danach aufgenommen: 38 Produkte, 38 Firmen, 23 Preise, 176 Dateien, alles «Entwurf». Um 11:07 Feld für Feld und Datei für Datei mit den Paketen verglichen: keine Abweichung. Ein geprüftes Produkt hängt seitdem an seiner Firma, sonst blieb der Bestand unberührt (72 → 110 Einträge).
-- PR: (siehe Merge)
+- PR: #543
 
 ---
 
