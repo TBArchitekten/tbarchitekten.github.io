@@ -345,7 +345,7 @@ test('Was im Archiv liegt, bleibt dort: ohne Haken geschieht nichts, mit Haken k
       await page.locator('[data-meldung]',{hasText:'2 Produkte im Paket'}).waitFor();await page.click('[data-import-start]');await page.locator('h1',{hasText:'2 Produkte im Paket'}).waitFor({timeout:30000})};
     const griffe=async()=>(await db(page)).office_produkte.filter(p=>/^Griff/.test(p.name)).map(p=>[p.name,p.archiviert]).sort(),haken=i=>karte(page,i).locator('[data-k="an"]');
     await oeffnePaket();
-    assert.deepEqual([await haken(0).isChecked(),await haken(1).isChecked()],[false,true]);
+    assert.deepEqual([await haken(0).isChecked(),await haken(1).isChecked()],[false,true]);assert.match(await page.locator('.pb-intro').textContent(),/Eine Karte braucht einen Blick, sie ist markiert\./);
     assert.match(await karte(page,0).locator('[data-paket-kopf]').textContent(),/Griff Oval.*liegt im Archiv/s);assert.doesNotMatch(await karte(page,1).textContent(),/Archiv/);
     await karte(page,0).locator('summary',{hasText:'Ansehen und ändern'}).click();
     assert.equal(await karte(page,0).locator('[data-k="ziel"] option:checked').textContent(),'aus dem Archiv holen: «Griff Oval»');assert.match(await karte(page,0).locator('.pb-warn').textContent(),/^Liegt im Archiv\. Mit «Übernehmen» kommt der Eintrag zurück in die Bibliothek\./);

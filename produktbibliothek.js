@@ -1512,7 +1512,7 @@ function renderImport(){
     <a class="pb-back" href="${esc(mitProjekt('./produktbibliothek.html'))}">‹ Produktbibliothek</a>
     <header class="pb-head"><div class="pb-head-text"><p class="kicker">Produktbibliothek · Unterlagen</p>
       <h1>${imp.karten.length===1?'1 Produkt ':imp.karten.length+' Produkte '}${imp.paket?'im Paket':'erkannt'}</h1>
-      <p class="pb-intro">${esc([imp.text,imp.paket?(ansehen?(ansehen===1?'Eine Karte braucht':ansehen+' Karten brauchen')+' einen Blick, sie sind markiert. ':'')+(imp.paket.angenommen?'Bei allen war nur die Marke bekannt, das Modell ist angenommen: Die Fotos zeigen, ob es das gemeinte ist. ':'')+'Was nicht mitsoll, verliert seinen Haken. Neue Produkte kommen als «Entwurf» in die Bibliothek; gespeichert wird erst mit «übernehmen».':
+      <p class="pb-intro">${esc([imp.text,imp.paket?(ansehen?(ansehen===1?'Eine Karte braucht einen Blick, sie ist markiert. ':ansehen+' Karten brauchen einen Blick, sie sind markiert. '):'')+(imp.paket.angenommen?'Bei allen war nur die Marke bekannt, das Modell ist angenommen: Die Fotos zeigen, ob es das gemeinte ist. ':'')+'Was nicht mitsoll, verliert seinen Haken. Neue Produkte kommen als «Entwurf» in die Bibliothek; gespeichert wird erst mit «übernehmen».':
         'Bitte jede Karte prüfen: Was nicht stimmt, verliert seinen Haken; Namen und Familie lassen sich ändern. Gespeichert wird erst mit «übernehmen».'].filter(Boolean).join(' '))}</p></div></header>
     <div class="pb-banner" data-meldung hidden></div>
     ${imp.warnung?'<div class="pb-banner warn">'+esc(imp.warnung)+'</div>':''}
