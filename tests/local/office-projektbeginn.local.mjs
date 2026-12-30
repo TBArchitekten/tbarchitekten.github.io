@@ -67,7 +67,8 @@ for (const nummer of ['9911', '9912', '9913']) await pruefe('Der Terminplan vers
   let z = 7; const wuerfel = n => (z = (z * 48271) % 2147483647) % n, plus = (tag, n) => new Date(Date.parse(tag + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
   const anfang = await karten(); assert.ok(anfang.length > 20, 'verknüpfte Karten: ' + anfang.length); assert.deepEqual(Sync.plan(anfang, plan).changes, [], 'so, wie sie angelegt sind, stimmen sie');
   const hand = anfang.filter((k, i) => !k.completed_at && k.due_date && i % 7 === 3).map(k => k.id); assert.ok(hand.length > 2);
-  for (const k of anfang.filter(k => hand.includes(k.id))) await schreibe('isabella_tasks', k.id, { due_date: plus(k.due_date, 3) });
+  // Weit genug weg, dass der verschobene Terminplan die eigene Frist nicht zufällig trifft
+  for (const k of anfang.filter(k => hand.includes(k.id))) await schreibe('isabella_tasks', k.id, { due_date: plus(k.due_date, 400) });
   const vor = await karten(), neu = klon(plan.state), frei = new Set(anfang.flatMap(k => Sync.linkOf(k).executes || []));
   for (const t of neu.tasks) { const n = wuerfel(40) - 12, laenge = t.type === 'milestone' ? 0 : wuerfel(6); t.start = plus(t.start, n); t.end = plus(t.end, n + laenge); }
   neu.tasks.splice(neu.tasks.findIndex(t => frei.has(t.id)), 1); neu.tasks.push(...neu.tasks.splice(2, 1));   // ein Vorgang entfällt, einer rückt ans Ende seiner Gruppe
