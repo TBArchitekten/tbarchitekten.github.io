@@ -80,7 +80,7 @@ test('Seite: eigene Seite im Werkzeugkasten, gleicher Client und dieselbe Gestal
   assert.match(seite,/<title>TBA Office · Herstellerkatalog<\/title>/);
   assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=9">\n<link rel="stylesheet" href="\.\/shared\/fenster\.css\?v=2">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office12">\n<link rel="stylesheet" href="\.\/herstellerkatalog\.css\?v=office3">/);
   assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office7"><\/script>/);
-  assert.match(seite,/<script src="\.\/herstellerkatalog\.js\?v=office7"><\/script>/);
+  assert.match(seite,/<script src="\.\/herstellerkatalog\.js\?v=office8"><\/script>/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(shell,/id="officeToolsHersteller" aria-label="Herstellerkatalog öffnen"/);
   assert.match(shell,/NAV_ICONS\.hersteller='<svg /);
@@ -103,7 +103,7 @@ test('Produktbibliothek: Karte und Produktblatt zeigen den Kontakt; Firma beim A
   assert.match(pb,/hersteller_id:herstellerIdBeim\(f\.get\('hersteller'\),e\)/,'Formular: Verknüpfung bleibt bei gleichem Namen');
   assert.match(pb,/const herstellerIdBeim=\(name,e\)=>herstellerIdFuer\(name\)\|\|\(e&&String\(name\|\|''\)\.trim\(\)===String\(e\.hersteller\|\|''\)\.trim\(\)\?e\.hersteller_id\|\|null:null\)/);
   assert.match(pb,/if\(ui\.hersteller\)liste=liste\.filter\(e=>e\.hersteller_id===ui\.hersteller\);/);
-  assert.match(read('produktbibliothek.html'),/produktbibliothek\.js\?v=office21/);
+  assert.match(read('produktbibliothek.html'),/produktbibliothek\.js\?v=office22/);
 });
 
 test('Licht und Dokumentarten: Prüfregeln ersetzt, alle bisherigen Werte bleiben, Seite, Leser und Import kennen sie',()=>{
