@@ -95,6 +95,8 @@ test('Vorhandene Einträge: gleicher Hersteller und Typ sind ähnlich, ein ander
   assert.ok(K.aehnlichkeit({name:'GGU 0066',hersteller:'Fenster AG Deutschland GmbH',serie:'GGU'},BIB[0])>=0.8);
   assert.equal(K.aehnlichkeit({name:'Schwingfenster GGU 0066',hersteller:'Fenster AG'},BIB[2]),0,'anderer Hersteller');
   assert.ok(K.gleicheFirma('Fenster AG','FENSTER AG Deutschland GmbH'));
+  // Was viele Firmen im Namen tragen, macht zwei nicht zu einer; ohne es ist es dieselbe.
+  assert.ok(!K.gleicheFirma('Ceramica Nord','Ceràmica Süd'));assert.ok(!K.gleicheFirma('Terrazzo Nord GmbH','Terrazzo-Beton GmbH'));assert.ok(K.gleicheFirma('Rubinetterie Rohrwerk','Rohrwerk'));assert.ok(K.gleicheFirma('Terrazzo-Beton GmbH','Terrazzo Beton'));
   const k=K.kandidaten(GELESEN[0].ergebnis.produkte,BIB);
   assert.deepEqual(k.map(e=>e.id),[BIB[0].id]);
 });

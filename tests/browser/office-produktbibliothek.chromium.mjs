@@ -104,6 +104,63 @@ test('Bibliothek: Preise mit Herkunft, Suche, Filter und Archiv',async()=>{
   }finally{await ctx.close()}
 });
 
+// Mit vielen Produkten fremder Hersteller (30.12.2026): Jede Karte zeigt das ganze Produkt und nur Preise, die etwas über es sagen.
+test('Viele Produkte: ganze Fotos, kein Preis vom Nachbarn, Kategorie in der Adresse, Notiz des Herstellers; auf dem Telefon nichts zum Querschieben',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  try{
+    const ids=await page.evaluate(()=>{
+      const F=window.__fake,d=F.db,id=n=>'b'+n+'111111-1111-4111-8111-111111111111',zeit=new Date().toISOString();
+      const bild=(malen,b=300,h=300)=>{const c=document.createElement('canvas');c.width=b;c.height=h;malen(c.getContext('2d'),b,h);return c.toDataURL('image/png').split(',')[1]};
+      const frei=bild((x,b,h)=>{x.fillStyle='#e6e4df';x.fillRect(0,0,b,h);x.fillStyle='#805030';x.fillRect(120,20,60,260)}),raum=bild((x,b,h)=>{const g=x.createLinearGradient(0,0,b,h);g.addColorStop(0,'#102030');g.addColorStop(1,'#f0e0c0');x.fillStyle=g;x.fillRect(0,0,b,h)});
+      d.office_hersteller.push({id:id(9),firma:'Rohrwerk',typ:'hersteller',produkte:null,kategorien:['sanitaer'],adresse:null,telefon:null,email:null,website:'https://rohrwerk.invalid',ansprechpartner:'Vertrieb in Deutschland: Badladen e.K., Tel. +49 40 1234567, info@badladen.invalid',
+        notiz:'Gemerkt aus einem Post: https://www.posts.invalid/p/Ab-1/. Dort stand nur die Marke.',archiviert:false,created_at:zeit,updated_at:zeit});
+      const p=(n,name,mehr={})=>({id:id(n),typ:'produkt',kategorie:'sanitaer',name,hersteller:'Rohrwerk',hersteller_id:id(9),serie:null,familie:'Waschtischarmatur',beschreibung:'Einhebelmischer.',merkmale:[{feld:'Ausladung',wert:'126 mm',seite:1,dokument_id:null}],fehlend:['Durchfluss'],
+        farbe:null,quelle_url:null,bestand:false,status:'entwurf',archiviert:false,created_by:F.UID,created_at:zeit,updated_at:zeit,...mehr});
+      d.office_produkte.push(p(1,'Mischer Bogen'),p(2,'Mischer Kante'),p(3,'Mischer Kugel',{kategorie:'heizkoerper',familie:'Heizkörper',merkmale:[{feld:'Wärmeleistung 75/65/20 °C',wert:'600 W (60 × 180 cm)',seite:null,dokument_id:null}]}));
+      const foto=(n,b64)=>{const pfad=F.UID+'/'+id(n)+'/foto'+n+'.png';d.__dateien[pfad]={type:'image/png',b64};d.office_produkt_dokumente.push({id:id(n+3),produkt_id:id(n),art:'bild',name:'Foto '+n+'.png',storage_path:pfad,mime_type:'image/png',size_bytes:9,seiten:null,gelesen_am:null,created_by:F.UID,created_at:zeit})};
+      foto(1,frei);foto(2,raum);
+      d.office_produkt_preise.push({id:id(8),produkt_id:id(1),art:'listenpreis_material',betrag:149.4,einheit:'St',stand:'2026-12-30',quelle:'https://laden.invalid/x',kommentar:'Händlerpreis, 177,79 € brutto',created_by:F.UID,created_at:zeit});
+      F.sichern();return {zwei:id(2),drei:id(3),bilder:[frei,raum]};
+    });
+    await page.route(/signiert\/foto(\d)\.png/,r=>r.fulfill({contentType:'image/png',body:Buffer.from(ids.bilder[Number(/foto(\d)/.exec(r.request().url())[1])-1],'base64')}));
+    await page.goto(adresse('produktbibliothek.html?kategorie=sanitaer'));
+    await page.locator('.pill[aria-pressed="true"]',{hasText:'Sanitär · 2'}).waitFor();
+    // Vor glattem Grund ganz, mit seinem Grund daneben; ein Raum füllt die Karte.
+    const bogen=karte(page,'Mischer Bogen'),kante=karte(page,'Mischer Kante');
+    await bogen.locator('.pb-swatch.ganz').waitFor();
+    assert.deepEqual(await bogen.locator('.pb-swatch').evaluate(s=>[getComputedStyle(s).backgroundColor,getComputedStyle(s.querySelector('img')).objectFit]),['rgb(230, 228, 223)','contain']);
+    await page.waitForFunction(()=>[...document.querySelectorAll('.pb-swatch img')].every(i=>i.complete&&i.naturalWidth));
+    assert.deepEqual([await kante.locator('.pb-swatch.ganz').count(),await kante.locator('.pb-swatch img').evaluate(i=>getComputedStyle(i).objectFit)],[0,'cover']);
+    // Preis auf den Cent; das Produkt ohne Preis zeigt nicht den Listenpreis des anderen.
+    assert.match(await bogen.locator('.pb-preis').textContent(),/^149,40 €\/St Material$/);assert.match(await bogen.textContent(),/Listenpreis, ohne Einbau/);
+    assert.equal(await kante.locator('.pb-preis').textContent(),'noch kein Preis');
+    // Die Kategorie steht in der Adresse, und vom Produktblatt geht es dorthin zurück.
+    await page.locator('[data-kat="heizkoerper"]').click();assert.match(page.url(),/kategorie=heizkoerper/);
+    await page.goto(adresse('produktbibliothek.html?id='+ids.zwei));await page.locator('h1',{hasText:'Mischer Kante'}).waitFor();
+    assert.equal(await page.locator('.pb-back').getAttribute('href'),'./produktbibliothek.html?kategorie=sanitaer');
+    // Der Listenpreis des anderen steht zum Aufklappen da, die Fotos ebenso; die Notiz führt zum Post.
+    const andere=page.locator('.pb-main details',{hasText:'Listenpreise anderer Produkte'});assert.equal(await andere.getAttribute('open'),null);
+    await andere.locator('summary').click();assert.match(await andere.locator('.p-quelle').textContent(),/laden\.invalid.*Mischer Bogen.*Händlerpreis/s);
+    assert.equal(await andere.locator('th',{hasText:'Projekt'}).count(),0,'ohne Projekt keine leere Spalte');
+    assert.match(await page.locator('.pb-side details summary').textContent(),/Fotos verwalten\s*1/);
+    assert.deepEqual(await page.locator('.pb-merkmale a',{hasText:'posts.invalid'}).evaluate(a=>[a.textContent,a.getAttribute('href')]),['posts.invalid/p/Ab-1','https://www.posts.invalid/p/Ab-1/']);
+    assert.match(await page.locator('.pb-fehlt').textContent(),/^Noch offen: Durchfluss$/,'ohne Datenblatt ist es nicht «nicht im Datenblatt»');
+    await foto(page,'9-produktblatt');
+    // Telefon: erst Angaben und Preise, dann Hersteller und Dokumente; Preise als Blöcke, jede Zahl im Bild.
+    await page.setViewportSize({width:390,height:844});
+    const oben=s=>page.locator(s).first().evaluate(e=>e.getBoundingClientRect().top+scrollY);
+    assert.ok(await oben('.pb-main .pb-box')<await oben('.pb-side .pb-box:has(.pb-doks),.pb-side .pb-box:has(details)'),'die Angaben stehen vor den Dokumenten');
+    assert.ok(await andere.locator('.pb-preise').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'nichts zum Querschieben');
+    assert.ok(await ohneQuerscrollen(page));
+    await page.goto(adresse('produktbibliothek.html?id='+ids.drei));await page.locator('h2',{hasText:'Leistung je Vorlauftemperatur'}).waitFor();
+    assert.ok(await page.locator('.pb-schmal').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'die Leistung steht ganz im Bild');
+    await page.goto(adresse('produktbibliothek.html?kategorie=heizkoerper'));const wahl=page.locator('.pill[aria-pressed="true"]');await wahl.waitFor();
+    const r=await wahl.boundingBox();assert.ok(r.x>=0&&r.x+r.width<=390,'die gewählte Kategorie ist zu sehen');assert.ok((await page.locator('.pb-pills').boundingBox()).height<60,'eine Zeile');
+    assert.ok(await ohneQuerscrollen(page));
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 test('Datenblatt: die KI liest, die Person prüft, gespeichert wird erst danach',async()=>{
   const {ctx,page,fehler}=await oeffne('produktbibliothek.html?neu=datenblatt');
   try{
@@ -157,7 +214,8 @@ test('Datenblatt: die KI liest, die Person prüft, gespeichert wird erst danach'
       quelle:preis.quelle,kommentar:preis.kommentar},
       {art:'listenpreis_material',betrag:62.5,einheit:'m²',stand:'2026-01-01',seite:4,dokument_id:dok.id,
         quelle:'Datenblatt Diele.pdf',kommentar:'Sortierung Natur, 1900 × 190 mm'});
-    assert.match(await page.locator('.pb-tabelle tr',{hasText:'Listenpreis Material'}).textContent(),/Datenblatt Diele\.pdf · S\. 4(?! · S\.)/,'die Seite steht einmal');
+    assert.match(await page.locator('.pb-tabelle tr',{hasText:'Listenpreis Material'}).textContent(),/Datenblatt Diele\.pdf S\. 4(?! ·? ?S\.)/,'die Seite steht einmal');
+    assert.equal(await page.locator('.pb-preise .pb-seite',{hasText:'S. 4'}).count(),1,'und öffnet das Datenblatt dort');
     const v=d.office_produkt_verwendungen.find(x=>x.produkt_id===neu.id);
     assert.equal(v.projekt_id,ids.P1);assert.equal(v.code,'BO-02');
     // Produktblatt: Seiten, was fehlt, Listenpreis mit Hinweis, Preise der Familie, Verwendung mit Stand.
@@ -482,7 +540,7 @@ test('Unterlagen: mehrere Dateien, die KI ordnet, Foto aus dem PDF, vorhandener 
     assert.equal(zeilen.length,3);
     assert.match(zeilen[0],/Uw-Wert: 1,0 W\/\(m²K\)\s*Datenblatt GGU\.pdf · S\. 2/);
     assert.match(zeilen[2],/Schallschutz: 35 dB\s*Preisliste 2026\.pdf · S\. 1/);
-    assert.match(await k1.locator('details').nth(1).textContent(),/712,5 €\/St.*Preisliste 2026\.pdf · S\. 1 · MK08/s);
+    assert.match(await k1.locator('details').nth(1).textContent(),/712,50 €\/St.*Preisliste 2026\.pdf · S\. 1 · MK08/s);
     assert.ok(await k1.locator('.pb-thumb img').count()>=1,'ein Foto aus dem PDF');
     assert.equal(await k1.locator('.pb-thumb[aria-pressed="true"] img').count(),1);
     assert.match(await k1.locator('.pb-import-foto .meta').textContent(),/Aus Datenblatt GGU\.pdf · S\. 1/);

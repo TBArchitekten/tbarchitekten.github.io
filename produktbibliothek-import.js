@@ -39,12 +39,15 @@ function codes(t,hersteller=''){
 }
 function trigramme(t){const s=' '+falten(t)+' ',g=new Set();for(let i=0;i+3<=s.length;i++)g.add(s.slice(i,i+3));return g}
 function dice(a,b){if(!a.size||!b.size)return 0;let n=0;for(const x of a)if(b.has(x))n++;return 2*n/(a.size+b.size)}
+const GATTUNG=new Set(('ceramica ceramiche ceramicas ceramics keramik fliesen tiles terrazzo naturstein steinwerk stone marmor marmi beton betonstein betonsteinwerk betonwerkstein estrich parkett holz '+
+  'glas licht leuchten bad bathroom kamin kamine ofen oefen fireplaces metall metallbau stahl studio atelier werkstatt manufaktur rubinetterie rubinetteria fratelli gebrueder firma haus design deutsche the').split(' '));
 // Firma ohne Rechtsform: «Muster Deutschland GmbH» und «muster» sind dieselbe, wenn das erste Wort gleich ist.
 function firma(t){return falten(t).replace(/\b(gmbh|co|kg|ag|se|srl|ohg|ek|deutschland|germany|international|vertrieb|vertriebs)\b/g,' ').replace(/\s+/g,' ').trim()}
 function gleicheFirma(a,b){
   const x=firma(a),y=firma(b);if(!x||!y)return false;
   if(x===y)return true;
-  const wx=x.split(' ')[0],wy=y.split(' ')[0];return wx.length>=4&&wx===wy;
+  // «Ceramica Nord» und «Ceramica Süd» sind zwei Firmen: Was viele im Namen tragen, zählt nicht. Bleibt sonst nichts, gilt nur der ganze Name.
+  const kern=t=>t.split(' ').filter(w=>!GATTUNG.has(w))[0]||'',wx=kern(x),wy=kern(y);return wx.length>=4&&wx===wy;
 }
 
 // ---------- Dateien ----------

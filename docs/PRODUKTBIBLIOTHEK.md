@@ -38,7 +38,7 @@ Ein Datenblatt nennt die Leistung meist bei 75/65 °C. Eine Wärmepumpe arbeitet
 
 ## Preise
 
-Jeder Preis trägt Art, Stand und Quelle: Listenpreis Material, Angebot Material, Angebot eingebaut, Ansatz Kostenberechnung oder Abrechnung, mit Einheit (m², m, m³, St, psch, kg, t, h) und, wo bekannt, Kostengruppe und Projekt. Ein Ansatz, der in mehreren alten Kostenberechnungen gleich steht, zählt als eine Quelle. «Preis eintragen» legt einen neuen Preis an; frühere bleiben stehen.
+Jeder Preis trägt Art, Stand und Quelle: Listenpreis Material, Angebot Material, Angebot eingebaut, Ansatz Kostenberechnung oder Abrechnung, mit Einheit (m², m, m³, St, psch, kg, t, h) und, wo bekannt, Kostengruppe und Projekt. Ein Ansatz, der in mehreren alten Kostenberechnungen gleich steht, zählt als eine Quelle. «Preis eintragen» legt einen neuen Preis an; frühere bleiben stehen. Hat ein Produkt keinen eigenen Preis, zeigt die Karte, was das Büro für dieselbe Familie angesetzt oder bezahlt hat; Listenpreise anderer Produkte stehen nur auf dem Produktblatt, zum Aufklappen.
 
 ## Für ein Projekt auswählen und freigeben
 

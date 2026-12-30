@@ -103,14 +103,17 @@ export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(
       preise_netto:preise.filter(x=>x.produkt_id===e.id).map(({produkt_id:_,...x})=>x),dokumente:dokumente.filter(x=>x.produkt_id===e.id).map(({produkt_id:_,...x})=>x)}))};
   }
 
-  async function firmenAblegen(paket,liste){
+  async function firmenAblegen(paket,liste,bestand){
     const raus=[];
     for(const h of paket.hersteller){
       const kategorien=[...new Set(paket.produkte.filter(p=>gleicheFirma(p.hersteller,h.firma)).map(p=>p.kategorie))],alt=liste.find(x=>gleicheFirma(x.firma,h.firma));
       const felder=Object.fromEntries(Object.keys(FIRMA).filter(k=>h[k]&&!alt?.[k]).map(k=>[k,h[k]]));
       if(!alt){
         const neu=must(await sb.from('office_hersteller').insert({firma:h.firma,typ:'hersteller',kategorien,...felder}).select('id,firma,kategorien,website,adresse,telefon,email,ansprechpartner,notiz').single(),'Hersteller');
-        liste.push(neu);raus.push({firma:neu.firma,stand:'neu im Katalog'});continue;
+        // Steht schon ein Produkt dieser Firma in der Bibliothek, hängt es ab jetzt an ihr: Kontakt und Notiz stehen dann auch dort.
+        const ohne=bestand.filter(e=>!e.hersteller_id&&gleicheFirma(e.hersteller,neu.firma)).map(e=>e.id);
+        if(ohne.length)must(await sb.from('office_produkte').update({hersteller_id:neu.id}).in('id',ohne).select('id'),'Produkte');
+        liste.push(neu);raus.push({firma:neu.firma,stand:'neu im Katalog',...(ohne.length?{verknuepft:ohne.length}:{})});continue;
       }
       const dazu=kategorien.filter(k=>!(alt.kategorien||[]).includes(k));if(dazu.length)felder.kategorien=[...(alt.kategorien||[]),...dazu];
       if(Object.keys(felder).length)Object.assign(alt,must(await sb.from('office_hersteller').update(felder).eq('id',alt.id).select('id,firma,kategorien,website,adresse,telefon,email,ansprechpartner,notiz').single(),'Hersteller'));
@@ -158,7 +161,7 @@ export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(
 
   async function addProducts(a={}){
     const paket=pruefePaket(paketAus(a)),bestand=await bibliothek(),firmen=await katalog();
-    const hersteller=await firmenAblegen(paket,firmen),produkte=[],dateien=[],nicht=[];
+    const hersteller=await firmenAblegen(paket,firmen,bestand),produkte=[],dateien=[],nicht=[];
     for(const p of paket.produkte){
       try{const r=await produktAblegen(p,bestand,firmen);produkte.push(r.eintrag);dateien.push(...r.laden)}
       catch(e){console.error('office_produkt_nicht_abgelegt',e instanceof Error?e.message:String(e));nicht.push(p.name)}

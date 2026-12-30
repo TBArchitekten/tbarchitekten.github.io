@@ -26,7 +26,11 @@ const eintrag = async () => muss(await sb.from('office_produkte').select('*').eq
 let erste, id;
 
 await pruefe('Aufnehmen: Eintrag als Entwurf, Hersteller im Katalog, je Datei eine Adresse', async () => {
+  const [alt] = muss(await sb.from('office_produkte').insert({ name: 'Ältere Falte ' + marke, typ: 'produkt', kategorie: 'kamine', hersteller: firma + ' GmbH' }).select('id'));
   erste = await t.addProducts(paket()); id = erste.produkte[0].id;
+  // Ein Produkt der Firma, das schon da war, hängt jetzt auch an ihr.
+  assert.equal(erste.hersteller[0].verknuepft, 1); assert.ok(muss(await sb.from('office_produkte').select('hersteller_id').eq('id', alt.id))[0].hersteller_id);
+  muss(await sb.from('office_produkte').update({ archiviert: true }).eq('id', alt.id).select('id'));
   assert.deepEqual([erste.produkte[0].stand, erste.hersteller[0].stand, erste.dateien.length], ['neu', 'neu im Katalog', 3]);
   const [e] = await eintrag(); assert.deepEqual([e.status, e.kategorie, e.created_by, e.fehlend], ['entwurf', 'kamine', A, ['Wirkungsgrad']], 'was da ist, fehlt nicht mehr');
   const [h] = muss(await sb.from('office_hersteller').select('*').eq('id', e.hersteller_id)); assert.deepEqual([h.firma, h.kategorien, h.website], [firma, ['kamine'], 'https://lamellenhaus.invalid']);
