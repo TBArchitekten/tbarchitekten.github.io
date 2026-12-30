@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: der ganze Weg mit Rechten, Prüfregeln und Dateien gegen das echte Schema (im CI mit der echten Schnittstelle und dem echten Dateidienst): aufnehmen, hochladen, eintragen, wiederholen, ergänzen, ein fremder Pfad. Abnahme der Kategorien in SQL.
 - Aprendizaje: Wenn jemand dieselbe Arbeit zum zweiten Mal in den Chat gibt, gehört sie als Werkzeug in den Konnektor, nicht als Handgriff in ein Skript.
 - Quedó pendiente o sin probar: der erste wirkliche Aufruf aus dem Chat, mit den vier Paketen von Gari.
-- PR: (siehe Merge)
+- PR: #541
 
 ---
 
