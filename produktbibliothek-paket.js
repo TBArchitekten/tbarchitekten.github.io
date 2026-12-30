@@ -134,7 +134,7 @@ function tabelle(text){
       quelle:adresse(f('quelle'))||wert(f('quelle'),300),
       kontakt:{ansprechpartner:wert(f('kontakt'),600),adresse:wert(f('adresse'),300),telefon:/\d[\d\s/()-]{4,}/.test(f('telefon'))?wert(f('telefon'),300):'',
         email:(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.exec(f('email'))||[''])[0],website:adresse(f('website')).slice(0,300)},
-      uvp:/\buvp\b|unverbindlich|\brrp\b/i.test(f('preis')+' '+f('gilt')),hinweis,unsicher:/unsicher|nicht sicher|vermutlich|wahrscheinlich|moeglicherweise|uncertain|unsure|probable|no seguro|inseguro/.test(falten(hinweis))});
+      uvp:/\buvp\b|unverbindlich|\brrp\b/i.test(f('preis')+' '+f('gilt')),hinweis,unsicher:/unsicher|angenommen|nicht sicher|vermutlich|wahrscheinlich|moeglicherweise|uncertain|unsure|probable|no seguro|inseguro/.test(falten(hinweis))});
     if(raus.length>=MAX_PRODUKTE)break;
   }
   if(!raus.length)return null;
@@ -319,7 +319,7 @@ function karte(z,gelesen,eigene,{fotos=[]}={}){
     paket:{nr:z.nr,name:z.zusatz?z.name+' ('+z.zusatz+')':'',seite:z.seite,hinweis:z.hinweis,unsicher:z.unsicher,anderes:quellen.length?'':anderes,fremde,gelesen:quellen.length>0,pdf:eigene.length,fotos:fotos.length,fremd:z.preis?.fremd||'',kategorie:z.kategorie}};
 }
 // Im Post war nur die Marke zu sehen, das Modell hat jemand dazu ausgesucht: Das ist etwas anderes als ein schlecht erkanntes Produkt.
-const GEWAEHLT=/(?:nur|only|solo) (?:die |the |la )?(?:marke|brand|marca)|(?:kein|ohne|no|sin) (?:exaktes |genaues |exact )?(?:modell|model)\b|repraesentativ|flaggschiff/,ANGENOMMEN='Modell nur angenommen',angenommen=p=>GEWAEHLT.test(falten(p.hinweis));
+const GEWAEHLT=/(?:nur|only|solo) (?:die |the |la )?(?:marke|brand|marca)|(?:kein|ohne|no|sin) (?:exaktes |genaues |exact )?(?:modell|model)\b|angenommen|repraesentativ|flaggschiff/,ANGENOMMEN='Modell nur angenommen',angenommen=p=>GEWAEHLT.test(falten(p.hinweis));
 /** Was an einer Karte auffällt: [['att'|'mute', Text] …]. */
 function offen(k){
   const p=k.paket,l=[];

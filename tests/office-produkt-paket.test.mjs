@@ -137,6 +137,7 @@ test('Händler oder Hersteller: Der Laden wird nie zur Firma; sein Preis heißt 
   const preis=n=>P.karte(ECHT.find(z=>z.nr===n),[],[]);
   assert.deepEqual([1,2,3,5,8].map(n=>preis(n).preise[0].bezug.split(';')[0]),['Händlerpreis','Preis von (kleinste Ausführung)','UVP beim Händler','UVP beim Händler','220 x 50 cm']);
   assert.deepEqual(P.offen(preis(1)).map(x=>x[1]),['Modell nur angenommen','ohne Datenblatt','Händlerpreis','ohne Foto']);assert.deepEqual(P.offen(preis(2)).map(x=>x[1]),['Produkt unsicher','ohne Datenblatt','ohne Foto']);
+  const kurz=P.tabelle('Nr;Name;Hinweis\n1;A eins;Modell angenommen\n2;B zwei;\n').map(z=>P.offen(P.karte(z,[],[]))[0][1]);assert.deepEqual(kurz,['Modell nur angenommen','ohne Datenblatt']);
 });
 
 test('Datenblatt: kurze Namen, zwei Namen in einem, eine andere Marke desselben Konzerns',()=>{
