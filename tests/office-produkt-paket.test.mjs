@@ -195,6 +195,14 @@ test('Hersteller: ein Kontakt für alle Produkte der Firma; der Katalog behält,
   assert.equal(f[2].id,null);
 });
 
+test('Hersteller: Zwei Marken mit demselben ersten Wort und eigener Website sind zwei Firmen',()=>{
+  const z=P.tabelle('Nr;Name;Hersteller;Produktseite;Kontakt;Telefon;Website\n1;Becken;Lichtwerk Bad GmbH;https://www.lichtwerk-bad.invalid/a;Lichtwerk Bad GmbH;+49 221 1234567;https://www.lichtwerk-bad.invalid\n'+
+    '2;Ballon;Lichtwerk;https://www.lichtwerk.invalid/b;Lichtwerk;+49 89 7654321;https://www.lichtwerk.invalid\n3;Wolke;Lichtwerk;https://www.lichtwerk.invalid/c;;;\n'),gefragt=[];
+  const f=P.firmen(z,(name,website)=>{gefragt.push([name,website]);return null});
+  assert.deepEqual(f.map(x=>[x.firma,x.nrn]),[['Lichtwerk Bad GmbH',[1]],['Lichtwerk',[2,3]]]);
+  assert.deepEqual(gefragt,[['Lichtwerk Bad GmbH','https://www.lichtwerk-bad.invalid'],['Lichtwerk','https://www.lichtwerk.invalid']]);
+});
+
 test('Heizkörper: Leistung bei 55 und 45 °C aus dem, was im Datenblatt steht',()=>{
   const n=(m)=>H.rechne(m),w=x=>x.zeilen.map(z=>z.werte[0].watt);
   // Ein veröffentlichtes Beispiel: 587 W bei 75/65/20 sind 307 W bei 55/45 und 179 W bei 45/35.

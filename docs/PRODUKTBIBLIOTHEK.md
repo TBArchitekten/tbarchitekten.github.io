@@ -12,6 +12,8 @@ Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbe
 - **Produktblatt**: technische Daten mit der Seite im Datenblatt, Dokumente, Preise, «Verwendet in» (Projekte) und «Kennwerte aus eigenen Projekten» (aus Kostenberechnungen und Angeboten der Vergaben).
 - **Im Projekt** (Reiter «Produkte»): nur, was für dieses Projekt ausgewählt ist.
 
+Hat ein Produkt mehrere Fotos, steht auf der Karte das neueste. Auf dem Produktblatt holt «Dieses Foto auf der Karte zeigen» ein anderes nach vorn. Dasselbe Foto nehmen Mustermappe, Modell und Pages, solange dort niemand ein anderes gewählt hat.
+
 ## Ein Produkt aufnehmen
 
 1. **«Unterlagen hochladen»**: Datenblätter, Prospekte, Preislisten, Angebote und Fotos, bis zu zwölf Dateien auf einmal. Die KI liest jede Datei, ordnet, was zum selben Produkt gehört, erkennt Einträge, die es schon gibt, und holt die Fotos aus den PDFs.

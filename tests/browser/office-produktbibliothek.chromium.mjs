@@ -104,6 +104,45 @@ test('Bibliothek: Preise mit Herkunft, Suche, Filter und Archiv',async()=>{
   }finally{await ctx.close()}
 });
 
+// Ein hohes Foto in einer breiten Karte (30.12.2026): Vom Mischer war nur die Mitte zu sehen, vom Standwaschtisch nur der Zylinder.
+test('Hohes Foto: ganz, wenn der Schnitt durch das Produkt ginge und die Kanten ruhig sind; und welches Foto auf der Karte steht, lässt sich wählen',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  try{
+    const bilder=await page.evaluate(()=>{
+      const F=window.__fake,d=F.db,id=n=>'e'+n+'111111-1111-4111-8111-111111111111',zeit=new Date().toISOString(),b=240,h=320;
+      const bild=malen=>{const c=document.createElement('canvas');c.width=b;c.height=h;malen(c.getContext('2d'));return c.toDataURL('image/png').split(',')[1]};
+      // Eine Wand, die nach unten dunkler wird, darunter ein Boden; das Produkt steht davor und berührt unten rechts den Rand des Fotos.
+      const wand=x=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#f0f0f0');g.addColorStop(1,'#a0a0a0');x.fillStyle=g;x.fillRect(0,0,b,h);x.fillStyle='#604020';x.fillRect(0,250,b,70)};
+      const L=[['Mischer hoch',x=>{wand(x);x.fillStyle='#102040';x.fillRect(90,10,50,280);x.fillRect(90,160,150,16)}],['Mischer klein',x=>{wand(x);x.fillStyle='#102040';x.fillRect(90,130,60,50)}],
+        ['Mischer im Raum',x=>{for(let y=0;y<h;y+=20){x.fillStyle=y%40?'#102040':'#f0e0c0';x.fillRect(0,y,b,20)}x.fillStyle='#d02020';x.fillRect(90,10,50,300)}]];
+      return L.map(([name,malen],i)=>{const n=i+1,pfad=F.UID+'/'+id(n)+'/hoch'+n+'.png',b64=bild(malen);
+        d.office_produkte.push({id:id(n),typ:'produkt',kategorie:'kamine',name,hersteller:null,hersteller_id:null,serie:null,familie:null,beschreibung:null,merkmale:[],fehlend:[],farbe:null,quelle_url:null,bestand:false,status:'entwurf',archiviert:false,created_by:F.UID,created_at:zeit,updated_at:zeit});
+        d.__dateien[pfad]={type:'image/png',b64};d.office_produkt_dokumente.push({id:id(n+3),produkt_id:id(n),art:'bild',name:'Hoch '+n+'.png',storage_path:pfad,mime_type:'image/png',size_bytes:9,seiten:null,gelesen_am:null,created_by:F.UID,created_at:zeit});
+        // Ein zweites, älteres Foto beim zweiten Produkt; die Datei ist dieselbe wie beim ersten.
+        if(n===2){const alt=F.UID+'/'+id(n)+'/hoch1.png';d.__dateien[alt]={type:'image/png',b64};d.office_produkt_dokumente.push({id:id(9),produkt_id:id(n),art:'bild',name:'Hoch, älter.png',storage_path:alt,mime_type:'image/png',size_bytes:9,seiten:null,gelesen_am:null,created_by:'99999999-9999-4999-8999-999999999999',created_at:'2026-12-01T08:00:00.000Z'})}
+        F.sichern();return b64});
+    });
+    await page.route(/signiert\/hoch(\d)\.png/,r=>r.fulfill({contentType:'image/png',body:Buffer.from(bilder[Number(/hoch(\d)/.exec(r.request().url())[1])-1],'base64')}));
+    await page.goto(adresse('produktbibliothek.html?kategorie=kamine'));
+    const hoch=karte(page,'Mischer hoch').locator('.pb-swatch');await page.locator('.pb-swatch.ganz').waitFor();
+    await page.waitForFunction(()=>{const l=[...document.querySelectorAll('.pb-swatch img')];return l.length===3&&l.every(i=>i.complete&&i.naturalWidth)});
+    assert.equal(await page.locator('.pb-swatch.ganz').count(),1);assert.equal(await hoch.locator('img').evaluate(i=>getComputedStyle(i).objectFit),'contain');
+    for(const n of ['Mischer klein','Mischer im Raum'])assert.equal(await karte(page,n).locator('.pb-swatch img').evaluate(i=>getComputedStyle(i).objectFit),'cover',n);
+    // Links und rechts läuft jede Kante mit ihren eigenen Farben weiter: oben hell, unten der Boden; das Produkt zieht keinen Streifen.
+    const grund=await hoch.evaluate(s=>getComputedStyle(s).backgroundImage),seiten=grund.split('linear-gradient(').slice(1).map(t=>[...t.matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)].map(m=>m.slice(1).map(Number)));
+    assert.equal(seiten.length,2,grund);for(const l of seiten){assert.equal(l.length,32);assert.ok(l[0].every(v=>v>225),l[0].join());assert.ok(Math.abs(l[31][0]-0x60)<8&&l[31][2]<60,l[31].join())}
+    assert.ok(seiten[1].slice(12,20).every(([r,,v])=>r>150&&v>150),'kein Streifen neben dem Auslauf');
+    // Das neueste Foto steht auf der Karte, bis jemand ein anderes nach vorn holt, auch das einer Kollegin.
+    const klein=karte(page,'Mischer klein'),datei=l=>l.evaluate(i=>i.getAttribute('src').split('/').pop());assert.equal(await datei(klein.locator('.pb-swatch img')),'hoch2.png');
+    await klein.locator('h2 a, h2').first().click();const vorn=page.locator('[data-foto-vorn]'),thumbs=page.locator('[data-fotos] .pb-thumb');await thumbs.nth(1).waitFor();
+    assert.equal(await vorn.isVisible(),false,'das erste steht schon vorn');await thumbs.nth(1).click();await vorn.click();
+    await page.locator('.pb-banner.info',{hasText:'Dieses Foto steht jetzt auf der Karte.'}).waitFor();
+    await thumbs.nth(1).waitFor();assert.deepEqual([await datei(page.locator('.pb-swatch.gross img')),await datei(thumbs.first().locator('img')),await vorn.isVisible()],['hoch1.png','hoch1.png',false]);
+    await page.goto(adresse('produktbibliothek.html?kategorie=kamine'));await page.locator('.pb-swatch.ganz').nth(1).waitFor();assert.equal(await datei(klein.locator('.pb-swatch img')),'hoch1.png');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 // Mit vielen Produkten fremder Hersteller (30.12.2026): Jede Karte zeigt das ganze Produkt und nur Preise, die etwas über es sagen.
 test('Viele Produkte: ganze Fotos, kein Preis vom Nachbarn, Kategorie in der Adresse, Notiz des Herstellers; auf dem Telefon nichts zum Querschieben',async()=>{
   const {ctx,page,fehler}=await oeffne();

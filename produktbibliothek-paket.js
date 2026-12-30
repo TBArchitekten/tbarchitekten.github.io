@@ -361,19 +361,19 @@ function kontaktFelder(z,geteilt){
 /**
  * Je Hersteller des Pakets, was der Katalog dazubekommt: eine neue Firma, oder die leeren Felder einer vorhandenen. Der Kontakt steht
  * im Paket oft nur bei ihrem ersten Produkt; er gilt für alle.
- * @param {Array<any>} zeilen @param {(firma:string)=>any} suche die Firma im Katalog, oder null
+ * @param {Array<any>} zeilen @param {(firma:string,website?:string)=>any} suche die Firma im Katalog, oder null
  */
 function firmen(zeilen,suche){
   const liste=[],geteilt=geteilteDomains(zeilen);
   for(const z of zeilen){
     if(!z.hersteller)continue;
-    let f=liste.find(x=>gleicheMarke(x.firma,z.hersteller));
+    const felder=kontaktFelder(z,geteilt);let f=IMP.firmaZu(liste.map(x=>({firma:x.firma,website:x.felder.website,x})),z.hersteller,felder.website)?.x;
     if(!f)liste.push(f={firma:z.hersteller,nrn:[],felder:{}});
-    f.nrn.push(z.nr);const felder=kontaktFelder(z,geteilt);
+    f.nrn.push(z.nr);
     for(const [k] of KONTAKT)if(!f.felder[k]&&felder[k])f.felder[k]=felder[k];
   }
   return liste.map(f=>{
-    const da=suche(f.firma)||null,ergaenzt=[],anders=[];
+    const da=suche(f.firma,f.felder.website)||null,ergaenzt=[],anders=[];
     for(const [k,name] of KONTAKT){
       const neu=f.felder[k];if(!neu)continue;
       const alt=da?String(da[k]||'').trim():'';

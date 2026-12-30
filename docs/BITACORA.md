@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-30 · Produktbibliothek: 191 Produkte aufgenommen; ein Foto je Produkt, überall dasselbe und ganz zu sehen · Claude
+- Qué cambió y por qué: Die dreizehn Pakete von heute Mittag sind in der Bibliothek: 231 Zeilen, davon 191 neue Produkte mit 772 Dateien; was schon da war oder im Archiv liegt, kam nicht noch einmal. Jeder Eintrag wurde danach mit seinem Paket verglichen (Angaben, Seiten, Preise, Kontakt, Prüfsumme jeder Datei). Beim Durchsehen der Karten fielen drei Dinge auf, die mit wenigen Produkten niemand sah:
+  - **Welches Foto.** Die Bibliothek zeigte das neueste Foto eines Produkts, die Mustermappe, das Modell und Pages das älteste. Wer ein Produkt nach seiner Karte wählte, hätte im Projekt ein anderes Bild gesehen, oft das letzte der Reihe, eine Zeichnung. Jetzt gilt überall dieselbe Reihenfolge (`TBA_PRODUKTFOTO.reihe`): das zuletzt nach vorn geholte, sonst das neueste. Auf dem Produktblatt holt «Dieses Foto auf der Karte zeigen» eines nach vorn; das darf jedes Mitglied. Was vor heute mehrere Fotos hatte, behält vorn das, was die Projekte bisher zeigen.
+  - **Hohe Fotos.** Eine Karte ist breit, viele Fotos sind hoch: Vom Küchenmischer war nur die Mitte zu sehen. Ginge der Schnitt durch das Produkt und sind die Kanten des Fotos ruhig, steht es jetzt ganz da, und jede Kante läuft mit ihren eigenen Farben bis an den Kartenrand weiter. Räume und Beläge füllen die Karte wie bisher.
+  - **Zwei Firmen mit ähnlichem Namen.** Der Konnektor hielt eine Firma für eine andere mit demselben ersten Wort; Kontakt und Kategorie wären bei der falschen gelandet. Jetzt gilt für Seite und Konnektor eine Regel (`firmaZu`): der gleiche Name vor dem ähnlichen, und zwei verschiedene Websites sind zwei Firmen. Der eine falsche Link ist berichtigt.
+- Archivos: `produktbibliothek.{html,js,css}`, `produktbibliothek-import.js` und seine Kopie in `_office/`, `produktbibliothek-paket.js`, `shared/bildfarbe.js`, `projektdokumente.js`, `modell-bauteile.js`, `supabase/functions/{office-mcp,pages-tuer}`, `docs/PRODUKTBIBLIOTHEK.md`, `docs/ESTADO.md`, Tests.
+- Base de datos: `20261230160000_office_produkt_foto_vorn.sql`: Spalte `vorn_seit` bei den Dokumenten und `office_produkt_foto_vorn`; ergänzend, nichts entfällt. Bei der Zusammenführung noch nicht angewendet: Die Datenbank fragt Gari vorher. Bis dahin läuft die Seite wie bisher, nur der neue Knopf meldet einen Fehler.
+- Deploy de funciones: `office-mcp pages-tuer`, nach der Migration.
+- Cómo se probó: Abnahme in der Datenbank (Kollegin wählt ein fremdes Foto, ändert sonst nichts daran; ohne Zugang abgewiesen); Browsertests mit einem hohen Foto, einem Raum und einem Produkt, das den Rand berührt; das Modell nimmt das neuere von zwei Fotos; zwei Firmen mit demselben ersten Wort in einem und in zwei Paketen. Dazu alle 215 Kartenbilder der Bibliothek vorher und nachher nebeneinander.
+- Aprendizaje: Eine Liste erst mit der wirklichen Menge ansehen. Was bei zwanzig Karten passt, fällt bei zweihundert auf.
+- Quedó pendiente o sin probar: Einige Fotos aus den Paketen haben statt eines durchsichtigen Grunds einen schwarzen; die helle Fassung kommt dazu, die schwarze entfernt nur, wer es erlaubt.
+- Nachtrag zu #546 (zusammengeführt um 13:39): Die Migration ist seit 13:39 angewendet, der Text dort und hier ist gleich (Prüfsumme). `office-mcp`, `office-produkt-ai` und `office-muster-mcp` sind seit 13:40 ausgeliefert (401 ohne Anmeldung), die 25 geänderten Dateien sind live, geprüft um 13:41.
+- PR: #547
+
+---
+
 ### 2026-12-30 · Produktbibliothek für viele Produkte: Schalter, Spiegel, Arten in einer Kategorie, lange Listen vollständig · Claude
 - Qué cambió y por qué: Gari hat dreizehn Pakete geschickt («Actualicé algunos zip (con más productos) y otros son nuevos. Te paso todo el material para que lo subas a Office»). Vor dem Aufnehmen fehlten drei Dinge:
   - **Zwei Kategorien.** «Schalter und Steckdosen» und «Spiegel»; sie wären sonst bei Sonstiges und Sanitär gelandet. Dass fehlende Kategorien dazukommen, hat er am 30.12. um 07:44 bestätigt.

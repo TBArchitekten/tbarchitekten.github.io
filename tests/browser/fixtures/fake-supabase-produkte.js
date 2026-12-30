@@ -166,7 +166,11 @@
   const client={
     auth:{getSession:async()=>({data:{session},error:null}),getUser:async()=>({data:{user:session.user},error:null}),
       onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({error:null})},
-    from:t=>builder(t),rpc:async()=>({data:true,error:null}),functions:{invoke},storage:{from:speicher}
+    // Das Foto der Karte wählen (Migration 20261230160000); alles andere sagt nur «ja».
+    from:t=>builder(t),rpc:async(name,args)=>{
+      if(name!=='office_produkt_foto_vorn')return {data:true,error:null};
+      const d=db.office_produkt_dokumente.find(x=>x.id===args?.p_dokument&&x.art==='bild');if(!d)return {data:null,error:{message:'Dieses Foto gibt es nicht mehr.'}};
+      d.vorn_seit=new Date().toISOString();sichern();return {data:d.vorn_seit,error:null}},functions:{invoke},storage:{from:speicher}
   };
   // Nur die verlangten Spalten, wie PostgREST (23.12.2026): Vorher kamen ganze Zeilen zurück, und eine Spalte, die die Abfrage vergaß,
   // fiel in keinem Test auf. In allen Nachbauten gleich (tests/office-nachbau-spalten.test.mjs).
