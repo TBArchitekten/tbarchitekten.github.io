@@ -4,6 +4,7 @@
 // admin and never stored; the person sets their own at first sign-in (must_change_password).
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {validEmail,validName,validRole,funktionWert,startPassword,lastAdminGuard} from "./rules.mjs";
+import {connectedApp} from "../_shared/connected-app.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
 const DOMAIN=(Deno.env.get("OFFICE_EMAIL_DOMAIN")||"bernhardarchitekten.com").toLowerCase();
@@ -23,6 +24,8 @@ Deno.serve(async req=>{
   if(origin&&origin!==ORIGIN)return respond(403,{error:"origin_forbidden"});
   if(req.method==="OPTIONS")return new Response(null,{status:204,headers});
   if(req.method!=="POST")return respond(405,{error:"method_not_allowed"});
+  // Mitglieder verwaltet eine Person auf der Seite, nie eine verbundene App.
+  if(connectedApp(req))return respond(403,{error:"app_not_allowed"});
   if(Number(req.headers.get("content-length")||"0")>4000)return respond(413,{error:"request_too_large"});
   const token=/^Bearer\s+(\S+)$/i.exec(req.headers.get("authorization")||"")?.[1];
   if(!token)return respond(401,{error:"authentication_required"});

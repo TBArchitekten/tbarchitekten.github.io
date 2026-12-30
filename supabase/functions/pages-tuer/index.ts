@@ -13,6 +13,7 @@ import "../office-projekt-check/kosten-entscheidungen.js";
 import "../_office/modell-verbund.js";
 import "../_office/modell-belaege.js";
 import {hausWo} from "./haus.mjs";
+import {connectedApp} from "../_shared/connected-app.mjs";
 
 const URSPRUENGE=new Set(["https://tbarchitekten.github.io"]);
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -35,7 +36,8 @@ const db=createClient(apiUrl,serviceKey,{auth:{persistSession:false,autoRefreshT
 type Konto={art:"office",id:string,wer:string,admin:boolean}|{art:"pages",id:string,wer:string,projekte:Map<string,string>,namen:Map<string,string>};
 
 async function kontoAus(token:string):Promise<Konto|null>{
-  if(!token)return null;
+  // Pages öffnet eine Person, nie eine verbundene App.
+  if(!token||connectedApp(token))return null;
   const {data}=await db.auth.getUser(token);
   if(data?.user){
     const {data:m}=await db.from("office_members").select("email,display_name,role,is_active").eq("user_id",data.user.id).maybeSingle();

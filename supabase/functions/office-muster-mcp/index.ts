@@ -13,6 +13,8 @@ import {createMcpHandler,McpServer} from "npm:@modelcontextprotocol/server@2.2.0
 import * as z from "npm:zod@4.6.5";
 import {extractText as pdfText,getDocumentProxy} from "npm:unpdf@1.8.1";
 import {createMusterTools,ToolError,NIE_DABEI} from "./office-muster.mjs";
+import {ausweis,ausweisKopf,werFragt} from "../_office/konnektor.mjs";
+import {dienstFuer} from "../_office/ki-verbrauch.mjs";
 // Aufgabenbibliotheken (LPH 3 seit 04.12.2026, LPH 5 und LPH 6 und 7 seit 21.12.2026, LPH 1 und 2 seit 22.12.2026) und Bürovorlagen des Projektstarts: Kopien der Dateien des Werkzeugs, per Test
 // gleich gehalten. Die beiden Vorlagen-Skripte legen im Deno ihre Daten auf globalThis, wie im Browser.
 import bibliothek from "./muster-planner-lph3.json" with {type:"json"};
@@ -136,11 +138,14 @@ Deno.serve(async(req:Request)=>{
   if(!token)return unauthorized("invalid_request","Das TBA Office braucht eine Anmeldung.");
   const key=publishableKey();
   if(!SUPABASE_URL||!key)return json({error:"server_not_configured"},503);
-  const sb=createClient(SUPABASE_URL,key,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false,autoRefreshToken:false}});
-  const {data,error}=await sb.auth.getUser(token);
-  if(error||!data?.user)return unauthorized();
+  const ohneSitzung={persistSession:false,autoRefreshToken:false};
+  const person=await werFragt(createClient(SUPABASE_URL,key,{auth:ohneSitzung}),token,{url:SUPABASE_URL,key});
+  if(!person)return unauthorized();
+  // Gelesen wird mit der Anmeldung der Person; der Ausweis sagt der Datenbank, dass dieser Konnektor fragt.
+  const dienst=dienstFuer(createClient),schein=dienst?await ausweis(dienst):"";
+  const sb=createClient(SUPABASE_URL,key,{global:{headers:{Authorization:"Bearer "+token,...ausweisKopf(schein)}},auth:ohneSitzung});
   // Nur aktive Mitglieder mit eigenem Passwort, wie auf den Seiten des Office.
-  const {data:member,error:memberError}=await sb.from("office_members").select("is_active,must_change_password").eq("user_id",data.user.id).maybeSingle();
+  const {data:member,error:memberError}=await sb.from("office_members").select("is_active,must_change_password").eq("user_id",person.id).maybeSingle();
   if(memberError||!member?.is_active)return json({error:"not_an_active_member",error_description:"Kein aktiver Office-Zugang."},403);
   if(member.must_change_password)return json({error:"password_change_required",error_description:"Bitte zuerst im Office das Startpasswort ändern."},403);
   const tools=createMusterTools({sb,extractText,bibliothek,bibliotheken:{LPH2:bibliothekLph2,LPH5:bibliothekLph5,LPH6:bibliothekLph67},projektstart:PROJEKTSTART});
