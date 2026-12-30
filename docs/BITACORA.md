@@ -34,7 +34,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: das Aufnehmen selbst; es folgt nach dieser Zusammenführung.
 - Nachtrag zu #540 (zusammengeführt um 10:06): Die 23 geänderten Dateien sind live, geprüft um 10:09.
 - Nachtrag zu #541 (zusammengeführt um 10:25): Die Migration `20261230113000_office_produkte_kamine.sql` ist seit 10:26 angewendet (dort `20261230092603`, Text gleich), die drei Funktionen sind seit 10:27 ausgeliefert (401 ohne Anmeldung). Die neuen Werkzeuge erscheinen in einem laufenden Chat nicht sofort: Claude merkt sich die Liste der Werkzeuge eines Konnektors eine Weile.
-- PR: (siehe Merge)
+- PR: #542
 
 ---
 
