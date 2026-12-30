@@ -59,7 +59,7 @@ test('Klappt ein Produkt nicht, kommen die anderen trotzdem, und derselbe Aufruf
 });
 
 test('Die Listen sind die der Bibliothek; die Regeln für gleiche Namen und Firmen sind die der Seite',()=>{
-  const seite=read('produktbibliothek.js'),liste=/array\[([^\]]+)\]::text\[\]\n\$\$/.exec(read('supabase/migrations/20261230113000_office_produkte_kamine.sql'))[1].match(/[a-z_]+/g);
+  const seite=read('produktbibliothek.js'),liste=/array\[([^\]]+)\]::text\[\]\n\$\$/.exec(read('supabase/migrations/20261230140000_office_produkte_schalter_spiegel.sql'))[1].match(/[a-z_]+/g);
   assert.deepEqual([...KATEGORIEN],liste);assert.ok(seite.includes("const EINHEITEN=['"+EINHEITEN.join("','")+"'];"));
   const arten=Object.keys(Object.fromEntries([.../const DOKARTEN=\{([^}]+)\}/.exec(seite)[1].matchAll(/([a-z]+):'/g)].map(m=>[m[1],1])));assert.deepEqual([...DOKUMENTARTEN].sort(),arten.sort());
   for(const a of PREISARTEN)assert.ok(new RegExp('\\b'+a+":'").test(seite),a);assert.ok(!PREISARTEN.includes('ansatz_kobe'),'ein Ansatz kommt nur aus einer Kostenberechnung');

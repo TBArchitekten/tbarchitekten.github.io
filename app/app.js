@@ -1907,7 +1907,7 @@ const MUSTER_VORSCHLAG_ARTEN={produkt_neu:'Neues Produkt',produkt_aendern:'Produ
 const MUSTER_VORSCHLAG_FELDER={typ:'Art',kategorie:'Kategorie',name:'Name',hersteller:'Hersteller',hersteller_id:'Hersteller im Katalog',serie:'Serie',familie:'Familie',
   beschreibung:'Beschreibung',farbe:'Farbe',quelle_url:'Quelle im Web',firma:'Firma',produkte:'Angebot',kategorien:'Kategorien',website:'Website'};
 const MUSTER_VORSCHLAG_NAMEN={bodenbelag:'Bodenbeläge',wandbelag:'Wandbeläge',decke:'Decken',fassade:'Fassade',fenster_tueren:'Fenster und Türen',sanitaer:'Sanitär',
-  heizkoerper:'Heizkörper',kamine:'Kamine und Öfen',licht:'Licht',beschlaege:'Beschläge',sonstiges:'Sonstiges',produkt:'Produkt',leistung:'Leistung',hersteller:'Hersteller',systemhersteller:'Systemhersteller',
+  spiegel:'Spiegel',heizkoerper:'Heizkörper',kamine:'Kamine und Öfen',licht:'Licht',schalter:'Schalter und Steckdosen',beschlaege:'Beschläge',sonstiges:'Sonstiges',produkt:'Produkt',leistung:'Leistung',hersteller:'Hersteller',systemhersteller:'Systemhersteller',
   ausfuehrender:'Ausführende Firma',vertrieb:'Vertrieb',verband:'Verband'};
 function musterVorschlagAuswahl(p){const alle=Array.isArray(p?.punkte)?p.punkte:[];return Array.isArray(p?.auswahl)?alle.filter(x=>p.auswahl.includes(x.id)):alle}
 function musterVorschlagWert(feld,v){

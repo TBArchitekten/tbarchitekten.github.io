@@ -213,11 +213,11 @@ test('Die Seite lädt, was sie für ein Paket braucht, und die Kategorie steht �
   const html=read('produktbibliothek.html');
   const reihe=['produktbibliothek-import.js','post-kern.js','produktbibliothek-paket.js','heizleistung.js','produktbibliothek.js'].map(x=>html.indexOf('./'+x+'?v='));
   assert.ok(reihe.every(i=>i>0)&&reihe.every((x,i)=>!i||x>reihe[i-1]),'Reihenfolge der Skripte');
-  const liste=/array\[([^\]]+)\]::text\[\]\n\$\$/.exec(read('supabase/migrations/20261230113000_office_produkte_kamine.sql'))[1].match(/[a-z_]+/g);
+  const liste=/array\[([^\]]+)\]::text\[\]\n\$\$/.exec(read('supabase/migrations/20261230140000_office_produkte_schalter_spiegel.sql'))[1].match(/[a-z_]+/g);
   const von=(p,re)=>[...re.exec(read(p))[1].matchAll(/([a-z_]+)(?=['"]?\s*[:,\]])/g)].map(x=>x[1]).filter(x=>liste.includes(x));
   const aus=(p,re)=>[...new Set(von(p,re))].sort();
   const soll=[...liste].sort();
-  assert.ok(soll.includes('heizkoerper')&&soll.includes('kamine'));
+  assert.ok(['heizkoerper','kamine','spiegel','schalter'].every(k=>soll.includes(k)));
   assert.deepEqual(aus('supabase/functions/office-produkt-ai/core.mjs',/export const KATEGORIEN=Object\.freeze\(\[([^\]]+\])/),soll);
   assert.deepEqual(aus('supabase/functions/office-muster-mcp/office-muster.mjs',/export const KATEGORIEN = \{([^}]+)\}/),soll);
   assert.deepEqual(aus('projektdokumente-zahlen.js',/const KUERZEL=Object\.freeze\(\{([^}]+)\}/),soll);

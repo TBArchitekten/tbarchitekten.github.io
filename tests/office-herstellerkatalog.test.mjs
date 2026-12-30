@@ -126,7 +126,7 @@ test('Licht und Dokumentarten: Prüfregeln ersetzt, alle bisherigen Werte bleibe
   assert.match(pb,/angebot:'Angebot',sicherheitsdatenblatt:'Sicherheitsdatenblatt'/);
   assert.match(read('projektdokumente-zahlen.js'),/licht:'LI'/);
   const ai=read('supabase/functions/office-produkt-ai/core.mjs');
-  assert.match(ai,/"sanitaer","heizkoerper","kamine","licht","beschlaege"/);
+  assert.match(ai,/"sanitaer","spiegel","heizkoerper","kamine","licht","schalter","beschlaege"/);
   assert.match(ai,/"zertifikat","angebot","sicherheitsdatenblatt","sonstiges"/);
 });
 
@@ -146,7 +146,10 @@ test('Eine Kategorie mehr ist nur ein Eintrag mehr: «Kamine und Öfen», alles 
   const liste=p=>[.../select array\[([^\]]*)\]/.exec(read(p).replace(/--.*$/gm,''))[1].matchAll(/'([a-z_]+)'/g)].map(m=>m[1]);
   const vorher=liste('supabase/migrations/20261230083000_office_produkte_heizkoerper.sql'),jetzt=liste('supabase/migrations/20261230113000_office_produkte_kamine.sql');
   assert.deepEqual(jetzt.filter(k=>!vorher.includes(k)),['kamine']);assert.deepEqual(jetzt.filter(k=>vorher.includes(k)),vorher);
-  assert.doesNotMatch(read('supabase/migrations/20261230113000_office_produkte_kamine.sql').replace(/--.*$/gm,''),/\b(drop|delete|truncate|alter|grant|revoke|update|insert)\b/i);
+  const heute=liste('supabase/migrations/20261230140000_office_produkte_schalter_spiegel.sql');
+  assert.deepEqual(heute.filter(k=>!jetzt.includes(k)),['spiegel','schalter']);assert.deepEqual(heute.filter(k=>jetzt.includes(k)),jetzt);
+  for(const p of ['20261230113000_office_produkte_kamine.sql','20261230140000_office_produkte_schalter_spiegel.sql'])
+    assert.doesNotMatch(read('supabase/migrations/'+p).replace(/--.*$/gm,''),/\b(drop|delete|truncate|alter|grant|revoke|update|insert)\b/i,p);
 });
 
 test('Karte: ein Klick irgendwo öffnet das Firmenblatt; Links, markierter Text und Strg-Klick bleiben, wie sie sind',()=>{

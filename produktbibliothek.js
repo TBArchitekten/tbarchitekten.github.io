@@ -25,8 +25,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KATEGORIEN=[['bodenbelag','Bodenbeläge','Bodenbelag','BO'],['wandbelag','Wandbeläge','Wandbelag','WA'],['decke','Decken','Decke','DE'],
   ['fassade','Fassade','Fassade','FA'],['fenster_tueren','Fenster und Türen','Fenster und Türen','FE'],['sanitaer','Sanitär','Sanitär','SA'],
-  ['heizkoerper','Heizkörper','Heizkörper','HK'],['kamine','Kamine und Öfen','Kamin oder Ofen','KA'],['licht','Licht','Licht','LI'],
-  ['beschlaege','Beschläge','Beschlag','BE'],['sonstiges','Sonstiges','Sonstiges','SO']];
+  ['spiegel','Spiegel','Spiegel','SP'],['heizkoerper','Heizkörper','Heizkörper','HK'],['kamine','Kamine und Öfen','Kamin oder Ofen','KA'],['licht','Licht','Licht','LI'],
+  ['schalter','Schalter und Steckdosen','Schalter','SC'],['beschlaege','Beschläge','Beschlag','BE'],['sonstiges','Sonstiges','Sonstiges','SO']];
 const KAT=new Map(KATEGORIEN.map(([k,mehr,eins,kurz])=>[k,{mehr,eins,kurz}]));
 const PREISARTEN={listenpreis_material:'Listenpreis Material',angebot_material:'Angebot Material',angebot_eingebaut:'Angebot eingebaut',
   ansatz_kobe:'Ansatz Kostenberechnung',abrechnung:'Abrechnung'};
@@ -53,13 +53,16 @@ const katName=k=>KAT.get(k)?.mehr||'Sonstiges';
 const katEins=k=>KAT.get(k)?.eins||'Sonstiges';
 // Kostengruppe der Bodenbeläge nach DIN 276:2018-12: auf der Bodenplatte 324, auf Decken 353 (Muster der Kostenberechnung).
 const KG_HINWEIS={bodenbelag:'die Kostengruppe ergibt sich aus der Verwendung: auf der Bodenplatte KG 324, auf Decken KG 353',
-  fenster_tueren:'Außenfenster und Außentüren KG 334, Innentüren KG 344, Dachfenster und Lichtkuppeln KG 362',heizkoerper:'Heizkörper und Handtuchwärmer KG 423',kamine:'Kamine und Öfen gehören zu KG 420; ein eigener Schornstein zählt extra'};
+  fenster_tueren:'Außenfenster und Außentüren KG 334, Innentüren KG 344, Dachfenster und Lichtkuppeln KG 362',heizkoerper:'Heizkörper und Handtuchwärmer KG 423',kamine:'Kamine und Öfen gehören zu KG 420; ein eigener Schornstein zählt extra',
+  schalter:'Schalter, Steckdosen und Taster gehören zu KG 440',spiegel:'fest eingebaut KG 380, sonst KG 600'};
 
 let nutzer=null,mitglied=null;
 const daten={produkte:[],preise:[],dokumente:[],verwendungen:[],projekte:[],team:new Set(),hersteller:[]};
-const ui={kategorie:'bodenbelag',suche:'',herkunft:'alle',projekt:'alle',sort:'zuletzt',archiv:false,hersteller:null};
+const ui={kategorie:'bodenbelag',familie:'',suche:'',herkunft:'alle',projekt:'alle',sort:'zuletzt',archiv:false,hersteller:null};
 // ?kategorie=heizkoerper öffnet gleich diese Kategorie; die gewählte steht in der Adresse, damit «Zurück» und ein Link dorthin führen.
 if(KAT.has(params.get('kategorie'))||params.get('kategorie')==='alle')ui.kategorie=params.get('kategorie');
+// ?familie=Badewanne: darin nur diese Gruppe.
+if(params.get('familie')&&KAT.has(ui.kategorie))ui.familie=params.get('familie').slice(0,80);
 // Aus der Kostenberechnung (Datenpool): ?suche=… sucht in allen Kategorien.
 if(params.get('suche')){ui.suche=params.get('suche').slice(0,80);ui.kategorie='alle'}
 // Aus dem Herstellerkatalog: ?hersteller=<id> zeigt die Produkte dieser Firma in allen Kategorien.
@@ -132,14 +135,16 @@ async function start(){
   }catch(e){console.error('Produktbibliothek',e);fehler(e?.message||'Produktbibliothek nicht erreichbar.')}
 }
 async function ladeAlles(){
+  // Die Datenbank gibt höchstens 1.000 Zeilen auf einmal; bei vielen Produkten sind es mehr Dokumente (shared/netz.js).
+  const alle=(tabelle,spalte,wie)=>window.TBA_NETZ.alle(()=>sb.from(tabelle).select('*').order(spalte,wie).order('id'));
   const [pr,pe,dok,ver,proj,team,herst]=await Promise.all([
-    sb.from('office_produkte').select('*').order('updated_at',{ascending:false}).limit(2000),
-    sb.from('office_produkt_preise').select('*').order('stand',{ascending:false,nullsFirst:false}).limit(10000),
-    sb.from('office_produkt_dokumente').select('*').order('created_at',{ascending:false}).limit(5000),
-    sb.from('office_produkt_verwendungen').select('*').order('updated_at',{ascending:false}).limit(5000),
+    alle('office_produkte','updated_at',{ascending:false}),
+    alle('office_produkt_preise','stand',{ascending:false,nullsFirst:false}),
+    alle('office_produkt_dokumente','created_at',{ascending:false}),
+    alle('office_produkt_verwendungen','updated_at',{ascending:false}),
     sb.from('office_projects').select('id,number,name,status,projektleiter_id').order('number').limit(500),
     sb.from('office_project_members').select('project_id').eq('user_id',nutzer.id).limit(500),
-    sb.from('office_hersteller').select('id,firma,typ,kategorien,adresse,telefon,email,website,ansprechpartner,notiz,archiviert').order('firma').limit(3000)
+    window.TBA_NETZ.alle(()=>sb.from('office_hersteller').select('id,firma,typ,kategorien,adresse,telefon,email,website,ansprechpartner,notiz,archiviert').order('firma').order('id'))
   ]);
   const err=pr.error||pe.error||dok.error||ver.error||proj.error||team.error;if(err)throw err;
   // Ohne Katalog (Tabelle noch nicht da oder kein Zugriff) bleibt die Bibliothek wie bisher.
@@ -331,9 +336,10 @@ async function ladeBilder(liste){
   const wahl=new Map();
   for(const d of daten.dokumente)if(d.art==='bild'&&!wahl.has(d.produkt_id)&&liste.some(e=>e.id===d.produkt_id))wahl.set(d.produkt_id,d.storage_path);
   if(!wahl.size)return;
-  const {data,error}=await sb.storage.from(BUCKET).createSignedUrls([...wahl.values()],3600);
-  if(error||!Array.isArray(data))return;
-  const proPfad=new Map(data.filter(x=>x.signedUrl).map(x=>[x.path,x.signedUrl]));
+  // Zweihundert auf einmal: Die Bibliothek darf groß werden.
+  const pfade=[...wahl.values()],stapel=[];for(let i=0;i<pfade.length;i+=200)stapel.push(pfade.slice(i,i+200));
+  const antworten=await Promise.all(stapel.map(l=>sb.storage.from(BUCKET).createSignedUrls(l,3600)));
+  const proPfad=new Map(antworten.flatMap(r=>r.error||!Array.isArray(r.data)?[]:r.data).filter(x=>x.signedUrl).map(x=>[x.path,x.signedUrl]));
   for(const [id,pfad] of wahl)if(proPfad.has(pfad))bilder.set(id,proPfad.get(pfad));
 }
 function swatch(e,klasse='pb-swatch'){
@@ -375,6 +381,7 @@ async function zeigeListe(){
 function gefiltert(){
   const q=ui.suche.trim().toLowerCase();
   let liste=daten.produkte.filter(e=>(ui.archiv?e.archiviert:!e.archiviert)&&(ui.kategorie==='alle'||e.kategorie===ui.kategorie));
+  if(ui.familie&&ui.kategorie!=='alle')liste=liste.filter(e=>gruppeVon(e)===ui.familie);
   if(ui.hersteller)liste=liste.filter(e=>e.hersteller_id===ui.hersteller);
   if(q)liste=liste.filter(e=>[e.name,e.hersteller,e.serie,e.familie,e.beschreibung,...(e.merkmale||[]).map(m=>m.feld+' '+m.wert),
     ...kgVon(e).map(k=>'kg '+k)].filter(Boolean).join(' ').toLowerCase().includes(q));
@@ -452,6 +459,7 @@ function renderListe(){
         <button type="button" class="btn btn-quiet" data-archiv aria-pressed="${ui.archiv}">${ui.archiv?'Zurück zur Bibliothek':'Archiv'}</button>
       </div>
       <div class="pb-pills" role="group" aria-label="Kategorie">${chips}</div>
+      <div class="pb-pills pb-familien" role="group" aria-label="Art des Produkts" data-familien hidden></div>
     </section>
     ${IM_REITER&&PROJEKT?hilfe(['Was für dieses Projekt ausgewählt ist, nach Code: Stand im Projekt, Preis mit Herkunft und Datenblatt. Ausgewählt wird in der Produktbibliothek mit «Zu Projekt».',hinweisText()])
       :`<div class="pb-banner info">${esc(hinweisText())}</div>`}
@@ -465,21 +473,37 @@ function renderListe(){
   root.querySelector('#pbProjekt')?.addEventListener('change',ev=>{ui.projekt=ev.target.value;renderErgebnis()});
   root.querySelector('[data-archiv]').addEventListener('click',()=>{ui.archiv=!ui.archiv;void zeigeListe()});
   root.querySelectorAll('[data-kat]').forEach(b=>b.addEventListener('click',()=>{
-    ui.kategorie=b.dataset.kat;root.querySelectorAll('[data-kat]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderErgebnis();
-    try{const u=new URL(location.href);u.searchParams.set('kategorie',ui.kategorie);history.replaceState(history.state,'',u)}catch{}}));
+    ui.kategorie=b.dataset.kat;ui.familie='';root.querySelectorAll('[data-kat]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderErgebnis();adresseNeu()}));
   // Auf dem Telefon stehen die Kategorien in einer Zeile, die man schiebt: Die gewählte ist zu sehen.
   const reihe=root.querySelector('.pb-pills'),wahl=reihe?.querySelector('[aria-pressed="true"]');if(wahl)reihe.scrollLeft=wahl.offsetLeft-reihe.offsetLeft-16;
   renderErgebnis();
 }
+// Kategorie und Gruppe stehen in der Adresse: Damit führen «Zurück» und ein Link dorthin.
+function adresseNeu(){try{const u=new URL(location.href);u.searchParams.set('kategorie',ui.kategorie);if(ui.familie)u.searchParams.set('familie',ui.familie);else u.searchParams.delete('familie');history.replaceState(history.state,'',u)}catch{}}
+// In einer großen Kategorie eine zweite Zeile: die Arten, nach denen man sucht («WC», «Badewanne»). «WC, wandhängend» und «WC, bodenstehend»
+// sind eine Gruppe; was nur einmal vorkommt, steht unter «Alle». Kleine Kategorien brauchen das nicht.
+const gruppeVon=e=>String(e.familie||'').split(/[,(]/)[0].trim(),AB_GRUPPEN=12;
+function zeigeFamilien(){
+  const el=root.querySelector('[data-familien]');if(!el)return;
+  const da=PROJEKT||ui.kategorie==='alle'?[]:daten.produkte.filter(e=>(ui.archiv?e.archiviert:!e.archiviert)&&e.kategorie===ui.kategorie),zahl=new Map();
+  for(const e of da){const g=gruppeVon(e);if(g)zahl.set(g,(zahl.get(g)||0)+1)}
+  const gruppen=[...zahl].filter(([g,n])=>n>1||g===ui.familie).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'de')).slice(0,14);
+  el.hidden=!(da.length>=AB_GRUPPEN&&gruppen.length>1);if(el.hidden){ui.familie='';el.innerHTML='';return}
+  if(ui.familie&&!gruppen.some(([g])=>g===ui.familie))ui.familie='';
+  el.innerHTML=[['','Alle'],...gruppen.map(([g,n])=>[g,g+' · '+n])].map(([g,text])=>'<button type="button" class="pill" aria-pressed="'+(ui.familie===g)+'" data-familie="'+esc(g)+'">'+esc(text)+'</button>').join('');
+  el.querySelectorAll('[data-familie]').forEach(b=>b.addEventListener('click',()=>{ui.familie=b.dataset.familie;renderErgebnis();adresseNeu();root.querySelector('[data-familie][aria-pressed="true"]')?.focus({preventScroll:true})}));
+  const wahl=el.querySelector('[aria-pressed="true"]');if(wahl)el.scrollLeft=wahl.offsetLeft-el.offsetLeft-16;
+}
 function renderErgebnis(){
   const el=root.querySelector('[data-ergebnis]');if(!el)return;
+  zeigeFamilien();
   const liste=gefiltert(),anzahl=root.querySelector('[data-zahl]'),zaehler=zaehleKategorien();
   root.querySelectorAll('[data-kat]').forEach(b=>{b.textContent=pillenText(b.dataset.kat,zaehler)});
   const fuer=ui.projekt!=='alle'?projekt(ui.projekt):null;
   const firma=ui.hersteller?daten.hersteller.find(h=>h.id===ui.hersteller):null;
   // Im Reiter (B2) steht das Projekt schon links: kurz «38 Produkte», der volle Satz im Tooltip.
   const satz=liste.length+' '+(liste.length===1?'Eintrag':'Einträge')+(firma?' von '+firma.firma:'')+(fuer?' ausgewählt für '+projektName(fuer):'')+
-    (ui.kategorie!=='alle'?' · '+katName(ui.kategorie):'')+(KG_HINWEIS[ui.kategorie]?' · '+KG_HINWEIS[ui.kategorie]:'');
+    (ui.kategorie!=='alle'?' · '+katName(ui.kategorie):'')+(ui.familie?' · '+ui.familie:'')+(KG_HINWEIS[ui.kategorie]?' · '+KG_HINWEIS[ui.kategorie]:'');
   if(anzahl){anzahl.textContent=IM_REITER&&PROJEKT?liste.length+' '+(liste.length===1?'Eintrag':'Einträge'):satz;anzahl.title=satz}
   el.innerHTML=`${liste.length?'<div class="pb-grid">'+liste.map(karte).join('')+'</div>':
       (PROJEKT?'<div class="card pb-leer"><p>'+(daten.produkte.some(imProjekt)?'Nichts gefunden. Andere Kategorie oder weniger Suchbegriffe?':

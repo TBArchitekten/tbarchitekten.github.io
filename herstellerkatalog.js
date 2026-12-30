@@ -21,7 +21,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Dieselben Kategorien wie die Produktbibliothek, dazu Licht.
 const KATEGORIEN=[['bodenbelag','Bodenbeläge'],['wandbelag','Wandbeläge'],['decke','Decken'],['fassade','Fassade'],
-  ['fenster_tueren','Fenster und Türen'],['sanitaer','Sanitär'],['heizkoerper','Heizkörper'],['kamine','Kamine und Öfen'],['licht','Licht'],['beschlaege','Beschläge'],['sonstiges','Sonstiges']];
+  ['fenster_tueren','Fenster und Türen'],['sanitaer','Sanitär'],['spiegel','Spiegel'],['heizkoerper','Heizkörper'],['kamine','Kamine und Öfen'],['licht','Licht'],['schalter','Schalter und Steckdosen'],['beschlaege','Beschläge'],['sonstiges','Sonstiges']];
 const KAT=new Map(KATEGORIEN);
 const TYPEN=[['hersteller','Hersteller'],['systemhersteller','Systemhersteller'],['ausfuehrender','Ausführender'],
   ['vertrieb','Vertrieb'],['verband','Verband']];
@@ -78,9 +78,10 @@ async function start(){
 }
 async function ladeAlles(){
   const [fi,ko,pr,proj,mi,ver]=await Promise.all([
-    sb.from('office_hersteller').select('*').order('firma').limit(3000),
-    sb.from('office_hersteller_kontakte').select('*').order('datum',{ascending:false,nullsFirst:false}).limit(10000),
-    sb.from('office_produkte').select('id,name,kategorie,typ,hersteller,hersteller_id,archiviert').limit(3000),
+    // Die Datenbank gibt höchstens 1.000 Zeilen auf einmal (shared/netz.js).
+    window.TBA_NETZ.alle(()=>sb.from('office_hersteller').select('*').order('firma').order('id')),
+    window.TBA_NETZ.alle(()=>sb.from('office_hersteller_kontakte').select('*').order('datum',{ascending:false,nullsFirst:false}).order('id')),
+    window.TBA_NETZ.alle(()=>sb.from('office_produkte').select('id,name,kategorie,typ,hersteller,hersteller_id,archiviert').order('id')),
     sb.from('office_projects').select('id,number,name,status').order('number').limit(500),
     sb.from('office_members').select('user_id,display_name,is_active').limit(500),
     // Im Projekt: was dafür ausgewählt ist (Code und Stand), für die Hersteller dieser Produkte.
