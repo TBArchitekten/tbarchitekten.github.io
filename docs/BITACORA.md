@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein erfundenes Beispiel prüft, woran man gedacht hat. Das erste wirkliche zeigt den Rest; bis es da ist, gilt eine neue Aufnahme nur als halb geprüft.
 - Quedó pendiente o sin probar: das Lesen der neun Datenblätter durch die KI, mit der Sitzung von Gari.
 - Nachtrag zu #539 (zusammengeführt um 09:21): Die zwölf Funktionen sind seit 09:23 ausgeliefert (401 ohne Anmeldung), die Migration `20261230093000_office_verbundene_apps.sql` ist seit 09:24 angewendet (dort `20261230082430`, Text gleich). Geprüft am Betrieb: Besucher, Dienst und der Connector in Claude antworten wie vorher; eine andere verbundene App nur über ihren Konnektor; die Prüfung kostet 0,12 ms je Anfrage. `isabella-operating-model` war im Office bisher nicht ausgeliefert und ist es jetzt; gerufen wird sie hier von niemandem.
-- PR: (siehe Merge)
+- PR: #540
 
 ---
 
@@ -45,7 +45,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: neuer Browsertest, bei dem 700 ms lang kein Bild kommt, in Chromium und WebKit; mit dem alten Stand schlägt er fehl, mit dem neuen nicht. Dazu alle Browsertests von Skizzenbuch und Leitidee.
 - Aprendizaje: Ein Test, der einmal fehlschlägt und dann wieder läuft, zeigt oft etwas, das auch Menschen trifft, nur seltener. Erst nachstellen, dann neu starten.
 - Quedó pendiente o sin probar: am iPad mit dem Pencil, während ein großer Plan lädt.
-- PR: (siehe Merge)
+- PR: #540
 
 ---
 
