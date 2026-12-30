@@ -12,7 +12,7 @@ import {ToolError,must,isDay} from './office-tools.mjs';
 
 const IMP=globalThis.TBA_PRODUKT_IMPORT;
 export const BUCKET='office-produkte',MAX_PRODUKTE=20,MAX_DATEIEN=12;
-export const KATEGORIEN=Object.freeze(['bodenbelag','wandbelag','decke','fassade','fenster_tueren','sanitaer','heizkoerper','kamine','licht','beschlaege','sonstiges']);
+export const KATEGORIEN=Object.freeze(['bodenbelag','wandbelag','decke','fassade','fenster_tueren','sanitaer','spiegel','heizkoerper','kamine','licht','schalter','beschlaege','sonstiges']);
 export const EINHEITEN=Object.freeze(['m²','m','m³','St','psch','kg','t','h']);
 export const DOKUMENTARTEN=Object.freeze(['datenblatt','preisliste','verlegeanleitung','pflegeanleitung','leistungserklaerung','epd','zertifikat','angebot','sicherheitsdatenblatt','bild','sonstiges']);
 export const PREISARTEN=Object.freeze(['listenpreis_material','angebot_material','angebot_eingebaut']);

@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-30 · Produktbibliothek für viele Produkte: Schalter, Spiegel, Arten in einer Kategorie, lange Listen vollständig · Claude
+- Qué cambió y por qué: Gari hat dreizehn Pakete geschickt («Actualicé algunos zip (con más productos) y otros son nuevos. Te paso todo el material para que lo subas a Office»). Vor dem Aufnehmen fehlten drei Dinge:
+  - **Zwei Kategorien.** «Schalter und Steckdosen» und «Spiegel»; sie wären sonst bei Sonstiges und Sanitär gelandet. Dass fehlende Kategorien dazukommen, hat er am 30.12. um 07:44 bestätigt.
+  - **Arten in einer großen Kategorie.** Ab zwölf Einträgen steht unter den Kategorien eine zweite, leisere Zeile: «WC · 11», «Badewanne · 6». Sie kommt aus der Familie der Produkte; was nach dem Komma steht («WC, wandhängend»), zählt zur selben Art, und was nur einmal vorkommt, steht unter «Alle». Die gewählte Art steht in der Adresse (`?familie=`), «Zurück» führt dorthin.
+  - **Lange Listen vollständig.** Die Datenbank gibt höchstens 1.000 Zeilen auf einmal. Mit den neuen Paketen werden es mehr Dokumente, dann hätten ältere Produkte ohne Foto und ohne Datenblatt dagestanden. Produktbibliothek, Herstellerkatalog und Projektdokumente holen jetzt alles in Scheiben (`TBA_NETZ.alle`), die Adressen der Fotos in Stapeln zu 200.
+- Archivos: `produktbibliothek.{js,css}`, `herstellerkatalog.js`, `projektdokumente.js`, `projektdokumente-zahlen.js`, `aufbauten-dialog.js`, `app/app.js`, `supabase/functions/{office-mcp,office-muster-mcp,office-produkt-ai}`, `docs/PRODUKTBIBLIOTHEK.md`, `docs/ESTADO.md`, Tests.
+- Base de datos: `20261230140000_office_produkte_schalter_spiegel.sql`: die Liste in `private.office_produkt_kategorien()` um zwei Einträge länger; keine Zeile ändert sich. Bei der Zusammenführung noch nicht angewendet: Die Datenbank fragt Gari vorher.
+- Deploy de funciones: `office-mcp office-produkt-ai office-muster-mcp`, nach der Migration.
+- Cómo se probó: neuer Browsertest mit 1.301 Dokumenten (das älteste gehört zum ersten Produkt und ist da) und mit den Arten in einer Kategorie, auch auf Telefonbreite; der Testersatz der Datenbank gibt jetzt selbst nur 1.000 Zeilen; Abnahme der Kategorien in der Datenbank; alle Seiten, die Produkte lesen.
+- Aprendizaje: Vor einer großen Menge erst fragen, wo eine Grenze liegt, die niemand meldet.
+- Quedó pendiente o sin probar: die Pakete selbst; sie kommen nach der Migration über den Connector.
+- Nachtrag zu #545 (zusammengeführt um 13:04): `office-mcp` ist seit 13:05 ausgeliefert (401 ohne Anmeldung), die fünf geänderten Dateien sind live, geprüft um 13:06. Live geprüft mit einem archivierten Produkt: es blieb «im Archiv», und kein zweiter Eintrag entstand.
+- PR: #546
+
+---
+
 ### 2026-12-30 · Produktbibliothek: Was archiviert ist, kommt nicht von selbst wieder · Claude
 - Qué cambió y por qué: Beim ersten Lauf des neuen Wegs (#543) fiel auf: Wer ein Produkt archiviert, bekäme es als neuen Eintrag zurück, sobald ein Paket es noch einmal mitbringt. Das ist bald der Fall, denn dieselben Posts werden mehrmals geteilt.
   - **Auf der Seite:** Ein archiviertes Produkt ist im Paket nicht angehakt und trägt «liegt im Archiv». Mit Haken kommt der alte Eintrag zurück und wird ergänzt; ein zweiter entsteht nie.

@@ -4,11 +4,11 @@ Werkzeuge › Produktbibliothek und im Projekt der Reiter «Produkte» in Work.
 
 ## Wozu
 
-Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbeläge, Decken, Fassade, Fenster und Türen, Sanitär, Heizkörper, Kamine und Öfen, Licht, Beschläge und Sonstiges. Jedes Produkt hängt an seiner Firma im Herstellerkatalog; Karte und Produktblatt zeigen deren Kontakt.
+Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbeläge, Decken, Fassade, Fenster und Türen, Sanitär, Spiegel, Heizkörper, Kamine und Öfen, Licht, Schalter und Steckdosen, Beschläge und Sonstiges. Jedes Produkt hängt an seiner Firma im Herstellerkatalog; Karte und Produktblatt zeigen deren Kontakt.
 
 ## Ansichten
 
-- **Bibliothek**: Karten mit Preis und Herkunft, Suche und Kategorien.
+- **Bibliothek**: Karten mit Preis und Herkunft, Suche und Kategorien. In einer großen Kategorie steht darunter eine zweite Zeile mit den Arten, etwa WC, Waschtisch und Badewanne.
 - **Produktblatt**: technische Daten mit der Seite im Datenblatt, Dokumente, Preise, «Verwendet in» (Projekte) und «Kennwerte aus eigenen Projekten» (aus Kostenberechnungen und Angeboten der Vergaben).
 - **Im Projekt** (Reiter «Produkte»): nur, was für dieses Projekt ausgewählt ist.
 

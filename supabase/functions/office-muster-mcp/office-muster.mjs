@@ -38,7 +38,8 @@ export const SPALTEN = {
 };
 export const KATEGORIEN = {
   bodenbelag: 'Bodenbeläge', wandbelag: 'Wandbeläge', decke: 'Decken', fassade: 'Fassade', fenster_tueren: 'Fenster und Türen',
-  sanitaer: 'Sanitär', heizkoerper: 'Heizkörper', kamine: 'Kamine und Öfen', licht: 'Licht', beschlaege: 'Beschläge', sonstiges: 'Sonstiges'
+  sanitaer: 'Sanitär', spiegel: 'Spiegel', heizkoerper: 'Heizkörper', kamine: 'Kamine und Öfen', licht: 'Licht', schalter: 'Schalter und Steckdosen',
+  beschlaege: 'Beschläge', sonstiges: 'Sonstiges'
 };
 export const HERSTELLER_TYPEN = {
   hersteller: 'Hersteller', systemhersteller: 'Systemhersteller', ausfuehrender: 'Ausführende Firma', vertrieb: 'Vertrieb', verband: 'Verband'

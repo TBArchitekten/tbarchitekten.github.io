@@ -78,9 +78,9 @@ test('Import: einmaliger Schlüssel (nur Hash mit Ablauf), strenge Prüfung von 
 test('Seite: eigene Seite im Werkzeugkasten, gleicher Client und dieselbe Gestalt wie die Produktbibliothek',()=>{
   assert.match(seite,/<html lang="de">/);
   assert.match(seite,/<title>TBA Office · Herstellerkatalog<\/title>/);
-  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=9">\n<link rel="stylesheet" href="\.\/shared\/fenster\.css\?v=2">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office14">\n<link rel="stylesheet" href="\.\/herstellerkatalog\.css\?v=office3">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=9">\n<link rel="stylesheet" href="\.\/shared\/fenster\.css\?v=2">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office15">\n<link rel="stylesheet" href="\.\/herstellerkatalog\.css\?v=office3">/);
   assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office7"><\/script>/);
-  assert.match(seite,/<script src="\.\/herstellerkatalog\.js\?v=office8"><\/script>/);
+  assert.match(seite,/<script src="\.\/herstellerkatalog\.js\?v=office9"><\/script>/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(shell,/id="officeToolsHersteller" aria-label="Herstellerkatalog öffnen"/);
   assert.match(shell,/NAV_ICONS\.hersteller='<svg /);
@@ -103,7 +103,7 @@ test('Produktbibliothek: Karte und Produktblatt zeigen den Kontakt; Firma beim A
   assert.match(pb,/hersteller_id:herstellerIdBeim\(f\.get\('hersteller'\),e\)/,'Formular: Verknüpfung bleibt bei gleichem Namen');
   assert.match(pb,/const herstellerIdBeim=\(name,e\)=>herstellerIdFuer\(name\)\|\|\(e&&String\(name\|\|''\)\.trim\(\)===String\(e\.hersteller\|\|''\)\.trim\(\)\?e\.hersteller_id\|\|null:null\)/);
   assert.match(pb,/if\(ui\.hersteller\)liste=liste\.filter\(e=>e\.hersteller_id===ui\.hersteller\);/);
-  assert.match(read('produktbibliothek.html'),/produktbibliothek\.js\?v=office26/);
+  assert.match(read('produktbibliothek.html'),/produktbibliothek\.js\?v=office27/);
 });
 
 test('Licht und Dokumentarten: Prüfregeln ersetzt, alle bisherigen Werte bleiben, Seite, Leser und Import kennen sie',()=>{
@@ -126,7 +126,7 @@ test('Licht und Dokumentarten: Prüfregeln ersetzt, alle bisherigen Werte bleibe
   assert.match(pb,/angebot:'Angebot',sicherheitsdatenblatt:'Sicherheitsdatenblatt'/);
   assert.match(read('projektdokumente-zahlen.js'),/licht:'LI'/);
   const ai=read('supabase/functions/office-produkt-ai/core.mjs');
-  assert.match(ai,/"sanitaer","heizkoerper","kamine","licht","beschlaege"/);
+  assert.match(ai,/"sanitaer","spiegel","heizkoerper","kamine","licht","schalter","beschlaege"/);
   assert.match(ai,/"zertifikat","angebot","sicherheitsdatenblatt","sonstiges"/);
 });
 
@@ -146,7 +146,10 @@ test('Eine Kategorie mehr ist nur ein Eintrag mehr: «Kamine und Öfen», alles 
   const liste=p=>[.../select array\[([^\]]*)\]/.exec(read(p).replace(/--.*$/gm,''))[1].matchAll(/'([a-z_]+)'/g)].map(m=>m[1]);
   const vorher=liste('supabase/migrations/20261230083000_office_produkte_heizkoerper.sql'),jetzt=liste('supabase/migrations/20261230113000_office_produkte_kamine.sql');
   assert.deepEqual(jetzt.filter(k=>!vorher.includes(k)),['kamine']);assert.deepEqual(jetzt.filter(k=>vorher.includes(k)),vorher);
-  assert.doesNotMatch(read('supabase/migrations/20261230113000_office_produkte_kamine.sql').replace(/--.*$/gm,''),/\b(drop|delete|truncate|alter|grant|revoke|update|insert)\b/i);
+  const heute=liste('supabase/migrations/20261230140000_office_produkte_schalter_spiegel.sql');
+  assert.deepEqual(heute.filter(k=>!jetzt.includes(k)),['spiegel','schalter']);assert.deepEqual(heute.filter(k=>jetzt.includes(k)),jetzt);
+  for(const p of ['20261230113000_office_produkte_kamine.sql','20261230140000_office_produkte_schalter_spiegel.sql'])
+    assert.doesNotMatch(read('supabase/migrations/'+p).replace(/--.*$/gm,''),/\b(drop|delete|truncate|alter|grant|revoke|update|insert)\b/i,p);
 });
 
 test('Karte: ein Klick irgendwo öffnet das Firmenblatt; Links, markierter Text und Strg-Klick bleiben, wie sie sind',()=>{

@@ -1633,11 +1633,13 @@ function ladeQuellen(){
   quellen.laedt=(async()=>{
     if(!Z||!R||!P){quellen.fehler='Die Rechenkerne sind nicht geladen.';return}
     try{
+      // Die Datenbank gibt höchstens 1.000 Zeilen auf einmal; die Bibliothek hat mehr Dokumente (shared/netz.js).
+      const alle=(tabelle,spalten,nur=q=>q)=>window.TBA_NETZ.alle(()=>nur(sb.from(tabelle).select(spalten)).order('id'));
       const [pr,pp,pd,pv,ki,kt,vp]=await Promise.all([
-        sb.from('office_produkte').select('id,typ,kategorie,name,hersteller,serie,familie,beschreibung,status,archiviert').eq('archiviert',false).limit(2000),
-        sb.from('office_produkt_preise').select('id,produkt_id,art,betrag,einheit,stand,quelle,projekt_bezeichnung,kg,kommentar').limit(5000),
-        sb.from('office_produkt_dokumente').select('id,produkt_id,art').limit(5000),
-        sb.from('office_produkt_verwendungen').select(VERWENDUNG).limit(5000),
+        alle('office_produkte','id,typ,kategorie,name,hersteller,serie,familie,beschreibung,status,archiviert',q=>q.eq('archiviert',false)),
+        alle('office_produkt_preise','id,produkt_id,art,betrag,einheit,stand,quelle,projekt_bezeichnung,kg,kommentar'),
+        alle('office_produkt_dokumente','id,produkt_id,art'),
+        alle('office_produkt_verwendungen',VERWENDUNG),
         sb.from('office_kosten_instances').select('id,project_id,project_number,project_name,is_archived,updated_at,state').limit(300),
         sb.from('office_kosten_templates').select('id,state').eq('is_active',true).limit(1),
         VP?VP.laden(sb):{zeilen:[],kerne:null}]);
@@ -1798,7 +1800,7 @@ async function neueVerwendung(p,status,notiz){
     const {data,error}=await sb.from('office_produkt_verwendungen').insert({produkt_id:p.id,projekt_id:projekt.id,code,status,created_by:nutzer.id,notiz:String(notiz||'').slice(0,1000)}).select(VERWENDUNG).single();
     if(!error){q.verwendungen.push(data);return data}
     if(error.code!=='23505')throw new Error('Die Produktbibliothek hat das nicht übernommen: '+(error.message||'Fehler'));
-    const r=await sb.from('office_produkt_verwendungen').select(VERWENDUNG).limit(5000);if(!r.error)q.verwendungen=r.data||[];
+    const r=await window.TBA_NETZ.alle(()=>sb.from('office_produkt_verwendungen').select(VERWENDUNG).order('id'));if(!r.error)q.verwendungen=r.data||[];
   }
   throw new Error('Der Code ist inzwischen vergeben; bitte noch einmal.');
 }

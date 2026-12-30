@@ -157,7 +157,7 @@ test('Viele Produkte: ganze Fotos, kein Preis vom Nachbarn, Kategorie in der Adr
     await page.goto(adresse('produktbibliothek.html?id='+ids.drei));await page.locator('h2',{hasText:'Leistung je Vorlauftemperatur'}).waitFor();
     assert.ok(await page.locator('.pb-schmal').evaluate(e=>e.scrollWidth<=e.clientWidth+1),'die Leistung steht ganz im Bild');
     await page.goto(adresse('produktbibliothek.html?kategorie=heizkoerper'));const wahl=page.locator('.pill[aria-pressed="true"]');await wahl.waitFor();
-    const r=await wahl.boundingBox();assert.ok(r.x>=0&&r.x+r.width<=390,'die gewählte Kategorie ist zu sehen');assert.ok((await page.locator('.pb-pills').boundingBox()).height<60,'eine Zeile');
+    const r=await wahl.boundingBox();assert.ok(r.x>=0&&r.x+r.width<=390,'die gewählte Kategorie ist zu sehen');assert.ok((await page.locator('.pb-pills[aria-label="Kategorie"]').boundingBox()).height<60,'eine Zeile');
     assert.ok(await ohneQuerscrollen(page));
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
@@ -203,6 +203,39 @@ test('Durchsehen: Entwürfe auf der Karte archivieren und zurückholen; vom Blat
     assert.equal(await knopf('07').textContent(),'Zurückholen');assert.equal(await karte(page,'Modell 07').locator('[data-zu-projekt]').count(),0);
     await knopf('07').click();await page.locator('[data-zahl]',{hasText:'1 Eintrag'}).waitFor();assert.equal(await da('07'),false);
     await foto(page,'10-durchsehen');assert.ok(await ohneQuerscrollen(page));assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+// Eine große Bibliothek (30.12.2026): Die Datenbank gibt höchstens 1.000 Zeilen auf einmal; ein Produkt vom Anfang hat trotzdem sein Datenblatt.
+test('Groß: mehr als tausend Dokumente kommen alle an, und in einer großen Kategorie filtert eine zweite Zeile nach der Art',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  try{
+    await page.evaluate(()=>{
+      const F=window.__fake,d=F.db,zeit=n=>new Date(Date.UTC(2026,0,1,0,0,n)).toISOString(),id=(a,n)=>a+String(n).padStart(7,'0')+'-1111-4111-8111-111111111111';
+      const art=n=>n<=8?'WC, wandhängend':n<=11?'WC, bodenstehend':n<=17?'Badewanne':n===18?'Bidet':'Waschtischarmatur';
+      for(let n=1;n<=22;n++)d.office_produkte.push({id:id('a',n),typ:'produkt',kategorie:'sanitaer',name:'Modell '+String(n).padStart(2,'0'),hersteller:'Rohrwerk',hersteller_id:null,serie:null,familie:art(n),beschreibung:null,merkmale:[],fehlend:[],farbe:null,quelle_url:null,bestand:false,
+        status:'entwurf',archiviert:false,created_by:F.UID,created_at:zeit(n),updated_at:zeit(n)});
+      // Das Datenblatt von Modell 01 ist das älteste Dokument, nach 1.300 anderen.
+      d.office_produkt_dokumente.push({id:id('b',0),produkt_id:id('a',1),art:'datenblatt',name:'Modell 01.pdf',storage_path:F.UID+'/x/1.pdf',mime_type:'application/pdf',size_bytes:9,seiten:1,gelesen_am:null,created_by:F.UID,created_at:zeit(0)});
+      for(let n=1;n<=1300;n++)d.office_produkt_dokumente.push({id:id('c',n),produkt_id:id('a',2),art:'sonstiges',name:'Anlage '+n+'.pdf',storage_path:F.UID+'/y/'+n+'.pdf',mime_type:'application/pdf',size_bytes:9,seiten:1,gelesen_am:null,created_by:F.UID,created_at:zeit(100+n)});
+      F.sichern();
+    });
+    await page.goto(adresse('produktbibliothek.html?kategorie=sanitaer'));
+    await page.locator('.pill',{hasText:'Sanitär · 22'}).waitFor();
+    assert.match(await karte(page,'Modell 01').textContent(),/Datenblatt ungeprüft/,'das älteste Dokument ist da');
+    // Arten mit ihrer Zahl, die häufigste zuerst; was nur einmal vorkommt, steht unter «Alle».
+    const arten=()=>page.locator('[data-familien] .pill').evaluateAll(l=>l.map(b=>[b.textContent,b.getAttribute('aria-pressed')])),zahl=()=>page.locator('[data-zahl]').textContent();
+    assert.deepEqual(await arten(),[['Alle','true'],['WC · 11','false'],['Badewanne · 6','false'],['Waschtischarmatur · 4','false']]);
+    await page.locator('[data-familie="WC"]').click();assert.match(await zahl(),/^11 Einträge · Sanitär · WC/);assert.match(page.url(),/kategorie=sanitaer&familie=WC$/);
+    await page.fill('#pbSuche','Modell 09');assert.match(await zahl(),/^1 Eintrag/);await page.fill('#pbSuche','');
+    // Vom Blatt zurück: dieselbe Art. Eine andere Kategorie beginnt wieder mit allem, eine kleine hat keine zweite Zeile.
+    await karte(page,'Modell 09').locator('h2 a').click();await page.locator('h1',{hasText:'Modell 09'}).waitFor();await page.locator('.pb-back').click();
+    await page.locator('[data-familie="WC"][aria-pressed="true"]').waitFor();assert.match(await zahl(),/^11 Einträge/);
+    await foto(page,'11-arten');
+    await page.locator('[data-kat="bodenbelag"]').click();assert.equal(await page.locator('[data-familien]').isVisible(),false);assert.doesNotMatch(page.url(),/familie/);assert.match(await zahl(),/Bodenbeläge/);
+    await page.locator('[data-kat="sanitaer"]').click();assert.match(await zahl(),/^22 Einträge/);
+    await page.setViewportSize({width:390,height:844});assert.ok(await ohneQuerscrollen(page));assert.ok((await page.locator('[data-familien]').boundingBox()).height<70,'eine Zeile');
+    assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
 

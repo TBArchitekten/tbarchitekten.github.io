@@ -87,12 +87,13 @@
   }
 
   function builder(table){
-    const filter=[];let op='select',daten=null,einzeln=false,zurueck=false,sort=null,grenze=null;
+    const filter=[];let op='select',daten=null,einzeln=false,zurueck=false,grenze=null,scheibe=null;const sort=[];
     const q={
       select(){if(op!=='select')zurueck=true;return q},
       eq(c,v){filter.push(r=>String(r[c])===String(v));return q},
       not(c,_,v){const pfad=String(c).split('->');filter.push(r=>(pfad.reduce((x,k)=>x?.[k],r)??null)!==v);return q},
-      order(c,o){sort=[c,o?.ascending!==false];return q},
+      order(c,o){sort.push([c,o?.ascending!==false]);return q},
+      range(a,b){scheibe=[a,b];return q},
       limit(n){grenze=n;return q},
       insert(p){op='insert';daten=p;return q},
       update(p){op='update';daten=p;return q},
@@ -134,10 +135,10 @@
         return {data:zurueck?(einzeln?(treffer[0]?kopie(treffer[0]):null):kopie(treffer)):null,error:null};
       }
       if(op==='delete'){db[table]=zeilen.filter(r=>!treffer.includes(r));sichern();return {data:null,error:null}}
-      if(sort)treffer=[...treffer].sort((a,b)=>{const x=a[sort[0]],y=b[sort[0]];
-        if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
-        return (String(x)<String(y)?-1:String(x)>String(y)?1:0)*(sort[1]?1:-1)});
-      if(grenze)treffer=treffer.slice(0,grenze);
+      if(sort.length)treffer=[...treffer].sort((a,b)=>{for(const [c,auf] of sort){const x=a[c],y=b[c];if(x==null&&y==null)continue;if(x==null)return 1;if(y==null)return -1;
+        const v=String(x)<String(y)?-1:String(x)>String(y)?1:0;if(v)return v*(auf?1:-1)}return 0});
+      // Wie die Datenbank: höchstens 1.000 Zeilen auf einmal, und niemand sagt, dass etwas fehlt.
+      treffer=scheibe?treffer.slice(scheibe[0],Math.min(scheibe[1]+1,scheibe[0]+1000)):treffer.slice(0,Math.min(grenze||1000,1000));
       return {data:einzeln?(treffer[0]?kopie(treffer[0]):null):kopie(treffer),error:null};
     }
     return q;
