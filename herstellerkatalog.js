@@ -112,7 +112,7 @@ function telLink(text){
 function mailLinks(text){
   return esc(text).replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,m=>'<a href="mailto:'+m+'">'+m+'</a>');
 }
-// Der Ansprechpartner ist freier Text, etwa «Vertrieb in Deutschland: Firma, Tel. +49 …, name@firma.de»: auch die Nummer zum Antippen.
+// Der Ansprechpartner ist freier Text, etwa «Vertrieb in Deutschland: Firma, Tel. +49 …, E-Mail»: auch die Nummer zum Antippen.
 const kontaktLinks=text=>mailLinks(text).replace(/\+\d[\d\s/().-]{6,}\d/g,m=>'<a href="'+telLink(m)+'">'+m+'</a>');
 const webText=url=>String(url||'').replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,'');
 function kontaktBlock(f,kurz=false){

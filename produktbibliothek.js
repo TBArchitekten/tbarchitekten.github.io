@@ -144,7 +144,7 @@ function herstellerIdFuer(name){
 const herstellerIdBeim=(name,e)=>herstellerIdFuer(name)||(e&&String(name||'').trim()===String(e.hersteller||'').trim()?e.hersteller_id||null:null);
 // «+49 (0)821 …»: Die Null in der Klammer wählt man nur im Inland.
 const telVon=t=>{const nr=(String(t||'').match(/\+?[\d\s/().-]{6,}/)||[''])[0].replace(/^(\s*(?:\+|00).*?)\(0\)/,'$1').replace(/[^\d+]/g,'');return nr.length>=6?'tel:'+nr:''};
-// Ein Kontakt im Text, etwa «Vertrieb in Deutschland: Firma, Tel. +49 …, name@firma.de»: E-Mail und Telefon zum Antippen.
+// Ein Kontakt im Text, etwa «Vertrieb in Deutschland: Firma, Tel. +49 …, E-Mail»: E-Mail und Telefon zum Antippen.
 const kontaktLinks=t=>esc(t).replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,m=>'<a href="mailto:'+m+'">'+m+'</a>').replace(/\+\d[\d\s/().-]{6,}\d/g,m=>'<a href="'+telVon(m)+'">'+m+'</a>');
 const ersteMail=t=>(String(t||'').match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)||[''])[0];
 // Kurzer Kontakt auf der Karte: erste Telefonnummer, erste E-Mail, Link ins Katalogblatt.

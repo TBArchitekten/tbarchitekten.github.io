@@ -97,27 +97,27 @@ const zeile=(mehr={})=>({...P.tabelle(KOPF+'\n1;Lamella Plan;Wärmewerk;https://
 
 test('Preis: «zzgl. Versand» sagt nichts über die Steuer; das Wort «brutto» oder «netto» entscheidet, sonst die Steuer dahinter',()=>{
   const p=t=>P.preisAus(t).mwst;
-  for(const t of ['1.386,35 € brutto (inkl. MwSt., zzgl. Versand)','1383.00 brutto (VAT included)','890 € inkl. 19 %','890 € inkl. MwSt. zzgl. Versand','890 € IVA incluido','890 € inkl. der gesetzlichen Umsatzsteuer'])assert.equal(p(t),'brutto',t);
-  for(const t of ['832 netto (ohne MwSt.)','1250 netto (zzgl. gesetzl. MwSt.)','890 € zzgl. 19 % MwSt., inkl. Versand','890 € excl. VAT','890 € + IVA','450 € zuzüglich der gesetzlichen Mehrwertsteuer'])assert.equal(p(t),'netto',t);
-  for(const t of ['890 € zzgl. Versand','890 € inkl. Versand','890 € ohne Montage','890 € mit Ventil','986.37'])assert.equal(p(t),'',t);
+  for(const t of ['1.428,00 € brutto (inkl. MwSt., zzgl. Versand)','1368.50 brutto (VAT included)','890 € inkl. 19 %','890 € inkl. MwSt. zzgl. Versand','890 € IVA incluido','890 € inkl. der gesetzlichen Umsatzsteuer'])assert.equal(p(t),'brutto',t);
+  for(const t of ['820 netto (ohne MwSt.)','1240 netto (zzgl. gesetzl. MwSt.)','890 € zzgl. 19 % MwSt., inkl. Versand','890 € excl. VAT','890 € + IVA','450 € zuzüglich der gesetzlichen Mehrwertsteuer'])assert.equal(p(t),'netto',t);
+  for(const t of ['890 € zzgl. Versand','890 € inkl. Versand','890 € ohne Montage','890 € mit Ventil','1035.30'])assert.equal(p(t),'',t);
   // Steht es über der Spalte, gilt es für alle; was in der Zeile steht, geht vor.
   assert.deepEqual(P.tabelle('Nr;Name;Preis netto\n1;A eins;890\n2;B zwei;1.190 brutto\n').map(z=>z.preis.mwst),['netto','brutto']);
 });
 
 // So kam das erste wirkliche Paket an, hier mit erfundenen Firmen.
 const ECHT=P.tabelle(KOPF.replace(/; /g,';')+`
-01;Stufe;Rohrwerk Radiatori;https://www.rohrwerkradiatori.invalid/en/stufe/;1.386,35 € brutto (inkl. MwSt., zzgl. Versand);Stück;Einzelmodul, H 120 cm;2026-12-30;https://www.badladen.invalid/rohrwerk-stufe;BADLADEN e.K. (Inhaberin: Erika Muster);Hafenstraße 3, 20000 Hamburg, Deutschland;+49 (0)40-70 980 400;kontakt@badladen.invalid;https://www.badladen.invalid;unsicher: Reel nennt nur die Marke, kein Modell,  Stufe als repräsentatives Flaggschiff-Modell gewählt.
-02;Serie T;Lamellenhaus IT;https://www.lamellenhaus.invalid/de/serie-t/;849 €;Stück;Preis von (kleinste Ausführung);2026-12-30;https://www.lamellenhaus.invalid/de/serie-t/;Heizstudio Nord (Muster GbR);Am Markt 5, 10000 Berlin, Deutschland;+49 (0)30 51 30 11 11;info@heizstudio.invalid;https://heizstudio.invalid;unsicher
-03;Kontur;Polarhaus (Polarhaus Design);https://www.polarhausdesign.invalid/kontur;1.110,00 € brutto (inkl. 19% MwSt., zzgl. Versand);Stück;600 x 600 mm, 577 W (UVP, Verkaufspreis 976,80 €);2026-12-30;https://heizstudio.invalid/kontur.html;Heizstudio Nord (Muster GbR);Am Markt 5, 10000 Berlin, Deutschland;+49 (0)30 51 30 11 11;info@heizstudio.invalid;https://heizstudio.invalid;unsicher
-05;Säule (Warmwasserbetrieb);Zentral;https://www.zentral-systeme.invalid/de/saeule;986.37;EUR/Stück;73,6 x 55 cm (UVP lt. Laden);2026-12-30;https://www.grossladen.invalid/saeule.htm;Zentral Group Deutschland GmbH;Europaweg 10, 70000 Stuttgart, Deutschland;+49 711 586-0;info@zentral-systeme.invalid;https://www.zentral-systeme.invalid;unsicher: Reel ohne exaktes Modell
+01;Stufe;Rohrwerk Radiatori;https://www.rohrwerkradiatori.invalid/en/stufe/;1.428,00 € brutto (inkl. MwSt., zzgl. Versand);Stück;Einzelmodul, H 120 cm;2026-12-30;https://www.badladen.invalid/rohrwerk-stufe;BADLADEN e.K. (Inhaberin: Erika Muster);Hafenstraße 3, 20000 Hamburg, Deutschland;+49 (0)40-70 980 400;kontakt@badladen.invalid;https://www.badladen.invalid;unsicher: Reel nennt nur die Marke, kein Modell,  Stufe als repräsentatives Flaggschiff-Modell gewählt.
+02;Serie T;Lamellenhaus IT;https://www.lamellenhaus.invalid/de/serie-t/;690 €;Stück;Preis von (kleinste Ausführung);2026-12-30;https://www.lamellenhaus.invalid/de/serie-t/;Heizstudio Nord (Muster GbR);Am Markt 5, 10000 Berlin, Deutschland;+49 (0)30 51 30 11 11;info@heizstudio.invalid;https://heizstudio.invalid;unsicher
+03;Kontur;Polarhaus (Polarhaus Design);https://www.polarhausdesign.invalid/kontur;1.190,00 € brutto (inkl. 19% MwSt., zzgl. Versand);Stück;600 x 600 mm, 577 W (UVP, Verkaufspreis 990,00 €);2026-12-30;https://heizstudio.invalid/kontur.html;Heizstudio Nord (Muster GbR);Am Markt 5, 10000 Berlin, Deutschland;+49 (0)30 51 30 11 11;info@heizstudio.invalid;https://heizstudio.invalid;unsicher
+05;Säule (Warmwasserbetrieb);Zentral;https://www.zentral-systeme.invalid/de/saeule;1035.30;EUR/Stück;73,6 x 55 cm (UVP lt. Laden);2026-12-30;https://www.grossladen.invalid/saeule.htm;Zentral Group Deutschland GmbH;Europaweg 10, 70000 Stuttgart, Deutschland;+49 711 586-0;info@zentral-systeme.invalid;https://www.zentral-systeme.invalid;unsicher: Reel ohne exaktes Modell
 06;Fläche (ehem. Brise Fläche, jetzt Zentral Fläche);Brise (Zentral Group UK);https://www.zentral-radiators.co.uk/flaeche;;;;2026-12-30;;Zentral Group Deutschland GmbH;Europaweg 10, 70000 Stuttgart, Deutschland;+49 711 586-0;info@zentral-systeme.invalid;https://www.zentral-systeme.invalid;unsicher
-08;Relief & Relief Falte;Steinwerk;https://shop.steinwerk.invalid/en/relief;4716 brutto (Tax included);EUR/Stück;220 x 50 cm;2026-12-30;https://shop.steinwerk.invalid/en/relief;Frau Erika Muster (Kontakt für Deutschland und Österreich);;;verkauf@steinwerk.invalid;https://www.steinwerk.invalid/de/revendeurs/;unsicher
+08;Relief & Relief Falte;Steinwerk;https://shop.steinwerk.invalid/en/relief;4760 brutto (Tax included);EUR/Stück;220 x 50 cm;2026-12-30;https://shop.steinwerk.invalid/en/relief;Frau Erika Muster (Kontakt für Deutschland und Österreich);;;verkauf@steinwerk.invalid;https://www.steinwerk.invalid/de/revendeurs/;unsicher
 `);
 
 test('Ein wirkliches Paket: Der Name steht vor der Klammer, lange Hinweise bleiben ganz',()=>{
   assert.deepEqual(ECHT.map(z=>[z.nr,z.name,z.zusatz,z.hersteller]),[[1,'Stufe','','Rohrwerk Radiatori'],[2,'Serie T','','Lamellenhaus IT'],[3,'Kontur','','Polarhaus'],[5,'Säule','Warmwasserbetrieb','Zentral'],
     [6,'Fläche','ehem. Brise Fläche, jetzt Zentral Fläche','Brise'],[8,'Relief & Relief Falte','','Steinwerk']]);
-  assert.deepEqual(ECHT.map(z=>z.preis&&P.nettoVon(z.preis.betrag,z.preis.mwst)),[1165,849,932.77,986.37,null,3963.03]);assert.deepEqual(ECHT.map(z=>z.preis?.mwst??null),['brutto','','brutto','',null,'brutto']);
+  assert.deepEqual(ECHT.map(z=>z.preis&&P.nettoVon(z.preis.betrag,z.preis.mwst)),[1200,690,1000,1035.3,null,4000]);assert.deepEqual(ECHT.map(z=>z.preis?.mwst??null),['brutto','','brutto','',null,'brutto']);
   assert.equal(P.tabelle('Nr;Name;Hinweis\n1;A eins;'+'x'.repeat(900)+' Ende\n2;B;\n')[0].hinweis.endsWith('Ende'),true);
   const k=P.karte(ECHT[3],[],[]);assert.equal(k.name,'Säule');assert.equal(k.paket.name,'Säule (Warmwasserbetrieb)');
 });

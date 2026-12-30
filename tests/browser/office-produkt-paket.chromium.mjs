@@ -226,25 +226,25 @@ test('Nur die Marke war bekannt, verkauft wird über Händler: Am Telefon entsch
     await leser(page,{lesen:{'01_Datenblatt.pdf':heiz('Stufe, einfaches Modul','Rohrwerk'),'02_Datenblatt.pdf':heiz('Serie T [T1M]','Lamellenhaus'),'03_Datenblatt.pdf':heiz('Relief towel warmer','Steinwerk')}});
     const marke='unsicher: Reel nennt nur die Marke, kein Modell; das Flaggschiff gewählt.';
     await page.setInputFiles('#pbImportDateien',{name:'radiatoren.zip',mimeType:'application/zip',buffer:zip([['Produkte.csv',KOPF.replace(/; /g,';')+
-      '01;Stufe (elektrisch);Rohrwerk Radiatori;https://www.rohrwerkradiatori.invalid/en/stufe/;1.386,35 € brutto (inkl. MwSt., zzgl. Versand);Stück;H 120 cm;2026-12-30;https://www.badladen.invalid/stufe;BADLADEN e.K.;Hafenstraße 3, 20000 Hamburg, Deutschland;+49 (0)40-70 980 400;kontakt@badladen.invalid;https://www.badladen.invalid;'+marke+'\n'+
-      '02;Serie T;Lamellenhaus IT;https://www.lamellenhaus.invalid/de/serie-t/;849 €;Stück;kleinste Ausführung;2026-12-30;https://www.lamellenhaus.invalid/de/serie-t/;Heizstudio Nord (Muster GbR);Am Markt 5, 10000 Berlin;+49 (0)30 51 30 11 11;info@heizstudio.invalid;https://heizstudio.invalid;'+marke+'\n'+
-      '03;Relief & Relief Falte;Steinwerk;https://shop.steinwerk.invalid/relief;4716 brutto (Tax included);EUR/Stück;220 x 50 cm;2026-12-30;https://shop.steinwerk.invalid/relief;Frau Erika Muster;;;verkauf@steinwerk.invalid;https://www.steinwerk.invalid/de/kontakt/;'+marke+'\n'],
+      '01;Stufe (elektrisch);Rohrwerk Radiatori;https://www.rohrwerkradiatori.invalid/en/stufe/;1.428,00 € brutto (inkl. MwSt., zzgl. Versand);Stück;H 120 cm;2026-12-30;https://www.badladen.invalid/stufe;BADLADEN e.K.;Hafenstraße 3, 20000 Hamburg, Deutschland;+49 (0)40-70 980 400;kontakt@badladen.invalid;https://www.badladen.invalid;'+marke+'\n'+
+      '02;Serie T;Lamellenhaus IT;https://www.lamellenhaus.invalid/de/serie-t/;690 €;Stück;kleinste Ausführung;2026-12-30;https://www.lamellenhaus.invalid/de/serie-t/;Heizstudio Nord (Muster GbR);Am Markt 5, 10000 Berlin;+49 (0)30 51 30 11 11;info@heizstudio.invalid;https://heizstudio.invalid;'+marke+'\n'+
+      '03;Relief & Relief Falte;Steinwerk;https://shop.steinwerk.invalid/relief;4760 brutto (Tax included);EUR/Stück;220 x 50 cm;2026-12-30;https://shop.steinwerk.invalid/relief;Frau Erika Muster;;;verkauf@steinwerk.invalid;https://www.steinwerk.invalid/de/kontakt/;'+marke+'\n'],
       ...[1,2,3].flatMap(n=>[['0'+n+'_Datenblatt.pdf',pdf(['Blatt '+n])],['0'+n+'_Foto1.png',png(400,300,[60*n,90,90])]])])});
     await page.locator('[data-meldung]',{hasText:'3 Produkte im Paket: 3 PDFs, 3 Fotos, 3 Preise, 3 Hersteller.'}).waitFor();
     await page.click('[data-import-start]');await page.locator('h1',{hasText:'3 Produkte im Paket'}).waitFor({timeout:30000});
     // Was für alle gilt, steht einmal oben, nicht auf jeder Karte.
     assert.match(await page.locator('.pb-intro').textContent(),/Eine Karte braucht einen Blick.*Bei allen war nur die Marke bekannt, das Modell ist angenommen/);
     const kopf=i=>karte(page,i).locator('[data-paket-kopf]').innerText().then(t=>t.replace(/\s+/g,' ').trim());
-    assert.deepEqual([await kopf(0),await kopf(1),await kopf(2)],['1 · Stufe Rohrwerk Radiatori · Heizkörper · 1.165 €/St netto Händlerpreis','2 · Serie T Lamellenhaus IT · Heizkörper','3 · Relief & Relief Falte Steinwerk · Heizkörper · 3.963,03 €/St netto']);
+    assert.deepEqual([await kopf(0),await kopf(1),await kopf(2)],['1 · Stufe Rohrwerk Radiatori · Heizkörper · 1.200 €/St netto Händlerpreis','2 · Serie T Lamellenhaus IT · Heizkörper','3 · Relief & Relief Falte Steinwerk · Heizkörper · 4.000 €/St netto']);
     assert.ok(await ohneQuerscrollen(page));const mass=await karte(page,1).locator('[data-mwst]').evaluateAll(l=>l.map(b=>{const r=b.getBoundingClientRect();return [Math.round(r.top),r.height>=44]}));
     assert.deepEqual([mass[0][0]===mass[1][0],mass[0][1],mass[1][1]],[true,true,true],'beide Antworten nebeneinander, groß genug für den Finger');await foto(page,'5-nur-die-marke');
-    await karte(page,1).locator('[data-mwst=brutto]').click();assert.equal(await kopf(1),'2 · Serie T Lamellenhaus IT · Heizkörper · 713,45 €/St netto');assert.doesNotMatch(await page.locator('.pb-import-liste').innerText(),/ sind\s/);
+    await karte(page,1).locator('[data-mwst=brutto]').click();assert.equal(await kopf(1),'2 · Serie T Lamellenhaus IT · Heizkörper · 579,83 €/St netto');assert.doesNotMatch(await page.locator('.pb-import-liste').innerText(),/ sind\s/);
     await page.click('[data-import-speichern]');await page.locator('[data-meldung]',{hasText:'3 Karten übernommen. 3 Hersteller neu im Katalog.'}).waitFor({timeout:20000});
     const d=await db(page),firma=n=>{const h=d.office_hersteller.find(x=>x.firma===n);return [h.website,h.telefon??null,h.email??null,h.adresse??null,h.ansprechpartner??null]};
     assert.deepEqual(firma('Rohrwerk Radiatori'),['https://www.rohrwerkradiatori.invalid',null,null,null,'Vertrieb in Deutschland: BADLADEN e.K., Hafenstraße 3, 20000 Hamburg, Tel. +49 (0)40-70 980 400, kontakt@badladen.invalid, badladen.invalid']);
     assert.deepEqual(firma('Steinwerk'),['https://www.steinwerk.invalid',null,'verkauf@steinwerk.invalid',null,'Frau Erika Muster']);
     const stufe=d.office_produkte.find(p=>p.name==='Stufe'),preis=d.office_produkt_preise.find(x=>x.produkt_id===stufe.id);assert.equal(stufe.status,'entwurf');
-    assert.deepEqual([preis.betrag,preis.kommentar],[1165,'Händlerpreis; H 120 cm; aus 1.386,35 € mit 19 % MwSt. gerechnet']);
+    assert.deepEqual([preis.betrag,preis.kommentar],[1200,'Händlerpreis; H 120 cm; aus 1.428 € mit 19 % MwSt. gerechnet']);
     // Der Vertrieb steht beim Produkt zum Antippen; die Null in der Klammer wählt niemand mit.
     await page.goto(adresse('produktbibliothek.html?id='+stufe.id));const box=page.locator('section',{has:page.locator('h2',{hasText:'Hersteller'})}).first();await box.waitFor();
     assert.deepEqual(await box.locator('dd a').evaluateAll(l=>l.map(a=>a.getAttribute('href'))),['https://www.rohrwerkradiatori.invalid','tel:+494070980400','mailto:kontakt@badladen.invalid']);
