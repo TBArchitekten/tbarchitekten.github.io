@@ -7,6 +7,7 @@
    - die Tabelle darf mit Semikolon, Komma oder Tab getrennt sein, Spalten dürfen fehlen und anders heißen;
    - welche Datei zu welchem Produkt gehört, sagt die Nummer vorn im Namen, sonst der Ordner, sonst der Name des Produkts;
    - die Bibliothek rechnet netto: ein Preis mit Mehrwertsteuer wird umgerechnet, einer ohne Angabe wird gefragt, nie geraten;
+   - ein Händler ist nicht der Hersteller: Sein Preis heißt Händlerpreis, und sein Kontakt steht als «Vertrieb in Deutschland» bei der Firma;
    - was im Herstellerkatalog steht, bleibt; ergänzt werden nur leere Felder. */
 (function(root,factory){
   const api=factory(typeof module==='object'&&module.exports?require('./produktbibliothek-import.js'):root.TBA_PRODUKT_IMPORT);
@@ -102,6 +103,8 @@ function spalten(kopf){
   kopf.forEach((t,i)=>{const f=falten(t);if(!f)return;const s=SPALTEN.find(([k,re])=>raus[k]===undefined&&re.test(f));if(s)raus[s[0]]=i});
   return raus;
 }
+// «Rohr 7 (Warmwasser)», «Marke (Gruppe Süd)»: Der Name steht vor der Klammer. Was darin steht, hilft beim Lesen des Datenblatts.
+function ohneKlammer(t){const m=/^(.*?\S)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/.exec(t);return m&&falten(m[1]).length>1?[m[1],m[2].trim()]:[t,'']}
 const zahlVorn=t=>{const m=/(\d{1,3})/.exec(String(t??''));return m?Number(m[1]):null};
 /**
  * Die Produkte einer Tabelle, oder null, wenn es keine Produkttabelle ist (ohne eine Spalte für den Namen).
@@ -113,25 +116,25 @@ function tabelle(text){
     const zeilen=mitTrenner(t,trenner);
     for(let i=0;i<Math.min(zeilen.length,8);i++){
       const sp=spalten(zeilen[i]),n=Object.keys(sp).length;
-      if(sp.name!==undefined&&n>=2&&(!best||n>best.n))best={n,sp,kopf:zeilen[i].length,zeilen:zeilen.slice(i+1)};
+      if(sp.name!==undefined&&n>=2&&(!best||n>best.n))best={n,sp,kopf:zeilen[i].length,ueberPreis:zeilen[i][sp.preis]||'',zeilen:zeilen.slice(i+1)};
     }
   }
   if(!best)return null;
-  const {sp,kopf}=best,raus=[];
+  const {sp,kopf}=best,raus=[],spalteMwst=preisAus('1 '+best.ueberPreis)?.mwst||'';
   for(const z0 of best.zeilen){
     // Steht im letzten Feld der Trenner im Text, gehören die Reste dazu.
     const z=z0.length>kopf?[...z0.slice(0,kopf-1),z0.slice(kopf-1).join('; ')]:z0;
     if(z.every(x=>/^[-:|\s]*$/.test(x)))continue;
     const f=k=>sp[k]===undefined?'':z[sp[k]];
-    const name=wert(f('name'),200),hersteller=wert(f('hersteller'),160);
+    const [name,zusatz]=ohneKlammer(wert(f('name'),200)),[hersteller]=ohneKlammer(wert(f('hersteller'),160));
     if(!name&&!hersteller)continue;
-    const hinweis=wert(f('hinweis'),600);
-    raus.push({nr:zahlVorn(f('nr')),name,hersteller,kategorie:wert(f('kategorie'),80),seite:adresse(f('seite')),
-      preis:preisAus(f('preis')),einheit:einheitAus(f('einheit'))||einheitAus(/(?:\/|pro |je )\s*([\p{L}²³0-9]+)/u.exec(f('preis'))?.[1]),gilt:wert(f('gilt'),160),stand:standAus(f('stand')),
+    const hinweis=wert(f('hinweis'),2000),preis=preisAus(f('preis'));if(preis&&preis.mwst==='')preis.mwst=spalteMwst;
+    raus.push({nr:zahlVorn(f('nr')),name,zusatz,hersteller,kategorie:wert(f('kategorie'),80),seite:adresse(f('seite')),
+      preis,einheit:einheitAus(f('einheit'))||einheitAus(/(?:\/|pro |je )\s*([\p{L}²³0-9]+)/u.exec(f('preis'))?.[1]),gilt:wert(f('gilt'),160),stand:standAus(f('stand')),
       quelle:adresse(f('quelle'))||wert(f('quelle'),300),
       kontakt:{ansprechpartner:wert(f('kontakt'),600),adresse:wert(f('adresse'),300),telefon:/\d[\d\s/()-]{4,}/.test(f('telefon'))?wert(f('telefon'),300):'',
         email:(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.exec(f('email'))||[''])[0],website:adresse(f('website')).slice(0,300)},
-      hinweis,unsicher:/unsicher|nicht sicher|vermutlich|wahrscheinlich|moeglicherweise|uncertain|unsure|probable|no seguro|inseguro/.test(falten(hinweis))});
+      uvp:/\buvp\b|unverbindlich|\brrp\b/i.test(f('preis')+' '+f('gilt')),hinweis,unsicher:/unsicher|nicht sicher|vermutlich|wahrscheinlich|moeglicherweise|uncertain|unsure|probable|no seguro|inseguro/.test(falten(hinweis))});
     if(raus.length>=MAX_PRODUKTE)break;
   }
   if(!raus.length)return null;
@@ -149,6 +152,29 @@ function adresse(t){
   a=a.replace(/[).,;:!]+$/,'');
   if(!/^https?:/i.test(a))a='https://'+a;
   try{const u=new URL(a);if(!/\./.test(u.hostname)||u.username||u.password)return '';u.protocol='https:';return u.href.length<=600?u.href:u.origin+u.pathname.slice(0,300)}catch{return ''}
+}
+// ---------- Hersteller oder Händler ----------
+const ZWEITE=new Set(['co','com','org','net','gv','ac','or']),POST=new Set(['gmail','googlemail','gmx','web','outlook','hotmail','icloud','yahoo','tonline','aol','mail']);
+/** Wem eine Adresse gehört: aus «https://shop.firma.co.uk/…» und «info@firma.co.uk» wird {domain:'firma.co.uk',kern:'firma'}. */
+function domainVon(t){
+  const l=String(t||'').trim().toLowerCase().replace(/^.*@/,'').replace(/^https?:\/\//,'').replace(/[/?#:].*$/,'').split('.').filter(Boolean);
+  if(l.length<2)return null;
+  const d=l.slice(l.length>2&&l[l.length-1].length===2&&ZWEITE.has(l[l.length-2])?-3:-2);
+  return {domain:d.join('.'),kern:d[0].replace(/[^a-z0-9]/g,'')};
+}
+/** Ob eine Domain nach der Firma heißt: «zehnder-systems.de» nach «Zehnder», «badladen.de» nicht. */
+function heisstNach(d,firma){const w=IMP.woerter(firma)[0]||falten(firma).replace(/ /g,'');return !!d&&w.length>1&&(d.kern.includes(w)||(d.kern.length>3&&w.includes(d.kern)))}
+/** Ob eine Adresse vom Hersteller selbst kommt: Sie heißt nach ihm, oder es ist die Domain seiner Produktseite. geteilt: Domains mehrerer Marken. */
+function vomHersteller(adr,z,geteilt=new Set()){
+  const d=domainVon(adr),s=domainVon(z.seite);
+  return heisstNach(d,z.hersteller)||!!d&&!!s&&!geteilt.has(d.domain)&&(d.domain===s.domain||d.kern===s.kern);
+}
+const FIRMA=/\b(?:gmbh|ag|kg|ohg|gbr|ug|e\.? ?k\.?|ltd|inc|llc|s\.? ?r\.? ?l|s\.? ?p\.? ?a|sp\. ?z|b\.? ?v|shop|handel|studio)\b/i;
+/** Ob der Kontakt einer Zeile der Hersteller ist. Ein Händler steht mit eigener Domain oder eigener Firma da; ein bloßer Name ist sein Ansprechpartner. */
+function kontaktIstHersteller(z,geteilt){
+  const k=z.kontakt,wege=[k.website,k.email].filter(x=>{const d=domainVon(x);return d&&!POST.has(d.kern)});
+  if(IMP.gleicheFirma(k.ansprechpartner,z.hersteller)||wege.some(x=>vomHersteller(x,z,geteilt)))return true;
+  return !wege.length&&!FIRMA.test(k.ansprechpartner);
 }
 const EINHEIT=[['m²',/^(?:m2|qm|quadratmeter|sqm)$/],['m³',/^(?:m3|cbm|kubikmeter)$/],['St',/^(?:st|stk|stck|stueck|stuck|piece|pieces|pcs|pc|pza|pieza|unidad|set|garnitur|paar|einheit)$/],
   ['m',/^(?:m|lfm|lfdm|lfd m|meter|laufmeter|laufender meter)$/],['psch',/^(?:psch|pauschal|pauschale)$/],['kg',/^(?:kg|kilo|kilogramm)$/],['t',/^(?:t|tonne|tonnen)$/],['h',/^(?:h|std|stunde|stunden)$/]];
@@ -175,13 +201,18 @@ const ZAHL="\\d{1,3}(?:[ '’\\u00a0\\u202f]\\d{3})+(?:[.,]\\d{1,2})?|\\d[\\d.,]
  * Ein Preis, wie ihn jemand hinschreibt: «1.045,00 € netto», «ab 890 EUR», «1045.00 brutto (inkl. 19 % MwSt.)», «890–1.200 €».
  * mwst: 'netto', 'brutto' oder '' (steht nicht da). Eine andere Währung ist kein Preis für die Bibliothek.
  */
+const STEUER='(?:\\d+(?:[.,]\\d+)?\\s*%|mwst|mehrwertst|ust\\b|umsatzst|steuer|vat\\b|tax|iva\\b)',DAZWISCHEN='\\.?\\s*(?:(?:der|die|von|gesetzl\\S*|geltend\\S*|jeweil\\S*|the)\\s+){0,3}';
+const OHNE_STEUER=new RegExp('(?:zzgl|zuz(?:ü|ue)gl\\S*|exkl\\S*|excl\\S*|\\bex|ohne|plus|\\+|\\bsin|before)'+DAZWISCHEN+STEUER,'i');
+const MIT_STEUER=new RegExp('(?:inkl\\S*|incl\\S*|einschl\\S*|mit|\\bcon|with)'+DAZWISCHEN+STEUER+'|'+STEUER+'\\s*(?:included|incl|inkl|incluido|enthalten)','i');
 function preisAus(t){
   const roh=String(t??'').trim();if(!roh)return null;
   const waehrung=/(CHF|SFr|USD|GBP|SEK|DKK|NOK|PLN|£|\$)/i.exec(roh)?.[1];
   if(waehrung&&!/€|eur/i.test(roh))return {fremd:waehrung.toUpperCase()};
   // Der Satz der Mehrwertsteuer ist kein Preis.
   let text=roh.replace(/\d+(?:[.,]\d+)?\s*%/g,' ');
-  const netto=/netto|\bnet\b|\bzzgl|zuz(?:ü|ue)gl|exkl|excl|ohne (?:mwst|mehrwert)|sin iva|\+ ?(?:mwst|iva)/i.test(roh),brutto=/brutto|\binkl|\bincl|einschl|\bcon iva/i.test(roh);
+  // Das Wort selbst entscheidet. Sonst zählt «zzgl.» oder «inkl.» nur mit der Steuer dahinter: «zzgl. Versand» sagt darüber nichts.
+  const wortNetto=/netto|\bnet\b/i.test(roh),wortBrutto=/brutto|\bgross\b/i.test(roh),ohneWort=!wortNetto&&!wortBrutto;
+  const netto=wortNetto||ohneWort&&OHNE_STEUER.test(roh),brutto=wortBrutto||ohneWort&&MIT_STEUER.test(roh);
   if(netto&&brutto){const m=new RegExp('netto\\D{0,12}('+ZAHL+')|('+ZAHL+')\\D{0,12}netto','i').exec(text);if(m)text=m[1]||m[2]}
   const zahlen=[...text.matchAll(new RegExp(ZAHL,'g'))].map(m=>dezimal(m[0])).filter(n=>n!==null&&n>0&&n<1e9);
   if(!zahlen.length)return null;
@@ -223,8 +254,8 @@ function nummerVon(d,da){
   for(const t of [d.name,...String(d.ordner||'').split('/').reverse()]){const n=nummerIn(t);if(n&&(!da||da.has(n)))return n}
   return null;
 }
-const leereZeile=nr=>({nr,name:'',hersteller:'',kategorie:'',seite:'',preis:null,einheit:'',gilt:'',stand:null,quelle:'',
-  kontakt:{ansprechpartner:'',adresse:'',telefon:'',email:'',website:''},hinweis:'',unsicher:false});
+const leereZeile=nr=>({nr,name:'',zusatz:'',hersteller:'',kategorie:'',seite:'',preis:null,einheit:'',gilt:'',stand:null,quelle:'',
+  kontakt:{ansprechpartner:'',adresse:'',telefon:'',email:'',website:''},uvp:false,hinweis:'',unsicher:false});
 
 // ---------- Gelesen: das richtige Produkt aus dem Datenblatt ----------
 /** Welche Seiten eines langen PDFs die KI bekommt: die ersten zwei, und die, die das Produkt nennen, mit ihren Nachbarn. */
@@ -242,21 +273,27 @@ function seitenWahl(texte,zeile,max=24){
 function waehle(ergebnis,zeile){
   const liste=ergebnis?.produkte||[];if(!liste.length)return null;
   if(!zeile.name)return {produkt:liste[0],passt:true};
-  const w=IMP.woerter(zeile.name).filter(x=>!IMP.woerter(zeile.hersteller).includes(x));
+  // «Relief & Relief Falte»: Es genügt, wenn das Datenblatt eines von beiden beschreibt.
+  const namen=[zeile.name,...zeile.name.split(/\s+(?:&|\/|\||und|oder|or)\s+/i)].filter((n,i,a)=>falten(n)&&a.indexOf(n)===i),marke=IMP.woerter(zeile.hersteller);
   const bewertet=liste.map(p=>{
-    const punkte=IMP.aehnlichkeit({name:zeile.name,hersteller:zeile.hersteller,serie:''},{name:p.name,hersteller:p.hersteller,serie:p.serie});
     const text=' '+falten([p.name,p.serie,p.beschreibung].join(' '))+' ',firma=!zeile.hersteller||!p.hersteller||IMP.gleicheFirma(zeile.hersteller,p.hersteller);
-    const alle=w.length>0&&w.every(x=>text.includes(' '+x));
-    return {p,punkte:Math.max(punkte,alle?(firma?0.8:0.5):0)};
+    const punkte=namen.map(name=>{
+      const w=IMP.woerter(name).filter(x=>!marke.includes(x));
+      // «Serie T» hat kein einziges langes Wort und meint doch genau ein Produkt: Der ganze Name zählt auch.
+      const alle=w.length?w.every(x=>text.includes(' '+x)):(' '+falten([p.name,p.serie].join(' '))+' ').includes(' '+falten(name)+' ');
+      return Math.max(w.length?IMP.aehnlichkeit({name,hersteller:zeile.hersteller,serie:''},{name:p.name,hersteller:p.hersteller,serie:p.serie}):0,alle?(firma?0.8:0.5):0);
+    });
+    return {p,punkte:Math.max(...punkte)};
   }).sort((a,b)=>b.punkte-a.punkte);
   return {produkt:bewertet[0].p,passt:bewertet[0].punkte>=0.45};
 }
 /** Preis der Tabelle als Zeile der Karte. Ohne Angabe «netto» oder «brutto» ist er noch nicht angehakt. */
 function preisZeile(z,kategorie){
   const p=z.preis;if(!p||p.fremd)return null;
+  const haendler=/^https:/.test(z.quelle)&&!vomHersteller(z.quelle,z);
   const flaeche=['bodenbelag','wandbelag','decke','fassade'].includes(kategorie);
-  return {art:'listenpreis_material',betrag:p.betrag,mwst:p.mwst,einheit:z.einheit||(flaeche?'m²':'St'),einheitAngenommen:!z.einheit,stand:z.stand,seite:null,datei:null,quelle:z.quelle||z.seite||'',
-    bezug:s([z.gilt,p.bis?'bis '+String(p.bis).replace('.',',')+' € je nach Ausführung':p.ab?'günstigste Ausführung':''].filter(Boolean).join('; '),300)};
+  return {art:'listenpreis_material',betrag:p.betrag,mwst:p.mwst,einheit:z.einheit||(flaeche?'m²':'St'),einheitAngenommen:!z.einheit,stand:z.stand,seite:null,datei:null,quelle:z.quelle||z.seite||'',haendler,
+    bezug:s([haendler?z.uvp?'UVP beim Händler':'Händlerpreis':'',z.gilt,p.bis?'bis '+String(p.bis).replace('.',',')+' € je nach Ausführung':p.ab?'günstigste Ausführung':''].filter(Boolean).join('; '),300)};
 }
 /**
  * Aus einer Zeile der Tabelle und dem, was in ihren PDFs steht, wird eine Karte wie bei einzelnen Unterlagen: Jede Angabe behält
@@ -279,14 +316,16 @@ function karte(z,gelesen,eigene,{fotos=[]}={}){
   const doppelt=preis&&basis.preise.some(x=>Math.abs(Number(x.betrag)-nettoVon(preis.betrag,preis.mwst))<0.005);
   const preise=preis&&!doppelt?[preis,...basis.preise]:basis.preise;
   return {...basis,preise,fehlend:basis.fehlend.filter(f=>falten(f)!=='preis'||!preise.length),dateien:[...new Set([...basis.dateien,...eigene])].sort((a,b)=>a-b),
-    paket:{nr:z.nr,seite:z.seite,hinweis:z.hinweis,unsicher:z.unsicher,anderes:quellen.length?'':anderes,fremde,gelesen:quellen.length>0,pdf:eigene.length,fotos:fotos.length,fremd:z.preis?.fremd||'',kategorie:z.kategorie}};
+    paket:{nr:z.nr,name:z.zusatz?z.name+' ('+z.zusatz+')':'',seite:z.seite,hinweis:z.hinweis,unsicher:z.unsicher,anderes:quellen.length?'':anderes,fremde,gelesen:quellen.length>0,pdf:eigene.length,fotos:fotos.length,fremd:z.preis?.fremd||'',kategorie:z.kategorie}};
 }
+// Im Post war nur die Marke zu sehen, das Modell hat jemand dazu ausgesucht: Das ist etwas anderes als ein schlecht erkanntes Produkt.
+const GEWAEHLT=/(?:nur|only|solo) (?:die |the |la )?(?:marke|brand|marca)|(?:kein|ohne|no|sin) (?:exaktes |genaues |exact )?(?:modell|model)\b|repraesentativ|flaggschiff/,ANGENOMMEN='Modell nur angenommen',angenommen=p=>GEWAEHLT.test(falten(p.hinweis));
 /** Was an einer Karte auffällt: [['att'|'mute', Text] …]. */
 function offen(k){
   const p=k.paket,l=[];
-  if(p.unsicher)l.push(['att','Produkt unsicher']);
+  if(p.unsicher)l.push(['att',angenommen(p)?ANGENOMMEN:'Produkt unsicher']);
   if(p.anderes)l.push(['att','Das PDF beschreibt «'+p.anderes+'»']);else if(!p.gelesen)l.push(['att',p.pdf?'Datenblatt nicht gelesen':'ohne Datenblatt']);
-  if(p.fremd)l.push(['mute','Preis nur in '+p.fremd]);else if(!k.preise.length)l.push(['mute','ohne Preis']);
+  if(p.fremd)l.push(['mute','Preis nur in '+p.fremd]);else if(!k.preise.length)l.push(['mute','ohne Preis']);else if(k.preise.every(x=>x.haendler))l.push(['mute','Händlerpreis']);
   if(!p.fotos)l.push(['mute',k.fotos?.length?'Foto aus dem PDF':'ohne Foto']);
   return l;
 }
@@ -295,19 +334,43 @@ function offen(k){
 const KONTAKT=[['ansprechpartner','Kontakt'],['adresse','Adresse'],['telefon','Telefon'],['email','E-Mail'],['website','Website']];
 const gleich=(a,b,feld)=>feld==='telefon'?String(a).replace(/\D/g,'').slice(-7)===String(b).replace(/\D/g,'').slice(-7):
   feld==='website'?String(a).replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,'')===String(b).replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,''):falten(a)===falten(b);
+const gleicheMarke=(a,b)=>IMP.gleicheFirma(a,b)||falten(a)===falten(b);
+/** Domains, die im Paket bei mehreren Marken stehen: Sie gehören einem Händler oder einem Konzern, nicht der einzelnen Marke. */
+function geteilteDomains(zeilen){
+  const bei=new Map();
+  for(const z of zeilen)if(z.hersteller)for(const a of [z.seite,z.kontakt.website,z.kontakt.email]){
+    const d=domainVon(a)?.domain;if(!d)continue;const l=bei.get(d)||[];if(!l.some(x=>gleicheMarke(x,z.hersteller)))l.push(z.hersteller);bei.set(d,l)}
+  return new Set([...bei].filter(([,l])=>l.length>1).map(([d])=>d));
+}
+const startseite=a=>{try{return new URL(a).origin}catch{return ''}},ohneLand=t=>t.replace(/,?\s*(?:deutschland|germany|alemania)\s*$/i,'');
+/**
+ * Was von einer Zeile bei der Firma steht. Der Kontakt des Herstellers füllt die Felder der Firma. Der eines Händlers steht im Ganzen beim
+ * Ansprechpartner: Adresse und Website der Firma sind die des Herstellers, nie die eines Ladens.
+ */
+function kontaktFelder(z,geteilt){
+  const k=z.kontakt,d=domainVon(z.seite),seite=d&&(heisstNach(d,z.hersteller)||!geteilt.has(d.domain))?startseite(z.seite):'';
+  if(!KONTAKT.some(([f])=>k[f]))return {website:seite};
+  if(kontaktIstHersteller(z,geteilt)){
+    // «Marke Deutschland GmbH» ist keine Person: Der Name gehört zur Adresse.
+    const firma=!!k.adresse&&FIRMA.test(k.ansprechpartner)&&gleicheMarke(k.ansprechpartner,z.hersteller);
+    return {ansprechpartner:firma?'':k.ansprechpartner,adresse:s([firma?k.ansprechpartner:'',ohneLand(k.adresse)].filter(Boolean).join(', '),300),telefon:k.telefon,email:k.email,website:k.website?startseite(k.website):seite};
+  }
+  const web=k.website.replace(/^https?:\/\/(www\.)?/,'').replace(/\/.*$/,'');
+  return {ansprechpartner:s('Vertrieb in Deutschland: '+[k.ansprechpartner,ohneLand(k.adresse),k.telefon&&'Tel. '+k.telefon,k.email,web].filter(Boolean).join(', '),600),website:seite};
+}
 /**
  * Je Hersteller des Pakets, was der Katalog dazubekommt: eine neue Firma, oder die leeren Felder einer vorhandenen. Der Kontakt steht
  * im Paket oft nur bei ihrem ersten Produkt; er gilt für alle.
  * @param {Array<any>} zeilen @param {(firma:string)=>any} suche die Firma im Katalog, oder null
  */
 function firmen(zeilen,suche){
-  const liste=[];
+  const liste=[],geteilt=geteilteDomains(zeilen);
   for(const z of zeilen){
     if(!z.hersteller)continue;
-    let f=liste.find(x=>IMP.gleicheFirma(x.firma,z.hersteller)||falten(x.firma)===falten(z.hersteller));
+    let f=liste.find(x=>gleicheMarke(x.firma,z.hersteller));
     if(!f)liste.push(f={firma:z.hersteller,nrn:[],felder:{}});
-    f.nrn.push(z.nr);
-    for(const [k] of KONTAKT)if(!f.felder[k]&&z.kontakt[k])f.felder[k]=z.kontakt[k];
+    f.nrn.push(z.nr);const felder=kontaktFelder(z,geteilt);
+    for(const [k] of KONTAKT)if(!f.felder[k]&&felder[k])f.felder[k]=felder[k];
   }
   return liste.map(f=>{
     const da=suche(f.firma)||null,ergaenzt=[],anders=[];
@@ -320,5 +383,5 @@ function firmen(zeilen,suche){
   });
 }
 
-return Object.freeze({MAX_PRODUKTE,MAX_LESEN,MAX_FOTOS,MWST,PDF,typVon,brauchbar,nameZum,textAus,tabelle,adresse,einheitAus,standAus,preisAus,nettoVon,dokumentArt,zuordnen,seitenWahl,waehle,preisZeile,karte,offen,firmen});
+return Object.freeze({MAX_PRODUKTE,MAX_LESEN,MAX_FOTOS,MWST,PDF,typVon,brauchbar,nameZum,textAus,tabelle,adresse,einheitAus,standAus,preisAus,nettoVon,vomHersteller,dokumentArt,zuordnen,seitenWahl,waehle,preisZeile,karte,offen,ANGENOMMEN,angenommen,firmen});
 });

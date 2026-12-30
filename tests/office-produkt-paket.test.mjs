@@ -21,8 +21,8 @@ test('Tabelle: die verlangten Spalten, Zeile für Zeile',()=>{
     '2; Rohr Nr. 7; Wärmewerk; ; 890 brutto; ; ; ; ; ; ; ; ; ; unsicher; im Reel nur kurz zu sehen\r\n'+
     '\r\n3; Kugel; "Studio ""Licht""; Köln"; nicht gefunden; auf Anfrage; -; ; ; k. A.; n/a; ; ; ; ; \r\n');
   assert.equal(z.length,3);
-  assert.deepEqual({...z[0],kontakt:undefined},{nr:1,name:'Lamella Plan 180',hersteller:'Wärmewerk',kategorie:'',seite:'https://waermewerk.invalid/lamella',
-    preis:{betrag:1045,bis:null,ab:false,mwst:'netto'},einheit:'St',gilt:'1800 × 500 mm',stand:'2026-10-01',quelle:'https://waermewerk.invalid/preisliste.pdf',kontakt:undefined,hinweis:'',unsicher:false});
+  assert.deepEqual({...z[0],kontakt:undefined},{nr:1,name:'Lamella Plan 180',zusatz:'',hersteller:'Wärmewerk',kategorie:'',seite:'https://waermewerk.invalid/lamella',
+    preis:{betrag:1045,bis:null,ab:false,mwst:'netto'},einheit:'St',gilt:'1800 × 500 mm',stand:'2026-10-01',quelle:'https://waermewerk.invalid/preisliste.pdf',kontakt:undefined,uvp:false,hinweis:'',unsicher:false});
   assert.deepEqual(z[0].kontakt,{ansprechpartner:'Wärmewerk Vertrieb Süd',adresse:'Musterweg 3, 80000 München',telefon:'+49 89 000000',email:'info@waermewerk.invalid',website:'https://www.waermewerk.invalid/'});
   // Ein Trenner im letzten Feld gehört zum Text.
   assert.equal(z[1].hinweis,'unsicher; im Reel nur kurz zu sehen');assert.equal(z[1].unsicher,true);assert.equal(z[1].preis.mwst,'brutto');
@@ -94,6 +94,59 @@ test('Zuordnen: Nummer im Namen, sonst der Ordner, sonst der Name des Produkts; 
 const ergebnis=(produkte,art='datenblatt')=>({erkannt:true,dokument_art:art,seiten:4,produkte});
 const produkt=(name,mehr={})=>({name,hersteller:'Wärmewerk GmbH',serie:'',kategorie:'heizkoerper',familie:'Heizkörper',beschreibung:'',farbe:'',merkmale:[],fehlend:[],preise:[],bild_seiten:[],...mehr});
 const zeile=(mehr={})=>({...P.tabelle(KOPF+'\n1;Lamella Plan;Wärmewerk;https://waermewerk.invalid/l;1.190 brutto;;1800 × 500 mm;2026;;;;;;;')[0],...mehr});
+
+test('Preis: «zzgl. Versand» sagt nichts über die Steuer; das Wort «brutto» oder «netto» entscheidet, sonst die Steuer dahinter',()=>{
+  const p=t=>P.preisAus(t).mwst;
+  for(const t of ['1.386,35 € brutto (inkl. MwSt., zzgl. Versand)','1383.00 brutto (VAT included)','890 € inkl. 19 %','890 € inkl. MwSt. zzgl. Versand','890 € IVA incluido','890 € inkl. der gesetzlichen Umsatzsteuer'])assert.equal(p(t),'brutto',t);
+  for(const t of ['832 netto (ohne MwSt.)','1250 netto (zzgl. gesetzl. MwSt.)','890 € zzgl. 19 % MwSt., inkl. Versand','890 € excl. VAT','890 € + IVA','450 € zuzüglich der gesetzlichen Mehrwertsteuer'])assert.equal(p(t),'netto',t);
+  for(const t of ['890 € zzgl. Versand','890 € inkl. Versand','890 € ohne Montage','890 € mit Ventil','986.37'])assert.equal(p(t),'',t);
+  // Steht es über der Spalte, gilt es für alle; was in der Zeile steht, geht vor.
+  assert.deepEqual(P.tabelle('Nr;Name;Preis netto\n1;A eins;890\n2;B zwei;1.190 brutto\n').map(z=>z.preis.mwst),['netto','brutto']);
+});
+
+// So kam das erste wirkliche Paket an, hier mit erfundenen Firmen.
+const ECHT=P.tabelle(KOPF.replace(/; /g,';')+`
+01;Stufe;Rohrwerk Radiatori;https://www.rohrwerkradiatori.invalid/en/stufe/;1.386,35 € brutto (inkl. MwSt., zzgl. Versand);Stück;Einzelmodul, H 120 cm;2026-12-30;https://www.badladen.invalid/rohrwerk-stufe;BADLADEN e.K. (Inhaberin: Erika Muster);Hafenstraße 3, 20000 Hamburg, Deutschland;+49 (0)40-70 980 400;kontakt@badladen.invalid;https://www.badladen.invalid;unsicher: Reel nennt nur die Marke, kein Modell,  Stufe als repräsentatives Flaggschiff-Modell gewählt.
+02;Serie T;Lamellenhaus IT;https://www.lamellenhaus.invalid/de/serie-t/;849 €;Stück;Preis von (kleinste Ausführung);2026-12-30;https://www.lamellenhaus.invalid/de/serie-t/;Heizstudio Nord (Muster GbR);Am Markt 5, 10000 Berlin, Deutschland;+49 (0)30 51 30 11 11;info@heizstudio.invalid;https://heizstudio.invalid;unsicher
+03;Kontur;Polarhaus (Polarhaus Design);https://www.polarhausdesign.invalid/kontur;1.110,00 € brutto (inkl. 19% MwSt., zzgl. Versand);Stück;600 x 600 mm, 577 W (UVP, Verkaufspreis 976,80 €);2026-12-30;https://heizstudio.invalid/kontur.html;Heizstudio Nord (Muster GbR);Am Markt 5, 10000 Berlin, Deutschland;+49 (0)30 51 30 11 11;info@heizstudio.invalid;https://heizstudio.invalid;unsicher
+05;Säule (Warmwasserbetrieb);Zentral;https://www.zentral-systeme.invalid/de/saeule;986.37;EUR/Stück;73,6 x 55 cm (UVP lt. Laden);2026-12-30;https://www.grossladen.invalid/saeule.htm;Zentral Group Deutschland GmbH;Europaweg 10, 70000 Stuttgart, Deutschland;+49 711 586-0;info@zentral-systeme.invalid;https://www.zentral-systeme.invalid;unsicher: Reel ohne exaktes Modell
+06;Fläche (ehem. Brise Fläche, jetzt Zentral Fläche);Brise (Zentral Group UK);https://www.zentral-radiators.co.uk/flaeche;;;;2026-12-30;;Zentral Group Deutschland GmbH;Europaweg 10, 70000 Stuttgart, Deutschland;+49 711 586-0;info@zentral-systeme.invalid;https://www.zentral-systeme.invalid;unsicher
+08;Relief & Relief Falte;Steinwerk;https://shop.steinwerk.invalid/en/relief;4716 brutto (Tax included);EUR/Stück;220 x 50 cm;2026-12-30;https://shop.steinwerk.invalid/en/relief;Frau Erika Muster (Kontakt für Deutschland und Österreich);;;verkauf@steinwerk.invalid;https://www.steinwerk.invalid/de/revendeurs/;unsicher
+`);
+
+test('Ein wirkliches Paket: Der Name steht vor der Klammer, lange Hinweise bleiben ganz',()=>{
+  assert.deepEqual(ECHT.map(z=>[z.nr,z.name,z.zusatz,z.hersteller]),[[1,'Stufe','','Rohrwerk Radiatori'],[2,'Serie T','','Lamellenhaus IT'],[3,'Kontur','','Polarhaus'],[5,'Säule','Warmwasserbetrieb','Zentral'],
+    [6,'Fläche','ehem. Brise Fläche, jetzt Zentral Fläche','Brise'],[8,'Relief & Relief Falte','','Steinwerk']]);
+  assert.deepEqual(ECHT.map(z=>z.preis&&P.nettoVon(z.preis.betrag,z.preis.mwst)),[1165,849,932.77,986.37,null,3963.03]);assert.deepEqual(ECHT.map(z=>z.preis?.mwst??null),['brutto','','brutto','',null,'brutto']);
+  assert.equal(P.tabelle('Nr;Name;Hinweis\n1;A eins;'+'x'.repeat(900)+' Ende\n2;B;\n')[0].hinweis.endsWith('Ende'),true);
+  const k=P.karte(ECHT[3],[],[]);assert.equal(k.name,'Säule');assert.equal(k.paket.name,'Säule (Warmwasserbetrieb)');
+});
+
+test('Händler oder Hersteller: Der Laden wird nie zur Firma; sein Preis heißt Händlerpreis',()=>{
+  const f=Object.fromEntries(P.firmen(ECHT,()=>null).map(x=>[x.firma,Object.fromEntries(x.ergaenzt.map(([k,,w])=>[k,w]))]));
+  assert.deepEqual(f['Rohrwerk Radiatori'],{ansprechpartner:'Vertrieb in Deutschland: BADLADEN e.K. (Inhaberin: Erika Muster), Hafenstraße 3, 20000 Hamburg, Tel. +49 (0)40-70 980 400, kontakt@badladen.invalid, badladen.invalid',website:'https://www.rohrwerkradiatori.invalid'});
+  assert.deepEqual([f['Lamellenhaus IT'].website,f.Polarhaus.website],['https://www.lamellenhaus.invalid','https://www.polarhausdesign.invalid']);assert.match(f.Polarhaus.ansprechpartner,/^Vertrieb in Deutschland: Heizstudio Nord/);
+  // Die eigene Gesellschaft in Deutschland ist die Firma selbst, eine Person ihr Ansprechpartner.
+  assert.deepEqual(f.Zentral,{adresse:'Zentral Group Deutschland GmbH, Europaweg 10, 70000 Stuttgart',telefon:'+49 711 586-0',email:'info@zentral-systeme.invalid',website:'https://www.zentral-systeme.invalid'});
+  assert.deepEqual(f.Steinwerk,{ansprechpartner:'Frau Erika Muster (Kontakt für Deutschland und Österreich)',email:'verkauf@steinwerk.invalid',website:'https://www.steinwerk.invalid'});
+  // Eine andere Marke desselben Konzerns: Verkauft wird über ihn, die Seite bleibt die der Marke.
+  assert.match(f.Brise.ansprechpartner,/^Vertrieb in Deutschland: Zentral Group Deutschland GmbH, /);assert.equal(f.Brise.website,'https://www.zentral-radiators.co.uk');
+  // Steht dieselbe Domain bei zwei Marken, ist sie von keiner: Hier hat jemand Seiten eines Ladens als Produktseiten genommen.
+  const laden=P.firmen(P.tabelle('Nr;Name;Hersteller;Produktseite;Kontakt;Website\n1;A eins;Marke Alpha;https://grossladen.invalid/a;Grossladen GmbH;https://grossladen.invalid\n2;B zwei;Ohrwurm;https://grossladen.invalid/b;Grossladen GmbH;https://grossladen.invalid\n'),()=>null);
+  assert.deepEqual(laden.map(x=>x.ergaenzt.map(([k,,w])=>[k,w])),[0,1].map(()=>[['ansprechpartner','Vertrieb in Deutschland: Grossladen GmbH, grossladen.invalid']]));
+  const preis=n=>P.karte(ECHT.find(z=>z.nr===n),[],[]);
+  assert.deepEqual([1,2,3,5,8].map(n=>preis(n).preise[0].bezug.split(';')[0]),['Händlerpreis','Preis von (kleinste Ausführung)','UVP beim Händler','UVP beim Händler','220 x 50 cm']);
+  assert.deepEqual(P.offen(preis(1)).map(x=>x[1]),['Modell nur angenommen','ohne Datenblatt','Händlerpreis','ohne Foto']);assert.deepEqual(P.offen(preis(2)).map(x=>x[1]),['Produkt unsicher','ohne Datenblatt','ohne Foto']);
+});
+
+test('Datenblatt: kurze Namen, zwei Namen in einem, eine andere Marke desselben Konzerns',()=>{
+  const passt=(name,hersteller,p)=>P.waehle({produkte:[].concat(p)},{name,hersteller}).passt;
+  assert.equal(passt('Serie T','Lamellenhaus IT',{name:'Serie T [T1M]',hersteller:'Lamellenhaus'}),true);
+  assert.equal(passt('Serie T','Lamellenhaus IT',{name:'Serie K',hersteller:'Lamellenhaus'}),false,'eine andere Serie derselben Marke');
+  assert.equal(passt('Relief & Relief Falte','Steinwerk',{name:'Relief towel warmer',hersteller:'Steinwerk'}),true);
+  assert.equal(passt('Fläche','Brise',{name:'Zentral Fläche',hersteller:'Zentral Group UK Ltd'}),true);
+  assert.equal(passt('Säule','Zentral',{name:'Kontur',hersteller:'Polarhaus'}),false);
+});
 
 test('Karte: aus einem Katalog nur das gesuchte Produkt, mit Datei und Seite; der Preis der Tabelle steht vorn',()=>{
   const katalog=ergebnis([produkt('Rohrheizkörper Trio'),produkt('Lamella Plan 180',{serie:'Lamella',merkmale:[{feld:'Gewicht',wert:'24 kg',seite:12}],fehlend:['Preis','Nabenabstand']})]);

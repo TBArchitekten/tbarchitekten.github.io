@@ -105,12 +105,15 @@ const imProjekt=f=>kontakteVon(f).some(k=>k.projekt_id===PROJEKT)||imProjektProd
 // Telefon als Link: nur Ziffern und «+» der ersten Nummer; Text bleibt, wie er im Katalog steht (mit «n. v.» usw.).
 function telLink(text){
   const erste=String(text||'').split(/[;\n]|,(?=\s*(?:mobil|Fax|Vertrieb|Tel))/i)[0];
-  const nr=(erste.match(/\+?[\d\s/().-]{6,}/)||[''])[0].replace(/[^\d+]/g,'');
+  // «+49 (0)821 …»: Die Null in der Klammer wählt man nur im Inland.
+  const nr=(erste.match(/\+?[\d\s/().-]{6,}/)||[''])[0].replace(/^(\s*(?:\+|00).*?)\(0\)/,'$1').replace(/[^\d+]/g,'');
   return nr.length>=6?'tel:'+nr:'';
 }
 function mailLinks(text){
   return esc(text).replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,m=>'<a href="mailto:'+m+'">'+m+'</a>');
 }
+// Der Ansprechpartner ist freier Text, etwa «Vertrieb in Deutschland: Firma, Tel. +49 …, name@firma.de»: auch die Nummer zum Antippen.
+const kontaktLinks=text=>mailLinks(text).replace(/\+\d[\d\s/().-]{6,}\d/g,m=>'<a href="'+telLink(m)+'">'+m+'</a>');
 const webText=url=>String(url||'').replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,'');
 function kontaktBlock(f,kurz=false){
   const zeilen=[];
@@ -118,7 +121,7 @@ function kontaktBlock(f,kurz=false){
   if(f.telefon){const l=telLink(f.telefon);zeilen.push('<div><dt>Telefon</dt><dd>'+(l?'<a href="'+esc(l)+'">'+esc(f.telefon)+'</a>':esc(f.telefon))+'</dd></div>')}
   if(f.email)zeilen.push('<div><dt>E-Mail</dt><dd>'+mailLinks(f.email)+'</dd></div>');
   if(f.website)zeilen.push('<div><dt>Website</dt><dd><a href="'+esc(f.website)+'" target="_blank" rel="noopener noreferrer">'+esc(webText(f.website))+'</a></dd></div>');
-  if(f.ansprechpartner)zeilen.push('<div><dt>Ansprechpartner</dt><dd>'+mailLinks(f.ansprechpartner)+'</dd></div>');
+  if(f.ansprechpartner)zeilen.push('<div><dt>Ansprechpartner</dt><dd>'+kontaktLinks(f.ansprechpartner)+'</dd></div>');
   return zeilen.length?'<dl class="hk-kontakt">'+zeilen.join('')+'</dl>':'<p class="meta">Noch keine Kontaktdaten.</p>';
 }
 function kontaktZeile(k){

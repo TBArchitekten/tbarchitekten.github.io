@@ -142,13 +142,17 @@ function herstellerIdFuer(name){
 }
 // Beim Bearbeiten bleibt die Verknüpfung, solange der Name gleich bleibt, auch wenn keine Firma eindeutig passt.
 const herstellerIdBeim=(name,e)=>herstellerIdFuer(name)||(e&&String(name||'').trim()===String(e.hersteller||'').trim()?e.hersteller_id||null:null);
-const telVon=t=>{const nr=(String(t||'').match(/\+?[\d\s/().-]{6,}/)||[''])[0].replace(/[^\d+]/g,'');return nr.length>=6?'tel:'+nr:''};
+// «+49 (0)821 …»: Die Null in der Klammer wählt man nur im Inland.
+const telVon=t=>{const nr=(String(t||'').match(/\+?[\d\s/().-]{6,}/)||[''])[0].replace(/^(\s*(?:\+|00).*?)\(0\)/,'$1').replace(/[^\d+]/g,'');return nr.length>=6?'tel:'+nr:''};
+// Ein Kontakt im Text, etwa «Vertrieb in Deutschland: Firma, Tel. +49 …, name@firma.de»: E-Mail und Telefon zum Antippen.
+const kontaktLinks=t=>esc(t).replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,m=>'<a href="mailto:'+m+'">'+m+'</a>').replace(/\+\d[\d\s/().-]{6,}\d/g,m=>'<a href="'+telVon(m)+'">'+m+'</a>');
 const ersteMail=t=>(String(t||'').match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)||[''])[0];
 // Kurzer Kontakt auf der Karte: erste Telefonnummer, erste E-Mail, Link ins Katalogblatt.
 function kontaktKurz(e){
   const h=firmaVon(e);if(!h)return '';
-  const tel=telVon(h.telefon),mail=ersteMail(h.email),teile=[];
-  if(tel)teile.push('<a href="'+esc(tel)+'">'+esc(String(h.telefon).split(/[;\n]/)[0].replace(/\s*\(.*$/,'').trim())+'</a>');
+  // Hat die Firma selbst keine Nummer, die ihres Vertriebs.
+  const nummer=telVon(h.telefon)?String(h.telefon).split(/[;\n]/)[0].replace(/\s*\((?!0\)).*$/,'').trim():/\+\d[\d\s/().-]{6,}\d/.exec(h.ansprechpartner||'')?.[0]||'',tel=telVon(nummer),mail=ersteMail(h.email)||ersteMail(h.ansprechpartner),teile=[];
+  if(tel)teile.push('<a href="'+esc(tel)+'">'+esc(nummer)+'</a>');
   if(mail)teile.push('<a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a>');
   teile.push('<a href="./herstellerkatalog.html?id='+esc(h.id)+'">Kontakt</a>');
   return '<p class="pb-hersteller">'+teile.join(' · ')+'</p>';
@@ -162,7 +166,7 @@ function herstellerBox(e){
   if(h.telefon){const t=telVon(h.telefon);zeilen.push(['Telefon',t?'<a href="'+esc(t)+'">'+esc(h.telefon)+'</a>':esc(h.telefon)])}
   if(h.email)zeilen.push(['E-Mail',esc(h.email).replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,m=>'<a href="mailto:'+m+'">'+m+'</a>')]);
   if(h.website)zeilen.push(['Website','<a href="'+esc(h.website)+'" target="_blank" rel="noopener noreferrer">'+esc(String(h.website).replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,''))+'</a>']);
-  if(h.ansprechpartner)zeilen.push(['Ansprechpartner',esc(h.ansprechpartner)]);
+  if(h.ansprechpartner)zeilen.push(['Ansprechpartner',kontaktLinks(h.ansprechpartner)]);
   return '<section class="card pb-box"><div class="pb-box-kopf"><h2 class="pb-h2">Hersteller</h2><a class="meta" href="./herstellerkatalog.html?id='+esc(h.id)+'">im Herstellerkatalog</a></div>'+
     '<p><b>'+esc(h.firma)+'</b></p>'+(zeilen.length?'<dl class="pb-merkmale">'+zeilen.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>':'')+'</section>';
 }
@@ -1220,7 +1224,7 @@ async function leseDatei(d){
       const f=d.plan.art==='verkleinern'?await verkleinert(d.file):d.file;
       body={action:'lesen_v2',attachments:[{name:d.name,mime:f.type,size:f.size,data:await alsDataUrl(f)}]};
     }
-    if(d.zeile?.name)body.gesucht={name:d.zeile.name,hersteller:d.zeile.hersteller,groesse:d.zeile.gilt};
+    if(d.zeile?.name)body.gesucht={name:d.zeile.name,hersteller:d.zeile.hersteller,groesse:[d.zeile.zusatz,d.zeile.gilt].filter(Boolean).join('; ').slice(0,160)};
     d.ergebnis=(await rufeLeser(body)).result;d.status='gelesen';
     const n=d.ergebnis.produkte.length;
     d.meldung=n?(n===1?'1 Produkt':n+' Produkte'):d.ergebnis.ist_produktfoto?'Foto':'kein Produkt erkannt';
@@ -1284,6 +1288,7 @@ async function paketLesen(){
     if(imp.projekt){neu.code=IMP.naechsterFreierCode(KAT.get(kategorie)?.kurz||'SO',benutzt);benutzt.add(neu.code)}
     return neu;
   });
+  imp.paket.angenommen=imp.karten.length>1&&imp.karten.every(k=>k.paket.unsicher&&PAK.angenommen(k.paket));
   imp.paket.firmen=PAK.firmen(zeilen,name=>{const id=herstellerIdFuer(name);return id?daten.hersteller.find(h=>h.id===id):null});
   imp.ohneKarte=[];
   meldung('Die Fotos werden geholt …','info');
@@ -1402,15 +1407,15 @@ function renderImport(){
     <a class="pb-back" href="${esc(mitProjekt('./produktbibliothek.html'))}">‹ Produktbibliothek</a>
     <header class="pb-head"><div class="pb-head-text"><p class="kicker">Produktbibliothek · Unterlagen</p>
       <h1>${imp.karten.length===1?'1 Produkt ':imp.karten.length+' Produkte '}${imp.paket?'im Paket':'erkannt'}</h1>
-      <p class="pb-intro">${esc([imp.text,imp.paket?(ansehen?(ansehen===1?'Eine Karte braucht':ansehen+' Karten brauchen')+' einen Blick, sie sind markiert. ':'')+'Was nicht mitsoll, verliert seinen Haken. Neue Produkte kommen als «Entwurf» in die Bibliothek; gespeichert wird erst mit «übernehmen».':
+      <p class="pb-intro">${esc([imp.text,imp.paket?(ansehen?(ansehen===1?'Eine Karte braucht':ansehen+' Karten brauchen')+' einen Blick, sie sind markiert. ':'')+(imp.paket.angenommen?'Bei allen war nur die Marke bekannt, das Modell ist angenommen: Die Fotos zeigen, ob es das gemeinte ist. ':'')+'Was nicht mitsoll, verliert seinen Haken. Neue Produkte kommen als «Entwurf» in die Bibliothek; gespeichert wird erst mit «übernehmen».':
         'Bitte jede Karte prüfen: Was nicht stimmt, verliert seinen Haken; Namen und Familie lassen sich ändern. Gespeichert wird erst mit «übernehmen».'].filter(Boolean).join(' '))}</p></div></header>
     <div class="pb-banner" data-meldung hidden></div>
     ${imp.warnung?'<div class="pb-banner warn">'+esc(imp.warnung)+'</div>':''}
     ${p?'<p class="meta">Für das Projekt '+esc(projektName(p))+': übernommene Produkte kommen dort mit ihrem Code in die Auswahl («vorgeschlagen»).</p>':''}
     <datalist id="pbFamilien">${familien.map(f=>'<option value="'+esc(f)+'"></option>').join('')}</datalist>
     <datalist id="pbFirmen">${daten.hersteller.filter(h=>!h.archiviert).map(h=>'<option value="'+esc(h.firma)+'"></option>').join('')}</datalist>
-    ${imp.paket?importFirmen():''}
     <div class="pb-import-liste">${imp.karten.map(importKarte).join('')}</div>
+    ${imp.paket?importFirmen():''}
     ${imp.ohneKarte?.length?`<section class="card pb-box"><h2 class="pb-h2">Ohne Karte</h2>
       <p class="meta">Diese Unterlagen hat die KI keinem Produkt zugeordnet. Ohne Zuordnung werden sie nicht gespeichert.</p>
       ${imp.ohneKarte.map(di=>{const d=imp.dateien[di];return `<div class="pb-import-zeile"><span><b>${esc(d.name)}</b>${d.status==='fehler'?' <span class="meta">· nicht gelesen: '+esc(d.meldung)+'</span>':d.ergebnis?.text?' <span class="meta">· '+esc(d.ergebnis.text)+'</span>':''}</span>
@@ -1444,8 +1449,11 @@ function importFirmen(){
       <label for="pbFirma${i}"><b>${esc(f.imKatalog||f.firma)}</b></label>${badge(zustand)}
       <span class="meta">${esc(f.ergaenzt.map(([k,n,w])=>k==='website'?w.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,''):w).join(' · ')||(neu?'ohne Kontakt':''))}</span>
       ${f.anders.length?'<span class="meta">'+esc('Im Katalog bleibt: '+f.anders.map(([,n,alt,neuer])=>n+' '+alt+' (im Paket: '+neuer+')').join('; '))+'</span>':''}</div>`};
-  return `<section class="card pb-box"><div class="pb-box-kopf"><h2 class="pb-h2">${l.length===1?'1 Hersteller':l.length+' Hersteller'}</h2><p class="meta">Der Kontakt kommt in den Herstellerkatalog. Was dort schon steht, bleibt.</p></div>
-    <div>${l.map(zeile).join('')}</div></section>`;
+  const neu=l.filter(f=>!f.id&&!f.fertig).length,mehr=l.filter(f=>f.id&&!f.fertig&&f.ergaenzt.length).length,kurz=[neu?neu+' neu im Katalog':'',mehr?mehr+(mehr===1?' wird ergänzt':' werden ergänzt'):''].filter(Boolean).join(', ');
+  // Zugeklappt: Hier ist nichts zu entscheiden, und am Telefon stehen die Produkte sonst erst nach zwei Bildschirmen.
+  return `<details class="card pb-box pb-import-teil pb-firmen"><summary><h2 class="pb-h2">${l.length===1?'1 Hersteller':l.length+' Hersteller'}</h2>${kurz?'<span class="meta">'+esc(kurz)+'</span>':''}</summary>
+    <p class="meta">Der Kontakt kommt in den Herstellerkatalog. Was dort schon steht, bleibt.</p>
+    <div>${l.map(zeile).join('')}</div></details>`;
 }
 function zielEintrag(k){return k.ziel!=='neu'?daten.produkte.find(e=>e.id===k.ziel)||null:null}
 function importKarte(k){
@@ -1502,18 +1510,25 @@ function importKarte(k){
 }
 // Eine Karte des Pakets: oben, was sie bringt und was offen ist; der Rest klappt auf. Bei zehn Produkten sieht man so alle auf einen Blick,
 // und offen steht von selbst nur, wo jemand entscheiden muss.
+const FRAGE_MWST='netto oder brutto?';
 function paketOffen(k){
-  const l=PAK.offen(k);
+  const l=PAK.offen(k).filter(x=>!(imp.paket?.angenommen&&x[1]===PAK.ANGENOMMEN));
   if(k.paket.gleichWie)l.push(['att','vielleicht dasselbe wie Nr. '+k.paket.gleichWie]);
   if(!k.kategorie&&k.ziel==='neu')l.push(['att','Kategorie wählen']);
-  if(k.preise.some(x=>x.mwst===''))l.push(['att','netto oder brutto?']);
+  if(k.preise.some(x=>x.mwst===''))l.push(['att',FRAGE_MWST]);
   return l;
+}
+// Ein Tippen genügt, ohne die Karte aufzuklappen.
+function preisFrage(k){
+  const i=k.preise.findIndex(x=>x.mwst==='');if(i<0||k.ergebnis?.id)return '';
+  const x=k.preise[i];return `<div class="pb-paket-frage" role="group" aria-label="Preis: netto oder brutto"><span>${esc(zahl(x.betrag))} €${x.quelle?' <span class="meta">('+quelleName(x.quelle)+')</span>':''} sind</span>
+    <span class="pb-paket-wahl"><button type="button" class="btn" data-mwst="netto" data-preis-nr="${i}">netto</button><button type="button" class="btn" data-mwst="brutto" data-preis-nr="${i}">brutto</button></span></div>`;
 }
 function paketKopf(k){
   const ziel=zielEintrag(k),i=k.preise.findIndex((x,i)=>k.preiseAn[i]),x=k.preise[i],foto=k.fotos[k.foto];
   const preis=x?zahl(x.mwst===undefined?x.betrag:PAK.nettoVon(x.betrag,x.mwst))+' €/'+x.einheit+' netto':'';
   const zustand=k.ergebnis?.id?'<span class="chip chip-ok">übernommen</span> <a href="'+esc(mitProjekt('./produktbibliothek.html?id='+k.ergebnis.id))+'">'+esc(k.ergebnis.name||'Eintrag')+' ›</a>':
-    k.ergebnis?.fehler?'<span class="chip chip-att">nicht gespeichert: '+esc(k.ergebnis.fehler)+'</span>':paketOffen(k).map(badge).join('');
+    k.ergebnis?.fehler?'<span class="chip chip-att">nicht gespeichert: '+esc(k.ergebnis.fehler)+'</span>':paketOffen(k).filter(x=>x[1]!==FRAGE_MWST).map(badge).join('');
   return `<div class="pb-paket-bild">${foto?'<img src="'+esc(foto.url)+'" alt="">':''}</div>
     <div class="pb-paket-text"><b>${esc(k.paket.nr+' · '+((ziel?ziel.name:k.name)||'ohne Namen'))}</b>
       <span class="meta">${esc([ziel?ziel.hersteller:k.hersteller,KAT.get(ziel?.kategorie||k.kategorie)?.eins,preis,ziel?'ergänzt den vorhandenen Eintrag':''].filter(Boolean).join(' · '))}</span>
@@ -1526,10 +1541,12 @@ function kopfNeu(k){const el=root.querySelector('[data-karte="'+k.id+'"] [data-p
 function paketKarte(k){
   const ziel=zielEintrag(k),gemischt=ziel?IMP.merkmaleMischen(ziel.merkmale,k.merkmale.filter((m,i)=>k.merkmaleAn[i])):null,p=k.paket;
   const ersetzt=new Map((gemischt?.ersetzt||[]).map(x=>[IMP.falten(x.feld),x.alt])),fid=herstellerIdFuer(k.hersteller),firma=fid?daten.hersteller.find(h=>h.id===fid):null;
-  const gesperrt=k.ergebnis?.id?' disabled':'',foto=k.fotos[k.foto],entscheiden=!k.ergebnis?.id&&((!k.kategorie&&!ziel)||k.preise.some(x=>x.mwst===''));
+  const gesperrt=k.ergebnis?.id?' disabled':'',foto=k.fotos[k.foto],entscheiden=!k.ergebnis?.id&&!k.kategorie&&!ziel;
   return `<article class="card pb-box pb-import-karte pb-paket${k.an?'':' aus'}" data-karte="${esc(k.id)}">
     <label class="pb-paket-kopf"><input type="checkbox" data-k="an" aria-label="${esc('Nr. '+p.nr+' übernehmen')}"${k.an?' checked':''}${gesperrt}><span class="pb-paket-zeile" data-paket-kopf>${paketKopf(k)}</span></label>
+    ${preisFrage(k)}
     <details class="pb-import-teil"${entscheiden?' open':''}><summary>Ansehen und ändern</summary><div class="pb-paket-mehr">
+      ${p.name?'<p class="meta">'+esc('Im Paket: '+p.name)+'</p>':''}
       ${p.hinweis?'<p class="meta">'+esc('Hinweis im Paket: '+p.hinweis)+'</p>':''}
       ${k.grund?'<p class="meta">'+esc(k.grund)+'</p>':''}
       <label class="pb-ziel"><span class="meta">Eintrag</span><select class="pb-input" data-k="ziel"${gesperrt}><option value="neu">neu anlegen</option>${
@@ -1626,8 +1643,9 @@ function importAenderung(ev){
   if(el.dataset.dokArt!=null){k.dokArt[Number(el.dataset.dokArt)]=el.value}
 }
 function importKlick(ev){
-  const b=ev.target.closest?.('[data-foto]'),karteEl=b?.closest('[data-karte]');if(!b||!karteEl)return;
+  const b=ev.target.closest?.('[data-foto],[data-mwst]'),karteEl=b?.closest('[data-karte]');if(!b||!karteEl)return;
   const k=imp.karten.find(x=>x.id===karteEl.dataset.karte);if(!k||k.ergebnis?.id)return;
+  if(b.dataset.mwst){const i=Number(b.dataset.preisNr);k.preise[i].mwst=b.dataset.mwst;k.preiseAn[i]=true;karteNeu(k);return}
   k.foto=Number(b.dataset.foto);karteNeu(k);
 }
 function aktionenNeu(){

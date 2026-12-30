@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-30 · Produktbibliothek: das erste wirkliche Paket · Claude
+- Qué cambió y por qué: Gari, 30.12.2026, 09:18: «Aquí va el primer zip. Fíjate si funciona». Tabelle, PDFs und Fotos fanden sich auf Anhieb. Was meine erfundenen Beispiele nicht hatten, ist jetzt richtig:
+  - **Netto oder brutto:** «brutto (inkl. MwSt., zzgl. Versand)» galt als netto, weil «zzgl.» als Hinweis auf die Steuer zählte. Jetzt entscheidet das Wort «netto» oder «brutto»; sonst zählt «zzgl.» oder «inkl.» nur mit der Steuer dahinter.
+  - **Händler ist nicht Hersteller:** Wer ein Produkt in Deutschland verkauft, steht als «Vertrieb in Deutschland: …» beim Ansprechpartner. Website, Adresse und Telefon der Firma sind nur ihre eigenen. Ein Preis von der Seite eines Händlers heißt «Händlerpreis» oder «UVP beim Händler».
+  - **Namen:** «Säule (Warmwasserbetrieb)» heißt in der Bibliothek «Säule»; ein kurzer Name wie «Serie T» findet sein Datenblatt, «Relief & Relief Falte» auch.
+  - **Am Telefon:** zuerst die Produkte, die Hersteller zugeklappt darunter; «849 € sind netto / brutto» ist ein Tippen auf der Karte; größere Fotos. Was für alle gilt («nur die Marke war bekannt, das Modell ist angenommen»), steht einmal oben. Mit dem wirklichen Paket ein Drittel der Höhe.
+  - **Telefonnummern** wie «+49 (0)40 …» wählen richtig; Nummer und E-Mail des Vertriebs lassen sich antippen, auch im Herstellerkatalog.
+- Archivos: `produktbibliothek-paket.js`, `produktbibliothek.{js,css}`, `herstellerkatalog.js`, Anleitungen, Tests.
+- Base de datos: keine.
+- Deploy de funciones: keiner.
+- Cómo se probó: das wirkliche Paket durch die wirkliche Seite, am Telefon und am Rechner, bis alles gespeichert war (die KI ersetzt durch das, was in den neun PDFs steht). Im Repo stehen dieselben Muster mit erfundenen Firmen: fünf neue Tests ohne Browser, einer mit.
+- Aprendizaje: Ein erfundenes Beispiel prüft, woran man gedacht hat. Das erste wirkliche zeigt den Rest; bis es da ist, gilt eine neue Aufnahme nur als halb geprüft.
+- Quedó pendiente o sin probar: das Lesen der neun Datenblätter durch die KI, mit der Sitzung von Gari.
+- Nachtrag zu #539 (zusammengeführt um 09:21): Die zwölf Funktionen sind seit 09:23 ausgeliefert (401 ohne Anmeldung), die Migration `20261230093000_office_verbundene_apps.sql` ist seit 09:24 angewendet (dort `20261230082430`, Text gleich). Geprüft am Betrieb: Besucher, Dienst und der Connector in Claude antworten wie vorher; eine andere verbundene App nur über ihren Konnektor; die Prüfung kostet 0,12 ms je Anfrage. `isabella-operating-model` war im Office bisher nicht ausgeliefert und ist es jetzt; gerufen wird sie hier von niemandem.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-30 · Skizzenbuch: Ein Strich bleibt ein Strich, auch wenn das Gerät kurz stockt · Claude
 - Qué cambió y por qué: Ein Browsertest mit WebKit schlug an einem Zweig fehl, der das Skizzenbuch nicht berührt. Wiederholt lief er durch, auch unter Last. Gemessen statt vermutet: Kommt ein Bild erst nach mehr als 420 ms (das Gerät lädt gerade einen Plan), hält die Uhr für «am Ende eines Strichs still halten» das für Stillhalten und macht mitten im Zug eine Form daraus; der Stift war längst weiter.
   - Die Uhr fragt jetzt erst zwei Bilder später. Bis dahin hat sich jede Bewegung gemeldet, die noch bereitlag; wer sich bewegt hat, hat nicht still gehalten. Dasselbe gilt für den Finger, der still liegen bleibt und die Farbe aufnimmt.
