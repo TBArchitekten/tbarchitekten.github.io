@@ -23,6 +23,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
   - **Händler ist nicht Hersteller:** Wer ein Produkt in Deutschland verkauft, steht als «Vertrieb in Deutschland: …» beim Ansprechpartner. Website, Adresse und Telefon der Firma sind nur ihre eigenen. Ein Preis von der Seite eines Händlers heißt «Händlerpreis» oder «UVP beim Händler».
   - **Namen:** «Säule (Warmwasserbetrieb)» heißt in der Bibliothek «Säule»; ein kurzer Name wie «Serie T» findet sein Datenblatt, «Relief & Relief Falte» auch.
   - **Am Telefon:** zuerst die Produkte, die Hersteller zugeklappt darunter; «690 € sind netto / brutto» ist ein Tippen auf der Karte; größere Fotos. Was für alle gilt («nur die Marke war bekannt, das Modell ist angenommen»), steht einmal oben. Mit dem wirklichen Paket ein Drittel der Höhe.
+  - **Nichts geht aus Versehen verloren:** «Verwerfen», «Weitere Unterlagen» und «‹ Produktbibliothek» fragen, solange gelesene Karten nicht übernommen sind. Bisher fragte nur der Browser am Rechner; das iPhone fragt beim Verlassen einer Seite nie.
   - **Telefonnummern** wie «+49 (0)40 …» wählen richtig; Nummer und E-Mail des Vertriebs lassen sich antippen, auch im Herstellerkatalog.
 - Archivos: `produktbibliothek-paket.js`, `produktbibliothek.{js,css}`, `herstellerkatalog.js`, Anleitungen, Tests.
 - Base de datos: keine.

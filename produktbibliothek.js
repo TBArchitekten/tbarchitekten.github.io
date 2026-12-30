@@ -1397,6 +1397,13 @@ async function seitenBilder(d,nr,fotoSeite){
 addEventListener('beforeunload',ev=>{
   if(imp.laeuft||imp.speichert||(imp.paket&&imp.fertig&&imp.karten.some(k=>k.an&&!k.ergebnis?.id))){ev.preventDefault();ev.returnValue=''}
 });
+// Das iPhone fragt beim Verlassen einer Seite nie selbst: Dort kostete ein Tippen daneben alles, was die KI gelesen hat.
+async function importVerlassen(ev,link){
+  const n=imp.karten.filter(k=>k.an&&!k.ergebnis?.id).length;if(!n||ev.metaKey||ev.ctrlKey||ev.shiftKey)return;
+  ev.preventDefault();
+  if(!await frage(n===1?'Eine Karte verwerfen?':n+' Karten verwerfen?','Noch steht davon nichts in der Bibliothek. Ihre Dateien bleiben, wo sie sind; die KI müsste sie neu lesen.','Verwerfen','Hier bleiben'))return;
+  impAufraeumen();location.href=link.href;
+}
 // ---------- Karten prüfen ----------
 const quelleText=(di,seite)=>[imp.dateien[di]?.name||'Datei',seite?'S. '+seite:''].filter(Boolean).join(' · ');
 function renderImport(){
@@ -1436,8 +1443,7 @@ function renderImport(){
     if(k){k.dokumente.push(di);k.dateien.push(di);k.dokArt[di]=imp.dateien[di]?.ergebnis?.dokument_art||'sonstiges'}
     const el=root.querySelector('[data-karte="'+(k?.id||'')+'"] [data-dokumente]');if(el&&k)el.innerHTML=importDokumente(k);
   }));
-  root.querySelectorAll('[data-neu]').forEach(a=>a.addEventListener('click',()=>impAufraeumen()));
-  root.querySelector('[data-verwerfen]')?.addEventListener('click',()=>{imp.fertig=false});
+  root.querySelectorAll('.pb-back,[data-neu],[data-verwerfen]').forEach(a=>a.addEventListener('click',ev=>void importVerlassen(ev,a)));
   root.querySelectorAll('[data-firma]').forEach(b=>b.addEventListener('change',()=>{imp.paket.firmen[Number(b.dataset.firma)].an=b.checked}));
 }
 // Die Hersteller des Pakets: was in den Herstellerkatalog kommt. Was dort steht, bleibt.
@@ -1526,7 +1532,7 @@ function preisFrage(k){
 }
 function paketKopf(k){
   const ziel=zielEintrag(k),i=k.preise.findIndex((x,i)=>k.preiseAn[i]),x=k.preise[i],foto=k.fotos[k.foto];
-  const preis=x?zahl(x.mwst===undefined?x.betrag:PAK.nettoVon(x.betrag,x.mwst))+' €/'+x.einheit+' netto':'';
+  const preis=x?zahl(x.mwst===undefined?x.betrag:PAK.nettoVon(x.betrag,x.mwst))+'\u00a0€/'+x.einheit+' netto':'';
   const zustand=k.ergebnis?.id?'<span class="chip chip-ok">übernommen</span> <a href="'+esc(mitProjekt('./produktbibliothek.html?id='+k.ergebnis.id))+'">'+esc(k.ergebnis.name||'Eintrag')+' ›</a>':
     k.ergebnis?.fehler?'<span class="chip chip-att">nicht gespeichert: '+esc(k.ergebnis.fehler)+'</span>':paketOffen(k).filter(x=>x[1]!==FRAGE_MWST).map(badge).join('');
   return `<div class="pb-paket-bild">${foto?'<img src="'+esc(foto.url)+'" alt="">':''}</div>
