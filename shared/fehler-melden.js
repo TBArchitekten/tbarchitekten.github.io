@@ -26,9 +26,13 @@
     const os = /iPhone|iPad/.test(ua) ? 'iOS' : /Mac OS X/.test(ua) ? 'macOS' : /Windows/.test(ua) ? 'Windows' : /Android/.test(ua) ? 'Android' : '';
     return kurz([name, os, window.webkit?.messageHandlers?.windowNative ? 'Window-App' : ''].filter(Boolean).join(' · '), 120);
   };
+  // Welche Fassung der Seite den Fehler hatte: ihr eigenes Skript, das meist heißt wie sie (die App: app.js, Pages: pages.js). Vorn
+  // stehen Einstellungen und Bausteine, die sich nie ändern.
   const version = () => {
-    const s = [...document.scripts].map(x => x.getAttribute('src') || '').find(x => /\?v=/.test(x) && !/shared\//.test(x));
-    return s ? kurz(s.replace(/^.*\//, ''), 40) : '';
+    const alle = [...document.scripts].map(x => x.getAttribute('src') || '').filter(x => /\?v=/.test(x) && !/shared\//.test(x)).map(x => x.replace(/^.*\//, ''));
+    const seite = location.pathname.split('/').pop().replace(/\.html$/, '');
+    const eigenes = [seite, 'app', 'pages'].map(n => n && alle.find(x => x.startsWith(n + '.js?'))).find(Boolean);
+    return kurz(eigenes || alle[alle.length - 1] || '', 40);
   };
   async function melden(art, nachricht, ort, stapel) {
     const meldung = saeubern(ohneHerkunft(nachricht), 300);

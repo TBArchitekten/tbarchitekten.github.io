@@ -258,7 +258,7 @@ Reiter «Kostenverfolgung»: was das Haus am Ende kostet und warum. Er erscheint
 
 **Produktbibliothek**
 - Produkte mit Datenblättern, Preisen mit Herkunft und Kennwerten aus dem Datenpool.
-- Unterlagen hochladen: die KI liest sie, erst «übernehmen» speichert.
+- Unterlagen hochladen: die KI liest sie, erst «übernehmen» speichert; auch ein ganzes Paket mit Tabelle, Datenblättern und Fotos.
 - Je Projekt steht die Verwendung mit Code; «freigegeben» nach der Entscheidung.
 
 **Herstellerkatalog**

@@ -9,12 +9,12 @@ import vm from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 const SKRIPT=read('shared/fehler-melden.js');
 
-function seite(){
+function seite({pathname='/app/',skripte=['../shared/supabase-client.js?v=office7','./app.js?v=office62']}={}){
   const handlers={},calls=[];
   const ctx={
-    location:{origin:'https://office.example',pathname:'/app/'},
+    location:{origin:'https://office.example',pathname},
     navigator:{userAgent:'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15'},
-    document:{scripts:[{getAttribute:()=>'../shared/supabase-client.js?v=office7'},{getAttribute:()=>'./app.js?v=office62'}]},
+    document:{scripts:skripte.map(s=>({getAttribute:()=>s}))},
     MINDS_SUPABASE:{rpc:async(name,args)=>{calls.push({name,args});return {error:null}}},
     console
   };
@@ -47,6 +47,16 @@ test('meldet einen Skriptfehler mit Ort im Code (Version bleibt) und Seite ohne 
   assert.match(a.args.p_stapel,/at render \(\/app\/work\.js\?v=office63:44:9\)/);
   assert.equal(a.args.p_browser,'Safari 18 · macOS');
   assert.equal(a.args.p_version,'app.js?v=office62');
+});
+
+test('Die Fassung ist die des Skripts, das zur Seite gehört, nicht die der ersten Datei',async()=>{
+  const fassung=async(pathname,skripte)=>{const {handlers,calls}=seite({pathname,skripte});handlers.error({message:'x ist nicht da',filename:'https://office.example/a.js',lineno:1,colno:1});await warten();return calls[0].args.p_version};
+  const vorn=['./office-config.js?v=1','./shared/netz.js?v=1'];
+  assert.equal(await fassung('/beispiel.html',[...vorn,'./beispiel-kern.js?v=1','./beispiel.js?v=2','./beispiel-ende.js?v=3']),'beispiel.js?v=2');
+  assert.equal(await fassung('/app/',['../office-config.js?v=1','./app.js?v=office62','./beispiel-ende.js?v=3']),'app.js?v=office62');
+  assert.equal(await fassung('/pages/',['../office-config.js?v=1','beispiel-kern.js?v=1','pages.js?v=2']),'pages.js?v=2');
+  assert.equal(await fassung('/anleitung.html',[...vorn,'./beispiel.js?v=2']),'beispiel.js?v=2','heißt keines wie die Seite, das letzte');
+  assert.equal(await fassung('/leer.html',[]),null);
 });
 
 test('Rauschen, Erweiterungen und abgebrochene Anfragen werden nicht gemeldet; jeder Fehler nur einmal, höchstens acht',async()=>{

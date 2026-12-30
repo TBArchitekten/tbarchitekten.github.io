@@ -78,9 +78,9 @@ test('Import: einmaliger Schlüssel (nur Hash mit Ablauf), strenge Prüfung von 
 test('Seite: eigene Seite im Werkzeugkasten, gleicher Client und dieselbe Gestalt wie die Produktbibliothek',()=>{
   assert.match(seite,/<html lang="de">/);
   assert.match(seite,/<title>TBA Office · Herstellerkatalog<\/title>/);
-  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=9">\n<link rel="stylesheet" href="\.\/shared\/fenster\.css\?v=2">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office10">\n<link rel="stylesheet" href="\.\/herstellerkatalog\.css\?v=office3">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/shared\/minds-design-tokens\.css\?v=9">\n<link rel="stylesheet" href="\.\/shared\/fenster\.css\?v=2">\n<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office11">\n<link rel="stylesheet" href="\.\/herstellerkatalog\.css\?v=office3">/);
   assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office7"><\/script>/);
-  assert.match(seite,/<script src="\.\/herstellerkatalog\.js\?v=office5"><\/script>/);
+  assert.match(seite,/<script src="\.\/herstellerkatalog\.js\?v=office6"><\/script>/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(shell,/id="officeToolsHersteller" aria-label="Herstellerkatalog öffnen"/);
   assert.match(shell,/NAV_ICONS\.hersteller='<svg /);
@@ -95,7 +95,7 @@ test('Seite: eigene Seite im Werkzeugkasten, gleicher Client und dieselbe Gestal
 });
 
 test('Produktbibliothek: Karte und Produktblatt zeigen den Kontakt; Firma beim Anlegen verknüpft',()=>{
-  assert.match(pb,/sb\.from\('office_hersteller'\)\.select\('id,firma,adresse,telefon,email,website,ansprechpartner,archiviert'\)/);
+  assert.match(pb,/sb\.from\('office_hersteller'\)\.select\('id,firma,typ,kategorien,adresse,telefon,email,website,ansprechpartner,archiviert'\)/);
   assert.match(pb,/daten\.hersteller=herst\.error\?\[\]:\(herst\.data\|\|\[\]\);/,'ohne Katalog bleibt die Bibliothek wie bisher');
   assert.match(pb,/\$\{kontaktKurz\(e\)\}/);
   assert.match(pb,/\$\{herstellerBox\(e\)\}/);
@@ -103,7 +103,7 @@ test('Produktbibliothek: Karte und Produktblatt zeigen den Kontakt; Firma beim A
   assert.match(pb,/hersteller_id:herstellerIdBeim\(f\.get\('hersteller'\),e\)/,'Formular: Verknüpfung bleibt bei gleichem Namen');
   assert.match(pb,/const herstellerIdBeim=\(name,e\)=>herstellerIdFuer\(name\)\|\|\(e&&String\(name\|\|''\)\.trim\(\)===String\(e\.hersteller\|\|''\)\.trim\(\)\?e\.hersteller_id\|\|null:null\)/);
   assert.match(pb,/if\(ui\.hersteller\)liste=liste\.filter\(e=>e\.hersteller_id===ui\.hersteller\);/);
-  assert.match(read('produktbibliothek.html'),/produktbibliothek\.js\?v=office19/);
+  assert.match(read('produktbibliothek.html'),/produktbibliothek\.js\?v=office20/);
 });
 
 test('Licht und Dokumentarten: Prüfregeln ersetzt, alle bisherigen Werte bleiben, Seite, Leser und Import kennen sie',()=>{
@@ -126,8 +126,20 @@ test('Licht und Dokumentarten: Prüfregeln ersetzt, alle bisherigen Werte bleibe
   assert.match(pb,/angebot:'Angebot',sicherheitsdatenblatt:'Sicherheitsdatenblatt'/);
   assert.match(read('projektdokumente-zahlen.js'),/licht:'LI'/);
   const ai=read('supabase/functions/office-produkt-ai/core.mjs');
-  assert.match(ai,/"sanitaer","licht","beschlaege"/);
+  assert.match(ai,/"sanitaer","heizkoerper","licht","beschlaege"/);
   assert.match(ai,/"zertifikat","angebot","sicherheitsdatenblatt","sonstiges"/);
+});
+
+test('Heizkörper: Die Kategorien stehen einmal in der Datenbank; beide Prüfregeln im selben Schritt ersetzt, keine Zeile berührt',()=>{
+  const ohne=read('supabase/migrations/20261230083000_office_produkte_heizkoerper.sql').replace(/--.*$/gm,'');
+  // OK von Gari am 30.12.2026 für genau diese zwei Prüfregeln.
+  assert.equal((ohne.match(/drop constraint/g)||[]).length,2);
+  assert.match(ohne,/drop constraint office_produkte_kategorie_check,\s*add constraint office_produkte_kategorie_check check \(kategorie = any \(private\.office_produkt_kategorien\(\)\)\);/);
+  assert.match(ohne,/drop constraint office_hersteller_kategorien_check,\s*add constraint office_hersteller_kategorien_check check \(kategorien <@ private\.office_produkt_kategorien\(\)\);/);
+  assert.doesNotMatch(ohne,/\b(delete from|update public|truncate|drop table|drop column|drop policy|drop function)\b/i);
+  const liste=[.../select array\[([^\]]*)\]/.exec(ohne)[1].matchAll(/'([a-z_]+)'/g)].map(m=>m[1]);
+  for(const k of ['bodenbelag','wandbelag','decke','fassade','fenster_tueren','sanitaer','licht','beschlaege','sonstiges'])assert.ok(liste.includes(k),'bleibt: '+k);
+  assert.match(ohne,/grant execute on function private\.office_produkt_kategorien\(\) to authenticated, service_role;/,'die Prüfregel läuft mit den Rechten dessen, der schreibt');
 });
 
 test('Karte: ein Klick irgendwo öffnet das Firmenblatt; Links, markierter Text und Strg-Klick bleiben, wie sie sind',()=>{

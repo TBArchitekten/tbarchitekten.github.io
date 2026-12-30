@@ -83,7 +83,7 @@ function produktText(produkt,verwendung){
   return [s(verwendung?.code),name].filter(Boolean).join(' · ').slice(0,200);
 }
 // Nächster freier Code im Projekt, wie in der Produktbibliothek (Kürzel der Kategorie, zweistellig gezählt).
-const KUERZEL=Object.freeze({bodenbelag:'BO',wandbelag:'WA',decke:'DE',fassade:'FA',fenster_tueren:'FE',sanitaer:'SA',licht:'LI',beschlaege:'BE',sonstiges:'SO'});
+const KUERZEL=Object.freeze({bodenbelag:'BO',wandbelag:'WA',decke:'DE',fassade:'FA',fenster_tueren:'FE',sanitaer:'SA',heizkoerper:'HK',licht:'LI',beschlaege:'BE',sonstiges:'SO'});
 function naechsterCode(projektId,kategorie,verwendungen){
   const kurzel=KUERZEL[kategorie]||'SO';
   const benutzt=new Set((verwendungen||[]).filter(v=>v.projekt_id===projektId&&v.code).map(v=>v.code));
@@ -106,7 +106,8 @@ function preiseVon(produktId,preise){
 function kennwertAusPreis(preis,produkt,z,R,P){
   const cent=centAus(preis?.betrag);if(cent===null)return null;
   const art=PREISART[preis.art]||'Preis',stand=monatText(preis.stand),f=fortschreiben(cent,quartalVon(preis.stand),z,R,P);
-  const herkunft=[s(preis.quelle).trim(),s(preis.projekt_bezeichnung).trim(),s(preis.kommentar).trim()].filter(Boolean).join(', ');
+  // Eine Adresse im Netz steht in einem Beleg als Name der Seite: Der ganze Link liegt beim Preis.
+  const herkunft=[s(preis.quelle).trim().replace(/^https:\/\/(?:www\.)?([^/?#]+).*$/,'$1'),s(preis.projekt_bezeichnung).trim(),s(preis.kommentar).trim()].filter(Boolean).join(', ');
   const fund='Produktbibliothek: '+kurz(produkt?.name,80)+', '+art+' '+euroJe(cent,preis.einheit)+(stand?', Stand '+stand:'')+
     (herkunft?', '+herkunft:'')+(f.text?'; '+f.text:'');
   const beleg=art+(stand?', Stand '+stand:'')+(f.fortgeschrieben?', fortgeschrieben auf '+R.quartalText(z.kostenstand):'');

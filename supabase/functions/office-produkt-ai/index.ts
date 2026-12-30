@@ -4,7 +4,7 @@
 // steht. Der Leser speichert nichts; die Bibliothek übernimmt erst nach «Prüfen und übernehmen» im Client.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {MODEL,VERSION,SCHEMA,anweisungen,pruefeAntwort,pruefeFamilien,validKategorie,VERSION_V2,SCHEMA_V2,anweisungenV2,pruefeAntwortV2,
-  pruefeSeitenText,ORDNEN_SCHEMA,ordnenAnweisungen,pruefeOrdnen,pruefeOrdnenEingabe} from "./core.mjs";
+  pruefeSeitenText,pruefeGesucht,ORDNEN_SCHEMA,ordnenAnweisungen,pruefeOrdnen,pruefeOrdnenEingabe} from "./core.mjs";
 import {normalizePlanAttachments} from "../office-terminplan-ai/attachments.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
 
@@ -99,7 +99,9 @@ Deno.serve(async req=>{
   const {data:allowed,error:quotaError}=await sb.rpc("office_produkt_ai_consume_request");
   if(quotaError)return respond(503,{error:"office_ai_quota_unavailable"});
   if(allowed!==true)return respond(403,{error:"ai_request_not_allowed"});
-  const kopf=action==="ordnen"?{bekannte_familien}:{dateiname:quelle,kategorie_hinweis:kategorie,bekannte_familien};
+  // Aus einem Paket: welches Produkt gemeint ist. Sonst nennt die KI, was die Unterlage zeigt.
+  const gesucht=action==="lesen_v2"?pruefeGesucht(input.gesucht):null;
+  const kopf=action==="ordnen"?{bekannte_familien}:{dateiname:quelle,kategorie_hinweis:kategorie,bekannte_familien,...(gesucht?{gesucht}:{})};
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),action==="ordnen"?90000:140000);
   // deno-lint-ignore no-explicit-any

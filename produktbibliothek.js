@@ -24,7 +24,8 @@ const root=document.getElementById('pb'),dialog=document.getElementById('pbDialo
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KATEGORIEN=[['bodenbelag','Bodenbeläge','Bodenbelag','BO'],['wandbelag','Wandbeläge','Wandbelag','WA'],['decke','Decken','Decke','DE'],
-  ['fassade','Fassade','Fassade','FA'],['fenster_tueren','Fenster und Türen','Fenster und Türen','FE'],['sanitaer','Sanitär','Sanitär','SA'],['licht','Licht','Licht','LI'],
+  ['fassade','Fassade','Fassade','FA'],['fenster_tueren','Fenster und Türen','Fenster und Türen','FE'],['sanitaer','Sanitär','Sanitär','SA'],
+  ['heizkoerper','Heizkörper','Heizkörper','HK'],['licht','Licht','Licht','LI'],
   ['beschlaege','Beschläge','Beschlag','BE'],['sonstiges','Sonstiges','Sonstiges','SO']];
 const KAT=new Map(KATEGORIEN.map(([k,mehr,eins,kurz])=>[k,{mehr,eins,kurz}]));
 const PREISARTEN={listenpreis_material:'Listenpreis Material',angebot_material:'Angebot Material',angebot_eingebaut:'Angebot eingebaut',
@@ -50,7 +51,7 @@ const katName=k=>KAT.get(k)?.mehr||'Sonstiges';
 const katEins=k=>KAT.get(k)?.eins||'Sonstiges';
 // Kostengruppe der Bodenbeläge nach DIN 276:2018-12: auf der Bodenplatte 324, auf Decken 353 (Muster der Kostenberechnung).
 const KG_HINWEIS={bodenbelag:'die Kostengruppe ergibt sich aus der Verwendung: auf der Bodenplatte KG 324, auf Decken KG 353',
-  fenster_tueren:'Außenfenster und Außentüren KG 334, Innentüren KG 344, Dachfenster und Lichtkuppeln KG 362'};
+  fenster_tueren:'Außenfenster und Außentüren KG 334, Innentüren KG 344, Dachfenster und Lichtkuppeln KG 362',heizkoerper:'Heizkörper und Handtuchwärmer KG 423'};
 
 let nutzer=null,mitglied=null;
 const daten={produkte:[],preise:[],dokumente:[],verwendungen:[],projekte:[],team:new Set(),hersteller:[]};
@@ -113,7 +114,7 @@ async function ladeAlles(){
     sb.from('office_produkt_verwendungen').select('*').order('updated_at',{ascending:false}).limit(5000),
     sb.from('office_projects').select('id,number,name,status,projektleiter_id').order('number').limit(500),
     sb.from('office_project_members').select('project_id').eq('user_id',nutzer.id).limit(500),
-    sb.from('office_hersteller').select('id,firma,adresse,telefon,email,website,ansprechpartner,archiviert').order('firma').limit(3000)
+    sb.from('office_hersteller').select('id,firma,typ,kategorien,adresse,telefon,email,website,ansprechpartner,archiviert').order('firma').limit(3000)
   ]);
   const err=pr.error||pe.error||dok.error||ver.error||proj.error||team.error;if(err)throw err;
   // Ohne Katalog (Tabelle noch nicht da oder kein Zugriff) bleibt die Bibliothek wie bisher.
@@ -471,7 +472,7 @@ function renderProdukt(e){
   root.innerHTML=`<div class="pb-wrap">
     <a class="pb-back" href="${esc(mitProjekt('./produktbibliothek.html'))}">${PROJEKT?'‹ Auswahl des Projekts':'‹ Produktbibliothek'}</a>
     <header class="pb-head"><div class="pb-head-text"><p class="kicker">${e.typ==='leistung'?'Leistung':'Produkt'} · ${esc(katEins(e.kategorie))}${e.bestand?' · Bestand':''}${e.archiviert?' · archiviert':''}</p>
-      <h1>${esc(e.name)}</h1><p class="pb-intro">${esc(kopf)}</p></div>
+      <h1>${esc(e.name)}</h1><p class="pb-intro">${esc(kopf)}${/^https:\/\//.test(e.quelle_url||'')?' · <a href="'+esc(e.quelle_url)+'" target="_blank" rel="noopener noreferrer">Seite des Herstellers</a>':''}</p></div>
       <div class="pb-actions"><button type="button" class="btn btn-primary" data-zu-projekt>Zu Projekt</button>
         <a class="btn" href="./produktbibliothek.html?bearbeiten=${esc(e.id)}">Bearbeiten</a>
         <button type="button" class="btn" data-archivieren>${e.archiviert?'Zurückholen':'Archivieren'}</button></div></header>
@@ -479,6 +480,7 @@ function renderProdukt(e){
     <div class="pb-cols">
       <div class="pb-side">
         ${swatch(e,'pb-swatch gross')}
+        ${doks.filter(d=>d.art==='bild').length>1?'<div class="pb-thumbs" role="group" aria-label="Fotos" data-fotos></div>':''}
         <label class="btn">${doks.some(d=>d.art==='bild')?'Weiteres Foto':'Foto hinzufügen'}<input type="file" class="pb-datei" accept="image/jpeg,image/png,image/webp" data-foto></label>
         ${e.beschreibung?'<section class="card pb-box"><p>'+esc(e.beschreibung)+'</p></section>':''}
         ${herstellerBox(e)}
@@ -497,12 +499,14 @@ function renderProdukt(e){
         <section class="card pb-box"><div class="pb-box-kopf"><h2 class="pb-h2">Technische Daten</h2><p class="meta">${datenblatt?'Jede Angabe nennt die Seite im Datenblatt':'Ohne Datenblatt: Angaben von Hand'}</p></div>
           ${merkmale.length?'<dl class="pb-merkmale">'+merkmale.map(m=>`<div><dt>${esc(m.feld)}</dt><dd>${esc(m.wert)}${m.seite&&datenblatt?' <button type="button" class="pb-seite" data-seite="'+Number(m.seite)+'" data-dok="'+esc(m.dokument_id||datenblatt.id)+'">S. '+Number(m.seite)+'</button>':''}</dd></div>`).join('')+'</dl>':'<p class="meta">Noch keine Angaben.</p>'}
           ${(e.fehlend||[]).length?'<p class="pb-fehlt">Nicht im Datenblatt: '+esc((e.fehlend||[]).join(' · '))+'</p>':''}
+          ${e.typ==='produkt'&&e.status!=='geprueft'&&!e.archiviert&&datenblatt&&merkmale.length?'<button type="button" class="btn" data-geprueft>Mit dem Datenblatt verglichen: geprüft</button>':''}
         </section>
+        ${e.kategorie==='heizkoerper'?heizBox(merkmale):''}
         <section class="card pb-box"><div class="pb-box-kopf"><h2 class="pb-h2">Preise</h2><p class="meta">netto · jeder Preis mit Stand, Art und Quelle</p></div>
           ${eigene.length?preisTabelle(eigene,true):'<p class="meta">Für diesen Eintrag ist noch kein Preis eingetragen.</p>'}
           ${hinweise.length?'<div class="pb-chips">'+hinweise.map(badge).join('')+'</div>':''}
           ${uebernommen(eigene).length?'<p class="pb-warn">'+KOPIE_TEXT+'</p>':''}
-          ${eigene.some(x=>x.art==='listenpreis_material')&&!eigene.some(x=>EINGEBAUT.has(x.art))?'<p class="meta">Ein Listenpreis ist kein eingebauter Preis: Kleber, Verlegen und Zubehör kommen aus dem Element der Kostenberechnung'+(e.familie?' «'+esc(e.familie)+'»':'')+'.</p>':''}
+          ${eigene.some(x=>x.art==='listenpreis_material')&&!eigene.some(x=>EINGEBAUT.has(x.art))?'<p class="meta">Ein Listenpreis ist kein eingebauter Preis: '+(['bodenbelag','wandbelag'].includes(e.kategorie)?'Kleber, Verlegen und Zubehör':'Montage und Zubehör')+' kommen aus dem Element der Kostenberechnung'+(e.familie?' «'+esc(e.familie)+'»':'')+'.</p>':''}
           <button type="button" class="btn" data-preis-neu>Preis eintragen</button>
           ${familie.length?'<h3 class="pb-h3">Preise der Familie «'+esc(e.familie)+'»</h3><p class="meta">Aus anderen Einträgen derselben Familie, zum Vergleich.</p>'+
             (hinweiseFamilie.length?'<div class="pb-chips">'+hinweiseFamilie.map(badge).join('')+'</div>':'')+
@@ -519,6 +523,12 @@ function renderProdukt(e){
   root.querySelector('[data-zu-projekt]').addEventListener('click',()=>zuProjekt(e));
   root.querySelector('[data-archivieren]').addEventListener('click',()=>archivieren(e));
   root.querySelector('[data-preis-neu]').addEventListener('click',()=>preisDialog(e));
+  root.querySelector('[data-geprueft]')?.addEventListener('click',async ev=>{
+    ev.target.disabled=true;
+    const {data,error}=await sb.from('office_produkte').update({status:'geprueft'}).eq('id',e.id).select('*').single();
+    if(error||!data){ev.target.disabled=false;meldung('Nicht gespeichert: '+(error?.message||'Bitte noch einmal versuchen.'),'warn');return}
+    Object.assign(e,data);renderProdukt(e);meldung('Geprüft, mit heutigem Datum.','info');
+  });
   root.querySelectorAll('[data-oeffnen]').forEach(b=>b.addEventListener('click',()=>oeffneDokument(b.dataset.oeffnen)));
   root.querySelectorAll('[data-seite]').forEach(b=>b.addEventListener('click',()=>oeffneDokument(b.dataset.dok,Number(b.dataset.seite))));
   root.querySelectorAll('[data-dok-weg]').forEach(b=>b.addEventListener('click',()=>dokumentEntfernen(e,b.dataset.dokWeg)));
@@ -530,6 +540,24 @@ function renderProdukt(e){
   root.querySelector('#pbDokDatei').addEventListener('change',ev=>{const f=ev.target.files?.[0];if(f)void dokumentHochladen(e,f,root.querySelector('#pbDokArt').value)});
   root.querySelector('[data-foto]').addEventListener('change',ev=>{const f=ev.target.files?.[0];if(f)void dokumentHochladen(e,f,'bild')});
   if(root.querySelector('[data-pool]'))void zeigePool(e);
+  if(root.querySelector('[data-fotos]'))void zeigeFotos(e,doks.filter(d=>d.art==='bild'));
+}
+// Ein Heizkörper mit Wärmepumpe: was von der Normleistung bleibt, wenn das Wasser nur noch 55 oder 45 °C hat (heizleistung.js).
+function heizBox(merkmale){
+  const h=window.TBA_HEIZLEISTUNG?.rechne(merkmale);if(!h)return '';
+  const n=zahl(h.n),woher={blatt:'mit dem Exponenten aus dem Datenblatt (n = '+n+')',zwei:'mit dem Exponenten aus den beiden Leistungen im Datenblatt (n = '+n+')',angenommen:'mit einem angenommenen Exponenten (n = '+n+'), weil das Datenblatt keinen nennt'}[h.herkunft];
+  return `<section class="card pb-box"><div class="pb-box-kopf"><h2 class="pb-h2">Leistung je Vorlauftemperatur</h2><p class="meta">${esc(h.groesse?'Baugröße '+h.groesse:'Eine Wärmepumpe arbeitet mit 55 °C und weniger')}</p></div>
+    <div class="pb-tabelle"><table><thead><tr><th scope="col">Vorlauf / Rücklauf</th>${window.TBA_HEIZLEISTUNG.RAEUME.map(l=>'<th scope="col" class="num">'+(l===20?'Raum 20 °C':'Bad 24 °C')+'</th>').join('')}</tr></thead><tbody>${
+      h.zeilen.map(z=>'<tr><td>'+z.v+' / '+z.r+' °C</td>'+z.werte.map(w=>'<td class="num">'+(w.blatt?'<b>'+esc(zahl(w.watt))+' W</b>':esc(zahl(w.watt))+' W')+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
+    <p class="meta">Fett steht, was das Datenblatt nennt; der Rest ist gerechnet, ${esc(woher)}. Für die Auslegung gilt die Berechnung der Fachplanung.</p></section>`;
+}
+// Mehrere Fotos eines Produkts: das neueste steht vorn (und auf der Karte), die anderen zum Antippen darunter.
+async function zeigeFotos(e,fotos){
+  const {data}=await sb.storage.from(BUCKET).createSignedUrls(fotos.map(d=>d.storage_path),900);
+  const el=root.querySelector('[data-fotos]'),gross=root.querySelector('.pb-swatch.gross img');if(!el||!gross)return;
+  const url=new Map((data||[]).filter(x=>x.signedUrl).map(x=>[x.path,x.signedUrl])),da=fotos.filter(d=>url.has(d.storage_path));
+  el.innerHTML=da.map((d,i)=>'<button type="button" class="pb-thumb" aria-pressed="'+!i+'" title="'+esc(d.name)+'"><img src="'+esc(url.get(d.storage_path))+'" alt="Foto '+(i+1)+'"></button>').join('');
+  el.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>{gross.src=url.get(da[i].storage_path);el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
 }
 // ---------- Kennwerte aus eigenen Projekten (Datenpool der Kostenberechnungen, 01.12.2026) ----------
 // Gari fragte am 01.12.2026, ob die Preise beim Anlegen von selbst verknüpft werden. Das Produktblatt sucht in allen Kostenberechnungen
@@ -577,12 +605,12 @@ function preisTabelle(liste,eigene,familie=false){
   const zeilen=liste.slice().sort((a,b)=>String(b.stand||'').localeCompare(String(a.stand||''))).map(x=>{
     const darf=eigene&&(x.created_by===nutzer.id||mitglied.role==='admin');
     const herkunft=[quelleVon(x),x.menge?zahl(x.menge)+' '+x.einheit:''].filter(Boolean).join(' · ');
-    const quelle=[x.kg?'KG '+x.kg:'',x.quelle,x.seite?'S. '+x.seite:''].filter(Boolean).join(' · ');
+    const quelle=[x.kg?'KG '+esc(x.kg):'',quelleName(x.quelle),x.seite?'S. '+esc(x.seite):''].filter(Boolean).join(' · ');
     const eintrag=familie?daten.produkte.find(p=>p.id===x.produkt_id):null;
     return `<tr><td class="num-l">${esc(x.stand?datum(x.stand):'—')}</td>
       <td><span class="chip ${MARKT.has(x.art)?'chip-ok':x.art==='listenpreis_material'?'chip-src':'chip-mute'}">${esc(PREISARTEN[x.art]||x.art)}</span></td>
       <td class="num">${esc(zahl(x.betrag))}</td><td>${esc(x.einheit)}</td>
-      <td>${esc(herkunft||'—')}</td><td>${esc(quelle||'—')}${eintrag?'<br><a class="meta" href="./produktbibliothek.html?id='+esc(eintrag.id)+'">'+esc(eintrag.name)+'</a>':''}${x.kommentar?'<br><span class="meta">'+esc(x.kommentar)+'</span>':''}</td>
+      <td>${esc(herkunft||'—')}</td><td>${quelle||'—'}${eintrag?'<br><a class="meta" href="./produktbibliothek.html?id='+esc(eintrag.id)+'">'+esc(eintrag.name)+'</a>':''}${x.kommentar?'<br><span class="meta">'+esc(x.kommentar)+'</span>':''}</td>
       <td>${darf?'<button type="button" class="btn btn-quiet btn-danger" data-preis-weg="'+esc(x.id)+'">Entfernen</button>':''}</td></tr>`}).join('');
   return `<div class="pb-tabelle"><table><thead><tr><th scope="col">Stand</th><th scope="col">Art</th><th scope="col" class="num">€ netto</th><th scope="col">Einheit</th>
     <th scope="col">Projekt · Menge</th><th scope="col">Quelle</th><th scope="col"><span class="sr">Aktion</span></th></tr></thead><tbody>${zeilen}</tbody></table></div>`;
@@ -977,14 +1005,18 @@ const LESER_V2='office-produkt-ai-v2';
 const PDFJS_ORDNER='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/',PDFJS=PDFJS_ORDNER+'legacy/build/';
 // Gescannte Seiten legen ihre Schrift als Fax- oder JBIG2-Bild ab; ohne diese Entschlüsseler bleiben sie weiß.
 const PDF_DAZU={wasmUrl:PDFJS_ORDNER+'wasm/',cMapUrl:PDFJS_ORDNER+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS_ORDNER+'standard_fonts/',iccUrl:PDFJS_ORDNER+'iccs/'};
-const FOTO_SEITEN_JE_DATEI=6,FOTO_SEITEN_GESAMT=24;
+const FOTO_SEITEN_JE_DATEI=6,FOTO_SEITEN_GESAMT=24,LANG_AB=16;
 let pdfjsLaden=null;
 function pdfjs(){
   if(!pdfjsLaden)pdfjsLaden=import(PDFJS+'pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs';return m})
     .catch(e=>{pdfjsLaden=null;throw e});
   return pdfjsLaden;
 }
-const imp={dateien:[],karten:[],projekt:'',text:'',warnung:'',laeuft:false,fertig:false};
+// Ein ganzes Paket (30.12.2026): ein ZIP mit einer Tabelle, je Zeile ein Produkt (produktbibliothek-paket.js). Gelesen wird je
+// Produkt sein Datenblatt; Preis, Link und Kontakt kommen aus der Tabelle, die Fotos aus dem Paket.
+const PAK=window.TBA_PRODUKT_PAKET,POST=window.TBA_POST;
+const TABELLE=/\.(csv|tsv)$/i,PAKET_MB=400,FOTO_KANTE=2400,FOTO_BYTES=3*1024*1024;
+const imp={dateien:[],karten:[],projekt:'',text:'',warnung:'',laeuft:false,fertig:false,paket:null,zeilen:null,schlecht:[],oeffnet:false};
 const mb=n=>zahl(Math.max(0.1,Math.round(n/104857.6)/10))+' MB';
 function zeigeImport(){
   impAufraeumen();
@@ -993,19 +1025,19 @@ function zeigeImport(){
 }
 function impAufraeumen(){
   for(const d of imp.dateien){try{d.pdfTask?.destroy?.()}catch{}for(const l of d.bilder?.values?.()||[])for(const b of l)URL.revokeObjectURL(b.url);if(d.fotoUrl)URL.revokeObjectURL(d.fotoUrl)}
-  Object.assign(imp,{dateien:[],karten:[],text:'',warnung:'',laeuft:false,fertig:false});
+  Object.assign(imp,{dateien:[],karten:[],text:'',warnung:'',laeuft:false,fertig:false,paket:null,zeilen:null,schlecht:[],oeffnet:false});
 }
 function renderImportWahl(){
   const projekte=eigeneProjekte();
   root.innerHTML=`<div class="pb-wrap">
     <a class="pb-back" href="${esc(mitProjekt('./produktbibliothek.html'))}">‹ Produktbibliothek</a>
     <header class="pb-head"><div class="pb-head-text"><p class="kicker">Produktbibliothek · Unterlagen</p><h1>Unterlagen hochladen</h1>
-      <p class="pb-intro">Datenblätter, Prospekte, Preislisten, Angebote und Fotos, gern mehrere auf einmal. Die KI liest jede Datei, ordnet, was zum selben Produkt gehört, erkennt Einträge, die es schon gibt, und holt die Fotos aus den PDFs. Gespeichert wird erst, wenn Sie die Karten geprüft haben.</p></div></header>
+      <p class="pb-intro">Datenblätter, Prospekte, Preislisten, Angebote und Fotos, gern mehrere auf einmal. Die KI liest jede Datei, ordnet, was zum selben Produkt gehört, erkennt Einträge, die es schon gibt, und holt die Fotos aus den PDFs. Ein ganzes Paket geht auch: ein ZIP mit einer Tabelle, in der jede Zeile ein Produkt ist. Gespeichert wird erst, wenn Sie die Karten geprüft haben.</p></div></header>
     <div class="pb-banner" data-meldung hidden></div>
     <section class="card pb-box">
-      <label class="pb-drop" data-drop><input type="file" id="pbImportDateien" class="sr" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
+      <label class="pb-drop" data-drop><input type="file" id="pbImportDateien" class="sr" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.zip,.csv,.tsv,application/pdf,image/jpeg,image/png,image/webp,application/zip,application/x-zip-compressed,text/csv">
         <span class="pb-drop-titel">Dateien hierher ziehen oder auswählen</span>
-        <span class="meta">PDF, JPG, PNG oder WebP, bis ${IMP.MAX_DATEIEN} Dateien und je 25 MB. Ein größeres PDF liest die KI als Text seiner Seiten.</span></label>
+        <span class="meta">PDF, JPG, PNG oder WebP, bis ${IMP.MAX_DATEIEN} Dateien und je 25 MB; oder ein Paket als ZIP oder Ordner mit bis zu ${PAK?.MAX_PRODUKTE||40} Produkten.</span></label>
       <ul class="pb-dateiliste" data-dateiliste aria-live="polite"></ul>
       ${projekte.length?`<div class="pb-felder"><label class="breit">Für ein Projekt (optional)<select id="pbImportProjekt" class="pb-input"><option value="">kein Projekt</option>${
         projekte.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===imp.projekt?' selected':'')+'>'+esc(projektName(p))+'</option>').join('')}</select></label></div>
@@ -1018,34 +1050,124 @@ function renderImportWahl(){
   eingabe.addEventListener('change',()=>{dateienDazu([...(eingabe.files||[])]);eingabe.value=''});
   drop.addEventListener('dragover',ev=>{ev.preventDefault();drop.classList.add('aktiv')});
   drop.addEventListener('dragleave',()=>drop.classList.remove('aktiv'));
-  drop.addEventListener('drop',ev=>{ev.preventDefault();drop.classList.remove('aktiv');dateienDazu([...(ev.dataTransfer?.files||[])])});
+  drop.addEventListener('drop',ev=>{ev.preventDefault();drop.classList.remove('aktiv');void ausAblage(ev.dataTransfer).then(dateienDazu)});
   root.querySelector('#pbImportProjekt')?.addEventListener('change',ev=>{imp.projekt=ev.target.value});
   root.querySelector('[data-import-start]').addEventListener('click',()=>void importStarten());
   root.querySelector('[data-dateiliste]').addEventListener('click',ev=>{
     const b=ev.target.closest?.('[data-datei-weg]');if(!b||imp.laeuft)return;
-    imp.dateien=imp.dateien.filter(d=>d.id!==b.dataset.dateiWeg);renderDateiliste();
+    imp.dateien=imp.dateien.filter(d=>d.id!==b.dataset.dateiWeg);if(imp.paket)paketOrdnen();renderDateiliste();
   });
   renderDateiliste();
 }
+const neueDatei=(f,ordner='')=>({id:crypto.randomUUID(),file:f,name:dateiname(f.name),ordner,plan:IMP.dateiPlan(f),status:'wartet',meldung:'',ergebnis:null,texte:[],pdf:null,seiten:null,bilder:new Map(),nr:null,dok:''});
+const zuVieleDateien=n=>meldung(n?'Höchstens '+IMP.MAX_DATEIEN+' Dateien auf einmal; '+n+' blieben draußen.':'',n?'warn':'info');
 function dateienDazu(liste){
+  if(!liste.length||imp.laeuft||imp.oeffnet)return;
+  // Ein ZIP, eine Tabelle, mehr als zwölf Dateien, oder etwas, das zu einem offenen Paket dazukommt.
+  if(imp.paket||liste.length>IMP.MAX_DATEIEN||liste.some(f=>/\.zip$/i.test(f.name)||TABELLE.test(f.name)||/zip|csv/.test(f.type))){void paketDazu(liste);return}
   let zuviel=0;
   for(const f of liste){
     if(imp.dateien.length>=IMP.MAX_DATEIEN){zuviel++;continue}
     if(imp.dateien.some(d=>d.name===f.name&&d.file.size===f.size))continue;
-    imp.dateien.push({id:crypto.randomUUID(),file:f,name:dateiname(f.name),plan:IMP.dateiPlan(f),status:'wartet',meldung:'',ergebnis:null,texte:[],pdf:null,seiten:null,bilder:new Map()});
+    imp.dateien.push(neueDatei(f));
   }
-  meldung(zuviel?'Höchstens '+IMP.MAX_DATEIEN+' Dateien auf einmal; '+zuviel+' blieben draußen.':'',zuviel?'warn':'info');
+  zuVieleDateien(zuviel);
   renderDateiliste();
+}
+// Was abgelegt wird, auch ganze Ordner; der Weg im Ordner bleibt an der Datei (Safari packt ein ZIP beim Laden selbst aus).
+async function ausAblage(dt){
+  const ein=[...(dt?.items||[])].map(i=>i.webkitGetAsEntry?.()).filter(Boolean),flach=[...(dt?.files||[])];
+  if(!ein.some(x=>x.isDirectory))return flach;
+  const l=[],geh=async(x,weg)=>{
+    if(l.length>400)return;
+    if(x.isFile){const f=await new Promise((ok,nein)=>x.file(ok,nein)).catch(()=>null);
+      if(f&&!/^(\.|Thumbs\.db$|desktop\.ini$)/i.test(f.name)){f.tbaOrdner=weg;l.push(f)}return}
+    const lies=x.createReader();
+    for(;;){const teil=await new Promise((ok,nein)=>lies.readEntries(ok,nein)).catch(()=>[]);if(!teil.length)break;for(const y of teil)await geh(y,[weg,x.name].filter(Boolean).join('/'))}
+  };
+  for(const x of ein)await geh(x,'');
+  return l;
+}
+// ---------- Paket öffnen und ordnen ----------
+async function alsJpeg(blob,{kante=FOTO_KANTE,name='Foto.jpg'}={}){
+  const bild=await createImageBitmap(blob),faktor=Math.min(1,kante/Math.max(bild.width,bild.height));
+  const c=document.createElement('canvas');c.width=Math.max(1,Math.round(bild.width*faktor));c.height=Math.max(1,Math.round(bild.height*faktor));
+  // Freigestellte Fotos sind durchsichtig; ohne Weiß darunter würden sie im JPEG schwarz.
+  const x=c.getContext('2d');x.fillStyle='white';x.fillRect(0,0,c.width,c.height);x.drawImage(bild,0,0,c.width,c.height);bild.close?.();
+  const raus=await new Promise(ok=>c.toBlob(ok,'image/jpeg',.88));if(!raus)throw Error('Das Bild lässt sich nicht öffnen.');
+  return new File([raus],name.replace(/\.[a-z0-9]+$/i,'')+'.jpg',{type:'image/jpeg'});
+}
+async function paketDatei(name,bytes,ordner){
+  if(TABELLE.test(name)||/\.(txt|md)$/i.test(name)){
+    const z=PAK.tabelle(bytes);
+    if(z&&z.length>=(imp.zeilen?.length||0))imp.zeilen=z;else if(!z&&TABELLE.test(name))imp.schlecht.push({name,ordner,grund:'In der Tabelle fehlt eine Spalte «Name».'});
+    return;
+  }
+  if(/\.xlsx?$/i.test(name)){imp.schlecht.push({name,ordner,grund:'Bitte die Tabelle als CSV speichern.'});return}
+  const art=PAK.brauchbar(name,bytes);
+  if(art.grund){imp.schlecht.push({name,ordner,grund:art.grund});return}
+  let datei=new File([bytes],dateiname(PAK.nameZum(name,art.typ)),{type:art.typ});
+  if(art.umwandeln)try{datei=await alsJpeg(datei,{name})}catch{imp.schlecht.push({name,ordner,grund:'Dieses Bildformat öffnet der Browser nicht. Bitte als JPG.'});return}
+  if(imp.dateien.some(d=>d.name===datei.name&&d.ordner===ordner&&d.file.size===datei.size))return;
+  imp.dateien.push(neueDatei(datei,ordner));
+}
+async function paketDazu(liste){
+  if(!PAK||!POST){meldung('Ein Paket lässt sich gerade nicht öffnen. Bitte die Seite neu laden.','warn');return}
+  if(liste.reduce((n,f)=>n+f.size,0)>PAKET_MB*1048576){meldung('Das Paket ist größer als '+PAKET_MB+' MB. Bitte in zwei Teilen hochladen.','warn');return}
+  imp.oeffnet=true;meldung('Das Paket wird geöffnet …');renderDateiliste();
+  try{
+    for(const f of liste){
+      const bytes=new Uint8Array(await f.arrayBuffer()),ordner=f.tbaOrdner||'';
+      if(PAK.typVon(bytes)!=='application/zip'||/\.(xlsx|docx|pptx)$/i.test(f.name)){await paketDatei(f.name,bytes,ordner);continue}
+      const aus=await POST.auspacken([{name:/\.zip$/i.test(f.name)?f.name:f.name+'.zip',bytes}]);
+      for(const x of aus.fehler)imp.schlecht.push({name:x.name,ordner:'',grund:x.grund});
+      for(const d of aus.dateien)await paketDatei(d.name,d.bytes,d.ordner||'');
+    }
+    paketOrdnen();
+  }catch(e){console.error('Paket',e);meldung('Das Paket lässt sich nicht öffnen: '+(e?.message||e),'warn')}
+  finally{imp.oeffnet=false;renderDateiliste()}
+}
+/** Welche Datei zu welcher Zeile gehört. Ohne Tabelle und ohne Nummern sind es einzelne Unterlagen, höchstens zwölf. */
+function paketOrdnen(){
+  const alle=[...imp.dateien,...imp.schlecht],z=PAK.zuordnen(alle.map(d=>({name:d.name,ordner:d.ordner})),imp.zeilen);
+  if(!z){imp.paket=null;const mehr=imp.dateien.splice(IMP.MAX_DATEIEN).length;zuVieleDateien(mehr);return}
+  alle.forEach((d,i)=>{d.nr=z.zu[i]});
+  for(const d of imp.dateien)d.dok=d.file.type===PAK.PDF?PAK.dokumentArt(d.name):'bild';
+  // Dasselbe Foto unter zwei Namen zählt einmal.
+  const gesehen=new Set();imp.dateien=imp.dateien.filter(d=>{const k=d.nr+'|'+d.dok+'|'+d.file.size;if(d.dok!=='bild'||!d.nr)return true;if(gesehen.has(k))return false;gesehen.add(k);return true});
+  imp.paket={zeilen:z.zeilen,firmen:[]};
+  const pdf=imp.dateien.filter(d=>d.nr&&d.dok!=='bild').length,fotos=imp.dateien.filter(d=>d.nr&&d.dok==='bild').length,preise=z.zeilen.filter(x=>x.preis&&!x.preis.fremd).length,firmen=new Set(z.zeilen.map(x=>IMP.falten(x.hersteller)).filter(Boolean)).size;
+  const n=(x,eins,viele)=>x===1?'1 '+eins:x+' '+viele;
+  meldung(n(z.zeilen.length,'Produkt','Produkte')+' im Paket: '+[n(pdf,'PDF','PDFs'),n(fotos,'Foto','Fotos'),...(imp.zeilen?[n(preise,'Preis','Preise'),n(firmen,'Hersteller','Hersteller')]:[])].join(', ')+'.'+(imp.zeilen?'':' Eine Tabelle liegt nicht bei: Preise und Kontakte fehlen.'),imp.zeilen?'info':'warn');
+}
+const zweistellig=n=>String(n).padStart(2,'0');
+function paketListe(){
+  const zeilen=imp.paket.zeilen.map(z=>{
+    const l=imp.dateien.filter(d=>d.nr===z.nr),pdf=l.filter(d=>d.dok!=='bild'),fotos=l.length-pdf.length,gelesen=pdf.find(d=>d.status==='gelesen'),fehler=pdf.find(d=>d.status==='fehler');
+    const chips=[pdf.some(d=>d.status==='liest')?['src','wird gelesen …']:gelesen?['ok','gelesen']:fehler?['att',fehler.meldung]:pdf.length?['mute',pdf.length===1?'Datenblatt':pdf.length+' PDFs']:['att','ohne Datenblatt'],
+      ['mute',fotos===1?'1 Foto':fotos?fotos+' Fotos':'ohne Foto'],...(imp.zeilen?[['mute',z.preis?.fremd?'Preis nur in '+z.preis.fremd:z.preis?'Preis':'ohne Preis']]:[]),...(z.unsicher?[['att','Produkt unsicher']]:[])];
+    const schlecht=imp.schlecht.filter(x=>x.nr===z.nr);
+    return `<li><span><b>${esc(zweistellig(z.nr))} · ${esc(z.name||'Produkt')}</b>${z.hersteller?' <span class="meta">'+esc(z.hersteller)+'</span>':''}${schlecht.map(x=>'<br><span class="meta">'+esc(x.name)+': '+esc(x.grund)+'</span>').join('')}${
+      schlecht.length&&z.seite?' <span class="meta"><a href="'+esc(z.seite)+'" target="_blank" rel="noopener noreferrer">Seite des Herstellers</a></span>':''}</span><span class="pb-chips">${chips.map(badge).join('')}</span></li>`});
+  const lose=imp.dateien.filter(d=>!d.nr).map(d=>`<li><span><b>${esc(d.name)}</b></span><span class="chip chip-att">gehört zu keiner Zeile</span>${
+    imp.laeuft||imp.fertig?'':'<button type="button" class="btn btn-quiet" data-datei-weg="'+esc(d.id)+'" aria-label="'+esc(d.name)+' entfernen">Entfernen</button>'}</li>`);
+  const rest=imp.schlecht.filter(x=>!x.nr).map(x=>`<li><span><b>${esc(x.name)}</b></span><span class="chip chip-att">${esc(x.grund)}</span></li>`);
+  return [...zeilen,...lose,...rest].join('');
 }
 function renderDateiliste(){
   const el=root.querySelector('[data-dateiliste]');if(!el)return;
+  const start=root.querySelector('[data-import-start]');
+  if(start){
+    const n=imp.paket?.zeilen.length||0;
+    start.textContent=n?(n===1?'1 Produkt lesen':n+' Produkte lesen'):'Lesen und ordnen';
+    start.disabled=imp.laeuft||imp.oeffnet||!(n||imp.dateien.some(d=>d.plan.art!=='nein'));
+  }
+  if(imp.paket){el.innerHTML=paketListe();return}
   el.innerHTML=imp.dateien.map(d=>{
     const zustand=d.plan.art==='nein'?['att',d.plan.grund]:d.status==='liest'?['src','wird gelesen …']:d.status==='gelesen'?['ok',d.meldung]:
       d.status==='fehler'?['att',d.meldung]:['mute',d.plan.grund||'bereit'];
     return `<li><span><b>${esc(d.name)}</b> <span class="meta">${esc(mb(d.file.size))}</span></span><span class="chip chip-${zustand[0]}">${esc(zustand[1])}</span>
-      ${imp.laeuft||imp.fertig?'':'<button type="button" class="btn btn-quiet" data-datei-weg="'+esc(d.id)+'" aria-label="'+esc(d.name)+' entfernen">Entfernen</button>'}</li>`}).join('');
-  const start=root.querySelector('[data-import-start]');
-  if(start)start.disabled=imp.laeuft||!imp.dateien.some(d=>d.plan.art!=='nein');
+      ${imp.laeuft||imp.fertig?'':'<button type="button" class="btn btn-quiet" data-datei-weg="'+esc(d.id)+'" aria-label="'+esc(d.name)+' entfernen">Entfernen</button>'}</li>`}).join('')+imp.schlecht.map(x=>'<li><span><b>'+esc(x.name)+'</b></span><span class="chip chip-att">'+esc(x.grund)+'</span></li>').join('');
 }
 async function mitHoechstens(n,liste,fn){
   let i=0;const lauf=async()=>{while(i<liste.length){const x=liste[i++];await fn(x)}};
@@ -1070,7 +1192,7 @@ async function pdfOeffnen(d){
   d.pdfTask=lib.getDocument({data:new Uint8Array(await d.file.arrayBuffer()),...PDF_DAZU});
   d.pdf=await d.pdfTask.promise;
   d.seiten=d.pdf.numPages;
-  for(let nr=1;nr<=Math.min(d.pdf.numPages,60);nr++){
+  for(let nr=1;nr<=Math.min(d.pdf.numPages,d.zeile?400:60);nr++){
     const s=await d.pdf.getPage(nr),t=await s.getTextContent();
     d.texte.push({seite:nr,text:t.items.map(x=>x.str||'').join(' ')});
   }
@@ -1088,22 +1210,95 @@ async function leseDatei(d){
   try{
     if(d.file.type==='application/pdf')try{await pdfOeffnen(d)}catch(e){console.warn('pdf.js',e);d.pdf=null}
     let body;
-    if(d.plan.art==='text'){
-      const seiten=IMP.seitenText(d.texte);
+    // Im Paket weiß das Office, welches Produkt gemeint ist: Aus einem langen Katalog gehen nur die Seiten mit, die es nennen.
+    const lang=d.zeile&&d.seiten>LANG_AB&&d.texte.some(x=>x.text.trim().length>40);
+    if(d.plan.art==='text'||lang){
+      const seiten=IMP.seitenText(d.zeile?PAK.seitenWahl(d.texte,d.zeile):d.texte);
       if(!seiten.length)throw Error('Der Text des PDFs ist nicht lesbar (vielleicht nur gescannt). Es lässt sich trotzdem einer Karte zuordnen.');
       body={action:'lesen_v2',dateiname:d.name,seiten:d.seiten||null,seiten_text:seiten};
     }else{
       const f=d.plan.art==='verkleinern'?await verkleinert(d.file):d.file;
       body={action:'lesen_v2',attachments:[{name:d.name,mime:f.type,size:f.size,data:await alsDataUrl(f)}]};
     }
+    if(d.zeile?.name)body.gesucht={name:d.zeile.name,hersteller:d.zeile.hersteller,groesse:d.zeile.gilt};
     d.ergebnis=(await rufeLeser(body)).result;d.status='gelesen';
     const n=d.ergebnis.produkte.length;
     d.meldung=n?(n===1?'1 Produkt':n+' Produkte'):d.ergebnis.ist_produktfoto?'Foto':'kein Produkt erkannt';
   }catch(e){console.error('Unterlage',e);d.status='fehler';d.meldung=e?.message||'nicht gelesen'}
   renderDateiliste();
 }
+// Zehn Datenblätter dauern ein paar Minuten: Das Telefon soll dabei nicht einschlafen, sonst bricht der Browser die Anfragen ab.
+async function wach(fn){
+  let sperre=null;try{sperre=await navigator.wakeLock?.request('screen')}catch{}
+  try{return await fn()}finally{try{await sperre?.release()}catch{}}
+}
+// ---------- Paket lesen: je Produkt sein Datenblatt, dann ein Blick in die Bibliothek ----------
+async function paketLesen(){
+  imp.laeuft=true;renderDateiliste();
+  root.querySelectorAll('.pb-drop input,#pbImportProjekt').forEach(x=>x.disabled=true);
+  const {zeilen}=imp.paket,lesen=[],rang=d=>['datenblatt','leistungserklaerung','preisliste'].indexOf(d.dok)+1||9;
+  for(const z of zeilen){
+    const pdf=imp.dateien.filter(d=>d.nr===z.nr&&d.dok!=='bild'&&d.plan.art!=='nein').sort((a,b)=>rang(a)-rang(b));
+    for(const d of pdf.slice(0,PAK.MAX_LESEN)){d.zeile=z;lesen.push(d)}
+  }
+  let fertig=0;const fortschritt=()=>meldung('Die KI liest die Datenblätter: '+fertig+' von '+lesen.length+' …','info');
+  if(lesen.length)fortschritt();
+  await mitHoechstens(3,lesen,async d=>{await leseDatei(d);fertig++;fortschritt()});
+  // Was beim ersten Mal nicht ging, meist eine Leitung oder ein voller Dienst, bekommt einen zweiten Versuch.
+  await mitHoechstens(2,lesen.filter(d=>d.status==='fehler'),async d=>{d.texte=[];await leseDatei(d)});
+  const gelesen=imp.dateien.map(d=>({name:d.name,ergebnis:d.status==='gelesen'?d.ergebnis:null}));
+  const karten=zeilen.map(z=>{
+    const nummern=art=>imp.dateien.map((d,i)=>d.nr===z.nr&&(d.dok==='bild')===art?i:-1).filter(i=>i>=0);
+    return {...PAK.karte(z,gelesen,nummern(false),{fotos:nummern(true)}),fotoDateien:nummern(true).slice(0,PAK.MAX_FOTOS)};
+  });
+  // Ob es das Produkt schon gibt, und welche Kategorie und Familie passt: einmal für alle.
+  meldung('Das Office vergleicht mit der Bibliothek …','info');imp.text='';imp.warnung='';
+  const vorhandene=IMP.kandidaten(karten,daten.produkte),gleich=[];
+  try{
+    const a=await rufeLeser({action:'ordnen',dateien:[],
+      produkte:karten.map((k,i)=>({ref:'D'+(i+1)+'P1',datei:[k.paket.kategorie,k.paket.seite.replace(/^https:\/\/(www\.)?/,'')].filter(Boolean).join(' · '),dokument_art:'datenblatt',
+        name:k.name||'ohne Namen',hersteller:k.hersteller,serie:k.serie,kategorie:k.kategorie,familie:k.familie,merkmale:k.merkmale.slice(0,8).map(m=>m.feld+': '+m.wert),preise:[]})),
+      vorhandene:vorhandene.map(e=>({id:e.id,name:e.name,hersteller:e.hersteller||'',serie:e.serie||'',familie:e.familie||'',kategorie:e.kategorie||''}))});
+    for(const g of a.result.gruppen){
+      const ks=g.quellen.map(q=>karten[Number(/^D(\d+)P1$/.exec(q)?.[1])-1]).filter(Boolean);
+      ks.forEach((k,i)=>{k.vorhanden_id=g.vorhanden_id||null;k.grund=g.vorhanden_id?g.grund||'':'';
+        for(const f of ['kategorie','familie','beschreibung','serie'])if(!k[f]&&g[f])k[f]=g[f];
+        if(i)gleich.push([k,ks[0].paket.nr])});
+    }
+  }catch(e){
+    console.warn('Ordnen',e);imp.warnung='Der Vergleich mit der Bibliothek hat nicht geklappt ('+(e?.message||'Fehler')+'). Bitte je Karte ansehen, ob es den Eintrag schon gibt.';
+    for(const k of karten){const da=daten.produkte.filter(e=>!e.archiviert&&IMP.falten(e.name)===IMP.falten(k.name)&&(!k.hersteller||!e.hersteller||IMP.gleicheFirma(k.hersteller,e.hersteller)));k.vorhanden_id=da.length===1?da[0].id:null}
+  }
+  for(const [k,nr] of gleich)k.paket.gleichWie=nr;
+  const benutzt=new Set(daten.verwendungen.filter(v=>v.projekt_id===imp.projekt&&v.code).map(v=>v.code));
+  imp.karten=karten.map((k,i)=>{
+    const vorhanden=k.vorhanden_id&&daten.produkte.find(e=>e.id===k.vorhanden_id&&!e.archiviert),vorschlaege=IMP.kandidaten([k],daten.produkte,{max:5});
+    if(vorhanden&&!vorschlaege.includes(vorhanden))vorschlaege.unshift(vorhanden);
+    // Der Preis der Tabelle bekommt seine Einheit erst jetzt endgültig: Die Kategorie sagt, ob nach Fläche oder Stück.
+    const kategorie=KAT.has(k.kategorie)?k.kategorie:'',preise=k.preise.map(x=>x.einheitAngenommen?{...x,einheit:['bodenbelag','wandbelag','decke','fassade'].includes(kategorie)?'m²':'St'}:x);
+    const pdf=k.dateien.filter(di=>imp.dateien[di].dok!=='bild');
+    const neu={...k,id:'k'+i,an:true,ziel:vorhanden?vorhanden.id:'neu',vorschlaege:vorschlaege.slice(0,6),kategorie,preise,
+      merkmaleAn:k.merkmale.map(()=>true),geprueft:false,dokAus:new Set(k.paket.fremde),preiseAn:preise.map(x=>x.mwst===undefined||!!x.mwst),preisArt:preise.map(x=>x.art),dokumente:pdf,
+      dokArt:Object.fromEntries(pdf.map(di=>{const d=imp.dateien[di],gelesenAls=d.ergebnis?.dokument_art;return [di,gelesenAls&&gelesenAls!=='sonstiges'?gelesenAls:d.dok]})),
+      fotos:[],foto:-1,fotosAus:new Set(),code:'',codeAuto:true,ergebnis:null};
+    if(imp.projekt){neu.code=IMP.naechsterFreierCode(KAT.get(kategorie)?.kurz||'SO',benutzt);benutzt.add(neu.code)}
+    return neu;
+  });
+  imp.paket.firmen=PAK.firmen(zeilen,name=>{const id=herstellerIdFuer(name);return id?daten.hersteller.find(h=>h.id===id):null});
+  imp.ohneKarte=[];
+  meldung('Die Fotos werden geholt …','info');
+  await fotosSammeln();
+  for(const k of imp.karten)if(k.paket.fotos||hatFoto(k))fotoVorwahl(k);
+  imp.laeuft=false;imp.fertig=true;
+  renderImport();window.scrollTo({top:0});
+}
 async function importStarten(){
-  if(imp.laeuft)return;
+  if(imp.laeuft||imp.oeffnet)return;
+  if(imp.paket){
+    try{await wach(paketLesen)}
+    catch(e){console.error('Paket',e);imp.laeuft=false;renderDateiliste();root.querySelectorAll('.pb-drop input,#pbImportProjekt').forEach(x=>x.disabled=false);meldung('Das Paket wurde nicht gelesen: '+(e?.message||e),'warn')}
+    return;
+  }
   const lesbar=imp.dateien.filter(d=>d.plan.art!=='nein');if(!lesbar.length)return;
   imp.laeuft=true;renderDateiliste();
   root.querySelectorAll('.pb-drop input,#pbImportProjekt').forEach(x=>x.disabled=true);
@@ -1155,6 +1350,8 @@ async function fotosSammeln(){
   for(const k of imp.karten){
     for(const di of k.fotoDateien){const d=imp.dateien[di];if(!d.fotoUrl)d.fotoUrl=URL.createObjectURL(d.file);
       k.fotos.push({blob:d.file,url:d.fotoUrl,datei:di,seite:null,ganzeSeite:false,eigen:true})}
+    // Liegen im Paket Fotos bei, bleiben die Bilder im PDF, wo sie sind.
+    if(k.paket&&k.fotos.length){k.foto=0;continue}
     for(const di of k.dateien){
       const d=imp.dateien[di];if(!d?.pdf)continue;
       const seiten=[...(k.bildSeiten[di]||[]),...IMP.erwaehnungsSeiten(d.texte,k),1].filter((s,i,a)=>s<=d.pdf.numPages&&a.indexOf(s)===i).slice(0,3);
@@ -1191,22 +1388,28 @@ async function seitenBilder(d,nr,fotoSeite){
   seite.cleanup?.();
   return raus;
 }
+// Zehn gelesene Produkte sind schnell weg, wenn jemand aus Versehen zurückgeht: Dann fragt der Browser nach.
+addEventListener('beforeunload',ev=>{
+  if(imp.laeuft||imp.speichert||(imp.paket&&imp.fertig&&imp.karten.some(k=>k.an&&!k.ergebnis?.id))){ev.preventDefault();ev.returnValue=''}
+});
 // ---------- Karten prüfen ----------
 const quelleText=(di,seite)=>[imp.dateien[di]?.name||'Datei',seite?'S. '+seite:''].filter(Boolean).join(' · ');
 function renderImport(){
   const familien=[...new Set(daten.produkte.map(x=>x.familie).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de'));
   const an=imp.karten.filter(k=>k.an&&!k.ergebnis?.id).length,fertig=imp.karten.filter(k=>k.ergebnis?.id).length;
-  const p=imp.projekt?projekt(imp.projekt):null;
+  const p=imp.projekt?projekt(imp.projekt):null,ansehen=imp.paket?imp.karten.filter(k=>k.an&&!k.ergebnis?.id&&paketOffen(k).some(x=>x[0]==='att')).length:0;
   root.innerHTML=`<div class="pb-wrap">
     <a class="pb-back" href="${esc(mitProjekt('./produktbibliothek.html'))}">‹ Produktbibliothek</a>
     <header class="pb-head"><div class="pb-head-text"><p class="kicker">Produktbibliothek · Unterlagen</p>
-      <h1>${imp.karten.length===1?'1 Produkt erkannt':imp.karten.length+' Produkte erkannt'}</h1>
-      <p class="pb-intro">${esc([imp.text,'Prüf jede Karte: Haken entfernen, was nicht stimmt; Namen und Familie lassen sich ändern. Gespeichert wird erst mit «übernehmen».'].filter(Boolean).join(' '))}</p></div></header>
+      <h1>${imp.karten.length===1?'1 Produkt ':imp.karten.length+' Produkte '}${imp.paket?'im Paket':'erkannt'}</h1>
+      <p class="pb-intro">${esc([imp.text,imp.paket?(ansehen?(ansehen===1?'Eine Karte braucht':ansehen+' Karten brauchen')+' einen Blick, sie sind markiert. ':'')+'Was nicht mitsoll, verliert seinen Haken. Neue Produkte kommen als «Entwurf» in die Bibliothek; gespeichert wird erst mit «übernehmen».':
+        'Bitte jede Karte prüfen: Was nicht stimmt, verliert seinen Haken; Namen und Familie lassen sich ändern. Gespeichert wird erst mit «übernehmen».'].filter(Boolean).join(' '))}</p></div></header>
     <div class="pb-banner" data-meldung hidden></div>
     ${imp.warnung?'<div class="pb-banner warn">'+esc(imp.warnung)+'</div>':''}
     ${p?'<p class="meta">Für das Projekt '+esc(projektName(p))+': übernommene Produkte kommen dort mit ihrem Code in die Auswahl («vorgeschlagen»).</p>':''}
     <datalist id="pbFamilien">${familien.map(f=>'<option value="'+esc(f)+'"></option>').join('')}</datalist>
     <datalist id="pbFirmen">${daten.hersteller.filter(h=>!h.archiviert).map(h=>'<option value="'+esc(h.firma)+'"></option>').join('')}</datalist>
+    ${imp.paket?importFirmen():''}
     <div class="pb-import-liste">${imp.karten.map(importKarte).join('')}</div>
     ${imp.ohneKarte?.length?`<section class="card pb-box"><h2 class="pb-h2">Ohne Karte</h2>
       <p class="meta">Diese Unterlagen hat die KI keinem Produkt zugeordnet. Ohne Zuordnung werden sie nicht gespeichert.</p>
@@ -1216,7 +1419,7 @@ function renderImport(){
     <div class="pb-actions pb-import-aktionen">${an?`<button type="button" class="btn btn-primary" data-import-speichern>${an===1?'1 Karte übernehmen':an+' Karten übernehmen'}</button>`:''}
       ${fertig?'<a class="btn" href="'+esc(mitProjekt('./produktbibliothek.html'))+'">Zur Bibliothek</a>':''}
       <a class="btn" href="${esc(mitProjekt('./produktbibliothek.html?neu=unterlagen'))}" data-neu>Weitere Unterlagen</a>
-      ${fertig?'':'<a class="btn" href="'+esc(mitProjekt('./produktbibliothek.html'))+'">Verwerfen</a>'}</div>
+      ${fertig?'':'<a class="btn" data-verwerfen href="'+esc(mitProjekt('./produktbibliothek.html'))+'">Verwerfen</a>'}</div>
   </div>`;
   root.querySelector('[data-import-speichern]')?.addEventListener('click',()=>void importUebernehmen());
   root.querySelector('.pb-import-liste').addEventListener('change',importAenderung);
@@ -1229,9 +1432,24 @@ function renderImport(){
     const el=root.querySelector('[data-karte="'+(k?.id||'')+'"] [data-dokumente]');if(el&&k)el.innerHTML=importDokumente(k);
   }));
   root.querySelectorAll('[data-neu]').forEach(a=>a.addEventListener('click',()=>impAufraeumen()));
+  root.querySelector('[data-verwerfen]')?.addEventListener('click',()=>{imp.fertig=false});
+  root.querySelectorAll('[data-firma]').forEach(b=>b.addEventListener('change',()=>{imp.paket.firmen[Number(b.dataset.firma)].an=b.checked}));
+}
+// Die Hersteller des Pakets: was in den Herstellerkatalog kommt. Was dort steht, bleibt.
+function importFirmen(){
+  const l=imp.paket.firmen;if(!l.length)return '';
+  const zeile=(f,i)=>{
+    const neu=!f.id,etwas=neu||f.ergaenzt.length,zustand=f.fertig?['ok',f.fertig]:neu?['src','neu im Katalog']:f.ergaenzt.length?['src','wird ergänzt']:['mute','steht im Katalog'];
+    return `<div class="pb-import-zeile${etwas&&!f.fertig?'':' pb-ohne-haken'}">${etwas&&!f.fertig?'<input type="checkbox" id="pbFirma'+i+'" data-firma="'+i+'"'+(f.an?' checked':'')+'>':''}
+      <label for="pbFirma${i}"><b>${esc(f.imKatalog||f.firma)}</b></label>${badge(zustand)}
+      <span class="meta">${esc(f.ergaenzt.map(([k,n,w])=>k==='website'?w.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,''):w).join(' · ')||(neu?'ohne Kontakt':''))}</span>
+      ${f.anders.length?'<span class="meta">'+esc('Im Katalog bleibt: '+f.anders.map(([,n,alt,neuer])=>n+' '+alt+' (im Paket: '+neuer+')').join('; '))+'</span>':''}</div>`};
+  return `<section class="card pb-box"><div class="pb-box-kopf"><h2 class="pb-h2">${l.length===1?'1 Hersteller':l.length+' Hersteller'}</h2><p class="meta">Der Kontakt kommt in den Herstellerkatalog. Was dort schon steht, bleibt.</p></div>
+    <div>${l.map(zeile).join('')}</div></section>`;
 }
 function zielEintrag(k){return k.ziel!=='neu'?daten.produkte.find(e=>e.id===k.ziel)||null:null}
 function importKarte(k){
+  if(k.paket)return paketKarte(k);
   const ziel=zielEintrag(k),gemischt=ziel?IMP.merkmaleMischen(ziel.merkmale,k.merkmale.filter((m,i)=>k.merkmaleAn[i])):null;
   const ersetzt=new Map((gemischt?.ersetzt||[]).map(x=>[IMP.falten(x.feld),x.alt]));
   const firma=herstellerIdFuer(k.hersteller)?daten.hersteller.find(h=>h.id===herstellerIdFuer(k.hersteller)):null;
@@ -1282,45 +1500,144 @@ function importKarte(k){
     ${k.fehlend.length?'<p class="pb-fehlt">Nicht in den Unterlagen: '+esc(k.fehlend.join(' · '))+'</p>':''}
   </article>`;
 }
+// Eine Karte des Pakets: oben, was sie bringt und was offen ist; der Rest klappt auf. Bei zehn Produkten sieht man so alle auf einen Blick,
+// und offen steht von selbst nur, wo jemand entscheiden muss.
+function paketOffen(k){
+  const l=PAK.offen(k);
+  if(k.paket.gleichWie)l.push(['att','vielleicht dasselbe wie Nr. '+k.paket.gleichWie]);
+  if(!k.kategorie&&k.ziel==='neu')l.push(['att','Kategorie wählen']);
+  if(k.preise.some(x=>x.mwst===''))l.push(['att','netto oder brutto?']);
+  return l;
+}
+function paketKopf(k){
+  const ziel=zielEintrag(k),i=k.preise.findIndex((x,i)=>k.preiseAn[i]),x=k.preise[i],foto=k.fotos[k.foto];
+  const preis=x?zahl(x.mwst===undefined?x.betrag:PAK.nettoVon(x.betrag,x.mwst))+' €/'+x.einheit+' netto':'';
+  const zustand=k.ergebnis?.id?'<span class="chip chip-ok">übernommen</span> <a href="'+esc(mitProjekt('./produktbibliothek.html?id='+k.ergebnis.id))+'">'+esc(k.ergebnis.name||'Eintrag')+' ›</a>':
+    k.ergebnis?.fehler?'<span class="chip chip-att">nicht gespeichert: '+esc(k.ergebnis.fehler)+'</span>':paketOffen(k).map(badge).join('');
+  return `<div class="pb-paket-bild">${foto?'<img src="'+esc(foto.url)+'" alt="">':''}</div>
+    <div class="pb-paket-text"><b>${esc(k.paket.nr+' · '+((ziel?ziel.name:k.name)||'ohne Namen'))}</b>
+      <span class="meta">${esc([ziel?ziel.hersteller:k.hersteller,KAT.get(ziel?.kategorie||k.kategorie)?.eins,preis,ziel?'ergänzt den vorhandenen Eintrag':''].filter(Boolean).join(' · '))}</span>
+      ${zustand?'<span class="pb-chips">'+zustand+'</span>':''}</div>`;
+}
+// Hat der vorhandene Eintrag schon ein Foto, bleibt es vorn: Die Fotos des Pakets kommen nur mit, wenn jemand eines wählt.
+const hatFoto=k=>k.ziel!=='neu'&&daten.dokumente.some(d=>d.produkt_id===k.ziel&&d.art==='bild');
+function fotoVorwahl(k){k.foto=k.fotos.length&&!hatFoto(k)?0:-1}
+function kopfNeu(k){const el=root.querySelector('[data-karte="'+k.id+'"] [data-paket-kopf]');if(el)el.innerHTML=paketKopf(k)}
+function paketKarte(k){
+  const ziel=zielEintrag(k),gemischt=ziel?IMP.merkmaleMischen(ziel.merkmale,k.merkmale.filter((m,i)=>k.merkmaleAn[i])):null,p=k.paket;
+  const ersetzt=new Map((gemischt?.ersetzt||[]).map(x=>[IMP.falten(x.feld),x.alt])),fid=herstellerIdFuer(k.hersteller),firma=fid?daten.hersteller.find(h=>h.id===fid):null;
+  const gesperrt=k.ergebnis?.id?' disabled':'',foto=k.fotos[k.foto],entscheiden=!k.ergebnis?.id&&((!k.kategorie&&!ziel)||k.preise.some(x=>x.mwst===''));
+  return `<article class="card pb-box pb-import-karte pb-paket${k.an?'':' aus'}" data-karte="${esc(k.id)}">
+    <label class="pb-paket-kopf"><input type="checkbox" data-k="an" aria-label="${esc('Nr. '+p.nr+' übernehmen')}"${k.an?' checked':''}${gesperrt}><span class="pb-paket-zeile" data-paket-kopf>${paketKopf(k)}</span></label>
+    <details class="pb-import-teil"${entscheiden?' open':''}><summary>Ansehen und ändern</summary><div class="pb-paket-mehr">
+      ${p.hinweis?'<p class="meta">'+esc('Hinweis im Paket: '+p.hinweis)+'</p>':''}
+      ${k.grund?'<p class="meta">'+esc(k.grund)+'</p>':''}
+      <label class="pb-ziel"><span class="meta">Eintrag</span><select class="pb-input" data-k="ziel"${gesperrt}><option value="neu">neu anlegen</option>${
+        k.vorschlaege.map(e=>'<option value="'+esc(e.id)+'"'+(e.id===k.ziel?' selected':'')+'>zu «'+esc(e.name)+'»'+(e.hersteller?' ('+esc(e.hersteller)+')':'')+' hinzufügen</option>').join('')}</select></label>
+      ${ziel?'<p class="pb-warn">Dokumente, Preis, Fotos und neue Angaben kommen zu <a href="./produktbibliothek.html?id='+esc(ziel.id)+'" target="_blank" rel="noopener">«'+esc(ziel.name)+'»</a> dazu. Eine Angabe mit demselben Namen ersetzt die alte (unten markiert).</p>':''}
+      <div class="pb-import-cols">
+        <div class="pb-import-foto">
+          <div class="pb-swatch gross">${foto?'<img src="'+esc(foto.url)+'" alt="Gewähltes Foto">':'<span class="meta pb-ohne-foto">'+(k.fotos.length?hatFoto(k)?'Der Eintrag hat schon ein Foto':'Kein Foto gewählt':'Kein Foto im Paket')+'</span>'}</div>
+          ${k.fotos.length?`<div class="pb-thumbs" role="group" aria-label="Foto wählen">${k.fotos.map((b,i)=>`<button type="button" class="pb-thumb" data-foto="${i}" aria-pressed="${i===k.foto}" title="${esc(b.eigen?imp.dateien[b.datei]?.name||'Foto':quelleText(b.datei,b.seite))}"${gesperrt}><img src="${esc(b.url)}" alt="Foto ${i+1}"></button>`).join('')}
+            <button type="button" class="pb-thumb pb-thumb-ohne" data-foto="-1" aria-pressed="${k.foto===-1}"${gesperrt}>ohne</button></div>
+            ${foto&&p.fotos?'<label class="pb-check"><input type="checkbox" data-foto-mit="'+k.foto+'"'+(k.fotosAus.has(k.foto)?'':' checked')+gesperrt+'> Dieses Foto mitnehmen</label>':foto?'<p class="meta">'+esc('Aus '+quelleText(foto.datei,foto.seite)+(foto.ganzeSeite?' (ganze Seite)':''))+'</p>':''}`:''}
+          ${p.seite?'<a href="'+esc(p.seite)+'" target="_blank" rel="noopener noreferrer">Seite des Herstellers</a>':''}
+        </div>
+        <div class="pb-felder">
+          ${ziel?`<p class="breit"><b>${esc(ziel.name)}</b><br><span class="meta">${esc([ziel.hersteller,ziel.serie?'Serie '+ziel.serie:'',ziel.familie?'Familie «'+ziel.familie+'»':''].filter(Boolean).join(' · '))}</span></p>`:`
+          <label>Kategorie<select class="pb-input" data-k="kategorie"${gesperrt}>${k.kategorie?'':'<option value="">bitte wählen</option>'}${KATEGORIEN.map(([kk,,eins])=>'<option value="'+kk+'"'+(kk===k.kategorie?' selected':'')+'>'+esc(eins)+'</option>').join('')}</select></label>
+          <label>Hersteller<input class="pb-input" data-k="hersteller" maxlength="160" list="pbFirmen" value="${esc(k.hersteller)}"${gesperrt}>
+            <span class="meta" data-k-firma>${firma?'im Herstellerkatalog: '+esc(firma.firma):k.hersteller?'kommt neu in den Herstellerkatalog':''}</span></label>
+          <label class="breit">Name<input class="pb-input" data-k="name" maxlength="200" value="${esc(k.name)}"${gesperrt}></label>
+          <label>Serie<input class="pb-input" data-k="serie" maxlength="160" value="${esc(k.serie)}"${gesperrt}></label>
+          <label>Familie<input class="pb-input" data-k="familie" maxlength="160" list="pbFamilien" value="${esc(k.familie)}" placeholder="Element der Kostenberechnung"${gesperrt}></label>
+          <label class="breit">Beschreibung<input class="pb-input" data-k="beschreibung" maxlength="600" value="${esc(k.beschreibung)}"${gesperrt}></label>`}
+          ${imp.projekt?`<label>Code im Projekt<input class="pb-input" data-k="code" maxlength="8" value="${esc(k.code)}" pattern="[A-Za-z]{1,4}-[0-9]{1,3}" title="z. B. FE-01"${gesperrt}></label>`:''}
+        </div>
+      </div>
+      <h3 class="pb-h3">Preis</h3>
+      <div>${k.preise.length?k.preise.map((x,i)=>paketPreis(k,x,i,gesperrt)).join(''):'<p class="meta">'+(p.fremd?'Das Paket nennt den Preis nur in '+esc(p.fremd)+'.':'Das Paket nennt keinen Preis.')+'</p>'}</div>
+      <details class="pb-import-teil"><summary>Technische Daten · ${k.merkmale.length}</summary>
+        ${k.merkmale.length?'<div class="pb-merkmal-liste">'+k.merkmale.map((m,i)=>`<label class="pb-import-zeile"><input type="checkbox" data-merkmal="${i}"${k.merkmaleAn[i]?' checked':''}${gesperrt}>
+          <span><b>${esc(m.feld)}</b>: ${esc(m.wert)}</span><span class="meta">${esc(quelleText(m.datei,m.seite))}</span>${ersetzt.has(IMP.falten(m.feld))?'<span class="chip chip-att">ersetzt «'+esc(ersetzt.get(IMP.falten(m.feld)))+'»</span>':''}</label>`).join('')+'</div>'+
+          (ziel?'':'<label class="pb-check"><input type="checkbox" data-geprueft'+(k.geprueft?' checked':'')+gesperrt+'> Mit dem Datenblatt verglichen: als «geprüft» speichern</label>'):'<p class="meta">Keine technischen Angaben im Paket.</p>'}
+        ${k.fehlend.length?'<p class="pb-fehlt">Nicht im Datenblatt: '+esc(k.fehlend.join(' · '))+'</p>':''}
+      </details>
+      <details class="pb-import-teil"${p.anderes?' open':''}><summary>Dokumente · ${k.dokumente.length}</summary><div data-dokumente>${importDokumente(k)}</div></details>
+    </div></details>
+  </article>`;
+}
+// Der Preis aus der Tabelle: Die Bibliothek führt netto; ohne Angabe entscheidet die Person, vorher hat er keinen Haken.
+const quelleName=q=>{if(!/^https:\/\//.test(q||''))return esc(q||'');try{return '<a href="'+esc(q)+'" target="_blank" rel="noopener noreferrer">'+esc(new URL(q).hostname.replace(/^www\./,''))+'</a>'}catch{return esc(q)}};
+function paketPreis(k,x,i,gesperrt){
+  const id=esc(k.id)+'-'+i;
+  // Ein Preis aus dem Datenblatt ist schon gelesen: Betrag, Einheit und Seite stehen fest.
+  if(x.mwst===undefined)return `<div class="pb-import-zeile"><input type="checkbox" data-preis="${i}" aria-label="Preis übernehmen"${k.preiseAn[i]?' checked':''}${gesperrt}>
+    <b class="num">${esc(zahl(x.betrag))} €/${esc(x.einheit)}</b><span class="meta">${esc([x.stand?datum(x.stand):'',quelleText(x.datei,x.seite),x.bezug].filter(Boolean).join(' · '))}</span></div>`;
+  return `<div class="pb-import-zeile"><input type="checkbox" data-preis="${i}" aria-label="Preis übernehmen"${k.preiseAn[i]?' checked':''}${gesperrt}>
+    <b class="num">${esc(zahl(x.betrag))} €</b>
+    <label class="sr" for="pm-${id}">netto oder brutto</label><select id="pm-${id}" class="pb-input" data-preis-mwst="${i}"${gesperrt}>${x.mwst?'':'<option value="" selected>netto oder brutto?</option>'}
+      <option value="netto"${x.mwst==='netto'?' selected':''}>netto</option><option value="brutto"${x.mwst==='brutto'?' selected':''}>brutto, ${PAK.MWST} % MwSt.</option></select>
+    <label class="sr" for="pe-${id}">Einheit</label><select id="pe-${id}" class="pb-input" data-preis-einheit="${i}"${gesperrt}>${EINHEITEN.map(e=>'<option value="'+e+'"'+(e===x.einheit?' selected':'')+'>je '+e+'</option>').join('')}</select>
+    ${x.mwst==='brutto'?'<span class="meta">= '+esc(zahl(PAK.nettoVon(x.betrag,'brutto')))+' € netto</span>':''}
+    <span class="meta">${[x.stand?esc(datum(x.stand)):'',quelleName(x.quelle),esc(x.bezug||'')].filter(Boolean).join(' · ')}</span></div>`;
+}
+// Eine Karte neu zeichnen, ohne dass aufgeklappte Teile zufallen oder das Feld seinen Fokus verliert.
+function karteNeu(k){
+  const alt=root.querySelector('[data-karte="'+k.id+'"]');if(!alt)return;
+  const offen=[...alt.querySelectorAll('details')].map(d=>d.open),fokus=document.activeElement?.id;
+  alt.outerHTML=importKarte(k);
+  const neu=root.querySelector('[data-karte="'+k.id+'"]'),teile=[...neu.querySelectorAll('details')];
+  if(teile.length===offen.length)teile.forEach((d,i)=>{d.open=offen[i]});
+  if(fokus)neu.querySelector('#'+CSS.escape(fokus))?.focus();
+}
 function importDokumente(k){
   const gesperrt=k.ergebnis?.id?' disabled':'';
   if(!k.dokumente.length)return '<p class="meta">Keine Dokumente.</p>';
-  return k.dokumente.map(di=>{const d=imp.dateien[di];return `<div class="pb-import-zeile"><span><b>${esc(d?.name||'Datei')}</b>${d?.status==='fehler'?' <span class="meta">· nicht gelesen</span>':''}</span>
+  return k.dokumente.map(di=>{const d=imp.dateien[di];return `<div class="pb-import-zeile">${k.dokAus?'<input type="checkbox" data-dok-mit="'+di+'" aria-label="Dokument mitnehmen"'+(k.dokAus.has(di)?'':' checked')+gesperrt+'>':''}<span><b>${esc(d?.name||'Datei')}</b>${d?.status==='fehler'?' <span class="meta">· nicht gelesen</span>':''}</span>
     <label class="sr" for="pd-${esc(k.id)}-${di}">Art</label><select id="pd-${esc(k.id)}-${di}" class="pb-input" data-dok-art="${di}"${gesperrt}>${Object.entries(DOKARTEN).filter(([a])=>a!=='bild')
       .map(([a,t])=>'<option value="'+a+'"'+(a===k.dokArt[di]?' selected':'')+'>'+esc(t)+'</option>').join('')}</select></div>`}).join('');
 }
 function importAenderung(ev){
   const el=ev.target,karteEl=el.closest?.('[data-karte]');if(!karteEl)return;
   const k=imp.karten.find(x=>x.id===karteEl.dataset.karte);if(!k||k.ergebnis?.id)return;
+  if(el.dataset.geprueft!=null){k.geprueft=el.checked;return}
+  if(el.dataset.dokMit!=null){const di=Number(el.dataset.dokMit);if(el.checked)k.dokAus.delete(di);else k.dokAus.add(di);return}
   if(el.dataset.k==='an'){k.an=el.checked;karteEl.classList.toggle('aus',!k.an);aktionenNeu();return}
-  if(el.dataset.k==='ziel'){if(ev.type!=='change')return;k.ziel=el.value;karteEl.outerHTML=importKarte(k);return}
+  if(el.dataset.k==='ziel'){if(ev.type!=='change')return;k.ziel=el.value;if(k.paket)fotoVorwahl(k);karteNeu(k);return}
   if(el.dataset.k==='code'){k.code=el.value.trim().toUpperCase();k.codeAuto=false;return}
   if(el.dataset.k){
     k[el.dataset.k]=el.value;
     if(el.dataset.k==='hersteller'){const id=herstellerIdFuer(k.hersteller),f=id&&daten.hersteller.find(h=>h.id===id);
-      const t=karteEl.querySelector('[data-k-firma]');if(t)t.textContent=f?'im Herstellerkatalog: '+f.firma:k.hersteller?'nicht im Herstellerkatalog':''}
+      const t=karteEl.querySelector('[data-k-firma]');if(t)t.textContent=f?'im Herstellerkatalog: '+f.firma:k.hersteller?(k.paket?'kommt neu in den Herstellerkatalog':'nicht im Herstellerkatalog'):''}
     if(el.dataset.k==='kategorie'&&imp.projekt&&k.codeAuto){
       const benutzt=new Set([...daten.verwendungen.filter(v=>v.projekt_id===imp.projekt&&v.code).map(v=>v.code),...imp.karten.filter(x=>x!==k).map(x=>x.code)]);
       k.code=IMP.naechsterFreierCode(KAT.get(k.kategorie)?.kurz||'SO',benutzt);const c=karteEl.querySelector('[data-k="code"]');if(c)c.value=k.code}
+    // Nur der Kopf wird neu gezeichnet: Wer aus einem Feld ins nächste tippt, soll es noch vorfinden.
+    if(k.paket)kopfNeu(k);
     return;
   }
-  if(el.dataset.merkmal!=null){k.merkmaleAn[Number(el.dataset.merkmal)]=el.checked;if(k.ziel!=='neu'&&ev.type==='change')karteEl.outerHTML=importKarte(k);return}
-  if(el.dataset.preis!=null){k.preiseAn[Number(el.dataset.preis)]=el.checked;return}
+  if(el.dataset.fotoMit!=null){const i=Number(el.dataset.fotoMit);if(el.checked)k.fotosAus.delete(i);else k.fotosAus.add(i);return}
+  if(el.dataset.preisMwst!=null){if(ev.type!=='change')return;const i=Number(el.dataset.preisMwst);k.preise[i].mwst=el.value;k.preiseAn[i]=!!el.value;karteNeu(k);return}
+  if(el.dataset.preisEinheit!=null){k.preise[Number(el.dataset.preisEinheit)].einheit=el.value;kopfNeu(k);return}
+  if(el.dataset.merkmal!=null){k.merkmaleAn[Number(el.dataset.merkmal)]=el.checked;if(k.ziel!=='neu'&&ev.type==='change')karteNeu(k);return}
+  if(el.dataset.preis!=null){k.preiseAn[Number(el.dataset.preis)]=el.checked;if(k.paket)kopfNeu(k);return}
   if(el.dataset.preisArt!=null){k.preisArt[Number(el.dataset.preisArt)]=el.value;return}
   if(el.dataset.dokArt!=null){k.dokArt[Number(el.dataset.dokArt)]=el.value}
 }
 function importKlick(ev){
   const b=ev.target.closest?.('[data-foto]'),karteEl=b?.closest('[data-karte]');if(!b||!karteEl)return;
   const k=imp.karten.find(x=>x.id===karteEl.dataset.karte);if(!k||k.ergebnis?.id)return;
-  k.foto=Number(b.dataset.foto);karteEl.outerHTML=importKarte(k);
+  k.foto=Number(b.dataset.foto);karteNeu(k);
 }
 function aktionenNeu(){
   const an=imp.karten.filter(k=>k.an&&!k.ergebnis?.id).length,b=root.querySelector('[data-import-speichern]');
   if(b){b.textContent=an===1?'1 Karte übernehmen':an+' Karten übernehmen';b.disabled=!an}
 }
 // ---------- Übernehmen ----------
-async function importUebernehmen(){
-  const knopf=root.querySelector('[data-import-speichern]');if(knopf)knopf.disabled=true;
+const importUebernehmen=()=>wach(karteUmKarte);
+async function karteUmKarte(){
+  const knopf=root.querySelector('[data-import-speichern]');if(!knopf||knopf.disabled)return;knopf.disabled=true;imp.speichert=true;
   const liste=imp.karten.filter(k=>k.an&&!k.ergebnis?.id);
   for(const k of liste){
     k.ergebnis=null;
@@ -1328,62 +1645,109 @@ async function importUebernehmen(){
     if(k.ziel==='neu'&&!KAT.has(k.kategorie)){k.ergebnis={fehler:'Bitte eine Kategorie wählen.'};continue}
     if(imp.projekt&&k.code&&!/^[A-Z]{1,4}-\d{1,3}$/.test(k.code)){k.ergebnis={fehler:'Code wie FE-01.'};continue}
   }
-  let gut=0,i=0;
+  let gut=0,i=0,firmen='';
+  // Zuerst die Hersteller: Danach hängt jedes Produkt an seiner Firma und zeigt ihren Kontakt.
+  if(imp.paket)firmen=await firmenSpeichern(liste.filter(k=>!k.ergebnis?.fehler));
   for(const k of liste){
     i++;if(k.ergebnis?.fehler)continue;
     meldung('Speichert '+i+' von '+liste.length+': «'+(zielEintrag(k)?.name||k.name)+'» …','info');
     try{const e=await karteSpeichern(k);k.ergebnis={id:e.id,name:e.name};gut++}
     catch(e){console.error('Übernehmen',e);k.ergebnis={fehler:e?.message||String(e)}}
   }
-  renderImport();
+  imp.speichert=false;renderImport();
   const offen=imp.karten.filter(k=>k.an&&!k.ergebnis?.id).length;
-  meldung(gut?(gut===1?'1 Karte übernommen.':gut+' Karten übernommen.')+(offen?' '+offen+' nicht: siehe die markierten Karten.':''):
+  meldung(gut?(gut===1?'1 Karte übernommen.':gut+' Karten übernommen.')+firmen+(offen?' '+offen+' nicht: siehe die markierten Karten.':''):
     'Nichts übernommen: siehe die markierten Karten.',offen?'warn':'info');
   window.scrollTo({top:0,behavior:'smooth'});
 }
+// Neue Firmen kommen in den Herstellerkatalog, vorhandene bekommen nur, was ihnen fehlt. Klappt eine nicht, kommen die Produkte trotzdem.
+async function firmenSpeichern(karten){
+  let neu=0,mehr=0;const nicht=[];
+  for(const f of imp.paket.firmen){
+    const ihre=karten.filter(k=>k.ziel==='neu'?IMP.gleicheFirma(k.hersteller,f.firma)||IMP.falten(k.hersteller)===IMP.falten(f.firma):f.nrn.includes(k.paket.nr));
+    if(!f.an||f.fertig||!ihre.length)continue;
+    const felder=Object.fromEntries(f.ergaenzt.map(([k,,w])=>[k,w])),kategorien=[...new Set(ihre.map(k=>zielEintrag(k)?.kategorie||k.kategorie).filter(k=>KAT.has(k)))];
+    const alt=f.id?daten.hersteller.find(h=>h.id===f.id):null;
+    const anfrage=alt?sb.from('office_hersteller').update({...felder,kategorien:[...new Set([...(alt.kategorien||[]),...kategorien])]}).eq('id',alt.id).select('*').single():
+      sb.from('office_hersteller').insert({firma:f.firma.slice(0,200),typ:'hersteller',kategorien,...felder}).select('*').single();
+    const {data,error}=await anfrage;
+    if(error||!data){console.warn('Hersteller',error);nicht.push(f.firma);continue}
+    if(alt){Object.assign(alt,data);mehr++}else{daten.hersteller.push(data);neu++}
+    f.id=data.id;f.fertig=alt?'ergänzt':'angelegt';
+  }
+  const n=(x,eins,viele)=>x?' '+(x===1?'1 Hersteller '+eins:x+' Hersteller '+viele)+'.':'';
+  return n(neu,'neu im Katalog','neu im Katalog')+n(mehr,'ergänzt','ergänzt')+(nicht.length?' Nicht im Katalog: '+nicht.join(', ')+'.':'');
+}
+// Ein Foto des Pakets, wie es die Bibliothek braucht: Druckdaten mit 6 000 Punkten werden kleiner, kleine Fotos bleiben, wie sie sind.
+async function paketFoto(foto){
+  const d=imp.dateien[foto.datei];
+  try{const b=await createImageBitmap(d.file),gross=Math.max(b.width,b.height)>FOTO_KANTE;b.close?.();return gross||d.file.size>FOTO_BYTES?await alsJpeg(d.file,{name:d.name}):d.file}
+  catch{return d.file}
+}
+// Dieselbe Datei beim selben Eintrag: Wer ein Paket zweimal hochlädt, bekommt nichts doppelt.
+const schonDa=(produktId,datei)=>daten.dokumente.find(x=>x.produkt_id===produktId&&x.size_bytes===datei.size&&x.name===String(datei.name||'').slice(0,200));
+const preisDa=x=>daten.preise.some(y=>y.produkt_id===x.produkt_id&&y.art===x.art&&Number(y.betrag)===Number(x.betrag)&&y.einheit===x.einheit&&(y.stand||null)===(x.stand||null)&&(y.projekt_id||null)===(x.projekt_id||null));
 async function karteSpeichern(k){
-  let eintrag=zielEintrag(k);
-  const merkmale=k.merkmale.filter((m,i)=>k.merkmaleAn[i]);
+  // Bricht die Verbindung mitten in einer Karte ab, macht der zweite Versuch dort weiter: kein Eintrag und keine Datei doppelt.
+  const stand=k.stand||(k.stand={eintrag:null,doks:{},preise:false,fotos:new Set()});
+  let eintrag=stand.eintrag||zielEintrag(k);
+  const merkmale=k.merkmale.filter((m,i)=>k.merkmaleAn[i]),wieder=!!stand.eintrag;
+  const angaben=()=>({kategorie:k.kategorie,name:String(k.name).trim().slice(0,200),hersteller:String(k.hersteller||'').trim().slice(0,160)||null,hersteller_id:herstellerIdFuer(k.hersteller),
+    serie:String(k.serie||'').trim().slice(0,160)||null,familie:String(k.familie||'').trim().slice(0,160)||null,beschreibung:String(k.beschreibung||'').trim().slice(0,4000)||null});
   if(!eintrag){
     const fehlend=k.fehlend.filter(f=>!merkmale.some(m=>IMP.falten(m.feld)===IMP.falten(f)));
-    const {data,error}=await sb.from('office_produkte').insert({typ:'produkt',kategorie:k.kategorie,name:String(k.name).trim().slice(0,200),
-      hersteller:String(k.hersteller||'').trim().slice(0,160)||null,hersteller_id:herstellerIdFuer(k.hersteller),serie:String(k.serie||'').trim().slice(0,160)||null,
-      familie:String(k.familie||'').trim().slice(0,160)||null,beschreibung:String(k.beschreibung||'').trim().slice(0,4000)||null,
-      farbe:/^#[0-9a-f]{6}$/i.test(k.farbe||'')?k.farbe:null,merkmale:[],fehlend:fehlend.slice(0,20),status:'geprueft'}).select('*').single();
+    const {data,error}=await sb.from('office_produkte').insert({typ:'produkt',...angaben(),
+      farbe:/^#[0-9a-f]{6}$/i.test(k.farbe||'')?k.farbe:null,merkmale:[],fehlend:fehlend.slice(0,20),
+      ...(k.paket?.seite?{quelle_url:k.paket.seite}:{}),status:k.paket&&!k.geprueft?'entwurf':'geprueft'}).select('*').single();
     if(error)throw error;
-    eintrag=data;daten.produkte.unshift(data);
+    eintrag=stand.eintrag=data;daten.produkte.unshift(data);
   }
   // Dokumente: jede Unterlage der Karte an den Eintrag (eine Unterlage für mehrere Produkte liegt bei jedem).
-  const dokId={};
+  const dokId=stand.doks;
   for(const di of k.dokumente){
-    const d=imp.dateien[di];if(!d)continue;
+    const d=imp.dateien[di];if(!d||dokId[di]||k.dokAus?.has(di))continue;
+    const liegt=schonDa(eintrag.id,d.file);if(liegt){dokId[di]=liegt.id;continue}
     const dok=await speichereDokument(eintrag.id,d.file,k.dokArt[di]||'sonstiges',d.ergebnis?.seiten||d.seiten||null,d.status==='gelesen');
     daten.dokumente.unshift(dok);dokId[di]=dok.id;
   }
   // Angaben mit dem Dokument, aus dem sie stammen; in einen vorhandenen Eintrag gemischt (gleicher Name ersetzt).
   const neu=merkmale.map(m=>({feld:String(m.feld).slice(0,60),wert:String(m.wert).slice(0,200),seite:m.seite||null,dokument_id:m.seite&&dokId[m.datei]?dokId[m.datei]:null}));
-  if(neu.length||zielEintrag(k)){
+  const link=k.paket?.seite&&!eintrag.quelle_url?{quelle_url:k.paket.seite}:{};
+  if(neu.length||wieder||zielEintrag(k)){
     const liste=zielEintrag(k)?IMP.merkmaleMischen(eintrag.merkmale,neu).liste:neu.slice(0,40);
     const felder=new Set(liste.map(m=>IMP.falten(m.feld)));
     const fehlend=[...new Set([...(eintrag.fehlend||[]),...(zielEintrag(k)?k.fehlend:[])])].filter(f=>!felder.has(IMP.falten(f))).slice(0,20);
-    const {data,error}=await sb.from('office_produkte').update({merkmale:liste,fehlend}).eq('id',eintrag.id).select('*').single();
+    const {data,error}=await sb.from('office_produkte').update({merkmale:liste,fehlend,...link,...(wieder?angaben():{})}).eq('id',eintrag.id).select('*').single();
     if(error)throw error;
     eintrag=data;daten.produkte=daten.produkte.map(p=>p.id===data.id?data:p);
   }
-  const preise=k.preise.map((x,i)=>({x,i})).filter(({i})=>k.preiseAn[i]).map(({x,i})=>({produkt_id:eintrag.id,art:k.preisArt[i]||x.art,betrag:x.betrag,
+  const preise=stand.preise?[]:k.preise.map((x,i)=>({x,i})).filter(({x,i})=>k.preiseAn[i]&&x.mwst!=='').map(({x,i})=>x.mwst!==undefined?{produkt_id:eintrag.id,art:'listenpreis_material',
+    betrag:PAK.nettoVon(x.betrag,x.mwst),einheit:x.einheit,stand:x.stand||null,quelle:String(x.quelle||'Paket').slice(0,300),
+    kommentar:[x.bezug,x.mwst==='brutto'?'aus '+zahl(x.betrag)+' € mit '+PAK.MWST+' % MwSt. gerechnet':''].filter(Boolean).join('; ').slice(0,1000)||null}:({produkt_id:eintrag.id,art:k.preisArt[i]||x.art,betrag:x.betrag,
     einheit:x.einheit,stand:x.stand||null,seite:x.seite||null,dokument_id:dokId[x.datei]||null,quelle:String(imp.dateien[x.datei]?.name||'Unterlage').slice(0,300),
     kommentar:x.bezug?String(x.bezug).slice(0,1000):null,projekt_id:k.preisArt[i]!=='listenpreis_material'&&imp.projekt?imp.projekt:null}));
-  if(preise.length){
-    const {data,error}=await sb.from('office_produkt_preise').insert(preise).select('*');
+  const neuePreise=preise.filter(x=>!preisDa(x));
+  if(neuePreise.length){
+    const {data,error}=await sb.from('office_produkt_preise').insert(neuePreise).select('*');
     if(error)throw error;
     daten.preise.unshift(...(data||[]));
   }
+  stand.preise=true;
   const foto=k.fotos[k.foto];
-  if(foto){
+  if(foto&&k.paket?.fotos){
+    // Das zuletzt gespeicherte Foto steht in der Bibliothek vorn: zuerst die anderen, dann das gewählte.
+    const mit=k.fotos.map((_,i)=>i).filter(i=>i!==k.foto).concat(k.foto).filter(i=>!k.fotosAus.has(i)&&!stand.fotos.has(i));
+    for(const i of mit){
+      const datei=await paketFoto(k.fotos[i]);
+      if(!schonDa(eintrag.id,datei))daten.dokumente.unshift(await speichereDokument(eintrag.id,datei,'bild',null,false));
+      stand.fotos.add(i);
+    }
+    bilder.delete(eintrag.id);
+  }else if(foto&&!stand.fotos.has(k.foto)){
     const name=foto.eigen?imp.dateien[foto.datei]?.name||'Foto.jpg':'Foto · '+String(imp.dateien[foto.datei]?.name||'Unterlage').replace(/\.pdf$/i,'')+' S. '+foto.seite+'.jpg';
     const datei=foto.eigen?foto.blob:new File([foto.blob],dateiname(name),{type:'image/jpeg'});
     const dok=await speichereDokument(eintrag.id,datei,'bild',null,false);
-    daten.dokumente.unshift(dok);bilder.delete(eintrag.id);
+    daten.dokumente.unshift(dok);bilder.delete(eintrag.id);stand.fotos.add(k.foto);
   }
   if(imp.projekt&&!daten.verwendungen.some(v=>v.produkt_id===eintrag.id&&v.projekt_id===imp.projekt)){
     let code=k.code||null;
