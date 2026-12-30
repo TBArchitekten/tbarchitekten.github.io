@@ -1374,12 +1374,12 @@ async function paketLesen(){
   for(const [k,nr] of gleich)k.paket.gleichWie=nr;
   const benutzt=new Set(daten.verwendungen.filter(v=>v.projekt_id===imp.projekt&&v.code).map(v=>v.code));
   imp.karten=karten.map((k,i)=>{
-    const vorhanden=k.vorhanden_id&&daten.produkte.find(e=>e.id===k.vorhanden_id&&!e.archiviert),vorschlaege=IMP.kandidaten([k],daten.produkte,{max:5});
-    if(vorhanden&&!vorschlaege.includes(vorhanden))vorschlaege.unshift(vorhanden);
+    const vorhanden=k.vorhanden_id&&daten.produkte.find(e=>e.id===k.vorhanden_id&&!e.archiviert),archiv=vorhanden?null:IMP.imArchiv(k,daten.produkte),vorschlaege=IMP.kandidaten([k],daten.produkte,{max:5});
+    if((vorhanden||archiv)&&!vorschlaege.includes(vorhanden||archiv))vorschlaege.unshift(vorhanden||archiv);
     // Der Preis der Tabelle bekommt seine Einheit erst jetzt endgültig: Die Kategorie sagt, ob nach Fläche oder Stück.
     const kategorie=KAT.has(k.kategorie)?k.kategorie:'',preise=k.preise.map(x=>x.einheitAngenommen?{...x,einheit:['bodenbelag','wandbelag','decke','fassade'].includes(kategorie)?'m²':'St'}:x);
     const pdf=k.dateien.filter(di=>imp.dateien[di].dok!=='bild');
-    const neu={...k,id:'k'+i,an:true,ziel:vorhanden?vorhanden.id:'neu',vorschlaege:vorschlaege.slice(0,6),kategorie,preise,
+    const neu={...k,id:'k'+i,an:!archiv,ziel:(vorhanden||archiv)?.id||'neu',vorschlaege:vorschlaege.slice(0,6),kategorie,preise,
       merkmaleAn:k.merkmale.map(()=>true),geprueft:false,dokAus:new Set(k.paket.fremde),preiseAn:preise.map(x=>x.mwst===undefined||!!x.mwst),preisArt:preise.map(x=>x.art),dokumente:pdf,
       dokArt:Object.fromEntries(pdf.map(di=>{const d=imp.dateien[di],gelesenAls=d.ergebnis?.dokument_art;return [di,gelesenAls&&gelesenAls!=='sonstiges'?gelesenAls:d.dok]})),
       fotos:[],foto:-1,fotosAus:new Set(),code:'',codeAuto:true,ergebnis:null};
@@ -1427,9 +1427,9 @@ async function importStarten(){
   imp.karten=gruppen.map(g=>IMP.karte(g,gelesen)).filter(Boolean).map((k,i)=>{
     const fotoDatei=di=>imp.dateien[di]?.ergebnis?.ist_produktfoto&&imp.dateien[di].file.type!=='application/pdf';
     const vorschlaege=IMP.kandidaten([k],daten.produkte,{max:5});
-    const vorhanden=k.vorhanden_id&&daten.produkte.find(e=>e.id===k.vorhanden_id&&!e.archiviert);
-    if(vorhanden&&!vorschlaege.includes(vorhanden))vorschlaege.unshift(vorhanden);
-    const karteNeu={...k,id:'k'+i,an:true,ziel:vorhanden?vorhanden.id:'neu',vorschlaege:vorschlaege.slice(0,6),
+    const vorhanden=k.vorhanden_id&&daten.produkte.find(e=>e.id===k.vorhanden_id&&!e.archiviert),archiv=vorhanden?null:IMP.imArchiv(k,daten.produkte);
+    if((vorhanden||archiv)&&!vorschlaege.includes(vorhanden||archiv))vorschlaege.unshift(vorhanden||archiv);
+    const karteNeu={...k,id:'k'+i,an:!archiv,ziel:(vorhanden||archiv)?.id||'neu',vorschlaege:vorschlaege.slice(0,6),
       kategorie:KAT.has(k.kategorie)?k.kategorie:'',
       merkmaleAn:k.merkmale.map(()=>true),preiseAn:k.preise.map(()=>true),preisArt:k.preise.map(x=>x.art),
       dokumente:k.dateien.filter(di=>!fotoDatei(di)),fotoDateien:k.dateien.filter(fotoDatei),
@@ -1560,6 +1560,9 @@ function importFirmen(){
     <div>${l.map(zeile).join('')}</div></details>`;
 }
 function zielEintrag(k){return k.ziel!=='neu'?daten.produkte.find(e=>e.id===k.ziel)||null:null}
+const zielWahl=(k,e)=>'<option value="'+esc(e.id)+'"'+(e.id===k.ziel?' selected':'')+'>'+(e.archiviert?'aus dem Archiv holen: «'+esc(e.name)+'»':'zu «'+esc(e.name)+'»'+(e.hersteller?' ('+esc(e.hersteller)+')':'')+' hinzufügen')+'</option>';
+// Was jemand archiviert hat, kommt nicht von selbst wieder: Der Haken ist aus. Mit Haken wird der alte Eintrag zurückgeholt, nicht ein zweiter angelegt.
+const ausArchiv=ziel=>ziel?.archiviert?'<b>Liegt im Archiv.</b> Mit «Übernehmen» kommt der Eintrag zurück in die Bibliothek. ':'';
 function importKarte(k){
   if(k.paket)return paketKarte(k);
   const ziel=zielEintrag(k),gemischt=ziel?IMP.merkmaleMischen(ziel.merkmale,k.merkmale.filter((m,i)=>k.merkmaleAn[i])):null;
@@ -1573,11 +1576,11 @@ function importKarte(k){
     <div class="pb-import-kopf">
       <label class="pb-check"><input type="checkbox" data-k="an"${k.an?' checked':''}${gesperrt}> <b>Übernehmen</b></label>
       <label class="pb-ziel"><span class="meta">Eintrag</span><select class="pb-input" data-k="ziel"${gesperrt}><option value="neu">neu anlegen</option>${
-        k.vorschlaege.map(e=>'<option value="'+esc(e.id)+'"'+(e.id===k.ziel?' selected':'')+'>zu «'+esc(e.name)+'»'+(e.hersteller?' ('+esc(e.hersteller)+')':'')+' hinzufügen</option>').join('')}</select></label>
+        k.vorschlaege.map(e=>zielWahl(k,e)).join('')}</select></label>
       ${zustand}
     </div>
     ${k.grund?'<p class="meta">'+esc(k.grund)+'</p>':''}
-    ${ziel?'<p class="pb-warn">Kommt zu <a href="./produktbibliothek.html?id='+esc(ziel.id)+'" target="_blank" rel="noopener">«'+esc(ziel.name)+'»</a> dazu: Dokumente, Preise, Foto und neue Angaben. Eine Angabe mit demselben Namen ersetzt die alte (unten markiert).</p>':''}
+    ${ziel?'<p class="pb-warn">'+ausArchiv(ziel)+'Kommt zu <a href="./produktbibliothek.html?id='+esc(ziel.id)+'" target="_blank" rel="noopener">«'+esc(ziel.name)+'»</a> dazu: Dokumente, Preise, Foto und neue Angaben. Eine Angabe mit demselben Namen ersetzt die alte (unten markiert).</p>':''}
     <div class="pb-import-cols">
       <div class="pb-import-foto">
         <div class="pb-swatch gross">${foto?'<img src="'+esc(foto.url)+'" alt="Gewähltes Foto">':'<span class="meta pb-ohne-foto">'+(k.fotos.length?'Kein Foto gewählt':'In den Unterlagen kein Foto gefunden')+'</span>'}</div>
@@ -1617,6 +1620,7 @@ function importKarte(k){
 const FRAGE_MWST='netto oder brutto?';
 function paketOffen(k){
   const l=PAK.offen(k).filter(x=>!(imp.paket?.angenommen&&x[1]===PAK.ANGENOMMEN));
+  if(zielEintrag(k)?.archiviert)l.push(['mute','liegt im Archiv']);
   if(k.paket.gleichWie)l.push(['att','vielleicht dasselbe wie Nr. '+k.paket.gleichWie]);
   if(!k.kategorie&&k.ziel==='neu')l.push(['att','Kategorie wählen']);
   if(k.preise.some(x=>x.mwst===''))l.push(['att',FRAGE_MWST]);
@@ -1635,7 +1639,7 @@ function paketKopf(k){
     k.ergebnis?.fehler?'<span class="chip chip-att">nicht gespeichert: '+esc(k.ergebnis.fehler)+'</span>':paketOffen(k).filter(x=>x[1]!==FRAGE_MWST).map(badge).join('');
   return `<div class="pb-paket-bild">${foto?'<img src="'+esc(foto.url)+'" alt="">':''}</div>
     <div class="pb-paket-text"><b>${esc(k.paket.nr+' · '+((ziel?ziel.name:k.name)||'ohne Namen'))}</b>
-      <span class="meta">${esc([ziel?ziel.hersteller:k.hersteller,KAT.get(ziel?.kategorie||k.kategorie)?.eins,preis,ziel?'ergänzt den vorhandenen Eintrag':''].filter(Boolean).join(' · '))}</span>
+      <span class="meta">${esc([ziel?ziel.hersteller:k.hersteller,KAT.get(ziel?.kategorie||k.kategorie)?.eins,preis,ziel&&!ziel.archiviert?'ergänzt den vorhandenen Eintrag':''].filter(Boolean).join(' · '))}</span>
       ${zustand?'<span class="pb-chips">'+zustand+'</span>':''}</div>`;
 }
 // Hat der vorhandene Eintrag schon ein Foto, bleibt es vorn: Die Fotos des Pakets kommen nur mit, wenn jemand eines wählt.
@@ -1654,8 +1658,8 @@ function paketKarte(k){
       ${p.hinweis?'<p class="meta">'+esc('Hinweis im Paket: '+p.hinweis)+'</p>':''}
       ${k.grund?'<p class="meta">'+esc(k.grund)+'</p>':''}
       <label class="pb-ziel"><span class="meta">Eintrag</span><select class="pb-input" data-k="ziel"${gesperrt}><option value="neu">neu anlegen</option>${
-        k.vorschlaege.map(e=>'<option value="'+esc(e.id)+'"'+(e.id===k.ziel?' selected':'')+'>zu «'+esc(e.name)+'»'+(e.hersteller?' ('+esc(e.hersteller)+')':'')+' hinzufügen</option>').join('')}</select></label>
-      ${ziel?'<p class="pb-warn">Dokumente, Preis, Fotos und neue Angaben kommen zu <a href="./produktbibliothek.html?id='+esc(ziel.id)+'" target="_blank" rel="noopener">«'+esc(ziel.name)+'»</a> dazu. Eine Angabe mit demselben Namen ersetzt die alte (unten markiert).</p>':''}
+        k.vorschlaege.map(e=>zielWahl(k,e)).join('')}</select></label>
+      ${ziel?'<p class="pb-warn">'+ausArchiv(ziel)+'Dokumente, Preis, Fotos und neue Angaben kommen zu <a href="./produktbibliothek.html?id='+esc(ziel.id)+'" target="_blank" rel="noopener">«'+esc(ziel.name)+'»</a> dazu. Eine Angabe mit demselben Namen ersetzt die alte (unten markiert).</p>':''}
       <div class="pb-import-cols">
         <div class="pb-import-foto">
           <div class="pb-swatch gross">${foto?'<img src="'+esc(foto.url)+'" alt="Gewähltes Foto">':'<span class="meta pb-ohne-foto">'+(k.fotos.length?hatFoto(k)?'Der Eintrag hat schon ein Foto':'Kein Foto gewählt':'Kein Foto im Paket')+'</span>'}</div>
@@ -1839,7 +1843,7 @@ async function karteSpeichern(k){
     const liste=zielEintrag(k)?IMP.merkmaleMischen(eintrag.merkmale,neu).liste:neu.slice(0,40);
     const felder=new Set(liste.map(m=>IMP.falten(m.feld)));
     const fehlend=[...new Set([...(eintrag.fehlend||[]),...(zielEintrag(k)?k.fehlend:[])])].filter(f=>!felder.has(IMP.falten(f))).slice(0,20);
-    const {data,error}=await sb.from('office_produkte').update({merkmale:liste,fehlend,...link,...(wieder?angaben():{})}).eq('id',eintrag.id).select('*').single();
+    const {data,error}=await sb.from('office_produkte').update({merkmale:liste,fehlend,...link,...(eintrag.archiviert?{archiviert:false}:{}),...(wieder?angaben():{})}).eq('id',eintrag.id).select('*').single();
     if(error)throw error;
     eintrag=data;daten.produkte=daten.produkte.map(p=>p.id===data.id?data:p);
   }

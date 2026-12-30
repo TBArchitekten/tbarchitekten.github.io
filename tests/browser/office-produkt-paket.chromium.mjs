@@ -334,6 +334,33 @@ test('Zweimal dasselbe Paket: Beim zweiten Mal findet jede Zeile ihren Eintrag, 
   }finally{await ctx.close()}
 });
 
+// Derselbe Post noch einmal (30.12.2026): Was jemand schon weggelegt hat, kommt nicht als neuer Eintrag wieder.
+test('Was im Archiv liegt, bleibt dort: ohne Haken geschieht nichts, mit Haken kommt derselbe Eintrag zurück',async()=>{
+  const {ctx,page,fehler}=await oeffne('produktbibliothek.html');
+  try{
+    await page.evaluate(()=>{const F=window.__fake,zeit=new Date().toISOString();F.db.office_produkte.push({id:'f1111111-1111-4111-8111-111111111111',typ:'produkt',kategorie:'beschlaege',name:'Griff Oval',hersteller:'Beschlag Werk',hersteller_id:null,serie:null,familie:'Türdrücker',
+      beschreibung:'Griff aus Messing.',merkmale:[{feld:'Länge',wert:'140 mm',seite:null,dokument_id:null}],fehlend:[],farbe:null,quelle_url:null,bestand:false,status:'entwurf',archiviert:true,created_by:F.UID,created_at:zeit,updated_at:zeit});F.sichern()});
+    const paket={name:'Produkte.zip',mimeType:'application/zip',buffer:zip([['Produkte.csv',KOPF+'1; Griff  OVAL; Beschlag Werk GmbH; ; 48 netto; St; ; 2026-10; Preisliste; ; ; ; ; ; \n2; Griff Rund; Beschlag Werk GmbH; ; 52 netto; St; ; 2026-10; Preisliste; ; ; ; ; ; \n']])};
+    const oeffnePaket=async()=>{await page.goto(adresse('produktbibliothek.html?neu=unterlagen'));await leser(page,{});await page.setInputFiles('#pbImportDateien',paket);
+      await page.locator('[data-meldung]',{hasText:'2 Produkte im Paket'}).waitFor();await page.click('[data-import-start]');await page.locator('h1',{hasText:'2 Produkte im Paket'}).waitFor({timeout:30000})};
+    const griffe=async()=>(await db(page)).office_produkte.filter(p=>/^Griff/.test(p.name)).map(p=>[p.name,p.archiviert]).sort(),haken=i=>karte(page,i).locator('[data-k="an"]');
+    await oeffnePaket();
+    assert.deepEqual([await haken(0).isChecked(),await haken(1).isChecked()],[false,true]);
+    assert.match(await karte(page,0).locator('[data-paket-kopf]').textContent(),/Griff Oval.*liegt im Archiv/s);assert.doesNotMatch(await karte(page,1).textContent(),/Archiv/);
+    await karte(page,0).locator('summary',{hasText:'Ansehen und ändern'}).click();
+    assert.equal(await karte(page,0).locator('[data-k="ziel"] option:checked').textContent(),'aus dem Archiv holen: «Griff Oval»');assert.match(await karte(page,0).locator('.pb-warn').textContent(),/^Liegt im Archiv\. Mit «Übernehmen» kommt der Eintrag zurück in die Bibliothek\./);
+    if(await karte(page,1).locator('[data-k="kategorie"]').inputValue()==='')await karte(page,1).locator('[data-k="kategorie"]').selectOption('beschlaege');
+    await page.locator('[data-import-speichern]',{hasText:'1 Karte übernehmen'}).click();await page.locator('[data-meldung]',{hasText:'1 Karte übernommen.'}).waitFor({timeout:20000});
+    assert.deepEqual(await griffe(),[['Griff Oval',true],['Griff Rund',false]],'der archivierte bleibt, wo er ist');
+    // Mit Haken: derselbe Eintrag, ergänzt, kein zweiter.
+    await oeffnePaket();await haken(1).uncheck();await haken(0).check();await page.locator('[data-import-speichern]',{hasText:'1 Karte übernehmen'}).click();
+    await page.locator('[data-meldung]',{hasText:'1 Karte übernommen.'}).waitFor({timeout:20000});
+    const d=await db(page),oval=d.office_produkte.find(p=>p.name==='Griff Oval');assert.deepEqual(await griffe(),[['Griff Oval',false],['Griff Rund',false]]);
+    assert.deepEqual([oval.beschreibung,oval.merkmale.map(m=>m.wert),d.office_produkt_preise.filter(x=>x.produkt_id===oval.id).map(x=>x.betrag)],['Griff aus Messing.',['140 mm'],[48]]);
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 test('Ein ZIP mit einzelnen Unterlagen ohne Tabelle ist kein Paket: Es öffnet sich wie bisher',async()=>{
   const {ctx,page,fehler}=await oeffne('produktbibliothek.html?neu=unterlagen');
   try{

@@ -69,6 +69,12 @@ await pruefe('Suchen findet den Eintrag mit Angaben, Preis und Dokumenten; ein f
   const andere = crypto.randomUUID(), r2 = await sb.from('office_produkt_ablage').insert({ dokument_id: crypto.randomUUID(), produkt_id: id, art: 'bild', name: 'x.jpg', storage_path: [andere, id, crypto.randomUUID() + '.jpg'].join('/') }).select('name'); assert.ok(r2.error, 'nur unter dem eigenen Pfad');
 });
 
+await pruefe('Im Büro archiviert: Der Eintrag bleibt im Archiv und kommt nicht als neuer wieder', async () => {
+  muss(await sb.from('office_produkte').update({ archiviert: true }).eq('id', id).select('id'));
+  const r = await t.addProducts(paket()); assert.deepEqual([r.produkte[0].stand, r.produkte[0].id, r.dateien], ['im Archiv', id, []]); assert.ok(r.im_archiv.includes('«' + name + '»'));
+  assert.equal(muss(await sb.from('office_produkte').select('id').eq('name', name)).length, 1); assert.equal((await t.searchProducts({ query: 'falte ' + marke })).anzahl, 0);
+});
+
 // Was dieser Test angelegt hat, nimmt er wieder mit: Die Tests danach zählen ihre eigenen Zeilen.
 if (id) { await sb.storage.from('office-produkte').remove(muss(await sb.from('office_produkt_dokumente').select('storage_path').eq('produkt_id', id)).map(d => d.storage_path)); await sb.from('office_produkte').update({ archiviert: true }).eq('id', id).select('id'); }
 await sb.from('office_hersteller').update({ archiviert: true }).eq('firma', firma).select('id');
