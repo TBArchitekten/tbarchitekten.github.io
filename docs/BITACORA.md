@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Vor einer großen Menge erst fragen, wo eine Grenze liegt, die niemand meldet.
 - Quedó pendiente o sin probar: die Pakete selbst; sie kommen nach der Migration über den Connector.
 - Nachtrag zu #545 (zusammengeführt um 13:04): `office-mcp` ist seit 13:05 ausgeliefert (401 ohne Anmeldung), die fünf geänderten Dateien sind live, geprüft um 13:06. Live geprüft mit einem archivierten Produkt: es blieb «im Archiv», und kein zweiter Eintrag entstand.
-- PR: (siehe Merge)
+- PR: #546
 
 ---
 
