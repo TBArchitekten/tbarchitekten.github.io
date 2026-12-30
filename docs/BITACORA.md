@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Quedó pendiente o sin probar: nichts.
 - Nachtrag zu #543: Gari hat die Migration um 12:08 bestätigt («Haz la tabla nueva :) . Tienes el sí mío»). Sie ist seit 12:08 angewendet (dort `20261230110850`, Text gleich), `office-mcp` seit 12:10 ausgeliefert (401 ohne Anmeldung). Live geprüft mit einem Paket, das schon da war: sechs Produkte «schon da», keine Datei, nichts doppelt.
 - Nachtrag zu #544 (zusammengeführt um 12:04): Die 17 geänderten Dateien sind live, geprüft um 12:07.
-- PR: (siehe Merge)
+- PR: #545
 
 ---
 
