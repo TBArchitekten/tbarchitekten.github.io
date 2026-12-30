@@ -23,6 +23,7 @@ import "../_office/vorschriften-pruefen.js";
 import "../_office/baurecht-kern.js";
 import {vorschriftenLesen} from "../_office/vorschriften-lesen.mjs";
 import {nachfragen} from "../_office/urteile.mjs";
+import {werFragt} from "../_office/konnektor.mjs";
 
 const SUPABASE_URL=(Deno.env.get("SUPABASE_URL")||"").replace(/\/$/,"");
 // The public URL pasted into Claude; the protected-resource metadata must repeat it exactly.
@@ -176,16 +177,18 @@ Deno.serve(async(req:Request)=>{
   const key=publishableKey();
   if(!SUPABASE_URL||!key)return json({error:"server_not_configured"},503);
   const sb=createClient(SUPABASE_URL,key,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false,autoRefreshToken:false}});
-  const {data,error}=await sb.auth.getUser(token);
-  if(error||!data?.user)return unauthorized();
+  const person=await werFragt(sb,token,{url:SUPABASE_URL,key});
+  if(!person)return unauthorized();
   // Only active office members with their own password, like the office pages.
-  const {data:member,error:memberError}=await sb.from("office_members").select("is_active,must_change_password").eq("user_id",data.user.id).maybeSingle();
+  const {data:member,error:memberError}=await sb.from("office_members").select("is_active,must_change_password").eq("user_id",person.id).maybeSingle();
+  // Eine App, die nur für die Muster freigegeben ist, bekommt hier eine klare Antwort statt «kein Zugang».
+  if(memberError?.code==="PT403")return json({error:"app_not_allowed",error_description:"Für diese App ist im Office der Konnektor «TBA Office Muster» vorgesehen."},403);
   if(memberError||!member?.is_active)return json({error:"not_an_active_member",error_description:"Kein aktiver Office-Zugang."},403);
   if(member.must_change_password)return json({error:"password_change_required",error_description:"Bitte zuerst im Office das Startpasswort ändern."},403);
-  const tools=createOfficeTools({sb,userId:data.user.id,extractText});
-  const akte=createOfficeAkteTools({sb,userId:data.user.id,base:tools});
+  const tools=createOfficeTools({sb,userId:person.id,extractText});
+  const akte=createOfficeAkteTools({sb,userId:person.id,base:tools});
   // Projektwissen nur mit ausdrücklicher Mitgliedschaft im Projektteam, dieselbe Prüfung wie die Projektakte.
-  const wissen=createOfficeWissenTools({sb,userId:data.user.id,scope:akte.scopedProject});
+  const wissen=createOfficeWissenTools({sb,userId:person.id,scope:akte.scopedProject});
   const recht=async(a:any)=>{
     const p=a.project?await tools.resolveProject(a.project):null;
     return vorschriftenLesen(sb,a,{K:(globalThis as any).TBA_VORSCHRIFTEN,projekt:p?{id:p.id,name:[p.number,p.name].filter(Boolean).join(" · ")}:null});

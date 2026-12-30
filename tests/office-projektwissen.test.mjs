@@ -270,7 +270,7 @@ test('Connector: Suche mit neutralisierten Filterzeichen; mindestens zwei Zeiche
 test('Connector: open_project liefert das Projektwissen; die Werkzeuge und der Ablauf «pásalo al Office» stehen in den Anweisungen',()=>{
   const ts=read('supabase/functions/office-mcp/index.ts');
   assert.match(ts,/import \{createOfficeWissenTools\} from "\.\/office-wissen\.mjs";/);
-  assert.match(ts,/const wissen=createOfficeWissenTools\(\{sb,userId:data\.user\.id,scope:akte\.scopedProject\}\);/);
+  assert.match(ts,/const wissen=createOfficeWissenTools\(\{sb,userId:person\.id,scope:akte\.scopedProject\}\);/);
   assert.match(ts,/run\(async a=>\(\{\.\.\.await akte\.openProject\(a\),projektwissen:await wissen\.uebersicht\(a\)\}\)\)/);
   for(const [name,fn,ann] of [['share_knowledge','teilen','WRITE'],['read_page','seiteLesen','READ'],['write_page','seiteSchreiben','WRITE'],
     ['record_decision','entscheidung','WRITE'],['search_knowledge','suchen','READ'],['read_contribution','beitragLesen','READ']]){

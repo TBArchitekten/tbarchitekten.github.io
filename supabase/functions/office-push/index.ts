@@ -14,6 +14,7 @@
 // Ein angemeldeter Browser holt den öffentlichen Teil mit seiner eigenen Anmeldung ({aktion:"web_schluessel"}).
 // Nie Token, Schlüssel, Adressen oder Texte ins Protokoll.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
+import {connectedApp} from "../_shared/connected-app.mjs";
 import {generateVapidKeys} from "npm:@mmmike/web-push@1.3.0/vapid";
 import {sendPushNotification,WebPushError} from "npm:@mmmike/web-push@1.3.0/send";
 import {anbieterToken,anfrage,ausgang,einordnen,endpunktErlaubt,geheimnisPasst,inhalt,jwtAusSpeicher,vapidAusSpeicher,
@@ -48,6 +49,7 @@ async function vapid(sb:any){
 async function webSchluessel(req:Request,sb:any){
   const token=/^Bearer\s+(\S+)$/i.exec(req.headers.get("authorization")||"")?.[1];
   if(!token)return antwort(401,{error:"authentication_required"},CORS);
+  if(connectedApp(token))return antwort(403,{error:"app_not_allowed"},CORS);
   const {data:benutzer,error}=await sb.auth.getUser(token);
   const uid=benutzer?.user?.id;
   if(error||!uid)return antwort(401,{error:"unauthorized"},CORS);

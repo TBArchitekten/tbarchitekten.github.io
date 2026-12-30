@@ -12,13 +12,14 @@ export function umgebung() {
   return { url, apikey, dienst: env.SERVICE_ROLE_KEY || '', secret: env.JWT_SECRET || 'super-secret-jwt-token-with-at-least-32-characters-long' };
 }
 const b64 = x => Buffer.from(typeof x === 'string' ? x : JSON.stringify(x)).toString('base64url');
-export function token({ secret }, sub) {
-  const jetzt = Math.floor(Date.now() / 1000), kopf = b64({ alg: 'HS256', typ: 'JWT' }), inhalt = b64(sub === 'dienst' ? { role: 'service_role', iat: jetzt, exp: jetzt + 3600 } : { sub, role: 'authenticated', aud: 'authenticated', iat: jetzt, exp: jetzt + 3600 });
+// app: weitere Angaben im Token, etwa {client_id, session_id} einer verbundenen App.
+export function token({ secret }, sub, app = {}) {
+  const jetzt = Math.floor(Date.now() / 1000), kopf = b64({ alg: 'HS256', typ: 'JWT' }), inhalt = b64(sub === 'dienst' ? { role: 'service_role', iat: jetzt, exp: jetzt + 3600 } : { sub, role: 'authenticated', aud: 'authenticated', iat: jetzt, exp: jetzt + 3600, ...app });
   return kopf + '.' + inhalt + '.' + createHmac('sha256', secret).update(kopf + '.' + inhalt).digest('base64url');
 }
 // hole: ein anderes fetch, etwa mit Abrissen; was dann nicht ankommt, sieht aus wie in supabase-js (Status 0).
-export function sitzung(env, sub, { hole = fetch } = {}) {
-  const { url, apikey } = env, kopf = { apikey, Authorization: 'Bearer ' + token(env, sub) };
+export function sitzung(env, sub, { hole = fetch, app = {}, koepfe = {} } = {}) {
+  const { url, apikey } = env, kopf = { apikey, Authorization: 'Bearer ' + token(env, sub, app), ...koepfe };
   const wert = v => v === null ? 'null' : String(v);
   const rufe = async (pfad, o = {}) => {
     let r; try { r = await hole(url + pfad, { ...o, headers: { ...kopf, Accept: 'application/json', ...(o.headers || {}) } }); } catch (e) { return { data: null, error: { code: '', message: e.name + ': ' + e.message }, status: 0 }; }
@@ -50,6 +51,7 @@ export function sitzung(env, sub, { hole = fetch } = {}) {
     rpc: (name, args) => rufe('/rest/v1/rpc/' + name, { method: 'POST', body: JSON.stringify(args || {}), headers: { 'Content-Type': 'application/json' } }),
     storage: { from: bucket => ({
       upload: async (pfad, file, o = {}) => rufe('/storage/v1/object/' + bucket + '/' + pfad, { method: 'POST', body: Buffer.from(await file.arrayBuffer()), headers: { 'Content-Type': o.contentType || 'application/octet-stream' } }),
+      download: async pfad => { const r = await hole(url + '/storage/v1/object/' + bucket + '/' + pfad, { headers: kopf }); return r.ok ? { data: await r.blob(), error: null } : { data: null, error: { code: String(r.status), message: (await r.text()).slice(0, 200) } }; },
       remove: async pfade => rufe('/storage/v1/object/' + bucket, { method: 'DELETE', body: JSON.stringify({ prefixes: pfade }), headers: { 'Content-Type': 'application/json' } })
     }) }
   };
