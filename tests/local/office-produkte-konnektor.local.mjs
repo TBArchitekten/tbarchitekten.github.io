@@ -36,11 +36,17 @@ await pruefe('Aufnehmen: Eintrag als Entwurf, Hersteller im Katalog, je Datei ei
   const [h] = muss(await sb.from('office_hersteller').select('*').eq('id', e.hersteller_id)); assert.deepEqual([h.firma, h.kategorien, h.website], [firma, ['kamine'], 'https://lamellenhaus.invalid']);
 });
 
-await pruefe('Die Dateien gehen ohne Anmeldung an ihre Adresse; was fehlt, wird genannt; danach zeigt jede Angabe auf ihr Dokument', async () => {
-  const [pdf, vorn, zweites] = erste.dateien; for (const d of [pdf, vorn]) { const r = await hoch(d); assert.ok(r.ok, d.name + ' ' + r.status + ' ' + (await r.text()).slice(0, 200)); }
-  const halb = await t.addProductFiles({ dateien: erste.dateien }); assert.deepEqual([halb.gespeichert, halb.nicht_angekommen], [2, ['Falte eingebaut.jpg']]);
-  assert.ok((await hoch(zweites)).ok); assert.ok(!(await hoch(vorn)).ok, 'eine Datei wird nicht überschrieben');
-  const ganz = await t.addProductFiles({ text: JSON.stringify({ dateien: erste.dateien.map(({ url: _, ...d }) => d) }) }); assert.deepEqual([ganz.gespeichert, ganz.schon_da], [1, 2]);
+await pruefe('Die Dateien gehen ohne Anmeldung an ihre Adresse; eingetragen wird, was da ist, ohne sie aufzuzählen; danach zeigt jede Angabe auf ihr Dokument', async () => {
+  const [pdf, vorn, zweites] = erste.dateien; assert.deepEqual([pdf.produkt, pdf.name, pdf.mime], [name, 'Datenblatt Falte.pdf', 'application/pdf']);
+  assert.equal(muss(await sb.from('office_produkt_ablage').select('name').eq('produkt_id', id)).length, 3);
+  for (const d of [pdf, zweites]) { const r = await hoch(d); assert.ok(r.ok, d.name + ' ' + r.status + ' ' + (await r.text()).slice(0, 200)); }
+  const halb = await t.addProductFiles(); assert.deepEqual([halb.gespeichert, halb.nicht_angekommen, halb.produkte.length], [2, ['Falte.jpg'], 1]);
+  // Derselbe Aufruf gibt für das, was fehlt, eine neue Adresse zum selben Platz.
+  const noch = await t.addProducts(paket()); assert.deepEqual([noch.produkte[0].stand, noch.dateien.map(d => d.name)], ['schon da', ['Falte.jpg']]); assert.equal(new URL(noch.dateien[0].url).pathname, new URL(vorn.url).pathname);
+  assert.ok((await hoch(noch.dateien[0])).ok); assert.ok(!(await hoch(pdf)).ok, 'eine Datei wird nicht überschrieben');
+  const ganz = await t.addProductFiles(); assert.deepEqual([ganz.gespeichert, ganz.nicht_angekommen], [1, undefined]); assert.match((await t.addProductFiles()).hinweis, /Es wartet keine Datei/);
+  assert.deepEqual(muss(await sb.from('office_produkt_ablage').select('name').eq('produkt_id', id)), []);
+  const bilder = muss(await sb.from('office_produkt_dokumente').select('name').eq('produkt_id', id).eq('art', 'bild').order('created_at', { ascending: false })); assert.deepEqual(bilder.map(b => b.name), ['Falte.jpg', 'Falte eingebaut.jpg'], 'das erste Foto steht vorn, auch wenn es später kam');
   const doks = muss(await sb.from('office_produkt_dokumente').select('*').eq('produkt_id', id)), blatt = doks.find(d => d.art === 'datenblatt'), [e] = await eintrag();
   assert.deepEqual([doks.length, blatt.size_bytes, blatt.mime_type, blatt.seiten, !!blatt.gelesen_am], [3, PDF.length, 'application/pdf', 3, true]);
   assert.equal(e.merkmale.find(m => m.feld === 'Gewicht').dokument_id, blatt.id); assert.equal(e.merkmale.find(m => m.feld === 'Brennstoff').dokument_id, null);
@@ -60,10 +66,10 @@ await pruefe('Noch einmal dasselbe: nichts doppelt. Was ein Mensch geprüft hat,
 await pruefe('Suchen findet den Eintrag mit Angaben, Preis und Dokumenten; ein fremder Pfad wird nicht eingetragen', async () => {
   const r = await t.searchProducts({ query: 'falte ' + marke, kategorie: 'kamine' }); assert.equal(r.anzahl, 1);
   assert.deepEqual([r.produkte[0].preise_netto[0].betrag, r.produkte[0].dokumente.length, r.produkte[0].stand], [1240, 3, 'geprüft']);
-  const fremd = { ...erste.dateien[0], pfad: erste.dateien[0].pfad.replace(A, crypto.randomUUID()) }; await assert.rejects(t.addProductFiles({ dateien: [fremd] }), /passt nicht zu dem, was add_products genannt hat/);
+  const andere = crypto.randomUUID(), r2 = await sb.from('office_produkt_ablage').insert({ dokument_id: crypto.randomUUID(), produkt_id: id, art: 'bild', name: 'x.jpg', storage_path: [andere, id, crypto.randomUUID() + '.jpg'].join('/') }).select('name'); assert.ok(r2.error, 'nur unter dem eigenen Pfad');
 });
 
 // Was dieser Test angelegt hat, nimmt er wieder mit: Die Tests danach zählen ihre eigenen Zeilen.
-if (id) { await sb.storage.from('office-produkte').remove(erste.dateien.map(d => d.pfad)); await sb.from('office_produkte').update({ archiviert: true }).eq('id', id).select('id'); }
+if (id) { await sb.storage.from('office-produkte').remove(muss(await sb.from('office_produkt_dokumente').select('storage_path').eq('produkt_id', id)).map(d => d.storage_path)); await sb.from('office_produkte').update({ archiviert: true }).eq('id', id).select('id'); }
 await sb.from('office_hersteller').update({ archiviert: true }).eq('firma', firma).select('id');
 console.log(zahl + ' geprüft');

@@ -15,6 +15,8 @@ test('Ein gutes Paket geht durch: Preis auf den Cent, Quelle ist das Dokument, l
   assert.deepEqual([p.name,p.beschreibung,p.serie,p.fehlend],['Lamella Plan',null,null,['Preis']]);
   assert.deepEqual(p.preise,[{art:'listenpreis_material',betrag:1190,einheit:'St',stand:'2026-10-01',kommentar:null,seite:1,datei:'Datenblatt.pdf',quelle:'Datenblatt.pdf'}]);
   assert.deepEqual([h.firma,h.website,h.telefon],['Wärmewerk','https://waermewerk.invalid',null]);
+  // «m2» geschrieben, m² gemeint.
+  assert.deepEqual(['m2','m3','m²','St'].map(einheit=>pruefePaket({produkte:[{...gut,preise:[{betrag:9,einheit,quelle:'Preisliste'}]}]}).produkte[0].preise[0].einheit),['m²','m³','m²','St']);
 });
 
 test('Alles, was nicht passt, steht auf einmal da, und geschrieben ist noch nichts',()=>{
@@ -35,17 +37,21 @@ test('Felder oder derselbe Inhalt als Text; anderes ist kein Paket',()=>{
 });
 
 test('Klappt ein Produkt nicht, kommen die anderen trotzdem, und derselbe Aufruf macht dort weiter',async()=>{
-  const zeilen={office_produkte:[],office_hersteller:[],office_produkt_dokumente:[],office_produkt_preise:[]};let bricht='Kugel';
+  const zeilen={office_produkte:[],office_hersteller:[],office_produkt_dokumente:[],office_produkt_preise:[],office_produkt_ablage:[]};let bricht='Kugel';
   const sb={from:t=>{const q={w:[],n:null};const k={select:()=>k,eq:(a,b)=>{q.w.push(z=>z[a]===b);return k},order:()=>k,limit:()=>k,range:()=>k,single:()=>{q.eins=true;return k},insert:v=>{q.neu=[].concat(v);return k},update:v=>{q.auf=v;return k},
     then:(ja,nein)=>Promise.resolve().then(()=>{
       if(q.neu){if(q.neu.some(z=>z.name===bricht))return {data:null,error:{message:'abgerissen'}};const l=q.neu.map(z=>({id:'x'+zeilen[t].length,archiviert:false,...z}));zeilen[t].push(...l);return {data:q.eins?l[0]:l,error:null}}
       const l=zeilen[t].filter(z=>q.w.every(f=>f(z)));if(q.auf)for(const z of l)Object.assign(z,q.auf);return {data:q.eins?l[0]:l,error:null}}).then(ja,nein)};return k},
+    rpc:async n=>({data:n==='office_produkt_dateien_eintragen'?{gespeichert:0,produkte:[],fehlt:zeilen.office_produkt_ablage.map(z=>z.name)}:null,error:null}),
     storage:{from:()=>({createSignedUploadUrl:async pfad=>({data:{signedUrl:'https://ablage.invalid/'+pfad},error:null})})}};
   const t=createOfficeProdukteTools({sb,userId:'11111111-1111-4111-8111-111111111111'}),laut=console.error;console.error=()=>{};
   try{
     const paket={hersteller:[{firma:'Wärmewerk'}],produkte:[{...gut,name:'Kugel'},gut]},r=await t.addProducts(paket);
     assert.deepEqual([r.nicht_abgelegt,r.produkte.map(p=>p.name),r.dateien.length],[['Kugel'],['Lamella Plan'],1]);assert.equal(zeilen.office_produkte[0].status,'entwurf');
     bricht='';const zwei=await t.addProducts(paket);assert.deepEqual(zwei.produkte.map(p=>p.stand),['neu','schon da']);assert.equal(zeilen.office_produkte.length,2);assert.equal(zeilen.office_hersteller.length,1);assert.equal(zeilen.office_produkt_preise.length,2);
+    // Was noch nicht angekommen ist, behält seinen Platz: dieselbe Adresse, nichts steht zweimal in der Liste.
+    assert.equal(zeilen.office_produkt_ablage.length,2);assert.equal(zwei.dateien.find(d=>d.produkt==='Lamella Plan').url,r.dateien[0].url);assert.deepEqual(Object.keys(r.dateien[0]),['produkt','name','mime','url']);
+    const e=await t.addProductFiles();assert.deepEqual([e.gespeichert,e.nicht_angekommen],[0,['Datenblatt.pdf','Datenblatt.pdf']]);zeilen.office_produkt_ablage=[];assert.match((await t.addProductFiles()).hinweis,/Es wartet keine Datei/);
   }finally{console.error=laut}
 });
 

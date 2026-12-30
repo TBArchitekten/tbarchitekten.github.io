@@ -148,15 +148,18 @@ const herstellerIdBeim=(name,e)=>herstellerIdFuer(name)||(e&&String(name||'').tr
 // «+49 (0)821 …»: Die Null in der Klammer wählt man nur im Inland.
 const telVon=t=>{const nr=(String(t||'').match(/\+?[\d\s/().-]{6,}/)||[''])[0].replace(/^(\s*(?:\+|00).*?)\(0\)/,'$1').replace(/[^\d+]/g,'');return nr.length>=6?'tel:'+nr:''};
 // Ein Kontakt im Text, etwa «Vertrieb in Deutschland: Firma, Tel. +49 …, E-Mail»: E-Mail und Telefon zum Antippen.
+const kontaktLinks=t=>esc(t).replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,m=>'<a href="mailto:'+m+'">'+m+'</a>').replace(/\+\d[\d\s/().-]{6,}\d/g,m=>'<a href="'+telVon(m)+'">'+m+'</a>');
 // Eine Notiz mit ihren Links: angezeigt ohne https:// und ohne die Zeichen, die nach der Adresse zum Satz gehören.
 const notizLinks=t=>esc(t).replace(/https:\/\/[^\s<]+[^\s<.,;:)«»]/g,m=>'<a href="'+m+'" target="_blank" rel="noopener noreferrer">'+m.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,'')+'</a>');
-const kontaktLinks=t=>esc(t).replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,m=>'<a href="mailto:'+m+'">'+m+'</a>').replace(/\+\d[\d\s/().-]{6,}\d/g,m=>'<a href="'+telVon(m)+'">'+m+'</a>');
 const ersteMail=t=>(String(t||'').match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)||[''])[0];
-// Kurzer Kontakt auf der Karte: erste Telefonnummer, erste E-Mail, Link ins Katalogblatt.
+// Kurzer Kontakt auf der Karte: Telefon und E-Mail von derselben Stelle, zuerst wer in Deutschland sitzt; dazu der Link ins Katalogblatt.
 function kontaktKurz(e){
   const h=firmaVon(e);if(!h)return '';
-  // Hat die Firma selbst keine Nummer, die ihres Vertriebs.
-  const nummer=telVon(h.telefon)?String(h.telefon).split(/[;\n]/)[0].replace(/\s*\((?!0\)).*$/,'').trim():/\+\d[\d\s/().-]{6,}\d/.exec(h.ansprechpartner||'')?.[0]||'',tel=telVon(nummer),mail=ersteMail(h.email)||ersteMail(h.ansprechpartner),teile=[];
+  const eigen={nummer:telVon(h.telefon)?String(h.telefon).split(/[;\n]/)[0].replace(/\s*\((?!0\)).*$/,'').trim():'',mail:ersteMail(h.email)},
+    vertrieb={nummer:/\+\d[\d\s/().-]{6,}\d/.exec(h.ansprechpartner||'')?.[0]||'',mail:ersteMail(h.ansprechpartner)},
+    ganz=x=>!!(x.nummer&&x.mail),hier=x=>/^tel:(\+49|0049|0[1-9])/.test(telVon(x.nummer)),
+    nimmVertrieb=ganz(vertrieb)&&(!ganz(eigen)||hier(vertrieb)&&!hier(eigen)),
+    {nummer,mail}=nimmVertrieb?vertrieb:{nummer:eigen.nummer||vertrieb.nummer,mail:eigen.mail||vertrieb.mail},tel=telVon(nummer),teile=[];
   if(tel)teile.push('<a href="'+esc(tel)+'">'+esc(nummer)+'</a>');
   if(mail)teile.push('<a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a>');
   teile.push('<a href="./herstellerkatalog.html?id='+esc(h.id)+'">Kontakt</a>');
