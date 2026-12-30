@@ -50,6 +50,17 @@ function gleicheFirma(a,b){
   const kern=t=>t.split(' ').filter(w=>!GATTUNG.has(w))[0]||'',wx=kern(x),wy=kern(y);return wx.length>=4&&wx===wy;
 }
 
+// Welche Firma gemeint ist: die mit genau diesem Namen, sonst die eine ähnliche («Muster» → «Muster Vertriebs GmbH»). Nennen beide eine
+// Website und ist es nicht dieselbe («muster.de», «muster-bad.de»), sind es zwei Firmen; bei zwei ähnlichen entscheidet niemand.
+function seitenName(u){try{const t=new URL(u).hostname.toLowerCase().split('.');return t.length>2&&/^(co|com|org|net)$/.test(t.at(-2))?t.at(-3):t.at(-2)||''}catch{return ''}}
+function firmaZu(liste,name,website){
+  const n=falten(name),kurz=firma(name);if(!n)return null;
+  const da=(liste||[]).filter(f=>f?.firma&&!f.archiviert),genau=da.find(f=>falten(f.firma)===n);if(genau)return genau;
+  const gleich=kurz?da.filter(f=>firma(f.firma)===kurz):[];if(gleich.length===1)return gleich[0];
+  const seite=seitenName(website),nah=da.filter(f=>{const s=seitenName(f.website);return gleicheFirma(f.firma,name)&&!(seite&&s&&s!==seite)});
+  return nah.length===1?nah[0]:null;
+}
+
 // ---------- Dateien ----------
 /** Wie eine Datei gelesen wird: als Datei (bis 8 MB), als Text der Seiten (größeres PDF) oder verkleinert (großes Bild). */
 function dateiPlan(f){
@@ -256,6 +267,6 @@ function naechsterFreierCode(kurz,benutzt){
   return '';
 }
 
-return Object.freeze({MAX_LESEN,MAX_DATEI,MAX_DATEIEN,MIMES,falten,woerter,gleicheFirma,dateiPlan,seitenText,bildBoxen,waehleBoxen,
+return Object.freeze({MAX_LESEN,MAX_DATEI,MAX_DATEIEN,MIMES,falten,woerter,gleicheFirma,firmaZu,dateiPlan,seitenText,bildBoxen,waehleBoxen,
   erwaehnungsSeiten,aehnlichkeit,kandidaten,imArchiv,ordnenEingabe,gruppenOhneKi,karte,merkmaleMischen,naechsterFreierCode});
 });

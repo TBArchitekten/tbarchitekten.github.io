@@ -160,15 +160,8 @@ const eigeneProjekte=()=>daten.projekte.filter(darfProjekt);
 
 // ---------- Hersteller aus dem Katalog ----------
 const firmaVon=e=>e?.hersteller_id?daten.hersteller.find(h=>h.id===e.hersteller_id)||null:null;
-const normFirma=t=>String(t||'').toLowerCase().replace(/®|™/g,'').replace(/\b(gmbh|co|kg|ag|se|srl|s\.r\.l|ohg|e\.?\s?k)\b\.?/g,' ').replace(/[^a-z0-9äöüß]+/g,' ').trim();
 // Firma zum Herstellernamen: erst gleich geschrieben, sonst eindeutig am ersten eigenen Wort (z. B. «Geberit» → «Geberit Vertriebs GmbH»).
-function herstellerIdFuer(name){
-  const n=normFirma(name);if(!n)return null;
-  const aktiv=daten.hersteller.filter(h=>!h.archiviert);
-  const gleich=aktiv.filter(h=>normFirma(h.firma)===n);if(gleich.length===1)return gleich[0].id;
-  const passend=aktiv.filter(h=>IMP.gleicheFirma(h.firma,name));
-  return passend.length===1?passend[0].id:null;
-}
+const herstellerIdFuer=(name,website)=>IMP.firmaZu(daten.hersteller,name,website)?.id||null;
 // Beim Bearbeiten bleibt die Verknüpfung, solange der Name gleich bleibt, auch wenn keine Firma eindeutig passt.
 const herstellerIdBeim=(name,e)=>herstellerIdFuer(name)||(e&&String(name||'').trim()===String(e.hersteller||'').trim()?e.hersteller_id||null:null);
 // «+49 (0)821 …»: Die Null in der Klammer wählt man nur im Inland.
@@ -294,7 +287,9 @@ function hinweiseFuer(liste){
 }
 const KOPIE_TEXT='Gleicher Betrag in mehreren Kostenberechnungen: vermutlich ein übernommener Ansatz, kein neu ermittelter Preis. Er zählt als eine Quelle.';
 function haeufigste(liste){const z=new Map();for(const x of liste)z.set(x,(z.get(x)||0)+1);let best=liste[0]||'m²',n=0;for(const [k,v] of z)if(v>n){best=k;n=v}return best}
-function dokumenteVon(e){return daten.dokumente.filter(d=>d.produkt_id===e.id)}
+// In der Reihenfolge der Karte: Das Foto, das dort steht, ist das erste (shared/bildfarbe.js).
+const FOTO=window.TBA_PRODUKTFOTO;
+function dokumenteVon(e){return FOTO.reihe(daten.dokumente.filter(d=>d.produkt_id===e.id))}
 function verwendungenVon(e){return daten.verwendungen.filter(v=>v.produkt_id===e.id)}
 // Ob und wo der Eintrag ausgewählt ist (nicht, woher der Preis stammt: das sagt die Zeile darüber).
 function verwendungsZeile(e){
@@ -333,8 +328,8 @@ function texturVon(e){
 }
 function texturGroesse(bild){return bild.startsWith('linear-gradient(90deg,rgba(255,255,255')?'60px 60px':bild.startsWith('radial')?'37px 41px,29px 31px':''}
 async function ladeBilder(liste){
-  const wahl=new Map();
-  for(const d of daten.dokumente)if(d.art==='bild'&&!wahl.has(d.produkt_id)&&liste.some(e=>e.id===d.produkt_id))wahl.set(d.produkt_id,d.storage_path);
+  const wahl=new Map(),welche=new Set(liste.map(e=>e.id));
+  for(const d of FOTO.reihe(daten.dokumente.filter(d=>d.art==='bild'&&welche.has(d.produkt_id))))if(!wahl.has(d.produkt_id))wahl.set(d.produkt_id,d.storage_path);
   if(!wahl.size)return;
   // Zweihundert auf einmal: Die Bibliothek darf groß werden.
   const pfade=[...wahl.values()],stapel=[];for(let i=0;i<pfade.length;i+=200)stapel.push(pfade.slice(i,i+200));
@@ -350,21 +345,37 @@ function swatch(e,klasse='pb-swatch'){
 }
 // Ein Produkt vor glattem Grund ist in der Karte ganz zu sehen, und sein Grund läuft bis an ihren Rand weiter; ein Raum füllt sie und
 // darf angeschnitten werden (30.12.2026: Von Armaturen und Heizkörpern war nur die Mitte zu sehen). Glatt heißt: Der Rand hat eine Farbe.
-function glatterGrund(img){
+// Ein hohes Foto verliert beim Füllen bis zur Hälfte. Ginge der Schnitt durch das Produkt und sind die Kanten ruhig, an denen es in der
+// Karte endet (eine Wand, auch mit Bodenlinie, oder ein Verlauf), ist es ebenfalls ganz zu sehen: Jede Kante läuft mit ihren Farben weiter.
+// Ein Belag ist eine Fläche und füllt die Karte.
+const FLAECHEN=new Set(['bodenbelag','wandbelag','decke','fassade']);
+function kartenGrund(img,flaeche){
   try{
     const n=32,c=document.createElement('canvas');c.width=c.height=n;
     const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,n,n);
     const d=x.getImageData(0,0,n,n).data,farbe=(a,b)=>[...d.slice(4*(b*n+a),4*(b*n+a)+3)],reihe=[...Array(n).keys()];
     const quer=reihe.flatMap(i=>[farbe(i,0),farbe(i,n-1)]),hoch=reihe.flatMap(i=>[farbe(0,i),farbe(n-1,i)]),rand=[...quer,...hoch];
     const mitte=l=>[0,1,2].map(k=>l.map(p=>p[k]).sort((a,b)=>a-b)[l.length>>1]),m=mitte(rand);
-    if(rand.filter(p=>p.every((v,k)=>Math.abs(v-m[k])<=18)).length<rand.length*.92)return '';
     // Weitergemalt wird neben dem Foto, wo es schmaler ist als die Karte, sonst darüber und darunter: Die Farbe kommt von dieser Kante.
-    const f=img.parentElement;return 'rgb('+mitte(img.naturalWidth/img.naturalHeight<f.clientWidth/f.clientHeight?hoch:quer).join(',')+')';
+    const f=img.parentElement,b=img.naturalWidth,h=img.naturalHeight,anteil=b/h/(f.clientWidth/f.clientHeight),schmal=anteil<1;
+    if(rand.filter(p=>p.every((v,k)=>Math.abs(v-m[k])<=18)).length>=rand.length*.92)return 'rgb('+mitte(schmal?hoch:quer).join(',')+')';
+    if(flaeche||anteil>.75&&anteil<1.33)return '';
+    const nah=(p,q)=>p.every((v,k)=>Math.abs(v-q[k])<=14),spruenge=l=>l.filter((p,i)=>i&&!nah(p,l[i-1])).length,weg=Math.round(n*(1-(schmal?anteil:1/anteil))/2);
+    const linien=l=>l.map(a=>reihe.map(i=>schmal?farbe(i,a):farbe(a,i))),kanten=[0,n-1].map(a=>reihe.map(i=>schmal?farbe(a,i):farbe(i,a)));
+    if(!linien([weg,n-1-weg]).some(l=>spruenge(l)>1)||kanten.some(l=>spruenge(l)>5))return '';
+    return [0,1].map(a=>{
+      // Die Kante selbst, nicht der breite Streifen von eben: Sonst sieht man, wo das Foto aufhört.
+      const s=schmal?b*.012:h*.012;if(schmal)x.drawImage(img,a?b-s:0,0,s,h,0,0,1,n);else x.drawImage(img,0,a?h-s:0,b,s,0,0,n,1);
+      const e=x.getImageData(0,0,schmal?1:n,schmal?n:1).data,l=reihe.map(i=>[...e.slice(4*i,4*i+3)]);
+      // Berührt das Produkt die Kante, zieht es keinen Streifen: Was dort nur kurz anders ist, zählt nicht.
+      for(let i=1;i<n;i++)if(!nah(l[i],l[i-1])){const zurueck=l.findIndex((p,q)=>q>i&&q<=i+5&&nah(p,l[i-1]));for(let q=i;q<zurueck;q++)l[q]=l[i-1]}
+      return 'linear-gradient(to '+(schmal?'bottom':'right')+','+l.map((p,i)=>'rgb('+p.join(',')+') '+((i+.5)/n*100).toFixed(1)+'%').join(',')+') '+(schmal?(a?'right':'left')+'/50.5% 100%':(a?'bottom':'top')+'/100% 50.5%')+' no-repeat';
+    }).join(',');
   }catch{return ''}
 }
 function passeBilderEin(el){
   el.querySelectorAll('.pb-swatch img[data-bild]').forEach(img=>{
-    const tu=()=>{const s=img.closest('.pb-swatch'),grund=img.naturalWidth&&s?glatterGrund(img):'';if(s){s.classList.toggle('ganz',!!grund);s.style.backgroundColor=grund}};
+    const flaeche=FLAECHEN.has(daten.produkte.find(p=>p.id===img.dataset.bild)?.kategorie),tu=()=>{const s=img.closest('.pb-swatch'),grund=img.naturalWidth&&s?kartenGrund(img,flaeche):'';if(s){s.classList.toggle('ganz',!!grund);s.style.background=grund}};
     img.addEventListener('load',tu);if(img.complete&&img.naturalWidth)tu();
     // Die Adresse eines Bildes gilt eine Stunde: Wer später weiterblättert, bekommt eine neue.
     img.addEventListener('error',async()=>{const e=daten.produkte.find(p=>p.id===img.dataset.bild);if(!e)return;await ladeBilder([e]);const url=bilder.get(e.id);if(url&&img.isConnected){img.removeAttribute('crossorigin');img.src=url}},{once:true});
@@ -603,7 +614,7 @@ function renderProdukt(e){
     <div class="pb-cols pb-blatt">
       <div class="pb-side">
         ${swatch(e,'pb-swatch gross')}
-        ${doks.filter(d=>d.art==='bild').length>1?'<div class="pb-thumbs" role="group" aria-label="Fotos" data-fotos></div>':''}
+        ${doks.filter(d=>d.art==='bild').length>1?'<div class="pb-thumbs" role="group" aria-label="Fotos" data-fotos></div><button type="button" class="btn" data-foto-vorn hidden>Dieses Foto auf der Karte zeigen</button>':''}
         <label class="btn">${doks.some(d=>d.art==='bild')?'Weiteres Foto':'Foto hinzufügen'}<input type="file" class="pb-datei" accept="image/jpeg,image/png,image/webp" data-foto></label>
         ${e.beschreibung?'<section class="card pb-box pb-worum"><p>'+esc(e.beschreibung)+'</p></section>':''}
         ${herstellerBox(e)}
@@ -675,13 +686,22 @@ function heizBox(merkmale){
       h.zeilen.map(z=>'<tr><td>'+z.v+' / '+z.r+' °C</td>'+z.werte.map(w=>'<td class="num">'+(w.blatt?'<b>'+esc(zahl(w.watt))+' W</b>':esc(zahl(w.watt))+' W')+'</td>').join('')+'</tr>').join('')}</tbody></table></div>
     <p class="meta">Fett steht, was das Datenblatt nennt; der Rest ist gerechnet, ${esc(woher)}. Für die Auslegung gilt die Berechnung der Fachplanung.</p></section>`;
 }
-// Mehrere Fotos eines Produkts: das neueste steht vorn (und auf der Karte), die anderen zum Antippen darunter.
+// Mehrere Fotos eines Produkts: Vorn steht das der Karte, die anderen zum Antippen darunter; jedes lässt sich nach vorn holen (30.12.2026).
 async function zeigeFotos(e,fotos){
   const {data}=await sb.storage.from(BUCKET).createSignedUrls(fotos.map(d=>d.storage_path),900);
   const el=root.querySelector('[data-fotos]'),gross=root.querySelector('.pb-swatch.gross img');if(!el||!gross)return;
   const url=new Map((data||[]).filter(x=>x.signedUrl).map(x=>[x.path,x.signedUrl])),da=fotos.filter(d=>url.has(d.storage_path));
   el.innerHTML=da.map((d,i)=>'<button type="button" class="pb-thumb" aria-pressed="'+!i+'" title="'+esc(d.name)+'"><img src="'+esc(url.get(d.storage_path))+'" alt="Foto '+(i+1)+'"></button>').join('');
-  el.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>{gross.src=url.get(da[i].storage_path);el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
+  const vorn=root.querySelector('[data-foto-vorn]');let gewaehlt=0;
+  el.querySelectorAll('button').forEach((b,i)=>b.addEventListener('click',()=>{gewaehlt=i;if(vorn)vorn.hidden=!i;gross.src=url.get(da[i].storage_path);el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));
+  vorn?.addEventListener('click',()=>{const d=da[gewaehlt];if(d&&!vorn.disabled){vorn.disabled=true;void fotoNachVorn(e,d).finally(()=>{vorn.disabled=false})}});
+}
+// Das Foto der Karte steht auch in der Mustermappe, im Modell und in Pages, solange dort niemand ein anderes gewählt hat.
+async function fotoNachVorn(e,d){
+  const {data,error}=await sb.rpc('office_produkt_foto_vorn',{p_dokument:d.id});
+  if(error||!data){meldung('Das Foto konnte nicht nach vorn geholt werden'+(error?.message?': '+error.message:'.'),'warn');return}
+  const x=daten.dokumente.find(y=>y.id===d.id);if(x)x.vorn_seit=data;bilder.delete(e.id);await ladeBilder([e]);
+  renderProdukt(e);meldung('Dieses Foto steht jetzt auf der Karte.');
 }
 // ---------- Kennwerte aus eigenen Projekten (Datenpool der Kostenberechnungen, 01.12.2026) ----------
 // Gari fragte am 01.12.2026, ob die Preise beim Anlegen von selbst verknüpft werden. Das Produktblatt sucht in allen Kostenberechnungen
@@ -1411,7 +1431,7 @@ async function paketLesen(){
     return neu;
   });
   imp.paket.angenommen=imp.karten.length>1&&imp.karten.every(k=>k.paket.unsicher&&PAK.angenommen(k.paket));
-  imp.paket.firmen=PAK.firmen(zeilen,name=>{const id=herstellerIdFuer(name);return id?daten.hersteller.find(h=>h.id===id):null});
+  imp.paket.firmen=PAK.firmen(zeilen,(name,website)=>IMP.firmaZu(daten.hersteller,name,website));
   imp.ohneKarte=[];
   meldung('Die Fotos werden geholt …','info');
   await fotosSammeln();
@@ -1814,7 +1834,7 @@ async function karteUmKarte(){
 async function firmenSpeichern(karten){
   let neu=0,mehr=0;const nicht=[];
   for(const f of imp.paket.firmen){
-    const ihre=karten.filter(k=>k.ziel==='neu'?IMP.gleicheFirma(k.hersteller,f.firma)||IMP.falten(k.hersteller)===IMP.falten(f.firma):f.nrn.includes(k.paket.nr));
+    const ihre=karten.filter(k=>k.ziel==='neu'?IMP.firmaZu(imp.paket.firmen,k.hersteller)===f:f.nrn.includes(k.paket.nr));
     if(!f.an||f.fertig||!ihre.length)continue;
     const felder=Object.fromEntries(f.ergaenzt.map(([k,,w])=>[k,w])),kategorien=[...new Set(ihre.map(k=>zielEintrag(k)?.kategorie||k.kategorie).filter(k=>KAT.has(k)))];
     const alt=f.id?daten.hersteller.find(h=>h.id===f.id):null;

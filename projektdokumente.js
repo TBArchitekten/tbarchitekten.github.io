@@ -2629,10 +2629,11 @@ async function mappeLaden(v,{neu=false}={}){
   if(fehlen.length){
     const [pr,dk]=await Promise.all([
       sb.from('office_produkte').select(PRODUKT_VOLL).in('id',fehlen),
-      sb.from('office_produkt_dokumente').select('id,produkt_id,art,name,storage_path,created_at').in('produkt_id',fehlen).eq('art','bild').order('created_at')]);
+      sb.from('office_produkt_dokumente').select('*').in('produkt_id',fehlen).eq('art','bild')]);
     if(pr.error)throw pr.error;
     for(const p of pr.data||[])mm.produkte.set(p.id,p);
-    for(const id of fehlen)mm.fotos.set(id,(dk.data||[]).filter(d=>d.produkt_id===id));
+    // Ohne eigene Wahl zeigt die Mappe das Foto der Karte in der Produktbibliothek (shared/bildfarbe.js).
+    const fotos=window.TBA_PRODUKTFOTO.reihe(dk.data);for(const id of fehlen)mm.fotos.set(id,fotos.filter(d=>d.produkt_id===id));
   }
   await grundrisseLaden(v,neu).catch(e=>{console.warn('Mustermappe · Grundrisse',e?.message);mm.grundrisse=mm.grundrisse||[]});
   const pf=M.allePfade(mappeJetzt(v));
@@ -3165,8 +3166,8 @@ async function kandidatHinzu(v,z,produktId){
   const t=vorher('Kandidat '+p.name+' hinzugefügt',[z]);
   if(!setze('entscheidungsliste',z,'optionen',[...K.optionen(z.daten),M.kandidat(K.optionen(z.daten),p,{produkt:Z.produktText(p,ver)})]))return;
   nachher(t);
-  const {data:dk}=await sb.from('office_produkt_dokumente').select('id,produkt_id,art,name,storage_path,created_at').eq('produkt_id',p.id).eq('art','bild').order('created_at');
-  mm.fotos.set(p.id,dk||[]);
+  const {data:dk}=await sb.from('office_produkt_dokumente').select('*').eq('produkt_id',p.id).eq('art','bild');
+  mm.fotos.set(p.id,window.TBA_PRODUKTFOTO.reihe(dk));
   await signiere(M.BUCKET_PRODUKTE,(dk||[]).map(d=>d.storage_path));
   meldung(p.name+' ist Kandidat; in der Musterliste des Projekts «vorgeschlagen».');render();
 }

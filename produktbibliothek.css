@@ -253,9 +253,9 @@ label.btn:focus-within{outline:2px solid var(--pb-link);outline-offset:2px}
   /* Untereinander: Foto, worum es geht, Angaben und Preise, dann erst Hersteller und Dokumente. */
   .pb-blatt>.pb-side,.pb-blatt>.pb-main{display:contents}
   .pb-blatt>.pb-side>*{order:3}
-  .pb-blatt>.pb-side>.pb-swatch,.pb-blatt>.pb-side>.pb-thumbs,.pb-blatt>.pb-side>label.btn,.pb-blatt>.pb-side>.pb-worum{order:1}
+  .pb-blatt>.pb-side>.pb-swatch,.pb-blatt>.pb-side>.pb-thumbs,.pb-blatt>.pb-side>.btn,.pb-blatt>.pb-side>.pb-worum{order:1}
   .pb-blatt>.pb-main>*{order:2}
-  .pb-blatt>.pb-side>label.btn{justify-self:start}
+  .pb-blatt>.pb-side>.btn{justify-self:start}
   .pb-import-cols{grid-template-columns:1fr}
   .pb-cols,.pb-cols:has(.pb-vorschau){grid-template-columns:minmax(0,1fr)}
   .pb-vorschau{position:static}

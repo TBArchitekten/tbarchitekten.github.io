@@ -36,19 +36,22 @@ test('Felder oder derselbe Inhalt als Text; anderes ist kein Paket',()=>{
   for(const text of ['{kaputt','[1]','"x"'])assert.throws(()=>paketAus({text}),/kein lesbares JSON-Objekt/);
 });
 
-test('Klappt ein Produkt nicht, kommen die anderen trotzdem, und derselbe Aufruf macht dort weiter',async()=>{
-  const zeilen={office_produkte:[],office_hersteller:[],office_produkt_dokumente:[],office_produkt_preise:[],office_produkt_ablage:[]};let bricht='Kugel';
-  const sb={from:t=>{const q={w:[],n:null};const k={select:()=>k,eq:(a,b)=>{q.w.push(z=>z[a]===b);return k},order:()=>k,limit:()=>k,range:()=>k,single:()=>{q.eins=true;return k},insert:v=>{q.neu=[].concat(v);return k},update:v=>{q.auf=v;return k},
+// Eine Datenbank im Speicher: gerade so viel, wie das Werkzeug anfasst. Ein Produkt mit dem Namen in bricht.name lässt sich nicht anlegen.
+const leer=()=>({office_produkte:[],office_hersteller:[],office_produkt_dokumente:[],office_produkt_preise:[],office_produkt_ablage:[]});
+const datenbank=(zeilen,bricht={})=>({from:t=>{const q={w:[],n:null};const k={select:()=>k,eq:(a,b)=>{q.w.push(z=>z[a]===b);return k},in:(a,b)=>{q.w.push(z=>b.includes(z[a]));return k},order:()=>k,limit:()=>k,range:()=>k,single:()=>{q.eins=true;return k},insert:v=>{q.neu=[].concat(v);return k},update:v=>{q.auf=v;return k},
     then:(ja,nein)=>Promise.resolve().then(()=>{
-      if(q.neu){if(q.neu.some(z=>z.name===bricht))return {data:null,error:{message:'abgerissen'}};const l=q.neu.map(z=>({id:'x'+zeilen[t].length,archiviert:false,...z}));zeilen[t].push(...l);return {data:q.eins?l[0]:l,error:null}}
+      if(q.neu){if(bricht.name&&q.neu.some(z=>z.name===bricht.name))return {data:null,error:{message:'abgerissen'}};const l=q.neu.map(z=>({id:'x'+zeilen[t].length,archiviert:false,...z}));zeilen[t].push(...l);return {data:q.eins?l[0]:l,error:null}}
       const l=zeilen[t].filter(z=>q.w.every(f=>f(z)));if(q.auf)for(const z of l)Object.assign(z,q.auf);return {data:q.eins?l[0]:l,error:null}}).then(ja,nein)};return k},
     rpc:async n=>({data:n==='office_produkt_dateien_eintragen'?{gespeichert:0,produkte:[],fehlt:zeilen.office_produkt_ablage.map(z=>z.name)}:null,error:null}),
-    storage:{from:()=>({createSignedUploadUrl:async pfad=>({data:{signedUrl:'https://ablage.invalid/'+pfad},error:null})})}};
-  const t=createOfficeProdukteTools({sb,userId:'11111111-1111-4111-8111-111111111111'}),laut=console.error;console.error=()=>{};
+    storage:{from:()=>({createSignedUploadUrl:async pfad=>({data:{signedUrl:'https://ablage.invalid/'+pfad},error:null})})}});
+const werkzeug=sb=>createOfficeProdukteTools({sb,userId:'11111111-1111-4111-8111-111111111111'});
+
+test('Klappt ein Produkt nicht, kommen die anderen trotzdem, und derselbe Aufruf macht dort weiter',async()=>{
+  const zeilen=leer(),bricht={name:'Kugel'},t=werkzeug(datenbank(zeilen,bricht)),laut=console.error;console.error=()=>{};
   try{
     const paket={hersteller:[{firma:'Wärmewerk'}],produkte:[{...gut,name:'Kugel'},gut]},r=await t.addProducts(paket);
     assert.deepEqual([r.nicht_abgelegt,r.produkte.map(p=>p.name),r.dateien.length],[['Kugel'],['Lamella Plan'],1]);assert.equal(zeilen.office_produkte[0].status,'entwurf');
-    bricht='';const zwei=await t.addProducts(paket);assert.deepEqual(zwei.produkte.map(p=>p.stand),['neu','schon da']);assert.equal(zeilen.office_produkte.length,2);assert.equal(zeilen.office_hersteller.length,1);assert.equal(zeilen.office_produkt_preise.length,2);
+    bricht.name='';const zwei=await t.addProducts(paket);assert.deepEqual(zwei.produkte.map(p=>p.stand),['neu','schon da']);assert.equal(zeilen.office_produkte.length,2);assert.equal(zeilen.office_hersteller.length,1);assert.equal(zeilen.office_produkt_preise.length,2);
     // Was noch nicht angekommen ist, behält seinen Platz: dieselbe Adresse, nichts steht zweimal in der Liste.
     assert.equal(zeilen.office_produkt_ablage.length,2);assert.equal(zwei.dateien.find(d=>d.produkt==='Lamella Plan').url,r.dateien[0].url);assert.deepEqual(Object.keys(r.dateien[0]),['produkt','name','mime','url']);
     const e=await t.addProductFiles();assert.deepEqual([e.gespeichert,e.nicht_angekommen],[0,['Datenblatt.pdf','Datenblatt.pdf']]);zeilen.office_produkt_ablage=[];assert.match((await t.addProductFiles()).hinweis,/Es wartet keine Datei/);
@@ -56,6 +59,23 @@ test('Klappt ein Produkt nicht, kommen die anderen trotzdem, und derselbe Aufruf
     zeilen.office_produkte.find(z=>z.name==='Kugel').archiviert=true;const drei=await t.addProducts(paket);
     assert.deepEqual([drei.produkte.map(p=>[p.name,p.stand,p.dateien]),zeilen.office_produkte.length],[[['Kugel','im Archiv',0],['Lamella Plan','schon da',1]],2]);assert.match(drei.im_archiv,/^Im Büro archiviert und deshalb nicht noch einmal angelegt: «Kugel»\./);assert.equal(zwei.im_archiv,undefined);
   }finally{console.error=laut}
+});
+
+// Zwei Firmen mit demselben ersten Wort: Kontakt, Kategorie und Produkte kommen zur richtigen, gleich, welche schon im Katalog steht.
+test('Zwei Firmen mit ähnlichem Namen bleiben zwei, jede mit ihren Produkten',async()=>{
+  const zeilen=leer(),t=werkzeug(datenbank(zeilen)),bad={firma:'Lichtwerk Bad GmbH',website:'https://lichtwerk-bad.invalid'},moebel={firma:'Lichtwerk',website:'https://www.lichtwerk.invalid',telefon:'+49 89 1234567'};
+  const wc={name:'Becken Rund',hersteller:'Lichtwerk Bad GmbH',kategorie:'sanitaer'},lampe={name:'Ballon',hersteller:'Lichtwerk',kategorie:'licht'};
+  await t.addProducts({hersteller:[bad],produkte:[wc]});zeilen.office_produkte.push({id:'alt',typ:'produkt',name:'Stuhl',hersteller:'Lichtwerk',hersteller_id:null,archiviert:false});
+  const r=await t.addProducts({hersteller:[moebel],produkte:[lampe]});
+  assert.deepEqual(r.hersteller,[{firma:'Lichtwerk',stand:'neu im Katalog',verknuepft:1}]);
+  const firma=n=>zeilen.office_hersteller.find(h=>h.firma===n),bei=n=>zeilen.office_produkte.find(p=>p.name===n).hersteller_id;
+  assert.deepEqual([firma('Lichtwerk Bad GmbH').kategorien,firma('Lichtwerk Bad GmbH').telefon,firma('Lichtwerk').kategorien,firma('Lichtwerk').telefon],[['sanitaer'],undefined,['licht'],'+49 89 1234567']);
+  assert.deepEqual([bei('Becken Rund'),bei('Ballon'),bei('Stuhl')],[firma('Lichtwerk Bad GmbH').id,firma('Lichtwerk').id,firma('Lichtwerk').id]);
+  // Beide in einem Paket, und noch einmal dasselbe: Es kommt nichts dazu, und keine bekommt die Kategorie der anderen.
+  const zwei=await t.addProducts({hersteller:[bad,moebel],produkte:[wc,lampe]});assert.deepEqual(zwei.hersteller.map(h=>h.stand),['unverändert','unverändert']);assert.equal(zeilen.office_hersteller.length,2);
+  // Eine Kurzform ohne eigene Website bleibt bei der einen Firma, die so heißt.
+  const kurz=await t.addProducts({hersteller:[{firma:'Rohrwerk Vertriebs GmbH',website:'https://rohrwerk.invalid'},{firma:'Rohrwerk'}],produkte:[{name:'Bogen',hersteller:'Rohrwerk',kategorie:'sanitaer'}]});
+  assert.deepEqual(kurz.hersteller.map(h=>[h.firma,h.stand]),[['Rohrwerk Vertriebs GmbH','neu im Katalog'],['Rohrwerk Vertriebs GmbH','ergänzt']]);assert.equal(bei('Bogen'),firma('Rohrwerk Vertriebs GmbH').id);
 });
 
 test('Die Listen sind die der Bibliothek; die Regeln für gleiche Namen und Firmen sind die der Seite',()=>{

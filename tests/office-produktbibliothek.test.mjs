@@ -225,3 +225,19 @@ test('Karte: ein Klick irgendwo öffnet das Produktblatt; Knöpfe, Links und mar
   assert.match(css,/\.pb-grid \.pb-karte\{cursor:pointer;transition:border-color var\(--m-motion-fast\) var\(--m-ease\),box-shadow var\(--m-motion-fast\) var\(--m-ease\)\}/);
   assert.match(css,/\.pb-grid \.pb-karte:hover\{border-color:var\(--m-border-strong\);box-shadow:0 2px 10px var\(--m-hairline\)\}/);
 });
+
+test('Das Foto der Karte: überall dieselbe Reihenfolge, das zuletzt nach vorn geholte vor dem neuesten',()=>{
+  const w={};new Function('window',read('shared/bildfarbe.js'))(w);const f=(id,created_at,vorn_seit)=>({id,created_at,vorn_seit}),reihe=l=>w.TBA_PRODUKTFOTO.reihe(l).map(d=>d.id).join('');
+  // Ohne Wahl das neueste; Zeitangaben kommen mit und ohne Bruchteile, und ohne die Spalte ist es dasselbe.
+  assert.equal(reihe([f('a','2026-12-01T08:00:00+00:00'),f('b','2026-12-30T12:32:32.325326+00:00'),f('c','2026-12-30T12:32:32.3253+00:00'),f('d','2026-12-30T12:32:32+00:00')]),'bcda');
+  assert.equal(reihe([f('a','2026-12-01T08:00:00+00:00','2026-12-30T10:00:00+00:00'),f('b','2026-12-30T12:00:00+00:00',null),f('c','2026-12-02T08:00:00+00:00','2026-12-30T11:00:00+00:00')]),'cab');
+  assert.deepEqual([reihe(null),reihe([]),reihe([f('b','x'),f('a','x')])],['','','ab']);
+  // Vorher zeigte die Bibliothek das neueste, die Mappe, das Modell und Pages das älteste.
+  const mappe=read('projektdokumente.js'),modell=read('modell-bauteile.js'),pages=read('supabase/functions/pages-tuer/index.ts'),seite=read('produktbibliothek.js');
+  assert.equal(mappe.match(/TBA_PRODUKTFOTO\.reihe\(/g).length,2);assert.match(modell,/bilder:root\.TBA_PRODUKTFOTO\.reihe\(/);assert.match(seite,/for\(const d of FOTO\.reihe\(/);
+  assert.match(pages,/\.eq\("art","bild"\)[^;]{0,60}\.order\("vorn_seit",\{ascending:false,nullsFirst:false\}\)\.order\("created_at",\{ascending:false\}\)/);
+  for(const h of ['produktbibliothek.html','projektdokumente.html','modell.html'])assert.ok(read(h).indexOf('shared/bildfarbe.js')>0&&read(h).indexOf('shared/bildfarbe.js')<read(h).indexOf(h.replace('.html','.js')),h);
+  for(const [n,s] of [['Mappe',mappe],['Modell',modell]])assert.doesNotMatch(s,/office_produkt_dokumente'\)\.select\('(?!\*|id,produkt_id,art')[^']*'\)/,n+': alle Spalten, sonst fehlt die Wahl');
+  // Die Wahl macht die Datenbank für jedes Mitglied; mehr als die Reihenfolge ändert sie nicht.
+  const m=read('supabase/migrations/20261230160000_office_produkt_foto_vorn.sql');assert.match(m,/security definer/);assert.match(m,/private\.office_is_member\(\)/);assert.match(m,/set vorn_seit = clock_timestamp\(\)\s+where id = p_dokument and art = 'bild'/);assert.match(m,/revoke all on function public\.office_produkt_foto_vorn\(uuid\) from public, anon;/);
+});

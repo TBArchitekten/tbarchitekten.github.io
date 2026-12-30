@@ -109,12 +109,12 @@ export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(
   async function firmenAblegen(paket,liste,bestand){
     const raus=[];
     for(const h of paket.hersteller){
-      const kategorien=[...new Set(paket.produkte.filter(p=>gleicheFirma(p.hersteller,h.firma)).map(p=>p.kategorie))],alt=liste.find(x=>gleicheFirma(x.firma,h.firma));
+      const kategorien=[...new Set(paket.produkte.filter(p=>IMP.firmaZu(paket.hersteller,p.hersteller)===h).map(p=>p.kategorie))],alt=IMP.firmaZu(liste,h.firma,h.website);
       const felder=Object.fromEntries(Object.keys(FIRMA).filter(k=>h[k]&&!alt?.[k]).map(k=>[k,h[k]]));
       if(!alt){
         const neu=must(await sb.from('office_hersteller').insert({firma:h.firma,typ:'hersteller',kategorien,...felder}).select('id,firma,kategorien,website,adresse,telefon,email,ansprechpartner,notiz').single(),'Hersteller');
         // Steht schon ein Produkt dieser Firma in der Bibliothek, hängt es ab jetzt an ihr: Kontakt und Notiz stehen dann auch dort.
-        const ohne=bestand.filter(e=>!e.hersteller_id&&gleicheFirma(e.hersteller,neu.firma)).map(e=>e.id);
+        const ohne=bestand.filter(e=>!e.hersteller_id&&IMP.firmaZu([...liste,neu],e.hersteller)===neu).map(e=>e.id);
         if(ohne.length)must(await sb.from('office_produkte').update({hersteller_id:neu.id}).in('id',ohne).select('id'),'Produkte');
         liste.push(neu);raus.push({firma:neu.firma,stand:'neu im Katalog',...(ohne.length?{verknuepft:ohne.length}:{})});continue;
       }
@@ -126,11 +126,11 @@ export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(
   }
 
   // Ein Produkt mit seinen Preisen; die Dateien bekommen hier schon ihre Nummer, damit jede Angabe auf ihr Dokument zeigt.
-  async function produktAblegen(p,bestand,firmen,archiv){
+  async function produktAblegen(p,bestand,firmen,archiv,seiten){
     // Was jemand im Büro weggelegt hat, kommt nicht als neuer Eintrag wieder.
     const weg=bestand.some(e=>e.typ==='produkt'&&dasselbe(p,e))?null:IMP.imArchiv(p,archiv);
     if(weg)return {eintrag:{name:weg.name,hersteller:weg.hersteller,id:weg.id,link:SEITE+weg.id,stand:'im Archiv',preise:0,dateien:0},laden:[]};
-    const alt=bestand.find(e=>e.typ==='produkt'&&dasselbe(p,e)),id=alt?.id||uuid(),firma=firmen.find(f=>gleicheFirma(f.firma,p.hersteller));
+    const alt=bestand.find(e=>e.typ==='produkt'&&dasselbe(p,e)),id=alt?.id||uuid(),firma=IMP.firmaZu(firmen,p.hersteller,seiten.get(IMP.falten(p.hersteller)));
     const da=alt?must(await sb.from('office_produkt_dokumente').select('id,name,size_bytes').eq('produkt_id',id).limit(200),'Dokumente'):[];
     // Was beim letzten Mal nicht angekommen ist, behält Kennung und Platz: Die Angaben zeigen schon darauf.
     const wartend=alt?must(await sb.from('office_produkt_ablage').select('dokument_id,name,storage_path').eq('produkt_id',id).limit(200),'Dateien'):[];
@@ -171,9 +171,9 @@ export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(
     const paket=pruefePaket(paketAus(a));
     await eintragen();
     const stand=await mitArchiv(),bestand=stand.filter(e=>!e.archiviert),archiv=stand.filter(e=>e.archiviert),firmen=await katalog();
-    const hersteller=await firmenAblegen(paket,firmen,bestand),produkte=[],dateien=[],nicht=[];
+    const hersteller=await firmenAblegen(paket,firmen,bestand),seiten=new Map(paket.hersteller.map(h=>[IMP.falten(h.firma),h.website])),produkte=[],dateien=[],nicht=[];
     for(const p of paket.produkte){
-      try{const r=await produktAblegen(p,bestand,firmen,archiv);produkte.push(r.eintrag);dateien.push(...r.laden)}
+      try{const r=await produktAblegen(p,bestand,firmen,archiv,seiten);produkte.push(r.eintrag);dateien.push(...r.laden)}
       catch(e){console.error('office_produkt_nicht_abgelegt',e instanceof Error?e.message:String(e));nicht.push(p.name)}
     }
     const weg=produkte.filter(p=>p.stand==='im Archiv').map(p=>'«'+p.name+'»');

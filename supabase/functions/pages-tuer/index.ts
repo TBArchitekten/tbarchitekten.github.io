@@ -88,14 +88,14 @@ async function signiere(pfade:string[],ort=BUCKET){
   return out;
 }
 
-// Fotos und Farben der Produkte, die in vorgelegten Varianten stehen: das erste Bild der Produktbibliothek, wie im Reiter «Modell».
+// Fotos und Farben der Produkte, die in vorgelegten Varianten stehen: das Foto der Karte in der Produktbibliothek, wie im Reiter «Modell».
 const PRODUKTBILDER="office-produkte";
 type Varianten=Record<string,any>[];
 const produktIds=(zeilen:Varianten)=>[...new Set(zeilen.flatMap(z=>(Array.isArray(z.daten?.optionen)?z.daten.optionen:[]).map((o:Record<string,unknown>)=>String(o?.produkt_id||""))).filter((x:string)=>UUID.test(x)))] as string[];
 async function produktFotos(zeilen:Varianten){
   const ids=produktIds(zeilen),out=new Map<string,{bild:string|null,farbe:string|null}>();
   if(!ids.length)return out;
-  const [p,b]=await Promise.all([db.from("office_produkte").select("id,farbe").in("id",ids),db.from("office_produkt_dokumente").select("produkt_id,storage_path,created_at").eq("art","bild").in("produkt_id",ids).order("created_at").limit(1000)]);
+  const [p,b]=await Promise.all([db.from("office_produkte").select("id,farbe").in("id",ids),db.from("office_produkt_dokumente").select("produkt_id,storage_path,created_at").eq("art","bild").in("produkt_id",ids).order("vorn_seit",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}).limit(1000)]);
   const erstes=new Map<string,string>();for(const x of b.data||[])if(x.storage_path&&!erstes.has(x.produkt_id))erstes.set(x.produkt_id,x.storage_path);
   const url=await signiere([...erstes.values()],PRODUKTBILDER);
   for(const x of p.data||[])out.set(x.id,{bild:url.get(erstes.get(x.id)||"")||null,farbe:x.farbe||null});

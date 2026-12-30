@@ -28,8 +28,8 @@ function einrichten(o){
     ]);
     const kobe=muss(ko)?.[0]||null,aufbauten=muss(au)||[],liste=muss(dok)?.[0]?.id,verwendungen=muss(ve)||[],entscheidungen=liste?muss(await sb.from('office_projektdokument_zeilen').select('id,nr,daten').eq('dokument_id',liste).order('nr').limit(1000))||[]:[];
     const ids=[...new Set([...verwendungen.map(x=>x.produkt_id),...aufbauten.flatMap(a=>(Array.isArray(a.schichten)?a.schichten:[]).map(x=>x.produkt)),...entscheidungen.flatMap(z=>(Array.isArray(z.daten?.optionen)?z.daten.optionen:[]).map(x=>x?.produkt_id))].filter(x=>/^[0-9a-f-]{36}$/i.test(s(x))))];
-    const [pr,fo]=ids.length?await Promise.all([sb.from('office_produkte').select('id,name,hersteller,kategorie,farbe').in('id',ids).limit(1000),sb.from('office_produkt_dokumente').select('produkt_id,storage_path,created_at').eq('art','bild').in('produkt_id',ids).order('created_at').limit(1000)]):[{data:[]},{data:[]}];
-    return {kobe,aufbauten,entscheidungen,verwendungen,produkte:muss(pr)||[],bilder:muss(fo)||[]};
+    const [pr,fo]=ids.length?await Promise.all([sb.from('office_produkte').select('id,name,hersteller,kategorie,farbe').in('id',ids).limit(1000),sb.from('office_produkt_dokumente').select('*').eq('art','bild').in('produkt_id',ids).limit(1000)]):[{data:[]},{data:[]}];
+    return {kobe,aufbauten,entscheidungen,verwendungen,produkte:muss(pr)||[],bilder:root.TBA_PRODUKTFOTO.reihe(muss(fo))};
   }
   /* Einmal je Seite; danach nur noch das Rechnen je Stand des Modells */
   function lade(){

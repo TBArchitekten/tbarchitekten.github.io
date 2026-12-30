@@ -101,6 +101,17 @@ test('Vorhandene Einträge: gleicher Hersteller und Typ sind ähnlich, ein ander
   assert.deepEqual(k.map(e=>e.id),[BIB[0].id]);
 });
 
+test('Welche Firma gemeint ist: der gleiche Name vor dem ähnlichen; eine andere Website oder zwei ähnliche sind eine andere Firma',()=>{
+  const bad={firma:'Lichtwerk Bad GmbH',website:'https://www.lichtwerk-bad.invalid'},moebel={firma:'LICHTWERK',website:'https://www.lichtwerk.invalid/de'},rohr={firma:'Rohrwerk Vertriebs GmbH',website:'https://rohrwerk.invalid'},alt={firma:'Badladen',archiviert:true};
+  const L=[bad,moebel,rohr,alt];
+  assert.equal(K.firmaZu(L,'Lichtwerk'),moebel,'gleich geschrieben, auch wenn die ähnliche zuerst steht');assert.equal(K.firmaZu(L,'Lichtwerk Bad'),bad,'ohne Rechtsform gleich');
+  // Nur eine ähnliche: Sie ist es, außer die Website sagt etwas anderes. Dieselbe Firma mit .de und .com bleibt eine.
+  assert.equal(K.firmaZu([bad],'Lichtwerk'),bad);assert.equal(K.firmaZu([bad],'Lichtwerk','https://lichtwerk.invalid'),null);assert.equal(K.firmaZu(L,'Rohrwerk','https://www.rohrwerk.example/de/'),rohr);
+  assert.equal(K.firmaZu([{firma:'Muster',website:'https://shop.muster.co.uk'}],'Muster Armaturen','https://muster.de')?.firma,'Muster');
+  assert.equal(K.firmaZu([{firma:'Rohrwerk Nord'},{firma:'Rohrwerk Süd'}],'Rohrwerk'),null,'zwei ähnliche: niemand rät');
+  assert.equal(K.firmaZu(L,'Badladen'),null,'archiviert');assert.equal(K.firmaZu(L,' '),null);assert.equal(K.firmaZu(null,'Lichtwerk'),null);
+});
+
 test('Im Archiv: derselbe Name derselben Firma, auch anders geschrieben; ein anderes Modell und ein aktiver Eintrag nicht',()=>{
   const b=[{id:1,typ:'produkt',name:'Griff Oval',hersteller:'Beschlag Werk',archiviert:true},{id:2,typ:'produkt',name:'Griff Rund',hersteller:'Beschlag Werk',archiviert:false},{id:3,typ:'leistung',name:'Griff montieren',archiviert:true}];
   assert.equal(K.imArchiv({name:'griff  OVAL',hersteller:'Beschlag Werk GmbH'},b).id,1);assert.equal(K.imArchiv({name:'Griff Oval'},b).id,1);
