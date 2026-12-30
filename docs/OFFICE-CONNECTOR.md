@@ -28,7 +28,7 @@ Das eigene Passwort muss gesetzt sein; mit dem Startpasswort geht es nicht. Beim
 - Seiten im Projektwissen schreiben. Jede frühere Fassung bleibt im Verlauf.
 - Eine Entscheidung der Bauherrschaft **vorschlagen**: Sie steht dann als Vorschlag in der Entscheidungsliste, mit Fundstelle, und unter «Braucht Sie» bei der Projektleitung. Entscheiden kann Claude nicht.
 - Einen Beschluss der Projektleitung zur eigenen Planung festhalten, wenn die Projektleitung ihn getroffen hat.
-- Produkte in die Bibliothek aufnehmen, mit Datenblatt, Fotos, Preis und Hersteller: «Nimm das in die Produktbibliothek auf.» Sie kommen als «Entwurf»; geprüft wird im Office. Mehr dazu in `docs/PRODUKTBIBLIOTHEK.md`.
+- Produkte in die Bibliothek aufnehmen, mit Datenblatt, Fotos, Preis und Hersteller: «Nimm das in die Produktbibliothek auf.» Sie kommen als «Entwurf»; geprüft wird im Office.
 
 Gelöscht wird nichts.
 
@@ -37,6 +37,14 @@ Gelöscht wird nichts.
 Im Chat genügt ein Satz: **«Übernimm das ins Office»**, sobald es ein Ergebnis gibt. Das geht mehrmals im selben Chat; ab dem zweiten Mal kommt nur das Neue dazu.
 
 Claude öffnet das Projekt, legt das Erarbeitete als Beitrag ab, arbeitet es in die Seiten des Projektwissens ein, schlägt Entscheidungen vor und sagt in drei bis fünf Zeilen, was sich geändert hat. Widersprüche nennt es beim Namen. Das Team liest es unter Work → **Wissen** und kann dort Hinweise geben. Mehr dazu in `docs/PROJEKTWISSEN.md`.
+
+## Produkte aus einem Chat aufnehmen
+
+Ein Paket aus einer Recherche (Tabelle, Datenblätter, Fotos) oder ein paar Produkte aus dem Gespräch: **«Nimm das in die Produktbibliothek auf.»**
+
+Claude liest die Datenblätter, legt Produkte und Hersteller an und lädt Unterlagen und Fotos hoch. Es gilt dasselbe wie auf der Seite: Alles kommt als «Entwurf», Preise sind netto und nennen ihre Quelle, jede Angabe zeigt auf ihre Seite im Datenblatt. Was schon in der Bibliothek steht, wird ergänzt, nie überschrieben. Zweimal dasselbe ergibt nichts doppelt.
+
+Geprüft wird im Office: Produktblatt ansehen, mit dem Datenblatt vergleichen, «Mit dem Datenblatt verglichen: geprüft».
 
 ## Was Claude nicht sieht
 

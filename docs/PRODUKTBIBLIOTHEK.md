@@ -32,12 +32,6 @@ Vor dem Lesen steht da, was vorhanden ist und was fehlt, zum Beispiel ein «PDF�
 
 Die Karten zeigen auf einen Blick, wo jemand hinsehen muss: Produkt unsicher, Modell nur angenommen, das PDF beschreibt ein anderes Produkt, Preis ohne «netto» oder «brutto». Neue Produkte kommen als «Entwurf». Der Kontakt geht in den Herstellerkatalog; was dort schon steht, bleibt. Verkauft ein Händler das Produkt, steht er dort beim Ansprechpartner als «Vertrieb in Deutschland»; Website und Adresse der Firma sind nur ihre eigenen. Bricht die Verbindung beim Speichern ab, macht «übernehmen» dort weiter, wo es aufgehört hat.
 
-## Aus einem Chat mit Claude
-
-Wer in Claude mit dem Connector «TBA Office» arbeitet, gibt das Paket oder das Ergebnis einer Recherche dort ab: «Nimm das in die Produktbibliothek auf.» Claude liest die Datenblätter, legt Produkte und Hersteller an und lädt Unterlagen und Fotos hoch. Es gilt dasselbe wie auf der Seite: Alles kommt als «Entwurf», Preise sind netto und nennen ihre Quelle, jede Angabe zeigt auf ihre Seite im Datenblatt, und was schon in der Bibliothek steht, wird ergänzt, nie überschrieben. Geprüft wird im Office: ansehen, vergleichen, «Mit dem Datenblatt verglichen: geprüft».
-
-Claude findet dort auch, was es schon gibt: «Haben wir einen Kaminofen unter 100 kg?»
-
 ## Heizkörper
 
 Ein Datenblatt nennt die Leistung meist bei 75/65 °C. Eine Wärmepumpe arbeitet mit 55 °C und weniger, und dann bleibt oft nur die Hälfte oder ein Drittel. Das Produktblatt rechnet deshalb die Leistung für 55/45 und 45/35 °C aus, für einen Raum mit 20 °C und ein Bad mit 24 °C. Fett steht, was das Datenblatt selbst nennt. Es ist eine Hilfe für die Auswahl; für die Auslegung gilt die Berechnung der Fachplanung.
