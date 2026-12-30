@@ -52,8 +52,9 @@ await pruefe('Der Konnektor des Office in Claude arbeitet mit den Rechten der Pe
 });
 
 await pruefe('Der Anmeldedienst sagt, für wen die App fragt', async () => {
-  const sb = { auth: { getUser: async t => { const r = await fetch(env.url + '/auth/v1/user', { headers: { apikey: env.apikey, Authorization: 'Bearer ' + t } }); return { data: { user: r.ok ? await r.json() : null } }; } } };
-  for (const app of [{}, NETZ, CLAUDE]) assert.deepEqual(await werFragt(sb, token(env, A, app), { url: env.url, key: env.apikey }), { id: A });
+  let dazu = ''; const holen = async (u, o) => { const r = await fetch(u, o); if (!r.ok) dazu += ' · ' + new URL(u).pathname + ' ' + r.status + ' ' + (await r.clone().text()).slice(0, 200); return r; };
+  const sb = { auth: { getUser: async t => { const r = await holen(env.url + '/auth/v1/user', { headers: { apikey: env.apikey, Authorization: 'Bearer ' + t } }); return { data: { user: r.ok ? await r.json() : null } }; } } };
+  for (const [wer, app] of [['Person', {}], ['App', NETZ], ['Claude', CLAUDE]]) { dazu = ''; const r = await werFragt(sb, token(env, A, app), { url: env.url, key: env.apikey, holen }); assert.equal(r?.id, A, wer + dazu); }
 });
 
 // Was dieser Test angelegt hat, nimmt er wieder mit: Die Tests danach zählen ihre eigenen Zeilen.
