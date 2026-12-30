@@ -320,6 +320,53 @@ test('Entschieden, aber noch nicht eingerechnet: ein Hinweis für alle zusammen,
   // Dieselben Entscheidungen, derselbe Hinweis; kommt eine dazu, ist es ein neuer.
   assert.equal(frage([{id:'z9',nr:'E-09',thema:'Aufzug'},f])[0].schluessel,b.schluessel);assert.notEqual(a.schluessel,b.schluessel);
 });
+// ---------- Rechnungen, die warten (30.12.2026) ----------
+const KV=require('../kostenverfolgung-kern.js'),FE={id:'a1',titel:'Fenster',bedingungen:{skonto:3,skonto_tage:14,einbehalt:5}},HO={id:'a2',titel:'Holzbau',bedingungen:{}};
+const rechnung=(id,auftrag_id,nr,eingegangen_am,stand,cent,o={})=>({id,auftrag_id,art:'abschlag',nr,eingegangen_am,stand,gefordert_cent:cent,geprueft_cent:stand==='offen'?null:cent,skonto_cent:null,...o});
+const wartet=(heute,rechnungen,o={})=>C.pruefe({heute,plaene:[],karten:[],listen:{},angaben:{},rechnungen:{auftraege:[FE,HO],rechnungen},...o},{verfolgung:KV}).filter(x=>x.schluessel.startsWith('rechnung:'));
+test('Eine Rechnung ist zu prüfen: fünf Arbeitstage bevor das Skonto verfällt, danach vor dem Tag, an dem sie fällig ist; mit dem, was das Skonto bringt',()=>{
+  // Eingegangen am Mittwoch, 20.01.2027: Skonto 14 Tage, fällig nach 21 (VOB/B § 16)
+  const l=[rechnung('r1','a1',1,'2027-01-04','bezahlt',4000000),rechnung('r2','a1',2,'2027-01-20','offen',9000000)],am=h=>wartet(h,l);
+  assert.deepEqual(am('2027-01-26'),[],'sechs Arbeitstage vorher noch nicht');const [x]=am('2027-01-27');assert.equal(x.titel,'2. Abschlag «Fenster» prüfen: Skonto bis Mittwoch, 03.02.2027');
+  // 50.000 € neue Leistung, brutto 59.500 €, abzüglich 5 % Einbehalt: davon 3 %
+  assert.equal(x.text,'Mit Skonto zahlt der Auftraggeber rund 1.696 € weniger; ohne ist sie am 10.02.2027 fällig.');assert.deepEqual([x.art,x.gewicht,x.faellig,x.bezug,x.schluessel],['termin',80,'2027-02-03',{rechnung:'r2'},'rechnung:r2:offen:2027-02-03']);assert.deepEqual(x.antworten,[['rechnung','Rechnung öffnen']]);
+  assert.equal(am('2027-02-01')[0].gewicht,90,'zwei Arbeitstage vorher drängt es');const [y]=am('2027-02-04');assert.equal(y.titel,'2. Abschlag «Fenster» prüfen: fällig am Mittwoch, 10.02.2027','das Skonto ist vorbei');assert.equal(y.text,'');assert.notEqual(y.schluessel,x.schluessel);
+  const [z]=am('2027-02-11');assert.deepEqual([z.titel,z.art,z.gewicht,z.warum],['2. Abschlag «Fenster» prüfen: war fällig am 10.02.2027','frage',93,'Ungeprüft kann der Auftraggeber sie nicht zahlen.']);assert.ok(C.REGEL.test(z.schluessel),'im Browser gerechnet; der Server räumt auf');
+  // Freie Tage aus dem Kalender des Terminplans zählen nicht mit.
+  assert.equal(wartet('2027-01-26',l,{plaene:[{id:'p',phase:'LPH8',state:{project:{calendar:{nonWorkingDates:['2027-01-28']}},tasks:[]}}]}).length,1);
+});
+test('Geprüft: Es zählen nur noch das Skonto und der Tag, an dem sie bezahlt sein sollte; bezahlt oder zurückgegeben ist nichts mehr zu sagen',()=>{
+  const g=[rechnung('r2','a1',1,'2027-01-20','geprueft',5000000,{skonto_cent:169575})];assert.deepEqual(wartet('2027-01-28',g),[],'vier Arbeitstage vorher noch nicht');
+  const [x]=wartet('2027-02-01',g);assert.equal(x.titel,'1. Abschlag «Fenster» ist geprüft: Skonto bis Mittwoch, 03.02.2027');assert.match(x.text,/^Mit Skonto zahlt der Auftraggeber rund 1\.696 € weniger;/);assert.equal(x.warum,'Weiß der Auftraggeber, bis wann er zahlen muss?');assert.deepEqual(x.antworten.at(-1),['gesagt','Der Auftraggeber weiß es']);
+  assert.deepEqual(wartet('2027-02-04',g),[],'das Skonto ist vorbei, fällig ist sie noch nicht');const [y]=wartet('2027-02-15',g);assert.deepEqual([y.titel,y.warum,y.gewicht],['Schon bezahlt? 1. Abschlag «Fenster», fällig am 10.02.2027','Spätestens am 19.02.2027 gerät der Auftraggeber in Verzug.',85]);
+  assert.equal(wartet('2027-02-22',g)[0].warum,'');for(const stand of ['bezahlt','zurueck'])assert.deepEqual(wartet('2027-02-15',g.map(r=>({...r,stand}))),[]);
+  // Ohne vereinbartes Skonto meldet sich eine geprüfte Rechnung erst, wenn der Tag vorbei ist.
+  const h=[rechnung('r9','a2',1,'2027-01-20','geprueft',5000000)];assert.deepEqual(wartet('2027-02-09',h),[]);assert.equal(wartet('2027-02-11',h).length,1);
+});
+test('Eine Schlussrechnung braucht mehr Zeit; viele Rechnungen auf einmal werden drei Karten, die dringendsten zuerst',()=>{
+  assert.equal(wartet('2027-02-05',[rechnung('s','a2',1,'2027-01-20','offen',5000000,{art:'schluss'})])[0].titel,'Schlussrechnung «Holzbau» prüfen: fällig am Freitag, 19.02.2027');
+  const l=['2027-01-13','2027-01-14','2027-01-15','2027-01-16','2027-01-17','2027-01-18'].map((t,i)=>rechnung('r'+i,'a2',i+1,t,i===1?'geprueft':'offen',(i+1)*1000000)),k=wartet('2027-02-05',l);
+  assert.deepEqual(k.map(x=>[x.titel,x.gewicht]),[['1. Abschlag «Holzbau» prüfen: war fällig am 03.02.2027',93],['3. Abschlag «Holzbau» prüfen: fällig am Freitag, 05.02.2027',90],['4 weitere Rechnungen warten',76]]);
+  assert.equal(k[2].text,'4. Abschlag «Holzbau»: zu prüfen, fällig am Samstag, 06.02.2027; 5. Abschlag «Holzbau»: zu prüfen, fällig am Sonntag, 07.02.2027; 6. Abschlag «Holzbau»: zu prüfen, fällig am Montag, 08.02.2027; und 1 weitere.');assert.deepEqual([k[2].bezug,k[2].antworten],[{},[['rechnung','Ansehen']]]);assert.ok(k.every(x=>x.schluessel.length<=160));
+  const drei=wartet('2027-02-05',l.slice(2,5));assert.equal(drei[2].titel,'Noch eine Rechnung wartet: 5. Abschlag «Holzbau»');assert.equal(drei[2].text,'zu prüfen, fällig am Sonntag, 07.02.2027.');assert.deepEqual(drei[2].bezug,{rechnung:'r4'});
+  // Ein abgelegter Auftrag, ein fehlender Rechenkern oder gar keine Rechnungen: Das Office schweigt.
+  assert.deepEqual(wartet('2027-02-05',l.map(r=>({...r,auftrag_id:'weg'}))),[]);assert.deepEqual(C.pruefe({heute:'2027-02-05',plaene:[],karten:[],angaben:{},rechnungen:{auftraege:[HO],rechnungen:l}},{}).filter(x=>/^rechnung/.test(x.schluessel)),[]);assert.deepEqual(wartet('2027-02-05',[]),[]);
+});
+test('Server: Die Frage zur Rechnung entsteht nachts und schließt sich, sobald sie bezahlt ist; ohne wartende Rechnung liest er keine Aufträge',async()=>{
+  const d=datenbank(grund({office_auftraege:[{...FE,project_id:'p1',is_archived:false}],office_rechnungen:[{...rechnung('r2','a1',1,'2027-01-20','offen',5000000),project_id:'p1'}]})),gelesen=[],sb={...d.sb,from:t=>{gelesen.push(t);return d.sb.from(t)}};
+  const nachts=()=>lauf({sb},async()=>null,{c:{heute:'2027-02-01',jetzt:'2027-02-01T04:10:00Z',KV}}),frage=()=>d.db.office_projekt_fragen.filter(f=>f.schluessel.startsWith('rechnung:'));
+  assert.deepEqual((await nachts()).fehler,[]);assert.deepEqual(frage().map(f=>[f.project_id,f.status,f.titel,f.bezug.rechnung]),[['p1','offen','1. Abschlag «Fenster» prüfen: Skonto bis Mittwoch, 03.02.2027','r2']]);
+  d.db.office_rechnungen[0].stand='bezahlt';gelesen.length=0;await nachts();assert.deepEqual(frage().map(f=>[f.status,f.antwort_quelle]),[['erledigt','system']]);assert.ok(!gelesen.includes('office_auftraege'));
+});
+
+test('«Später»: in einer Woche wieder, aber nie erst nach dem Tag, um den es geht; nachts ist die Frage wieder offen, auch auf dem Schreibtisch',async()=>{
+  const b=(faellig,heute='2027-02-01')=>C.spaeterBis({faellig},heute);assert.equal(b(null),'2027-02-08');assert.equal(b('2027-02-20'),'2027-02-08');assert.equal(b('2027-02-08'),'2027-02-07');assert.equal(b('2027-02-04'),'2027-02-03');assert.equal(b('2027-02-02'),'2027-02-02','morgen: am Tag selbst');assert.equal(b('2027-02-01'),'2027-02-08');assert.equal(b('2027-01-20'),'2027-02-08');assert.equal(C.spaeterBis(undefined,'2027-02-01'),'2027-02-08');
+  const f=(id,spaeter_bis)=>({id,project_id:'p1',schluessel:'voraus:'+id,art:'frage',titel:id,gewicht:80,bezug:{},status:'spaeter',spaeter_bis}),d=datenbank(grund({office_projekt_fragen:[f('vermessung','2027-01-20'),f('baugrund','2027-01-21')]}));await lauf(d,async()=>null);
+  const s=id=>d.db.office_projekt_fragen.find(q=>q.id===id);assert.deepEqual([s('vermessung').status,s('vermessung').spaeter_bis,s('baugrund').status,s('baugrund').spaeter_bis],['offen',null,'spaeter','2027-01-21']);
+  // Wartet eine Regel nicht mehr, ist die Frage danach erledigt.
+  const w=datenbank(grund({office_projekt_fragen:[{...f('x','2027-01-20'),schluessel:'wartet:alt'}]}));await lauf(w,async()=>null);assert.equal(w.db.office_projekt_fragen.find(q=>q.id==='x').status,'erledigt');
+});
+
 test('Neue Fassungen von Gesetzen: eine Karte je Tag, für das Land des Projekts, solange geplant wird und nichts genehmigt ist (25.12.2026)',async()=>{
   const V=require('../vorschriften-kern.js'),koepfe=[{id:'by-baybo',land:'BY',kuerzel:'BayBO',gilt_ab:'2026-05-01',fassungen:[]},{id:'bund-gmodg',land:'BUND',kuerzel:'GModG',gilt_ab:null,fassungen:[]},{id:'bund-geig',land:'BUND',kuerzel:'GEIG',gilt_ab:null,fassungen:[]}];
   const p=plan('LPH3',{},'p3'),r=(heute,plaene=[p],land='BY',k=koepfe)=>pruefe({heute,plaene,karten:[],angaben:{},recht:V.aenderungen(land,k,heute)}).filter(x=>x.schluessel.startsWith('recht:'));

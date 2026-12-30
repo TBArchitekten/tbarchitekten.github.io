@@ -180,7 +180,7 @@ export async function baurechtMelden(p, c) {
   await regelnAblegen(p, c, live, fr, new Map(fr.map(f => [f.schluessel, f])), { neu: 0, regeln: 0, erledigt: 0 }, f => f.schluessel.startsWith('baurecht:'));
 }
 
-/* c: {sb, C, A, R, planung, vergabe, rufe, vorlagen, projekte, heute, jetzt, probe}. rufe({aufgabe,anweisung,eingabe,schema,projekt}) → JSON oder null. */
+/* c: {sb, C, A, R, KV, planung, vergabe, rufe, vorlagen, projekte, heute, jetzt, probe}. rufe({aufgabe,anweisung,eingabe,schema,projekt}) → JSON oder null. */
 export async function projektCheck(p, c) {
   const { sb, C, A, heute, probe } = c, jetzt = c.jetzt || new Date().toISOString(), z = { projekt: p.number, regeln: 0, erledigt: 0, neu: 0, beantwortet: 0, dauern: 0, stellen: 0 };
   const [plaene, karten, dok, ang, fr, li, lp, gespraeche] = await Promise.all([
@@ -195,10 +195,12 @@ export async function projektCheck(p, c) {
   ]).then(l => l.map((r, i) => muss(r, ['plaene', 'karten', 'listen', 'angaben', 'fragen', 'leitidee', 'leitidee_pruefungen', 'gespraeche'][i]) || []));
   const ids = dok.map(d => d.id), zeilen = ids.length ? muss(await alle(() => sb.from('office_projektdokument_zeilen').select('id,nr,dokument_id,daten').in('dokument_id', ids).order('nr', { ascending: true }).order('id', { ascending: true })), 'zeilen') || [] : [];
   const listen = Object.fromEntries(dok.map(d => [d.art, zeilen.filter(x => x.dokument_id === d.id)])), angaben = Object.fromEntries(ang.map(a => [a.schluessel, a]));
+  // «Später» ist um: Die Frage ist wieder offen, auch auf dem Schreibtisch der Projektleitung, der nur offene zeigt (30.12.2026).
+  for (const f of fr.filter(f => f.status === 'spaeter' && f.spaeter_bis && s(f.spaeter_bis).slice(0, 10) <= heute)) { f.status = 'offen'; if (!probe) muss(await sb.from('office_projekt_fragen').update({ status: 'offen', spaeter_bis: null }).eq('id', f.id).eq('status', 'spaeter'), 'frage_wieder'); }
   const da = new Map(fr.map(f => [f.schluessel, f])), merker = da.get(MERKER), gelesen = merker?.bezug?.version === VERSION ? merker.geprueft_am : null;
 
   // 1 · Regeln
-  const leitidee = { ...(li[0] || { satz: '', saetze: [] }), pruefungen: lp }, kosten = await kostenVon(p, angaben, c), abgabe = await abgabeVon(p, c), eingerechnet = await eingerechnetVon(p, listen, c), recht = await rechtVon(p, angaben, c), baurecht = await baurechtVon(p, c), live = C.pruefe({ heute, plaene, karten, listen, angaben, leitidee, kosten, abgabe, eingerechnet, recht, baurecht, gespraeche, leitung: 'projektleiter_id' in p ? p.projektleiter_id || '' : undefined }, { planung: c.planung, vergabe: c.vergabe }).slice(0, 12);
+  const leitidee = { ...(li[0] || { satz: '', saetze: [] }), pruefungen: lp }, kosten = await kostenVon(p, angaben, c), abgabe = await abgabeVon(p, c), eingerechnet = await eingerechnetVon(p, listen, c), recht = await rechtVon(p, angaben, c), baurecht = await baurechtVon(p, c), rechnungen = await rechnungenVon(p, c), live = C.pruefe({ heute, plaene, karten, listen, angaben, leitidee, kosten, abgabe, eingerechnet, recht, baurecht, rechnungen, gespraeche, leitung: 'projektleiter_id' in p ? p.projektleiter_id || '' : undefined }, { planung: c.planung, vergabe: c.vergabe, verfolgung: c.KV }).slice(0, 12);
   await regelnAblegen(p, c, live, fr, da, z, f => C.REGEL.test(f.schluessel) || C.REGEL_SERVER.test(f.schluessel));
 
   z.erledigt += await dauernAufraeumen(p, plaene, fr, c);
@@ -287,6 +289,14 @@ export async function abgabeVon(p, c) {
     .order('abgegeben_am', { ascending: false }).order('created_at', { ascending: false }).limit(1), 'abgabe')?.[0];
   const netto = state => Number(c.R.berechne(state).gesamt.bekanntCent) / 100, i = v && inst.find(x => x.id === v.instance_id);
   try { return i ? { id: v.id, kosten: i.id, am: v.abgegeben_am, an: kurz(v.abgegeben_an, 120), summe: netto(v.state), heute: netto(i.state) } : null; } catch { return null; }
+}
+// Rechnungen, die auf Prüfung oder Zahlung warten, mit allen ihres Auftrags: Was eine bringt, ist der Unterschied zur vorigen (30.12.2026).
+export async function rechnungenVon(p, c) {
+  if (!c.KV) return null;
+  const offen = muss(await c.sb.from('office_rechnungen').select('auftrag_id').eq('project_id', p.id).in('stand', ['offen', 'geprueft']).limit(300), 'rechnungen') || [], ids = [...new Set(offen.map(x => x.auftrag_id))]; if (!ids.length) return null;
+  const [a, r] = await Promise.all([c.sb.from('office_auftraege').select('id,titel,bedingungen').in('id', ids).eq('is_archived', false).limit(300),
+    c.sb.from('office_rechnungen').select('id,auftrag_id,art,nr,eingegangen_am,gefordert_cent,geprueft_cent,skonto_cent,stand').in('auftrag_id', ids).limit(1000)]);
+  return { auftraege: muss(a, 'auftraege') || [], rechnungen: muss(r, 'rechnungen_alle') || [] };
 }
 // Entscheidungen des Auftraggebers mit Kosten, die in der laufenden Kostenberechnung noch nicht eingerechnet sind (24.12.2026). Welche es sind, sagt
 // kosten-entscheidungen.js, dieselbe Datei wie im Werkzeug.

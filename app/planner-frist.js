@@ -1,7 +1,9 @@
 /* Office → Work → Planner: Karte und Terminplan sagen verschiedene Fristen (29.12.2026, Claude; Gari: «no debería esto de tener por ejemplo algún tipo de
    notificación en las tarjetas de Planner … cuando no concuerde con el Terminplan?»). Der Unterschied steht an der Karte, in einer Zeile über dem Board und in der
    offenen Karte. Entschieden wird mit einem Klick: den Termin des Terminplans übernehmen, die Frist der Karte bewusst so lassen, oder den Terminplan nachziehen,
-   wenn sein Tag schon vorbei ist. «So lassen» gilt, bis der Terminplan etwas anderes sagt. Von selbst ändert sich nichts.
+   wenn sein Tag schon vorbei ist. «So lassen» gilt, bis der Terminplan etwas anderes sagt.
+   Seit 30.12.2026 folgen Karten, die seine Frist tragen, dem Terminplan von selbst (Datenbank, private.office_karten_folgen). Hier bleiben die mit einer eigenen;
+   dass sich andere verschoben haben, steht einmal über dem Board und vierzehn Tage in der offenen Karte.
    Gerechnet wird in planner-terminplan-sync.js; geschrieben werden Beginn, Frist und die Verknüpfung der Karte, immer auf ihren frisch gelesenen Stand.
    window.TBA_PLANNER_FRIST = {zeige, dialog, anKarte}; o: {tasks, projekt:{id}, body, status(text), fertig(), oeffnePlan(id)} */
 (()=>{
@@ -69,10 +71,26 @@ async function zeige(o){
     if(k.querySelector('[data-work-frist]'))continue;const b=document.createElement('button');b.type='button';b.className='work-frist-chip';b.dataset.workFrist=c.id;b.textContent='Plan: '+wieKarte(c.after.due_date,c.before.due_date);b.title='Im Terminplan: '+spanne(c.after.start_date,c.after.due_date);
     b.setAttribute('aria-label',c.title+': im Terminplan bis '+lang(c.after.due_date)+'. Entscheiden');b.onclick=e=>{e.stopPropagation();eine(c,o)};b.onkeydown=e=>e.stopPropagation();const f=k.querySelector('.work-due');if(f)f.after(b);else k.prepend(b);
   }
-  if(!l.length||body.querySelector('.work-frist'))return;
-  const merk='tba-frist-spaeter:'+projekt.id,zeichen=l.map(c=>c.id+c.after.due_date).sort().join(',');let spaeter='';try{spaeter=sessionStorage.getItem(merk)||''}catch{}if(spaeter===zeichen)return;
+  if(body.querySelector('.work-frist'))return;
+  const merk='tba-frist-spaeter:'+projekt.id,zeichen=l.map(c=>c.id+c.after.due_date).sort().join(',');let spaeter='';try{spaeter=sessionStorage.getItem(merk)||''}catch{}if(!l.length||spaeter===zeichen){bewegt(o);return}
   const e=zeile(body,'ist-anders',l.length===1?'«'+esc(l[0].title)+'» hat eine andere Frist als im Terminplan.':l.length+' Karten haben eine andere Frist als im Terminplan.','<button type="button" data-frist-ansehen>Ansehen …</button><button type="button" data-frist-spaeter>Später</button>');
-  e.querySelector('[data-frist-ansehen]').onclick=()=>l.length===1?eine(l[0],o):void dialog(o);e.querySelector('[data-frist-spaeter]').onclick=()=>{try{sessionStorage.setItem(merk,zeichen)}catch{}e.remove()};
+  e.querySelector('[data-frist-ansehen]').onclick=()=>l.length===1?eine(l[0],o):void dialog(o);e.querySelector('[data-frist-spaeter]').onclick=()=>{try{sessionStorage.setItem(merk,zeichen)}catch{}e.remove();bewegt(o)};
+}
+
+/* ---------- Von selbst gefolgt ---------- */
+// terminplan.gefolgt = {um, fassung, start_date, due_date}: wann die Karte dem Terminplan gefolgt ist und welche Tage sie vorher trug.
+const FRISCH=14*864e5,gefolgt=t=>{const g=S()?.linkOf(t)?.gefolgt,um=Date.parse(g?.um||'');return um>Date.now()-FRISCH?{...g,um}:null};
+// Einmal je Person und Gerät: Wer die Zeile gesehen hat, liest sie erst wieder, wenn sich noch etwas verschiebt.
+function bewegt(o){
+  const {body,tasks,projekt}=o,merk='tba-plan-gefolgt:'+projekt.id;let seit=0;try{seit=Number(localStorage.getItem(merk))||0}catch{}
+  const l=tasks.filter(t=>!t.completed_at&&gefolgt(t)?.um>seit).sort((a,b)=>String(a.due_date||'').localeCompare(String(b.due_date||'')));if(!l.length)return;
+  const e=zeile(body,'','Der Terminplan hat sich geändert: '+(l.length===1?'«'+esc(l[0].title)+'» hat jetzt seinen neuen Termin.':l.length+' Karten haben jetzt ihren neuen Termin.'),'<button type="button" data-plan-gefolgt>Ansehen …</button><button type="button" data-plan-gut>Schließen</button>');
+  const gut=()=>{try{localStorage.setItem(merk,String(Math.max(...l.map(t=>gefolgt(t).um))))}catch{}e.remove()};e.querySelector('[data-plan-gut]').onclick=gut;
+  e.querySelector('[data-plan-gefolgt]').onclick=()=>{
+    modal('Neue Termine aus dem Terminplan','<div class="form pb pf"><p class="small">Diese Karten trugen die Frist des Terminplans und haben seinen neuen Termin bekommen.</p><ul class="pb-liste">'+l.map(t=>{const g=gefolgt(t);return '<li class="pb-zeile"><span><strong>'+esc(t.title)+'</strong><span class="pb-meta">'+esc(spanne(g.start_date,g.due_date))+' → <b>'+esc(spanne(t.start_date,t.due_date))+'</b></span></span></li>'}).join('')+'</ul>'+
+      '<div class="confirm-actions">'+(o.oeffnePlan?'<button type="button" class="secondary" id="pfPlan">Terminplan öffnen</button>':'')+'<button type="button" class="primary" id="pfGut">Gut</button></div></div>');
+    const plan=$('#pfPlan');if(plan)plan.onclick=()=>{gut();zu();o.oeffnePlan(S().linkOf(l[0]).instance_id)};$('#pfGut').onclick=()=>{gut();zu()};
+  };
 }
 
 /* ---------- Eine Karte ---------- */
@@ -93,7 +111,7 @@ async function dialog(o){
   if(!o.tasks.some(t=>S().linkOf(t))){o.status('Keine Aufgabe ist mit dem Terminplan verknüpft.');return}
   o.status('Lese Terminplan …');let s;try{s=await stand(o.tasks)}catch(e){o.status('Terminplan konnte nicht gelesen werden: '+(e?.message||e));return}o.status('');
   const vorbei=s.anders.filter(c=>c.vorbei&&!c.eigen),eigen=s.anders.filter(c=>c.eigen),neu=s.anders.filter(c=>!c.vorbei&&!c.eigen),liste=(l,an)=>'<ul class="pb-liste">'+l.map(c=>reihe(c,an)).join('')+'</ul>';
-  modal('Termine aus Terminplan','<div class="form pb pf"><p class="small">'+zahl(s.verknuepft,'verknüpfte Karte','verknüpfte Karten')+' · '+zahl(s.stimmt,'stimmt','stimmen')+' schon'+(s.erledigt?' · '+s.erledigt+' erledigt (unverändert)':'')+'</p>'+(s.anders.length?'':'<p>Alle verknüpften Karten stimmen mit dem Terminplan überein.</p>')+(neu.length?liste(neu,true):'')+
+  modal('Termine aus Terminplan','<div class="form pb pf"><p class="small">'+zahl(s.verknuepft,'verknüpfte Karte','verknüpfte Karten')+' · '+zahl(s.stimmt,'stimmt','stimmen')+' schon'+(s.erledigt?' · '+s.erledigt+' erledigt (unverändert)':'')+'</p>'+(s.anders.length?'<p class="small">Karten mit der Frist des Terminplans folgen ihm von selbst. Hier stehen die mit einer eigenen.</p>':'<p>Alle verknüpften Karten stimmen mit dem Terminplan überein und folgen ihm von selbst.</p>')+(neu.length?liste(neu,true):'')+
     (vorbei.length?'<h4>Im Terminplan schon vorbei</h4><p class="small">Diese Tage liegen zurück. Meist ist dann der Terminplan nachzuziehen, nicht die Karte.'+(o.oeffnePlan?' <button type="button" class="pb-link" id="pfPlan">Terminplan öffnen</button>':'')+'</p>'+liste(vorbei,false):'')+
     (eigen.length?'<details><summary>Bewusst anders ('+eigen.length+')</summary>'+liste(eigen,false)+'</details>':'')+(s.fehlt.length?'<p class="small">Nicht mehr im Terminplan (bleiben unverändert): '+s.fehlt.map(m=>esc(m.title)).join(', ')+'</p>':'')+
     '<div class="confirm-actions"><button type="button" id="workSyncCancel" class="secondary">'+(s.anders.length?'Abbrechen':'Schließen')+'</button>'+(s.anders.length?'<button type="button" id="workSyncApply" class="primary"></button>':'')+'</div></div>');
@@ -111,7 +129,13 @@ async function dialog(o){
 async function anKarte({host,task,werte,setze,lassen}){
   const l=S()?.linkOf(task());if(!host||!l?.instance_id||task().completed_at)return null;let p;try{[p]=await lies([l.instance_id])}catch{return null}if(!p||!host.isConnected)return null;
   const zeig=()=>{
-    const w=werte(),c=S().plan([{...task(),completed_at:null,start_date:w.start||null,due_date:w.due||null}],p,{heute:heute()}).changes[0];if(!c||!c.frist){host.replaceChildren();return}
+    const w=werte(),c=S().plan([{...task(),completed_at:null,start_date:w.start||null,due_date:w.due||null}],p,{heute:heute()}).changes[0];
+    if(!c||!c.frist){
+      const g=gefolgt(task()),am=g&&lang(new Date(g.um-new Date(g.um).getTimezoneOffset()*6e4).toISOString().slice(0,10));
+      if(!g||(task().due_date||'')!==(w.due||''))host.replaceChildren();
+      else host.innerHTML='<p class="pf-zeile ruhig"><span>'+(g.due_date&&g.due_date!==w.due?'Am '+esc(am)+' mit dem Terminplan verschoben, vorher bis '+esc(lang(g.due_date)):'Beginn am '+esc(am)+' mit dem Terminplan verschoben'+(g.start_date?', vorher '+esc(lang(g.start_date)):''))+'.</span></p>';
+      return;
+    }
     host.innerHTML='<p class="pf-zeile'+(c.eigen?' ruhig':'')+'"><span>Im Terminplan bis <b>'+esc(lang(c.after.due_date))+'</b>'+(c.eigen?', hier bewusst anders':c.vorbei?'. Der Tag ist schon vorbei':'')+'.</span><button type="button" data-pf-nimm>Übernehmen</button>'+(c.eigen?'':'<button type="button" data-pf-lass>So lassen</button>')+'</p>';
     host.querySelector('[data-pf-nimm]').onclick=()=>{setze(c.after.start_date,c.after.due_date,c.after.terminplan_psp);zeig()};const b=host.querySelector('[data-pf-lass]');if(b)b.onclick=async()=>{b.disabled=true;await lassen(c.soll);zeig()};
   };zeig();return zeig;

@@ -58,6 +58,33 @@ for (const [phase, nummer, datei, karten, plaene, netzWeg] of [['LPH2', '9911', 
     assert.equal((await lies(sitzung(env, B), 'office_projekt_fragen', f)).length, 0);
   });
 }
+/* Die Karten folgen dem Terminplan (30.12.2026): Die Datenbank bewegt sie (private.office_karten_folgen), der Planner rechnet mit
+   app/planner-terminplan-sync.js. Beide müssen dasselbe sagen, für echte Karten und echte Pläne, auch wenn sich alles zugleich verschiebt. */
+for (const nummer of ['9911', '9912', '9913']) await pruefe('Der Terminplan verschiebt sich · ' + nummer + ': wer seine Frist trug, folgt; wer eine eigene hat, bleibt', async () => {
+  const [p] = await lies(sbA, 'office_projects', { number: nummer }), f = { project_id: p.id }, [plan] = await lies(sbA, 'office_terminplan_instances', f), klon = x => JSON.parse(JSON.stringify(x));
+  const karten = async () => (await lies(sbA, 'isabella_tasks', f)).filter(k => Sync.linkOf(k)?.instance_id === plan.id).sort((a, b) => a.id < b.id ? -1 : 1), psp = k => k.metadata.office_planner.terminplan_psp || '';
+  const schreibe = async (t, id, v) => { const r = await sbA.from(t).update(v).eq('id', id).select('id'); assert.equal(r.error, null, JSON.stringify(r.error)); assert.equal(r.data.length, 1); };
+  let z = 7; const wuerfel = n => (z = (z * 48271) % 2147483647) % n, plus = (tag, n) => new Date(Date.parse(tag + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10);
+  const anfang = await karten(); assert.ok(anfang.length > 20, 'verknüpfte Karten: ' + anfang.length); assert.deepEqual(Sync.plan(anfang, plan).changes, [], 'so, wie sie angelegt sind, stimmen sie');
+  const hand = anfang.filter((k, i) => !k.completed_at && k.due_date && i % 7 === 3).map(k => k.id); assert.ok(hand.length > 2);
+  for (const k of anfang.filter(k => hand.includes(k.id))) await schreibe('isabella_tasks', k.id, { due_date: plus(k.due_date, 3) });
+  const vor = await karten(), neu = klon(plan.state), frei = new Set(anfang.flatMap(k => Sync.linkOf(k).executes || []));
+  for (const t of neu.tasks) { const n = wuerfel(40) - 12, laenge = t.type === 'milestone' ? 0 : wuerfel(6); t.start = plus(t.start, n); t.end = plus(t.end, n + laenge); }
+  neu.tasks.splice(neu.tasks.findIndex(t => frei.has(t.id)), 1); neu.tasks.push(...neu.tasks.splice(2, 1));   // ein Vorgang entfällt, einer rückt ans Ende seiner Gruppe
+  await schreibe('office_terminplan_instances', plan.id, { state: neu });
+  const nach = await karten(), pA = Sync.pspMap(plan.state), pN = Sync.pspMap(neu); let gefolgt = 0;
+  for (const [i, k] of vor.entries()) {
+    const l = Sync.linkOf(k), a = Sync.target(l, plan.state, pA), n = Sync.target(l, neu, pN), ganz = !a.missing.length && !n.missing.length && !k.completed_at, folgt = ganz && !!a.due_date && !!n.due_date && k.due_date === a.due_date;
+    let start = folgt && n.start_date && (k.start_date || null) === (a.start_date || null) ? n.start_date : k.start_date || null; const frist = folgt ? n.due_date : k.due_date || null; if (folgt && start && start > frist) start = frist;
+    assert.deepEqual([nach[i].start_date || null, nach[i].due_date || null, psp(nach[i])], [start, frist, ganz && n.terminplan_psp && psp(k) === a.terminplan_psp ? n.terminplan_psp : psp(k)], k.title); if (frist !== k.due_date) gefolgt++;
+  }
+  assert.ok(gefolgt > 10, 'gefolgt: ' + gefolgt); const s = Sync.plan(nach, { id: plan.id, state: neu }); assert.ok(s.missing.length > 0);
+  assert.deepEqual(s.changes.filter(c => c.frist).map(c => c.id).sort(), hand.filter(id => !s.missing.some(m => m.id === id)).sort(), 'einen Unterschied zeigt der Planner nur noch bei denen, die jemand geändert hat');
+  const e = (await lies(sbA, 'office_projekt_ereignisse', { ...f, bereich: 'planner', art: 'geaendert' })).filter(x => x.ref_id === plan.id); assert.equal(e.length, 1, 'ein Ereignis für alle'); assert.match(e[0].titel, /^Karten nach dem Terminplan LPH \d$/);
+  // Zurück im Plan heißt zurück an den Karten.
+  await schreibe('office_terminplan_instances', plan.id, { state: plan.state }); for (const k of anfang.filter(k => hand.includes(k.id))) await schreibe('isabella_tasks', k.id, { due_date: k.due_date });
+  const ende = await karten(), bild = k => [k.id, k.start_date, k.due_date, k.metadata]; assert.deepEqual(ende.map(bild), anfang.map(bild));
+});
 await pruefe('Vergebene Projektnummer: klar gesagt, nichts entsteht', async () => {
   const r = await E.einrichten({ sb: sbA, ich: A, projekt: { nummer: '9911', name: 'Noch einmal' }, leitung: A, team: [A], angaben: {}, vorlagen, bib: null, heute: '2027-01-20' }, m);
   assert.match(r.abbruch, /bereits vergeben/); assert.equal(r.schritte.length, 1);

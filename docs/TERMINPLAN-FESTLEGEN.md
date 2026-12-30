@@ -9,6 +9,8 @@ Für die Terminpläne der Planung (LPH 1 bis 5). Ein Terminplan nützt, wenn er 
 3. **Danach** lassen sich Stand, Ist-Termine und Texte weiter eintragen. Verschiebt jemand einen Termin, nimmt der Plan die Änderung zurück und fragt, warum er sich ändern soll.
 4. **«Neue Fassung …»** nur mit einem Grund (Genehmigung später, andere Aufgabe). Solange sie in Arbeit ist, sind die Termine frei; die Leiste zeigt, welche Meilensteine sich gegenüber der festgelegten Fassung verschieben. «Fassung 2 festlegen …» hält sie fest, «Verwerfen» bringt die alten Termine zurück.
 
+Die Karten im Planner folgen den Terminen des Plans, auch solange eine neue Fassung in Arbeit ist; mit «Verwerfen» gehen sie wieder zurück (`docs/PLANNER-KARTEN.md`).
+
 Eine einzelne Entscheidung oder ein verspäteter Beitrag verschiebt den Terminplan also nicht. Unter «Braucht Sie» steht, wie lange eine Entscheidung warten kann, ohne dass sich das Ende verschiebt.
 
 ## Terminplanung nach HOAI

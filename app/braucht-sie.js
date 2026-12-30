@@ -19,17 +19,27 @@ function vergabe(plaene){
   if(window.TBA_VERGABE?.nachziehen)return window.TBA_VERGABE;if(!C().vergabeQuellen(plaene).length)return null;
   return holtVergabe||=new Promise(ja=>{const x=document.createElement('script');x.src='../vergabe.js?v=3';x.onload=()=>ja(window.TBA_VERGABE||null);x.onerror=()=>{x.remove();holtVergabe=null;ja(null)};document.head.append(x)});
 }
+// Rechnungen, die auf Prüfung oder Zahlung warten, mit allen ihres Auftrags (30.12.2026). Der Rechenkern der Kostenverfolgung kommt nur, wenn es welche gibt.
+let holtVerfolgung=null;
+const skript=src=>new Promise((ja,nein)=>{const x=document.createElement('script');x.src=src;x.onload=ja;x.onerror=()=>{x.remove();nein(Error(src))};document.head.append(x)});
+const verfolgung=()=>window.TBA_KOSTENVERFOLGUNG?Promise.resolve(window.TBA_KOSTENVERFOLGUNG):holtVerfolgung||=(window.TBA_GEWERKE?Promise.resolve():skript('../gewerke.js?v=2')).then(()=>skript('../kostenverfolgung-kern.js?v=1')).then(()=>window.TBA_KOSTENVERFOLGUNG).catch(e=>{holtVerfolgung=null;throw e});
+async function rechnungenVon(sb,pid){
+  const o=await sb.from('office_rechnungen').select('auftrag_id').eq('project_id',pid).in('stand',['offen','geprueft']).limit(300),ids=[...new Set((o.data||[]).map(x=>x.auftrag_id))];if(o.error||!ids.length)return null;
+  const [KV,a,r]=await Promise.all([verfolgung(),sb.from('office_auftraege').select('id,titel,bedingungen').in('id',ids).eq('is_archived',false).limit(300),sb.from('office_rechnungen').select('id,auftrag_id,art,nr,eingegangen_am,gefordert_cent,geprueft_cent,skonto_cent,stand').in('auftrag_id',ids).limit(1000)]);
+  return a.error||r.error?null:{KV,auftraege:a.data||[],rechnungen:r.data||[]};
+}
 // Liest, was die Regeln brauchen; Terminpläne und Karten hat das Panorama schon.
 async function laden(sb,projektId,{plaene=[],karten=[],heute}){
   if(!C())return null;
-  const [fr,an,dok,li,lp,be,pr]=await Promise.all([
+  const [fr,an,dok,li,lp,be,pr,re]=await Promise.all([
     sb.from('office_projekt_fragen').select('id,schluessel,art,titel,text,warum,gewicht,bezug,faellig,status,antwort,antwort_quelle,belege,spaeter_bis,beantwortet_am,updated_at').eq('project_id',projektId).limit(500),
     sb.from('office_projekt_angaben').select('schluessel,wert,stand,quelle,fundstelle').eq('project_id',projektId),
     sb.from('office_projektdokumente').select('id,art').eq('project_id',projektId).in('art',['entscheidungsliste','eingang','fachplanerbedarf']),
     sb.from('office_leitideen').select('satz,saetze').eq('project_id',projektId).maybeSingle(),
     sb.from('office_leitidee_pruefungen').select('bezug,created_at').eq('project_id',projektId).order('created_at',{ascending:false}).limit(20),
     sb.from('office_besprechungen').select('id,titel,datum,vorgang,status,verteilt:optionen->>zusammenfassung').eq('project_id',projektId).neq('status','festgehalten').eq('optionen->>beruehrt','true').limit(60),
-    sb.from('office_projects').select('projektleiter_id').eq('id',projektId).maybeSingle()
+    sb.from('office_projects').select('projektleiter_id').eq('id',projektId).maybeSingle(),
+    rechnungenVon(sb,projektId).catch(e=>{console.warn('Rechnungen',e?.message||e);return null})
   ]);
   if(fr.error)return null;
   const ids=(dok.data||[]).map(x=>x.id),zeilen=ids.length?await sb.from('office_projektdokument_zeilen').select('id,nr,dokument_id,daten').in('dokument_id',ids).limit(1000):{data:[]};
@@ -37,7 +47,7 @@ async function laden(sb,projektId,{plaene=[],karten=[],heute}){
   const angaben=Object.fromEntries((an.data||[]).map(a=>[a.schluessel,a])),gespeichert=fr.data||[];
   const leitidee=li.error?null:{...(li.data||{satz:'',saetze:[]}),pruefungen:lp.data||[]};
   const rechner=await vergabe(plaene);
-  let live=[];try{live=C().pruefe({heute,plaene,karten,listen,angaben,leitidee,gespraeche:be.data||[],leitung:pr.data&&'projektleiter_id' in pr.data?pr.data.projektleiter_id||'':undefined},{planung:window.TBATerminplanPlanning,vergabe:rechner})}catch(e){console.warn('Projekt-Check',e)}
+  let live=[];try{live=C().pruefe({heute,plaene,karten,listen,angaben,leitidee,gespraeche:be.data||[],rechnungen:re,leitung:pr.data&&'projektleiter_id' in pr.data?pr.data.projektleiter_id||'':undefined},{planung:window.TBATerminplanPlanning,vergabe:rechner,verfolgung:re?.KV})}catch(e){console.warn('Projekt-Check',e)}
   return {fragen:C().zusammen(live,gespeichert,heute),beantwortet:C().beantwortet(gespeichert,heute),angaben,gespeichert,leitidee};
 }
 function karte(x){
@@ -52,7 +62,7 @@ function markup(m,projektId){
     (m.beantwortet.length?'<div class="bs-selbst"><h3>Vom Office beantwortet</h3>'+m.beantwortet.slice(0,5).map(f=>'<div class="bs-selbst-zeile" data-bs-id="'+esc(f.id)+'"><div><b>'+esc(f.titel)+'</b><span>'+esc(f.antwort||'')+'</span>'+((f.belege||[])[0]?'<small>«'+esc(f.belege[0].zitat||'')+'» · '+esc([f.belege[0].name,f.belege[0].stelle].filter(Boolean).join(', '))+'</small>':'')+'</div><span class="bs-fuss"><button type="button" data-bs-stimmt>Stimmt</button><button type="button" data-bs-stimmt-nicht>Stimmt nicht</button></span></div>').join('')+'</div>':'');
 }
 
-/* ctx: {sb,ich,projekt:{id,name,key},heute,m,plaene,meldung(text),nachher(),oeffnePlan(id),oeffneListe(art,zeile),oeffneLeitidee(ziel),oeffneAustausch(ziel),oeffnePages(ansicht),oeffneBaurecht(),oeffneKosten(id),oeffneTeam()} */
+/* ctx: {sb,ich,projekt:{id,name,key},heute,m,plaene,meldung(text),nachher(),oeffnePlan(id),oeffneListe(art,zeile),oeffneLeitidee(ziel),oeffneAustausch(ziel),oeffnePages(ansicht),oeffneBaurecht(),oeffneKosten(id),oeffneRechnung(id),oeffneTeam()} */
 function binden(root,ctx){
   const {m}=ctx;if(!root||!m)return;const {sb}=ctx,pid=ctx.projekt.id;
   const finde=e=>m.fragen.find(x=>x.schluessel===e.closest('[data-bs]')?.dataset.bs);
@@ -99,7 +109,7 @@ function binden(root,ctx){
       await ctx.nachher();ctx.meldung(ja?'Bestätigt.':'Die Frage ist wieder offen; diese Antwort kommt nicht noch einmal.');return;
     }
     const x=finde(b),k=b.closest('[data-bs]');if(!x)return;
-    if(b.dataset.bsSpaeter!==undefined){const bis=plus(ctx.heute,7);await fertig(x,{status:'spaeter',spaeter_bis:bis},'Kommt am '+d(bis)+' wieder.');return}
+    if(b.dataset.bsSpaeter!==undefined){const bis=C().spaeterBis(x,ctx.heute);await fertig(x,{status:'spaeter',spaeter_bis:bis},'Kommt am '+d(bis)+' wieder.');return}
     if(b.dataset.bsWeg!==undefined){await fertig(x,{status:'nicht_noetig'},'Abgelegt als «nicht nötig».');return}
     const w=b.dataset.bsAntwort;if(!w)return;
     const frei=(label,platz)=>formular(k,{label,platz},v=>fertig(x,{status:'beantwortet',antwort:v,wissen:true},'Gespeichert, auch im Projektwissen.'));
@@ -109,6 +119,7 @@ function binden(root,ctx){
     // Was das Office im Baurecht des Hauses gefunden hat: der Reiter; dort steht es unter «Jetzt klären» ganz oben.
     if(w==='baurecht'){ctx.oeffneBaurecht?.();return}
     if(w==='kosten'){ctx.oeffneKosten?.(x.bezug?.kosten||null,x.bezug?.seit||'');return}
+    if(w==='rechnung'){ctx.oeffneRechnung?.(x.bezug?.rechnung||null);return}
     if(w==='karten'){void window.TBA_PLANNER_BIBLIOTHEK?.oeffnen({projekt:ctx.projekt,phase:x.bezug?.karten,status:t=>t&&ctx.meldung(t),fertig:async()=>ctx.nachher()});return}
     if(w==='oeffnen'){if(x.bezug?.terminplan)ctx.oeffnePlan(x.bezug.terminplan);else if(x.bezug?.liste)ctx.oeffneListe(x.bezug.liste,x.bezug.zeile);return}
     // Austausch: was kommen soll (die Übersicht), ein Gespräch, die vorbereitete Ausgabe oder die, die der Terminplan als Nächstes verlangt.

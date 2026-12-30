@@ -150,3 +150,16 @@ test('In Work: der Reiter steht neben der Vergabe; «Auftrag erteilt» führt au
   // Ohne Vergabe und Kostenvergleich gibt es den Reiter nicht
   const o=await inWork({abschnitte:['kosten']});assert.notEqual(await o.reiter('kostenverfolgung').getAttribute('hidden'),null);await o.ctx.close();
 });
+
+test('«Braucht Sie»: Die Rechnung steht im Panorama, bevor ihr Skonto verfällt, und der Klick öffnet sie; mit dem neuen Stand ist die Karte erledigt',async()=>{
+  // Eingegangen am 26.04.2027: Skonto bis 10.05.; heute ist Dienstag, der 4. Mai.
+  const db=BAUSTELLE();db.office_rechnungen=db.office_rechnungen.map(r=>r.id===F.RE(3)?{...r,eingegangen_am:'2027-04-26',datum:'2027-04-26'}:r);const t=await inWork({db}),{page}=t,k=page.locator('[data-bs^="rechnung:"]');await k.waitFor({timeout:15000});
+  assert.equal(await k.getAttribute('data-bs'),'rechnung:'+F.RE(3)+':offen:2027-05-10');assert.match(glatt(await k.innerText()),/^TERMIN 3\. Abschlag «Rohbau» prüfen: Skonto bis Montag, 10\.05\.2027 Mit Skonto zahlt der Auftraggeber rund 1\.673 € weniger; ohne ist sie am 17\.05\.2027 fällig\. Geprüft geht sie an den Auftraggeber; zum Zahlen braucht er danach noch ein paar Tage\. Rechnung öffnen Später$/);
+  if(process.env.FOTOS)await page.screenshot({path:process.env.FOTOS+'/braucht-sie-rechnung.png'});await k.getByRole('button',{name:'Rechnung öffnen'}).click();await t.rahmen('kostenverfolgung').locator('h1',{hasText:'3. Abschlagsrechnung prüfen'}).waitFor({timeout:15000});assert.deepEqual(t.fehler,[]);await t.ctx.close();
+  // Sechs Arbeitstage vorher steht nichts da, und der Rechenkern kommt nur, wenn eine Rechnung wartet.
+  const o=await inWork();await o.page.locator('#brauchtSie').waitFor();await o.page.waitForTimeout(400);assert.equal(await o.page.locator('[data-bs^="rechnung:"]').count(),0);await o.ctx.close();const l=BAUSTELLE();l.office_rechnungen=l.office_rechnungen.filter(r=>r.stand==='bezahlt');const n=await inWork({db:l});await n.page.locator('#brauchtSie').waitFor();assert.equal(await n.page.evaluate(()=>!!window.TBA_KOSTENVERFOLGUNG),false);await n.ctx.close();
+  // Auf der Seite selbst: geprüft, dann bezahlt; was gespeichert in «Braucht Sie» stand, ist damit erledigt, fremde Fragen bleiben.
+  const frage=(id,schluessel)=>({id,project_id:db.office_projects[0].id,schluessel,art:'termin',titel:id,gewicht:80,bezug:{},status:'offen',antwort_quelle:null});db.office_projekt_fragen=[frage('q1','rechnung:'+F.RE(3)+':offen:2027-05-10'),frage('q2','rechnung:'+F.RE(4)+':offen:2027-05-10'),frage('q3','kosten:x')];
+  const u=await seite(db,{hash:'#rechnung='+F.RE(3)});await u.page.locator('h1',{hasText:'3. Abschlagsrechnung prüfen'}).waitFor();await u.knopf('Geprüft, an die Bauherrschaft').click();await u.ja();await u.melde('Geprüft');
+  await u.page.waitForFunction(()=>window.__db.office_projekt_fragen.find(f=>f.id==='q1').status==='erledigt');assert.deepEqual((await u.db('office_projekt_fragen')).map(f=>[f.id,f.status,f.antwort_quelle]),[['q1','erledigt','system'],['q2','offen',null],['q3','offen',null]]);assert.deepEqual(u.fehler,[]);await u.ctx.close();
+});

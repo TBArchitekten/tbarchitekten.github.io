@@ -163,6 +163,27 @@ test('In der offenen Karte: Wer die Frist ändert, sieht sofort, was der Terminp
   }finally{await ctx.close()}
 });
 
+test('Karten, die dem Terminplan gefolgt sind: einmal eine Zeile mit den Tagen von vorher, vierzehn Tage ein Satz in der Karte',async()=>{
+  // Die Datenbank hat k3 eben, k1 gestern und k5 vor drei Wochen verschoben (private.office_karten_folgen).
+  const vor=h=>new Date(Date.now()-h*36e5),mit=(t,um,start,due)=>{t.metadata.office_planner.terminplan.gefolgt={um:um.toISOString(),fassung:7,start_date:start,due_date:due};return t},daten=eigene(),je=id=>daten.isabella_tasks.find(t=>t.id===id);
+  Object.assign(je('k1'),{due_date:'2099-12-04'});mit(je('k1'),vor(30),'2099-10-19','2099-11-20');mit(je('k3'),vor(1),'2099-12-01','2099-12-11');Object.assign(je('k2'),{start_date:'2026-07-27',due_date:'2026-08-13'});mit(je('k2'),vor(21*24),null,'2026-08-01');Object.assign(je('k4'),{start_date:'2099-12-08',due_date:'2099-12-18'});
+  const {ctx,page,fehler}=await board(daten),zeile=page.locator('.work-frist'),tag=d=>d.toLocaleDateString('de-DE',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Berlin'});
+  try{
+    await zeile.waitFor();assert.equal(glatt(await zeile.innerText()),'Der Terminplan hat sich geändert: 2 Karten haben jetzt ihren neuen Termin. Ansehen … Schließen');assert.equal(await page.locator('.work-frist-chip').count(),0);if(process.env.FOTOS)await page.screenshot({path:path.join(process.env.FOTOS,'frist-6-gefolgt.png')});
+    await zeile.getByRole('button',{name:'Ansehen …'}).click();const m=page.locator('#modal');await m.locator('#pfGut').waitFor();
+    assert.equal(glatt(await m.innerText()),'Neue Termine aus dem Terminplan × Diese Karten trugen die Frist des Terminplans und haben seinen neuen Termin bekommen. Themenpaket Fassade 19.10.99 – 20.11.99 → 02.11.99 – 04.12.99 Bemusterung durchführen 01.12.99 – 11.12.99 → 08.12.99 – 18.12.99 Terminplan öffnen Gut');if(process.env.FOTOS)await page.screenshot({path:path.join(process.env.FOTOS,'frist-7-gefolgt-liste.png')});
+    await m.locator('#pfGut').click();assert.equal(await zeile.count(),0);
+    // Gelesen ist gelesen, auch nach dem Neuzeichnen; verschiebt sich noch etwas, steht es wieder da.
+    await page.locator('[data-work-task="k4"] [data-work-toggle]').click();await page.waitForFunction(()=>window.__FIX.isabella_tasks.find(t=>t.id==='k4').completed_at);await page.waitForTimeout(250);assert.equal(await zeile.count(),0);
+    await page.evaluate(()=>{const t=window.__FIX.isabella_tasks.find(t=>t.id==='k1');t.metadata.office_planner.terminplan.gefolgt.um=new Date().toISOString()});await page.locator('[data-work-task="k2"] [data-work-toggle]').click();await zeile.waitFor();
+    assert.equal(glatt(await zeile.innerText()),'Der Terminplan hat sich geändert: «Themenpaket Fassade» hat jetzt seinen neuen Termin. Ansehen … Schließen');await zeile.getByRole('button',{name:'Schließen'}).click();assert.equal(await zeile.count(),0);
+    // In der Karte: wann, und welche Frist vorher galt. Setzt jemand eine eigene, zählt der Unterschied.
+    await page.locator('[data-work-task="k3"] strong').click();const z=page.locator('[data-task-frist]');await z.locator('.pf-zeile').waitFor();assert.equal(glatt(await z.innerText()),'Am '+tag(vor(1))+' mit dem Terminplan verschoben, vorher bis 11. Dezember 2099.');if(process.env.FOTOS)await page.screenshot({path:path.join(process.env.FOTOS,'frist-8-gefolgt-karte.png')});
+    await page.locator('#taskDetailDue').fill('2100-01-11');await page.locator('#taskDetailDue').dispatchEvent('change');await z.getByRole('button',{name:'So lassen'}).waitFor();assert.equal(glatt(await z.innerText()),'Im Terminplan bis 18. Dezember 2099. Übernehmen So lassen');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 test('Ist der Terminplan nicht zu lesen, bleibt das Board, wie es ist; am Telefon passt alles hinein',async()=>{
   const {ctx,page,fehler}=await board(eigene(),{viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2});
   try{

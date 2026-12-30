@@ -504,7 +504,7 @@ async function renderOverview(){
   $$('[data-cockpit-done]').forEach(button=>button.onclick=()=>{button.disabled=true;void completeTaskFromPanorama(button.dataset.cockpitDone)});
   fuerDichBinden(body,{eintraege:m.pending,projektVon:()=>projectId,meldung:setStatus,nachher:renderOverview});
   if(m.brauchtSie)void getSession().then(session=>window.TBA_BRAUCHT_SIE.binden(body.querySelector('#brauchtSie'),{sb,ich:session?.user?.id||null,projekt:{id:projectId,name:project?.name||''},heute:today,m:m.brauchtSie,plaene:m.plans,
-    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneAustausch,oeffnePages,oeffneBaurecht:()=>openToolTab('baurecht'),oeffneKosten:(id,seit)=>{if(id&&/^[0-9a-f-]{36}$/i.test(seit||'')){kostenZiel=seit;reiterNeu('kosten')}void openToolTab('kosten',id)},oeffneTeam:()=>void window.TBA_OFFICE_PROJECTS?.openTeam?.(projectId,renderOverview)}));
+    meldung:brauchtMeldung,nachher:renderOverview,oeffnePlan:id=>openToolTab('terminplan',id),oeffneListe:(art,zeile)=>openListe?.(projectId,art,zeile),oeffneLeitidee,oeffneAustausch,oeffnePages,oeffneBaurecht:()=>openToolTab('baurecht'),oeffneKosten:(id,seit)=>{if(id&&/^[0-9a-f-]{36}$/i.test(seit||'')){kostenZiel=seit;reiterNeu('kosten')}void openToolTab('kosten',id)},oeffneRechnung:id=>oeffneVerfolgung(id?{rechnung:id}:null),oeffneTeam:()=>void window.TBA_OFFICE_PROJECTS?.openTeam?.(projectId,renderOverview)}));
   body.querySelector('.bs-ueberfaellig')?.addEventListener('toggle',e=>{paraTiExpanded=e.target.open});
   $$('[data-work-wissen]').forEach(button=>button.onclick=()=>{window.TBA_OFFICE_WISSEN?.vormerken?.(projectId,{ansicht:button.dataset.workWissen,seite:button.dataset.wissenTitel});document.querySelector('[data-work-view="knowledge"]')?.click()});
   $$('[data-cockpit-thread]').forEach(button=>button.onclick=()=>{activeThreadId=button.dataset.cockpitThread;document.querySelector('[data-work-view="threads"]')?.click()});
@@ -1354,7 +1354,7 @@ async function ausBibliothek(phase=null){
   await window.TBA_PLANNER_BIBLIOTHEK?.oeffnen?.({projekt:{id:p.id,name:p.name,number:p.number},phase,status:setStatus,
     fertig:async()=>{if(project?.id===p.id&&!isMusterPlanner())await renderPlanner()}});
 }
-// Planner ↔ Terminplan (planner-frist.js): Die Termine verknüpfter Karten folgen dem Terminplan, erst nach einem Klick.
+// Planner ↔ Terminplan (planner-frist.js): Verknüpfte Karten folgen dem Terminplan von selbst; über die mit einer eigenen Frist entscheidet ein Klick.
 const fristen=(mehr={})=>({tasks,projekt:{id:project?.id},status:setStatus,fertig:()=>renderPlanner(),oeffnePlan:id=>void openToolTab('terminplan',id),...mehr});
 async function syncFromTerminplan(){
   if(!window.TBA_PLANNER_FRIST){setStatus('Terminplan-Abgleich ist nicht geladen. Bitte die Seite neu laden.');return}
@@ -1390,7 +1390,7 @@ async function renderPlanner(preview=false){
     team=leute;plannerMe=me;
     const f=plannerFilter();
     if(!['all','mine','none'].includes(f.person)&&!team.some(p=>p.id===f.person))savePlannerFilter({...f,person:'all'});
-    if(wochen){terminplan=await WW.termine(sb,project.id,tasks);if(!gilt())return}
+    if(wochen){terminplan=await WW.termine(sb,project.id);if(!gilt())return}
   }
   const leistungenDa=wochenDa&&!!KP?.da(tasks,preview),leistungen=ansicht==='leistungen'&&leistungenDa;
   if(leistungen){const phase=preview?'':KP.phase(tasks,project.id);try{bibliothek=muster||await KP.bibliothek(phase,MUSTER_PLANNER[phase].daten)}catch(e){setStatus(e.message)}if(!gilt())return}
@@ -1542,8 +1542,8 @@ async function renderPlanner(preview=false){
   });
   $$('[data-work-toggle]').forEach(b=>b.onclick=e=>{e.stopPropagation();void toggleTask(b.dataset.workToggle)});
   void hydratePlannerImages(body);
-  // Erst «Alle Karten zu … sind erledigt», dann, welche Karten eine andere Frist tragen als der Terminplan (im Board; «Wochen» zeigt schon seine Tage).
-  if(OFFICE&&project)void Promise.resolve(window.TBA_PLANNER_BIBLIOTHEK?.hinweis?.({body,tasks,projekt:{id:project.id},status:setStatus,fertig:renderPlanner})).catch(()=>{}).then(()=>nurBoard&&gilt()?window.TBA_PLANNER_FRIST?.zeige(fristen({body})):null).catch(()=>{});
+  // Erst «Alle Karten zu … sind erledigt», dann, welche Karten eine andere Frist tragen als der Terminplan oder mit ihm verschoben sind (Board und «Wochen»).
+  if(OFFICE&&project)void Promise.resolve(window.TBA_PLANNER_BIBLIOTHEK?.hinweis?.({body,tasks,projekt:{id:project.id},status:setStatus,fertig:renderPlanner})).catch(()=>{}).then(()=>!bibliothek&&gilt()?window.TBA_PLANNER_FRIST?.zeige(fristen({body})):null).catch(()=>{});
 }
 async function toggleTask(id){
   const t=tasks.find(x=>x.id===id);if(!t)return;const done=!t.completed_at;

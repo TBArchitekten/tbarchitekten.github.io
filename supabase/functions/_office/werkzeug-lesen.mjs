@@ -195,7 +195,7 @@ export async function kartenAmPlan(sb, projekt, plaene, S) {
   const zeile = c => s(c.title, 160) + ': Karte ' + (tag(c.before.due_date) || 'ohne Frist') + ', Terminplan ' + tag(c.after.due_date) + (c.vorgaenge[0] ? ' («' + s(c.vorgaenge[0], 120) + '»)' : '') + (c.vorbei ? '; dieser Tag ist im Terminplan schon vorbei' : '');
   const offen = x.filter(c => !c.eigen), eigen = x.filter(c => c.eigen);
   return kompakt({ anzahl: offen.length, karten: offen.slice(0, 30).map(zeile), bewusst_anders: eigen.slice(0, 10).map(zeile),
-    hinweis: 'Im Planner steht es an jeder Karte («Plan: …») und über dem Board: Ein Klick übernimmt den Termin des Terminplans, «So lassen» behält die Frist der Karte. Ist der Tag im Terminplan schon vorbei, ist meist der Terminplan nachzuziehen.' });
+    hinweis: 'Karten mit der Frist des Terminplans folgen ihm von selbst; diese hier tragen eine eigene. Im Planner steht es an jeder Karte («Plan: …») und über dem Board: Ein Klick übernimmt den Termin des Terminplans, «So lassen» behält die Frist der Karte. Ist der Tag im Terminplan schon vorbei, ist meist der Terminplan nachzuziehen.' });
 }
 
 // ---------- Kostenberechnung: Summen je Kostengruppe, was fehlt, Positionen nur für eine Kostengruppe ----------

@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-30 · Karten folgen dem Terminplan; «Braucht Sie» denkt an Skonto und Fälligkeit · Claude
+- Qué cambió y por qué: Gari, 30.12.2026, zu zwei Vorschlägen: «Respondo que si».
+  - **Karten im Planner ziehen von selbst mit**, wenn sich im Terminplan ihr Vorgang verschiebt: Beginn, Frist und PSP-Nummer. Der Hinweis «Plan: …» bleibt für die Karten, deren Frist jemand von Hand gesetzt hat. Nimmt man die Änderung im Terminplan zurück, gehen auch die Karten zurück. Der Terminplan sagt nach dem Speichern, wie viele es waren; im Planner steht es einmal über dem Board, mit den Tagen vorher und nachher, und zwei Wochen lang in der offenen Karte. «Wochen» zeigt jetzt die Tage der Karten: Sie stimmen, und eine bewusst andere Frist gilt auch dort.
+  - **«Braucht Sie» nennt Rechnungen, die warten**: zu prüfen fünf Arbeitstage bevor das Skonto verfällt oder sie fällig ist (Schlussrechnung zehn), mit dem Betrag, um den es geht; geprüfte noch vor dem Skonto und wenn der Tag der Zahlung vorbei ist. Höchstens zwei einzelne Karten, der Rest in einer. Bekommt die Rechnung einen neuen Stand, ist die Karte gleich erledigt.
+  - **«Später» hält Wort.** Wer eine Frage auf dem Schreibtisch aufschob, sah sie dort nicht wieder; nachts wird sie jetzt wieder geöffnet. Und «Später» reicht nie über den Tag hinaus, um den es geht.
+- Archivos: `app/planner-frist.js`, `app/planner-wochen.js`, `app/work.js`, `terminplan.html`, `projekt-check-kern.js`, `app/braucht-sie.js`, `app/bandeja.js`, `rechnung-seite.js`, `_office/projekt-check.mjs`, `_office/werkzeug-lesen.mjs`, Anleitungen, Tests (neu: `tests/sql/office-karten-folgen-acceptance.sql`).
+- Base de datos: `20261230003000_office_karten_folgen_dem_terminplan.sql`: drei neue Funktionen und ein Trigger auf `office_terminplan_instances`; nichts Bestehendes ändert sich. Noch nicht angewendet, nach dem Zusammenführen.
+- Deploy de funciones: `office-projekt-check office-werkzeug-lesen` nach dem Zusammenführen, noch nicht geschehen. `_office/kostenverfolgung-kern.js` und `_office/gewerke.js` gehören ab jetzt auch zu `office-projekt-check`.
+- Cómo se probó: Die Regel steht in SQL und in JavaScript; am echten Schema vergleicht ein Test beide für drei ganze Projekte aus den Mustern (LPH 1 und 2, 3, 5), in denen sich jeder Vorgang zufällig verschiebt, einer entfällt und jede siebte Karte eine eigene Frist hat, und danach alles zurück. Dazu elf einzelne Fälle in SQL, die Szenen im Browser und Rechnungen Tag für Tag um Skonto, Fälligkeit und Verzug.
+- Aprendizaje: Es braucht kein Merkmal «von Hand geändert», das jemand vergessen könnte. Die Datenbank kennt beim Speichern den alten und den neuen Terminplan: Trug die Karte die alte Frist, folgt sie. Und wer einen Hinweis baut, prüft auch, was «Später» damit macht: Bei einer Frist in drei Tagen wäre er erst nach vier weiteren wiedergekommen.
+- Quedó pendiente o sin probar: die erste wirkliche Verschiebung und die erste wirkliche Rechnung.
+- Nachtrag: PR #536 wurde am 30.12.2026 um 00:23 zusammengeführt, die Migration `office_kostenverfolgung` angewendet um 00:25 (Datei und Datenbank gleich), `office-rechnung-ai`, `office-werkzeug-lesen` und `isabella-chat` ausgeliefert um 00:26; 43 Dateien verglichen, alle gleich. Mit einer Sitzung aus dem Team in einer zurückgerollten Transaktion geprüft: anlegen, prüfen, Verlauf; wer nicht im Team ist, sieht nichts.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-30 · Kostenverfolgung: vom Budget bis zur geprüften Schlussrechnung · Claude
 - Qué cambió y por qué: Gari, 29.12.2026, zum Entwurf vom selben Tag: «Sí, hazlo». Bis zum Auftrag war alles da; danach hörte das Office auf. Jetzt steht in einem Reiter, was das Haus am Ende kostet und warum:
   - **Prognose gegen Budget.** Budget ist ein abgegebener Stand der Kostenberechnung. Je Vergabeeinheit zählt die jüngste Auskunft: Kostenberechnung, LV, Angebot, Vorschlag, Auftrag mit Nachträgen, Schlussrechnung. Der Unterschied ist auf den Cent aufgeteilt: Entscheidungen der Bauherrschaft, Nachträge, was im Budget nicht vorgesehen war, Preise, Planung, Abrechnung. Dieselben Summen nach Vergabe und nach Kostengruppe.

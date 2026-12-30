@@ -17,10 +17,10 @@ const browser=await chromium.launch({headless:true});
 test.after(async()=>{await browser.close();server.close()});
 const FOTOS=process.env.FOTOS,ICH='11111111-1111-4111-8111-111111111111',P='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',PLAN='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const v=JSON.parse(fs.readFileSync(path.join(root,'supabase/seed/terminplan-templates.json'),'utf8')).find(t=>t.phase==='LPH2');
-async function oeffne({rolle='projektleiter',leitung=ICH,aendern=()=>{}}={}){
+async function oeffne({rolle='projektleiter',leitung=ICH,aendern=()=>{},karten=[]}={}){
   const state=core.cloneStateForProject(v.state,{start:'2027-01-11',number:'2701',name:'Haus am Hang',phase:'LPH2',version:v.version,today:'2027-01-08',zieltermin:'2027-03-12'});aendern(state);
   const db={office_members:[{user_id:ICH,email:'p@fixture.invalid',display_name:'Anna Beispiel',role:rolle,is_active:true,must_change_password:false}],office_projects:[{id:P,number:'2701',name:'Haus am Hang',status:'aktiv',projektleiter_id:leitung}],office_project_members:[{project_id:P,user_id:ICH}],
-    office_terminplan_instances:[{id:PLAN,project_id:P,owner_id:ICH,project_number:'2701',project_name:'Haus am Hang',phase:'LPH2',template_version:v.version,is_archived:false,server_revision:1,updated_at:'2027-01-08T09:00:00Z',state}],office_projekt_angaben:[{project_id:P,schluessel:'fachplaner',wert:{TWP:'beauftragt',HLS:'angefragt'}}]};
+    office_terminplan_instances:[{id:PLAN,project_id:P,owner_id:ICH,project_number:'2701',project_name:'Haus am Hang',phase:'LPH2',template_version:v.version,is_archived:false,server_revision:1,updated_at:'2027-01-08T09:00:00Z',state}],office_projekt_angaben:[{project_id:P,schluessel:'fachplaner',wert:{TWP:'beauftragt',HLS:'angefragt'}}],isabella_tasks:karten};
   const ctx=await browser.newContext({viewport:{width:1440,height:900},locale:'de-DE'}),page=await ctx.newPage(),fehler=[];page.on('pageerror',e=>fehler.push(e.message));await fensterJa(page);
   await page.clock.setFixedTime(new Date('2027-01-12T09:00:00+01:00'));
   await page.route(/cdn\.jsdelivr\.net\/npm\/@supabase/,r=>r.fulfill({contentType:'text/javascript',body:fs.readFileSync(new URL('./fixtures/fake-supabase-db.js',import.meta.url),'utf8')}));await page.route(/supabase\.co|fonts\.(googleapis|gstatic)/,r=>r.abort());
@@ -63,4 +63,15 @@ test('Verwerfen bringt die festgelegten Termine zurück; ein Mitglied ohne Leitu
   }finally{await ctx.close()}
   const z=await oeffne({rolle:'member',leitung:'22222222-2222-4222-8222-222222222222'});
   try{assert.equal(await z.page.locator('[data-fs="festlegen"]').count(),0);assert.match(await z.page.locator('#fsLeiste').innerText(),/Vorschlag/)}finally{await z.ctx.close()}
+});
+
+test('Karten des Planners folgen: Die Seite sagt nach dem Speichern, wie viele es waren',async()=>{
+  // Die Datenbank verschiebt sie mit dem Plan und merkt sich die Fassung (tests/sql/office-karten-folgen-acceptance.sql); hier steht das schon in den Daten.
+  const karte=(id,fassung,plan=PLAN)=>({id,title:id,project_id:P,due_date:'2027-02-05',metadata:{office_planner:{terminplan:{instance_id:plan,executes:['x'],...(fassung?{gefolgt:{um:'2027-01-12T08:00:00Z',fassung}}:{})}}}});
+  const {ctx,page,fehler}=await oeffne({karten:[karte('k1',2),karte('k2',2),karte('k3',0),karte('k4',2,'cccccccc-cccc-4ccc-8ccc-cccccccccccc'),karte('k5',3)]});
+  try{
+    const stand=t=>page.locator('#saveState',{hasText:t}).waitFor();
+    await dauer(page,'Schnitte',25);await stand('gespeichert · Revision 2 · 2 Karten im Planner verschoben');await dauer(page,'Schnitte',24);await stand('gespeichert · Revision 3 · eine Karte im Planner verschoben');await dauer(page,'Schnitte',23);await stand(/^gespeichert · Revision 4$/);
+    await page.waitForTimeout(200);assert.equal(await page.locator('#saveState').innerText(),'gespeichert · Revision 4');assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
 });

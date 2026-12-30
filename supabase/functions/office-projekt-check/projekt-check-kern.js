@@ -234,8 +234,34 @@ function baurechtKlaeren(b,out){
   if(rest.length)out.push({schluessel:'baurecht:offen',art:'hinweis',titel:'Baurecht: '+zahl(rest.length,'Punkt ist','Punkte sind')+' jetzt zu klären',text:aufzaehlen(rest.map(x=>s(x.t)),4)+'.',warum:'',gewicht:57,faellig:null,bezug:{baurecht:''},antworten:zu});
 }
 
+/* Eine Rechnung wartet (30.12.2026; Gari: ja auf «que «Braucht Sie» avise cuando se acerca el Skonto o el vencimiento de una factura»). Zu prüfen ist sie, bevor das
+   Skonto verfällt oder sie fällig ist, denn der Auftraggeber braucht danach noch Tage zum Zahlen. Ist sie geprüft, zählen nur noch das Skonto und der Tag, an dem sie
+   bezahlt sein sollte. Die zwei dringendsten bekommen je eine Karte, die übrigen stehen in einer.
+   r: {auftraege, rechnungen} aus office_auftraege und office_rechnungen, je Auftrag alle Rechnungen; KV: kostenverfolgung-kern.js (Tage und Beträge). */
+const RECHNUNG_VOR={abschlag:5,schluss:10,skonto:3};   // so viele Arbeitstage vorher
+function rechnungenWarten(r,heute,frei,KV,out){
+  if(!r?.rechnungen?.length||!KV)return;const l=[];
+  for(const a of r.auftraege||[])for(const z of KV.reihe(r.rechnungen.filter(x=>x.auftrag_id===a.id)).zeilen){
+    const offen=z.r.stand==='offen';if(!offen&&z.r.stand!=='geprueft')continue;
+    const f=KV.fristen(z.r,a.bedingungen),skonto=f.skonto&&f.skonto>=heute?f.skonto:'',am=skonto||f.faellig;if(!iso(am))continue;
+    const n=arbeitstage(heute,am,frei),vorbei=am<heute,vor=offen?RECHNUNG_VOR[z.r.art==='schluss'?'schluss':'abschlag']:skonto?RECHNUNG_VOR.skonto:-1;if(!vorbei&&n>vor)continue;
+    const nachlass=!skonto?0:Number(offen?KV.zahlung({leistung:z.leistung,vor:z.vor,art:z.r.art,bedingungen:a.bedingungen}).skonto:KV.cent(z.r.skonto_cent)??0n)/100;
+    l.push({id:z.r.id,offen,am,vorbei,name:KV.rechnungName(z.r)+' «'+s(a.titel)+'»',gewicht:offen?vorbei?93:n<=2?90:80:vorbei?85:77,verzug:f.verzug,
+      wann:skonto?'Skonto bis '+wochentag(am)+', '+d(am):vorbei?'war fällig am '+d(am):'fällig am '+wochentag(am)+', '+d(am),
+      text:skonto?(nachlass>=1?'Mit Skonto zahlt der Auftraggeber rund '+euro(nachlass)+' weniger; ohne':'Ohne Skonto')+' ist sie am '+d(f.faellig)+' fällig.':''});
+  }
+  l.sort((a,b)=>b.gewicht-a.gewicht||a.am.localeCompare(b.am)||a.id.localeCompare(b.id));
+  for(const x of l.slice(0,2))out.push({schluessel:'rechnung:'+x.id+':'+(x.offen?'offen':'geprueft')+':'+x.am,art:x.vorbei?'frage':'termin',gewicht:x.gewicht,faellig:x.am,bezug:{rechnung:x.id},text:x.text,
+    titel:x.offen?x.name+' prüfen: '+x.wann:x.vorbei?'Schon bezahlt? '+x.name+', fällig am '+d(x.am):x.name+' ist geprüft: '+x.wann,
+    warum:x.offen?x.vorbei?'Ungeprüft kann der Auftraggeber sie nicht zahlen.':'Geprüft geht sie an den Auftraggeber; zum Zahlen braucht er danach noch ein paar Tage.':x.vorbei?iso(x.verzug)>=heute?'Spätestens am '+d(x.verzug)+' gerät der Auftraggeber in Verzug.':'':'Weiß der Auftraggeber, bis wann er zahlen muss?',
+    antworten:[['rechnung','Rechnung öffnen'],...(x.offen?[]:[['gesagt','Der Auftraggeber weiß es']])]});
+  const rest=l.slice(2);if(!rest.length)return;
+  out.push({schluessel:'rechnung:weitere:'+kennung(rest.map(x=>x.id+x.offen+x.am).sort().join()),art:'termin',gewicht:Math.min(76,rest[0].gewicht),faellig:rest.map(x=>x.am).sort()[0],bezug:rest.length===1?{rechnung:rest[0].id}:{},warum:'',
+    titel:rest.length===1?'Noch eine Rechnung wartet: '+rest[0].name:rest.length+' weitere Rechnungen warten',text:rest.slice(0,3).map(x=>(rest.length===1?'':x.name+': ')+(x.offen?'zu prüfen, ':'geprüft, ')+x.wann).join('; ')+(rest.length>3?'; und '+(rest.length-3)+' weitere':'')+'.',antworten:[['rechnung',rest.length===1?'Rechnung öffnen':'Ansehen']]});
+}
+
 /* daten: {heute,plaene:[{id,phase,state,created_at,updated_at}],karten:[isabella_tasks],listen:{entscheidungsliste:[{id,nr,daten}],eingang:[…]},
-   angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,abgabe:{id,kosten,am,an,summe,heute}|null (letzter abgegebener Kostenstand, netto),eingerechnet:{kosten,offen:[{id,nr,thema,euro}]}|null (entschieden, noch nicht in der Kostenberechnung),leitidee:{satz,saetze,pruefungen:[{bezug}]}|null,gespraeche:[{id,titel,datum,vorgang,status}] (noch nicht festgehalten),recht:[…]|undefined (rechtAendertSich)}; m: {planung (terminplan-planning.js, für den Puffer), vergabe (vergabe.js)}. → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
+   angaben:{key:{wert,…}},kosten:{id,summe,basis,umfang}|null,abgabe:{id,kosten,am,an,summe,heute}|null (letzter abgegebener Kostenstand, netto),eingerechnet:{kosten,offen:[{id,nr,thema,euro}]}|null (entschieden, noch nicht in der Kostenberechnung),leitidee:{satz,saetze,pruefungen:[{bezug}]}|null,gespraeche:[{id,titel,datum,vorgang,status}] (noch nicht festgehalten),recht:[…]|undefined (rechtAendertSich),rechnungen:{auftraege,rechnungen}|null (rechnungenWarten)}; m: {planung (terminplan-planning.js, für den Puffer), vergabe (vergabe.js), verfolgung (kostenverfolgung-kern.js)}. → [{schluessel,art,titel,text,warum,gewicht,faellig,bezug,antworten}] */
 function pruefe(daten,m={}){
   const heute=iso(daten?.heute),out=[],angaben=daten?.angaben||{};if(!heute)return out;
   // «M03» in einer Liste meint den Meilenstein im Terminplan (LPH 3 zuerst), sonst steht dort ein Datum.
@@ -244,6 +270,7 @@ function pruefe(daten,m={}){
   const karten=(daten.karten||[]).filter(k=>!k.archived_at);
   for(const p of daten.plaene||[])planCheck({p,heute,karten,angaben,leitidee:daten.leitidee,gespraeche:daten.gespraeche||[],eingang:daten.listen?.eingang||[]},m,out);
   bauzeitVergleich(daten.plaene||[],out);vergabeFolgt(daten.plaene||[],heute,m.vergabe,out);vergabeKarten(daten.plaene||[],daten.karten||[],heute,out);rechtAendertSich(daten.recht,daten.plaene||[],heute,out);baurechtKlaeren(daten.baurecht,out);
+  rechnungenWarten(daten.rechnungen,heute,new Set((daten.plaene||[]).flatMap(p=>p.state?.project?.calendar?.nonWorkingDates||[])),m.verfolgung,out);
   // Ein Projekt ohne Projektleitung (ein Mitglied hat es begonnen): Vorgelegtes liegt so lange bei der Büroleitung.
   if(daten.leitung==='')out.push({schluessel:'beginn:leitung',art:'frage',titel:'Wer leitet das Projekt?',text:'Eintragen kann es die Büroleitung. Bis dahin gibt sie aus, legt den Terminplan fest und hält Entscheidungen fest.',warum:'',gewicht:94,bezug:{},antworten:[['leitung','Projektleitung eintragen …']]});
   // Ein laufendes Projekt, dessen Fachplaner das Office nicht kennt (begonnen, bevor es danach fragte): Dann ist in Ausgabe, Eingang und Gespräch
@@ -312,7 +339,7 @@ function voraus({plaene=[],angaben={},heute}){
 /* Zusammenführen: live gerechnete Hinweise mit den gespeicherten Zeilen (office_projekt_fragen). Was jemand beantwortet,
    aufgeschoben oder als nicht nötig abgelegt hat, erscheint nicht wieder; gespeicherte Fragen ohne Regel (Angaben, KI) bleiben. */
 // Was im Browser live gerechnet wird; der Vergleich der Kosten (kosten:) und neue Fassungen eines Gesetzes (recht:) entstehen nur auf dem Server und werden gespeichert.
-const REGEL=/^(stand|geschehen|abgabe|leitidee|entscheidet|beginn|mitteilen|zusage|wartet|entscheidung|eingang|gespraech|bauzeit|vergabe|karten):/,REGEL_SERVER=/^(kosten|recht|baurecht):/;
+const REGEL=/^(stand|geschehen|abgabe|leitidee|entscheidet|beginn|mitteilen|zusage|wartet|entscheidung|eingang|gespraech|bauzeit|vergabe|karten|rechnung):/,REGEL_SERVER=/^(kosten|recht|baurecht):/;
 function zusammen(live,gespeichert,heute){
   const da=new Map(gespeichert.map(f=>[f.schluessel,f])),out=[];
   for(const x of live){
@@ -327,9 +354,14 @@ function zusammen(live,gespeichert,heute){
     out.push({...f,antworten:f.bezug?.antworten||(f.schluessel.startsWith('voraus:')?ANTWORT_VORAUS:f.schluessel.startsWith('angabe:')?[['angabe','Eintragen']]:[])});
   return ordnen(out);
 }
+// «Später» heißt in einer Woche, aber nicht erst, wenn der Tag vorbei ist, um den es geht: dann am Tag davor (30.12.2026).
+function spaeterBis(x,heute){
+  const woche=plus(heute,7),f=iso(x?.faellig);if(!f||f<=heute||f>woche)return woche;
+  const davor=plus(f,-1);return davor>heute?davor:plus(heute,1);
+}
 // Vom Office beantwortet: die letzten, damit jemand widersprechen kann.
 const beantwortet=(gespeichert,heute,tage=14)=>gespeichert.filter(f=>f.status==='beantwortet'&&['dokument','wissen'].includes(f.antwort_quelle)&&iso(f.beantwortet_am)&&kt(iso(f.beantwortet_am),heute)<=tage&&!f.bezug?.bestaetigt).sort((a,b)=>s(b.beantwortet_am).localeCompare(s(a.beantwortet_am)));
 
-const api={baurechtKlaeren,VORAUS,ANTWORT_VORAUS,REGEL,REGEL_SERVER,ENTSCHEIDET,vergabeQuellen,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,wartezeit,ohneCode,phase,ABGABE,BUERO,istAbgabe,istAusgabe,zeigtEntwurf,istGespraech,fertig};
+const api={spaeterBis,baurechtKlaeren,VORAUS,ANTWORT_VORAUS,REGEL,REGEL_SERVER,ENTSCHEIDET,vergabeQuellen,pruefe,voraus,zusammen,beantwortet,ordnen,arbeitstage,wartezeit,ohneCode,phase,ABGABE,BUERO,istAbgabe,istAusgabe,zeigtEntwurf,istGespraech,fertig};
 root.TBA_PROJEKT_CHECK=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

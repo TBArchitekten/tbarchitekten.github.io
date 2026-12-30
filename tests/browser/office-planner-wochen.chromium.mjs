@@ -26,7 +26,7 @@ function db0(){
     metadata:{office_planner:{task_code:t.id,terminplan:{instance_id:T,executes:s.executes,waits_for:s.waitsFor,anchor:s.anchor?{id:s.anchor.taskId,field:'end'}:null}}}}}));
   const je=id=>tasks.find(t=>t.id===id);je('L3.PSV.1').completed_at='2027-01-04T10:00:00Z';je('L3.PLI.1').completed_at='2027-01-08T10:00:00Z';je('L3.SSM.1').completed_at='2027-01-12T10:00:00Z';
   tasks.push({...structuredClone(je('L3.PLI.1')),id:'alt',client_key:'alt',title:'Bestandspläne einscannen',due_date:'2027-01-07',start_date:null,completed_at:null,metadata:{}},{...structuredClone(je('L3.PLI.1')),id:'ohne',client_key:'ohne',title:'Modellbauer anfragen',due_date:null,start_date:null,completed_at:null,metadata:{}});
-  // Eine Karte trägt noch den Tag von vorher: Der Terminplan sagt 26.01.
+  // Diese Frist hat jemand von Hand gesetzt: Der Terminplan sagt 26.01.
   je('L3.GRU.1').due_date='2027-01-15';
   return {office_members:[ICH,BEN].map((id,i)=>({user_id:id,email:'p'+i+'@fixture.invalid',display_name:['Anna Beispiel','Ben Muster'][i],role:'member',is_active:true,must_change_password:false})),isabella_people:[{id:ICH,name:'Anna Beispiel'},{id:BEN,name:'Ben Muster'}],
     office_projects:[{id:P,number:'2701',name:'Haus am Hang',status:'aktiv',projektleiter_id:ICH}],isabella_projects:[{id:P,client_key:P,name:'Haus am Hang',number:'2701',archived:false}],office_project_members:[ICH,BEN].map(user_id=>({project_id:P,user_id})),
@@ -41,22 +41,23 @@ async function planner({viewport={width:1360,height:1000},ansicht='board',adress
   return {ctx,page,fehler,foto:n=>FOTOS?page.screenshot({path:path.join(FOTOS,n+'.png')}):null,db:t=>page.evaluate(t=>window.__db[t]||[],t),woche:w=>page.locator('.ww-woche[data-ww="'+w+'"]'),titel:l=>l.locator('strong').allInnerTexts()};
 }
 
-test('Vom Board zu den Wochen: diese Woche mit Abgabe, fertig, beginnen und was weiterläuft; Termine aus dem Terminplan',async()=>{
+test('Vom Board zu den Wochen: diese Woche mit Abgabe, fertig, beginnen und was weiterläuft; eine eigene Frist gilt, und die Zeile darüber sagt es',async()=>{
   const {ctx,page,fehler,foto,db,woche}=await planner();
   try{
     await page.click('[data-ww-ansicht="wochen"]');await page.locator('.ww-diese').waitFor();const w=woche('2027-01-11');
     assert.match(await w.locator('summary').innerText(),/Diese Woche\s+KW 2 · 11\. – 15\. Januar/);assert.match(await w.locator('summary').innerText(),/Vorläufige Planungsgrundlagen an die Fachplaner übermittelt.*, Mi 13\.01\./);assert.equal(await w.evaluate(d=>d.open),true);await foto('planner-wochen');
-    const fertig=await w.locator('[data-ww-spalte="fertig"] .ww-karte strong').allInnerTexts();assert.ok(fertig.includes('Planungsgrundlagen für die Fachplaner zusammenstellen')&&fertig.includes('Schnittstellen- und Liefermatrix (v0) aufstellen'));assert.ok(!fertig.some(t=>/^Grundrisse/.test(t)),'die Karte trägt noch den 15.01., der Terminplan sagt 26.01.');
-    assert.match(await w.locator('.ww-karte',{hasText:'Schnittstellen- und Liefermatrix'}).innerText(),/erledigt/);assert.ok((await w.locator('.ww-weiter button').allInnerTexts()).includes('Grundrisse Arbeitsstand 01 erarbeiten'));
-    assert.match(await page.locator('.ww-hinweis').innerText(),/Eine Karte trägt noch den Termin von vorher; hier stehen schon die Tage des Terminplans/);
+    const fertig=await w.locator('[data-ww-spalte="fertig"] .ww-karte strong').allInnerTexts();assert.ok(fertig.includes('Planungsgrundlagen für die Fachplaner zusammenstellen')&&fertig.includes('Schnittstellen- und Liefermatrix (v0) aufstellen'));assert.ok(fertig.includes('Grundrisse Arbeitsstand 01 erarbeiten'),'die eigene Frist, 15.01., gilt auch hier');
+    assert.match(await w.locator('.ww-karte',{hasText:'Schnittstellen- und Liefermatrix'}).innerText(),/erledigt/);assert.ok((await w.locator('.ww-weiter button').allInnerTexts()).includes('Schnitte Arbeitsstand 01 erarbeiten'));
+    const zeile=page.locator('.work-frist');await zeile.waitFor();assert.match(await zeile.innerText(),/^«Grundrisse Arbeitsstand 01 erarbeiten» hat eine andere Frist als im Terminplan\./);assert.equal(await page.locator('.ww-hinweis').count(),0);
     // Was liegen blieb, steht zuerst; was keinen Termin hat, zuletzt; Erledigtes von früher nur als Zahl.
     assert.deepEqual(await page.locator('.ww-woche').evaluateAll(l=>[l[0].dataset.ww,l.at(-1).dataset.ww]),['ueberfaellig','ohne']);assert.match(await woche('ueberfaellig').innerText(),/Bestandspläne einscannen\s+fällig war Do 07\.01\./);assert.match(await page.locator('.ww-fuss').innerText(),/^2 Karten aus früheren Wochen sind erledigt; sie stehen im Board\.$/);
     // Abhaken wie im Board, die Woche bleibt offen.
     await w.locator('.ww-karte',{hasText:'Planungsgrundlagen für die Fachplaner zusammenstellen'}).locator('.work-task-toggle').click();await page.locator('.ww-karte.is-done',{hasText:'Planungsgrundlagen für die Fachplaner zusammenstellen'}).waitFor();assert.ok((await db('isabella_tasks')).find(t=>t.id==='L3.PGF.1').completed_at);
     // Eine Woche zuklappen bleibt auch nach dem nächsten Abhaken so.
     await woche('2027-01-18').locator('summary').click();await w.locator('.ww-karte',{hasText:'Planungsgrundlagen für die Fachplaner zusammenstellen'}).locator('.work-task-toggle').click();await page.waitForFunction(()=>document.querySelector('.ww-woche[data-ww="2027-01-18"]')&&!document.querySelector('.ww-woche[data-ww="2027-01-18"]').open&&!/is-done/.test([...document.querySelectorAll('.ww-karte')].find(k=>/Planungsgrundlagen für die Fachplaner zusammenstellen/.test(k.innerText)).className));
-    // Eine Karte öffnen; die Termine übernehmen.
-    await page.locator('.ww-hinweis button').click();await page.locator('#workSyncApply').click();await page.waitForFunction(()=>!document.querySelector('.ww-hinweis'));assert.equal((await db('isabella_tasks')).find(t=>t.id==='L3.GRU.1').due_date,'2027-01-26');
+    // Den Termin des Terminplans übernehmen: Die Karte läuft jetzt weiter bis zu seiner Woche.
+    await page.locator('.work-frist').getByRole('button',{name:'Ansehen …'}).click();await page.locator('#pfNehmen').click();await page.locator('.work-frist',{hasText:'1 Karte hat jetzt den Termin des Terminplans.'}).waitFor();assert.equal((await db('isabella_tasks')).find(t=>t.id==='L3.GRU.1').due_date,'2027-01-26');
+    assert.ok((await w.locator('.ww-weiter button').allInnerTexts()).includes('Grundrisse Arbeitsstand 01 erarbeiten'));
     await page.click('[data-ww-ansicht="board"]');await page.locator('.work-board').waitFor();assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
@@ -65,8 +66,8 @@ test('«Nur meine»: Jede Person sieht ihre Woche, Zahlen und leere Listen ziehe
   const {ctx,page,fehler,foto,woche}=await planner({ansicht:'wochen'});
   try{
     await page.selectOption('[data-work-filter="person"]',BEN);const w=woche('2027-01-11');await page.waitForFunction(()=>[...document.querySelectorAll('.ww-karte:not([hidden])')].length<8);
-    assert.deepEqual(await w.locator('.ww-karte:visible strong').allInnerTexts(),['Planungsgrundlagen für die Fachplaner zusammenstellen']);assert.equal(await w.locator('[data-ww-zahl]').innerText(),'1 fertig');assert.equal(await w.locator('.ww-spalte[data-ww-spalte="beginnen"]').isVisible(),false);
-    assert.deepEqual(await w.locator('.ww-weiter button:visible').allInnerTexts(),['Grundrisse Arbeitsstand 01 erarbeiten','Schnitte Arbeitsstand 01 erarbeiten']);await foto('planner-wochen-person');
+    assert.deepEqual((await w.locator('.ww-karte:visible strong').allInnerTexts()).sort(),['Grundrisse Arbeitsstand 01 erarbeiten','Planungsgrundlagen für die Fachplaner zusammenstellen']);assert.equal(await w.locator('[data-ww-zahl]').innerText(),'2 fertig');assert.equal(await w.locator('.ww-spalte[data-ww-spalte="beginnen"]').isVisible(),false);
+    assert.deepEqual(await w.locator('.ww-weiter button:visible').allInnerTexts(),['Schnitte Arbeitsstand 01 erarbeiten']);await foto('planner-wochen-person');
     await page.locator('[data-work-filter-person="mine"]').click();await page.waitForFunction(()=>/Planungsgrundlagen prüfen/.test([...document.querySelectorAll('.ww-woche[data-ww="2027-01-11"] .ww-karte:not([hidden])')].map(k=>k.innerText).join()));assert.match(await page.locator('[data-work-filter-result]').innerText(),/von \d+ Aufgaben/);
     await page.click('[data-work-filter-reset]');assert.ok(await w.locator('.ww-karte:visible').count()>=4);
     // Aus der Woche in die Karte.
