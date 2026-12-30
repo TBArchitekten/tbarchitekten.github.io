@@ -76,6 +76,22 @@ test('Ein leeres Blatt: Striche sichern sich von selbst und sind nach dem Schlie
   }finally{await t.ctx.close()}
 });
 
+test('Kommen die Bilder mitten im Zug spät, bleibt der Strich ein Strich; nur wer still hält, bekommt die Form',async()=>{
+  const t=await seite();const {page}=t;
+  try{
+    await t.neu();
+    // Ab dem 25. Punkt kommt 700 ms lang kein Bild, wie auf einem Gerät, das gerade lädt. Die Uhren laufen weiter.
+    await page.evaluate(async()=>{
+      const echt=window.requestAnimationFrame.bind(window);let bis=0;window.requestAnimationFrame=f=>echt(function w(z){performance.now()<bis?echt(w):f(z)});
+      const c=document.querySelector('.sz-nass'),l=kurve(t=>[200+t*400,300+40*Math.sin(t*9)]),bild=()=>new Promise(r=>requestAnimationFrame(r));
+      const ev=(art,p)=>c.dispatchEvent(new PointerEvent(art,{bubbles:true,cancelable:true,pointerId:5,pointerType:'pen',clientX:p[0],clientY:p[1],pressure:art==='pointerup'?0:.5,buttons:art==='pointerup'?0:1,button:art==='pointermove'?-1:0}));
+      ev('pointerdown',l[0]);for(let i=1;i<l.length-1;i++){ev('pointermove',l[i]);if(i===25)bis=performance.now()+700;if(i%5===0)await bild()}ev('pointerup',l.at(-1));window.requestAnimationFrame=echt;
+    });
+    await t.gesichert(1);assert.deepEqual((await t.dinge()).dinge.map(x=>[x.a,x.w,x.form??null]),[['s','feder',null]]);assert.ok(await dunkler(page,60,400,300+40*Math.sin(4.5)),'der Strich liegt, wo der Stift war');
+    await page.evaluate(()=>zeichne(kurve(t=>[200+t*400,500+2*Math.sin(t*9)]),{halt:900}));await t.gesichert(2);assert.equal((await t.dinge()).dinge[1].form,'linie');assert.deepEqual(t.fehler,[]);
+  }finally{await t.ctx.close()}
+});
+
 test('Ein Blatt ohne Strich bleibt nicht liegen',async()=>{
   const t=await seite();try{await t.neu();await t.page.click('[data-zurueck]');await t.page.locator('.sz-tisch').waitFor({state:'detached'});await t.page.waitForFunction(()=>window.__db.office_skizzen.length===0);assert.match(await t.page.locator('.sb-leer').innerText(),/Noch keine Skizze/);assert.deepEqual(t.fehler,[])}finally{await t.ctx.close()}
 });
@@ -214,9 +230,9 @@ test('Handballen und Finger: Ist der Stift da, malt kein Finger mehr; ohne Stift
 test('Still halten macht aus dem Strich eine Form; Formen ziehen, Flächen und Maße kennen den Maßstab',async()=>{
   const t=await seite();const {page}=t;
   try{
-    await t.neu();await page.evaluate(()=>zeichne([...kurve(t=>[200+t*200,200+3*Math.sin(t*20)],30),...kurve(t=>[400,200+t*150],30),...kurve(t=>[400-t*200,350+3*Math.sin(t*20)],30),...kurve(t=>[200,350-t*146],30)],{halt:560}));await t.gesichert(1);assert.equal((await t.dinge()).dinge[0].form,'rechteck');
+    await t.neu();await page.evaluate(()=>zeichne([...kurve(t=>[200+t*200,200+3*Math.sin(t*20)],30),...kurve(t=>[400,200+t*150],30),...kurve(t=>[400-t*200,350+3*Math.sin(t*20)],30),...kurve(t=>[200,350-t*146],30)],{halt:900}));await t.gesichert(1);assert.equal((await t.dinge()).dinge[0].form,'rechteck');
     await page.click('[data-massstab]');await page.click('[data-m="100"]');await t.stift('form');await page.click('[data-form=mass]');const mm=await page.evaluate(()=>5.2);await page.evaluate(()=>zeichne(kurve(t=>[500+t*260,200+t*2],12)));
-    await t.stift('form');await page.click('[data-form=flaeche]');await page.evaluate(()=>zeichne([...kurve(t=>[500+t*260,300],30),...kurve(t=>[760,300+t*156],30),...kurve(t=>[760-t*260,456],30),...kurve(t=>[500,456-t*150],30)],{halt:560}));await t.gesichert(4);
+    await t.stift('form');await page.click('[data-form=flaeche]');await page.evaluate(()=>zeichne([...kurve(t=>[500+t*260,300],30),...kurve(t=>[760,300+t*156],30),...kurve(t=>[760-t*260,456],30),...kurve(t=>[500,456-t*150],30)],{halt:900}));await t.gesichert(4);
     const d=await t.dinge();assert.equal(d.seite.massstab,100);assert.equal(d.dinge[1].form,'mass');const f=d.dinge.find(x=>x.a==='f');assert.equal(f.q,1);
     // 260 × 156 Bildpunkte sind bei 5,2 Punkten je Millimeter 50 × 30 mm, in 1:100 also 15 m²
     const text=await page.evaluate(()=>{const K=TBA_SKIZZE_KERN,x=window.__db.office_skizze_schritte.flatMap(z=>z.was).find(o=>o[0]==='+'&&o[1].a==='f')[1];return K.flaeche(K.punkteVon(x))/100});assert.ok(Math.abs(text-15)<.4,'15 m², gemessen '+text+' bei '+mm);await t.foto('formen');assert.deepEqual(t.fehler,[]);

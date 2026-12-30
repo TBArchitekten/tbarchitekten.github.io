@@ -17,6 +17,39 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2026-12-30 · Produktbibliothek: das erste wirkliche Paket · Claude
+- Qué cambió y por qué: Gari, 30.12.2026, 09:18: «Aquí va el primer zip. Fíjate si funciona». Tabelle, PDFs und Fotos fanden sich auf Anhieb. Was meine erfundenen Beispiele nicht hatten, ist jetzt richtig:
+  - **Netto oder brutto:** «brutto (inkl. MwSt., zzgl. Versand)» galt als netto, weil «zzgl.» als Hinweis auf die Steuer zählte. Jetzt entscheidet das Wort «netto» oder «brutto»; sonst zählt «zzgl.» oder «inkl.» nur mit der Steuer dahinter.
+  - **Händler ist nicht Hersteller:** Wer ein Produkt in Deutschland verkauft, steht als «Vertrieb in Deutschland: …» beim Ansprechpartner. Website, Adresse und Telefon der Firma sind nur ihre eigenen. Ein Preis von der Seite eines Händlers heißt «Händlerpreis» oder «UVP beim Händler».
+  - **Namen:** «Säule (Warmwasserbetrieb)» heißt in der Bibliothek «Säule»; ein kurzer Name wie «Serie T» findet sein Datenblatt, «Relief & Relief Falte» auch.
+  - **Am Telefon:** zuerst die Produkte, die Hersteller zugeklappt darunter; «690 € sind netto / brutto» ist ein Tippen auf der Karte; größere Fotos. Was für alle gilt («nur die Marke war bekannt, das Modell ist angenommen»), steht einmal oben. Mit dem wirklichen Paket ein Drittel der Höhe.
+  - **Nichts geht aus Versehen verloren:** «Verwerfen», «Weitere Unterlagen» und «‹ Produktbibliothek» fragen, solange gelesene Karten nicht übernommen sind. Bisher fragte nur der Browser am Rechner; das iPhone fragt beim Verlassen einer Seite nie.
+  - **Telefonnummern** wie «+49 (0)40 …» wählen richtig; Nummer und E-Mail des Vertriebs lassen sich antippen, auch im Herstellerkatalog.
+- Archivos: `produktbibliothek-paket.js`, `produktbibliothek.{js,css}`, `herstellerkatalog.js`, Anleitungen, Tests.
+- Base de datos: keine.
+- Deploy de funciones: keiner.
+- Cómo se probó: das wirkliche Paket durch die wirkliche Seite, am Telefon und am Rechner, bis alles gespeichert war (die KI ersetzt durch das, was in den neun PDFs steht). Im Repo stehen dieselben Muster mit erfundenen Firmen: fünf neue Tests ohne Browser, einer mit.
+- Aprendizaje: Ein erfundenes Beispiel prüft, woran man gedacht hat. Das erste wirkliche zeigt den Rest; bis es da ist, gilt eine neue Aufnahme nur als halb geprüft.
+- Quedó pendiente o sin probar: das Lesen der neun Datenblätter durch die KI, mit der Sitzung von Gari.
+- Nachtrag zu #539 (zusammengeführt um 09:21): Die zwölf Funktionen sind seit 09:23 ausgeliefert (401 ohne Anmeldung), die Migration `20261230093000_office_verbundene_apps.sql` ist seit 09:24 angewendet (dort `20261230082430`, Text gleich). Geprüft am Betrieb: Besucher, Dienst und der Connector in Claude antworten wie vorher; eine andere verbundene App nur über ihren Konnektor; die Prüfung kostet 0,12 ms je Anfrage. `isabella-operating-model` war im Office bisher nicht ausgeliefert und ist es jetzt; gerufen wird sie hier von niemandem.
+- PR: #540
+
+---
+
+### 2026-12-30 · Skizzenbuch: Ein Strich bleibt ein Strich, auch wenn das Gerät kurz stockt · Claude
+- Qué cambió y por qué: Ein Browsertest mit WebKit schlug an einem Zweig fehl, der das Skizzenbuch nicht berührt. Wiederholt lief er durch, auch unter Last. Gemessen statt vermutet: Kommt ein Bild erst nach mehr als 420 ms (das Gerät lädt gerade einen Plan), hält die Uhr für «am Ende eines Strichs still halten» das für Stillhalten und macht mitten im Zug eine Form daraus; der Stift war längst weiter.
+  - Die Uhr fragt jetzt erst zwei Bilder später. Bis dahin hat sich jede Bewegung gemeldet, die noch bereitlag; wer sich bewegt hat, hat nicht still gehalten. Dasselbe gilt für den Finger, der still liegen bleibt und die Farbe aufnimmt.
+  - Wer wirklich still hält, bekommt die Form wie bisher, zwei Bilder später.
+- Archivos: `skizzen-tafel.js`, `tests/browser/office-skizzen.chromium.mjs`.
+- Base de datos: keine.
+- Deploy de funciones: keiner.
+- Cómo se probó: neuer Browsertest, bei dem 700 ms lang kein Bild kommt, in Chromium und WebKit; mit dem alten Stand schlägt er fehl, mit dem neuen nicht. Dazu alle Browsertests von Skizzenbuch und Leitidee.
+- Aprendizaje: Ein Test, der einmal fehlschlägt und dann wieder läuft, zeigt oft etwas, das auch Menschen trifft, nur seltener. Erst nachstellen, dann neu starten.
+- Quedó pendiente o sin probar: am iPad mit dem Pencil, während ein großer Plan lädt.
+- PR: #540
+
+---
+
 ### 2026-12-30 · Verbundene Apps arbeiten über ihren Konnektor · Claude
 - Qué cambió y por qué: Gari, 30.12.2026, zum Vorschlag, dass der Zugang eines Assistenten außerhalb des Office nur den Konnektor für die Muster öffnet: «te digo a las tres que si».
   - **Die Datenbank kennt jetzt verbundene Apps.** Der Token einer App nennt sie; vor jeder Anfrage wird danach gefragt. Angenommen wird sie, wenn ihr Konnektor fragt; er weist sich mit einem Wert aus, der in der Datenbank entsteht. Dieselbe Regel gilt für Dateien und für das, was laufend an Browser geht. Der Connector in Claude arbeitet wie bisher.

@@ -25,12 +25,12 @@ Ein Produkt ist «geprüft», wenn jemand die technischen Daten mit dem Datenbla
 Für viele Produkte auf einmal, etwa nach einer Recherche: ein ZIP oder ein Ordner mit einer Tabelle und den Dateien, bis zu 40 Produkte. Es geht über denselben Knopf «Unterlagen hochladen».
 
 - **Tabelle «Produkte.csv»**, eine Zeile je Produkt, mit Semikolon getrennt: Nr; Name; Hersteller; Produktseite; Preis; Einheit; Preis gilt für; Preis Stand; Preisquelle; Kontakt; Adresse; Telefon; E-Mail; Website; Hinweis. Pflicht ist nur der Name; Spalten dürfen fehlen.
-- **Preis** mit dem Wort «netto» oder «brutto». Die Bibliothek führt netto: Ein Bruttopreis wird umgerechnet, ein Preis ohne Angabe wartet auf eine Entscheidung.
+- **Preis** mit dem Wort «netto» oder «brutto». Die Bibliothek führt netto: Ein Bruttopreis wird umgerechnet; bei einem Preis ohne Angabe fragt die Karte, und ein Tippen genügt. Ein Preis von der Seite eines Händlers heißt «Händlerpreis».
 - **Dateien** mit der Nummer des Produkts vorn: 01_Datenblatt.pdf, 01_Foto1.jpg, 02_Datenblatt.pdf …
 
 Vor dem Lesen steht da, was vorhanden ist und was fehlt, zum Beispiel ein «PDF», das in Wahrheit eine Fehlerseite ist. Eine fehlende Datei lässt sich dazulegen. Dann liest die KI je Produkt sein Datenblatt, aus einem dicken Katalog nur die Seiten, die es nennen.
 
-Die Karten zeigen auf einen Blick, wo jemand hinsehen muss: Produkt unsicher, das PDF beschreibt ein anderes Produkt, Preis ohne «netto» oder «brutto». Neue Produkte kommen als «Entwurf». Der Kontakt des Herstellers geht in den Herstellerkatalog; was dort schon steht, bleibt. Bricht die Verbindung beim Speichern ab, macht «übernehmen» dort weiter, wo es aufgehört hat.
+Die Karten zeigen auf einen Blick, wo jemand hinsehen muss: Produkt unsicher, Modell nur angenommen, das PDF beschreibt ein anderes Produkt, Preis ohne «netto» oder «brutto». Neue Produkte kommen als «Entwurf». Der Kontakt geht in den Herstellerkatalog; was dort schon steht, bleibt. Verkauft ein Händler das Produkt, steht er dort beim Ansprechpartner als «Vertrieb in Deutschland»; Website und Adresse der Firma sind nur ihre eigenen. Bricht die Verbindung beim Speichern ab, macht «übernehmen» dort weiter, wo es aufgehört hat.
 
 ## Heizkörper
 

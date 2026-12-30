@@ -136,15 +136,17 @@ test('Paket: ZIP wählen, lesen, durchsehen, übernehmen; bricht die Verbindung 
     assert.deepEqual(von('04_Datenblatt.pdf').seiten,[1,2,14,15,16]);
     assert.deepEqual(anfragen.filter(a=>a.action==='ordnen').map(a=>a.refs),[['D1P1','D2P1','D3P1','D4P1']]);
     // Hersteller: eine neue Firma mit Kontakt; bei der vorhandenen bleibt, was im Katalog steht.
-    const firmen=page.locator('section',{has:page.locator('h2',{hasText:'3 Hersteller'})});
+    // Sie stehen zugeklappt unter den Produkten: Zu entscheiden ist dort nichts.
+    const firmen=page.locator('.pb-firmen',{has:page.locator('h2',{hasText:'3 Hersteller'})});
+    assert.match(await firmen.locator('summary').innerText(),/3 Hersteller\s*2 neu im Katalog/);assert.equal(await firmen.evaluate(d=>d.open),false);
     assert.match(await firmen.textContent(),/Wärmewerk\s*neu im Katalog\s*Wärmewerk Vertrieb Süd · Musterweg 3, 80000 München · \+49 89 000000 · info@waermewerk\.invalid · waermewerk\.invalid/);
     assert.match(await firmen.textContent(),/Hersteller B\s*steht im Katalog.*Im Katalog bleibt: Telefon \+49 000 1234-0 \(im Paket: \+49 000 9999-9\)/s);
     // Karte 1: aus Tabelle und Datenblatt, geprüft, Preis netto gerechnet, zwei Fotos.
     const k1=karte(page,0),k2=karte(page,1),k3=karte(page,2),k4=karte(page,3);
     const chips=k=>k.locator('[data-paket-kopf] .chip').allTextContents(),offen=k=>k.locator('details').first().evaluate(d=>d.open);
     // Auf einen Blick: Name, Firma, Kategorie, Preis netto. Zugeklappt bleibt, was nichts braucht; offen steht, wo jemand entscheiden muss.
-    assert.match(await k1.locator('[data-paket-kopf]').innerText(),/1 · Lamella Plan\s*Wärmewerk · Heizkörper · 1\.000 €\/St netto/);
-    assert.deepEqual(await chips(k1),[]);assert.deepEqual([await offen(k1),await offen(k2),await offen(k3),await offen(k4)],[false,true,true,false]);
+    assert.match(await k1.locator('[data-paket-kopf]').innerText(),/1 · Lamella Plan\s*Wärmewerk · Heizkörper · 1\.000\s€\/St netto/);
+    assert.deepEqual(await chips(k1),[]);assert.deepEqual([await offen(k1),await offen(k2),await offen(k3),await offen(k4)],[false,false,true,false]);
     assert.match(await page.locator('.pb-intro').textContent(),/2 Karten brauchen einen Blick, sie sind markiert\. .*Neue Produkte kommen als «Entwurf»/);
     await k1.locator('summary',{hasText:'Ansehen und ändern'}).click();
     assert.equal(await k1.locator('[data-k="name"]').inputValue(),'Lamella Plan');assert.equal(await k1.locator('[data-k="kategorie"]').inputValue(),'heizkoerper');
@@ -155,18 +157,19 @@ test('Paket: ZIP wählen, lesen, durchsehen, übernehmen; bricht die Verbindung 
     await k1.locator('[data-k="name"]').fill('Lamella Plan');
     await k1.locator('summary',{hasText:'Technische Daten · 3'}).click();await k1.locator('[data-geprueft]').check();
     // Karte 2: kein Datenblatt, der Preis ohne «netto» hat keinen Haken, bis jemand entscheidet.
-    assert.deepEqual(await chips(k2),['ohne Datenblatt','netto oder brutto?']);
+    assert.deepEqual(await chips(k2),['ohne Datenblatt']);assert.match(await k2.locator('.pb-paket-frage').innerText(),/^450 €\s*\(hersteller-b\.invalid\)\s*sind\s*netto\s*brutto$/);
     assert.equal(await k2.locator('[data-k="kategorie"]').inputValue(),'licht','die Kategorie kommt aus dem Vergleich');
     assert.equal(await k2.locator('[data-preis="0"]').isChecked(),false);
-    await k2.locator('[data-preis-mwst="0"]').selectOption('netto');
+    // Ein Tippen genügt, die Karte bleibt zu.
+    await k2.locator('[data-mwst=netto]').click();assert.equal(await k2.locator('.pb-paket-frage').count(),0);assert.equal(await offen(k2),false);assert.equal(await k2.locator('[data-preis-mwst="0"]').inputValue(),'netto');
     assert.equal(await k2.locator('[data-preis="0"]').isChecked(),true);
-    assert.deepEqual(await chips(k2),['ohne Datenblatt']);assert.match(await k2.locator('[data-paket-kopf]').innerText(),/450 €\/St netto/);
+    assert.deepEqual(await chips(k2),['ohne Datenblatt']);assert.match(await k2.locator('[data-paket-kopf]').innerText(),/450\s€\/St netto/);
     // Karte 3: Das PDF beschreibt ein anderes Produkt. Davon kommt nichts mit; die Kategorie fehlt noch.
     assert.deepEqual(await chips(k3),['Produkt unsicher','Das PDF beschreibt «Knauf Rund, Andere Beschläge»','ohne Preis','Kategorie wählen']);
     assert.match(await k3.textContent(),/Technische Daten · 0/);assert.equal(await k3.locator('[data-dok-mit]').isChecked(),false,'das falsche PDF kommt nicht mit');assert.match(await k3.textContent(),/Hinweis im Paket: unsicher, im Video nur von der Seite zu sehen/);
     // Karte 4: Den Stein gibt es schon; er wird ergänzt.
     assert.equal(await k4.locator('[data-k="ziel"]').inputValue(),await page.evaluate(()=>window.__fake.S1));
-    assert.match(await k4.locator('[data-paket-kopf]').innerText(),/4 · Kalkstein, geschliffen\s*Hersteller B · Bodenbelag · 130 €\/m² netto · ergänzt den vorhandenen Eintrag/);
+    assert.match(await k4.locator('[data-paket-kopf]').innerText(),/4 · Kalkstein, geschliffen\s*Hersteller B · Bodenbelag · 130\s€\/m² netto · ergänzt den vorhandenen Eintrag/);
     await foto(page,'2-paket-karten');
     await page.setViewportSize({width:390,height:844});assert.ok(await ohneQuerscrollen(page),'die Karten scrollen quer');await foto(page,'3-paket-iphone');
     await page.setViewportSize({width:1280,height:900});
@@ -183,7 +186,7 @@ test('Paket: ZIP wählen, lesen, durchsehen, übernehmen; bricht die Verbindung 
     assert.equal(neu.length,1,'nicht doppelt angelegt');
     const firma=d.office_hersteller.find(h=>h.firma==='Wärmewerk');
     assert.deepEqual([neu[0].status,neu[0].kategorie,neu[0].serie,neu[0].quelle_url,neu[0].hersteller_id],['geprueft','heizkoerper','Lamella','https://waermewerk.invalid/lamella-plan',firma.id]);
-    assert.deepEqual([firma.kategorien,firma.telefon,firma.ansprechpartner,firma.website,firma.typ],[['heizkoerper'],'+49 89 000000','Wärmewerk Vertrieb Süd','https://waermewerk.invalid/','hersteller']);
+    assert.deepEqual([firma.kategorien,firma.telefon,firma.ansprechpartner,firma.website,firma.typ],[['heizkoerper'],'+49 89 000000','Wärmewerk Vertrieb Süd','https://waermewerk.invalid','hersteller']);
     assert.deepEqual(neu[0].fehlend,['Nabenabstand']);
     const doks=d.office_produkt_dokumente.filter(x=>x.produkt_id===neu[0].id);
     assert.deepEqual(doks.map(x=>[x.art,x.name,x.mime_type]),[['datenblatt','01_Datenblatt.pdf','application/pdf'],['bild','01_Foto2.png','image/png'],['bild','01_Foto1.jpg','image/jpeg']],'das gewählte Foto zuletzt: Es steht vorn');
@@ -211,6 +214,47 @@ test('Paket: ZIP wählen, lesen, durchsehen, übernehmen; bricht die Verbindung 
     assert.deepEqual(await tabelle.locator('tbody tr').allInnerTexts().then(l=>l.map(x=>x.replace(/\s+/g,' ').trim())),['75 / 65 °C 587 W 528 W','55 / 45 °C 304 W 253 W','45 / 35 °C 179 W 133 W']);
     assert.match(await page.locator('.pb-tabelle',{hasText:'Quelle'}).first().innerHTML(),/<a href="https:\/\/waermewerk\.invalid\/preise\.pdf" target="_blank" rel="noopener noreferrer">waermewerk\.invalid<\/a>/);
     await foto(page,'4-produktblatt');
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+test('Nur die Marke war bekannt, verkauft wird über Händler: Am Telefon entscheidet ein Tippen, und der Laden wird nie zur Firma',async t=>{
+  if(!pdfjsOrdner){t.skip('pdfjs-dist nicht installiert');return}
+  const {ctx,page,fehler}=await oeffne('produktbibliothek.html?neu=unterlagen',{width:390,height:844});
+  try{
+    const heiz=(name,firma,mehr)=>gelesen(produkt(name,firma,{kategorie:'heizkoerper',merkmale:[{feld:'Gewicht',wert:'9 kg',seite:1}],...mehr}));
+    await leser(page,{lesen:{'01_Datenblatt.pdf':heiz('Stufe, einfaches Modul','Rohrwerk'),'02_Datenblatt.pdf':heiz('Serie T [T1M]','Lamellenhaus'),'03_Datenblatt.pdf':heiz('Relief towel warmer','Steinwerk')}});
+    const marke='unsicher: Reel nennt nur die Marke, kein Modell; das Flaggschiff gewählt.';
+    await page.setInputFiles('#pbImportDateien',{name:'radiatoren.zip',mimeType:'application/zip',buffer:zip([['Produkte.csv',KOPF.replace(/; /g,';')+
+      '01;Stufe (elektrisch);Rohrwerk Radiatori;https://www.rohrwerkradiatori.invalid/en/stufe/;1.428,00 € brutto (inkl. MwSt., zzgl. Versand);Stück;H 120 cm;2026-12-30;https://www.badladen.invalid/stufe;BADLADEN e.K.;Hafenstraße 3, 20000 Hamburg, Deutschland;+49 (0)40-70 980 400;kontakt@badladen.invalid;https://www.badladen.invalid;'+marke+'\n'+
+      '02;Serie T;Lamellenhaus IT;https://www.lamellenhaus.invalid/de/serie-t/;690 €;Stück;kleinste Ausführung;2026-12-30;https://www.lamellenhaus.invalid/de/serie-t/;Heizstudio Nord (Muster GbR);Am Markt 5, 10000 Berlin;+49 (0)30 51 30 11 11;info@heizstudio.invalid;https://heizstudio.invalid;'+marke+'\n'+
+      '03;Relief & Relief Falte;Steinwerk;https://shop.steinwerk.invalid/relief;4760 brutto (Tax included);EUR/Stück;220 x 50 cm;2026-12-30;https://shop.steinwerk.invalid/relief;Frau Erika Muster;;;verkauf@steinwerk.invalid;https://www.steinwerk.invalid/de/kontakt/;'+marke+'\n'],
+      ...[1,2,3].flatMap(n=>[['0'+n+'_Datenblatt.pdf',pdf(['Blatt '+n])],['0'+n+'_Foto1.png',png(400,300,[60*n,90,90])]])])});
+    await page.locator('[data-meldung]',{hasText:'3 Produkte im Paket: 3 PDFs, 3 Fotos, 3 Preise, 3 Hersteller.'}).waitFor();
+    await page.click('[data-import-start]');await page.locator('h1',{hasText:'3 Produkte im Paket'}).waitFor({timeout:30000});
+    // Was für alle gilt, steht einmal oben, nicht auf jeder Karte.
+    assert.match(await page.locator('.pb-intro').textContent(),/Eine Karte braucht einen Blick.*Bei allen war nur die Marke bekannt, das Modell ist angenommen/);
+    const kopf=i=>karte(page,i).locator('[data-paket-kopf]').innerText().then(t=>t.replace(/\s+/g,' ').trim());
+    assert.deepEqual([await kopf(0),await kopf(1),await kopf(2)],['1 · Stufe Rohrwerk Radiatori · Heizkörper · 1.200 €/St netto Händlerpreis','2 · Serie T Lamellenhaus IT · Heizkörper','3 · Relief & Relief Falte Steinwerk · Heizkörper · 4.000 €/St netto']);
+    assert.ok(await ohneQuerscrollen(page));const mass=await karte(page,1).locator('[data-mwst]').evaluateAll(l=>l.map(b=>{const r=b.getBoundingClientRect();return [Math.round(r.top),r.height>=44]}));
+    assert.deepEqual([mass[0][0]===mass[1][0],mass[0][1],mass[1][1]],[true,true,true],'beide Antworten nebeneinander, groß genug für den Finger');await foto(page,'5-nur-die-marke');
+    // Ein Tippen daneben kostet nichts: Alle drei Wege hinaus fragen, und «Hier bleiben» lässt alles stehen.
+    const fenster=page.locator('dialog[open]');
+    for(const weg of ['[data-verwerfen]','[data-neu]','.pb-back']){await page.locator(weg).first().click();await fenster.waitFor();
+      assert.match(await fenster.innerText(),/3 Karten verwerfen\?[\s\S]*Ihre Dateien bleiben/,weg);await fenster.getByRole('button',{name:'Hier bleiben'}).click();await fenster.waitFor({state:'hidden'})}
+    assert.equal(await page.locator('[data-karte]').count(),3);
+    await karte(page,1).locator('[data-mwst=brutto]').click();assert.equal(await kopf(1),'2 · Serie T Lamellenhaus IT · Heizkörper · 579,83 €/St netto');assert.doesNotMatch(await page.locator('.pb-import-liste').innerText(),/ sind\s/);
+    await page.click('[data-import-speichern]');await page.locator('[data-meldung]',{hasText:'3 Karten übernommen. 3 Hersteller neu im Katalog.'}).waitFor({timeout:20000});
+    const d=await db(page),firma=n=>{const h=d.office_hersteller.find(x=>x.firma===n);return [h.website,h.telefon??null,h.email??null,h.adresse??null,h.ansprechpartner??null]};
+    assert.deepEqual(firma('Rohrwerk Radiatori'),['https://www.rohrwerkradiatori.invalid',null,null,null,'Vertrieb in Deutschland: BADLADEN e.K., Hafenstraße 3, 20000 Hamburg, Tel. +49 (0)40-70 980 400, kontakt@badladen.invalid, badladen.invalid']);
+    assert.deepEqual(firma('Steinwerk'),['https://www.steinwerk.invalid',null,'verkauf@steinwerk.invalid',null,'Frau Erika Muster']);
+    const stufe=d.office_produkte.find(p=>p.name==='Stufe'),preis=d.office_produkt_preise.find(x=>x.produkt_id===stufe.id);assert.equal(stufe.status,'entwurf');
+    assert.deepEqual([preis.betrag,preis.kommentar],[1200,'Händlerpreis; H 120 cm; aus 1.428 € mit 19 % MwSt. gerechnet']);
+    // Der Vertrieb steht beim Produkt zum Antippen; die Null in der Klammer wählt niemand mit.
+    // Alles gespeichert: Jetzt fragt kein Weg mehr.
+    await page.locator('.pb-back').click();await page.locator('h1',{hasText:'Produktbibliothek'}).waitFor();assert.equal(await fenster.count(),0);
+    await page.goto(adresse('produktbibliothek.html?id='+stufe.id));const box=page.locator('section',{has:page.locator('h2',{hasText:'Hersteller'})}).first();await box.waitFor();
+    assert.deepEqual(await box.locator('dd a').evaluateAll(l=>l.map(a=>a.getAttribute('href'))),['https://www.rohrwerkradiatori.invalid','tel:+494070980400','mailto:kontakt@badladen.invalid']);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
@@ -260,7 +304,7 @@ test('Zweimal dasselbe Paket: Beim zweiten Mal findet jede Zeile ihren Eintrag, 
     const klein={name:'Produkte.zip',mimeType:'application/zip',buffer:zip([['Produkte.csv',KOPF+'1; Lamella Plan; Wärmewerk; https://waermewerk.invalid/l; 1.000 netto; St; ; 2026-10; ; Vertrieb Süd; ; ; ; ; \n'],
       ['01_Datenblatt.pdf',pdf(['Lamella Plan'])],['01_Foto1.png',png(500,400,[7,8,9])],['01_Foto2.png',png(500,400,[7,8,9])]])};
     const zahlen=async()=>{const d=await db(page);return [d.office_produkte.length,d.office_produkt_dokumente.length,d.office_produkt_preise.length,d.office_hersteller.length]};
-    const vorher=await zahlen(),lauf=async text=>{
+    const vorher=await zahlen(),lauf=async(text,speichern=true)=>{
       await page.goto(adresse('produktbibliothek.html?neu=unterlagen'));
       await page.evaluate(p=>{const f=window.__fake;let voll=true;f.leser=async(name,body)=>{
         const antwort=result=>({data:{version:'office-produkt-ai-v2',authority:'none',model:'test',result},error:null});
@@ -272,12 +316,16 @@ test('Zweimal dasselbe Paket: Beim zweiten Mal findet jede Zeile ihren Eintrag, 
       await page.click('[data-import-start]');await page.locator('h1',{hasText:'1 Produkt im Paket'}).waitFor({timeout:30000});
       assert.equal(await page.evaluate(()=>window.__fake.anfragen.filter(a=>a.body.action==='lesen_v2').length),2,'ein zweiter Versuch, wenn der Dienst voll war');
       assert.match(await karte(page,0).textContent(),text);
-      await page.click('[data-import-speichern]');await page.locator('[data-meldung]',{hasText:'1 Karte übernommen.'}).waitFor({timeout:20000});
+      if(speichern){await page.click('[data-import-speichern]');await page.locator('[data-meldung]',{hasText:'1 Karte übernommen.'}).waitFor({timeout:20000})}
     };
     await lauf(/Technische Daten · 3/);
     const einmal=await zahlen();assert.deepEqual(einmal.map((n,i)=>n-vorher[i]),[1,2,1,1],'ein Produkt, Datenblatt und ein Foto, ein Preis, eine Firma');
     await lauf(/ergänzt den vorhandenen Eintrag.*Der Eintrag hat schon ein Foto/s);
     assert.deepEqual(await zahlen(),einmal);
+    // Doch nicht: Verworfen wird erst nach der Frage, und dann ohne Spur.
+    await lauf(/ergänzt den vorhandenen Eintrag/,false);await page.click('[data-verwerfen]');
+    const fenster=page.locator('dialog[open]');await fenster.waitFor();assert.match(await fenster.innerText(),/Eine Karte verwerfen\?/);
+    await fenster.getByRole('button',{name:'Verwerfen'}).click();await page.locator('h1',{hasText:'Produktbibliothek'}).waitFor();assert.deepEqual(await zahlen(),einmal);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
