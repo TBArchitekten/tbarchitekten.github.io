@@ -33,7 +33,9 @@ Für viele Produkte auf einmal, etwa nach einer Recherche: ein ZIP oder ein Ordn
 
 Vor dem Lesen steht da, was vorhanden ist und was fehlt, etwa ein «PDF», das in Wahrheit eine Fehlerseite ist; Fehlendes lässt sich dazulegen. Dann liest die KI je Produkt sein Datenblatt, aus einem dicken Katalog nur die Seiten, die es nennen.
 
-Die Karten zeigen auf einen Blick, wo jemand hinsehen muss: Produkt unsicher, Modell nur angenommen, das PDF beschreibt ein anderes Produkt, Preis ohne «netto» oder «brutto». Neue Produkte kommen als «Entwurf». Der Kontakt geht in den Herstellerkatalog; was dort schon steht, bleibt. Verkauft ein Händler das Produkt, steht er dort beim Ansprechpartner als «Vertrieb in Deutschland»; Website und Adresse der Firma sind nur ihre eigenen. Bricht die Verbindung beim Speichern ab, macht «übernehmen» dort weiter, wo es aufgehört hat.
+## Die Karten eines Pakets
+
+Sie zeigen auf einen Blick, wo jemand hinsehen muss: Produkt unsicher, Modell nur angenommen, das PDF beschreibt ein anderes Produkt, Preis ohne «netto» oder «brutto». «Modell nicht gefunden» heißt: Bekannt ist nur die Marke. Eine solche Karte ist nicht angehakt; wer das Produkt im Bild erkennt, trägt den Namen ein und hakt sie an. Neue Produkte kommen als «Entwurf». Der Kontakt geht in den Herstellerkatalog; was dort schon steht, bleibt. Verkauft ein Händler das Produkt, steht er dort beim Ansprechpartner als «Vertrieb in Deutschland»; Website und Adresse der Firma sind nur ihre eigenen. Bricht die Verbindung beim Speichern ab, macht «übernehmen» dort weiter, wo es aufgehört hat.
 
 ## Heizkörper
 

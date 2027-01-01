@@ -239,6 +239,8 @@ label.btn:focus-within{outline:2px solid var(--pb-link);outline-offset:2px}
 .pb-paket-vergleich figure{flex:1 1 0;min-width:0;max-width:240px;margin:0}
 .pb-paket-vergleich img{display:block;width:100%;height:150px;object-fit:contain;border:1px solid var(--pb-line);border-radius:var(--m-radius-control);background:var(--m-fill)}
 .pb-paket-vergleich figcaption{margin-top:4px;font-size:13px;color:var(--pb-muted)}
+/* Auch ohne Haken bleibt das Bild klar: Daran erkennt jemand das Produkt. */
+.pb-paket.aus{opacity:1}.pb-paket.aus>.pb-paket-kopf,.pb-paket.aus>details{opacity:.6}
 .pb-paket>details>summary{font-size:14px;font-weight:500;color:var(--pb-link)}
 .pb-paket-frage{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:2px 0 6px 32px;font-size:15px}
 .pb-paket-wahl{display:flex;gap:8px}

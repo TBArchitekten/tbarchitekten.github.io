@@ -284,16 +284,26 @@ test('Paket ohne ZIP: Tabelle und Dateien einzeln; was fehlt, kommt nach; ohne K
   const {ctx,page,fehler}=await oeffne('produktbibliothek.html?neu=unterlagen',{width:390,height:844});
   try{
     await leser(page,{ordnenFehler:true});
-    const csv={name:'Produkte.csv',mimeType:'text/csv',buffer:Buffer.from(KOPF+'1; Lamella Plan; Wärmewerk; ; CHF 900; ; ; ; ; ; ; ; ; ; \n2; Kalkstein, geschliffen; Hersteller B; ; ; ; ; ; ; ; ; ; ; ; \n','utf8')};
-    await page.setInputFiles('#pbImportDateien',[csv,{name:'1_Foto1.png',mimeType:'image/png',buffer:png(400,300,[5,5,5])}]);
-    await page.locator('[data-meldung]',{hasText:'2 Produkte im Paket: 0 PDFs, 1 Foto, 0 Preise, 2 Hersteller.'}).waitFor();
+    const csv={name:'Produkte.csv',mimeType:'text/csv',buffer:Buffer.from(KOPF+'1; Lamella Plan; Wärmewerk; ; CHF 900; ; ; ; ; ; ; ; ; ; \n2; Kalkstein, geschliffen; Hersteller B; ; ; ; ; ; ; ; ; ; ; ; \n3; Modell nicht gefunden; Ceramica Nord; ; ; ; ; ; ; ; ; ; ; ; siehe Bild aus dem Beitrag\n','utf8')};
+    await page.setInputFiles('#pbImportDateien',[csv,{name:'1_Foto1.png',mimeType:'image/png',buffer:png(400,300,[5,5,5])},{name:'03_Post.png',mimeType:'image/png',buffer:png(300,500,[90,140,120])}]);
+    await page.locator('[data-meldung]',{hasText:'3 Produkte im Paket: 0 PDFs, 1 Foto, 1 Bild aus dem Beitrag, 0 Preise, 3 Hersteller.'}).waitFor();
     assert.match(await zeile(page,'01').textContent(),/ohne Datenblatt.*Preis nur in CHF/s);
     // Das Datenblatt von Hand geladen und dazugelegt: Es findet sein Produkt.
     await page.setInputFiles('#pbImportDateien',{name:'01_Datenblatt.pdf',mimeType:'application/pdf',buffer:pdf(['Lamella Plan'])});
-    await page.locator('[data-meldung]',{hasText:'2 Produkte im Paket: 1 PDF, 1 Foto'}).waitFor();
+    await page.locator('[data-meldung]',{hasText:'3 Produkte im Paket: 1 PDF, 1 Foto'}).waitFor();
+    assert.match(await zeile(page,'03').textContent(),/Ceramica Nord\s*Modell nicht gefunden$/);
     assert.ok(await ohneQuerscrollen(page));
     await page.click('[data-import-start]');
-    await page.locator('h1',{hasText:'2 Produkte im Paket'}).waitFor({timeout:30000});
+    await page.locator('h1',{hasText:'3 Produkte im Paket'}).waitFor({timeout:30000});
+    // Zu sehen war es, gefunden nur die Marke: Die Karte zeigt das Bild aus dem Beitrag, ist nicht angehakt und fragt nach nichts.
+    const gesucht=karte(page,2);
+    assert.deepEqual([(await gesucht.locator('[data-paket-kopf]').innerText()).replace(/\s+/g,' ').trim(),await gesucht.locator('[data-k="an"]').isChecked(),await gesucht.locator('details').first().getAttribute('open'),await gesucht.locator('.pb-paket-vergleich figcaption').allInnerTexts()],
+      ['3 · Ceramica Nord Modell nicht gefunden',false,null,['Im Beitrag']]);
+    await foto(page,'7-modell-nicht-gefunden');
+    // Wer es erkennt, hakt sie an und steht schon im Feld für den Namen.
+    await gesucht.locator('[data-k="an"]').check();assert.equal(await page.evaluate(()=>document.activeElement.dataset.k),'name');
+    await page.keyboard.type('Lilie');assert.match((await gesucht.locator('[data-paket-kopf]').innerText()).replace(/\s+/g,' '),/^3 · Lilie Ceramica Nord .*Kategorie wählen/);
+    await gesucht.locator('[data-k="an"]').uncheck();
     // Der Vergleich ist ausgefallen: Der gleiche Name desselben Herstellers wird trotzdem erkannt, und die Seite sagt, was zu tun ist.
     assert.match(await page.locator('.pb-banner.warn').last().textContent(),/Der Vergleich mit der Bibliothek hat nicht geklappt/);
     assert.equal(await karte(page,1).locator('[data-k="ziel"]').inputValue(),await page.evaluate(()=>window.__fake.S1));

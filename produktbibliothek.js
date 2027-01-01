@@ -1292,7 +1292,7 @@ const zweistellig=n=>String(n).padStart(2,'0');
 function paketListe(){
   const zeilen=imp.paket.zeilen.map(z=>{
     const l=imp.dateien.filter(d=>d.nr===z.nr),pdf=l.filter(istPapier),fotos=l.filter(d=>d.dok==='bild').length,gelesen=pdf.find(d=>d.status==='gelesen'),fehler=pdf.find(d=>d.status==='fehler');
-    const chips=[pdf.some(d=>d.status==='liest')?['src','wird gelesen …']:gelesen?['ok','gelesen']:fehler?['att',fehler.meldung]:pdf.length?['mute',pdf.length===1?'Datenblatt':pdf.length+' PDFs']:['att','ohne Datenblatt'],
+    const chips=z.gesucht&&!pdf.length?[['att',PAK.GESUCHT]]:[pdf.some(d=>d.status==='liest')?['src','wird gelesen …']:gelesen?['ok','gelesen']:fehler?['att',fehler.meldung]:pdf.length?['mute',pdf.length===1?'Datenblatt':pdf.length+' PDFs']:['att','ohne Datenblatt'],
       ['mute',fotos===1?'1 Foto':fotos?fotos+' Fotos':'ohne Foto'],...(imp.zeilen?[['mute',z.preis?.fremd?'Preis nur in '+z.preis.fremd:z.preis?'Preis':'ohne Preis']]:[]),...(z.unsicher?[['att','Produkt unsicher']]:[])];
     const schlecht=imp.schlecht.filter(x=>x.nr===z.nr);
     return `<li><span><b>${esc(zweistellig(z.nr))} · ${esc(z.name||'Produkt')}</b>${z.hersteller?' <span class="meta">'+esc(z.hersteller)+'</span>':''}${schlecht.map(x=>'<br><span class="meta">'+esc(x.name)+': '+esc(x.grund)+'</span>').join('')}${
@@ -1401,10 +1401,10 @@ async function paketLesen(){
   });
   // Ob es das Produkt schon gibt, und welche Kategorie und Familie passt: einmal für alle.
   meldung('Das Office vergleicht mit der Bibliothek …','info');imp.text='';imp.warnung='';
-  const vorhandene=IMP.kandidaten(karten,daten.produkte),gleich=[];
-  try{
+  const vorhandene=IMP.kandidaten(karten,daten.produkte),gleich=[],ohneModell=k=>k.paket.gesucht&&!k.name;
+  if(!karten.every(ohneModell))try{
     const a=await rufeLeser({action:'ordnen',dateien:[],
-      produkte:karten.map((k,i)=>({ref:'D'+(i+1)+'P1',datei:[k.paket.kategorie,k.paket.seite.replace(/^https:\/\/(www\.)?/,'')].filter(Boolean).join(' · '),dokument_art:'datenblatt',
+      produkte:karten.flatMap((k,i)=>ohneModell(k)?[]:({ref:'D'+(i+1)+'P1',datei:[k.paket.kategorie,k.paket.seite.replace(/^https:\/\/(www\.)?/,'')].filter(Boolean).join(' · '),dokument_art:'datenblatt',
         name:k.name||'ohne Namen',hersteller:k.hersteller,serie:k.serie,kategorie:k.kategorie,familie:k.familie,merkmale:k.merkmale.slice(0,8).map(m=>m.feld+': '+m.wert),preise:[]})),
       vorhandene:vorhandene.map(e=>({id:e.id,name:e.name,hersteller:e.hersteller||'',serie:e.serie||'',familie:e.familie||'',kategorie:e.kategorie||''}))});
     for(const g of a.result.gruppen){
@@ -1425,7 +1425,8 @@ async function paketLesen(){
     // Der Preis der Tabelle bekommt seine Einheit erst jetzt endgültig: Die Kategorie sagt, ob nach Fläche oder Stück.
     const kategorie=KAT.has(k.kategorie)?k.kategorie:'',preise=k.preise.map(x=>x.einheitAngenommen?{...x,einheit:['bodenbelag','wandbelag','decke','fassade'].includes(kategorie)?'m²':'St'}:x);
     const pdf=k.dateien.filter(di=>istPapier(imp.dateien[di]));
-    const neu={...k,id:'k'+i,an:!archiv,ziel:(vorhanden||archiv)?.id||'neu',vorschlaege:vorschlaege.slice(0,6),kategorie,preise,
+    // Ohne Modell kommt nichts von selbst mit: Den Namen trägt ein, wer das Produkt erkennt.
+    const neu={...k,id:'k'+i,an:!archiv&&!ohneModell(k),ziel:(vorhanden||archiv)?.id||'neu',vorschlaege:vorschlaege.slice(0,6),kategorie,preise,
       merkmaleAn:k.merkmale.map(()=>true),geprueft:false,dokAus:new Set(k.paket.fremde),preiseAn:preise.map(x=>x.mwst===undefined||!!x.mwst),preisArt:preise.map(x=>x.art),dokumente:pdf,
       dokArt:Object.fromEntries(pdf.map(di=>{const d=imp.dateien[di],gelesenAls=d.ergebnis?.dokument_art;return [di,gelesenAls&&gelesenAls!=='sonstiges'?gelesenAls:d.dok]})),
       fotos:[],foto:-1,fotosAus:new Set(),code:'',codeAuto:true,ergebnis:null};
@@ -1688,7 +1689,7 @@ function paketOffen(k){
   const l=PAK.offen(k).filter(x=>!(imp.paket?.angenommen&&x[1]===PAK.ANGENOMMEN)&&!(x[1]==='ohne Foto'&&hatFoto(k)));
   if(zielEintrag(k)?.archiviert)l.push(['mute','liegt im Archiv']);
   if(k.paket.gleichWie)l.push(['att','vielleicht dasselbe wie Nr. '+k.paket.gleichWie]);
-  if(!k.kategorie&&k.ziel==='neu')l.push(['att','Kategorie wählen']);
+  if(k.an&&!k.kategorie&&k.ziel==='neu')l.push(['att','Kategorie wählen']);
   if(k.preise.some(x=>x.mwst===''))l.push(['att',FRAGE_MWST]);
   return l;
 }
@@ -1704,8 +1705,8 @@ function paketKopf(k){
   const zustand=k.ergebnis?.id?'<span class="chip chip-ok">übernommen</span> <a href="'+esc(mitProjekt('./produktbibliothek.html?id='+k.ergebnis.id))+'">'+esc(k.ergebnis.name||'Eintrag')+' ›</a>':
     k.ergebnis?.fehler?'<span class="chip chip-att">nicht gespeichert: '+esc(k.ergebnis.fehler)+'</span>':paketOffen(k).filter(x=>x[1]!==FRAGE_MWST).map(badge).join('');
   return `<div class="pb-paket-bild">${foto?'<img src="'+esc(foto.url)+'" alt="">':''}</div>
-    <div class="pb-paket-text"><b>${esc(k.paket.nr+' · '+((ziel?ziel.name:k.name)||'ohne Namen'))}</b>
-      <span class="meta">${esc([ziel?ziel.hersteller:k.hersteller,KAT.get(ziel?.kategorie||k.kategorie)?.eins,preis,ziel&&!ziel.archiviert?'ergänzt den vorhandenen Eintrag':''].filter(Boolean).join(' · '))}</span>
+    <div class="pb-paket-text"><b>${esc(k.paket.nr+' · '+((ziel?ziel.name:k.name)||(k.paket.gesucht?k.hersteller:'')||'ohne Namen'))}</b>
+      <span class="meta">${esc([ziel?ziel.hersteller:k.name||!k.paket.gesucht?k.hersteller:'',KAT.get(ziel?.kategorie||k.kategorie)?.eins,preis,ziel&&!ziel.archiviert?'ergänzt den vorhandenen Eintrag':''].filter(Boolean).join(' · '))}</span>
       ${zustand?'<span class="pb-chips">'+zustand+'</span>':''}</div>`;
 }
 // Hat der vorhandene Eintrag schon ein Foto, bleibt es vorn: Die Fotos des Pakets kommen nur mit, wenn jemand eines wählt.
@@ -1721,7 +1722,7 @@ function kopfNeu(k){const el=root.querySelector('[data-karte="'+k.id+'"] [data-p
 function paketKarte(k){
   const ziel=zielEintrag(k),gemischt=ziel?IMP.merkmaleMischen(ziel.merkmale,k.merkmale.filter((m,i)=>k.merkmaleAn[i])):null,p=k.paket;
   const ersetzt=new Map((gemischt?.ersetzt||[]).map(x=>[IMP.falten(x.feld),x.alt])),fid=herstellerIdFuer(k.hersteller),firma=fid?daten.hersteller.find(h=>h.id===fid):null;
-  const gesperrt=k.ergebnis?.id?' disabled':'',foto=k.fotos[k.foto],entscheiden=!k.ergebnis?.id&&!k.kategorie&&!ziel;
+  const gesperrt=k.ergebnis?.id?' disabled':'',foto=k.fotos[k.foto],entscheiden=k.an&&!k.ergebnis?.id&&!k.kategorie&&!ziel;
   return `<article class="card pb-box pb-import-karte pb-paket${k.an?'':' aus'}" data-karte="${esc(k.id)}">
     <label class="pb-paket-kopf"><input type="checkbox" data-k="an" aria-label="${esc('Nr. '+p.nr+' übernehmen')}"${k.an?' checked':''}${gesperrt}><span class="pb-paket-zeile" data-paket-kopf>${paketKopf(k)}</span></label>
     ${beitragVergleich(k)}${preisFrage(k)}
@@ -1800,7 +1801,12 @@ function importAenderung(ev){
   const k=imp.karten.find(x=>x.id===karteEl.dataset.karte);if(!k||k.ergebnis?.id)return;
   if(el.dataset.geprueft!=null){k.geprueft=el.checked;return}
   if(el.dataset.dokMit!=null){const di=Number(el.dataset.dokMit);if(el.checked)k.dokAus.delete(di);else k.dokAus.add(di);return}
-  if(el.dataset.k==='an'){k.an=el.checked;karteEl.classList.toggle('aus',!k.an);aktionenNeu();return}
+  if(el.dataset.k==='an'){
+    k.an=el.checked;karteEl.classList.toggle('aus',!k.an);
+    // Ohne Modell angehakt: Der Name fehlt noch, also gleich dorthin.
+    if(k.paket){kopfNeu(k);if(k.an&&!k.name&&k.ziel==='neu'){karteEl.querySelector('details').open=true;karteEl.querySelector('[data-k="name"]').focus()}}
+    aktionenNeu();return;
+  }
   if(el.dataset.k==='ziel'){if(ev.type!=='change')return;k.ziel=el.value;if(k.paket)fotoVorwahl(k);karteNeu(k);return}
   if(el.dataset.k==='code'){k.code=el.value.trim().toUpperCase();k.codeAuto=false;return}
   if(el.dataset.k){
