@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein Platzhalter, der aussieht wie ein Ergebnis, bleibt unbemerkt. Wo etwas fehlt, soll die Karte es sagen. Und eine Regel für Bilder erst an Hunderten wirklichen Blättern ansehen: Die erste Fassung hätte fünf Logos als Produkt gezeigt.
 - Quedó pendiente o sin probar: Die Heizkörper aus dem Beitrag: Welche Modelle gemeint sind, zeigen nur seine Bilder; sie fehlen noch. Ein Abdeckrahmen und ein Mischer haben weiter kein Foto, sondern eine Zeichnung oder das Datenblatt.
 - Nachtrag zu #547 (zusammengeführt am 30.12. um 14:40): Die Migration ist seit 14:40 angewendet, der Text dort und hier ist gleich (Prüfsumme). `office-mcp` und `pages-tuer` sind seit 14:41 ausgeliefert (401 ohne Anmeldung), die 24 geänderten Dateien sind live, geprüft um 14:42. Dazu kamen 17 Fotos: 16 helle oder beschnittene Fassungen und ein WC von oben; bei 16 Produkten steht jetzt diese Fassung vorn.
-- PR: (siehe Merge)
+- PR: #548
 
 ---
 
