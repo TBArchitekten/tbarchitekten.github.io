@@ -27,6 +27,14 @@ function beispiel(){
   return {v,za,zb,zc};
 }
 
+test('Jedes Themenpaket bietet zuerst, was dort entschieden wird; jede Kategorie gibt es in der Produktbibliothek',()=>{
+  assert.deepEqual(M.KATEGORIEN['Licht'],['licht','schalter'],'Schalter und Steckdosen werden mit dem Licht entschieden');
+  for(const k of ['sanitaer','spiegel','heizkoerper','wandbelag','bodenbelag'])assert.ok(M.KATEGORIEN['Bäder'].includes(k),'Bäder: '+k);
+  const seite=readFileSync(new URL('../produktbibliothek.js',import.meta.url),'utf8');
+  assert.deepEqual(Object.keys(M.KATEGORIEN),M.THEMEN);
+  for(const k of Object.values(M.KATEGORIEN).flat())assert.ok(seite.includes("['"+k+"','"),k);
+});
+
 test('Neue Mappe und Position: Themenpaket, Termin, Code und Thema wie in der Entscheidungsliste',()=>{
   const d=M.neueMappe({themenpaket:'Bäder',termin:'3.12.',verfasser:'X'});
   assert.equal(d.form,'mustermappe');assert.equal(d.titel,'Mustermappe Bäder');assert.equal(d.besprechung,'Bemusterung');

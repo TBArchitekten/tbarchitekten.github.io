@@ -714,3 +714,38 @@ test('Unterlagen: mehrere Dateien, die KI ordnet, Foto aus dem PDF, vorhandener 
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
+
+test('Datenblatt ohne großes Foto: Das kleine Produktbild genügt und kommt scharf; eine ganze Seite wählt nur eine Person',async t=>{
+  if(!pdfjsOrdner){t.skip('pdfjs-dist nicht installiert');return}
+  const {ctx,page,fehler}=await oeffneMitPdf('produktbibliothek.html?neu=unterlagen');
+  try{
+    // So sehen viele Blätter von Schaltern aus: ein kleines Bild über der Tabelle, oder nur die Tabelle.
+    const dateien=[['Abdeckrahmen Linie.pdf',[{text:'Abdeckrahmen Linie',bild:[68,566,85,85]}]],['Wippe Linie.pdf',[{text:'Wippe Linie Ausführungen und Preise'}]]]
+      .map(([name,seiten])=>({name,mimeType:'application/pdf',buffer:testPdf(seiten)}));
+    await page.evaluate(()=>{window.__fake.leser=(name,body)=>{
+      const p=n=>({name:n,hersteller:'Lichtwerk',serie:'Linie',kategorie:'schalter',familie:'Abdeckrahmen',beschreibung:'',farbe:'',merkmale:[{feld:'Farbe',wert:'Weiß',seite:1}],fehlend:[],preise:[],bild_seiten:[1]});
+      const antwort=result=>({data:{version:'office-produkt-ai-v2',authority:'none',model:'test',result},error:null});
+      if(body.action==='ordnen')return antwort({text:'',gruppen:body.produkte.map(x=>({quellen:[x.ref],dateien:[],vorhanden_id:null,name:x.name,hersteller:'Lichtwerk',serie:'Linie',kategorie:'schalter',familie:'Abdeckrahmen',beschreibung:'',grund:''}))});
+      return antwort({erkannt:true,text:'',dokument_art:'datenblatt',seiten:1,ist_produktfoto:false,produkte:[p(body.attachments[0].name.replace('.pdf',''))]});
+    }});
+    await page.setInputFiles('#pbImportDateien',dateien);await page.click('[data-import-start]');
+    const k=i=>page.locator('[data-karte="k'+i+'"] .pb-import-foto'),gewaehlt=i=>k(i).locator('.pb-thumb[aria-pressed="true"]').getAttribute('data-foto');
+    await k(1).waitFor({timeout:20000});
+    assert.deepEqual([await gewaehlt(0),await k(0).locator('.meta').textContent()],['0','Aus Abdeckrahmen Linie.pdf · S. 1']);
+    const bild=await k(0).locator('.pb-swatch img').evaluate(async i=>{if(!i.complete)await new Promise(ok=>{i.onload=ok});
+      const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d');x.drawImage(i,0,0);
+      const farbe=(a,b)=>[...x.getImageData(Math.round(c.width*a),Math.round(c.height*b),1,1).data].slice(0,3);return {groesse:[c.width,c.height],ecken:[farbe(.06,.06),farbe(.94,.94)]}});
+    assert.ok(bild.groesse.every(x=>x>450&&x<=700),'aus 85 Punkten auf dem Blatt wird ein Bild, das die Karte füllt: '+bild.groesse);
+    // Genau dieser Ausschnitt: oben links und unten rechts die Farben des Bildes, kein Rand der Seite.
+    for(const [ist,soll] of [[bild.ecken[0],[192,80,60]],[bild.ecken[1],[180,180,180]]])assert.ok(ist.every((v,i)=>Math.abs(v-soll[i])<35),ist+' statt '+soll);
+    // Nur eine Tabelle: Die Karte bleibt ohne Foto und sagt es. Die Seite steht zur Wahl, mehr nicht.
+    assert.deepEqual([await gewaehlt(1),await k(1).locator('.pb-ohne-foto').textContent(),await k(1).locator('.pb-thumb img').count()],['-1','In den Unterlagen kein Foto gefunden',1]);
+    await foto(page,'8-unterlagen-ohne-foto');
+    await k(1).locator('[data-foto="0"]').click();assert.match(await k(1).locator('.meta').textContent(),/S\. 1 \(ganze Seite\)$/);
+    await k(1).locator('[data-foto="-1"]').click();assert.equal(await gewaehlt(1),'-1');
+    await page.click('[data-import-speichern]');await page.locator('[data-meldung]',{hasText:'2 Karten übernommen.'}).waitFor({timeout:20000});
+    const d=await db(page),arten=n=>{const p=d.office_produkte.find(x=>x.name===n);return d.office_produkt_dokumente.filter(x=>x.produkt_id===p.id).map(x=>x.art).sort()};
+    assert.deepEqual([arten('Abdeckrahmen Linie'),arten('Wippe Linie')],[['bild','datenblatt'],['datenblatt']]);
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});

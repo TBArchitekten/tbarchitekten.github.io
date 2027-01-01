@@ -16,7 +16,7 @@ Hat ein Produkt mehrere Fotos, steht auf der Karte das neueste. Auf dem Produktb
 
 ## Ein Produkt aufnehmen
 
-1. **«Unterlagen hochladen»**: Datenblätter, Prospekte, Preislisten, Angebote und Fotos, bis zu zwölf Dateien auf einmal. Die KI liest jede Datei, ordnet, was zum selben Produkt gehört, erkennt Einträge, die es schon gibt, und holt die Fotos aus den PDFs.
+1. **«Unterlagen hochladen»**: Datenblätter, Prospekte, Preislisten, Angebote und Fotos, bis zu zwölf Dateien auf einmal. Die KI liest jede Datei, ordnet, was zum selben Produkt gehört, erkennt Einträge, die es schon gibt, und holt die Fotos aus den PDFs. Enthält ein Datenblatt kein Foto, bleibt die Karte ohne; die ganze Seite kommt nur mit, wenn jemand sie wählt.
 2. **Karten prüfen**: Jede Angabe nennt Datei und Seite. Was nicht stimmt, verliert seinen Haken; gespeichert wird erst mit «übernehmen».
 3. **«Von Hand anlegen»**, wenn es kein Datenblatt gibt.
 
@@ -29,6 +29,7 @@ Für viele Produkte auf einmal, etwa nach einer Recherche: ein ZIP oder ein Ordn
 - **Tabelle «Produkte.csv»**, eine Zeile je Produkt, mit Semikolon getrennt: Nr; Name; Hersteller; Produktseite; Preis; Einheit; Preis gilt für; Preis Stand; Preisquelle; Kontakt; Adresse; Telefon; E-Mail; Website; Hinweis. Pflicht ist nur der Name; Spalten dürfen fehlen.
 - **Preis** mit dem Wort «netto» oder «brutto». Die Bibliothek führt netto: Ein Bruttopreis wird umgerechnet; bei einem Preis ohne Angabe fragt die Karte, und ein Tippen genügt. Ein Preis von der Seite eines Händlers heißt «Händlerpreis».
 - **Dateien** mit der Nummer des Produkts vorn: 01_Datenblatt.pdf, 01_Foto1.jpg, 02_Datenblatt.pdf …
+- **Bild aus dem Beitrag**, wenn das Produkt in einem Post oder Video zu sehen war: 01_Post.jpg. Die Karte zeigt es neben dem Foto des Herstellers; so fällt auf, wenn es ein anderes Modell ist. Gespeichert wird es nicht.
 
 Vor dem Lesen steht da, was vorhanden ist und was fehlt, zum Beispiel ein «PDF», das in Wahrheit eine Fehlerseite ist. Eine fehlende Datei lässt sich dazulegen. Dann liest die KI je Produkt sein Datenblatt, aus einem dicken Katalog nur die Seiten, die es nennen.
 

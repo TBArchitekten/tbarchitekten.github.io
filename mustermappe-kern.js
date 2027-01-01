@@ -29,8 +29,8 @@ const FORM='mustermappe',SCHEMA='tba.office.mustermappe.v1';
 const BUCKET='office-projektdokumente',BUCKET_PRODUKTE='office-produkte';
 const THEMEN=['Bodenbeläge','Bäder','Treppen','Fassade','Licht','weitere Entscheidungsfelder'];
 // Kategorien der Produktbibliothek, die ein Themenpaket zuerst anbietet; alle übrigen bleiben wählbar.
-const KATEGORIEN={'Bodenbeläge':['bodenbelag'],'Bäder':['sanitaer','wandbelag','bodenbelag'],'Treppen':['bodenbelag'],
-  'Fassade':['fassade'],'Licht':['licht'],'weitere Entscheidungsfelder':[]};
+const KATEGORIEN={'Bodenbeläge':['bodenbelag'],'Bäder':['sanitaer','spiegel','heizkoerper','wandbelag','bodenbelag'],'Treppen':['bodenbelag'],
+  'Fassade':['fassade'],'Licht':['licht','schalter'],'weitere Entscheidungsfelder':[]};
 const SEITEN={deckblatt:'Deckblatt',uebersicht:'Übersicht',vergleich:'Vergleich',material:'Material',plan:'Belagsplan',frei:'Freie Seite'};
 const STRATEGIEN=[['','ohne Strategie'],['A','Strategie A'],['B','Strategie B'],['AB','A und B']];
 const MUSTER_FELDER=['code','bezeichnung','strategie','zonen','flaeche','anforderungen','hinweise','kosten','kosten_beleg'];

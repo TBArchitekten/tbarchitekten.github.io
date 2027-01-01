@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2027-01-01 · Produktbibliothek: Auf der Karte steht das Produkt, nie ein Blatt Papier; im Paket das Bild aus dem Beitrag daneben · Claude
+- Qué cambió y por qué: Gari (01.01.2027, 22:54): Bei «Licht» stehen Schalter, für die es schon eine eigene Kategorie gibt, und ihre Bilder sind technische, nicht die der Produkte; und die Heizkörper aus dem Paket sind andere als die im Beitrag.
+  - **Kein Blatt als Foto.** Zeigt ein Datenblatt sein Produkt nur klein, nahm «Unterlagen hochladen» die ganze Seite als Foto: Tabelle, Maße und Preise auf der Karte. Jetzt zählt auch ein kleines Produktbild, wenn es das einzige ist, das deutlich größer ist als die übrigen; ein kleines Bild wird aus dem PDF in seiner eigenen Auflösung geholt, nicht in der der Seite. Gibt es keines, bleibt die Karte ohne Foto und sagt es. Die ganze Seite steht weiter zur Wahl, kommt aber nie von selbst.
+  - **Im Beitrag gesehen, vom Hersteller geliefert.** Nennt ein Beitrag nur die Marke, sucht jemand das Modell dazu aus, und ob es das gemeinte ist, sah man bisher nicht. Liegt im Paket «01_Post.jpg», zeigt die Karte dieses Bild neben dem Foto des Herstellers. Gespeichert wird es nicht.
+  - **Themenpakete.** «Licht» bietet in der Mustermappe zuerst auch Schalter und Steckdosen an, «Bäder» auch Spiegel und Heizkörper. Mit den neuen Kategorien waren sie dort unter «weitere» gerutscht.
+  - **In der Bibliothek:** Neun Schalter und Steckdosen von zwei Herstellern stehen jetzt unter «Schalter und Steckdosen», mit Produktfotos, der Seite des Herstellers und, wo er fehlte, dem Listenpreis; ihre Codes in den Projekten bleiben. Zwei weitere Produkte, deren Karte eine Zeichnung oder eine ganze Seite zeigte, haben ihr Foto. Alle Fotos kommen von den Seiten und aus den Katalogen der Hersteller.
+- Archivos: `produktbibliothek.{js,css}`, `produktbibliothek-import.js` und seine Kopie in `_office/`, `produktbibliothek-paket.js`, `mustermappe-kern.js`, `supabase/functions/office-mcp/index.ts` (Beschreibung des Werkzeugs: das erste Bild ist ein Foto des Produkts, keine Zeichnung), `docs/PRODUKTBIBLIOTHEK.md`, `docs/ESTADO.md`, Tests.
+- Base de datos: ninguna Migration.
+- Deploy de funciones: `office-mcp`.
+- Cómo se probó: Regeln für kleine Bilder, Reihen gleicher Zeichen und ganze Seiten, dazu an wirklichen Datenblättern zweier Hersteller; im Browser ein Blatt mit einem Bild von 85 Punkten (der Ausschnitt kommt scharf und genau), eines nur mit Tabelle, und ein Paket mit Bildern aus dem Beitrag am Telefon. Danach jedes vordere Foto der Bibliothek auf Bögen angesehen.
+- Aprendizaje: Ein Platzhalter, der aussieht wie ein Ergebnis, bleibt unbemerkt. Wo etwas fehlt, soll die Karte es sagen.
+- Quedó pendiente o sin probar: Die Heizkörper aus dem Beitrag: Welche Modelle gemeint sind, zeigen nur seine Bilder; sie fehlen noch. Ein Abdeckrahmen und ein Mischer haben weiter kein Foto, sondern eine Zeichnung oder das Datenblatt.
+- Nachtrag zu #547 (zusammengeführt am 30.12. um 14:40): Die Migration ist seit 14:40 angewendet, der Text dort und hier ist gleich (Prüfsumme). `office-mcp` und `pages-tuer` sind seit 14:41 ausgeliefert (401 ohne Anmeldung), die 24 geänderten Dateien sind live, geprüft um 14:42. Dazu kamen 17 Fotos: 16 helle oder beschnittene Fassungen und ein WC von oben; bei 16 Produkten steht jetzt diese Fassung vorn.
+- PR: (siehe Merge)
+
+---
+
 ### 2026-12-30 · Produktbibliothek: 191 Produkte aufgenommen; ein Foto je Produkt, überall dasselbe und ganz zu sehen · Claude
 - Qué cambió y por qué: Die dreizehn Pakete von heute Mittag sind in der Bibliothek: 231 Zeilen, davon 191 neue Produkte mit 772 Dateien; was schon da war oder im Archiv liegt, kam nicht noch einmal. Jeder Eintrag wurde danach mit seinem Paket verglichen (Angaben, Seiten, Preise, Kontakt, Prüfsumme jeder Datei). Beim Durchsehen der Karten fielen drei Dinge auf, die mit wenigen Produkten niemand sah:
   - **Welches Foto.** Die Bibliothek zeigte das neueste Foto eines Produkts, die Mustermappe, das Modell und Pages das älteste. Wer ein Produkt nach seiner Karte wählte, hätte im Projekt ein anderes Bild gesehen, oft das letzte der Reihe, eine Zeichnung. Jetzt gilt überall dieselbe Reihenfolge (`TBA_PRODUKTFOTO.reihe`): das zuletzt nach vorn geholte, sonst das neueste. Auf dem Produktblatt holt «Dieses Foto auf der Karte zeigen» eines nach vorn; das darf jedes Mitglied. Was vor heute mehrere Fotos hatte, behält vorn das, was die Projekte bisher zeigen.

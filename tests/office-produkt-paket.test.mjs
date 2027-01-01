@@ -80,6 +80,11 @@ test('Datei: Es zählt, was darin ist, nicht, wie sie heißt',()=>{
     ['datenblatt','preisliste','verlegeanleitung','pflegeanleitung','leistungserklaerung','epd','leistungserklaerung','zertifikat','datenblatt']);
 });
 
+test('Bild aus dem Beitrag: am Namen zu erkennen, nie mit einem Foto des Herstellers verwechselt',()=>{
+  for(const n of ['01_Post.jpg','01_Post2.png','02_Reel_Bild.jpg','3-Instagram.webp','04 Beitrag.jpg','05_Screenshot 2026-12-30.png','06_Bildschirmfoto.png','07_Captura.jpg'])assert.equal(P.istBeitrag(n),true,n);
+  for(const n of ['01_Foto1.jpg','02_Foto2_installiert.jpg','03_Poster Edition.jpg','04_Postament.jpg','05_Pin Wandleuchte.jpg','06_Story Regal.jpg','07_Produkt.png'])assert.equal(P.istBeitrag(n),false,n);
+});
+
 test('Zuordnen: Nummer im Namen, sonst der Ordner, sonst der Name des Produkts; ohne Tabelle die Nummern allein',()=>{
   const zeilen=P.tabelle('Nr;Name;Hersteller\n1;Lamella Plan;Wärmewerk\n2;Kugelleuchte Mond;Lichtwerk\n12;Griff Oval;Beschlag AG\n');
   const d=(name,ordner='')=>({name,ordner});

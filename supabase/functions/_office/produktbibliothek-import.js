@@ -119,17 +119,23 @@ function bildBoxen(fnArray,argsArray,OPS,ansicht){
 }
 /** Die Bilder, die als Foto in Frage kommen: groß genug, kein schmaler Streifen, ähnliche nur einmal, die größten zuerst. */
 function waehleBoxen(boxen,breite,hoehe,{min=140,anteil=0.02,max=6}={}){
+  const gross=boxenAb(boxen,breite,hoehe,min,anteil,5);
+  if(gross.some(b=>!b.ganzeSeite))return gross.slice(0,max);
+  // Manches Datenblatt zeigt sein Produkt nur klein: Dann zählt das eine Bild, das deutlich größer ist als die übrigen. Eine Reihe gleicher sind Zeichen.
+  const klein=boxenAb(boxen,breite,hoehe,min*0.7,anteil*0.3,1.6).filter(b=>!b.ganzeSeite);
+  return [...(klein.length===1||klein[1]?.w*klein[1]?.h<0.6*klein[0]?.w*klein[0]?.h?klein.slice(0,1):[]),...gross].slice(0,max);
+}
+function boxenAb(boxen,breite,hoehe,min,anteil,schlank){
   const flaeche=breite*hoehe,out=[];
   for(const b of boxen||[]){
     const x1=Math.max(0,Math.min(b.x1,breite)),x2=Math.max(0,Math.min(b.x2,breite)),y1=Math.max(0,Math.min(b.y1,hoehe)),y2=Math.max(0,Math.min(b.y2,hoehe));
     const w=x2-x1,h=y2-y1;
-    if(w<min||h<min||w*h<anteil*flaeche||w/h>5||h/w>5)continue;
+    if(w<min||h<min||w*h<anteil*flaeche||w/h>schlank||h/w>schlank)continue;
     const box={x:Math.round(x1),y:Math.round(y1),w:Math.round(w),h:Math.round(h),ganzeSeite:w*h>=0.85*flaeche};
     if(out.some(o=>ueberlappung(o,box)>0.85))continue;
     out.push(box);
   }
-  out.sort((a,b)=>Number(a.ganzeSeite)-Number(b.ganzeSeite)||b.w*b.h-a.w*a.h);
-  return out.slice(0,max);
+  return out.sort((a,b)=>Number(a.ganzeSeite)-Number(b.ganzeSeite)||b.w*b.h-a.w*a.h);
 }
 // Schnitt durch Vereinigung: ein Foto auf einer ganzseitigen Fläche ist ein eigenes Bild, nicht dasselbe.
 function ueberlappung(a,b){

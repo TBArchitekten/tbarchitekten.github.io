@@ -229,6 +229,9 @@ const ARTEN=[['preisliste',/preis ?liste|preise|price ?list|\bpreis\b/],['leistu
   ['zertifikat',/zertifi|certifi/]];
 /** Welche Art Dokument der Dateiname nennt; ohne Hinweis ist ein PDF im Paket das Datenblatt. */
 function dokumentArt(name){const f=falten(String(name||'').replace(/\.[a-z0-9]+$/i,'').replace(/([a-zäöü])([A-ZÄÖÜ][a-zäöü])/g,'$1 $2').replace(/_/g,' '));return ARTEN.find(([,re])=>re.test(f))?.[0]||'datenblatt'}
+// «01_Post.jpg»: das Bild aus dem Beitrag, in dem jemand das Produkt gesehen hat. Es zeigt, welches gemeint ist; das Foto des Produkts kommt vom Hersteller.
+const BEITRAG=/(?:^| )(?:post|reel|beitrag|insta(?:gram)?|pinterest|screenshot|bildschirmfoto|captura)(?: |\d|$)/;
+const istBeitrag=name=>BEITRAG.test(falten(String(name||'').replace(/\.[a-z0-9]+$/i,'').replace(/_/g,' ')));
 /**
  * Ordnet jede Datei einem Produkt zu. Ohne Tabelle sind die Nummern der Dateien die Produkte (der Name kommt dann aus dem Datenblatt).
  * @param {Array<{name:string,ordner?:string}>} dateien @param {null|Array<{nr:number,name:string,hersteller:string}>} zeilen
@@ -326,7 +329,7 @@ function offen(k){
   if(p.unsicher)l.push(['att',angenommen(p)?ANGENOMMEN:'Produkt unsicher']);
   if(p.anderes)l.push(['att','Das PDF beschreibt «'+p.anderes+'»']);else if(!p.gelesen)l.push(['att',p.pdf?'Datenblatt nicht gelesen':'ohne Datenblatt']);
   if(p.fremd)l.push(['mute','Preis nur in '+p.fremd]);else if(!k.preise.length)l.push(['mute','ohne Preis']);else if(k.preise.every(x=>x.haendler))l.push(['mute','Händlerpreis']);
-  if(!p.fotos)l.push(['mute',k.fotos?.length?'Foto aus dem PDF':'ohne Foto']);
+  if(!p.fotos)l.push(['mute',k.fotos?.some(b=>!b.ganzeSeite)?'Foto aus dem PDF':'ohne Foto']);
   return l;
 }
 
@@ -383,5 +386,5 @@ function firmen(zeilen,suche){
   });
 }
 
-return Object.freeze({MAX_PRODUKTE,MAX_LESEN,MAX_FOTOS,MWST,PDF,typVon,brauchbar,nameZum,textAus,tabelle,adresse,einheitAus,standAus,preisAus,nettoVon,vomHersteller,dokumentArt,zuordnen,seitenWahl,waehle,preisZeile,karte,offen,ANGENOMMEN,angenommen,firmen});
+return Object.freeze({MAX_PRODUKTE,MAX_LESEN,MAX_FOTOS,MWST,PDF,typVon,brauchbar,nameZum,textAus,tabelle,adresse,einheitAus,standAus,preisAus,nettoVon,vomHersteller,dokumentArt,istBeitrag,zuordnen,seitenWahl,waehle,preisZeile,karte,offen,ANGENOMMEN,angenommen,firmen});
 });

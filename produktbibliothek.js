@@ -1206,6 +1206,8 @@ function renderImportWahl(){
   renderDateiliste();
 }
 const neueDatei=(f,ordner='')=>({id:crypto.randomUUID(),file:f,name:dateiname(f.name),ordner,plan:IMP.dateiPlan(f),status:'wartet',meldung:'',ergebnis:null,texte:[],pdf:null,seiten:null,bilder:new Map(),nr:null,dok:''});
+// Im Paket: ein Dokument, kein Foto und kein Bild aus dem Beitrag.
+const istPapier=d=>d.dok!=='bild'&&d.dok!=='beitrag';
 const zuVieleDateien=n=>meldung(n?'Höchstens '+IMP.MAX_DATEIEN+' Dateien auf einmal; '+n+' blieben draußen.':'',n?'warn':'info');
 function dateienDazu(liste){
   if(!liste.length||imp.laeuft||imp.oeffnet)return;
@@ -1278,18 +1280,18 @@ function paketOrdnen(){
   const alle=[...imp.dateien,...imp.schlecht],z=PAK.zuordnen(alle.map(d=>({name:d.name,ordner:d.ordner})),imp.zeilen);
   if(!z){imp.paket=null;const mehr=imp.dateien.splice(IMP.MAX_DATEIEN).length;zuVieleDateien(mehr);return}
   alle.forEach((d,i)=>{d.nr=z.zu[i]});
-  for(const d of imp.dateien)d.dok=d.file.type===PAK.PDF?PAK.dokumentArt(d.name):'bild';
+  for(const d of imp.dateien)d.dok=d.file.type===PAK.PDF?PAK.dokumentArt(d.name):PAK.istBeitrag(d.name)?'beitrag':'bild';
   // Dasselbe Foto unter zwei Namen zählt einmal.
   const gesehen=new Set();imp.dateien=imp.dateien.filter(d=>{const k=d.nr+'|'+d.dok+'|'+d.file.size;if(d.dok!=='bild'||!d.nr)return true;if(gesehen.has(k))return false;gesehen.add(k);return true});
   imp.paket={zeilen:z.zeilen,firmen:[]};
-  const pdf=imp.dateien.filter(d=>d.nr&&d.dok!=='bild').length,fotos=imp.dateien.filter(d=>d.nr&&d.dok==='bild').length,preise=z.zeilen.filter(x=>x.preis&&!x.preis.fremd).length,firmen=new Set(z.zeilen.map(x=>IMP.falten(x.hersteller)).filter(Boolean)).size;
+  const pdf=imp.dateien.filter(d=>d.nr&&istPapier(d)).length,fotos=imp.dateien.filter(d=>d.nr&&d.dok==='bild').length,beitrag=imp.dateien.filter(d=>d.nr&&d.dok==='beitrag').length,preise=z.zeilen.filter(x=>x.preis&&!x.preis.fremd).length,firmen=new Set(z.zeilen.map(x=>IMP.falten(x.hersteller)).filter(Boolean)).size;
   const n=(x,eins,viele)=>x===1?'1 '+eins:x+' '+viele;
-  meldung(n(z.zeilen.length,'Produkt','Produkte')+' im Paket: '+[n(pdf,'PDF','PDFs'),n(fotos,'Foto','Fotos'),...(imp.zeilen?[n(preise,'Preis','Preise'),n(firmen,'Hersteller','Hersteller')]:[])].join(', ')+'.'+(imp.zeilen?'':' Eine Tabelle liegt nicht bei: Preise und Kontakte fehlen.'),imp.zeilen?'info':'warn');
+  meldung(n(z.zeilen.length,'Produkt','Produkte')+' im Paket: '+[n(pdf,'PDF','PDFs'),n(fotos,'Foto','Fotos'),...(beitrag?[n(beitrag,'Bild aus dem Beitrag','Bilder aus dem Beitrag')]:[]),...(imp.zeilen?[n(preise,'Preis','Preise'),n(firmen,'Hersteller','Hersteller')]:[])].join(', ')+'.'+(imp.zeilen?'':' Eine Tabelle liegt nicht bei: Preise und Kontakte fehlen.'),imp.zeilen?'info':'warn');
 }
 const zweistellig=n=>String(n).padStart(2,'0');
 function paketListe(){
   const zeilen=imp.paket.zeilen.map(z=>{
-    const l=imp.dateien.filter(d=>d.nr===z.nr),pdf=l.filter(d=>d.dok!=='bild'),fotos=l.length-pdf.length,gelesen=pdf.find(d=>d.status==='gelesen'),fehler=pdf.find(d=>d.status==='fehler');
+    const l=imp.dateien.filter(d=>d.nr===z.nr),pdf=l.filter(istPapier),fotos=l.filter(d=>d.dok==='bild').length,gelesen=pdf.find(d=>d.status==='gelesen'),fehler=pdf.find(d=>d.status==='fehler');
     const chips=[pdf.some(d=>d.status==='liest')?['src','wird gelesen …']:gelesen?['ok','gelesen']:fehler?['att',fehler.meldung]:pdf.length?['mute',pdf.length===1?'Datenblatt':pdf.length+' PDFs']:['att','ohne Datenblatt'],
       ['mute',fotos===1?'1 Foto':fotos?fotos+' Fotos':'ohne Foto'],...(imp.zeilen?[['mute',z.preis?.fremd?'Preis nur in '+z.preis.fremd:z.preis?'Preis':'ohne Preis']]:[]),...(z.unsicher?[['att','Produkt unsicher']]:[])];
     const schlecht=imp.schlecht.filter(x=>x.nr===z.nr);
@@ -1384,7 +1386,7 @@ async function paketLesen(){
   root.querySelectorAll('.pb-drop input,#pbImportProjekt').forEach(x=>x.disabled=true);
   const {zeilen}=imp.paket,lesen=[],rang=d=>['datenblatt','leistungserklaerung','preisliste'].indexOf(d.dok)+1||9;
   for(const z of zeilen){
-    const pdf=imp.dateien.filter(d=>d.nr===z.nr&&d.dok!=='bild'&&d.plan.art!=='nein').sort((a,b)=>rang(a)-rang(b));
+    const pdf=imp.dateien.filter(d=>d.nr===z.nr&&istPapier(d)&&d.plan.art!=='nein').sort((a,b)=>rang(a)-rang(b));
     for(const d of pdf.slice(0,PAK.MAX_LESEN)){d.zeile=z;lesen.push(d)}
   }
   let fertig=0;const fortschritt=()=>meldung('Die KI liest die Datenblätter: '+fertig+' von '+lesen.length+' …','info');
@@ -1394,8 +1396,8 @@ async function paketLesen(){
   await mitHoechstens(2,lesen.filter(d=>d.status==='fehler'),async d=>{d.texte=[];await leseDatei(d)});
   const gelesen=imp.dateien.map(d=>({name:d.name,ergebnis:d.status==='gelesen'?d.ergebnis:null}));
   const karten=zeilen.map(z=>{
-    const nummern=art=>imp.dateien.map((d,i)=>d.nr===z.nr&&(d.dok==='bild')===art?i:-1).filter(i=>i>=0);
-    return {...PAK.karte(z,gelesen,nummern(false),{fotos:nummern(true)}),fotoDateien:nummern(true).slice(0,PAK.MAX_FOTOS)};
+    const nummern=passt=>imp.dateien.map((d,i)=>d.nr===z.nr&&passt(d)?i:-1).filter(i=>i>=0),fotos=nummern(d=>d.dok==='bild');
+    return {...PAK.karte(z,gelesen,nummern(istPapier),{fotos}),fotoDateien:fotos.slice(0,PAK.MAX_FOTOS),beitragDateien:nummern(d=>d.dok==='beitrag').slice(0,2)};
   });
   // Ob es das Produkt schon gibt, und welche Kategorie und Familie passt: einmal für alle.
   meldung('Das Office vergleicht mit der Bibliothek …','info');imp.text='';imp.warnung='';
@@ -1422,7 +1424,7 @@ async function paketLesen(){
     if((vorhanden||archiv)&&!vorschlaege.includes(vorhanden||archiv))vorschlaege.unshift(vorhanden||archiv);
     // Der Preis der Tabelle bekommt seine Einheit erst jetzt endgültig: Die Kategorie sagt, ob nach Fläche oder Stück.
     const kategorie=KAT.has(k.kategorie)?k.kategorie:'',preise=k.preise.map(x=>x.einheitAngenommen?{...x,einheit:['bodenbelag','wandbelag','decke','fassade'].includes(kategorie)?'m²':'St'}:x);
-    const pdf=k.dateien.filter(di=>imp.dateien[di].dok!=='bild');
+    const pdf=k.dateien.filter(di=>istPapier(imp.dateien[di]));
     const neu={...k,id:'k'+i,an:!archiv,ziel:(vorhanden||archiv)?.id||'neu',vorschlaege:vorschlaege.slice(0,6),kategorie,preise,
       merkmaleAn:k.merkmale.map(()=>true),geprueft:false,dokAus:new Set(k.paket.fremde),preiseAn:preise.map(x=>x.mwst===undefined||!!x.mwst),preisArt:preise.map(x=>x.art),dokumente:pdf,
       dokArt:Object.fromEntries(pdf.map(di=>{const d=imp.dateien[di],gelesenAls=d.ergebnis?.dokument_art;return [di,gelesenAls&&gelesenAls!=='sonstiges'?gelesenAls:d.dok]})),
@@ -1492,9 +1494,12 @@ async function importStarten(){
 }
 // Fotos je Karte: zuerst Bilddateien, die die KI als Produktfoto erkannt hat; dann aus den Seiten, die sie als Foto
 // dieses Produkts nennt, den Seiten, auf denen der Text das Produkt nennt, und der ersten Seite.
+// Eine ganze Seite nimmt die Karte nie von selbst: Ein Blatt mit Tabelle und Maßen ist kein Foto des Produkts. Wählen lässt sie sich.
+const erstesFoto=k=>k.fotos.findIndex(b=>!b.ganzeSeite);
 async function fotosSammeln(){
   let seitenGesamt=0;
   for(const k of imp.karten){
+    for(const di of k.beitragDateien||[]){const d=imp.dateien[di];if(!d.fotoUrl)d.fotoUrl=URL.createObjectURL(d.file)}
     for(const di of k.fotoDateien){const d=imp.dateien[di];if(!d.fotoUrl)d.fotoUrl=URL.createObjectURL(d.file);
       k.fotos.push({blob:d.file,url:d.fotoUrl,datei:di,seite:null,ganzeSeite:false,eigen:true})}
     // Liegen im Paket Fotos bei, bleiben die Bilder im PDF, wo sie sind.
@@ -1511,8 +1516,7 @@ async function fotosSammeln(){
         for(const b of d.bilder.get(nr))if(!k.fotos.includes(b))k.fotos.push(b);
       }
     }
-    // Eine ganze Seite nur, wenn es nichts Kleineres gibt.
-    const i=k.fotos.findIndex(b=>!b.ganzeSeite);k.foto=i>=0?i:k.fotos.length?0:-1;
+    k.foto=erstesFoto(k);
   }
 }
 async function seitenBilder(d,nr,fotoSeite){
@@ -1527,8 +1531,12 @@ async function seitenBilder(d,nr,fotoSeite){
   if(!boxen.length&&fotoSeite)boxen=[{x:0,y:0,w:c.width,h:c.height,ganzeSeite:true}];
   const raus=[];
   for(const b of boxen){
-    const k=document.createElement('canvas');k.width=b.w;k.height=b.h;
-    k.getContext('2d').drawImage(c,b.x,b.y,b.w,b.h,0,0,b.w,b.h);
+    // Ein kleines Bild hat im PDF oft mehr Punkte, als die Seite davon zeigt: Dann wird nur dieser Ausschnitt noch einmal größer gezeichnet.
+    const k=document.createElement('canvas'),f=b.ganzeSeite?1:Math.max(1,Math.min(3,700/Math.max(b.w,b.h))),x=k.getContext('2d');
+    k.width=Math.round(b.w*f);k.height=Math.round(b.h*f);
+    if(f>1.3){x.fillStyle='white';x.fillRect(0,0,k.width,k.height);
+      await seite.render({canvas:k,canvasContext:x,viewport:seite.getViewport({scale:vp.scale*f,offsetX:-b.x*f,offsetY:-b.y*f})}).promise;
+    }else x.drawImage(c,b.x,b.y,b.w,b.h,0,0,k.width,k.height);
     const blob=await new Promise(ok=>k.toBlob(ok,'image/jpeg',.88));
     if(blob)raus.push({blob,url:URL.createObjectURL(blob),datei:imp.dateien.indexOf(d),seite:nr,ganzeSeite:b.ganzeSeite,eigen:false});
   }
@@ -1556,7 +1564,7 @@ function renderImport(){
     <a class="pb-back" href="${esc(mitProjekt('./produktbibliothek.html'))}">‹ Produktbibliothek</a>
     <header class="pb-head"><div class="pb-head-text"><p class="kicker">Produktbibliothek · Unterlagen</p>
       <h1>${imp.karten.length===1?'1 Produkt ':imp.karten.length+' Produkte '}${imp.paket?'im Paket':'erkannt'}</h1>
-      <p class="pb-intro">${esc([imp.text,imp.paket?(ansehen?(ansehen===1?'Eine Karte braucht einen Blick, sie ist markiert. ':ansehen+' Karten brauchen einen Blick, sie sind markiert. '):'')+(imp.paket.angenommen?'Bei allen war nur die Marke bekannt, das Modell ist angenommen: Die Fotos zeigen, ob es das gemeinte ist. ':'')+'Was nicht mitsoll, verliert seinen Haken. Neue Produkte kommen als «Entwurf» in die Bibliothek; gespeichert wird erst mit «übernehmen».':
+      <p class="pb-intro">${esc([imp.text,imp.paket?(ansehen?(ansehen===1?'Eine Karte braucht einen Blick, sie ist markiert. ':ansehen+' Karten brauchen einen Blick, sie sind markiert. '):'')+(imp.paket.angenommen?'Bei allen war nur die Marke bekannt, das Modell ist angenommen: '+(imp.karten.some(k=>k.beitragDateien?.length)?'Steht unter «Im Beitrag» ein anderes Produkt als beim Hersteller, gehört der Haken weg. ':'Die Fotos zeigen, ob es das gemeinte ist. '):'')+'Was nicht mitsoll, verliert seinen Haken. Neue Produkte kommen als «Entwurf» in die Bibliothek; gespeichert wird erst mit «übernehmen».':
         'Bitte jede Karte prüfen: Was nicht stimmt, verliert seinen Haken; Namen und Familie lassen sich ändern. Gespeichert wird erst mit «übernehmen».'].filter(Boolean).join(' '))}</p></div></header>
     <div class="pb-banner" data-meldung hidden></div>
     ${imp.warnung?'<div class="pb-banner warn">'+esc(imp.warnung)+'</div>':''}
@@ -1627,7 +1635,7 @@ function importKarte(k){
     ${ziel?'<p class="pb-warn">'+ausArchiv(ziel)+'Kommt zu <a href="./produktbibliothek.html?id='+esc(ziel.id)+'" target="_blank" rel="noopener">«'+esc(ziel.name)+'»</a> dazu: Dokumente, Preise, Foto und neue Angaben. Eine Angabe mit demselben Namen ersetzt die alte (unten markiert).</p>':''}
     <div class="pb-import-cols">
       <div class="pb-import-foto">
-        <div class="pb-swatch gross">${foto?'<img src="'+esc(foto.url)+'" alt="Gewähltes Foto">':'<span class="meta pb-ohne-foto">'+(k.fotos.length?'Kein Foto gewählt':'In den Unterlagen kein Foto gefunden')+'</span>'}</div>
+        <div class="pb-swatch gross">${foto?'<img src="'+esc(foto.url)+'" alt="Gewähltes Foto">':'<span class="meta pb-ohne-foto">'+(erstesFoto(k)>=0?'Kein Foto gewählt':'In den Unterlagen kein Foto gefunden')+'</span>'}</div>
         ${k.fotos.length?`<div class="pb-thumbs" role="group" aria-label="Foto wählen">${k.fotos.map((b,i)=>`<button type="button" class="pb-thumb" data-foto="${i}" aria-pressed="${i===k.foto}" title="${esc(b.eigen?imp.dateien[b.datei]?.name||'Foto':quelleText(b.datei,b.seite))}"${gesperrt}><img src="${esc(b.url)}" alt="Foto ${i+1}"></button>`).join('')}
           <button type="button" class="pb-thumb pb-thumb-ohne" data-foto="-1" aria-pressed="${k.foto===-1}"${gesperrt}>ohne</button></div>
           ${foto?'<p class="meta">'+esc(foto.eigen?'Foto: '+(imp.dateien[foto.datei]?.name||''):'Aus '+quelleText(foto.datei,foto.seite)+(foto.ganzeSeite?' (ganze Seite)':''))+'</p>':''}`:''}
@@ -1688,7 +1696,13 @@ function paketKopf(k){
 }
 // Hat der vorhandene Eintrag schon ein Foto, bleibt es vorn: Die Fotos des Pakets kommen nur mit, wenn jemand eines wählt.
 const hatFoto=k=>k.ziel!=='neu'&&daten.dokumente.some(d=>d.produkt_id===k.ziel&&d.art==='bild');
-function fotoVorwahl(k){k.foto=k.fotos.length&&!hatFoto(k)?0:-1}
+function fotoVorwahl(k){k.foto=hatFoto(k)?-1:erstesFoto(k)}
+// Ob es das gemeinte Produkt ist, sieht man nur nebeneinander: links der Beitrag, rechts das Foto des Herstellers.
+function beitragVergleich(k){
+  const l=(k.beitragDateien||[]).map(di=>imp.dateien[di]?.fotoUrl).filter(Boolean);if(!l.length||k.ergebnis?.id)return '';
+  const foto=k.fotos[k.foto]||k.fotos[erstesFoto(k)],bild=(url,alt,text)=>'<figure><img src="'+esc(url)+'" alt="'+alt+'"><figcaption>'+text+'</figcaption></figure>';
+  return '<div class="pb-paket-vergleich">'+l.map(u=>bild(u,'Bild aus dem Beitrag','Im Beitrag')).join('')+(foto?bild(foto.url,'Foto des Herstellers','Vom Hersteller'):'')+'</div>';
+}
 function kopfNeu(k){const el=root.querySelector('[data-karte="'+k.id+'"] [data-paket-kopf]');if(el)el.innerHTML=paketKopf(k)}
 function paketKarte(k){
   const ziel=zielEintrag(k),gemischt=ziel?IMP.merkmaleMischen(ziel.merkmale,k.merkmale.filter((m,i)=>k.merkmaleAn[i])):null,p=k.paket;
@@ -1696,7 +1710,7 @@ function paketKarte(k){
   const gesperrt=k.ergebnis?.id?' disabled':'',foto=k.fotos[k.foto],entscheiden=!k.ergebnis?.id&&!k.kategorie&&!ziel;
   return `<article class="card pb-box pb-import-karte pb-paket${k.an?'':' aus'}" data-karte="${esc(k.id)}">
     <label class="pb-paket-kopf"><input type="checkbox" data-k="an" aria-label="${esc('Nr. '+p.nr+' übernehmen')}"${k.an?' checked':''}${gesperrt}><span class="pb-paket-zeile" data-paket-kopf>${paketKopf(k)}</span></label>
-    ${preisFrage(k)}
+    ${beitragVergleich(k)}${preisFrage(k)}
     <details class="pb-import-teil"${entscheiden?' open':''}><summary>Ansehen und ändern</summary><div class="pb-paket-mehr">
       ${p.name?'<p class="meta">'+esc('Im Paket: '+p.name)+'</p>':''}
       ${p.hinweis?'<p class="meta">'+esc('Hinweis im Paket: '+p.hinweis)+'</p>':''}
@@ -1706,7 +1720,7 @@ function paketKarte(k){
       ${ziel?'<p class="pb-warn">'+ausArchiv(ziel)+'Dokumente, Preis, Fotos und neue Angaben kommen zu <a href="./produktbibliothek.html?id='+esc(ziel.id)+'" target="_blank" rel="noopener">«'+esc(ziel.name)+'»</a> dazu. Eine Angabe mit demselben Namen ersetzt die alte (unten markiert).</p>':''}
       <div class="pb-import-cols">
         <div class="pb-import-foto">
-          <div class="pb-swatch gross">${foto?'<img src="'+esc(foto.url)+'" alt="Gewähltes Foto">':'<span class="meta pb-ohne-foto">'+(k.fotos.length?hatFoto(k)?'Der Eintrag hat schon ein Foto':'Kein Foto gewählt':'Kein Foto im Paket')+'</span>'}</div>
+          <div class="pb-swatch gross">${foto?'<img src="'+esc(foto.url)+'" alt="Gewähltes Foto">':'<span class="meta pb-ohne-foto">'+(hatFoto(k)?'Der Eintrag hat schon ein Foto':erstesFoto(k)>=0?'Kein Foto gewählt':'Kein Foto im Paket')+'</span>'}</div>
           ${k.fotos.length?`<div class="pb-thumbs" role="group" aria-label="Foto wählen">${k.fotos.map((b,i)=>`<button type="button" class="pb-thumb" data-foto="${i}" aria-pressed="${i===k.foto}" title="${esc(b.eigen?imp.dateien[b.datei]?.name||'Foto':quelleText(b.datei,b.seite))}"${gesperrt}><img src="${esc(b.url)}" alt="Foto ${i+1}"></button>`).join('')}
             <button type="button" class="pb-thumb pb-thumb-ohne" data-foto="-1" aria-pressed="${k.foto===-1}"${gesperrt}>ohne</button></div>
             ${foto&&p.fotos?'<label class="pb-check"><input type="checkbox" data-foto-mit="'+k.foto+'"'+(k.fotosAus.has(k.foto)?'':' checked')+gesperrt+'> Dieses Foto mitnehmen</label>':foto?'<p class="meta">'+esc('Aus '+quelleText(foto.datei,foto.seite)+(foto.ganzeSeite?' (ganze Seite)':''))+'</p>':''}`:''}

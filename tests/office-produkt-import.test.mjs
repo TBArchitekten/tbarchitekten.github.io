@@ -48,6 +48,18 @@ test('Fotos: Bilder der Seite aus Matrix und Einheitsquadrat, Formulare und Grup
   assert.deepEqual(voll.map(b=>[b.w,b.h,b.ganzeSeite]),[[400,400,false],[1200,1600,true]]);
 });
 
+test('Fotos: Zeigt das Datenblatt sein Produkt nur klein, zählt das eine größere Bild; eine Reihe gleicher Zeichen nie',()=>{
+  const q=(x,y,a,b=a)=>({x1:x,y1:y,x2:x+a,y2:y+b}),kurz=l=>K.waehleBoxen(l,1131,1600).map(b=>[b.x,b.w,b.h,b.ganzeSeite]);
+  // So liegen die Bilder auf vielen Blättern von Schaltern und Armaturen: oben das Produkt, darunter je Ausführung ein winziges.
+  assert.deepEqual(kurz([q(129,366,162),q(129,640,57),q(129,740,57,33),q(129,840,57,17)]),[[129,162,162,false]]);
+  assert.deepEqual(kurz([q(100,1400,110),q(230,1400,110),q(360,1400,110)]),[],'Prüfzeichen nebeneinander sind kein Foto');
+  assert.deepEqual(kurz([q(100,100,190,60)]),[],'ein breites Logo auch nicht');
+  // Liegt unter allem eine ganzseitige Fläche, kommt das kleine Bild trotzdem zuerst.
+  assert.deepEqual(kurz([q(0,0,1131,1600),q(129,366,162)]),[[129,162,162,false],[0,1131,1600,true]]);
+  // Gibt es ein großes, bleiben die kleinen draußen.
+  assert.deepEqual(kurz([q(97,830,900,697),q(97,200,160)]),[[97,900,697,false]]);
+});
+
 test('Fotos mit pdf.js: ein eingebettetes Bild wird an der richtigen Stelle gefunden',async t=>{
   let pdfjs,PDFLib;
   try{pdfjs=await import(require.resolve('pdfjs-dist/legacy/build/pdf.mjs'));PDFLib=require('pdf-lib')}
