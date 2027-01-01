@@ -16,7 +16,7 @@ Hat ein Produkt mehrere Fotos, steht auf der Karte das neueste. Auf dem Produktb
 
 ## Ein Produkt aufnehmen
 
-1. **«Unterlagen hochladen»**: Datenblätter, Prospekte, Preislisten, Angebote und Fotos, bis zu zwölf Dateien auf einmal. Die KI liest jede Datei, ordnet, was zum selben Produkt gehört, erkennt Einträge, die es schon gibt, und holt die Fotos aus den PDFs.
+1. **«Unterlagen hochladen»**: Datenblätter, Prospekte, Preislisten, Angebote und Fotos, bis zu zwölf Dateien auf einmal. Die KI liest jede Datei, ordnet, was zum selben Produkt gehört, erkennt Einträge, die es schon gibt, und holt die Fotos aus den PDFs. Enthält ein Datenblatt kein Foto, bleibt die Karte ohne; eine Zeichnung oder die ganze Seite kommt nur mit, wenn jemand sie wählt.
 2. **Karten prüfen**: Jede Angabe nennt Datei und Seite. Was nicht stimmt, verliert seinen Haken; gespeichert wird erst mit «übernehmen».
 3. **«Von Hand anlegen»**, wenn es kein Datenblatt gibt.
 
@@ -24,15 +24,18 @@ Ein Produkt ist «geprüft», wenn jemand die technischen Daten mit dem Datenbla
 
 ## Ein ganzes Paket aufnehmen
 
-Für viele Produkte auf einmal, etwa nach einer Recherche: ein ZIP oder ein Ordner mit einer Tabelle und den Dateien, bis zu 40 Produkte. Es geht über denselben Knopf «Unterlagen hochladen».
+Für viele Produkte auf einmal, etwa nach einer Recherche: ein ZIP oder ein Ordner mit einer Tabelle und den Dateien, bis zu 40 Produkte, über denselben Knopf «Unterlagen hochladen».
 
 - **Tabelle «Produkte.csv»**, eine Zeile je Produkt, mit Semikolon getrennt: Nr; Name; Hersteller; Produktseite; Preis; Einheit; Preis gilt für; Preis Stand; Preisquelle; Kontakt; Adresse; Telefon; E-Mail; Website; Hinweis. Pflicht ist nur der Name; Spalten dürfen fehlen.
 - **Preis** mit dem Wort «netto» oder «brutto». Die Bibliothek führt netto: Ein Bruttopreis wird umgerechnet; bei einem Preis ohne Angabe fragt die Karte, und ein Tippen genügt. Ein Preis von der Seite eines Händlers heißt «Händlerpreis».
 - **Dateien** mit der Nummer des Produkts vorn: 01_Datenblatt.pdf, 01_Foto1.jpg, 02_Datenblatt.pdf …
+- **Bild aus dem Beitrag**, wenn das Produkt in einem Post oder Video zu sehen war: 01_Post.jpg. Die Karte zeigt es neben dem Foto des Herstellers, damit ein falsches Modell auffällt. Gespeichert wird es nicht.
 
-Vor dem Lesen steht da, was vorhanden ist und was fehlt, zum Beispiel ein «PDF», das in Wahrheit eine Fehlerseite ist. Eine fehlende Datei lässt sich dazulegen. Dann liest die KI je Produkt sein Datenblatt, aus einem dicken Katalog nur die Seiten, die es nennen.
+Vor dem Lesen steht da, was vorhanden ist und was fehlt, etwa ein «PDF», das in Wahrheit eine Fehlerseite ist; Fehlendes lässt sich dazulegen. Dann liest die KI je Produkt sein Datenblatt, aus einem dicken Katalog nur die Seiten, die es nennen.
 
-Die Karten zeigen auf einen Blick, wo jemand hinsehen muss: Produkt unsicher, Modell nur angenommen, das PDF beschreibt ein anderes Produkt, Preis ohne «netto» oder «brutto». Neue Produkte kommen als «Entwurf». Der Kontakt geht in den Herstellerkatalog; was dort schon steht, bleibt. Verkauft ein Händler das Produkt, steht er dort beim Ansprechpartner als «Vertrieb in Deutschland»; Website und Adresse der Firma sind nur ihre eigenen. Bricht die Verbindung beim Speichern ab, macht «übernehmen» dort weiter, wo es aufgehört hat.
+## Die Karten eines Pakets
+
+Sie zeigen auf einen Blick, wo jemand hinsehen muss: Produkt unsicher, Modell nur angenommen, das PDF beschreibt ein anderes Produkt, Preis ohne «netto» oder «brutto». «Modell nicht gefunden» heißt: Bekannt ist nur die Marke. Eine solche Karte ist nicht angehakt; wer das Produkt im Bild erkennt, trägt den Namen ein und hakt sie an. Neue Produkte kommen als «Entwurf». Der Kontakt geht in den Herstellerkatalog; was dort schon steht, bleibt. Verkauft ein Händler das Produkt, steht er dort beim Ansprechpartner als «Vertrieb in Deutschland»; Website und Adresse der Firma sind nur ihre eigenen. Bricht die Verbindung beim Speichern ab, macht «übernehmen» dort weiter, wo es aufgehört hat.
 
 ## Heizkörper
 

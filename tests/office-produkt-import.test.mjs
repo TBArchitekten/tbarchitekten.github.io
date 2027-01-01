@@ -48,6 +48,37 @@ test('Fotos: Bilder der Seite aus Matrix und Einheitsquadrat, Formulare und Grup
   assert.deepEqual(voll.map(b=>[b.w,b.h,b.ganzeSeite]),[[400,400,false],[1200,1600,true]]);
 });
 
+test('Foto, Zeichnung oder Zeichen: Auf die Karte kommt von selbst nur ein Bild, auf dem ein Körper zu sehen ist',()=>{
+  // Kleine Abbilder wie auf der Seite; die Farbe je Punkt als [r, g, b] oder ein Grauwert.
+  const art=(w,h,f)=>{const data=new Uint8ClampedArray(w*h*4);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const v=f(x,y);data.set([...(Array.isArray(v)?v:[v,v,v]),255],(y*w+x)*4)}return K.bildArt({data,width:w,height:h})};
+  const kreis=(x,y,r)=>Math.hypot(x-80,y-60)<r,rahmen=(x,y,a,b,c,d)=>x>=a&&x<=c&&y>=b&&y<=d&&(x===a||x===c||y===b||y===d);
+  assert.equal(art(160,120,(x,y)=>kreis(x,y,40)?110+Math.round(x/2+y/4):255),'foto','ein Körper mit Licht und Schatten');
+  assert.equal(art(160,120,(x,y)=>x>30&&x<130&&y>20&&y<100?238+Math.round(x/16):255),'foto','ein weißes Produkt auf Weiß');
+  assert.equal(art(160,120,(x,y)=>rahmen(x,y,20,20,120,100)||rahmen(x,y,40,40,100,80)||x===135&&y>20||y===110&&x<120?40:255),'zeichnung','Umrisse und Maßlinien');
+  assert.equal(art(160,120,(x,y)=>x%20===10||y%20===10?215:Math.abs(y-100+x/2)<1.5?[20,120,200]:255),'zeichnung','eine Kurve im Raster');
+  // Ein Zeichen: große glatte Flächen, auch wenn das Bild gespeichert ein wenig rauscht.
+  const schrift=(x,y)=>y>30&&y<90&&(x>20&&x<60||x>90&&x<130);
+  assert.equal(art(160,120,(x,y)=>schrift(x,y)?255:[215,20,30]),'zeichen');assert.equal(art(160,120,(x,y)=>schrift(x,y)?6+(x*7+y*3)%9:252),'zeichen');
+  // Ein Muster ohne Rand, ein glattes Farbmuster auf Weiß: beides zeigt das Material.
+  assert.equal(art(160,120,()=>250),'foto');assert.equal(art(160,120,(x,y)=>120+((x*13+y*7)%11)),'foto');assert.equal(art(160,120,(x,y)=>x>20&&x<140&&y>15&&y<105?[228,224,210]:255),'foto');
+});
+
+test('Fotos: Zeigt das Datenblatt sein Produkt nur klein, zählt das eine größere Bild; eine Reihe gleicher Zeichen nie',()=>{
+  const q=(x,y,a,b=a)=>({x1:x,y1:y,x2:x+a,y2:y+b}),kurz=l=>K.waehleBoxen(l,1131,1600).map(b=>[b.x,b.w,b.h,b.ganzeSeite]);
+  // So liegen die Bilder auf vielen Blättern von Schaltern und Armaturen: oben das Produkt, darunter je Ausführung ein winziges.
+  assert.deepEqual(kurz([q(129,366,162),q(129,640,57),q(129,740,57,33),q(129,840,57,17)]),[[129,162,162,false]]);
+  assert.deepEqual(kurz([q(100,1400,110),q(230,1400,110),q(360,1400,110)]),[],'Prüfzeichen nebeneinander sind kein Foto');
+  assert.deepEqual(kurz([q(100,300,121,110),...[0,1,2,3].map(i=>q(260+i*110,300,97))]),[],'auch nicht, wenn eines davon ein wenig größer ist');
+  assert.deepEqual(kurz([q(100,100,190,60)]),[],'ein breites Logo auch nicht');
+  // Liegt unter allem eine ganzseitige Fläche, kommt das kleine Bild trotzdem zuerst.
+  assert.deepEqual(kurz([q(0,0,1131,1600),q(129,366,162)]),[[129,162,162,false],[0,1131,1600,true]]);
+  // In Streifen zerlegt: acht schmale Bilder Kante an Kante sind ein Foto; zwei Fotos ohne Abstand bleiben zwei.
+  assert.deepEqual(kurz(Array.from({length:8},(_,i)=>q(556,583-i*67,540,67))),[[556,540,536,false]]);
+  assert.deepEqual(kurz([q(100,100,300,200),q(100,300,300,200)]),[[100,300,200,false],[100,300,200,false]]);
+  // Gibt es ein großes, bleiben die kleinen draußen.
+  assert.deepEqual(kurz([q(97,830,900,697),q(97,200,160)]),[[97,900,697,false]]);
+});
+
 test('Fotos mit pdf.js: ein eingebettetes Bild wird an der richtigen Stelle gefunden',async t=>{
   let pdfjs,PDFLib;
   try{pdfjs=await import(require.resolve('pdfjs-dist/legacy/build/pdf.mjs'));PDFLib=require('pdf-lib')}
@@ -217,7 +248,7 @@ test('Seite: Unterlagen hochladen statt eines einzelnen Datenblatts, auch im Pro
   assert.match(ui,/dokument_id:m\.seite&&dokId\[m\.datei\]\?dokId\[m\.datei\]:null/);
   assert.match(ui,/const dok=await speichereDokument\(eintrag\.id,datei,'bild',null,false\);/);
   assert.match(ui,/if\(error\.code!=='23505'\|\|versuch\)throw/,'ein belegter Code wird einmal neu vergeben');
-  for(const s of ['./kosten-rechnen.js?v=office10','./kosten-pool.js?v=office6','./vergabe-preise.js?v=3','./produktbibliothek-import.js?v=4','./produktbibliothek.js?v=office28'])
+  for(const s of ['./kosten-rechnen.js?v=office10','./kosten-pool.js?v=office6','./vergabe-preise.js?v=3','./produktbibliothek-import.js?v=5','./produktbibliothek.js?v=office29'])
     assert.ok(html.includes(s),s);
   assert.ok(html.indexOf('produktbibliothek-import.js')<html.indexOf('produktbibliothek.js?v='),'der Kern vor der Seite');
   assert.match(read('produktbibliothek.css'),/\.pb-thumb\[aria-pressed="true"\]\{border:2px solid var\(--m-blue\)/);

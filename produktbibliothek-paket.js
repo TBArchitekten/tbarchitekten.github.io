@@ -105,6 +105,8 @@ function spalten(kopf){
 }
 // «Rohr 7 (Warmwasser)», «Marke (Gruppe Süd)»: Der Name steht vor der Klammer. Was darin steht, hilft beim Lesen des Datenblatts.
 function ohneKlammer(t){const m=/^(.*?\S)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/.exec(t);return m&&falten(m[1]).length>1?[m[1],m[2].trim()]:[t,'']}
+// Zu sehen war das Produkt, gefunden nur seine Marke: Die Zeile sagt, was noch zu suchen ist. Ihr Name ist kein Name.
+const GESUCHT='Modell nicht gefunden',sucht=t=>/(?:modell|model|modelo) (?:nicht gefunden|nicht bekannt|unbekannt|not found|unknown|no encontrado|desconocido)/.test(falten(t));
 const zahlVorn=t=>{const m=/(\d{1,3})/.exec(String(t??''));return m?Number(m[1]):null};
 /**
  * Die Produkte einer Tabelle, oder null, wenn es keine Produkttabelle ist (ohne eine Spalte für den Namen).
@@ -126,7 +128,7 @@ function tabelle(text){
     const z=z0.length>kopf?[...z0.slice(0,kopf-1),z0.slice(kopf-1).join('; ')]:z0;
     if(z.every(x=>/^[-:|\s]*$/.test(x)))continue;
     const f=k=>sp[k]===undefined?'':z[sp[k]];
-    const [name,zusatz]=ohneKlammer(wert(f('name'),200)),[hersteller]=ohneKlammer(wert(f('hersteller'),160));
+    const [name,zusatz]=sucht(f('name'))?['','']:ohneKlammer(wert(f('name'),200)),[hersteller]=ohneKlammer(wert(f('hersteller'),160));
     if(!name&&!hersteller)continue;
     const hinweis=wert(f('hinweis'),2000),preis=preisAus(f('preis'));if(preis&&preis.mwst==='')preis.mwst=spalteMwst;
     raus.push({nr:zahlVorn(f('nr')),name,zusatz,hersteller,kategorie:wert(f('kategorie'),80),seite:adresse(f('seite')),
@@ -134,7 +136,7 @@ function tabelle(text){
       quelle:adresse(f('quelle'))||wert(f('quelle'),300),
       kontakt:{ansprechpartner:wert(f('kontakt'),600),adresse:wert(f('adresse'),300),telefon:/\d[\d\s/()-]{4,}/.test(f('telefon'))?wert(f('telefon'),300):'',
         email:(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.exec(f('email'))||[''])[0],website:adresse(f('website')).slice(0,300)},
-      uvp:/\buvp\b|unverbindlich|\brrp\b/i.test(f('preis')+' '+f('gilt')),hinweis,unsicher:/unsicher|angenommen|nicht sicher|vermutlich|wahrscheinlich|moeglicherweise|uncertain|unsure|probable|no seguro|inseguro/.test(falten(hinweis))});
+      uvp:/\buvp\b|unverbindlich|\brrp\b/i.test(f('preis')+' '+f('gilt')),hinweis,gesucht:sucht(f('name')+' '+hinweis),unsicher:/unsicher|angenommen|nicht sicher|vermutlich|wahrscheinlich|moeglicherweise|uncertain|unsure|probable|no seguro|inseguro/.test(falten(hinweis))});
     if(raus.length>=MAX_PRODUKTE)break;
   }
   if(!raus.length)return null;
@@ -229,6 +231,9 @@ const ARTEN=[['preisliste',/preis ?liste|preise|price ?list|\bpreis\b/],['leistu
   ['zertifikat',/zertifi|certifi/]];
 /** Welche Art Dokument der Dateiname nennt; ohne Hinweis ist ein PDF im Paket das Datenblatt. */
 function dokumentArt(name){const f=falten(String(name||'').replace(/\.[a-z0-9]+$/i,'').replace(/([a-zäöü])([A-ZÄÖÜ][a-zäöü])/g,'$1 $2').replace(/_/g,' '));return ARTEN.find(([,re])=>re.test(f))?.[0]||'datenblatt'}
+// «01_Post.jpg»: das Bild aus dem Beitrag, in dem jemand das Produkt gesehen hat. Es zeigt, welches gemeint ist; das Foto des Produkts kommt vom Hersteller.
+const BEITRAG=/(?:^| )(?:post|reel|beitrag|insta(?:gram)?|pinterest|screenshot|bildschirmfoto|captura)(?: |\d|$)/;
+const istBeitrag=name=>BEITRAG.test(falten(String(name||'').replace(/\.[a-z0-9]+$/i,'').replace(/_/g,' ')));
 /**
  * Ordnet jede Datei einem Produkt zu. Ohne Tabelle sind die Nummern der Dateien die Produkte (der Name kommt dann aus dem Datenblatt).
  * @param {Array<{name:string,ordner?:string}>} dateien @param {null|Array<{nr:number,name:string,hersteller:string}>} zeilen
@@ -316,17 +321,17 @@ function karte(z,gelesen,eigene,{fotos=[]}={}){
   const doppelt=preis&&basis.preise.some(x=>Math.abs(Number(x.betrag)-nettoVon(preis.betrag,preis.mwst))<0.005);
   const preise=preis&&!doppelt?[preis,...basis.preise]:basis.preise;
   return {...basis,preise,fehlend:basis.fehlend.filter(f=>falten(f)!=='preis'||!preise.length),dateien:[...new Set([...basis.dateien,...eigene])].sort((a,b)=>a-b),
-    paket:{nr:z.nr,name:z.zusatz?z.name+' ('+z.zusatz+')':'',seite:z.seite,hinweis:z.hinweis,unsicher:z.unsicher,anderes:quellen.length?'':anderes,fremde,gelesen:quellen.length>0,pdf:eigene.length,fotos:fotos.length,fremd:z.preis?.fremd||'',kategorie:z.kategorie}};
+    paket:{nr:z.nr,name:z.zusatz?z.name+' ('+z.zusatz+')':'',seite:z.seite,hinweis:z.hinweis,unsicher:z.unsicher,gesucht:!!z.gesucht,anderes:quellen.length?'':anderes,fremde,gelesen:quellen.length>0,pdf:eigene.length,fotos:fotos.length,fremd:z.preis?.fremd||'',kategorie:z.kategorie}};
 }
 // Im Post war nur die Marke zu sehen, das Modell hat jemand dazu ausgesucht: Das ist etwas anderes als ein schlecht erkanntes Produkt.
 const GEWAEHLT=/(?:nur|only|solo) (?:die |the |la )?(?:marke|brand|marca)|(?:kein|ohne|no|sin) (?:exaktes |genaues |exact )?(?:modell|model)\b|angenommen|repraesentativ|flaggschiff/,ANGENOMMEN='Modell nur angenommen',angenommen=p=>GEWAEHLT.test(falten(p.hinweis));
 /** Was an einer Karte auffällt: [['att'|'mute', Text] …]. */
 function offen(k){
-  const p=k.paket,l=[];
+  const p=k.paket,l=[];if(p.gesucht&&!p.gelesen)return [['att',GESUCHT]];
   if(p.unsicher)l.push(['att',angenommen(p)?ANGENOMMEN:'Produkt unsicher']);
   if(p.anderes)l.push(['att','Das PDF beschreibt «'+p.anderes+'»']);else if(!p.gelesen)l.push(['att',p.pdf?'Datenblatt nicht gelesen':'ohne Datenblatt']);
   if(p.fremd)l.push(['mute','Preis nur in '+p.fremd]);else if(!k.preise.length)l.push(['mute','ohne Preis']);else if(k.preise.every(x=>x.haendler))l.push(['mute','Händlerpreis']);
-  if(!p.fotos)l.push(['mute',k.fotos?.length?'Foto aus dem PDF':'ohne Foto']);
+  if(!p.fotos)l.push(['mute',k.foto>=0?'Foto aus dem PDF':'ohne Foto']);
   return l;
 }
 
@@ -383,5 +388,5 @@ function firmen(zeilen,suche){
   });
 }
 
-return Object.freeze({MAX_PRODUKTE,MAX_LESEN,MAX_FOTOS,MWST,PDF,typVon,brauchbar,nameZum,textAus,tabelle,adresse,einheitAus,standAus,preisAus,nettoVon,vomHersteller,dokumentArt,zuordnen,seitenWahl,waehle,preisZeile,karte,offen,ANGENOMMEN,angenommen,firmen});
+return Object.freeze({MAX_PRODUKTE,MAX_LESEN,MAX_FOTOS,MWST,PDF,typVon,brauchbar,nameZum,textAus,tabelle,adresse,einheitAus,standAus,preisAus,nettoVon,vomHersteller,dokumentArt,istBeitrag,zuordnen,seitenWahl,waehle,preisZeile,karte,offen,ANGENOMMEN,angenommen,GESUCHT,firmen});
 });

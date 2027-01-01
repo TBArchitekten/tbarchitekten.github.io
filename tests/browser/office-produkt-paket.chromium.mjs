@@ -48,9 +48,15 @@ const crc=b=>{let c=0xffffffff;for(const x of b)c=crcTafel[(c^x)&255]^(c>>>8);re
 // Ein PNG mit durchsichtigem Rand, wie ein freigestelltes Produktfoto.
 function png(w,h,[r,g,b]){
   const zeile=Buffer.alloc(1+w*4);for(let x=0;x<w;x++){const innen=x>w*0.2&&x<w*0.8;zeile.set(innen?[r,g,b,255]:[0,0,0,0],1+x*4)}
-  const stueck=(typ,d)=>{const t=Buffer.concat([Buffer.from(typ),d]),l=Buffer.alloc(4),c=Buffer.alloc(4);l.writeUInt32BE(d.length);c.writeUInt32BE(crc(t));return Buffer.concat([l,t,c])};
   const kopf=Buffer.alloc(13);kopf.writeUInt32BE(w,0);kopf.writeUInt32BE(h,4);kopf.set([8,6,0,0,0],8);
-  return Buffer.concat([Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]),stueck('IHDR',kopf),stueck('IDAT',zlib.deflateSync(Buffer.concat(Array(h).fill(zeile)))),stueck('IEND',Buffer.alloc(0))]);
+  return Buffer.concat([Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]),stueckPng('IHDR',kopf),stueckPng('IDAT',zlib.deflateSync(Buffer.concat(Array(h).fill(zeile)))),stueckPng('IEND',Buffer.alloc(0))]);
+}
+const stueckPng=(typ,d)=>{const t=Buffer.concat([Buffer.from(typ),d]),l=Buffer.alloc(4),c=Buffer.alloc(4);l.writeUInt32BE(d.length);c.writeUInt32BE(crc(t));return Buffer.concat([l,t,c])};
+// Ein Maßbild: schwarze Linien auf Weiß.
+function strichPng(w,h){
+  const kopf=Buffer.alloc(13);kopf.writeUInt32BE(w,0);kopf.writeUInt32BE(h,4);kopf.set([8,0,0,0,0],8);
+  const zeilen=Array.from({length:h},(_,y)=>Buffer.from([0,...Array.from({length:w},(_,x)=>x%90<3&&y>20&&y<h-20||y%80<3&&x>20&&x<w-20?20:255)]));
+  return Buffer.concat([Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]),stueckPng('IHDR',kopf),stueckPng('IDAT',zlib.deflateSync(Buffer.concat(zeilen))),stueckPng('IEND',Buffer.alloc(0))]);
 }
 function zip(dateien){
   const lokal=[],zentral=[];let ort=0;
@@ -229,11 +235,17 @@ test('Nur die Marke war bekannt, verkauft wird über Händler: Am Telefon entsch
       '01;Stufe (elektrisch);Rohrwerk Radiatori;https://www.rohrwerkradiatori.invalid/en/stufe/;1.428,00 € brutto (inkl. MwSt., zzgl. Versand);Stück;H 120 cm;2026-12-30;https://www.badladen.invalid/stufe;BADLADEN e.K.;Hafenstraße 3, 20000 Hamburg, Deutschland;+49 (0)40-70 980 400;kontakt@badladen.invalid;https://www.badladen.invalid;'+marke+'\n'+
       '02;Serie T;Lamellenhaus IT;https://www.lamellenhaus.invalid/de/serie-t/;690 €;Stück;kleinste Ausführung;2026-12-30;https://www.lamellenhaus.invalid/de/serie-t/;Heizstudio Nord (Muster GbR);Am Markt 5, 10000 Berlin;+49 (0)30 51 30 11 11;info@heizstudio.invalid;https://heizstudio.invalid;'+marke+'\n'+
       '03;Relief & Relief Falte;Steinwerk;https://shop.steinwerk.invalid/relief;4760 brutto (Tax included);EUR/Stück;220 x 50 cm;2026-12-30;https://shop.steinwerk.invalid/relief;Frau Erika Muster;;;verkauf@steinwerk.invalid;https://www.steinwerk.invalid/de/kontakt/;'+marke+'\n'],
-      ...[1,2,3].flatMap(n=>[['0'+n+'_Datenblatt.pdf',pdf(['Blatt '+n])],['0'+n+'_Foto1.png',png(400,300,[60*n,90,90])]])])});
-    await page.locator('[data-meldung]',{hasText:'3 Produkte im Paket: 3 PDFs, 3 Fotos, 3 Preise, 3 Hersteller.'}).waitFor();
+      ['03_Foto0_Masse.png',strichPng(600,400)],...[1,2,3].flatMap(n=>[['0'+n+'_Datenblatt.pdf',pdf(['Blatt '+n])],['0'+n+'_Foto1.png',png(400,300,[60*n,90,90])]]),['01_Post.png',png(360,640,[20,140,60])],['02_Post.png',png(360,640,[140,20,60])]])});
+    await page.locator('[data-meldung]',{hasText:'3 Produkte im Paket: 3 PDFs, 4 Fotos, 2 Bilder aus dem Beitrag, 3 Preise, 3 Hersteller.'}).waitFor();
     await page.click('[data-import-start]');await page.locator('h1',{hasText:'3 Produkte im Paket'}).waitFor({timeout:30000});
     // Was für alle gilt, steht einmal oben, nicht auf jeder Karte.
-    assert.match(await page.locator('.pb-intro').textContent(),/Eine Karte braucht einen Blick.*Bei allen war nur die Marke bekannt, das Modell ist angenommen/);
+    assert.match(await page.locator('.pb-intro').textContent(),/Eine Karte braucht einen Blick.*Bei allen war nur die Marke bekannt, das Modell ist angenommen: Steht unter «Im Beitrag» ein anderes Produkt als beim Hersteller, gehört der Haken weg\./);
+    // Was im Beitrag zu sehen war, steht neben dem Foto des Herstellers; am Telefon nebeneinander, ganz und ohne Aufklappen.
+    const vergleich=i=>karte(page,i).locator('.pb-paket-vergleich figure');
+    assert.deepEqual([await vergleich(0).locator('figcaption').allInnerTexts(),await vergleich(2).count()],[['Im Beitrag','Vom Hersteller'],0]);
+    const [links,rechts]=await vergleich(0).locator('img').evaluateAll(l=>Promise.all(l.map(async i=>{if(!i.complete)await new Promise(ok=>{i.onload=i.onerror=ok});const r=i.getBoundingClientRect();return {oben:Math.round(r.top),breit:r.width,da:i.naturalWidth,passt:getComputedStyle(i).objectFit}})));
+    assert.deepEqual([links.oben===rechts.oben,links.breit>100,links.da,rechts.da,links.passt],[true,true,360,400,'contain']);
+    assert.deepEqual(await karte(page,2).locator('.pb-thumb').evaluateAll(l=>l.map(b=>[b.title,b.getAttribute('aria-pressed')])),[['03_Foto0_Masse.png','false'],['03_Foto1.png','true'],['','false']]);
     const kopf=i=>karte(page,i).locator('[data-paket-kopf]').innerText().then(t=>t.replace(/\s+/g,' ').trim());
     assert.deepEqual([await kopf(0),await kopf(1),await kopf(2)],['1 · Stufe Rohrwerk Radiatori · Heizkörper · 1.200 €/St netto Händlerpreis','2 · Serie T Lamellenhaus IT · Heizkörper','3 · Relief & Relief Falte Steinwerk · Heizkörper · 4.000 €/St netto']);
     assert.ok(await ohneQuerscrollen(page));const mass=await karte(page,1).locator('[data-mwst]').evaluateAll(l=>l.map(b=>{const r=b.getBoundingClientRect();return [Math.round(r.top),r.height>=44]}));
@@ -245,7 +257,11 @@ test('Nur die Marke war bekannt, verkauft wird über Händler: Am Telefon entsch
     assert.equal(await page.locator('[data-karte]').count(),3);
     await karte(page,1).locator('[data-mwst=brutto]').click();assert.equal(await kopf(1),'2 · Serie T Lamellenhaus IT · Heizkörper · 579,83 €/St netto');assert.doesNotMatch(await page.locator('.pb-import-liste').innerText(),/ sind\s/);
     await page.click('[data-import-speichern]');await page.locator('[data-meldung]',{hasText:'3 Karten übernommen. 3 Hersteller neu im Katalog.'}).waitFor({timeout:20000});
-    const d=await db(page),firma=n=>{const h=d.office_hersteller.find(x=>x.firma===n);return [h.website,h.telefon??null,h.email??null,h.adresse??null,h.ansprechpartner??null]};
+    const d=await db(page),bilder=d.office_produkt_dokumente.filter(x=>x.art==='bild');
+    assert.deepEqual(bilder.map(x=>x.name).sort(),['01_Foto1.png','02_Foto1.png','03_Foto0_Masse.png','03_Foto1.png'],'das Bild aus dem Beitrag wird nie gespeichert');
+    // Das Maßbild liegt im Paket vor dem Foto. Auf die Karte kommt das Foto; das Maßbild bleibt dahinter.
+    const dritte=bilder.filter(x=>x.name.startsWith('03_'));assert.equal(await page.evaluate(l=>window.TBA_PRODUKTFOTO.reihe(l)[0].name,dritte),'03_Foto1.png');assert.equal(await page.locator('.pb-paket-vergleich').count(),0);
+    const firma=n=>{const h=d.office_hersteller.find(x=>x.firma===n);return [h.website,h.telefon??null,h.email??null,h.adresse??null,h.ansprechpartner??null]};
     assert.deepEqual(firma('Rohrwerk Radiatori'),['https://www.rohrwerkradiatori.invalid',null,null,null,'Vertrieb in Deutschland: BADLADEN e.K., Hafenstraße 3, 20000 Hamburg, Tel. +49 (0)40-70 980 400, kontakt@badladen.invalid, badladen.invalid']);
     assert.deepEqual(firma('Steinwerk'),['https://www.steinwerk.invalid',null,'verkauf@steinwerk.invalid',null,'Frau Erika Muster']);
     const stufe=d.office_produkte.find(p=>p.name==='Stufe'),preis=d.office_produkt_preise.find(x=>x.produkt_id===stufe.id);assert.equal(stufe.status,'entwurf');
@@ -268,16 +284,26 @@ test('Paket ohne ZIP: Tabelle und Dateien einzeln; was fehlt, kommt nach; ohne K
   const {ctx,page,fehler}=await oeffne('produktbibliothek.html?neu=unterlagen',{width:390,height:844});
   try{
     await leser(page,{ordnenFehler:true});
-    const csv={name:'Produkte.csv',mimeType:'text/csv',buffer:Buffer.from(KOPF+'1; Lamella Plan; Wärmewerk; ; CHF 900; ; ; ; ; ; ; ; ; ; \n2; Kalkstein, geschliffen; Hersteller B; ; ; ; ; ; ; ; ; ; ; ; \n','utf8')};
-    await page.setInputFiles('#pbImportDateien',[csv,{name:'1_Foto1.png',mimeType:'image/png',buffer:png(400,300,[5,5,5])}]);
-    await page.locator('[data-meldung]',{hasText:'2 Produkte im Paket: 0 PDFs, 1 Foto, 0 Preise, 2 Hersteller.'}).waitFor();
+    const csv={name:'Produkte.csv',mimeType:'text/csv',buffer:Buffer.from(KOPF+'1; Lamella Plan; Wärmewerk; ; CHF 900; ; ; ; ; ; ; ; ; ; \n2; Kalkstein, geschliffen; Hersteller B; ; ; ; ; ; ; ; ; ; ; ; \n3; Modell nicht gefunden; Ceramica Nord; ; ; ; ; ; ; ; ; ; ; ; siehe Bild aus dem Beitrag\n','utf8')};
+    await page.setInputFiles('#pbImportDateien',[csv,{name:'1_Foto1.png',mimeType:'image/png',buffer:png(400,300,[5,5,5])},{name:'03_Post.png',mimeType:'image/png',buffer:png(300,500,[90,140,120])}]);
+    await page.locator('[data-meldung]',{hasText:'3 Produkte im Paket: 0 PDFs, 1 Foto, 1 Bild aus dem Beitrag, 0 Preise, 3 Hersteller.'}).waitFor();
     assert.match(await zeile(page,'01').textContent(),/ohne Datenblatt.*Preis nur in CHF/s);
     // Das Datenblatt von Hand geladen und dazugelegt: Es findet sein Produkt.
     await page.setInputFiles('#pbImportDateien',{name:'01_Datenblatt.pdf',mimeType:'application/pdf',buffer:pdf(['Lamella Plan'])});
-    await page.locator('[data-meldung]',{hasText:'2 Produkte im Paket: 1 PDF, 1 Foto'}).waitFor();
+    await page.locator('[data-meldung]',{hasText:'3 Produkte im Paket: 1 PDF, 1 Foto'}).waitFor();
+    assert.match(await zeile(page,'03').textContent(),/Ceramica Nord\s*Modell nicht gefunden$/);
     assert.ok(await ohneQuerscrollen(page));
     await page.click('[data-import-start]');
-    await page.locator('h1',{hasText:'2 Produkte im Paket'}).waitFor({timeout:30000});
+    await page.locator('h1',{hasText:'3 Produkte im Paket'}).waitFor({timeout:30000});
+    // Zu sehen war es, gefunden nur die Marke: Die Karte zeigt das Bild aus dem Beitrag, ist nicht angehakt und fragt nach nichts.
+    const gesucht=karte(page,2);
+    assert.deepEqual([(await gesucht.locator('[data-paket-kopf]').innerText()).replace(/\s+/g,' ').trim(),await gesucht.locator('[data-k="an"]').isChecked(),await gesucht.locator('details').first().getAttribute('open'),await gesucht.locator('.pb-paket-vergleich figcaption').allInnerTexts()],
+      ['3 · Ceramica Nord Modell nicht gefunden',false,null,['Im Beitrag']]);
+    await foto(page,'7-modell-nicht-gefunden');
+    // Wer es erkennt, hakt sie an und steht schon im Feld für den Namen.
+    await gesucht.locator('[data-k="an"]').check();assert.equal(await page.evaluate(()=>document.activeElement.dataset.k),'name');
+    await page.keyboard.type('Lilie');assert.match((await gesucht.locator('[data-paket-kopf]').innerText()).replace(/\s+/g,' '),/^3 · Lilie Ceramica Nord .*Kategorie wählen/);
+    await gesucht.locator('[data-k="an"]').uncheck();
     // Der Vergleich ist ausgefallen: Der gleiche Name desselben Herstellers wird trotzdem erkannt, und die Seite sagt, was zu tun ist.
     assert.match(await page.locator('.pb-banner.warn').last().textContent(),/Der Vergleich mit der Bibliothek hat nicht geklappt/);
     assert.equal(await karte(page,1).locator('[data-k="ziel"]').inputValue(),await page.evaluate(()=>window.__fake.S1));

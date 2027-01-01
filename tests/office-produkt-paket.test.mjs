@@ -22,7 +22,7 @@ test('Tabelle: die verlangten Spalten, Zeile für Zeile',()=>{
     '\r\n3; Kugel; "Studio ""Licht""; Köln"; nicht gefunden; auf Anfrage; -; ; ; k. A.; n/a; ; ; ; ; \r\n');
   assert.equal(z.length,3);
   assert.deepEqual({...z[0],kontakt:undefined},{nr:1,name:'Lamella Plan 180',zusatz:'',hersteller:'Wärmewerk',kategorie:'',seite:'https://waermewerk.invalid/lamella',
-    preis:{betrag:1045,bis:null,ab:false,mwst:'netto'},einheit:'St',gilt:'1800 × 500 mm',stand:'2026-10-01',quelle:'https://waermewerk.invalid/preisliste.pdf',kontakt:undefined,uvp:false,hinweis:'',unsicher:false});
+    preis:{betrag:1045,bis:null,ab:false,mwst:'netto'},einheit:'St',gilt:'1800 × 500 mm',stand:'2026-10-01',quelle:'https://waermewerk.invalid/preisliste.pdf',kontakt:undefined,uvp:false,hinweis:'',gesucht:false,unsicher:false});
   assert.deepEqual(z[0].kontakt,{ansprechpartner:'Wärmewerk Vertrieb Süd',adresse:'Musterweg 3, 80000 München',telefon:'+49 89 000000',email:'info@waermewerk.invalid',website:'https://www.waermewerk.invalid/'});
   // Ein Trenner im letzten Feld gehört zum Text.
   assert.equal(z[1].hinweis,'unsicher; im Reel nur kurz zu sehen');assert.equal(z[1].unsicher,true);assert.equal(z[1].preis.mwst,'brutto');
@@ -78,6 +78,18 @@ test('Datei: Es zählt, was darin ist, nicht, wie sie heißt',()=>{
   assert.deepEqual(P.brauchbar('x.avif',avif),{typ:'image/avif',umwandeln:true});assert.equal(P.brauchbar('x.jpg',jpg).typ,'image/jpeg');
   assert.deepEqual(['01_Datenblatt.pdf','01_Preisliste_2026.pdf','01_Montageanleitung.pdf','Pflegehinweis.pdf','DoP_123.pdf','01-EPD.pdf','01_LeistungserklärungCE.pdf','Zertifikat.pdf','01.pdf'].map(P.dokumentArt),
     ['datenblatt','preisliste','verlegeanleitung','pflegeanleitung','leistungserklaerung','epd','leistungserklaerung','zertifikat','datenblatt']);
+});
+
+test('Nur die Marke gefunden: Die Zeile hat keinen Namen und sagt, was noch zu suchen ist',()=>{
+  const l=P.tabelle('Nr;Name;Hersteller;Hinweis\n1;Modell nicht gefunden;Rohrwerk;\n2;Rohrwerk, Modell nicht gefunden;Rohrwerk;siehe Beitrag\n3;;Rohrwerk;Modell nicht gefunden\n4;Serie T;Rohrwerk;Modell angenommen\n5;Modello Uno;Rohrwerk;\n');
+  assert.deepEqual(l.map(z=>[z.name,z.gesucht]),[['',true],['',true],['',true],['Serie T',false],['Modello Uno',false]]);
+  assert.deepEqual(l.map(z=>P.offen(P.karte(z,[],[]))[0][1]),[P.GESUCHT,P.GESUCHT,P.GESUCHT,P.ANGENOMMEN,'ohne Datenblatt']);
+  assert.equal(P.offen(P.karte(l[0],[],[])).length,1,'sonst nichts: Ohne Modell fehlt alles andere von selbst');
+});
+
+test('Bild aus dem Beitrag: am Namen zu erkennen, nie mit einem Foto des Herstellers verwechselt',()=>{
+  for(const n of ['01_Post.jpg','01_Post2.png','02_Reel_Bild.jpg','3-Instagram.webp','04 Beitrag.jpg','05_Screenshot 2026-12-30.png','06_Bildschirmfoto.png','07_Captura.jpg'])assert.equal(P.istBeitrag(n),true,n);
+  for(const n of ['01_Foto1.jpg','02_Foto2_installiert.jpg','03_Poster Edition.jpg','04_Postament.jpg','05_Pin Wandleuchte.jpg','06_Story Regal.jpg','07_Produkt.png'])assert.equal(P.istBeitrag(n),false,n);
 });
 
 test('Zuordnen: Nummer im Namen, sonst der Ordner, sonst der Name des Produkts; ohne Tabelle die Nummern allein',()=>{

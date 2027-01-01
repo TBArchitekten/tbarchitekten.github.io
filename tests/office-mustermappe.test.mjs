@@ -27,6 +27,14 @@ function beispiel(){
   return {v,za,zb,zc};
 }
 
+test('Jedes Themenpaket bietet zuerst, was dort entschieden wird; jede Kategorie gibt es in der Produktbibliothek',()=>{
+  assert.deepEqual(M.KATEGORIEN['Licht'],['licht','schalter'],'Schalter und Steckdosen werden mit dem Licht entschieden');
+  for(const k of ['sanitaer','spiegel','heizkoerper','wandbelag','bodenbelag'])assert.ok(M.KATEGORIEN['Bäder'].includes(k),'Bäder: '+k);
+  const seite=readFileSync(new URL('../produktbibliothek.js',import.meta.url),'utf8');
+  assert.deepEqual(Object.keys(M.KATEGORIEN),M.THEMEN);
+  for(const k of Object.values(M.KATEGORIEN).flat())assert.ok(seite.includes("['"+k+"','"),k);
+});
+
 test('Neue Mappe und Position: Themenpaket, Termin, Code und Thema wie in der Entscheidungsliste',()=>{
   const d=M.neueMappe({themenpaket:'Bäder',termin:'3.12.',verfasser:'X'});
   assert.equal(d.form,'mustermappe');assert.equal(d.titel,'Mustermappe Bäder');assert.equal(d.besprechung,'Bemusterung');
@@ -284,7 +292,7 @@ test('Seite: Hinweise mit «zurücksetzen», Dialog «Bild ändern», eigene Bil
   assert.match(css,/\.mm-ed\.mm-geaendert,\.mm-kennwerte\.mm-geaendert\{box-shadow:inset 0 0 0 calc\(var\(--mm\) \* \.35\) var\(--m-information\)\}/);
   assert.match(css,/\.mm-rahmen\{position:relative;overflow:hidden\}/);
   const kern=readFileSync(new URL('../mustermappe-kern.js',import.meta.url),'utf8');
-  assert.match(readFileSync(new URL('../projektdokumente.html',import.meta.url),'utf8'),/mustermappe-kern\.js\?v=office6/);
+  assert.match(readFileSync(new URL('../projektdokumente.html',import.meta.url),'utf8'),/mustermappe-kern\.js\?v=office7/);
   assert.ok(kern.includes('Anpassen für diese Mappe (Gari, 26.11.2026)'));
 });
 
