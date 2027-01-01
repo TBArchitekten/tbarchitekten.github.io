@@ -117,13 +117,25 @@ function bildBoxen(fnArray,argsArray,OPS,ansicht){
   }
   return raus;
 }
+// Manche Programme zerlegen ein Foto beim Export in Streifen: Liegen schmale Bilder nacheinander Kante an Kante, sind sie eines.
+function streifenZusammen(boxen){
+  const out=[],nah=(a,b)=>Math.abs(a-b)<=2,schmal=b=>{const w=b.x2-b.x1,h=b.y2-b.y1;return w>3*h||h>3*w};let vorher=null;
+  for(const b of boxen||[]){
+    const v=out[out.length-1],passt=vorher&&schmal(vorher)&&schmal(b)&&(nah(v.x1,b.x1)&&nah(v.x2,b.x2)&&(nah(v.y2,b.y1)||nah(v.y1,b.y2))||nah(v.y1,b.y1)&&nah(v.y2,b.y2)&&(nah(v.x2,b.x1)||nah(v.x1,b.x2)));
+    if(passt)out[out.length-1]={x1:Math.min(v.x1,b.x1),y1:Math.min(v.y1,b.y1),x2:Math.max(v.x2,b.x2),y2:Math.max(v.y2,b.y2)};else out.push(b);
+    vorher=b;
+  }
+  return out;
+}
 /** Die Bilder, die als Foto in Frage kommen: groß genug, kein schmaler Streifen, ähnliche nur einmal, die größten zuerst. */
-function waehleBoxen(boxen,breite,hoehe,{min=140,anteil=0.02,max=6}={}){
+function waehleBoxen(stuecke,breite,hoehe,{min=140,anteil=0.02,max=6}={}){
+  const boxen=streifenZusammen(stuecke);
   const gross=boxenAb(boxen,breite,hoehe,min,anteil,5);
   if(gross.some(b=>!b.ganzeSeite))return gross.slice(0,max);
   // Manches Datenblatt zeigt sein Produkt nur klein: Dann zählt das eine Bild, das deutlich größer ist als die übrigen. Eine Reihe gleicher sind Zeichen.
-  const klein=boxenAb(boxen,breite,hoehe,min*0.7,anteil*0.3,1.6).filter(b=>!b.ganzeSeite);
-  return [...(klein.length===1||klein[1]?.w*klein[1]?.h<0.6*klein[0]?.w*klein[0]?.h?klein.slice(0,1):[]),...gross].slice(0,max);
+  const [k,zweites]=boxenAb(boxen,breite,hoehe,40,0,1.6).filter(b=>!b.ganzeSeite);
+  const allein=k&&k.w>=min*0.7&&k.h>=min*0.7&&k.w*k.h>=anteil*0.3*breite*hoehe&&!(zweites&&zweites.w*zweites.h>=0.6*k.w*k.h);
+  return [...(allein?[{...k,klein:true}]:[]),...gross].slice(0,max);
 }
 function boxenAb(boxen,breite,hoehe,min,anteil,schlank){
   const flaeche=breite*hoehe,out=[];
@@ -136,6 +148,25 @@ function boxenAb(boxen,breite,hoehe,min,anteil,schlank){
     out.push(box);
   }
   return out.sort((a,b)=>Number(a.ganzeSeite)-Number(b.ganzeSeite)||b.w*b.h-a.w*a.h);
+}
+/**
+ * Foto, Zeichnung oder Zeichen? Gemessen an einem kleinen Abbild (ImageData, längste Seite 160 Punkte): Eine Zeichnung ist auf Weiß fast nur Linie,
+ * ein Logo oder Prüfzeichen hat ein oder zwei glatte Töne, die sich stark abheben; ein Produkt hat einen Körper mit weichen Übergängen.
+ * @returns {'foto'|'zeichnung'|'zeichen'}
+ */
+function bildArt({data:d,width:w,height:h}){
+  const n=w*h,farbe=i=>[d[i*4],d[i*4+1],d[i*4+2]],abstand=(a,b)=>Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1]),Math.abs(a[2]-b[2]));
+  // Der häufigste Ton dieser Punkte, gemittelt; ähnliche Töne zählen zusammen.
+  const haeufig=(punkte,grob)=>{const m=new Map();for(const i of punkte){const f=farbe(i),k=f.map(v=>v>>grob).join(),s=m.get(k)||[0,0,0,0];s[3]++;f.forEach((v,j)=>{s[j]+=v});m.set(k,s)}
+    const s=[...m.values()].sort((a,b)=>b[3]-a[3])[0];return s&&[s[0]/s[3],s[1]/s[3],s[2]/s[3]]};
+  const punkte=Array.from({length:n},(_,i)=>i),grund=haeufig(punkte,3);if(!grund)return 'foto';
+  const weg=punkte.map(i=>abstand(farbe(i),grund)>6),menge=weg.filter(Boolean).length;if(!menge)return 'foto';
+  const koerper=punkte.filter(i=>i>=w&&i<n-w&&i%w>0&&i%w<w-1&&weg[i]&&weg[i-1]&&weg[i+1]&&weg[i-w]&&weg[i+w]),innen=koerper.length/menge;
+  const weich=koerper.filter(i=>{const f=farbe(i),a=Math.max(abstand(f,farbe(i+1)),abstand(f,farbe(i+w)));return a>=1&&a<=24}).length/menge;
+  if(Math.min(...grund)>=245&&(innen<0.4||innen<0.6&&weich<0.2||innen<0.9&&weich<0.06))return 'zeichnung';
+  if(!koerper.length)return 'foto';
+  const eins=haeufig(koerper,4),rest=koerper.filter(i=>abstand(farbe(i),eins)>16),zwei=haeufig(rest,4),bunt=zwei?rest.filter(i=>abstand(farbe(i),zwei)>16).length:0;
+  return bunt<=0.22*koerper.length&&abstand(eins,grund)>=90?'zeichen':'foto';
 }
 // Schnitt durch Vereinigung: ein Foto auf einer ganzseitigen Fläche ist ein eigenes Bild, nicht dasselbe.
 function ueberlappung(a,b){
@@ -273,6 +304,6 @@ function naechsterFreierCode(kurz,benutzt){
   return '';
 }
 
-return Object.freeze({MAX_LESEN,MAX_DATEI,MAX_DATEIEN,MIMES,falten,woerter,gleicheFirma,firmaZu,dateiPlan,seitenText,bildBoxen,waehleBoxen,
+return Object.freeze({MAX_LESEN,MAX_DATEI,MAX_DATEIEN,MIMES,falten,woerter,gleicheFirma,firmaZu,dateiPlan,seitenText,bildBoxen,waehleBoxen,bildArt,
   erwaehnungsSeiten,aehnlichkeit,kandidaten,imArchiv,ordnenEingabe,gruppenOhneKi,karte,merkmaleMischen,naechsterFreierCode});
 });

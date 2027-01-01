@@ -1494,8 +1494,9 @@ async function importStarten(){
 }
 // Fotos je Karte: zuerst Bilddateien, die die KI als Produktfoto erkannt hat; dann aus den Seiten, die sie als Foto
 // dieses Produkts nennt, den Seiten, auf denen der Text das Produkt nennt, und der ersten Seite.
-// Eine ganze Seite nimmt die Karte nie von selbst: Ein Blatt mit Tabelle und Maßen ist kein Foto des Produkts. Wählen lässt sie sich.
-const erstesFoto=k=>k.fotos.findIndex(b=>!b.ganzeSeite);
+// Von selbst nimmt die Karte nur ein Foto: Eine ganze Seite, ein Maßbild oder eine Kurve zeigt das Produkt nicht. Wählen lässt sich alles.
+// Liegt im Paket nur eine Zeichnung bei, bleibt es bei ihr.
+const erstesFoto=k=>{const i=k.fotos.findIndex(b=>!b.ganzeSeite&&!b.zeichnung);return i<0&&k.fotos[0]?.eigen?0:i};
 async function fotosSammeln(){
   let seitenGesamt=0;
   for(const k of imp.karten){
@@ -1503,7 +1504,10 @@ async function fotosSammeln(){
     for(const di of k.fotoDateien){const d=imp.dateien[di];if(!d.fotoUrl)d.fotoUrl=URL.createObjectURL(d.file);
       k.fotos.push({blob:d.file,url:d.fotoUrl,datei:di,seite:null,ganzeSeite:false,eigen:true})}
     // Liegen im Paket Fotos bei, bleiben die Bilder im PDF, wo sie sind.
-    if(k.paket&&k.fotos.length){k.foto=0;continue}
+    if(k.paket&&k.fotos.length){
+      for(const b of k.fotos){try{const i=await createImageBitmap(b.blob);b.zeichnung=artVon(i,i.width,i.height)==='zeichnung';i.close?.()}catch{}if(!b.zeichnung)break}
+      k.foto=erstesFoto(k);continue;
+    }
     for(const di of k.dateien){
       const d=imp.dateien[di];if(!d?.pdf)continue;
       const seiten=[...(k.bildSeiten[di]||[]),...IMP.erwaehnungsSeiten(d.texte,k),1].filter((s,i,a)=>s<=d.pdf.numPages&&a.indexOf(s)===i).slice(0,3);
@@ -1519,6 +1523,13 @@ async function fotosSammeln(){
     k.foto=erstesFoto(k);
   }
 }
+// Foto, Zeichnung oder Zeichen: gemessen an einem kleinen Abbild auf Weiß.
+function artVon(bild,breite,hoehe){
+  const f=Math.min(1,160/Math.max(breite,hoehe)),c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+  c.width=Math.max(8,Math.round(breite*f));c.height=Math.max(8,Math.round(hoehe*f));
+  x.imageSmoothingQuality='high';x.fillStyle='white';x.fillRect(0,0,c.width,c.height);x.drawImage(bild,0,0,c.width,c.height);
+  return IMP.bildArt(x.getImageData(0,0,c.width,c.height));
+}
 async function seitenBilder(d,nr,fotoSeite){
   const lib=await pdfjs(),seite=await d.pdf.getPage(nr);
   const v1=seite.getViewport({scale:1}),vp=seite.getViewport({scale:Math.min(3,1600/Math.max(v1.width,v1.height))});
@@ -1526,19 +1537,22 @@ async function seitenBilder(d,nr,fotoSeite){
   const ctx=c.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,c.width,c.height);
   await seite.render({canvas:c,canvasContext:ctx,viewport:vp}).promise;
   const ops=await seite.getOperatorList();
-  let boxen=IMP.waehleBoxen(IMP.bildBoxen(ops.fnArray,ops.argsArray,lib.OPS,vp.transform),c.width,c.height);
+  const boxen=IMP.waehleBoxen(IMP.bildBoxen(ops.fnArray,ops.argsArray,lib.OPS,vp.transform),c.width,c.height);
   // Nennt die KI die Seite als Foto des Produkts, liegt dort aber kein Bild (gezeichnet statt eingebettet): die ganze Seite.
-  if(!boxen.length&&fotoSeite)boxen=[{x:0,y:0,w:c.width,h:c.height,ganzeSeite:true}];
-  const raus=[];
-  for(const b of boxen){
+  const notfalls={x:0,y:0,w:c.width,h:c.height,ganzeSeite:true},raus=[];
+  for(const b of fotoSeite?[...boxen,notfalls]:boxen){
+    if(b===notfalls&&raus.length)continue;
     // Ein kleines Bild hat im PDF oft mehr Punkte, als die Seite davon zeigt: Dann wird nur dieser Ausschnitt noch einmal größer gezeichnet.
     const k=document.createElement('canvas'),f=b.ganzeSeite?1:Math.max(1,Math.min(3,700/Math.max(b.w,b.h))),x=k.getContext('2d');
     k.width=Math.round(b.w*f);k.height=Math.round(b.h*f);
     if(f>1.3){x.fillStyle='white';x.fillRect(0,0,k.width,k.height);
       await seite.render({canvas:k,canvasContext:x,viewport:seite.getViewport({scale:vp.scale*f,offsetX:-b.x*f,offsetY:-b.y*f})}).promise;
     }else x.drawImage(c,b.x,b.y,b.w,b.h,0,0,k.width,k.height);
+    const art=b.ganzeSeite?'':artVon(k,k.width,k.height);
+    // Ein kleines Bild zählt nur als Foto: Logos und Prüfzeichen stehen auf fast jedem Blatt.
+    if(b.klein&&art!=='foto')continue;
     const blob=await new Promise(ok=>k.toBlob(ok,'image/jpeg',.88));
-    if(blob)raus.push({blob,url:URL.createObjectURL(blob),datei:imp.dateien.indexOf(d),seite:nr,ganzeSeite:b.ganzeSeite,eigen:false});
+    if(blob)raus.push({blob,url:URL.createObjectURL(blob),datei:imp.dateien.indexOf(d),seite:nr,ganzeSeite:b.ganzeSeite,zeichnung:art==='zeichnung',eigen:false});
   }
   seite.cleanup?.();
   return raus;
@@ -1671,7 +1685,7 @@ function importKarte(k){
 // und offen steht von selbst nur, wo jemand entscheiden muss.
 const FRAGE_MWST='netto oder brutto?';
 function paketOffen(k){
-  const l=PAK.offen(k).filter(x=>!(imp.paket?.angenommen&&x[1]===PAK.ANGENOMMEN));
+  const l=PAK.offen(k).filter(x=>!(imp.paket?.angenommen&&x[1]===PAK.ANGENOMMEN)&&!(x[1]==='ohne Foto'&&hatFoto(k)));
   if(zielEintrag(k)?.archiviert)l.push(['mute','liegt im Archiv']);
   if(k.paket.gleichWie)l.push(['att','vielleicht dasselbe wie Nr. '+k.paket.gleichWie]);
   if(!k.kategorie&&k.ziel==='neu')l.push(['att','Kategorie wählen']);

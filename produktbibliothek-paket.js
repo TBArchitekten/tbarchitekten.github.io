@@ -329,7 +329,7 @@ function offen(k){
   if(p.unsicher)l.push(['att',angenommen(p)?ANGENOMMEN:'Produkt unsicher']);
   if(p.anderes)l.push(['att','Das PDF beschreibt «'+p.anderes+'»']);else if(!p.gelesen)l.push(['att',p.pdf?'Datenblatt nicht gelesen':'ohne Datenblatt']);
   if(p.fremd)l.push(['mute','Preis nur in '+p.fremd]);else if(!k.preise.length)l.push(['mute','ohne Preis']);else if(k.preise.every(x=>x.haendler))l.push(['mute','Händlerpreis']);
-  if(!p.fotos)l.push(['mute',k.fotos?.some(b=>!b.ganzeSeite)?'Foto aus dem PDF':'ohne Foto']);
+  if(!p.fotos)l.push(['mute',k.foto>=0?'Foto aus dem PDF':'ohne Foto']);
   return l;
 }
 

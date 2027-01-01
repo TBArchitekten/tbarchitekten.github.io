@@ -292,7 +292,7 @@ test('Seite: Hinweise mit «zurücksetzen», Dialog «Bild ändern», eigene Bil
   assert.match(css,/\.mm-ed\.mm-geaendert,\.mm-kennwerte\.mm-geaendert\{box-shadow:inset 0 0 0 calc\(var\(--mm\) \* \.35\) var\(--m-information\)\}/);
   assert.match(css,/\.mm-rahmen\{position:relative;overflow:hidden\}/);
   const kern=readFileSync(new URL('../mustermappe-kern.js',import.meta.url),'utf8');
-  assert.match(readFileSync(new URL('../projektdokumente.html',import.meta.url),'utf8'),/mustermappe-kern\.js\?v=office6/);
+  assert.match(readFileSync(new URL('../projektdokumente.html',import.meta.url),'utf8'),/mustermappe-kern\.js\?v=office7/);
   assert.ok(kern.includes('Anpassen für diese Mappe (Gari, 26.11.2026)'));
 });
 

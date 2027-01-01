@@ -542,18 +542,21 @@ try{pdfjsOrdner=path.join(path.dirname(createRequire(import.meta.url).resolve('p
 if(pdfjsOrdner&&!fs.existsSync(path.join(pdfjsOrdner,'pdf.min.mjs')))pdfjsOrdner='';
 // Ein kleines PDF ohne Bibliothek: je Seite ein Text und auf Wunsch ein eingebettetes Bild an [x, y, Breite, Höhe] (pt).
 // «polster» macht die Datei größer als 8 MB, damit die KI den Text der Seiten bekommt statt der Datei.
+// Ein Raster für ein Bild im PDF: f(x,y) → [r,g,b].
+const raster=(w,h,f)=>({w,h,hex:Array.from({length:w*h},(_,i)=>f(i%w,Math.floor(i/w)).map(v=>Math.round(v).toString(16).padStart(2,'0')).join('')).join('')+'>'});
+const VIERFARBEN={w:2,h:2,hex:'C0503C3C78B4DCB43CB4B4B4>'};
 function testPdf(seiten,polster=0){
   const teile=['%PDF-1.4\n'],offs=[];
   const obj=(nr,inhalt)=>{offs[nr]=Buffer.byteLength(teile.join(''),'latin1');teile.push(nr+' 0 obj\n'+inhalt+'\nendobj\n')};
-  let next=3;const plan=seiten.map(s=>({seite:next++,inhalt:next++,bild:s.bild?next++:null}));
+  let next=3;const bilder=s=>s.bilder||(s.bild?[{ort:s.bild}]:[]),plan=seiten.map(s=>({seite:next++,inhalt:next++,bilder:bilder(s).map(b=>({...b,nr:next++}))}));
   const font=next++,fuell=polster?next++:null;
   obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
   obj(2,'<< /Type /Pages /Kids ['+plan.map(x=>x.seite+' 0 R').join(' ')+'] /Count '+plan.length+' >>');
   seiten.forEach((s,i)=>{const x=plan[i];
-    obj(x.seite,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+font+' 0 R >>'+(x.bild?' /XObject << /Im1 '+x.bild+' 0 R >>':'')+' >> /Contents '+x.inhalt+' 0 R >>');
-    const text='BT /F1 14 Tf 50 800 Td ('+s.text+') Tj ET'+(s.bild?'\nq '+s.bild[2]+' 0 0 '+s.bild[3]+' '+s.bild[0]+' '+s.bild[1]+' cm /Im1 Do Q':'');
+    obj(x.seite,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 '+font+' 0 R >>'+(x.bilder.length?' /XObject << '+x.bilder.map((b,j)=>'/Im'+(j+1)+' '+b.nr+' 0 R').join(' ')+' >>':'')+' >> /Contents '+x.inhalt+' 0 R >>');
+    const text='BT /F1 14 Tf 50 800 Td ('+s.text+') Tj ET'+x.bilder.map((b,j)=>'\nq '+b.ort[2]+' 0 0 '+b.ort[3]+' '+b.ort[0]+' '+b.ort[1]+' cm /Im'+(j+1)+' Do Q').join('');
     obj(x.inhalt,'<< /Length '+text.length+' >>\nstream\n'+text+'\nendstream');
-    if(x.bild){const hex='C0503C3C78B4DCB43CB4B4B4>';obj(x.bild,'<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length '+hex.length+' >>\nstream\n'+hex+'\nendstream')}
+    for(const b of x.bilder){const {w,h,hex}=b.inhalt||VIERFARBEN;obj(b.nr,'<< /Type /XObject /Subtype /Image /Width '+w+' /Height '+h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length '+hex.length+' >>\nstream\n'+hex+'\nendstream')}
   });
   obj(font,'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
   if(fuell)obj(fuell,'<< /Length '+polster+' >>\nstream\n'+' '.repeat(polster)+'\nendstream');
@@ -715,12 +718,15 @@ test('Unterlagen: mehrere Dateien, die KI ordnet, Foto aus dem PDF, vorhandener 
   }finally{await ctx.close()}
 });
 
-test('Datenblatt ohne großes Foto: Das kleine Produktbild genügt und kommt scharf; eine ganze Seite wählt nur eine Person',async t=>{
+test('Auf die Karte kommt ein Foto des Produkts: auch ein kleines, scharf; Zeichnung, Logo und ganze Seite nie von selbst',async t=>{
   if(!pdfjsOrdner){t.skip('pdfjs-dist nicht installiert');return}
   const {ctx,page,fehler}=await oeffneMitPdf('produktbibliothek.html?neu=unterlagen');
   try{
-    // So sehen viele Blätter von Schaltern aus: ein kleines Bild über der Tabelle, oder nur die Tabelle.
-    const dateien=[['Abdeckrahmen Linie.pdf',[{text:'Abdeckrahmen Linie',bild:[68,566,85,85]}]],['Wippe Linie.pdf',[{text:'Wippe Linie Ausführungen und Preise'}]]]
+    // So sehen viele Blätter aus: ein kleines Bild über der Tabelle; nur die Tabelle; eine große Zeichnung und darunter das Foto; ein Logo in der Ecke.
+    const zeichnung=raster(150,100,(x,y)=>x%30===5&&y>10&&y<90||y%35===12&&x>4&&x<140?[40,40,40]:[255,255,255]),koerper=raster(60,60,(x,y)=>Math.hypot(x-30,y-30)<22?[90+x,100+y,120]:[255,255,255]),
+      logo=raster(45,45,(x,y)=>y>12&&y<32&&(x>6&&x<20||x>25&&x<39)?[255,255,255]:[215,20,30]);
+    const dateien=[['Abdeckrahmen Linie.pdf',[{text:'Abdeckrahmen Linie',bild:[68,566,85,85]}]],['Wippe Linie.pdf',[{text:'Wippe Linie Ausführungen und Preise'}]],
+      ['Drehschalter Linie.pdf',[{text:'Drehschalter Linie',bilder:[{ort:[60,480,450,300],inhalt:zeichnung},{ort:[60,250,180,180],inhalt:koerper}]}]],['Taster Linie.pdf',[{text:'Taster Linie',bilder:[{ort:[480,735,85,85],inhalt:logo}]}]]]
       .map(([name,seiten])=>({name,mimeType:'application/pdf',buffer:testPdf(seiten)}));
     await page.evaluate(()=>{window.__fake.leser=(name,body)=>{
       const p=n=>({name:n,hersteller:'Lichtwerk',serie:'Linie',kategorie:'schalter',familie:'Abdeckrahmen',beschreibung:'',farbe:'',merkmale:[{feld:'Farbe',wert:'Weiß',seite:1}],fehlend:[],preise:[],bild_seiten:[1]});
@@ -730,7 +736,7 @@ test('Datenblatt ohne großes Foto: Das kleine Produktbild genügt und kommt sch
     }});
     await page.setInputFiles('#pbImportDateien',dateien);await page.click('[data-import-start]');
     const k=i=>page.locator('[data-karte="k'+i+'"] .pb-import-foto'),gewaehlt=i=>k(i).locator('.pb-thumb[aria-pressed="true"]').getAttribute('data-foto');
-    await k(1).waitFor({timeout:20000});
+    await k(3).waitFor({timeout:20000});
     assert.deepEqual([await gewaehlt(0),await k(0).locator('.meta').textContent()],['0','Aus Abdeckrahmen Linie.pdf · S. 1']);
     const bild=await k(0).locator('.pb-swatch img').evaluate(async i=>{if(!i.complete)await new Promise(ok=>{i.onload=ok});
       const c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;const x=c.getContext('2d');x.drawImage(i,0,0);
@@ -743,9 +749,13 @@ test('Datenblatt ohne großes Foto: Das kleine Produktbild genügt und kommt sch
     await foto(page,'8-unterlagen-ohne-foto');
     await k(1).locator('[data-foto="0"]').click();assert.match(await k(1).locator('.meta').textContent(),/S\. 1 \(ganze Seite\)$/);
     await k(1).locator('[data-foto="-1"]').click();assert.equal(await gewaehlt(1),'-1');
-    await page.click('[data-import-speichern]');await page.locator('[data-meldung]',{hasText:'2 Karten übernommen.'}).waitFor({timeout:20000});
+    // Die Zeichnung ist das größte Bild der Seite und steht zur Wahl; vorn steht das Foto. Ein Logo ist gar keine Wahl.
+    assert.deepEqual([await k(2).locator('.pb-thumb img').count(),await gewaehlt(2)],[2,'1']);
+    assert.deepEqual([await gewaehlt(3),await k(3).locator('.pb-ohne-foto').textContent()],['-1','In den Unterlagen kein Foto gefunden']);
+    await k(3).locator('[data-foto="0"]').click();assert.match(await k(3).locator('.meta').textContent(),/\(ganze Seite\)$/);await k(3).locator('[data-foto="-1"]').click();
+    await page.click('[data-import-speichern]');await page.locator('[data-meldung]',{hasText:'4 Karten übernommen.'}).waitFor({timeout:20000});
     const d=await db(page),arten=n=>{const p=d.office_produkte.find(x=>x.name===n);return d.office_produkt_dokumente.filter(x=>x.produkt_id===p.id).map(x=>x.art).sort()};
-    assert.deepEqual([arten('Abdeckrahmen Linie'),arten('Wippe Linie')],[['bild','datenblatt'],['datenblatt']]);
+    assert.deepEqual(['Abdeckrahmen Linie','Wippe Linie','Drehschalter Linie','Taster Linie'].map(arten),[['bild','datenblatt'],['datenblatt'],['bild','datenblatt'],['datenblatt']]);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
