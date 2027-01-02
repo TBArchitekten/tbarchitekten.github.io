@@ -46,6 +46,7 @@ Jeder Tag ist eine Seite, der jüngste steht oben. Hinein kommt etwas auf vielen
 - **Bild:** ein oder mehrere Fotos, am Telefon auch gleich aus der Kamera. Ein Foto von einer Seite aus Ihrem Heft geht genauso: Was darauf geschrieben steht, findet danach auch die Suche.
 - **Skizze:** öffnet ein Blatt in Ihrem Skizzenbuch. Alle eigenen Skizzen stehen von selbst im Buch.
 - **Einfügen und ablegen:** Am Rechner genügt es, ein kopiertes Bild einzufügen oder ein Bild oder einen Link auf die Seite zu ziehen.
+- **Vom iPhone teilen:** Mit der iPhone-App geht es auch aus Fotos, Safari und anderen Apps: «Teilen», dann **Window**, bei «Wohin» **Mein Notizbuch**. Ein paar Worte dazu können Sie gleich mitgeben.
 - **Beim Lesen:** Was Sie markieren und kommentieren, steht unter dem Titel seines Textes.
 
 Ein Klick auf ein Ding öffnet seine Seite. Dort schreiben Sie dazu, was Ihnen daran wichtig ist, sehen, was Sofia auf dem Bild erkennt und was ihm in Ihrem Buch ähnlich ist. Mit den Pfeiltasten oder einem Wischen über das Bild geht es zum nächsten. Ein Zitat führt zurück an seine Stelle im Text.
