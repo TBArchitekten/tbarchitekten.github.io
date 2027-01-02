@@ -1,0 +1,97 @@
+/* TBA Office · Notizbuch, das Sichern (02.01.2027, Claude; Gari: «si subrayaba algo en el cel no lo veía en la compu y al revés»). Alles steht sofort in der
+   Datenbank, unter der Person, nie nur im Browser: Was am Telefon markiert ist, erscheint gleich darauf am Rechner. Ohne Netz bleibt es auf dem Gerät liegen und
+   geht hinaus, sobald es geht; was noch wartet, liegt über dem, was vom Server kommt. Tabellen: office_notizbuch_*. window.TBA_NOTIZBUCH_SPEICHER. */
+(()=>{
+'use strict';
+const T='office_notizbuch_',s=v=>v===undefined||v===null?'':String(v),KOPF='id,eigen,titel,autor,jahr,art,kurz,warum,woerter,quelle,quelle_url,archiviert,created_by,created_at,updated_at';
+const MARKE='id,person,text_id,stellen,zitat,kommentar,geteilt,created_at,updated_at',EINTRAG='id,art,inhalt,daten,am,updated_at',STAND='text_id,absatz,anteil,spaeter,gelesen_am,zuletzt_am';
+const neueId=()=>window.TBA_NETZ?.neueId?.()||crypto.randomUUID(),muss=r=>{if(r?.error)throw Object.assign(Error(r.error.message||s(r.error)),{code:r.error.code,riss:window.TBA_NETZ?.riss?.(r)});return r?.data};
+// Abgelehnt statt abgerissen: Ein zweiter Versuch ändert daran nichts.
+const ENDGUELTIG=/^(42501|23502|23503|23505|23514|22P02|PGRST\d+)$/;
+
+function neu({sb,ich,melde=()=>{}}){
+  const texte=new Map(),marken=new Map(),andere=new Map(),stand=new Map(),eintraege=new Map(),inhalte=new Map(),LADE='tba-notizbuch-offen:'+ich;
+  let offen=new Map(),laeuft=null,wieder=0,warte=1500,kanal=null,verbunden=false,zu=false,zustand='';
+  const sag=(art,text='')=>{if(zustand===art+text)return;zustand=art+text;melde('zustand',{art,text})};
+  const OFFLINE='Keine Verbindung. Ihre Markierungen liegen sicher auf diesem Gerät.';
+
+  // ---------- Was noch hinaus muss ----------
+  try{offen=new Map((JSON.parse(localStorage.getItem(LADE)||'[]')||[]).filter(x=>Array.isArray(x)&&x[1]?.t))}catch{}
+  const merke=()=>{try{if(offen.size)localStorage.setItem(LADE,JSON.stringify([...offen]));else localStorage.removeItem(LADE)}catch{}};
+  const LAGER={marken,eintraege,stand};
+  function lege(t,id,zeile){offen.set(t+':'+id,{t,id,zeile,n:(offen.get(t+':'+id)?.n||0)+1});merke();if(zustand!=='offline')sag('sichert');void sende()}
+  // Was wartet, gilt schon: Es liegt über jedem Stand, der vom Server kommt.
+  function drauf(t){for(const x of offen.values())if(x.t===t){if(x.zeile)LAGER[t].set(x.id,{...LAGER[t].get(x.id),...x.zeile});else LAGER[t].delete(x.id)}}
+  function sende(){
+    if(laeuft||zu)return laeuft;clearTimeout(wieder);
+    return laeuft=(async()=>{
+      while(offen.size){
+        const [k,x]=offen.entries().next().value,q=sb.from(T+x.t);
+        const r=x.zeile?await q.upsert({...x.zeile,person:ich},{onConflict:x.t==='stand'?'person,text_id':'id'}):await q.delete().eq('id',x.id);
+        if(r.error){
+          if(ENDGUELTIG.test(s(r.error.code))){console.warn('Notizbuch sichern',r.error.code,r.error.message);if(offen.get(k)===x){offen.delete(k);merke()}melde('abgelehnt',{t:x.t,id:x.id});continue}
+          sag('offline',OFFLINE);wieder=setTimeout(()=>void sende(),warte=Math.min(warte*1.7,30000));return;
+        }
+        warte=1500;if(offen.get(k)===x){offen.delete(k);merke()}
+      }
+      sag('gesichert');
+    })().catch(e=>{console.warn('Notizbuch sichern',e);sag('offline',OFFLINE);wieder=setTimeout(()=>void sende(),warte=Math.min(warte*1.7,30000))}).finally(()=>{laeuft=null});
+  }
+
+  // ---------- Holen ----------
+  const alle=f=>window.TBA_NETZ?.alle?window.TBA_NETZ.alle(f):f();
+  const fuelle=(lager,zeilen,k,nur=()=>true)=>{const da=new Set(zeilen.map(k));for(const [id,z] of lager)if(nur(z)&&!da.has(id))lager.delete(id);for(const z of zeilen)lager.set(k(z),z)};
+  async function lade(){
+    const [t,m,e,st]=await Promise.all([alle(()=>sb.from('office_notizbuch_texte').select(KOPF).eq('archiviert',false).order('created_at',{ascending:false}).order('id')),
+      alle(()=>sb.from('office_notizbuch_marken').select(MARKE).eq('person',ich).order('created_at',{ascending:false}).order('id')),
+      alle(()=>sb.from('office_notizbuch_eintraege').select(EINTRAG).eq('person',ich).order('am',{ascending:false}).order('id')),sb.from('office_notizbuch_stand').select(STAND).eq('person',ich)]);
+    fuelle(texte,muss(t),z=>z.id);fuelle(marken,muss(m),z=>z.id);fuelle(eintraege,muss(e),z=>z.id);fuelle(stand,muss(st),z=>z.text_id);
+    for(const t of Object.keys(LAGER))drauf(t);if(offen.size)void sende();else sag('gesichert');
+  }
+  // Auch ein Text aus dem Archiv lässt sich über seine Markierungen noch öffnen.
+  async function inhalt(id){
+    const z=muss(await sb.from('office_notizbuch_texte').select(KOPF+',inhalt').eq('id',id).maybeSingle());if(!z)return null;const {inhalt:roh,...kopf}=z;if(!z.archiviert)texte.set(id,kopf);
+    const d={...kopf,inhalt:roh,bloecke:window.TBA_NOTIZBUCH_KERN.absaetze(roh)};inhalte.set(id,d);return d;
+  }
+  async function geteilte(id){const l=muss(await sb.from('office_notizbuch_marken').select(MARKE).eq('text_id',id).eq('geteilt',true).neq('person',ich).order('created_at').limit(500));fuelle(andere,l,z=>z.id,z=>z.text_id===id);return l}
+  // Nach einer Pause: was sich in diesem Text getan hat, oder im ganzen Buch
+  let holt=null;
+  function hole(text=null){return holt||(holt=(async()=>{
+    const q=()=>{let f=sb.from('office_notizbuch_marken').select(MARKE).eq('person',ich);if(text)f=f.eq('text_id',text);return f.order('created_at',{ascending:false}).order('id')};
+    const [m,e]=await Promise.all([alle(q),text?{data:null}:alle(()=>sb.from('office_notizbuch_eintraege').select(EINTRAG).eq('person',ich).order('am',{ascending:false}).order('id'))]);
+    fuelle(marken,muss(m),z=>z.id,z=>!text||z.text_id===text);if(e.data)fuelle(eintraege,muss(e),z=>z.id);drauf('marken');drauf('eintraege');melde('neu',{text});
+  })().catch(e=>console.warn('Notizbuch holen',e?.message)).finally(()=>{holt=null}))}
+
+  // ---------- Auf jedem Gerät gleich ----------
+  let offenerText=null;const wartet=(t,id)=>offen.has(t+':'+id);
+  function verbinde(){
+    if(!sb.channel||kanal)return;
+    const nimm=(t,lager,spalten)=>p=>{const id=p.new?.id||p.old?.id;if(!id||wartet(t,id))return;if(p.eventType==='DELETE'){if(!lager.delete(id)&&!(t==='marken'&&andere.delete(id)))return}
+      else{if(p.new.person!==ich)return;const z=Object.fromEntries(spalten.split(',').map(k=>[k,p.new[k]])),a=lager.get(id);if(a&&s(a.updated_at)>=s(z.updated_at))return;lager.set(id,z)}melde('neu',{von:'anderem Gerät'})};
+    const m=nimm('marken',marken,MARKE),e=nimm('eintraege',eintraege,EINTRAG);kanal=sb.channel('notizbuch-'+ich);
+    for(const [t,f] of [['marken',m],['eintraege',e]])for(const event of ['INSERT','UPDATE','DELETE'])kanal.on('postgres_changes',{event,schema:'public',table:T+t,...(event==='DELETE'?{}:{filter:'person=eq.'+ich})},f);
+    kanal.subscribe(st=>{const neuDa=st==='SUBSCRIBED'&&!verbunden;verbunden=st==='SUBSCRIBED';if(neuDa)void hole(offenerText)});
+  }
+  const wach=()=>{if(document.visibilityState==='visible'){void sende();void hole(offenerText)}},online=()=>{warte=1500;void sende()};
+  document.addEventListener('visibilitychange',wach);addEventListener('online',online);const takt=setInterval(()=>{if(document.visibilityState==='visible'&&!verbunden)void hole(offenerText)},25000);
+
+  return {texte,marken,andere,stand,eintraege,inhalte,lade,inhalt,geteilte,hole,verbinde,neueId,
+    get offen(){return offen.size},set offenerText(id){offenerText=id},
+    vonText:id=>[...marken.values()].filter(m=>m.text_id===id),
+    marke(z){const a=marken.get(z.id),m={id:z.id,text_id:z.text_id,stellen:z.stellen,zitat:z.zitat,kommentar:s(z.kommentar),geteilt:!!z.geteilt,created_at:a?.created_at||z.created_at||new Date().toISOString()};marken.set(z.id,{...m,person:ich,updated_at:new Date().toISOString()});lege('marken',z.id,m);return marken.get(z.id)},
+    markeWeg(id){const a=marken.get(id);marken.delete(id);lege('marken',id,null);return a},
+    eintrag(z){const a=eintraege.get(z.id),e={id:z.id,art:z.art||'text',inhalt:s(z.inhalt),daten:z.daten||{},am:a?.am||z.am||new Date().toISOString()};eintraege.set(z.id,{...e,updated_at:new Date().toISOString()});lege('eintraege',z.id,e);return e},
+    eintragWeg(id){const a=eintraege.get(id);eintraege.delete(id);lege('eintraege',id,null);return a},
+    merkeStand(id,x){const z={absatz:0,anteil:0,spaeter:false,gelesen_am:null,zuletzt_am:null,...stand.get(id),...x,text_id:id};stand.set(id,z);lege('stand',id,z);return z},
+    async textAnlegen(z){const d=muss(await sb.from('office_notizbuch_texte').insert({id:neueId(),...z,created_by:ich}).select(KOPF).single());texte.set(d.id,d);return d},
+    async textAendern(id,z){const d=muss(await sb.from('office_notizbuch_texte').update(z).eq('id',id).select(KOPF).maybeSingle());if(!d)throw Error('Diesen Text kann nur ändern, wer ihn angelegt hat.');if(d.archiviert)texte.delete(id);else texte.set(id,d);inhalte.delete(id);return d},
+    async textWeg(id){muss(await sb.from('office_notizbuch_texte').delete().eq('id',id));texte.delete(id);inhalte.delete(id);for(const [k,m] of marken)if(m.text_id===id)marken.delete(k)},
+    // Gespräche: neu geholt, wenn jemand sie ansieht
+    gespraeche:async()=>muss(await sb.from('office_notizbuch_gespraeche').select('id,text_id,titel,created_at,updated_at').eq('person',ich).order('updated_at',{ascending:false}).limit(200)),
+    nachrichten:async id=>muss(await sb.from('office_notizbuch_nachrichten').select('nr,kennung,wer,inhalt,dazu,created_at').eq('gespraech_id',id).order('nr',{ascending:true}).limit(1000)),
+    gespraechWeg:async id=>{muss(await sb.from('office_notizbuch_gespraeche').delete().eq('id',id))},
+    async flush(){await Promise.race([sende()||Promise.resolve(),new Promise(ok=>setTimeout(ok,4000))])},
+    schliesse(){zu=true;clearInterval(takt);clearTimeout(wieder);document.removeEventListener('visibilitychange',wach);removeEventListener('online',online);if(kanal){try{void sb.removeChannel(kanal)}catch{}kanal=null}}};
+}
+window.TBA_NOTIZBUCH_SPEICHER=Object.freeze({neu,neueId});
+})();

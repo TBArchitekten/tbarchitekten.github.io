@@ -11,6 +11,7 @@ on:
       - 'tests/sql/office-kosten-importe-*.sql'
       - 'tests/sql/office-ordner-fuer-alle-*.sql'
       - 'tests/sql/office-skizzen-*.sql'
+      - 'tests/sql/office-notizbuch-*.sql'
       - 'tests/sql/office-aufbauten-*.sql'
       - 'tests/sql/office-vorschriften-*.sql'
       - 'tests/sql/office-baurecht-*.sql'
@@ -443,6 +444,11 @@ jobs:
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
           docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
             < tests/sql/office-skizzen-acceptance.sql
+      - name: Verify the personal notebook (office texts for everybody; highlights, thoughts and conversations only for their owner, not even for admins or the service)
+        run: |
+          container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
+          docker exec -i "$container" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
+            < tests/sql/office-notizbuch-acceptance.sql
       - name: Verify project build-ups (Aufbauten) RLS, layers, revision and history in rolled-back transaction
         run: |
           container=$(docker ps --format '{{.Names}}' | grep '^supabase_db_' | head -1)
