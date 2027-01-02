@@ -62,8 +62,11 @@ select.pb-input{padding-right:28px}
 .pb-filter{padding:14px 16px;display:flex;flex-direction:column;gap:12px}
 .pb-filter-zeile{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .pb-gruppe{display:flex;align-items:center;gap:8px;min-width:0}
-.pb-gruppe-suche{flex:1 1 360px}
+.pb-gruppe-suche{flex:1 1 280px}
+.pb-suche:placeholder-shown{text-overflow:ellipsis}
 .pb-suche{flex:1 1 auto;width:100%}
+.pb-filter-mehr{display:contents}
+.pb-filter-knopf{display:none}
 .pb-pills{display:flex;flex-wrap:wrap;gap:8px}
 .pill{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--pb-field);background:#fff;color:#242424;font-size:14px;cursor:pointer}
 .pill:hover{background:#f6f7f9}
@@ -74,32 +77,43 @@ select.pb-input{padding-right:28px}
 .pb-familien .pill{min-height:36px;padding:0 12px;font-size:13px;border-color:transparent;background:var(--m-fill)}
 .pb-familien .pill[aria-pressed="true"]{border-color:var(--m-blue-line);background:var(--m-blue-soft);color:var(--m-blue)}
 
-/* Karten */
-.pb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:4px}
+/* Karten: das Bild zuerst, groß und überall im selben Format; darunter Name, Hersteller und Preis, unten die Knöpfe. */
+.pb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:18px;margin-top:4px}
+.pb-abschnitt{margin:30px 0 12px;font-size:19px;line-height:1.3;font-weight:650;letter-spacing:-.01em}
+.pb-abschnitt .meta{margin-left:6px;font-weight:400;letter-spacing:0}
 .pb-karte{overflow:hidden;display:flex;flex-direction:column}
 /* Die ganze Karte öffnet das Produktblatt (01.12.2026). */
 .pb-grid .pb-karte{cursor:pointer;transition:border-color var(--m-motion-fast) var(--m-ease),box-shadow var(--m-motion-fast) var(--m-ease)}
 .pb-grid .pb-karte:hover{border-color:var(--m-border-strong);box-shadow:0 2px 10px var(--m-hairline)}
-.pb-swatch{height:190px;background:#d9d3c5;flex:0 0 auto}
+.pb-karte-bild{position:relative;flex:0 0 auto}
+.pb-swatch{aspect-ratio:4/3;background:#d9d3c5;flex:0 0 auto;overflow:hidden}
 .pb-swatch img{display:block;width:100%;height:100%;object-fit:cover}
 /* Ein Produkt vor glattem Grund ist ganz zu sehen; der Grund des Fotos läuft bis an den Kartenrand weiter. */
 .pb-karte .pb-swatch.ganz{border-bottom:1px solid var(--pb-line-soft)}
 .pb-karte .pb-swatch.ganz img{object-fit:contain}
-.pb-swatch.gross{height:220px;border-radius:17px;border:1px solid var(--pb-line);overflow:hidden}
+.pb-marke{position:absolute;left:10px;bottom:10px;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--m-paper) 88%,transparent);color:var(--m-ink-soft);font-size:12px;line-height:1.35;font-weight:600}
+.pb-swatch.gross{aspect-ratio:auto;height:220px;border-radius:17px;border:1px solid var(--pb-line);overflow:hidden}
 /* Auf dem Produktblatt steht das Foto in seinem eigenen Format. */
 .pb-side .pb-swatch.gross:has(img){height:auto;background:var(--m-fill)}
 .pb-side .pb-swatch.gross img{height:auto;max-height:480px;object-fit:contain}
-.pb-karte-text{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
-.pb-karte h2{margin:0;font-size:16px;line-height:1.3;font-weight:650;overflow-wrap:anywhere}
+.pb-karte-text{padding:13px 16px 8px;display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.pb-karte h2{margin:0;font-size:16px;line-height:1.3;font-weight:650;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .pb-karte h2 a{color:var(--pb-ink)}
 .pb-karte h2 a:hover{color:var(--m-blue-hover)}
-.pb-preis{margin:4px 0 0;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-.pb-preis span{font-size:13px;font-weight:500;color:var(--pb-muted)}
-.pb-preis.leer{font-size:15px;font-weight:600;color:var(--pb-muted)}
-.pb-verwendung{margin:0;font-size:13px;color:#3f4650}
-.pb-karte-aktionen{display:flex;gap:8px;margin-top:auto;padding-top:6px}
-.pb-karte-aktionen .btn{flex:1}
-.pb-karte-aktionen .btn-quiet{flex:0 0 auto}
+.pb-preis{margin:7px 0 0;font-size:18px;line-height:1.3;font-weight:700;font-variant-numeric:tabular-nums}
+.pb-preis span{display:inline-block;font-size:13px;font-weight:400;color:var(--pb-muted)}
+.pb-preis.familie{font-size:16px;font-weight:500;color:var(--pb-muted)}
+.pb-preis.leer{font-size:14px;font-weight:400;color:var(--pb-muted)}
+.pb-karte .pb-chips{margin-top:7px}
+.pb-karte .chip{white-space:normal;border-radius:10px}
+.pb-verwendung{margin:7px 0 0;font-size:13px;color:#3f4650}
+.pb-karte-fuss{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto;padding-top:10px}
+.pb-knoepfe{display:flex;margin:0 -10px 0 auto}
+.pb-knopf{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:10px;background:transparent;color:var(--pb-muted);cursor:pointer;transition:color var(--m-motion-fast) var(--m-ease)}
+.pb-knopf:hover,.pb-knopf:focus-visible{background:var(--m-fill);color:var(--pb-link)}
+.pb-karte-fuss .btn{border-color:transparent;background:transparent;color:var(--pb-link);font-weight:600;margin-left:-11px;padding:0 10px}
+.pb-karte-fuss .btn:hover{background:var(--m-fill);color:var(--m-link-hover)}
+.pb-knopf:disabled{opacity:.5;cursor:default}
 /* «… ist im Archiv.» mit «Zurückholen», unten im Bild, solange man weiterschaut */
 .pb-ansage{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:14px;
   width:max-content;max-width:min(92vw,560px);padding:10px 10px 10px 16px;border-radius:14px;background:var(--pb-ink);color:#fff;font-size:14px;line-height:1.35;box-shadow:0 12px 35px rgb(0 0 0 / .2)}
@@ -109,6 +123,8 @@ select.pb-input{padding-right:28px}
 .pb-leer{padding:22px;display:flex;flex-direction:column;gap:6px}
 .pb-leer p{margin:0}
 .pb-zahl{margin:0}
+.pb-zeile{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pb-zeile>.pb-hilfe{flex:0 0 auto}
 
 /* Produktblatt */
 .pb-cols{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:18px;align-items:start}
@@ -260,7 +276,7 @@ label.btn:focus-within{outline:2px solid var(--pb-link);outline-offset:2px}
   /* Untereinander: Foto, worum es geht, Angaben und Preise, dann erst Hersteller und Dokumente. */
   .pb-blatt>.pb-side,.pb-blatt>.pb-main{display:contents}
   .pb-blatt>.pb-side>*{order:3}
-  .pb-blatt>.pb-side>.pb-swatch,.pb-blatt>.pb-side>.pb-thumbs,.pb-blatt>.pb-side>.btn,.pb-blatt>.pb-side>.pb-worum{order:1}
+  .pb-blatt>.pb-side>.pb-swatch,.pb-blatt>.pb-side>.pb-bildtext,.pb-blatt>.pb-side>.pb-thumbs,.pb-blatt>.pb-side>.btn,.pb-blatt>.pb-side>.pb-worum{order:1}
   .pb-blatt>.pb-main>*{order:2}
   .pb-blatt>.pb-side>.btn{justify-self:start}
   .pb-import-cols{grid-template-columns:1fr}
@@ -296,11 +312,31 @@ label.btn:focus-within{outline:2px solid var(--pb-link);outline-offset:2px}
   .pb-gruppe>label{flex:0 0 72px}
   .pb-gruppe>.pb-input{flex:1 1 auto}
   .pb-actions>.btn,.pb-actions>a.btn{flex:1 1 auto}
+  /* In der Liste kommen die Bilder schnell: ohne Einleitung, die Suche allein, alles Weitere hinter «Filter». */
+  .pb-liste-kopf{gap:12px}
+  .pb-liste-kopf .pb-intro,.pb-liste-kopf .kicker{display:none}
+  .pb-liste-kopf h1{margin:0}
+  .pb-liste-kopf .pb-actions{flex-wrap:nowrap;gap:8px;width:100%}
+  .pb-liste-kopf .pb-actions>a.btn{padding:0 10px}
+  .pb-filter .pb-gruppe-suche{flex:1 1 0}
+  .pb-filter .pb-gruppe-suche>label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .pb-filter-knopf{display:inline-flex}
+  .pb-filter-mehr{display:none;flex-wrap:wrap;gap:10px;width:100%}
+  .pb-filter-mehr.offen{display:flex}
+}
+/* Zwei Karten nebeneinander: Auf dem Telefon sucht man mit den Augen. Anrufen und schreiben lässt sich vom Produktblatt.
+   Firmen (Herstellerkatalog) liest man; sie behalten die ganze Breite. */
+@media (max-width:560px){
+  .pb-grid:not(.hk-grid){grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .pb-karte-text{padding:10px 12px 4px}
+  .pb-karte h2{font-size:15px;-webkit-line-clamp:3}
+  .pb-preis{font-size:16px}
+  .pb-preis.familie{font-size:15px}
+  .pb-karte-fuss{padding-top:6px}
+  .pb-knoepfe a.pb-knopf{display:none}
+  .pb-marke{left:7px;bottom:7px}
 }
 
-/* Kontakt des Herstellers aus dem Herstellerkatalog (24.11.2026) */
-.pb-hersteller{margin:0;font-size:13px;line-height:1.45;color:var(--pb-muted);overflow-wrap:anywhere}
-.pb-hersteller a{color:var(--pb-link)}
 /* Als Reiter «Produkte» oder «Hersteller» eines Projekts in Work (25.11.2026): Work nennt Projekt und Werkzeug schon;
    kein Rücksprung in die App (das hieße die App im Rahmen). */
 .im-reiter .pb{padding-top:14px}
@@ -329,6 +365,19 @@ label.btn:focus-within{outline:2px solid var(--pb-link);outline-offset:2px}
 .pb-hilfe-text{position:absolute;right:0;top:38px;z-index:20;width:min(360px,80vw);padding:12px 14px;border:1px solid var(--m-border);
   border-radius:var(--m-radius-card);background:var(--m-surface-raised);font-size:13px;color:var(--m-ink-soft);line-height:1.5}
 .pb-hilfe-text p{margin:0 0 8px}.pb-hilfe-text p:last-child{margin:0}
+/* Auf dem Telefon untereinander (02.01.2027): erst die Knöpfe, dann Suche und Kategorien über die ganze Breite. */
+@media (max-width:640px){
+  .im-reiter .pb-auswahl{grid-template-columns:minmax(0,1fr) auto;row-gap:10px}
+  .im-reiter .pb-auswahl>.pb-head .pb-actions{grid-column:1;grid-row:1;flex-wrap:nowrap}
+  .im-reiter .pb-auswahl>.pb-head .pb-actions .btn{flex:1 1 auto;min-height:44px;padding:0 10px;white-space:normal}
+  .im-reiter .pb-auswahl>.pb-hilfe{grid-column:2;grid-row:1}
+  .im-reiter .pb-auswahl>.pb-filter{grid-column:1/-1;grid-row:2}
+  .im-reiter .pb-auswahl .pb-gruppe-suche{flex:1 1 180px}
+  .im-reiter .pb-auswahl .pb-filter select.pb-input{max-width:none}
+  .im-reiter .pb-auswahl .pb-pills{flex:1 1 100%;min-width:0}
+  .im-reiter .pb-auswahl>.pb-zahl{grid-column:1/-1;grid-row:3}
+  .im-reiter .pb-auswahl>[data-ergebnis]{margin-top:2px}
+}
 .im-reiter .pb-back[href^="./app/"]{display:none}
 .pb-im-modell{display:block;min-height:32px;padding:0}
 .pb-im-modell[hidden]{display:none}

@@ -173,11 +173,11 @@ test('Upload-Regel: die Unterabfrage prüft den Pfad der Datei (objects.name), n
 
 test('Seite und Werkzeugkarte: eigene Seite, gleicher Client wie die Kostenberechnung',()=>{
   assert.match(seite,/<html lang="de">/);
-  assert.match(seite,/<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office17">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office18">/);
   assert.match(seite,/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
   assert.match(seite,/<script src="\.\/office-config\.js\?v=1"><\/script>/);
   assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office7"><\/script>/);
-  assert.match(seite,/<script src="\.\/produktbibliothek\.js\?v=office29"><\/script>/);
+  assert.match(seite,/<script src="\.\/produktbibliothek\.js\?v=office30"><\/script>/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(shell,/id="officeToolsProdukte" aria-label="Produktbibliothek öffnen"/);
   assert.match(shell,/<strong>Produktbibliothek<\/strong><small>Materialien einmal erfassen, in jedem Projekt verwenden/);
@@ -195,8 +195,8 @@ test('Seite und Werkzeugkarte: eigene Seite, gleicher Client wie die Kostenberec
   assert.ok(!/innerHTML\s*=\s*[^;]*\$\{(?!esc\()[a-z]+\.(name|hersteller|familie|beschreibung|wert|feld|notiz|raeume|quelle|kommentar)\}/i.test(ui),'Texte aus der Datenbank nur maskiert');
   for(const t of ['Herstellerdatenblatt hochladen','Von Hand anlegen','Prüfen und übernehmen','Zu Projekt','Nicht im Datenblatt',
     'Ein Listenpreis ist kein eingebauter Preis','unverändert übernommen','Umfang prüfen','auf der Bodenplatte KG 324, auf Decken KG 353',
-    'Datenblatt geprüft','Datenblatt fehlt','Leistung, kein Produkt','Preise der Familie','Noch in keinem Projekt ausgewählt','Ausgewählt in ',
-    'Ansatz der Kostenberechnung ','Foto hinzufügen','Hier wird nur ausgewählt'])
+    'geprüft','Datenblatt fehlt','Leistung, kein Produkt','Preise der Familie','Preis offen','Beispielbild','Ausgewählt in ',
+    'der Kostenberechnung ','Foto hinzufügen','Hier wird nur ausgewählt'])
     assert.ok(ui.includes(t),'fehlt in der Oberfläche: '+t);
   assert.match(css,/@media \(max-width:860px\)/);
   // Zu Projekt wählt nur aus: Menge und Räume gehören in die Kostenberechnung, nicht in den Dialog.

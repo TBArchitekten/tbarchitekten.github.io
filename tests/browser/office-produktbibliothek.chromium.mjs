@@ -14,7 +14,7 @@ import {createRequire} from 'node:module';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const fake=fs.readFileSync(new URL('./fixtures/fake-supabase-produkte.js',import.meta.url),'utf8');
-const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json'};
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.json':'application/json','.jpg':'image/jpeg'};
 const server=http.createServer((req,res)=>{
   let p=decodeURIComponent(req.url.split('?')[0]);if(p.endsWith('/'))p+='index.html';
   const file=path.join(root,p);
@@ -50,28 +50,29 @@ test('Bibliothek: Preise mit Herkunft, Suche, Filter und Archiv',async()=>{
     await page.locator('.pill[aria-pressed="true"]',{hasText:'Bodenbeläge · 3'}).waitFor();
     assert.match(await page.locator('[data-zahl]').textContent(),/3 Einträge · Bodenbeläge · .*auf der Bodenplatte KG 324, auf Decken KG 353/);
     assert.equal(await karte(page,'Kalkstein, geschliffen').locator('.pb-verwendung').textContent(),'Ausgewählt in Testhaus · BO-01 · bemustert');
-    assert.match(await page.locator('.pb-banner.info').textContent(),/aus 4 Kostenberechnungen \(2022–2026\): Schätzungen, keine Angebote/);
+    // Was die Preise bedeuten, steht hinter «?», nicht als Kasten über jeder Liste.
+    assert.match(await page.locator('.pb-zeile .pb-hilfe-text').textContent(),/aus 4 Kostenberechnungen \(2022–2026\): Schätzungen, keine Angebote/);assert.equal(await page.locator('.pb-banner.info').count(),0);
+    await page.locator('.pb-zeile .pb-hilfe summary').click();await page.locator('.pb-hilfe-text',{hasText:'Jeder Preis trägt seine Herkunft.'}).waitFor();await page.locator('.pb-zeile .pb-hilfe summary').click();
     // Derselbe Ansatz in drei Kostenberechnungen: übernommen, zählt als eine Quelle.
     const parkett=karte(page,'Parkett, vollflächig geklebt');
     assert.match(await parkett.locator('.pb-preis').textContent(),/^180 €\/m² eingebaut$/);
     const pt=await parkett.textContent();
-    assert.equal(await parkett.locator('.meta').first().textContent(),'Leistung, kein Produkt · KG 324/353','die Familie wiederholt nicht den Namen; KG aus den Ansätzen');
-    assert.match(pt,/Ansätze der Kostenberechnungen K-01, K-02, K-03 \(2022–2026\) · kein Angebot/,'die Herkunft beim Namen, je Kostenberechnung einmal');
-    assert.match(pt,/Noch in keinem Projekt ausgewählt/);
+    assert.equal(await parkett.locator('.meta').first().textContent(),'Leistung · KG 324/353','die Familie wiederholt nicht den Namen; KG aus den Ansätzen');
+    assert.match(pt,/Ansätze aus 3 Kostenberechnungen \(2022–2026\)/,'je Kostenberechnung einmal');
     assert.match(pt,/seit 2022 unverändert übernommen/);
-    assert.match(pt,/1 Quelle/);
+    // Was auf jeder Karte gleich wäre, steht auf keiner.
+    assert.equal(await parkett.locator('.pb-verwendung').count(),0);assert.ok(!/1 Quelle|in keinem Projekt/.test(pt));
     assert.ok(!/Datenblatt/.test(pt),'eine Leistung braucht kein Datenblatt');
     // Spanne × 2,5 in den Ansätzen: Umfang prüfen.
     const estrich=karte(page,'Heizestrich, schwimmend');
     assert.match(await estrich.locator('.pb-preis').textContent(),/^38–95 €\/m² eingebaut$/);
     assert.match(await estrich.textContent(),/Spanne × 2,5: Umfang prüfen/);
-    assert.match(await estrich.textContent(),/Ansätze der Kostenberechnungen K-01, K-04 \(2022–2024\) · kein Angebot/);
+    assert.match(await estrich.textContent(),/Ansätze aus 2 Kostenberechnungen \(2022–2024\)/);
     // Ein Listenpreis ist Material, nicht eingebaut.
     const stein=karte(page,'Kalkstein, geschliffen');
-    assert.match(await stein.locator('.pb-preis').textContent(),/^120 €\/m² Material$/);
+    assert.equal(await stein.locator('.pb-preis').textContent(),'120 €/m² Listenpreis, ohne Verlegung');
     const st=await stein.textContent();
-    assert.match(st,/Listenpreis, ohne Verlegung/);
-    assert.match(st,/Datenblatt geprüft/);
+    assert.equal(await stein.locator('.chip').textContent(),'geprüft');
     assert.match(st,/Testhaus · BO-01 · bemustert/);
     await foto(page,'1-bibliothek');
     // Suche über Merkmale; das Suchfeld behält den Fokus.
@@ -114,7 +115,9 @@ test('Hohes Foto: ganz, wenn der Schnitt durch das Produkt ginge und die Kanten 
       // Eine Wand, die nach unten dunkler wird, darunter ein Boden; das Produkt steht davor und berührt unten rechts den Rand des Fotos.
       const wand=x=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#f0f0f0');g.addColorStop(1,'#a0a0a0');x.fillStyle=g;x.fillRect(0,0,b,h);x.fillStyle='#604020';x.fillRect(0,250,b,70)};
       const L=[['Mischer hoch',x=>{wand(x);x.fillStyle='#102040';x.fillRect(90,10,50,280);x.fillRect(90,160,150,16)}],['Mischer klein',x=>{wand(x);x.fillStyle='#102040';x.fillRect(90,130,60,50)}],
-        ['Mischer im Raum',x=>{for(let y=0;y<h;y+=20){x.fillStyle=y%40?'#102040':'#f0e0c0';x.fillRect(0,y,b,20)}x.fillStyle='#d02020';x.fillRect(90,10,50,300)}]];
+        ['Mischer im Raum',x=>{for(let y=0;y<h;y+=20){x.fillStyle=y%40?'#102040':'#f0e0c0';x.fillRect(0,y,b,20)}x.fillStyle='#d02020';x.fillRect(90,10,50,300)}],
+        // Ein Sessel bis an den Rand zöge einen dunklen Streifen; vor Weiß darf das Produkt alle Ränder berühren.
+        ['Mischer am Sessel',x=>{wand(x);x.fillStyle='#102040';x.fillRect(90,10,50,280);x.fillStyle='#301010';x.fillRect(0,130,80,90)}],['Mischer vor Weiß',x=>{x.fillStyle='#fff';x.fillRect(0,0,b,h);x.fillStyle='#708090';x.fillRect(0,110,b,90);x.fillRect(90,0,50,h)}]];
       return L.map(([name,malen],i)=>{const n=i+1,pfad=F.UID+'/'+id(n)+'/hoch'+n+'.png',b64=bild(malen);
         d.office_produkte.push({id:id(n),typ:'produkt',kategorie:'kamine',name,hersteller:null,hersteller_id:null,serie:null,familie:null,beschreibung:null,merkmale:[],fehlend:[],farbe:null,quelle_url:null,bestand:false,status:'entwurf',archiviert:false,created_by:F.UID,created_at:zeit,updated_at:zeit});
         d.__dateien[pfad]={type:'image/png',b64};d.office_produkt_dokumente.push({id:id(n+3),produkt_id:id(n),art:'bild',name:'Hoch '+n+'.png',storage_path:pfad,mime_type:'image/png',size_bytes:9,seiten:null,gelesen_am:null,created_by:F.UID,created_at:zeit});
@@ -124,10 +127,10 @@ test('Hohes Foto: ganz, wenn der Schnitt durch das Produkt ginge und die Kanten 
     });
     await page.route(/signiert\/hoch(\d)\.png/,r=>r.fulfill({contentType:'image/png',body:Buffer.from(bilder[Number(/hoch(\d)/.exec(r.request().url())[1])-1],'base64')}));
     await page.goto(adresse('produktbibliothek.html?kategorie=kamine'));
-    const hoch=karte(page,'Mischer hoch').locator('.pb-swatch');await page.locator('.pb-swatch.ganz').waitFor();
-    await page.waitForFunction(()=>{const l=[...document.querySelectorAll('.pb-swatch img')];return l.length===3&&l.every(i=>i.complete&&i.naturalWidth)});
-    assert.equal(await page.locator('.pb-swatch.ganz').count(),1);assert.equal(await hoch.locator('img').evaluate(i=>getComputedStyle(i).objectFit),'contain');
-    for(const n of ['Mischer klein','Mischer im Raum'])assert.equal(await karte(page,n).locator('.pb-swatch img').evaluate(i=>getComputedStyle(i).objectFit),'cover',n);
+    const hoch=karte(page,'Mischer hoch').locator('.pb-swatch'),weiss=karte(page,'Mischer vor Weiß').locator('.pb-swatch');await page.locator('.pb-swatch.ganz').nth(1).waitFor();
+    await page.waitForFunction(()=>{const l=[...document.querySelectorAll('.pb-swatch img')];return l.length===5&&l.every(i=>i.complete&&i.naturalWidth)});
+    assert.equal(await page.locator('.pb-swatch.ganz').count(),2);assert.deepEqual(await weiss.evaluate(s=>[s.classList.contains('ganz'),getComputedStyle(s).backgroundColor]),[true,'rgb(255, 255, 255)']);assert.equal(await hoch.locator('img').evaluate(i=>getComputedStyle(i).objectFit),'contain');
+    for(const n of ['Mischer klein','Mischer im Raum','Mischer am Sessel'])assert.equal(await karte(page,n).locator('.pb-swatch img').evaluate(i=>getComputedStyle(i).objectFit),'cover',n);
     // Links und rechts läuft jede Kante mit ihren eigenen Farben weiter: oben hell, unten der Boden; das Produkt zieht keinen Streifen.
     const grund=await hoch.evaluate(s=>getComputedStyle(s).backgroundImage),seiten=grund.split('linear-gradient(').slice(1).map(t=>[...t.matchAll(/rgb\((\d+), (\d+), (\d+)\)/g)].map(m=>m.slice(1).map(Number)));
     assert.equal(seiten.length,2,grund);for(const l of seiten){assert.equal(l.length,32);assert.ok(l[0].every(v=>v>225),l[0].join());assert.ok(Math.abs(l[31][0]-0x60)<8&&l[31][2]<60,l[31].join())}
@@ -138,7 +141,7 @@ test('Hohes Foto: ganz, wenn der Schnitt durch das Produkt ginge und die Kanten 
     assert.equal(await vorn.isVisible(),false,'das erste steht schon vorn');await thumbs.nth(1).click();await vorn.click();
     await page.locator('.pb-banner.info',{hasText:'Dieses Foto steht jetzt auf der Karte.'}).waitFor();
     await thumbs.nth(1).waitFor();assert.deepEqual([await datei(page.locator('.pb-swatch.gross img')),await datei(thumbs.first().locator('img')),await vorn.isVisible()],['hoch1.png','hoch1.png',false]);
-    await page.goto(adresse('produktbibliothek.html?kategorie=kamine'));await page.locator('.pb-swatch.ganz').nth(1).waitFor();assert.equal(await datei(klein.locator('.pb-swatch img')),'hoch1.png');
+    await page.goto(adresse('produktbibliothek.html?kategorie=kamine'));await page.locator('.pb-swatch.ganz').nth(2).waitFor();assert.equal(await datei(klein.locator('.pb-swatch img')),'hoch1.png');
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
@@ -170,11 +173,11 @@ test('Viele Produkte: ganze Fotos, kein Preis vom Nachbarn, Kategorie in der Adr
     assert.deepEqual(await bogen.locator('.pb-swatch').evaluate(s=>[getComputedStyle(s).backgroundColor,getComputedStyle(s.querySelector('img')).objectFit]),['rgb(230, 228, 223)','contain']);
     await page.waitForFunction(()=>[...document.querySelectorAll('.pb-swatch img')].every(i=>i.complete&&i.naturalWidth));
     assert.deepEqual([await kante.locator('.pb-swatch.ganz').count(),await kante.locator('.pb-swatch img').evaluate(i=>getComputedStyle(i).objectFit)],[0,'cover']);
-    // Preis auf den Cent; das Produkt ohne Preis zeigt nicht den Listenpreis des anderen.
-    assert.match(await bogen.locator('.pb-preis').textContent(),/^149,40 €\/St Material$/);assert.match(await bogen.textContent(),/Listenpreis, ohne Einbau/);
-    assert.equal(await kante.locator('.pb-preis').textContent(),'noch kein Preis');
+    // Zum Vergleichen ohne Cent, genau auf dem Blatt; das Produkt ohne Preis zeigt nicht den Listenpreis des anderen.
+    assert.equal(await bogen.locator('.pb-preis').textContent(),'149 €/St Listenpreis, ohne Einbau');
+    assert.equal(await kante.locator('.pb-preis').textContent(),'Preis offen');
     // Telefon und E-Mail von derselben Stelle: der Vertrieb in Deutschland, nicht die Nummer der einen und die E-Mail der anderen Firma.
-    assert.equal(await kante.locator('.pb-hersteller',{hasText:'Kontakt'}).textContent(),'+49 40 1234567 · info@badladen.invalid · Kontakt');
+    assert.deepEqual(await kante.locator('a.pb-knopf').evaluateAll(l=>l.map(a=>[a.getAttribute('href'),a.title,a.getAttribute('aria-label')])),[['tel:+49401234567','+49 40 1234567','Rohrwerk anrufen: +49 40 1234567'],['mailto:info@badladen.invalid','info@badladen.invalid','E-Mail an Rohrwerk: info@badladen.invalid']]);
     // Die Kategorie steht in der Adresse, und vom Produktblatt geht es dorthin zurück.
     await page.locator('[data-kat="heizkoerper"]').click();assert.match(page.url(),/kategorie=heizkoerper/);
     await page.goto(adresse('produktbibliothek.html?id='+ids.zwei));await page.locator('h1',{hasText:'Mischer Kante'}).waitFor();
@@ -227,21 +230,51 @@ test('Durchsehen: Entwürfe auf der Karte archivieren und zurückholen; vom Blat
     await page.locator('.pb-ansage button').click();await karte(page,'Modell 05').waitFor();assert.deepEqual([await pille.textContent(),await da('05'),await page.locator('.pb-ansage').count()],['Heizkörper · 11',false,0]);
     // Aufs Blatt und zurück: dieselbe Suche, dieselbe Stelle.
     await page.fill('#pbSuche','modell 0');await page.locator('[data-zahl]',{hasText:'9 Einträge'}).waitFor();
-    const y=await karte(page,'Modell 03').evaluate(k=>{k.scrollIntoView({block:'center'});return Math.round(scrollY)});assert.ok(y>500,'die Liste ist lang: '+y);
-    await karte(page,'Modell 03').locator('h2 a').click();await page.locator('h1',{hasText:'Modell 03'}).waitFor();
+    const y=await karte(page,'Modell 04').evaluate(k=>{k.scrollIntoView({block:'center'});return Math.round(scrollY)});assert.ok(y>500,'die Liste ist lang: '+y);
+    await karte(page,'Modell 04').locator('h2 a').click();await page.locator('h1',{hasText:'Modell 04'}).waitFor();
     assert.equal(await page.locator('.pb-back').getAttribute('href'),'./produktbibliothek.html?kategorie=heizkoerper');
     await page.click('[data-archivieren]');await page.locator('#pbDialog button[value="ja"]').click();
-    await page.locator('.pb-ansage',{hasText:'«Modell 03» ist im Archiv.'}).waitFor();
-    assert.deepEqual([await page.inputValue('#pbSuche'),await da('03'),await karte(page,'Modell 03').count()],['modell 0',true,0]);assert.match(await page.locator('[data-zahl]').textContent(),/^8 Einträge/);
+    await page.locator('.pb-ansage',{hasText:'«Modell 04» ist im Archiv.'}).waitFor();
+    assert.deepEqual([await page.inputValue('#pbSuche'),await da('04'),await karte(page,'Modell 04').count()],['modell 0',true,0]);assert.match(await page.locator('[data-zahl]').textContent(),/^8 Einträge/);
     assert.ok(Math.abs(await page.evaluate(()=>scrollY)-y)<40,'an derselben Stelle');
     // Eine Liste aus dem Zwischenspeicher des Browsers holt nach, was sich inzwischen geändert hat.
     await page.evaluate(()=>{window.__fake.db.office_produkte.find(x=>x.name==='Modell 07').archiviert=true;window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))});
     await page.locator('[data-zahl]',{hasText:'7 Einträge'}).waitFor();assert.equal(await karte(page,'Modell 07').count(),0);
     // Im Archiv holt derselbe Platz auf der Karte zurück.
-    await page.click('[data-archiv]');await page.locator('[data-zahl]',{hasText:'2 Einträge'}).waitFor();
+    await page.click('[data-filter]');await page.click('[data-archiv]');await page.locator('[data-zahl]',{hasText:'2 Einträge'}).waitFor();
+    assert.equal(await page.locator('[data-filter]').textContent(),'Filter · 1','der Knopf sagt, dass etwas eingestellt ist');
     assert.equal(await knopf('07').textContent(),'Zurückholen');assert.equal(await karte(page,'Modell 07').locator('[data-zu-projekt]').count(),0);
     await knopf('07').click();await page.locator('[data-zahl]',{hasText:'1 Eintrag'}).waitFor();assert.equal(await da('07'),false);
     await foto(page,'10-durchsehen');assert.ok(await ohneQuerscrollen(page));assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
+// Das Bild zuerst (02.01.2027): Leistungen ohne Foto zeigen ein Beispiel und sagen es; auf dem Telefon stehen zwei Karten nebeneinander.
+test('Karten: erst Produkte, dann Leistungen mit Beispielbild; auf dem Telefon zwei nebeneinander und früh im Bild',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  try{
+    const bild=(name,s='.pb-swatch img')=>karte(page,name).locator(s),namen=()=>page.locator('.pb-karte h2').allTextContents();
+    await karte(page,'Parkett, vollflächig geklebt').waitFor();
+    // Das Produkt steht vorn, auch wenn eine Leistung zuletzt geändert wurde; nach Preis sortiert ist es eine Reihe.
+    assert.equal((await namen())[0],'Kalkstein, geschliffen');assert.match(await page.locator('.pb-abschnitt').textContent(),/^Leistungen/);assert.equal(await page.locator('.pb-grid').count(),2);
+    await page.selectOption('#pbSort','preis');assert.deepEqual([await page.locator('.pb-abschnitt').count(),await page.locator('.pb-grid').count()],[0,1]);await page.selectOption('#pbSort','zuletzt');
+    assert.deepEqual([await bild('Parkett').getAttribute('src'),await bild('Heizestrich').getAttribute('src')],['./produkt-beispiele/parkett.jpg','./produkt-beispiele/estrich.jpg']);
+    await bild('Parkett').scrollIntoViewIfNeeded();await page.waitForFunction(()=>[...document.querySelectorAll('.pb-swatch img[src*="beispiele"]')].some(i=>i.complete&&i.naturalWidth>600));
+    assert.equal(await karte(page,'Parkett').locator('.pb-marke').textContent(),'Beispielbild');
+    // Ein Produkt ohne Foto bekommt keines: Das Beispiel sähe wie das Produkt aus.
+    assert.deepEqual([await bild('Kalkstein').count(),await karte(page,'Kalkstein').locator('.pb-marke').count()],[0,0]);
+    await foto(page,'11-karten');
+    // Auf dem Blatt steht dasselbe Bild mit demselben Hinweis.
+    await karte(page,'Parkett').locator('h2 a').click();await page.locator('h1',{hasText:'Parkett, vollflächig geklebt'}).waitFor();
+    assert.equal(await page.locator('.pb-swatch.gross img').getAttribute('src'),'./produkt-beispiele/parkett.jpg');await page.locator('.pb-bildtext',{hasText:'kein bestimmtes Produkt'}).waitFor();
+    // Telefon: Suche und Kategorien, dann gleich Bilder, zwei nebeneinander; Preisquelle, Projekt und Sortierung hinter «Filter».
+    await page.setViewportSize({width:390,height:844});await page.goto(adresse('produktbibliothek.html?kategorie=bodenbelag'));await page.locator('.pb-karte').nth(2).waitFor();
+    const orte=await page.locator('.pb-karte').evaluateAll(l=>l.map(k=>{const r=k.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y),Math.round(r.width)]}));
+    assert.ok(orte[0][1]<520,'die erste Karte beginnt bei '+orte[0][1]);assert.equal(orte[1][1],orte[2][1],'zwei Leistungen nebeneinander');assert.ok(orte[1][2]<185&&orte[2][0]>orte[1][0]);
+    assert.deepEqual(await page.locator('.pb-karte .chip,.pb-karte .pb-preis,.pb-karte .btn').evaluateAll(l=>l.filter(x=>x.getBoundingClientRect().right>x.closest('.pb-karte').getBoundingClientRect().right-4).map(x=>x.textContent)),[],'nichts ragt aus einer schmalen Karte');
+    assert.equal(await page.locator('#pbSort').isVisible(),false);await page.click('[data-filter]');assert.equal(await page.locator('#pbSort').isVisible(),true);assert.equal(await page.locator('[data-filter]').getAttribute('aria-expanded'),'true');
+    await page.selectOption('#pbSort','name');assert.equal(await page.locator('[data-filter]').textContent(),'Filter · 1');
+    assert.ok(await ohneQuerscrollen(page));await foto(page,'12-karten-telefon');assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });
 
@@ -261,7 +294,7 @@ test('Groß: mehr als tausend Dokumente kommen alle an, und in einer großen Kat
     });
     await page.goto(adresse('produktbibliothek.html?kategorie=sanitaer'));
     await page.locator('.pill',{hasText:'Sanitär · 22'}).waitFor();
-    assert.match(await karte(page,'Modell 01').textContent(),/Datenblatt ungeprüft/,'das älteste Dokument ist da');
+    assert.deepEqual([await karte(page,'Modell 01').locator('.chip').count(),await karte(page,'Modell 03').locator('.chip').textContent()],[0,'Datenblatt fehlt'],'das älteste Dokument ist da');
     // Arten mit ihrer Zahl, die häufigste zuerst; was nur einmal vorkommt, steht unter «Alle».
     const arten=()=>page.locator('[data-familien] .pill').evaluateAll(l=>l.map(b=>[b.textContent,b.getAttribute('aria-pressed')])),zahl=()=>page.locator('[data-zahl]').textContent();
     assert.deepEqual(await arten(),[['Alle','true'],['WC · 11','false'],['Badewanne · 6','false'],['Waschtischarmatur · 4','false']]);

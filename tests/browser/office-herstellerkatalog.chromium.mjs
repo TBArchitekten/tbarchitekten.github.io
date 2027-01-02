@@ -165,10 +165,11 @@ test('Produktbibliothek: Karte und Produktblatt zeigen den Kontakt der Firma; ?h
   const {ctx,page,fehler}=await oeffne('produktbibliothek.html');
   try{
     const kalk=page.locator('.pb-karte',{has:page.locator('h2',{hasText:'Kalkstein, geschliffen'})});
-    assert.equal(await kalk.locator('.pb-hersteller a[href^="tel:"]').textContent(),'+49 000 1234-0');
-    assert.equal(await kalk.locator('.pb-hersteller a[href^="mailto:"]').textContent(),'info@hersteller-b.invalid');
-    assert.match(await kalk.locator('.pb-hersteller a',{hasText:'Kontakt'}).getAttribute('href'),/herstellerkatalog\.html\?id=f1111111-/);
-    assert.equal(await page.locator('.pb-karte',{has:page.locator('h2',{hasText:'Parkett, vollflächig geklebt'})}).locator('.pb-hersteller').count(),0,'Leistung ohne Firma: kein Kontakt');
+    assert.equal(await kalk.locator('a.pb-knopf[href^="tel:"]').getAttribute('title'),'+49 000 1234-0');
+    assert.equal(await kalk.locator('a.pb-knopf[href^="mailto:"]').getAttribute('title'),'info@hersteller-b.invalid');
+    // Der Name der Firma führt in den Katalog.
+    assert.match(await kalk.locator('.pb-wer a',{hasText:'Hersteller B'}).getAttribute('href'),/herstellerkatalog\.html\?id=f1111111-/);
+    assert.equal(await page.locator('.pb-karte',{has:page.locator('h2',{hasText:'Parkett, vollflächig geklebt'})}).locator('a.pb-knopf,.pb-wer a').count(),0,'Leistung ohne Firma: kein Kontakt');
     await kalk.locator('h2 a').click();
     const box=page.locator('.pb-box',{has:page.locator('h2',{hasText:'Hersteller'})});
     await box.waitFor();
@@ -278,6 +279,21 @@ test('Im Rahmen (Reiter in Work): kein Rücksprung, keine zweite Überschrift, d
         assert.deepEqual([await hoch.getAttribute('href'),await hoch.getAttribute('target')],['./produktbibliothek.html?neu=unterlagen&projekt='+P1,'_top'])}
       assert.equal(await f.locator('a[href^="./app/"]').count(),0);
     }
+    // Auf dem Telefon steht die Werkzeugzeile untereinander: nichts liegt übereinander, nichts ragt hinaus.
+    await page.setViewportSize({width:390,height:844});
+    for(const [id,teile] of [['#p',['.pb-actions','.pb-gruppe-suche input','[data-filter]','.pb-pills','.pb-zahl','.pb-karte']],['#h',['.pb-actions','.pb-gruppe-suche input','.pb-pills','.pb-zahl','.hk-karte']]]){
+      await page.locator(id).evaluate(r=>{r.style.width='390px';r.style.height='844px'});
+      const f=page.frameLocator(id);await f.locator(teile.at(-1)).first().waitFor();
+      const kaesten=await f.locator('html').evaluate((h,t)=>t.map(s=>{const r=document.querySelector(s).getBoundingClientRect();return [s,r.left,r.top,r.right,r.bottom].map(x=>typeof x==='number'?Math.round(x):x)}),teile);
+      for(const [i,a] of kaesten.entries()){
+        assert.ok(a[1]>=0&&a[3]<=390&&a[3]-a[1]>40,id+' ragt hinaus oder ist zu schmal: '+a);
+        for(const b of kaesten.slice(i+1))assert.ok(a[3]<=b[1]||b[3]<=a[1]||a[4]<=b[2]||b[4]<=a[2],id+' liegt übereinander: '+a+' / '+b);
+      }
+    }
+    // Eine Firma behält die ganze Breite, und keine Bezeichnung läuft in ihren Wert.
+    const firma=page.frameLocator('#h').locator('.hk-karte').first();
+    assert.ok((await firma.boundingBox()).width>300);
+    assert.deepEqual(await firma.locator('dt').evaluateAll(l=>l.filter(d=>{const r=document.createRange();r.selectNodeContents(d);return r.getBoundingClientRect().right>d.nextElementSibling.getBoundingClientRect().left}).map(d=>d.textContent)),[]);
     assert.deepEqual(fehler,[]);
   }finally{await ctx.close()}
 });

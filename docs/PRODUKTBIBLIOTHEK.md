@@ -4,13 +4,17 @@ Werkzeuge › Produktbibliothek und im Projekt der Reiter «Produkte» in Work.
 
 ## Wozu
 
-Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbeläge, Decken, Fassade, Fenster und Türen, Sanitär, Spiegel, Heizkörper, Kamine und Öfen, Licht, Schalter und Steckdosen, Beschläge und Sonstiges. Jedes Produkt hängt an seiner Firma im Herstellerkatalog; Karte und Produktblatt zeigen deren Kontakt.
+Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbeläge, Decken, Fassade, Fenster und Türen, Sanitär, Spiegel, Heizkörper, Kamine und Öfen, Licht, Schalter und Steckdosen, Beschläge und Sonstiges. Jedes Produkt hängt an seiner Firma im Herstellerkatalog; von der Karte aus lässt sie sich anrufen oder anschreiben.
 
 ## Ansichten
 
-- **Bibliothek**: Karten mit Preis und Herkunft, Suche und Kategorien. In einer großen Kategorie steht darunter eine zweite Zeile mit den Arten, etwa WC, Waschtisch und Badewanne.
+- **Bibliothek**: Karten mit Bild, Hersteller und Preis, Suche und Kategorien. In einer großen Kategorie steht darunter eine zweite Zeile mit den Arten, etwa WC, Waschtisch und Badewanne. Auf dem Telefon liegen Preisquelle, Projekt, Sortierung und Archiv hinter «Filter».
 - **Produktblatt**: technische Daten mit der Seite im Datenblatt, Dokumente, Preise, «Verwendet in» (Projekte) und «Kennwerte aus eigenen Projekten» (aus Kostenberechnungen und Angeboten der Vergaben).
 - **Im Projekt** (Reiter «Produkte»): nur, was für dieses Projekt ausgewählt ist.
+
+Ein Tipp auf die Karte öffnet das Produktblatt, der Name der Firma ihren Eintrag im Herstellerkatalog. Ein Hinweis steht dort nur, wo etwas zu tun ist, etwa «Datenblatt fehlt» oder «Spanne × 2,5: Umfang prüfen».
+
+Unter den Produkten stehen die **Leistungen**, etwa Zementestrich oder Doppelboden, mit den Preisen aus den Kostenberechnungen des Büros. Ihr Bild ist ein Beispiel und sagt es auch: «Beispielbild». Ein eigenes Foto tritt an seine Stelle.
 
 Hat ein Produkt mehrere Fotos, steht auf der Karte das neueste. Auf dem Produktblatt holt «Dieses Foto auf der Karte zeigen» ein anderes nach vorn. Dasselbe Foto nehmen Mustermappe, Modell und Pages, solange dort niemand ein anderes gewählt hat.
 
@@ -43,7 +47,7 @@ Ein Datenblatt nennt die Leistung meist bei 75/65 °C. Eine Wärmepumpe arbeitet
 
 ## Preise
 
-Jeder Preis trägt Art, Stand und Quelle: Listenpreis Material, Angebot Material, Angebot eingebaut, Ansatz Kostenberechnung oder Abrechnung, mit Einheit (m², m, m³, St, psch, kg, t, h) und, wo bekannt, Kostengruppe und Projekt. Ein Ansatz, der in mehreren alten Kostenberechnungen gleich steht, zählt als eine Quelle. «Preis eintragen» legt einen neuen Preis an; frühere bleiben stehen. Hat ein Produkt keinen eigenen Preis, zeigt die Karte, was das Büro für dieselbe Familie angesetzt oder bezahlt hat; Listenpreise anderer Produkte stehen nur auf dem Produktblatt, zum Aufklappen.
+Jeder Preis trägt Art, Stand und Quelle: Listenpreis Material, Angebot Material, Angebot eingebaut, Ansatz Kostenberechnung oder Abrechnung, mit Einheit (m², m, m³, St, psch, kg, t, h) und, wo bekannt, Kostengruppe und Projekt. Ein Ansatz, der in mehreren alten Kostenberechnungen gleich steht, zählt als eine Quelle. «Preis eintragen» legt einen neuen Preis an; frühere bleiben stehen. Auf der Karte stehen Beträge ab 100 € ohne Cent, auf dem Produktblatt genau. Hat ein Produkt keinen eigenen Preis, zeigt die Karte in Grau, was das Büro für dieselbe Familie angesetzt oder bezahlt hat; Listenpreise anderer Produkte stehen nur auf dem Produktblatt, zum Aufklappen.
 
 ## Für ein Projekt auswählen und freigeben
 

@@ -66,6 +66,8 @@ await pruefe('Noch einmal dasselbe: nichts doppelt. Was ein Mensch geprüft hat,
 await pruefe('Suchen findet den Eintrag mit Angaben, Preis und Dokumenten; ein fremder Pfad wird nicht eingetragen', async () => {
   const r = await t.searchProducts({ query: 'falte ' + marke, kategorie: 'kamine' }); assert.equal(r.anzahl, 1);
   assert.deepEqual([r.produkte[0].preise_netto[0].betrag, r.produkte[0].dokumente.length, r.produkte[0].stand], [1240, 3, 'geprüft']);
+  // Mit Bildern: eine Adresse, hinter der wirklich das Foto der Karte liegt, ohne Anmeldung.
+  const b = await t.searchProducts({ query: 'falte ' + marke, bilder: true }), f = await fetch(b.produkte[0].bild); assert.ok(f.ok); assert.deepEqual(Buffer.from(await f.arrayBuffer()), inhalt['Falte.jpg']); assert.equal(r.produkte[0].bild, undefined);
   const andere = crypto.randomUUID(), r2 = await sb.from('office_produkt_ablage').insert({ dokument_id: crypto.randomUUID(), produkt_id: id, art: 'bild', name: 'x.jpg', storage_path: [andere, id, crypto.randomUUID() + '.jpg'].join('/') }).select('name'); assert.ok(r2.error, 'nur unter dem eigenen Pfad');
 });
 
