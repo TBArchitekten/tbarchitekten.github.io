@@ -10,7 +10,7 @@ import {leitung} from '../supabase/functions/office-notizbuch-ai/anfrage.mjs';
 await import('../supabase/functions/_office/notizbuch-kern.js');const K=globalThis.TBA_NOTIZBUCH_KERN;
 const A='a1000000-0000-4000-8000-0000000000a1',B='b2000000-0000-4000-8000-0000000000b2',T='11000000-0000-4000-8000-000000000001',N='11000000-0000-4000-8000-00000000000f';
 const TEXT='## Hinein\n\nEine *Schwelle* ist kein [Hindernis](https://hefte.example/schwelle).\n\n> Wer eintritt, lässt etwas zurück.\n\n- Eine Bank\n- Ein Licht\n\n***\n\n1987. war ein Jahr.';
-const server=(mehr={})=>neuerServer({texte:[{id:T,titel:'Die Schwelle',autor:'Ada Beispiel',jahr:'1911',kurz:'Über das Hineingehen.',warum:'Kurz.',inhalt:TEXT,created_by:A,...mehr}],mitglieder:[{user_id:A,display_name:'Ada',is_active:true},{user_id:B,display_name:'Ben',is_active:true}]});
+const server=(mehr={})=>neuerServer({uhr:'2027-01-02T09:00:00Z',texte:[{id:T,titel:'Die Schwelle',autor:'Ada Beispiel',jahr:'1911',kurz:'Über das Hineingehen.',warum:'Kurz.',inhalt:TEXT,created_by:A,...mehr}],mitglieder:[{user_id:A,display_name:'Ada',is_active:true},{user_id:B,display_name:'Ben',is_active:true}]});
 const mitZaehler=(sb,erlaubt=true)=>({...sb,gezaehlt:0,rpc:async function(){this.gezaehlt++;return {data:erlaubt,error:null}}});
 const antwort=(wert,mehr={})=>new Response(JSON.stringify({status:'completed',usage:{input_tokens:100,output_tokens:50},output:[...(mehr.output||[]),{type:'message',content:[{type:'output_text',text:JSON.stringify(wert)}]}]}),{status:200});
 // Eine KI, die übersetzt, indem sie jedem Satz ein Zeichen voranstellt: So sieht man, was ankam und wohin es ging.
