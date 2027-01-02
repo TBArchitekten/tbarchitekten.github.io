@@ -49,6 +49,7 @@ on:
       - 'tests/local/office-abfragen.local.mjs'
       - 'tests/local/office-verbundene-apps.local.mjs'
       - 'tests/local/office-produkte-konnektor.local.mjs'
+      - 'tests/local/office-notizbuch-konnektor.local.mjs'
       # Jede Seite und jede Funktion stellt Abfragen (office-abfragen.local.mjs)
       - '*.js'
       - 'app/**.js'
@@ -505,3 +506,5 @@ jobs:
           node tests/local/office-verbundene-apps.local.mjs
       - name: Products from a chat into the library (real REST and storage; the connector's own code, signed uploads, called twice)
         run: node tests/local/office-produkte-konnektor.local.mjs
+      - name: The member's own Notizbuch for the assistants (real REST and rights; the connector's own code)
+        run: node tests/local/office-notizbuch-konnektor.local.mjs

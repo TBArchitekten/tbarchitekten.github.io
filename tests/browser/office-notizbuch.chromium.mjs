@@ -85,6 +85,18 @@ test('Was am Telefon markiert ist, steht gleich darauf am Rechner, und umgekehrt
   for(const g of [rechner,telefon,neu]){assert.deepEqual(g.fehler,[]);await g.zu()}
 });
 
+test('Hebt ein Telefon die Auswahl beim Antippen auf, gilt trotzdem, was ausgewählt war: einmal, mit und ohne Klick danach',async()=>{
+  const server=neuerServer({texte:TEXTE,mitglieder:MITGLIEDER}),a=await geraet(server,{adresse:'?text='+id(1),telefon:true}),l=server.DB.office_notizbuch_marken;
+  // So wie der Finger: aufsetzen, die Auswahl ist weg, loslassen; der Klick kommt spät oder gar nicht.
+  const tippe=(name,klickNach)=>a.page.evaluate(async([name,nach])=>{
+    const b=[...document.querySelectorAll('.nb-wahl button')].find(x=>x.textContent===name),e=t=>b.dispatchEvent(new PointerEvent(t,{pointerType:'touch',pointerId:7,bubbles:true,cancelable:true})),warte=ms=>new Promise(ok=>setTimeout(ok,ms));
+    e('pointerdown');getSelection().removeAllRanges();await warte(60);e('pointerup');if(nach!==null){await warte(nach);b.click()}
+  },[name,klickNach]);
+  await waehle(a.page,'nicht mehr draußen');await a.page.waitForSelector('.nb-wahl:not([hidden])');await tippe('Markieren',null);await bis(()=>l.length===1,'ohne Klick markiert');assert.equal(l[0].zitat,'nicht mehr draußen');
+  await waehle(a.page,'Ein Haus beginnt');await a.page.waitForSelector('.nb-wahl:not([hidden])');await tippe('Kommentieren',250);await a.page.waitForSelector('.nb-karte textarea');await a.page.waitForTimeout(600);
+  assert.deepEqual([l.map(m=>m.zitat),await a.page.locator('.nb-karte').count(),a.fehler],[['nicht mehr draußen','Ein Haus beginnt'],1,[]]);assert.equal(await a.page.locator('.nb-wahl').isHidden(),true);await a.zu();
+});
+
 test('Am Rechner steht jeder Kommentar auf der Höhe seiner Stelle, am Telefon unter dem Absatz; Schrift und Größe bleiben auf dem Gerät',async()=>{
   const lang1='Ein Absatz, der lang genug ist, damit zwei Stellen weit auseinander liegen. '.repeat(14)+'Hier unten steht die zweite Stelle.',server=neuerServer({texte:[{id:id(1),titel:'Lang',inhalt:'Anfang mit der ersten Stelle. '+lang1}],mitglieder:MITGLIEDER}),a=await geraet(server,{adresse:'?text='+id(1)});
   for(const [w,k] of [['ersten Stelle','oben'],['zweite Stelle','unten']]){await a.page.evaluate(w=>{const e=[...document.querySelectorAll('.nb-inhalt [data-a]')][0];scrollTo(0,w==='oben'?0:e.getBoundingClientRect().bottom+scrollY-400)},k);await waehle(a.page,w);await a.page.waitForSelector('.nb-wahl:not([hidden])');await knopf(a.page,'Kommentieren');const k1=await a.page.evaluate(()=>{const k=document.querySelector('.nb-karte').getBoundingClientRect(),m=[...document.querySelectorAll('mark.gewaehlt')].at(-1).getBoundingClientRect();return {daneben:k.left>m.right,hoehe:Math.abs(k.top-m.top),ganz:k.bottom<=innerHeight&&k.top>=0}});assert.ok(k1.daneben&&k1.hoehe<40&&k1.ganz,JSON.stringify(k1));await a.page.locator('.nb-karte textarea').fill('Kommentar '+k);await a.page.locator('.nb-karte [data-zu]').click()}

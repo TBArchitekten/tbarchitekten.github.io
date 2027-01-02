@@ -99,6 +99,7 @@ TBA Office ist die interne Seite von Titus Bernhard Architekten (GitHub Pages, �
 **Mein Notizbuch** (`notizbuch.html`, `docs/NOTIZBUCH.md`, Technik `docs/technik/NOTIZBUCH.md`, seit 02.01.2027)
 - **Lesen:** Texte für das Büro oder nur für eine Person (`office_notizbuch_texte`); Stellen markieren und kommentieren, am Rechner am Rand, am Telefon unter dem Absatz; weiterlesen, wo man war. **Buch:** alles Festgehaltene nach Tagen, dazu eigene Gedanken. **Gespräche** mit Sofia (`office-notizbuch-ai`), die ihre Aussagen mit Absätzen belegt.
 - Markierungen, Kommentare, Gedanken, Stand und Gespräche sieht nur die Person, kein Admin und nicht der Dienst. Eine Markierung lässt sich einzeln dem Büro zeigen. Gesichert wird sofort in der Datenbank, auf anderen Geräten steht es gleich darauf (Realtime); ohne Netz wartet es auf dem Gerät.
+- Der eigene Assistent (`read_notizbuch`, `note_to_notizbuch` als Karte) und der Claude-Connector (`search_notebook`, `read_notebook_text`, `add_notebook_thought`, `add_notebook_text`) schlagen darin nach und legen etwas hinein, nur mit der Sitzung der Person und nur ihr Eigenes (`_office/notizbuch-werkzeug.mjs`).
 - Ein anderes Notizbuch ist das der Leitidee: Es gehört dem Projekt und seinem Team.
 
 **Projektwissen** (`docs/PROJEKTWISSEN.md`)

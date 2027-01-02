@@ -36,7 +36,7 @@ function bibliothek(N,host){
 // ---------- Der Leser ----------
 const GROESSEN=[15,16,17,18,19.5,21,23,26],SCHRIFT='tba-notizbuch-schrift',ANTIQUA='tba-notizbuch-antiqua',antiqua=()=>{try{return localStorage.getItem(ANTIQUA)==='1'}catch{return false}},liesGroesse=()=>{try{const n=+localStorage.getItem(SCHRIFT);return n>=0&&n<GROESSEN.length&&localStorage.getItem(SCHRIFT)!==null?n:3}catch{return 3}};
 async function leser(N,host,id,{marke='',absatz=null}={}){
-  const {V,I}=N;let tot=false,d=null,wahl=null,zieht=false,karte=null,uhr=0,standUhr=0,zuletzt=-1,fremdeZeigen=true;
+  const {V,I}=N;let tot=false,d=null,wahl=null,griff=null,zieht=false,karte=null,uhr=0,standUhr=0,zuletzt=-1,fremdeZeigen=true;
   host.innerHTML='<p class="meta nb-laedt">Der Text wird geholt …</p>';
   try{d=await V.inhalt(id)}catch(e){console.warn('Text',e);if(!tot)host.innerHTML='<div class="pb-banner warn">Der Text ist gerade nicht erreichbar. <button type="button" class="btn-link" data-nochmal>Noch einmal</button></div>';host.onclick=x=>{if(x.target.closest('[data-nochmal]'))N.geh({text:id,ersetzen:true})};return {schliesse(){tot=true}}}
   if(tot)return {schliesse(){}};
@@ -84,7 +84,7 @@ async function leser(N,host,id,{marke='',absatz=null}={}){
     const z=K.zurecht(l,bl);return z.length?{stellen:z,r:r.getBoundingClientRect()}:null;
   }
   function zeigeLeiste(){
-    if(tot)return;const w=zieht?null:ausgewaehlt();if(!w){if(!leiste.hidden&&!zieht){leiste.hidden=true;wahl=null}return}
+    if(tot||griff)return;const w=zieht?null:ausgewaehlt();if(!w){if(!leiste.hidden&&!zieht){leiste.hidden=true;wahl=null}return}
     wahl=w.stellen;leiste.hidden=false;if(grob()||innerWidth<700){leiste.style.cssText='';return}
     const b=leiste.offsetWidth,h=leiste.offsetHeight,oben=w.r.top-h-10;leiste.style.left=Math.max(10,Math.min(innerWidth-b-10,w.r.left+w.r.width/2-b/2))+'px';leiste.style.top=Math.max(64,Math.min(innerHeight-h-10,oben<64?w.r.bottom+10:oben))+'px';
   }
@@ -94,9 +94,12 @@ async function leser(N,host,id,{marke='',absatz=null}={}){
     const v=K.verschmelze(stellen,eigen()),alt=v.id?V.marken.get(v.id):null,z={id:v.id||V.neueId(),text_id:id,stellen:v.stellen,zitat:K.zitat(v.stellen,bl).slice(0,20000),kommentar:v.kommentar,geteilt:v.geteilt,created_at:alt?.created_at};
     for(const x of v.weg)V.markeWeg(x);V.marke(z);zeichne();return z.id;
   }
-  // Der Knopf darf die Auswahl nicht nehmen, bevor er weiß, was ausgewählt war.
-  leiste.addEventListener('pointerdown',e=>e.preventDefault());
-  leiste.addEventListener('click',e=>{const t=e.target.closest('[data-tu]')?.dataset.tu,l=wahl||ausgewaehlt()?.stellen;if(!t||!l)return;weg();if(t==='sofia')return N.sofia.frage({stellen:l,zitat:K.zitat(l,bl)});const m=markiere(l);if(t==='kommentar')oeffneKarte(m,{schreiben:true})});
+  /* Der Knopf darf die Auswahl nicht nehmen, bevor er weiß, was ausgewählt war: Ein Telefon hebt sie beim Antippen auf, manches schickt danach auch keinen Klick.
+     Deshalb gilt, was beim Aufsetzen des Fingers ausgewählt war, und bleibt der Klick aus, zählt das Loslassen. */
+  const tuEs=(t,l)=>{clearTimeout(griff?.uhr);griff=null;if(!t||!l){ausDerRuhe();return}weg();if(t==='sofia')return N.sofia.frage({stellen:l,zitat:K.zitat(l,bl)});const m=markiere(l);if(t==='kommentar')oeffneKarte(m,{schreiben:true})},knopf=e=>e.target.closest('[data-tu]')?.dataset.tu;
+  leiste.addEventListener('pointerdown',e=>{e.preventDefault();clearTimeout(griff?.uhr);griff={t:knopf(e),l:wahl||ausgewaehlt()?.stellen,uhr:setTimeout(()=>{griff=null;ausDerRuhe()},1500)}});
+  leiste.addEventListener('pointerup',e=>{if(!griff||e.pointerType!=='touch')return;const {t,l,uhr}=griff;clearTimeout(uhr);griff.uhr=setTimeout(()=>tuEs(t,l),350)});
+  leiste.addEventListener('click',e=>tuEs(knopf(e),griff?.l||wahl||ausgewaehlt()?.stellen));
 
   // ---------- Die Karte zu einer Markierung ----------
   function schliesseKarte(){if(!karte)return;const k=karte;karte=null;clearTimeout(k.uhr);k.sichere?.();k.el.remove();zeichne()}

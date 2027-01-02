@@ -9,10 +9,10 @@ export function neuerServer({texte=[],mitglieder}){
   const melde=(table,eventType,neu,alt,person)=>{for(const g of geraete)if(!g.ab&&(eventType==='DELETE'||darf(table,neu,g.ich)))void g.page.evaluate(e=>window.__gemeldet?.(e),{table,eventType,new:kopie(neu)||{},old:alt||{}}).catch(()=>{})};
   function bediene(a,ich){
     const {t,op}=a,l=DB[t];if(!l)return {data:null,error:{code:'PGRST205',message:'Could not find the table '+t}};anfragen.push({t,op,ich});
-    const sieht=l.filter(z=>darf(t,z,ich)),passt=z=>a.f.every(([k,c,v])=>k==='eq'?z[c]===v:k==='neq'?z[c]!==v:k==='in'?v.includes(z[c]):true),einmal=t===T+'stand'?['person','text_id']:t===T+'nachrichten'?['gespraech_id','kennung','wer']:['id'];let aus;
+    const sieht=l.filter(z=>darf(t,z,ich)),wie=(z,c,v)=>String(z[c]??'').toLowerCase().includes(v.replace(/^%|%$/g,'').toLowerCase()),passt=z=>a.f.every(([k,c,v])=>k==='eq'?z[c]===v:k==='neq'?z[c]!==v:k==='in'?v.includes(z[c]):k==='ilike'?wie(z,c,v):k==='or'?c.split(',').some(x=>{const q=/^(\w+)\.ilike\.(.*)$/.exec(x);return wie(z,q[1],q[2])}):true),einmal=t===T+'stand'?['person','text_id']:t===T+'nachrichten'?['gespraech_id','kennung','wer']:['id'];let aus;
     if(op==='insert'||op==='upsert'){
       aus=[];for(const w of [].concat(a.wert)){
-        const z={...(PERSON.has(t)?{person:ich}:{}),...w},da=l.find(x=>einmal.every(k=>x[k]===z[k]));if(PERSON.has(t)&&z.person!==ich||z.text_id&&!DB[T+'texte'].some(x=>x.id===z.text_id&&darf(T+'texte',x,ich)))return {data:null,error:{code:'42501',message:'new row violates row-level security policy'}};
+        const z={...(PERSON.has(t)?{person:ich}:{}),...(t===T+'texte'?{id:globalThis.crypto.randomUUID(),created_by:ich,eigen:null}:{}),...w},da=l.find(x=>einmal.every(k=>x[k]===z[k]));if(PERSON.has(t)&&z.person!==ich||z.text_id&&!DB[T+'texte'].some(x=>x.id===z.text_id&&darf(T+'texte',x,ich)))return {data:null,error:{code:'42501',message:'new row violates row-level security policy'}};
         if(da){if(op==='insert'||da.person&&da.person!==ich)return {data:null,error:{code:op==='insert'?'23505':'42501',message:'duplicate key'}};if(!a.opt?.ignoreDuplicates){Object.assign(da,z,{created_at:da.created_at,updated_at:jetzt()});melde(t,'UPDATE',da,{},ich)}aus.push(da);continue}
         const n={created_at:jetzt(),...z,updated_at:jetzt()};if(t===T+'nachrichten')n.nr=++nr;if(t===T+'texte')Object.assign(n,{woerter:n.inhalt.split(/\s+/).length,archiviert:false,...(n.art?{}:{art:'eigen'})});l.push(n);aus.push(n);melde(t,'INSERT',n,{},ich);
       }
@@ -29,6 +29,11 @@ export function neuerServer({texte=[],mitglieder}){
       await page.exposeFunction('__server',a=>g.ab?{riss:true}:bediene(a,ich));await page.addInitScript(u=>{window.__uid=u},ich);if(vorher)await vorher(page,g);await page.goto(root+adresse);g.zu=async()=>{geraete.delete(g);await ctx.close()};return g;
     }};
 }
+// Dasselbe ohne Browser: So fragen die Werkzeuge der Assistenten, mit der Sitzung einer Person.
+export const sitzung=(server,ich)=>({from:t=>{
+  const a={t,op:'select',f:[],ordnung:[],von:null,bis:null,eine:null,spalten:null},b={};for(const op of ['insert','update','upsert'])b[op]=(wert,opt)=>{a.op=op;a.wert=wert;a.opt=opt;return b};
+  b.select=s=>{a.spalten=s||'*';return b};for(const k of ['eq','neq','in','ilike'])b[k]=(c,v)=>{a.f.push([k,c,v]);return b};b.or=x=>{a.f.push(['or',x]);return b};b.order=(c,o)=>{a.ordnung.push([c,o?.ascending!==false]);return b};
+  b.limit=n=>{a.von=0;a.bis=n-1;return b};b.range=(v,e)=>{a.von=v;a.bis=e;return b};b.single=()=>{a.eine='genau';return b};b.maybeSingle=()=>{a.eine='eine';return b};b.then=(ja,nein)=>Promise.resolve().then(()=>server.bediene(a,ich)).then(ja,nein);return b}});
 // Was im Browser an die Stelle von supabase-js tritt: Es schickt jede Anfrage an den Server oben.
 export const KLIENT=`(()=>{
   const ich=window.__uid,session={access_token:'fake',expires_at:Math.floor(Date.now()/1000)+3600,user:{id:ich,email:'person@fixture.invalid'}},hoerer=[];

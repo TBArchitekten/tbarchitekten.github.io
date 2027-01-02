@@ -16,7 +16,7 @@ Alles im Office gehört zu einem Projekt und seinem Team. Das **Projektteam** si
 - Kostenberechnung, Kostenvergleich, Vergaben, Kostenverfolgung;
 - Mustermappe, Pages.
 
-Privat bleiben: eigene Aufgaben, der eigene Kalender, das eigene Skizzenbuch, die Threads und das Gespräch mit dem eigenen Assistenten.
+Privat bleiben: eigene Aufgaben, der eigene Kalender, das eigene Skizzenbuch, «Mein Notizbuch», die Threads und das Gespräch mit dem eigenen Assistenten.
 
 - **Projektleitung**: zusätzlich
   - Pläne ausgeben und Entscheidungen festhalten;
@@ -39,6 +39,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, das eigene Skizzenbuch, di
 - die Muster: Terminpläne, Muster-Planner, Muster-Kostenberechnung, Bürovorlagen des Projektstarts;
 - Produktbibliothek und Herstellerkatalog;
 - Leistungsverzeichnis, Machbarkeit, Vorschriften, das eigene Skizzenbuch;
+- «Mein Notizbuch»: Texte zum Lesen, Markieren und Besprechen; was jemand darin festhält, gehört nur dieser Person;
 - «Das Büro nach Wochen» und die Übersicht des Controllings;
 - das Handbuch: alle Anleitungen in einem Buch.
 
@@ -401,6 +402,7 @@ Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
 - Die Änderungen in Planner, Terminplan, Listen, Desktop, Kostenberechnung, Kostenvergleich, Vergabe und Produkten (Projekt-Ereignisse der letzten 180 Tage).
 - Die Hinweise von «Fristen prüfen».
 - Eigener Kalender und eigene Aufgaben.
+- «Mein Notizbuch» der Person, wenn sie danach fragt: Markierungen, Kommentare, Gedanken, Gespräche mit Sofia und die Texte.
 - Alle Anleitungen des Office.
 
 ### Was der Assistent vorschlägt
@@ -414,6 +416,7 @@ Alles, was er im Projekt ändern würde, zeigt er als Karte. Erst die Bestätigu
 - «Frist passt so»;
 - Entwurf einer Mail;
 - Kontaktzeiten;
+- ein Gedanke für das eigene Notizbuch;
 - ein Wunsch an das Büro.
 
 Eigene Aufgaben und Termine legt er auf ausdrücklichen Wunsch direkt an, mit Rückgängig.

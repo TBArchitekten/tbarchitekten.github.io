@@ -14,7 +14,7 @@ test('Romy uses the existing Window attachment UI, not a new picker',()=>{
   assert.ok(app.includes("const attachments=files.length?await uploadChatFiles(files):[]"));
   assert.ok(!app.includes("if(OFFICE&&pendingChatFiles.length)"));
   assert.ok(app.includes("Array.isArray(m.metadata?.attachments)?m.metadata.attachments:[]"));
-  assert.ok(html.includes('app.js?v=office103'));
+  assert.ok(html.includes('app.js?v=office104'));
   new Function(app);
 });
 

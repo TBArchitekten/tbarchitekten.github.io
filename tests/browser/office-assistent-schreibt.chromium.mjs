@@ -137,6 +137,23 @@ test('Wish: the card says who sees it; confirming writes one wish with the membe
   }finally{await page.close()}
 });
 
+test('Notizbuch: the card shows the thought and says it is private; it can be changed, and confirming writes it once',async()=>{
+  const {page,errors}=await boot({});
+  try{
+    const text=await offer(page,{kind:'notizbuch_gedanke',action:'create',request_id:'77000000-0000-4000-8000-000000000001',gedanke:'Die Tür spricht.\nDie Wand schweigt.'});
+    assert.match(text,/In dein Notizbuch/);assert.match(text,/Die Tür spricht\.\s+Die Wand schweigt\./);
+    assert.match(text,/Erst mit deiner Bestätigung steht es dort\./);assert.match(text,/Nur für dich, in «Mein Notizbuch» unter «Buch»\./);
+    await page.click('#proposalEdit');await page.fill('#gedankeText','Die Tür spricht, die Wand schweigt.');await page.click('#proposalEditSave');await page.waitForSelector('#proposalConfirm');
+    await page.evaluate(()=>{window.__writes=[]});
+    await page.click('#proposalConfirm');
+    await page.waitForTimeout(400);
+    const writes=await page.evaluate(()=>window.__writes.filter(w=>w.table==='office_notizbuch_eintraege'));
+    assert.deepEqual(writes.map(w=>[w.op,w.value]),[['upsert',{id:'77000000-0000-4000-8000-000000000001',art:'text',inhalt:'Die Tür spricht, die Wand schweigt.'}]]);
+    assert.match(await page.evaluate(()=>document.body.innerText),/Steht in deinem Notizbuch, unter «Buch»\./);
+    assert.deepEqual(errors,[]);
+  }finally{await page.close()}
+});
+
 test('Way of working: a confirmed rule goes to the server, based on what the server has, and says where it counts',async()=>{
   const {page,errors}=await boot({isabella_preferences:[{value:{behaviorRules:['Kurz antworten.'],curiosityEnabled:true}}]});
   try{

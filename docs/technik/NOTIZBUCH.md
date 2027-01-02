@@ -29,5 +29,10 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/NOTIZBUCH.
 - Absätze zählt sie ab eins und schreibt `[[14]]`; `antwortHtml()` macht daraus Knöpfe und lässt Nummern weg, die es nicht gibt.
 - Ein langes Buch geht nicht ganz mit: `auswahl()` nimmt Überschriften, die Umgebung der Stelle und Absätze mit Worten der Frage.
 
+**Für die Assistenten**
+- `supabase/functions/_office/notizbuch-werkzeug.mjs`: `nachschlagen()` (ohne Worte das Neueste, mit Worten Markierungen, Gedanken, Gespräche und der Wortlaut der Texte) und `textLesen()` (Absätze mit Nummern, in Teilen, mit den eigenen Markierungen). Es liest mit der Sitzung der Person und holt nur das Eigene; was andere zeigen, bleibt auf der Seite.
+- Der eigene Assistent: `read_notizbuch` geht über `office-werkzeug-lesen` (`werkzeug: "notizbuch"`); `note_to_notizbuch` ist eine Karte (`notizbuch_gedanke`), die `app/app.js` nach der Bestätigung schreibt, mit der Kennung des Vorschlags. Claude: `office-mcp/office-notizbuch.mjs`.
+- Kommt etwas Neues ins Buch (Bilder, Skizzen, Themen), gehört es auch in `nachschlagen()`.
+
 **Prüfen**
-- `tests/office-notizbuch-kern.test.mjs`, `tests/office-notizbuch-ai.test.mjs`, `tests/sql/office-notizbuch-acceptance.sql` und `tests/browser/office-notizbuch.chromium.mjs`: mehrere Geräte und zwei Personen vor einem nachgebauten Server (`fixtures/notizbuch-server.mjs`).
+- `tests/office-notizbuch-kern.test.mjs`, `tests/office-notizbuch-ai.test.mjs`, `tests/office-notizbuch-werkzeuge.test.mjs`, `tests/local/office-notizbuch-konnektor.local.mjs` (mit echter Datenbank), `tests/sql/office-notizbuch-acceptance.sql` und `tests/browser/office-notizbuch.chromium.mjs`: mehrere Geräte und zwei Personen vor einem nachgebauten Server (`fixtures/notizbuch-server.mjs`).

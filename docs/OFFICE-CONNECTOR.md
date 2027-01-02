@@ -20,6 +20,7 @@ Das eigene Passwort muss gesetzt sein; mit dem Startpasswort geht es nicht. Beim
 - **Baurecht:** «Welche Rettungswege braucht das Projekt?», «Prüfe das Haus», «Fristen, wenn wir am 11.01.2027 einreichen», «Was sagt Art. 6 Abs. 5 BayBO?». Claude antwortet mit den Sätzen und dem Wortlaut des Werkzeugs «Vorschriften», für Land und Gebäudeklasse des Projekts, mit Fundstelle und Fassung. Ist das Office die Regeln für das Haus schon durchgegangen, antwortet Claude mit diesem Ergebnis: was zu klären ist, was gilt und welche Angabe fehlt.
 - **Urteile:** «Was sagt der VGH zu Abstandsflächen?», «Neue Urteile zu § 34 BauGB». Claude sucht in den amtlichen Datenbanken von Bayern und Bund und nennt Gericht, Datum, Aktenzeichen und Link.
 - **Produktbibliothek:** «Welche Waschtischmischer haben wir?», «Haben wir einen Kaminofen unter 100 kg?». Claude nennt technische Daten, Nettopreise und den Link zum Produktblatt, auf Wunsch auch einen Link zum Foto.
+- **Ihr Notizbuch:** «Was hatte ich bei Loos markiert?», «Lies mit mir «Brücke und Tür» ab Absatz 7.» Claude findet Markierungen, Kommentare, Gedanken und Gespräche mit Sofia, liest die Texte mit ihren Absatznummern und nennt den Link. Das sieht es nur bei der Person, der es gehört.
 - **Eigene Termine** und eigene Aufgaben.
 
 ## Was Claude im Office schreiben darf
@@ -29,6 +30,7 @@ Das eigene Passwort muss gesetzt sein; mit dem Startpasswort geht es nicht. Beim
 - Eine Entscheidung der Bauherrschaft **vorschlagen**: Sie steht dann als Vorschlag in der Entscheidungsliste, mit Fundstelle, und unter «Braucht Sie» bei der Projektleitung. Entscheiden kann Claude nicht.
 - Einen Beschluss der Projektleitung zur eigenen Planung festhalten, wenn die Projektleitung ihn getroffen hat.
 - Produkte in die Bibliothek aufnehmen, mit Datenblatt, Fotos, Preis und Hersteller: «Nimm das in die Produktbibliothek auf.» Sie kommen als «Entwurf»; geprüft wird im Office.
+- Einen Gedanken ins eigene Notizbuch schreiben («Schreib das in mein Notizbuch») und einen Text zum Lesen hinzufügen: nur für die Person oder, wenn er frei von Rechten ist, für das Büro.
 
 Gelöscht wird nichts.
 
@@ -54,11 +56,12 @@ Für einen Assistenten außerhalb des Büros, der nur die Muster sehen soll, gib
 
 ## Technik
 
-- Server: `supabase/functions/office-mcp` (Streamable HTTP, ohne Sitzung), Werkzeuge in `office-tools.mjs`, `office-wissen.mjs`, `office-akte.mjs`, `office-produkte.mjs`. Claude liest, was die Person sieht, auch Dokumente.
+- Server: `supabase/functions/office-mcp` (Streamable HTTP, ohne Sitzung), Werkzeuge in `office-tools.mjs`, `office-wissen.mjs`, `office-akte.mjs`, `office-produkte.mjs`, `office-notizbuch.mjs`. Claude liest, was die Person sieht, auch Dokumente.
 - Anmeldung: OAuth 2.1 über Supabase Auth. Ohne Token antwortet die Funktion mit 401 und `WWW-Authenticate: Bearer resource_metadata="…/office-mcp/.well-known/oauth-protected-resource"`. Das Token ist das JWT der Person, alles läuft unter ihren Regeln (RLS). Nur aktive Mitglieder mit eigenem Passwort. Zustimmungsseite: `oauth-consent.html`.
 - Lesen: `overview`, `list_projects`, `project_context`, `list_deadlines`, `search_files`, `read_file` (seitenweise: PDF, Word, Excel, E-Mails, Text; gespeichert wird nichts), `list_tasks` (`today`, `week`, `open`, `done_recent`; `mine`), `list_events` (höchstens 120 Tage), `open_project`, `open_topic`, `read_page`, `search_knowledge`, `read_contribution`, `search_akte`, `search_vorschriften`, `read_vorschrift` (Baurecht aus den Tabellen von «Vorschriften», `docs/technik/VORSCHRIFTEN.md`), `search_rechtsprechung` (Urteile, über die Funktion `office-rechtsprechung`), `search_products` (mit `bilder` je Treffer die Adresse des Fotos der Karte, eine Stunde gültig), `turn_diagnostics`.
 - Schreiben: `create_task`, `update_task`, `share_knowledge`, `write_page` (mit `basis`: überschreibt nicht, was inzwischen jemand anderes geschrieben hat), `propose_decision` (eine Zeile in der Entscheidungsliste, dieselbe Frage nie zweimal; `wissen_entscheidung` holt einen falsch abgelegten Vorschlag dorthin), `record_decision` («beschlossen» nur, wenn die Projektleitung entschieden hat und die eintragende Person das Projekt führt).
 - Produkte: `add_products` prüft das ganze Paket, legt an oder ergänzt (gleicher Name und Hersteller) und nennt je Datei eine signierte Adresse der Ablage `office-produkte` (zwei Stunden, nur diese Datei); welche Dateien erwartet werden, steht in `office_produkt_ablage`. Nach dem Hochladen trägt `add_product_files` ohne Angaben ein, was angekommen ist (`office_produkt_dateien_eintragen()`), und nennt, was fehlt. Bricht es ab, gibt derselbe Aufruf von `add_products` für den Rest neue Adressen. Was im Büro archiviert ist, legt es nicht noch einmal an (Stand «im Archiv»). Statt der Felder geht derselbe Inhalt als JSON in `text`.
+- Mein Notizbuch: `search_notebook` und `read_notebook_text` lesen mit `_office/notizbuch-werkzeug.mjs`, demselben Kern wie der eigene Assistent; es kommt nur zurück, was der Person gehört, und die Texte. `add_notebook_thought` schreibt einen Gedanken, `add_notebook_text` einen Text; beides zweimal gerufen ergibt nichts doppelt.
 - Der Desktop ist die Ablage der Personen; der Connector legt dort nichts ab.
 - Ausliefern: GitHub → Actions → Deploy Supabase Edge Functions mit `office-mcp`; `verify_jwt = false`, weil die Funktion den 401 selbst gibt (der Lauf prüft ihn).
 - Supabase: Site URL `https://tbarchitekten.github.io/`; OAuth Server aktiv, Authorization Path `/oauth-consent.html`, «Allow Dynamic OAuth Apps» an. Ohne dynamische Registrierung bräuchte es einen Client mit Redirect URI `https://claude.ai/api/mcp/auth_callback`.

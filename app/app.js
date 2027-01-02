@@ -1048,6 +1048,7 @@ function proposalLabel(p){
   if(p.kind==='desktop_file')return ['Im Desktop speichern',p.project,p.file_name].filter(Boolean).join(' · ');
   // 29.11.2026: a wish that needs new code (office_assistent_wuensche).
   if(p.kind==='wunsch')return 'Wunsch notieren · '+String(p.wunsch||'').slice(0,160);
+  if(p.kind==='notizbuch_gedanke')return 'In dein Notizbuch';
   // 06.12.2026: when and how often the assistant writes on its own (Kontaktzeiten).
   if(p.kind==='kontaktzeiten')return 'Kontaktzeiten ändern · '+kontaktAenderung(p);
   // 29.11.2026: Anfragen, a request to a colleague through her assistant, or the answer to one (office_anfragen).
@@ -1189,6 +1190,15 @@ function proposalEditor(p,onDone){
     $('#proposalEditCancel').onclick=()=>onDone?.(null);
     $('#proposalEditSave').onclick=()=>{const antwort=$('#anfrageAntwort').value.trim();if(p.status==='beantwortet'&&antwort.length<2)return;
       onDone?.({...p,antwort:antwort||null})};
+    return;
+  }
+  if(p.kind==='notizbuch_gedanke'){
+    modal('Gedanke',`<div class="form proposal-editor">
+      <label>Für dein Notizbuch<textarea id="gedankeText" rows="6" maxlength="40000">${esc(p.gedanke||'')}</textarea></label>
+      <div class="confirm-actions"><button id="proposalEditCancel" class="secondary">Zurück</button><button id="proposalEditSave" class="primary">Übernehmen</button></div>
+    </div>`);
+    $('#proposalEditCancel').onclick=()=>onDone?.(null);
+    $('#proposalEditSave').onclick=()=>{const gedanke=$('#gedankeText').value.trim();if(gedanke)onDone?.({...p,gedanke})};
     return;
   }
   if(p.kind==='wunsch'){
@@ -1414,6 +1424,7 @@ function proposalDetails(p){
     p.start_date?'Start: '+esc(deDay(p.start_date)):'',p.due_date?'Fällig: '+esc(deDay(p.due_date)):''].filter(Boolean).join(' · ')||'Ohne Spalte, ohne Termin'}</div>${p.notes?`<p>${esc(p.notes)}</p>`:''}${(p.checklist||[]).length?`<ul class="small">${p.checklist.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<div class="small">Das Projektteam sieht die Aufgabe im Planner.</div>`;
   if(p.kind==='desktop_file')return `<div class="small">${esc(p.folder?'Ordner: '+p.folder:'Oberste Ebene des Desktops')} · ${p.source==='artifact'?'Datei, die der Assistent erstellt hat':'Text aus dem Gespräch'}</div>${p.source==='text'?`<pre class="proposal-text">${esc(String(p.text||'').slice(0,1200))}${String(p.text||'').length>1200?'\n…':''}</pre>`:''}<div class="small">Das Projektteam sieht die Datei im Desktop.</div>`;
   if(p.kind==='list_rows')return `<ul class="small">${(p.vorschlaege||[]).slice(0,12).map(v=>`<li>${esc(listRowLine(v))}${v.fundstelle?` <span class="small">(${esc(v.fundstelle)})</span>`:''}</li>`).join('')}</ul>${(p.vorschlaege||[]).length>12?`<div class="small">und ${(p.vorschlaege||[]).length-12} weitere</div>`:''}<div class="small">Danach liegen sie in der Liste, bis jemand aus dem Team sie übernimmt oder verwirft. Entscheidungen trägt die KI nie ein.</div>`;
+  if(p.kind==='notizbuch_gedanke')return `<pre class="proposal-text">${esc(String(p.gedanke||'').slice(0,1200))}${String(p.gedanke||'').length>1200?'\n…':''}</pre><div class="small">Nur für dich, in «Mein Notizbuch» unter «Buch».</div>`;
   if(p.kind==='wunsch')return `<p>${esc(p.wunsch||'')}</p>${p.warum?`<div class="small">Wofür: ${esc(p.warum)}</div>`:''}<div class="small">Sichtbar für dich und die Administration, in «Mein Assistent».</div>`;
   if(p.kind==='kontaktzeiten')return `<div class="small">Was nicht genannt ist, bleibt wie bisher. Ändern kannst du es jederzeit in «Mein Assistent».</div>`;
   if(p.kind==='anfrage')return `<p>${esc(p.text||'')}</p><div class="small">${p.bis?'Bis '+esc(deDay(p.bis))+' · ':''}Sehen können sie nur ${esc(p.an||'die Kollegin')} und du.</div>`;
@@ -1502,7 +1513,7 @@ function finalizeInlineReview(proposals,status){
 }
 function confirmProposal(p){
   p={...p,request_id:p.request_id||crypto.randomUUID()};
-  const reviewHint=p.kind==='frist_passt'?'Erst mit deiner Bestätigung gilt der Frist als geprüft.':p.kind==='muster_abgleich'?'Erst mit deiner Bestätigung bekommen die Karten die neuen Texte; die Häkchen bleiben. «Abbrechen» lässt die alten Texte stehen.':p.kind==='muster_vorschlag'?'Erst mit deiner Bestätigung kommt es in die Produktbibliothek oder den Herstellerkatalog. «Abbrechen» lehnt alles ab.':p.kind==='wissen_beitrag'?'Erst mit deiner Bestätigung geht der Beitrag ins Projektwissen.':p.kind==='anfrage'?'Erst mit deiner Bestätigung geht die Anfrage an '+(p.an||'die Kollegin')+'.':p.kind==='anfrage_antwort'?'Erst mit deiner Bestätigung geht die Antwort zurück.':p.kind==='list_rows'?'Erst mit deiner Bestätigung liegen die Vorschläge in der Liste.':p.kind==='wunsch'?'Erst mit deiner Bestätigung steht der Wunsch auf der Liste.':p.kind==='kontaktzeiten'?'Erst mit deiner Bestätigung gilt die neue Zeit.':p.kind==='assistant_preferences'&&OFFICE?'Gilt danach im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig in «Mein Assistent».':p.kind==='planner_task'?'Erst mit deiner Bestätigung steht die Aufgabe im Planner.':p.kind==='desktop_file'?'Erst mit deiner Bestätigung liegt die Datei im Desktop des Projekts.':p.kind==='routine'?'Du kannst so bestätigen oder Inhalt und Zeitplan vorher anpassen.':p.kind==='standing_intent'?'Wird aktiv, wenn das Thema im Gespräch wieder auftaucht. Es wird nichts extern überwacht.':p.kind==='expectation'?'Das verfolgt ein künftiges Ereignis; ein verstrichenes Datum ohne Beleg gilt nicht als Fehler.':p.kind==='commitment'?'Das Ziel bleibt präsent, führt aber von sich aus keine Aktionen aus.':p.kind==='work_claim'?'Bitte besonders Status und Herkunft prüfen: Eine Quelle ist nicht automatisch eine bestätigte Tatsache.':p.kind==='skill_proposal'?'Diese Fähigkeit ist persönlich und wird erst mit der Bestätigung aktiv.':p.kind==='feed_preferences'?'Puedes revisar la constelación y los temas antes de modificar tu Feed.':p.kind==='assistant_preferences'?KI('Du kannst diese Verbesserung prüfen, bevor {wer} sie übernimmt.'):'Du kannst so bestätigen oder Name, Datum, Uhrzeit, Kategorie oder Projekt vorher anpassen.';
+  const reviewHint=p.kind==='frist_passt'?'Erst mit deiner Bestätigung gilt der Frist als geprüft.':p.kind==='muster_abgleich'?'Erst mit deiner Bestätigung bekommen die Karten die neuen Texte; die Häkchen bleiben. «Abbrechen» lässt die alten Texte stehen.':p.kind==='muster_vorschlag'?'Erst mit deiner Bestätigung kommt es in die Produktbibliothek oder den Herstellerkatalog. «Abbrechen» lehnt alles ab.':p.kind==='wissen_beitrag'?'Erst mit deiner Bestätigung geht der Beitrag ins Projektwissen.':p.kind==='anfrage'?'Erst mit deiner Bestätigung geht die Anfrage an '+(p.an||'die Kollegin')+'.':p.kind==='anfrage_antwort'?'Erst mit deiner Bestätigung geht die Antwort zurück.':p.kind==='list_rows'?'Erst mit deiner Bestätigung liegen die Vorschläge in der Liste.':p.kind==='wunsch'?'Erst mit deiner Bestätigung steht der Wunsch auf der Liste.':p.kind==='notizbuch_gedanke'?'Erst mit deiner Bestätigung steht es dort.':p.kind==='kontaktzeiten'?'Erst mit deiner Bestätigung gilt die neue Zeit.':p.kind==='assistant_preferences'&&OFFICE?'Gilt danach im Chat, in der Morgennachricht, in Live und in den Routinen; rückgängig in «Mein Assistent».':p.kind==='planner_task'?'Erst mit deiner Bestätigung steht die Aufgabe im Planner.':p.kind==='desktop_file'?'Erst mit deiner Bestätigung liegt die Datei im Desktop des Projekts.':p.kind==='routine'?'Du kannst so bestätigen oder Inhalt und Zeitplan vorher anpassen.':p.kind==='standing_intent'?'Wird aktiv, wenn das Thema im Gespräch wieder auftaucht. Es wird nichts extern überwacht.':p.kind==='expectation'?'Das verfolgt ein künftiges Ereignis; ein verstrichenes Datum ohne Beleg gilt nicht als Fehler.':p.kind==='commitment'?'Das Ziel bleibt präsent, führt aber von sich aus keine Aktionen aus.':p.kind==='work_claim'?'Bitte besonders Status und Herkunft prüfen: Eine Quelle ist nicht automatisch eine bestätigte Tatsache.':p.kind==='skill_proposal'?'Diese Fähigkeit ist persönlich und wird erst mit der Bestätigung aktiv.':p.kind==='feed_preferences'?'Puedes revisar la constelación y los temas antes de modificar tu Feed.':p.kind==='assistant_preferences'?KI('Du kannst diese Verbesserung prüfen, bevor {wer} sie übernimmt.'):'Du kannst so bestätigen oder Name, Datum, Uhrzeit, Kategorie oder Projekt vorher anpassen.';
   modal('Bestätigen',`<div class="row"><div class="row-main"><b>${esc(proposalLabel(p))}</b><div class="small" style="margin-top:7px">${esc(reviewHint)}</div>${proposalDetails(p)}</div></div><div class="proposal-actions"><button id="proposalCancel" class="secondary">Abbrechen</button>${p.kind==='kontaktzeiten'?'':'<button id="proposalEdit" class="secondary">Anpassen</button>'}<button id="proposalConfirm" class="primary">Bestätigen</button></div>`);
   $('#proposalCancel').onclick=()=>{state.pendingIntent=null;save();if(p.kind==='muster_abgleich')musterAblehnen(p);if(p.kind==='muster_vorschlag')musterVorschlagAblehnen(p);proposalFeedback('rejected',p);finalizeInlineReview(p,'rejected');closeModal();sayEvent('Keine Änderung.')};
   // Kontaktzeiten: kein «Anpassen» hier; genauer einstellen geht in «Mein Assistent» (der Hinweis auf der Karte sagt es).
@@ -1510,7 +1521,7 @@ function confirmProposal(p){
   $('#proposalConfirm').onclick=()=>{
     const b=$('#proposalConfirm');if(b.disabled)return;
     b.disabled=true;b.textContent='Speichere …';
-    const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||p.kind==='muster_abgleich'||p.kind==='kontaktzeiten'||p.kind==='muster_vorschlag'||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
+    const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='notizbuch_gedanke'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||p.kind==='muster_abgleich'||p.kind==='kontaktzeiten'||p.kind==='muster_vorschlag'||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
     // For a verified calendar mutation, accepting a proposal cannot precede
     // its canonical write receipt. The legacy feedback remains unchanged for
     // other kinds until each gains the same reviewed executor.
@@ -1533,7 +1544,7 @@ function confirmProposals(list){
   $$('[data-proposal-edit]').forEach(b=>b.onclick=()=>{const i=Number(b.dataset.proposalEdit);proposalEditor(items[i],q=>{if(q)items[i]=reviewedProposal(items[i],q);confirmProposals(items)})});
   $('#proposalBatchCancel').onclick=()=>{state.pendingIntent=null;save();for(const p of items){if(p.kind==='muster_abgleich')musterAblehnen(p);if(p.kind==='muster_vorschlag')musterVorschlagAblehnen(p);proposalFeedback('rejected',p)}finalizeInlineReview(items,'rejected');closeModal();sayEvent('Keine Änderung.')};
   $('#proposalBatchConfirm').onclick=async()=>{const b=$('#proposalBatchConfirm');if(b.disabled)return;b.disabled=true;b.textContent='Speichere …';state.pendingIntent=null;save();const appliedTasks=[];let marked=false;try{for(const p of items){
-      const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||p.kind==='muster_abgleich'||p.kind==='kontaktzeiten'||p.kind==='muster_vorschlag'||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
+      const verified=p.kind==='routine'||p.kind==='planner_task'||p.kind==='desktop_file'||p.kind==='notizbuch_gedanke'||p.kind==='wunsch'||p.kind==='anfrage'||p.kind==='anfrage_antwort'||p.kind==='wissen_beitrag'||p.kind==='frist_passt'||p.kind==='list_rows'||(OFFICE&&p.kind==='assistant_preferences')||p.kind==='muster_abgleich'||p.kind==='kontaktzeiten'||p.kind==='muster_vorschlag'||(p.kind==='task'&&['update','create'].includes(p.action||'create'));
       if(!verified)proposalFeedback('accepted',p);
       await Promise.resolve().then(()=>applyProposal(p,{quiet:true}));
       if(verified)proposalFeedback('accepted',p);
@@ -1851,6 +1862,14 @@ async function applyAnfrageProposal(p){
 }
 // Projektwissen (29.11.2026): shared with the member's own session; the database checks the project team
 // (office_wissen_beitrag_teilen) and keeps the contribution whole, with its origin.
+// Ein Gedanke ins eigene Notizbuch (02.01.2027). Seine Kennung ist die des Vorschlags: Zweimal bestätigt steht er einmal da.
+async function applyGedankeProposal(p){
+  const sb=window.MINDS_SUPABASE,inhalt=String(p.gedanke||'').trim().slice(0,40000);
+  if(!OFFICE||!sb||!inhalt)throw new Error('Das Notizbuch ist gerade nicht erreichbar.');
+  const {error}=await sb.from('office_notizbuch_eintraege').upsert({id:p.request_id,art:'text',inhalt},{onConflict:'id',ignoreDuplicates:true});
+  if(error)throw new Error('Der Gedanke konnte nicht gespeichert werden.');
+  closeModal();sayEvent('Steht in deinem Notizbuch, unter «Buch».');
+}
 async function applyWissenProposal(p){
   const sb=window.MINDS_SUPABASE;
   if(!OFFICE||!sb)throw new Error('Das Projektwissen ist gerade nicht erreichbar.');
@@ -2270,6 +2289,7 @@ function applyProposal(p,opts={}){
   if(p.kind==='planner_task')return applyPlannerTaskProposal(p)
   if(p.kind==='desktop_file')return applyDesktopFileProposal(p)
   if(p.kind==='wunsch')return applyWishProposal(p)
+  if(p.kind==='notizbuch_gedanke')return applyGedankeProposal(p)
   if(p.kind==='kontaktzeiten')return applyKontaktzeitenProposal(p)
   if(p.kind==='anfrage'||p.kind==='anfrage_antwort')return applyAnfrageProposal(p)
   if(p.kind==='wissen_beitrag')return applyWissenProposal(p)
