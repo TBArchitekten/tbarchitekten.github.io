@@ -39,7 +39,7 @@ Privat bleiben: eigene Aufgaben, der eigene Kalender, das eigene Skizzenbuch, «
 - die Muster: Terminpläne, Muster-Planner, Muster-Kostenberechnung, Bürovorlagen des Projektstarts;
 - Produktbibliothek und Herstellerkatalog;
 - Leistungsverzeichnis, Machbarkeit, Vorschriften, das eigene Skizzenbuch;
-- «Mein Notizbuch»: Texte zum Lesen, Markieren und Besprechen; was jemand darin festhält, gehört nur dieser Person;
+- «Mein Notizbuch»: Texte zum Lesen, Markieren und Besprechen, dazu das eigene Buch mit Fotos, Skizzen und Gedanken, das sich nach Themen ordnet; was jemand darin festhält, gehört nur dieser Person;
 - «Das Büro nach Wochen» und die Übersicht des Controllings;
 - das Handbuch: alle Anleitungen in einem Buch.
 
@@ -402,7 +402,7 @@ Er schreibt von sich aus nur in den eigenen Kontaktzeiten.
 - Die Änderungen in Planner, Terminplan, Listen, Desktop, Kostenberechnung, Kostenvergleich, Vergabe und Produkten (Projekt-Ereignisse der letzten 180 Tage).
 - Die Hinweise von «Fristen prüfen».
 - Eigener Kalender und eigene Aufgaben.
-- «Mein Notizbuch» der Person, wenn sie danach fragt: Markierungen, Kommentare, Gedanken, Gespräche mit Sofia und die Texte.
+- «Mein Notizbuch» der Person, wenn sie danach fragt: Markierungen, Gedanken, Bilder, Themen, Gespräche mit Sofia und die Texte.
 - Alle Anleitungen des Office.
 
 ### Was der Assistent vorschlägt

@@ -1,14 +1,16 @@
 /* TBA Office · Notizbuch, die Seite (02.01.2027, Claude, auf Wunsch von Gari): «Lesen» mit den Texten des Büros und den eigenen, «Buch» mit allem, was die Person
-   festgehalten hat, nach Tagen, und «Gespräche» mit Sofia. Der Leser ist notizbuch-lesen.js, Sofia notizbuch-sofia.js, gesichert wird in notizbuch-speicher.js.
-   Aufruf: notizbuch.html[?ansicht=buch|gespraeche], ?text=…[&marke=…|&absatz=…|&gespraech=…][&sprache=es]. */
+   festgehalten hat, nach Tagen, «Themen», wie es zusammengehört, und «Gespräche» mit Sofia. Der Leser ist notizbuch-lesen.js, das Buch notizbuch-buch.js mit seinen
+   Dingen in notizbuch-dinge.js, Sofia notizbuch-sofia.js, gesichert wird in notizbuch-speicher.js.
+   Aufruf: notizbuch.html[?ansicht=buch|themen|gespraeche], ?ansicht=buch&ding=…, ?ansicht=themen&thema=…, ?text=…[&marke=…|&absatz=…|&gespraech=…][&sprache=es]. */
 (()=>{
 'use strict';
 const K=window.TBA_NOTIZBUCH_KERN,L=window.TBA_NOTIZBUCH_LESEN,{el,mehr}=L,{esc}=K,sb=window.MINDS_SUPABASE,F=window.TBA_FENSTER,s=v=>v===undefined||v===null?'':String(v);
 const root=document.getElementById('nb'),UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,inApp=!!window.WINDOW_NATIVE?.available,IM_REITER=window.self!==window.top&&window.name!=='tba-werkzeug';
 const svg=p=>'<svg class="nb-i" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
 const I={spaeter:svg('<path d="M7 4h10v16l-5-4-5 4z"/>'),plus:svg('<path d="M12 5v14M5 12h14"/>'),zu:svg('<path d="M6 6l12 12M18 6L6 18"/>'),haken:svg('<path d="M5 12.500l4.500 4.500L19 7"/>'),punkte:svg('<circle cx="5" cy="12" r="1.500" class="voll"/><circle cx="12" cy="12" r="1.500" class="voll"/><circle cx="19" cy="12" r="1.500" class="voll"/>'),
-  mikro:svg('<rect x="9" y="3.500" width="6" height="10.500" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v2.500"/>'),halt:svg('<rect x="7" y="7" width="10" height="10" rx="2" class="voll"/>'),pfeil:svg('<path d="M12 19V5.500M6 11.500l6-6 6 6"/>'),weg:svg('<path d="M4 6.500h16M9.500 6V4h5v2M6.500 6.500l1 14h9l1-14"/>')};
-let V=null,ich='',admin=false,namen=new Map(),leser=null,sofia=null,lage={ansicht:'lesen'},oeffnet=0;const rollen={};
+  mikro:svg('<rect x="9" y="3.500" width="6" height="10.500" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v2.500"/>'),halt:svg('<rect x="7" y="7" width="10" height="10" rx="2" class="voll"/>'),pfeil:svg('<path d="M12 19V5.500M6 11.500l6-6 6 6"/>'),weg:svg('<path d="M4 6.500h16M9.500 6V4h5v2M6.500 6.500l1 14h9l1-14"/>'),
+  bild:svg('<rect x="3.500" y="5" width="17" height="14" rx="2.500"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l5-4.500 3.500 3 3.500-3.500 4.500 4"/>'),stift:svg('<path d="M4.500 19.500l1-4.200L16.200 4.600a1.700 1.700 0 0 1 2.400 0l.8.8a1.700 1.700 0 0 1 0 2.400L8.700 18.500zM14 6.800l3.200 3.200"/>'),link:svg('<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3A4 4 0 0 0 11 18.700l1-1"/>')};
+let V=null,D=null,B=null,ich='',name='',admin=false,namen=new Map(),leser=null,sofia=null,lage={ansicht:'lesen'},oeffnet=0;const rollen={};
 const $=q=>root.querySelector(q);
 
 // ---------- Hinweise ----------
@@ -21,72 +23,46 @@ const fehler=t=>{root.innerHTML='<div class="pb-wrap">'+(IM_REITER?'':'<a class=
 const uhr=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/Berlin'});
 
 // ---------- Wohin ----------
-function adresse(z={}){const p=new URLSearchParams();if(z.ansicht&&z.ansicht!=='lesen')p.set('ansicht',z.ansicht);for(const k of ['text','marke','absatz','gespraech','sprache'])if(z[k]!==undefined&&z[k]!==null&&z[k]!=='')p.set(k,z[k]);const q=p.toString();return location.pathname+(q?'?'+q:'')}
+function adresse(z={}){const p=new URLSearchParams();if(z.ansicht&&z.ansicht!=='lesen')p.set('ansicht',z.ansicht);for(const k of ['ding','thema','text','marke','absatz','gespraech','sprache'])if(z[k]!==undefined&&z[k]!==null&&z[k]!=='')p.set(k,z[k]);const q=p.toString();return location.pathname+(q?'?'+q:'')}
 function ausAdresse(){
   const p=new URLSearchParams(location.search),id=x=>UUID.test(x||'')?x:null,n=parseInt(p.get('absatz'),10);
-  return {ansicht:['buch','gespraeche'].includes(p.get('ansicht'))?p.get('ansicht'):'lesen',text:id(p.get('text')),marke:id(p.get('marke')),absatz:n>=0?n:null,gespraech:id(p.get('gespraech')),sprache:/^[a-z]{2}$/.test(p.get('sprache')||'')?p.get('sprache'):''};
+  return {ansicht:['buch','themen','gespraeche'].includes(p.get('ansicht'))?p.get('ansicht'):'lesen',ding:id(p.get('ding')),thema:id(p.get('thema')),text:id(p.get('text')),marke:id(p.get('marke')),absatz:n>=0?n:null,gespraech:id(p.get('gespraech')),sprache:/^[a-z]{2}$/.test(p.get('sprache')||'')?p.get('sprache'):''};
 }
-function geh({ersetzen=false,...z}){rollen[lage.text?'text':lage.ansicht]=scrollY;const ziel={ansicht:'lesen',...z};history[ersetzen?'replaceState':'pushState'](null,'',adresse(ziel));void zeige(ziel)}
-async function zeige(z){
-  const nr=++oeffnet,zurueck=!z.text&&lage.text;leser?.schliesse();leser=null;lage=z;document.documentElement.classList.toggle('nb-liest',!!z.text);document.querySelector('.nb-melde')?.remove();
+// Wo man auf jeder Seite war: Wer aus einem Ding oder Text zurückkommt, steht wieder dort.
+const ort=z=>z.text?'text':z.ding?'ding:'+z.ding:z.thema?'thema:'+z.thema:z.ansicht,seite=z=>!!(z.text||z.ding||z.thema);
+function geh({ersetzen=false,...z}){rollen[ort(lage)]=scrollY;const ziel={ansicht:'lesen',...z},nr=history.state?.nb||0;history[ersetzen?'replaceState':'pushState']({nb:ersetzen?nr:nr+1},'',adresse(ziel));void zeige(ziel)}
+// Ein Schritt zurück, wenn es hier einen gab; sonst dorthin, wo die Seite hingehört. dann: was dort gesagt wird.
+let danach=null;function zurueck(sonst,dann=null){danach=dann;if(history.state?.nb)history.back();else geh({...sonst,ersetzen:true})}
+async function zeige(z,wieder=false){
+  const nr=++oeffnet,zurueck=wieder||seite(lage)&&!seite(z);leser?.schliesse();leser=null;B.verlasse();lage=z;document.documentElement.classList.toggle('nb-liest',seite(z));document.documentElement.classList.remove('nb-still');document.querySelector('.nb-melde')?.remove();document.title='TBA Office · Notizbuch';
   if(z.text){
-    root.innerHTML='<div class="pb-wrap nb-wrap" data-leser></div>';document.title='TBA Office · Notizbuch';const l=await L.leser(N,$('[data-leser]'),z.text,{marke:z.marke,absatz:z.absatz,sprache:z.sprache});
+    root.innerHTML='<div class="pb-wrap nb-wrap" data-leser></div>';const l=await L.leser(N,$('[data-leser]'),z.text,{marke:z.marke,absatz:z.absatz,sprache:z.sprache});
     if(nr!==oeffnet)return l.schliesse();leser=l;if(l.text)document.title=l.text.titel+' · Notizbuch';sofia?.gewechselt();if(z.gespraech)void sofia?.oeffne(z.gespraech);return;
   }
-  document.title='TBA Office · Notizbuch';rahmen();male();sofia?.gewechselt();scrollTo(0,zurueck?rollen[z.ansicht]||0:0);
+  if(seite(z)){root.innerHTML='<div class="pb-wrap nb-wrap" data-inhalt></div>';if(z.ding)B.ding($('[data-inhalt]'),z.ding);else B.eines($('[data-inhalt]'),z.thema);const t=B.jetzt?.titel;if(t)document.title=t+' · Notizbuch'}
+  else{rahmen();male();if(z.ansicht==='themen')D.gleichOrdnen()}
+  sofia?.gewechselt();if(z.gespraech)void sofia?.oeffne(z.gespraech);scrollTo(0,zurueck?rollen[ort(z)]||0:0);const f=danach;danach=null;f?.();
 }
 function rahmen(){
-  const reiter=[['lesen','Lesen'],['buch','Buch'],['gespraeche','Gespräche']];
+  const reiter=[['lesen','Lesen'],['buch','Buch'],['themen','Themen'],['gespraeche','Gespräche']];
   root.innerHTML='<div class="pb-wrap nb-wrap">'+(IM_REITER?'':'<a class="pb-back" href="./app/#section=tools">‹ Werkzeuge</a>')+
-    '<header class="nb-kopf"><div><h1>Mein Notizbuch</h1><p class="pb-intro">Was Sie markieren, notieren und mit Sofia besprechen, sehen nur Sie.</p></div>'+
+    '<header class="nb-kopf'+(V.eintraege.size+V.marken.size>2?' kennt':'')+'"><div><h1>Mein Notizbuch</h1><p class="pb-intro">Was Sie markieren, sammeln und mit Sofia besprechen, sehen nur Sie.</p></div>'+
     '<nav class="nb-reiter" role="tablist" aria-label="Notizbuch">'+reiter.map(([k,n])=>'<button type="button" role="tab" data-ansicht="'+k+'" aria-selected="'+(k===lage.ansicht)+'">'+n+'</button>').join('')+'</nav></header><div data-inhalt></div></div>';
   $('.nb-reiter').onclick=e=>{const k=e.target.closest('[data-ansicht]')?.dataset.ansicht;if(k&&k!==lage.ansicht)geh({ansicht:k})};
 }
-function male(){const h=$('[data-inhalt]');if(!h||lage.text)return;if(lage.ansicht==='buch')buch(h);else if(lage.ansicht==='gespraeche')void gespraeche(h);else L.bibliothek(N,h)}
-
-// ---------- Das Buch: was die Person festgehalten hat ----------
-let bSuche='',bArt='alles',bIst=null;
-const BART={alles:['Alles',()=>true],marken:['Markiert',x=>x.m],kommentare:['Kommentare',x=>x.m&&s(x.m.kommentar).trim()],gedanken:['Gedanken',x=>x.e]};
-function buch(host){
-  const kopf=m=>V.texte.has(m.text_id)?V.kopf(V.texte.get(m.text_id)):V.inhalte.get(m.text_id),alles=[...[...V.marken.values()].map(m=>({am:m.created_at,m,t:kopf(m)})),...[...V.eintraege.values()].filter(e=>e.art==='text'||e.art==='sprache').map(e=>({am:e.am,e}))];
-  const gibt=Object.entries(BART).filter(([k,[,f]])=>k==='alles'||alles.some(f));if(!gibt.some(([k])=>k===bArt))bArt='alles';
-  const l=alles.filter(BART[bArt][1]).filter(x=>!bSuche.trim()||K.findet(x.e?x.e.inhalt:[x.m.zitat,x.m.kommentar,x.t?.titel,x.t?.autor].join(' '),bSuche));
-  if(bIst!==host||!host.querySelector('[data-gedanke]')){
-    bIst=host;host.innerHTML='<form class="nb-gedanke" data-gedanke><textarea rows="1" maxlength="40000" placeholder="Ein Gedanke …" aria-label="Gedanke notieren"></textarea><button type="button" class="ns-mikro" data-sprich aria-label="Sprechen" title="Sprechen">'+I.mikro+'</button><button type="submit" class="btn btn-primary" hidden>Notieren</button></form>'+
-      '<div class="nb-werkzeug" data-werkzeug></div><div data-tage></div>';
-    const f=host.querySelector('[data-gedanke]'),t=f.querySelector('textarea'),ok=f.querySelector('[type=submit]'),mik=f.querySelector('[data-sprich]'),hoehe=()=>{t.style.height='auto';t.style.height=Math.min(400,t.scrollHeight+2)+'px';ok.hidden=!t.value.trim()};
-    mik.hidden=!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);t.oninput=hoehe;t.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();f.requestSubmit()}};
-    f.onsubmit=e=>{e.preventDefault();const w=t.value.trim();if(!w)return;V.eintrag({id:V.neueId(),art:'text',inhalt:w});t.value='';hoehe();buch(host)};
-    mik.onclick=()=>void sprich(mik,w=>{t.value=[t.value.trim(),w].filter(Boolean).join(' ');hoehe();t.focus()});
-    host.oninput=e=>{if(e.target.matches('[data-suche]')){bSuche=e.target.value;buch(host)}};
-    host.onclick=e=>{
-      const a=e.target.closest('a[data-marke]');if(a){if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();return geh({text:a.dataset.text,marke:a.dataset.marke})}
-      const b=e.target.closest('button');if(!b)return;if(b.dataset.art){bArt=b.dataset.art;buch(host)}if(b.dataset.aendern)void aendere(b.dataset.aendern);
-      if(b.dataset.weg){const x=V.eintragWeg(b.dataset.weg);buch(host);melde('Gedanke entfernt.',()=>{V.eintrag(x);male()})}
-    };
-  }
-  const w=host.querySelector('[data-werkzeug]'),mitSuche=alles.length>7||bSuche;if(mitSuche&&!w.querySelector('[data-suche]'))w.innerHTML='<input class="pb-input" type="search" data-suche placeholder="Im Buch suchen" aria-label="Im Buch suchen" value="'+esc(bSuche)+'"><div data-arten></div>';else if(!w.firstChild)w.innerHTML='<div data-arten></div>';
-  w.querySelector('[data-arten]').innerHTML=gibt.length>2?'<div class="nb-chips" role="group" aria-label="Auswahl">'+gibt.map(([k,[n]])=>'<button type="button" data-art="'+k+'" aria-pressed="'+(k===bArt)+'">'+n+'</button>').join('')+'</div>':'';
-  // Was an einem Tag aus demselben Text kommt, steht unter seinem Titel beisammen, in der Reihenfolge des Textes.
-  const tag=({tag,dinge})=>{
-    const reihe=[],je=new Map();for(const x of dinge){if(x.e){reihe.push(x);continue}if(!je.has(x.m.text_id)){const g={t:x.t,id:x.m.text_id,l:[]};je.set(x.m.text_id,g);reihe.push(g)}je.get(x.m.text_id).l.push(x.m)}
-    const ort=m=>m.stellen[0].a*1e6+m.stellen[0].v;
-    return '<section class="nb-tag"><h2>'+esc(K.tagName(tag))+'</h2>'+reihe.map(x=>x.e?'<article class="nb-eintrag"><p>'+esc(x.e.inhalt)+'</p><footer><span>'+uhr(x.e.am)+'</span><button type="button" data-aendern="'+x.e.id+'">Ändern</button><button type="button" data-weg="'+x.e.id+'">Entfernen</button></footer></article>'
-      :'<article class="nb-aus"><h3>'+esc(x.t?[x.t.autor,x.t.titel].filter(Boolean).join(', '):'Ein Text aus dem Archiv')+'</h3>'+x.l.sort((a,b)=>ort(a)-ort(b)).map(m=>'<a href="'+esc(adresse({text:m.text_id,marke:m.id}))+'" data-text="'+m.text_id+'" data-marke="'+m.id+'"><q>'+esc(m.zitat.length>600?m.zitat.slice(0,590)+' …':m.zitat)+'</q>'+(s(m.kommentar).trim()?'<span>'+esc(m.kommentar.trim())+'</span>':'')+'</a>').join('')+'</article>').join('')+'</section>';
-  };
-  host.querySelector('[data-tage]').innerHTML=K.nachTagen(l).map(tag).join('')||'<p class="nb-leer">'+(alles.length?'Nichts gefunden.':'Noch leer. Was Sie beim Lesen markieren und kommentieren, steht hier nach Tagen, und daneben Ihre eigenen Gedanken.')+'</p>';
-}
-async function aendere(id){const e=V.eintraege.get(id);if(!e)return;const q=dialog('<h2>Gedanke</h2><textarea class="pb-input nb-lang" maxlength="40000" rows="6" aria-label="Gedanke"></textarea><div class="nb-knoepfe"><button type="button" class="btn" data-nein>Abbrechen</button><button type="submit" class="btn btn-primary">Speichern</button></div>'),t=q.querySelector('textarea');t.value=e.inhalt;t.focus();q.querySelector('form').onsubmit=x=>{x.preventDefault();const w=t.value.trim();if(w&&w!==e.inhalt)V.eintrag({...e,inhalt:w});q.close();male()}}
+function male(){const h=$('[data-inhalt]');if(!h||lage.text)return;if(seite(lage))B.frisch();else if(lage.ansicht==='buch')B.buch(h);else if(lage.ansicht==='themen')B.themen(h);else if(lage.ansicht==='gespraeche')void gespraeche(h);else L.bibliothek(N,h)}
+// Was neu ins Buch kommt, soll man auch sehen: Aus «Themen» geht es dafür ins Buch; auf der Seite eines Themas steht es gleich dort.
+const insBuch=()=>{if(!lage.text&&!lage.thema&&lage.ansicht!=='buch'||lage.ding)geh({ansicht:'buch'});else if(!lage.thema)scrollTo({top:0})};
 
 // ---------- Gespräche ----------
 async function gespraeche(host){
   if(!host.firstChild)host.innerHTML='<p class="meta">Die Gespräche werden geholt …</p>';let l;try{l=await V.gespraeche()}catch(e){console.warn('Gespräche',e?.message);host.innerHTML='<div class="pb-banner warn">Die Gespräche sind gerade nicht erreichbar.</div>';return}
-  if(lage.text||lage.ansicht!=='gespraeche'||$('[data-inhalt]')!==host)return;const zu=g=>V.kopf(V.texte.get(g.text_id))?.titel||(g.text_id?'Ein Text aus dem Archiv':'Ihr Notizbuch');
-  host.innerHTML='<div class="nb-werkzeug"><button type="button" class="btn nb-dazu" data-sofia>'+I.plus+'Mit Sofia sprechen</button></div>'+(l.length?K.nachTagen(l.map(g=>({am:g.updated_at,g}))).map(({tag,dinge})=>'<section class="nb-tag"><h2>'+esc(K.tagName(tag))+'</h2><div class="nb-liste">'+dinge.map(({g})=>'<article class="nb-text"><a href="'+esc(adresse(g.text_id?{text:g.text_id,gespraech:g.id}:{ansicht:'gespraeche',gespraech:g.id}))+'" data-g="'+g.id+'"><h3>'+esc(g.titel||'Gespräch')+'</h3><p class="nb-wer">'+esc(zu(g)+' · '+uhr(g.updated_at))+'</p></a><button type="button" class="nb-zeichen" data-g-weg="'+g.id+'" aria-label="Gespräch löschen: '+esc(g.titel)+'" title="Löschen">'+I.weg+'</button></article>').join('')+'</div></section>').join('')
-    :'<p class="nb-leer">Noch kein Gespräch. Wählen Sie beim Lesen eine Stelle aus und tippen Sie auf «Sofia fragen», oder beginnen Sie hier.</p>');
+  if(lage.text||lage.ansicht!=='gespraeche'||$('[data-inhalt]')!==host)return;const zu=g=>{const d=g.ding&&D.ding(g.ding),th=g.thema_id&&D.themen.get(g.thema_id);return V.kopf(V.texte.get(g.text_id))?.titel||(g.text_id?'Ein Text aus dem Archiv':g.ding?d?D.titel(d):'Nicht mehr im Buch':th?'Thema «'+th.name+'»':'Ihr Notizbuch')},ziel=g=>({...(g.text_id&&V.texte.has(g.text_id)?{text:g.text_id}:g.ding&&D.ding(g.ding)?{ansicht:'buch',ding:g.ding}:g.thema_id&&D.themen.has(g.thema_id)?{ansicht:'themen',thema:g.thema_id}:{ansicht:'gespraeche'}),gespraech:g.id});
+  host.innerHTML='<div class="nb-werkzeug"><button type="button" class="btn nb-dazu" data-sofia>'+I.plus+'Mit Sofia sprechen</button></div>'+(l.length?K.nachTagen(l.map(g=>({am:g.updated_at,g}))).map(({tag,dinge})=>'<section class="nb-tag"><h2>'+esc(K.tagName(tag))+'</h2><div class="nb-liste">'+dinge.map(({g})=>'<article class="nb-text"><a href="'+esc(adresse(ziel(g)))+'" data-g="'+g.id+'"><h3>'+esc(g.titel||'Gespräch')+'</h3><p class="nb-wer">'+esc(zu(g)+' · '+uhr(g.updated_at))+'</p></a><button type="button" class="nb-zeichen" data-g-weg="'+g.id+'" aria-label="Gespräch löschen: '+esc(g.titel)+'" title="Löschen">'+I.weg+'</button></article>').join('')+'</div></section>').join('')
+    :'<p class="nb-leer">Noch kein Gespräch. Tippen Sie beim Lesen oder bei einem Bild auf «Sofia fragen», oder beginnen Sie hier.</p>');
   host.onclick=async e=>{
     if(e.target.closest('[data-sofia]')){sofia.zeige(true);return sofia.neues()}
-    const a=e.target.closest('[data-g]');if(a){if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();const g=l.find(x=>x.id===a.dataset.g);if(g.text_id&&V.texte.has(g.text_id))return geh({text:g.text_id,gespraech:g.id});return void sofia.oeffne(g.id)}
+    const a=e.target.closest('[data-g]');if(a){if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();const g=l.find(x=>x.id===a.dataset.g),z=ziel(g);if(seite(z))return geh(z);return void sofia.oeffne(g.id)}
     const w=e.target.closest('[data-g-weg]')?.dataset.gWeg;if(w&&await F.ja('Dieses Gespräch löschen?',{text:'Es lässt sich nicht zurückholen. Markierungen und Kommentare bleiben.',knopf:'Löschen',gefahr:true})){try{await V.gespraechWeg(w);sofia.weg(w);male()}catch{melde('Das ging nicht. Bitte noch einmal.')}}
   };
 }
@@ -192,27 +168,51 @@ async function sprich(knopf,fertig){
 // Die Tastatur des Telefons verdeckt, was unten klebt: Ihre Höhe rückt es nach oben.
 const sicht=window.visualViewport;if(sicht){const t=()=>document.documentElement.style.setProperty('--nb-tastatur',Math.max(0,Math.round(innerHeight-sicht.height-sicht.offsetTop))+'px');sicht.addEventListener('resize',t);sicht.addEventListener('scroll',t)}
 
-const N={I,sb,melde,geh,adresse,textDialog:()=>void textDialog(),textTun,lektuereDialog,lektuereNochmal,schreibe,sprich,get V(){return V},get ich(){return ich},get namen(){return namen},get sofia(){return sofia},
+const N={I,F,sb,melde,geh,zurueck,adresse,dialog,aufklappen:L.aufklappen,insBuch,male:()=>male(),textDialog:()=>void textDialog(),textTun,lektuereDialog,lektuereNochmal,schreibe,sprich,get V(){return V},get D(){return D},get B(){return B},get ich(){return ich},get name(){return name},get namen(){return namen},get sofia(){return sofia},
   darfAendern:t=>t.created_by===ich||t.eigen===ich||admin,
-  jetzt:()=>leser?.text?{id:leser.id,titel:leser.text.titel,sprache:leser.text.sprache,anzahl:leser.anzahl,absatz:leser.absatz}:null,
+  jetzt:()=>leser?.text?{id:leser.id,titel:leser.text.titel,sprache:leser.text.sprache,anzahl:leser.anzahl,absatz:leser.absatz}:null,im:()=>lage.text?null:B?.jetzt||null,
   stelle(text,nr){if(!text)return;if(leser?.id===text)leser.springe(nr);else geh({text,absatz:nr})},
-  gesprochen(){if(!lage.text&&lage.ansicht==='gespraeche')male()}};
-addEventListener('popstate',()=>{if(V){rollen[lage.text?'text':lage.ansicht]=scrollY;void zeige(ausAdresse())}});
-window.TBA_OFFICE_TOOL=Object.freeze({kind:'notizbuch',revision:()=>0,pending:()=>!!V?.offen,flush:async()=>{await V?.flush()}});
+  gesprochen(){if(!seite(lage)&&lage.ansicht==='gespraeche')male()},
+  // Sofia hat im Buch etwas getan: neu holen und zeigen
+  geordnet(){void Promise.all([V.hole(),D.lade()]).then(()=>{if(!leser)male();sofia?.frisch()}).catch(()=>{})}};
+addEventListener('popstate',()=>{if(B){rollen[ort(lage)]=scrollY;void zeige(ausAdresse(),true)}});
+if('scrollRestoration' in history)history.scrollRestoration='manual';
+const wartet=()=>!!V?.offen||[...D?.wartend.values()||[]].some(w=>!w.fehler);addEventListener('beforeunload',e=>{if(wartet()&&D.wartend.size){e.preventDefault();e.returnValue=''}});
+window.TBA_OFFICE_TOOL=Object.freeze({kind:'notizbuch',revision:()=>0,pending:wartet,flush:async()=>{B?.sichere();await V?.flush()}});
+
+// ---------- Einfügen und ablegen ----------
+// Im Buch und bei den Themen kommt ein kopiertes Bild, ein Link oder ein Satz von überall auf der Seite hinein.
+const imBuch=()=>B&&!lage.text&&!lage.ding&&['buch','themen'].includes(lage.ansicht)&&!document.querySelector('dialog[open],.sz-tisch');
+addEventListener('paste',e=>{if(!imBuch())return;const feld=e.target.closest?.('input,textarea,[contenteditable]'),bild=[...e.clipboardData?.files||[]].some(window.TBA_NOTIZBUCH_BUCH.istBild);if(feld&&(!feld.closest('[data-gedanke]')||!bild))return;if(B.nimm(e.clipboardData,lage.thema||null))e.preventDefault()});
+// Ein Bild, das man auf der Seite selbst anfasst, liegt schon im Buch.
+let eigenes=false;addEventListener('dragstart',()=>{eigenes=true});addEventListener('dragend',()=>{eigenes=false});
+let ueber=0;const ablage=an=>{document.querySelector('.nb-ablage')?.remove();if(an)document.body.append(el('<div class="nb-ablage" aria-hidden="true"><span>Ins Buch legen</span></div>'))};
+addEventListener('dragenter',e=>{if(eigenes||!imBuch()||!/Files|uri-list|plain/.test([...e.dataTransfer?.types||[]].join()))return;if(!ueber++)ablage(true)});addEventListener('dragleave',()=>{if(ueber&&!--ueber)ablage(false)});addEventListener('dragover',e=>{if(!eigenes&&imBuch())e.preventDefault()});
+addEventListener('drop',e=>{ueber=0;ablage(false);if(eigenes||!imBuch())return;e.preventDefault();B.nimm(e.dataTransfer,lage.thema||null)});
+
+// Kam etwas von einem anderen Gerät, kommt gleich darauf auch, was Sofia darin sah und wohin sie es legte.
+let frischUhr=0;const baldFrisch=()=>{clearTimeout(frischUhr);frischUhr=setTimeout(()=>void D?.lade().then(male).catch(()=>{}),9000)};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D?.da){clearTimeout(frischUhr);frischUhr=setTimeout(()=>void D.lade().then(()=>{if(!leser)male()}).catch(()=>{}),1200)}else if(document.visibilityState==='hidden')B?.sichere()});
 
 async function start(){
   if(!sb)return fehler('Office-Verbindung nicht verfügbar.');
   const {data,error}=await sb.auth.getSession(),session=data?.session;if(error||!session){if(inApp){void window.WINDOW_NATIVE.call('session.signIn');return fehler('Bitte in der App anmelden.')}if(IM_REITER)return fehler('Bitte in TBA Office neu anmelden.');location.href='./';return}ich=session.user.id;
   try{
     const mi=await sb.from('office_members').select('user_id,display_name,role,is_active'),selbst=(mi.data||[]).find(m=>m.user_id===ich);if(mi.error)throw mi.error;if(!selbst?.is_active)return fehler('Kein Zugriff auf TBA Office.');
-    admin=selbst.role==='admin';namen=new Map((mi.data||[]).map(m=>[m.user_id,s(m.display_name).split(/\s+/)[0]]));
+    admin=selbst.role==='admin';name=s(selbst.display_name);namen=new Map((mi.data||[]).map(m=>[m.user_id,s(m.display_name).split(/\s+/)[0]]));
     V=window.TBA_NOTIZBUCH_SPEICHER.neu({sb,ich,melde:(art,x)=>{
       if(art==='zustand'){const e=document.querySelector('.nb-netz');if(x.art!=='offline')e?.remove();else if(!e)document.body.append(el('<div class="nb-netz" role="status">'+esc(x.text)+'</div>'))}
       if(art==='abgelehnt'){melde('Das ließ sich nicht sichern. Diesen Text gibt es vielleicht nicht mehr.');void V.hole()}
       if(art==='lektuere')melde('«'+x.titel+'» ist da.',()=>geh({text:x.id}),'Lesen');
-      if(art==='neu'){if(leser)leser.zeichne();else if(lage.ansicht!=='gespraeche'&&!document.querySelector('dialog[open]'))male()}
+      if(art==='neu'){if(leser)leser.zeichne();else if(lage.ansicht!=='gespraeche'&&!document.querySelector('dialog[open]'))male();if(x?.von)baldFrisch()}
     }});
-    await V.lade();V.verbinde();sofia=window.TBA_NOTIZBUCH_SOFIA.neu(N);await zeige(ausAdresse());
+    D=window.TBA_NOTIZBUCH_DINGE.neu({sb,ich,V,melde:(art,x)=>{
+      if(art==='abgelehnt')melde('Das ging nicht. Bitte noch einmal.');if(art==='geordnet'&&x?.neu&&!x.thema&&!leser)melde(x.neu===1?'Sofia hat ein neues Thema gefunden.':'Sofia hat '+x.neu+' neue Themen gefunden.',lage.ansicht==='themen'?null:()=>geh({ansicht:'themen'}),'Ansehen');
+      if(!leser&&lage.ansicht!=='gespraeche'&&!document.querySelector('dialog[open]')&&$('[data-inhalt]'))male();sofia?.frisch?.();
+    }});
+    B=window.TBA_NOTIZBUCH_BUCH.neu(N);
+    await Promise.all([V.lade(),D.lade().catch(e=>console.warn('Themen',e?.message))]);V.verbinde();sofia=window.TBA_NOTIZBUCH_SOFIA.neu(N);await zeige(ausAdresse());
+    // Was beim letzten Mal liegen blieb, sieht sich Sofia jetzt an; danach ordnet sie, wenn etwas dazukam.
+    setTimeout(()=>void D.holeNach().catch(()=>{}).then(()=>D.baldOrdnen(4000)),1500);
   }catch(e){console.error('Notizbuch',e);fehler('Das Notizbuch ist gerade nicht erreichbar. Bitte noch einmal laden.')}
 }
 void start();

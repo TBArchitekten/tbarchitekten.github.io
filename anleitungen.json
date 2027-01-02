@@ -187,10 +187,10 @@
       "id": "notizbuch",
       "gruppe": "entwurf",
       "name": "Mein Notizbuch",
-      "titel": "Mein Notizbuch: lesen, markieren, kommentieren und mit Sofia sprechen",
+      "titel": "Mein Notizbuch: lesen, sammeln und mit Sofia darüber sprechen",
       "pfad": "docs/NOTIZBUCH.md",
-      "kurz": "Texte über Architektur lesen, Stellen festhalten und darüber sprechen; was darin steht, sieht nur die Person.",
-      "worte": "Lesen Lektüre Theorie Text Buch Aufsatz markieren unterstreichen Kommentar Zitat Gedanke Sofia Gespräch PDF Word"
+      "kurz": "Texte lesen, Fotos, Skizzen und Gedanken sammeln und darüber sprechen; was darin steht, sieht nur die Person.",
+      "worte": "Lesen Lektüre Theorie Text Buch Aufsatz markieren unterstreichen Kommentar Zitat Gedanke Sofia Gespräch PDF Word Foto Bild Referenz Heft Papier Handschrift Skizze Link Thema Themen ordnen sammeln"
     },
     {
       "id": "austausch",

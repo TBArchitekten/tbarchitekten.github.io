@@ -10,19 +10,24 @@ const WAS={foto:'Foto',seite:'Seite aus Papier',skizze:'Skizze',plan:'Plan',bild
 const mitLinks=t=>esc(t).replace(/https?:\/\/[^\s<>]+/g,u=>{const k=/^(.*?)((?:&quot;|&#39;|[).,;:!?»])*)$/.exec(u);return '<a href="'+k[1]+'" target="_blank" rel="noopener noreferrer">'+k[1].replace(/^https?:\/\/(?:www\.)?/,'').slice(0,60)+'</a>'+k[2]});
 
 function neu(N){
-  const {V,D,I}=N;let suche='',art='alles',tage=30,wache=null;const offen=new Set();
+  const {V,D,I}=N;let suche='',art='alles',tage=30,wache=null,folge=[];
   const ARTEN={alles:['Alles',()=>true],bilder:['Bilder',d=>d.art==='bild'],skizzen:['Skizzen',d=>d.art==='skizze'],gedanken:['Gedanken',d=>d.art==='gedanke'],marken:['Markiert',d=>d.art==='marke'],links:['Links',d=>d.art==='link']};
-  const adresse=d=>N.adresse(d.art==='marke'&&d.t?{text:d.m.text_id,marke:d.id}:{ansicht:'buch',ding:d.id}),auf=(d,mehr={})=>N.geh(d.art==='marke'&&d.t&&!mehr.seite?{text:d.m.text_id,marke:d.id}:{ansicht:'buch',ding:d.id});
+  const adresse=d=>N.adresse(d.art==='marke'&&d.t?{text:d.m.text_id,marke:d.id}:{ansicht:'buch',ding:d.id}),auf=(d,mehr={})=>{if(host?.isConnected)folge=(thema?D.themenListe().find(t=>t.id===thema)?.dinge||[]:gefiltert().l.filter(x=>x.art!=='marke')).map(x=>x.id);N.geh(d.art==='marke'&&d.t&&!mehr.seite?{text:d.m.text_id,marke:d.id}:{ansicht:'buch',ding:d.id})};
 
   // ---------- Bilder kommen, wenn man hinsieht ----------
+  const gezeigt=new WeakMap();
+  // Nur was sich geändert hat, wird neu gezeichnet: Sonst flackern die Bilder, sobald auf einem anderen Gerät ein Wort dazukommt.
+  function zeig(e,h){if(gezeigt.get(e)===h)return;gezeigt.set(e,h);e.innerHTML=h;beobachte(e)}
   function beobachte(host,gross=false){
     wache?.disconnect();const warten=new Set();let uhr=0;
     const hole=async()=>{const l=[...warten];warten.clear();const dinge=l.map(e=>D.ding(e.dataset.bild)).filter(Boolean);try{await D.bereite(dinge,gross)}catch(e){console.warn('Bilder',e?.message)}for(const e of l)setze(e)};
-    const setze=e=>{const d=D.ding(e.dataset.bild),q=d&&D.quelle(d,gross),i=e.querySelector('img');if(!q||!i)return e.classList.add('ohne');if(i.src!==q)i.src=q;i.onload=()=>{if(d.art==='skizze')e.style.setProperty('--r',(i.naturalWidth/i.naturalHeight).toFixed(3));i.classList.add('da')};i.onerror=()=>{if(!i.dataset.neu&&d.art==='bild'){i.dataset.neu='1';D.vergiss(d);warten.add(e);void hole()}}};
+    const setze=e=>{const d=D.ding(e.dataset.bild),q=d&&D.quelle(d,gross),i=e.querySelector('img');if(!q||!i)return e.classList.add('ohne');i.onload=()=>{if(d.art==='skizze'&&i.naturalHeight)e.style.setProperty('--r',(i.naturalWidth/i.naturalHeight).toFixed(3));i.classList.add('da')};if(i.src!==q)i.src=q;if(i.complete&&i.naturalWidth)i.onload();i.onerror=()=>{if(!i.dataset.neu&&d.art==='bild'){i.dataset.neu='1';D.vergiss(d);warten.add(e);void hole()}}};
     wache=new IntersectionObserver(z=>{for(const x of z)if(x.isIntersecting){wache.unobserve(x.target);if(x.target.dataset.aelter!==undefined){tage+=30;zeichne();return}warten.add(x.target)}clearTimeout(uhr);uhr=setTimeout(hole,20)},{rootMargin:'700px 0px'});
-    for(const e of host.querySelectorAll('[data-bild],[data-aelter]'))wache.observe(e);
+    for(const e of host.querySelectorAll('[data-bild],[data-aelter]')){const d=e.dataset.bild&&D.ding(e.dataset.bild);if(d&&D.quelle(d,gross)&&!gross)setze(e);else wache.observe(e)}
   }
-  const bild=(d,zusatz='')=>{const b=d.e?.daten?.b,h=d.e?.daten?.h;return '<a class="nb-bild'+(d.art==='skizze'?' skizze':'')+zusatz+'" href="'+esc(adresse(d))+'" data-ding="'+d.id+'" data-bild="'+d.id+'" style="--r:'+(b&&h?(b/h).toFixed(3):'1.333')+(d.e?.daten?.farbe?';--f:'+esc(d.e.daten.farbe):'')+'"><img alt="'+esc(D.titel(d))+'" decoding="async"></a>'};
+  const form=d=>{const b=d.e?.daten?.b,h=d.e?.daten?.h;return b&&h?Math.max(.35,Math.min(3.4,b/h)):1.333};
+  const bild=d=>'<a class="nb-bild'+(d.art==='skizze'?' skizze':'')+'" href="'+esc(adresse(d))+'" data-ding="'+d.id+'" data-bild="'+d.id+'" style="--r:'+form(d).toFixed(3)+(d.e?.daten?.farbe?';--f:'+esc(d.e.daten.farbe):'')+'"><img alt="'+esc(D.titel(d))+'" decoding="async"></a>';
+  const bilderreihe=l=>{if(l.length===1)return '<div class="nb-reihe eins">'+bild(l[0])+'</div>';const breite=host?.clientWidth||900;return '<div class="nb-reihe">'+K.zeilen(l.map(d=>({d,r:form(d)})),breite,breite<560?160:250,breite<560?5:7).map(z=>'<div'+(z.b?' style="max-width:'+z.b+'px"':'')+'>'+z.l.map(x=>bild(x.d)).join('')+'</div>').join('')+'</div>'};
 
   // ---------- Hinein damit ----------
   /* Was man gerade vor sich hat, nimmt es auf: Auf der Seite eines Themas gehört Neues gleich dazu. */
@@ -68,8 +73,8 @@ function neu(N){
     return '<article class="nb-zettel"><a '+ziel+'><p>'+esc(d.worte.length>420?d.worte.slice(0,410)+' …':d.worte)+'</p></a>'+weg+'</article>';
   }
   // Wie hoch eine Karte ungefähr wird, in Breiten ihrer Säule: Daraus entsteht die Verteilung.
-  const hoeheVon=b=>d=>{const zeilen=(t,z)=>Math.ceil(Math.min(t.length,420)/Math.max(12,b/z))*1.5;if(d.art==='bild'||d.art==='skizze')return 1/Math.max(.45,d.e?.daten?.b?d.e.daten.b/d.e.daten.h:1.333)+(d.worte?(zeilen(d.worte.slice(0,160),7.4)*14.5+10)/b:0);const t=d.art==='marke'?d.m.zitat.slice(0,320)+d.worte:d.worte;return (zeilen(t,7.8)*16+46)/b};
-  function mosaik(l,host,o={}){const breite=host.clientWidth||900,n=breite<560?2:breite<860?3:4,b=breite/n;host.innerHTML='<div class="nb-mosaik">'+K.saeulen(l,Math.min(n,Math.max(2,l.length)),hoeheVon(b)).map(x=>'<div>'+x.map(d=>karte(d,o)).join('')+'</div>').join('')+'</div>'}
+  const hoeheVon=b=>d=>{const zeilen=(t,z)=>Math.ceil(Math.min(t.length,420)/Math.max(12,b/z))*1.5;if(d.art==='bild'||d.art==='skizze')return 1/form(d)+(d.worte?(zeilen(d.worte.slice(0,160),7.4)*14.5+10)/b:0);const t=d.art==='marke'?d.m.zitat.slice(0,320)+d.worte:d.worte;return (zeilen(t,7.8)*16+46)/b};
+  const mosaik=(l,host,o={})=>{const breite=host.clientWidth||900,n=breite<560?2:breite<860?3:4;return '<div class="nb-mosaik">'+K.saeulen(l,n,hoeheVon(breite/n)).map(x=>'<div>'+x.map(d=>karte(d,o)).join('')+'</div>').join('')+'</div>'};
 
   // ---------- Die Tage ----------
   let host=null,thema=null;
@@ -82,7 +87,7 @@ function neu(N){
       if((d.art==='bild'||d.art==='skizze')&&!d.worte){const z=reihe.at(-1);if(z?.art==='bilder')z.l.push(d);else reihe.push({art:'bilder',l:[d]});continue}reihe.push(d);
     }
     const block=x=>x.art==='aus'?'<article class="nb-aus"><h3>'+esc(woher(x.t))+'</h3>'+x.l.sort((a,b)=>ort(a)-ort(b)).map(m=>'<a href="'+esc(N.adresse({text:m.text_id,marke:m.id}))+'" data-ding="'+m.id+'">'+zitat(m)+'</a>').join('')+'</article>'
-      :x.art==='bilder'?'<div class="nb-reihe'+(x.l.length===1?' eins':x.l.length===2?' zwei':'')+'">'+x.l.map(d=>bild(d)).join('')+'</div>':x.art==='bild'||x.art==='skizze'?'<figure class="nb-figur">'+bild(x)+'<figcaption>'+mitLinks(x.worte)+'</figcaption></figure>'
+      :x.art==='bilder'?bilderreihe(x.l):x.art==='bild'||x.art==='skizze'?'<figure class="nb-figur">'+bild(x)+'<figcaption>'+mitLinks(x.worte)+'</figcaption></figure>'
       :x.art==='link'?'<article class="nb-eintrag link" data-ding="'+x.id+'">'+(x.worte?'<p>'+esc(x.worte)+'</p>':'')+'<a class="nb-weblink" href="'+esc(s(x.e.daten?.url))+'" target="_blank" rel="noopener noreferrer">'+I.link+'<span>'+esc(D.titel(x))+'</span></a></article>':'<article class="nb-eintrag" data-ding="'+x.id+'"><p>'+mitLinks(x.worte)+'</p></article>';
     return '<section class="nb-tag"><h2>'+esc(K.tagName(tag))+'</h2>'+reihe.map(block).join('')+'</section>';
   }
@@ -92,38 +97,36 @@ function neu(N){
     if(alles.length>7||suche){if(!w.querySelector('[data-suche]')){w.innerHTML='<input class="pb-input" type="search" data-suche placeholder="Im Buch suchen" aria-label="Im Buch suchen"><div data-arten></div>';w.querySelector('input').value=suche}}else if(!w.firstChild)w.innerHTML='<div data-arten></div>';
     w.querySelector('[data-arten]').innerHTML=mitArten&&gibt.length>2?'<div class="nb-chips" role="group" aria-label="Auswahl">'+gibt.map(([k,[n]])=>'<button type="button" data-art="'+k+'" aria-pressed="'+(k===art)+'">'+n+'</button>').join('')+'</div>':'';
   }
-  function gerüst(h,art_,tid=null){
+  function geruest(h,art_,tid=null){
     if(h.dataset.buch===art_+(tid||''))return false;h.dataset.buch=art_+(tid||'');h.replaceChildren(...(art_==='thema'?[el('<div data-kopf></div>')]:[]),einwurf(tid),...(art_==='thema'?[]:[el('<div class="nb-werkzeug" data-werkzeug></div>')]),el('<div data-seiten></div>'));h.onclick=klick;h.oninput=e=>{if(e.target.matches('[data-suche]')){suche=e.target.value;tage=30;zeichne()}};return true;
   }
-  function buch(h){host=h;thema=null;gerüst(h,'buch');zeichne()}
+  function buch(h){host=h;thema=null;geruest(h,'buch');zeichne()}
   function zeichne(){
     if(!host?.isConnected)return;const seiten=host.querySelector('[data-seiten]');if(!seiten)return;if(host.dataset.buch==='themen')return zeichneThemen();if(host.dataset.buch?.startsWith('thema'))return zeichneThema();
     const {alles,l}=gefiltert();werkzeug(host.querySelector('[data-werkzeug]'),alles,true);const w=wartende();
-    if(suche.trim()){const th=D.themenListe().filter(t=>K.findet(t.name+' '+t.satz,suche));seiten.innerHTML=(th.length?'<p class="nb-fundthemen">'+th.slice(0,8).map(t=>'<button type="button" class="nb-themenwort" data-thema="'+t.id+'">'+esc(t.name)+'<small>'+t.dinge.length+'</small></button>').join('')+'</p>':'')+(l.length?'<div data-mosaik></div>':'<p class="nb-leer">Nichts gefunden. Die Suche kennt auch, was auf Bildern zu sehen ist und was auf Seiten aus Papier steht.</p>');const m=seiten.querySelector('[data-mosaik]');if(m)mosaik(l.slice(0,120),m);return beobachte(seiten)}
-    const p=K.nachTagen(l),html=(w?'<section class="nb-tag"><div class="nb-reihe wartend">'+w+'</div></section>':'')+p.slice(0,tage).map(tag).join('')+(p.length>tage?'<p class="meta" data-aelter>Ältere Tage werden geholt …</p>':'');
-    seiten.innerHTML=html||'<div class="nb-leer"><p>'+(alles.length?'Davon ist noch nichts im Buch.':'Noch leer. Legen Sie etwas hinein: ein Foto, eine Seite aus Ihrem Heft, einen Gedanken, eine Skizze, einen Link.')+'</p>'+(alles.length?'':'<p>Was Sie beim Lesen markieren, steht von selbst hier. Was zusammengehört, legt Sofia zu Themen zusammen.</p>')+'</div>';beobachte(seiten);
+    if(suche.trim()){const th=D.themenListe().filter(t=>K.findet(t.name+' '+t.satz,suche));return zeig(seiten,(th.length?'<p class="nb-fundthemen">'+th.slice(0,8).map(t=>'<button type="button" class="nb-themenwort" data-thema="'+t.id+'">'+esc(t.name)+'<small>'+t.dinge.length+'</small></button>').join('')+'</p>':'')+(l.length?mosaik(l.slice(0,120),seiten):'<p class="nb-leer">Nichts gefunden. Die Suche kennt auch, was auf Bildern zu sehen ist und was auf Seiten aus Papier steht.</p>'))}
+    const p=K.nachTagen(l),html=(w?'<section class="nb-tag"><div class="nb-wartend">'+w+'</div></section>':'')+p.slice(0,tage).map(tag).join('')+(p.length>tage?'<p class="meta" data-aelter>Ältere Tage werden geholt …</p>':'');
+    zeig(seiten,html||'<div class="nb-leer"><p>'+(alles.length?'Davon ist noch nichts im Buch.':'Noch leer. Legen Sie etwas hinein: ein Foto, eine Seite aus Ihrem Heft, einen Gedanken, eine Skizze, einen Link.')+'</p>'+(alles.length?'':'<p>Was Sie beim Lesen markieren, steht von selbst hier. Was zusammengehört, legt Sofia zu Themen zusammen.</p>')+'</div>');
   }
 
   // ---------- Die Themen ----------
   const decke=t=>{const b=t.dinge.filter(d=>d.art==='bild'||d.art==='skizze').slice(0,3);if(b.length)return '<span class="nb-decke n'+b.length+'">'+b.map(d=>'<span data-bild="'+d.id+'" style="'+(d.e?.daten?.farbe?'--f:'+esc(d.e.daten.farbe):'')+'"'+(d.art==='skizze'?' class="skizze"':'')+'><img alt=""></span>').join('')+'</span>';const x=t.dinge[0];return '<span class="nb-decke worte"><span>'+esc(x?(x.m?.zitat||x.worte||D.titel(x)).slice(0,150):'')+'</span></span>'};
-  function themen(h){host=h;thema=null;gerüst(h,'themen');zeichne()}
+  function themen(h){host=h;thema=null;geruest(h,'themen');zeichne()}
   const lage=()=>D.ordnet?'<p class="nb-hinweis" role="status"><span class="ns-punkte" aria-hidden="true"><i></i><i></i><i></i></span>Sofia ordnet das Buch …</p>':'';
   function zeichneThemen(){
     const {alles}=gefiltert(),w=host.querySelector('[data-werkzeug]'),seiten=host.querySelector('[data-seiten]'),th=D.themenListe().filter(t=>!suche.trim()||K.findet([t.name,t.satz,...t.dinge.map(D.suchtext)].join(' '),suche));werkzeug(w,alles,false);
-    if(!w.querySelector('[data-thema-neu]'))w.insertAdjacentHTML('beforeend','<span class="nb-dazu"><button type="button" class="btn" data-thema-neu>'+I.plus+'Neues Thema</button></span>');const drin=new Set(D.themenListe().flatMap(t=>t.dinge.map(d=>d.id))),ohne=alles.filter(d=>!drin.has(d.id));
-    seiten.innerHTML=lage()+(th.length?'<div class="nb-themen">'+th.map(t=>'<a class="nb-thema" href="'+esc(N.adresse({ansicht:'themen',thema:t.id}))+'" data-thema="'+t.id+'">'+decke(t)+'<strong>'+esc(t.name)+'</strong>'+(t.satz?'<span>'+esc(t.satz)+'</span>':'')+'<small>'+mehr(t.dinge.length,'Ding','Dinge')+'</small></a>').join('')+'</div>'
-      :'<div class="nb-leer"><p>'+(suche.trim()?'Nichts gefunden.':alles.length<3?'Noch keine Themen. Ab drei Dingen im Buch legt Sofia zusammen, was zusammengehört: ein Foto, einen markierten Satz, einen Gedanken.':'Noch kein Thema. Sofia fasst zusammen, was zusammengehört, sobald sich etwas wiederholt.')+'</p>'+(!suche.trim()&&alles.length>=3&&!D.ordnet?'<button type="button" class="btn" data-ordnen>Jetzt ordnen</button>':'')+'</div>')+
-      (ohne.length&&th.length&&!suche.trim()?'<section class="nb-ohne"><h2 class="nb-h2">Noch ohne Thema</h2><div data-mosaik></div></section>':'');
-    const m=seiten.querySelector('[data-mosaik]');if(m)mosaik(ohne.slice(0,24),m);beobachte(seiten);
+    const drin=new Set(D.themenListe().flatMap(t=>t.dinge.map(d=>d.id))),ohne=alles.filter(d=>!drin.has(d.id));
+    zeig(seiten,lage()+(th.length?'<div class="nb-themen">'+th.map(t=>'<a class="nb-thema" href="'+esc(N.adresse({ansicht:'themen',thema:t.id}))+'" data-thema="'+t.id+'">'+decke(t)+'<strong>'+esc(t.name)+'</strong>'+(t.satz?'<span>'+esc(t.satz)+'</span>':'')+'<small>'+mehr(t.dinge.length,'Ding','Dinge')+'</small></a>').join('')+(suche.trim()?'':'<button type="button" class="nb-thema neu" data-thema-neu><span class="nb-decke">'+I.plus+'</span><strong>Neues Thema</strong></button>')+'</div>'
+      :'<div class="nb-leer"><p>'+(suche.trim()?'Nichts gefunden.':alles.length<3?'Noch keine Themen. Ab drei Dingen im Buch legt Sofia zusammen, was zusammengehört: ein Foto, einen markierten Satz, einen Gedanken.':'Noch kein Thema. Sofia fasst zusammen, was zusammengehört, sobald sich etwas wiederholt.')+'</p>'+(suche.trim()||alles.length<3?'':'<p class="nb-stellen">'+(D.ordnet?'':'<button type="button" class="btn" data-ordnen>Jetzt ordnen</button>')+'<button type="button" class="btn" data-thema-neu>Neues Thema</button></p>')+'</div>')+
+      (ohne.length&&th.length&&!suche.trim()?'<section class="nb-ohne"><h2 class="nb-h2">Noch ohne Thema</h2>'+mosaik(ohne.slice(0,24),seiten)+'</section>':''));
   }
   const fehlt='<div class="pb-banner info">Dieses Thema gibt es nicht mehr. <button type="button" class="btn-link" data-zu-themen>Zu den Themen</button></div>';let nimmt=false,sucht='';
-  function eines(h,tid){host=h;if(thema!==tid)nimmt=false;thema=tid;gerüst(h,'thema',tid);zeichne()}
+  function eines(h,tid){host=h;if(thema!==tid)nimmt=false;thema=tid;geruest(h,'thema',tid);zeichne()}
   function zeichneThema(){
-    const t=D.themenListe().find(x=>x.id===thema)||(D.themen.has(thema)?{...D.themen.get(thema),dinge:[]}:null),kopf=host.querySelector('[data-kopf]'),seiten=host.querySelector('[data-seiten]'),form=host.querySelector('[data-gedanke]');form.hidden=!t;if(!t){kopf.innerHTML='';seiten.innerHTML=fehlt;return}
+    const t=D.themenListe().find(x=>x.id===thema)||(D.themen.has(thema)?{...D.themen.get(thema),dinge:[]}:null),kopf=host.querySelector('[data-kopf]'),seiten=host.querySelector('[data-seiten]'),form=host.querySelector('[data-gedanke]');form.hidden=!t;if(!t){kopf.innerHTML='';kopf.dataset.h='';return zeig(seiten,fehlt)}
     const h='<div class="nb-oben"><button type="button" class="nb-zurueck" data-zu-themen>‹ Themen</button><span><button type="button" class="nb-zeichen" data-themen-mehr aria-expanded="false" aria-label="Mehr" title="Mehr">'+I.punkte+'</button></span></div><header class="nb-titel thema"><h1>'+esc(t.name)+'</h1>'+(t.satz?'<p class="nb-wer">'+esc(t.satz)+'</p>':'')+'<div class="nb-stellen"><button type="button" class="btn" data-mit-sofia>Mit Sofia darüber sprechen</button>'+(nimmt?'<button type="button" class="btn btn-primary" data-genug>Fertig</button>':'')+'</div></header>';
     if(kopf.dataset.h!==h){kopf.dataset.h=h;kopf.innerHTML=h}form.querySelector('textarea').placeholder='Zu diesem Thema';
-    seiten.innerHTML=(sucht===t.id?'<p class="nb-hinweis" role="status"><span class="ns-punkte" aria-hidden="true"><i></i><i></i><i></i></span>Sofia sucht im Buch, was dazu passt …</p>':'')+(D.wartend.size?'<div class="nb-reihe wartend">'+wartende()+'</div>':'')+(t.dinge.length?'<div data-mosaik></div>':sucht===t.id?'':'<p class="nb-leer">Noch leer. Was Sie hier hinzufügen, gehört zu diesem Thema.</p>')+(sucht===t.id||nimmt?'':'<p class="nb-weiteres"><button type="button" class="btn-link" data-weitere>Im Buch suchen, was noch dazu passt</button></p>');
-    const m=seiten.querySelector('[data-mosaik]');if(m)mosaik(t.dinge.slice(0,300),m,{seite:true,nehmen:nimmt});beobachte(seiten);
+    zeig(seiten,(sucht===t.id?'<p class="nb-hinweis" role="status"><span class="ns-punkte" aria-hidden="true"><i></i><i></i><i></i></span>Sofia sucht im Buch, was dazu passt …</p>':'')+(D.wartend.size?'<div class="nb-wartend">'+wartende()+'</div>':'')+(t.dinge.length?mosaik(t.dinge.slice(0,300),seiten,{seite:true,nehmen:nimmt}):sucht===t.id?'':'<p class="nb-leer">Noch leer. Was Sie hier hinzufügen, gehört zu diesem Thema.</p>')+(sucht===t.id||nimmt?'':'<p class="nb-weiteres"><button type="button" class="btn-link" data-weitere>Im Buch suchen, was noch dazu passt</button></p>'));
   }
   async function suchtDazu(tid){
     if(sucht)return;sucht=tid;zeichne();try{const x=await D.ordne(tid);if(x?.laeuft||x===null)N.melde('Sofia ordnet gerade. Bitte gleich noch einmal.');else if(thema===tid)N.melde(x.dazu?mehr(x.dazu,'Ding ist','Dinge sind')+' dazugekommen.':'Im Buch passt gerade nichts weiter dazu.')}catch(e){N.melde(e?.grund==='ai_quota_exhausted'?'Das Guthaben der KI ist aufgebraucht.':'Das ging gerade nicht. Bitte noch einmal.')}finally{sucht='';zeichne()}
@@ -159,7 +162,7 @@ function neu(N){
         (d.art==='skizze'?'<h1 class="nb-dingtitel">'+esc(D.titel(d))+'</h1>':'<textarea class="nb-eigen" rows="1" maxlength="'+(d.art==='marke'?12000:40000)+'" aria-label="'+(d.art==='gedanke'?'Gedanke':'Was Ihnen daran wichtig ist')+'" placeholder="'+(d.art==='gedanke'?'':'Was ist Ihnen daran wichtig?')+'"></textarea>')+themenVon(d)+
         '<div class="nb-stellen"><button type="button" class="btn" data-mit-sofia>Sofia fragen</button>'+(d.art==='skizze'?'<button type="button" class="btn" data-weiterzeichnen>Weiterzeichnen</button>':'')+(d.art==='marke'&&d.t?'<button type="button" class="btn" data-im-text>Im Text lesen</button>':'')+'</div><div data-gesehen></div></div></article><section class="nb-verwandt" data-verwandt hidden><h2 class="nb-h2">Ähnliches in Ihrem Buch</h2><div data-mosaik></div></section>';
     const t=h.querySelector('.nb-eigen');if(t){t.value=d.worte;const hoehe=()=>{t.style.height='auto';t.style.height=t.scrollHeight+2+'px'};hoehe();t.oninput=()=>{hoehe();clearTimeout(dSeite.uhr);dSeite.uhr=setTimeout(sichere,900)};t.onblur=sichere;document.fonts?.ready?.then(()=>{if(t.isConnected)hoehe()})}
-    h.onclick=klick;gesehen();beobachte(h,true);const l=verwandte(d);if(l.length){const v=h.querySelector('[data-verwandt]');v.hidden=false;mosaik(l,v.querySelector('[data-mosaik]'),{seite:true});nachladen(v)}if(bildlich&&!d.g)void D.sieh(d.id);
+    h.onclick=klick;gesehen();beobachte(h,true);const l=verwandte(d);if(l.length){const v=h.querySelector('[data-verwandt]'),m=v.querySelector('[data-mosaik]');v.hidden=false;m.innerHTML=mosaik(l,m,{seite:true});nachladen(v)}if(bildlich&&!d.g)void D.sieh(d.id);
   }
   // Ähnliches ist klein zu sehen; das große Bild der Seite hat seine eigene Wache.
   function nachladen(v){const l=[...v.querySelectorAll('[data-bild]')],dinge=l.map(e=>D.ding(e.dataset.bild)).filter(Boolean);void D.bereite(dinge).catch(()=>{}).then(()=>{for(const e of l){const d=D.ding(e.dataset.bild),q=d&&D.quelle(d),i=e.querySelector('img');if(q&&i){i.onload=()=>i.classList.add('da');i.src=q}}})}
@@ -176,12 +179,17 @@ function neu(N){
     if(!dSeite?.h.isConnected)return;const d=D.ding(dSeite.id);if(!d)return ding(dSeite.h,dSeite.id);dSeite.d=d;gesehen();const a=dSeite.h.querySelector('[data-seine]');if(a&&!dSeite.h.querySelector('.nb-menue')){const neu=themenVon(d);if(a.outerHTML!==neu)a.outerHTML=neu}
     const t=dSeite.h.querySelector('.nb-eigen');if(t&&document.activeElement!==t&&t.value.trim()!==d.worte){t.value=d.worte;t.oninput?.();clearTimeout(dSeite.uhr)}
   }
+  // Blättern wie in einem Heft: mit den Pfeiltasten oder mit dem Finger auf dem Bild. Zurück geht es trotzdem dorthin, wo man hineinging.
+  function blaettere(n){const d=dSeite?.h.isConnected&&dSeite.d;if(!d)return;const l=folge.includes(d.id)?folge:D.liste().filter(x=>x.art!=='marke').map(x=>x.id);for(let i=l.indexOf(d.id)+n;i>=0&&i<l.length;i+=n)if(D.ding(l[i]))return N.geh({ansicht:'buch',ding:l[i],ersetzen:true})}
+  addEventListener('keydown',e=>{if(!/^Arrow(Left|Right)$/.test(e.key)||e.metaKey||e.ctrlKey||e.altKey||!dSeite?.h.isConnected||document.querySelector('dialog[open],.sz-tisch')||e.target.closest?.('input,textarea,select,.assistant-panel'))return;e.preventDefault();blaettere(e.key==='ArrowLeft'?-1:1)});
+  let wisch=null;addEventListener('touchstart',e=>{const g=e.target.closest?.('[data-gross]');wisch=g&&e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
+  addEventListener('touchend',e=>{if(!wisch||e.touches.length)return;const dx=e.changedTouches[0].clientX-wisch.x,dy=e.changedTouches[0].clientY-wisch.y;wisch=null;if(Math.abs(dx)>56&&Math.abs(dy)<Math.abs(dx)*.6)blaettere(dx>0?-1:1)},{passive:true});
   function gross(d){const q=N.dialog('<img alt="'+esc(D.titel(d))+'" src="'+esc(D.quelle(d,true))+'"><button type="button" class="nb-zeichen" data-nein aria-label="Schließen">'+I.zu+'</button>');q.classList.add('nb-ganzgross');q.querySelector('img').onclick=()=>q.close()}
   function zuordnen(k,d){
     const drin=new Set(D.themenVon(d.id).map(t=>t.id)),l=D.themenListe().filter(t=>!drin.has(t.id));if(!l.length)return themaDialog(null,d);
     N.aufklappen(k,l.slice(0,40).map(t=>'<button type="button" role="menuitem" data-m="'+t.id+'">'+esc(t.name)+'</button>').join('')+'<button type="button" role="menuitem" class="neu" data-m="neu">Neues Thema …</button>',async m=>{if(m==='neu')return themaDialog(null,d);try{await V.flush();await D.setze(m,d,false);dingFrisch()}catch(e){console.warn('Thema',e?.message);N.melde('Das ging nicht. Bitte noch einmal.')}});
   }
-  function weg(d){D.weg(d);N.zurueck({ansicht:'buch'});N.melde(d.art==='skizze'?'Liegt im Archiv des Skizzenbuchs.':'Entfernt.',()=>{D.dochNicht(d.id);N.male()})}
+  function weg(d){const h=dSeite;dSeite=null;clearTimeout(h?.uhr);D.weg(d);N.zurueck({ansicht:'buch'},()=>N.melde(d.art==='skizze'?'Liegt im Archiv des Skizzenbuchs.':'Entfernt.',()=>{D.dochNicht(d.id);N.male()}))}
 
   // ---------- Antippen ----------
   function klick(e){

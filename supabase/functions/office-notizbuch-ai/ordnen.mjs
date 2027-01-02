@@ -75,6 +75,6 @@ export async function ordne({ sb, ich, sprache, thema = null, secret, hole = fet
     const { wert } = await frag(AUFTRAG, inhalt(buch, dinge, sprache), { name: 'office_notizbuch_ordnen_v1', schema: SCHEMA }), p = plane(wert, buch, dinge);
     for (const x of p.neue) { const z = muss(await sb.from('office_notizbuch_themen').insert({ person: ich, name: x.name, satz: x.satz, von: 'ki' }).select('id').single()); await lege(x.dinge.map(d => reihe(z.id, d))) }
     await lege(p.dazu.map(x => reihe(x.thema, x.ding))); for (const x of p.saetze) muss(await sb.from('office_notizbuch_themen').update({ satz: x.satz }).eq('id', x.id).eq('fest', false).select('id'));
-    await fertig(seit); return { neu: p.neue.length, dazu: p.dazu.length + p.neue.reduce((n, x) => n + x.dinge.length, 0) };
+    await fertig(buch.dinge.reduce((m, d) => s(d.am) > m && Date.parse(d.am) > am.getTime() ? new Date(d.am).toISOString() : m, seit)); return { neu: p.neue.length, dazu: p.dazu.length + p.neue.reduce((n, x) => n + x.dinge.length, 0) };
   } catch (e) { if (!(e instanceof Panne)) console.error('Office notebook order failed', String(e?.message || '').slice(0, 120)); await fertig(); return e instanceof Panne && e.grund === 'guthaben' ? nein(502, 'ai_quota_exhausted') : nein(504, 'ai_timeout_or_network') }
 }

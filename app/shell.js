@@ -110,10 +110,10 @@ document.body.innerHTML = `
           <span><strong>Skizzenbuch</strong><small>Zeichnen auf leerem Papier, auf Fotos und auf den Plänen der Projekte, im Maßstab und auf Transparentpapier, mit Stift, Finger oder Maus. Jedes Projekt hat sein Buch; dazu gibt es eins nur für Sie.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
-        <!-- Mein Notizbuch (Edgar Martínez, 02.01.2027): lesen, markieren und mit Sofia darüber sprechen; was darin steht, sieht nur die Person. -->
+        <!-- Mein Notizbuch (Edgar Martínez, 02.01.2027): lesen, sammeln und mit Sofia darüber sprechen; was darin steht, sieht nur die Person. -->
         <button type="button" class="office-tools-card" id="officeToolsNotizbuch" aria-label="Mein Notizbuch öffnen">
           <span class="office-tools-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.500C10 5 7 4.500 3 4.500v14c4 0 7 .500 9 2 2-1.500 5-2 9-2v-14c-4 0-7 .500-9 2z"/><path d="M12 6.500v14"/></svg></span>
-          <span><strong>Mein Notizbuch</strong><small>Texte über Architektur lesen, Stellen markieren und kommentieren und mit Sofia darüber sprechen. Was Sie festhalten, steht auf jedem Gerät, und nur Sie sehen es.</small></span>
+          <span><strong>Mein Notizbuch</strong><small>Texte lesen und markieren, Fotos, Skizzen, Seiten aus Papier und Gedanken sammeln und mit Sofia darüber sprechen. Sie ordnet, was zusammengehört. Nur Sie sehen es, auf jedem Gerät.</small></span>
           <span class="office-tools-arrow" aria-hidden="true">›</span>
         </button>
         <!-- Machbarkeit (Edgar Martínez, 22.12.2026): was auf ein Grundstück passt, selbst gebaut. -->

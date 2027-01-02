@@ -1,6 +1,6 @@
-# Mein Notizbuch · lesen, festhalten und darüber sprechen
+# Mein Notizbuch · lesen, sammeln und darüber sprechen
 
-Werkzeuge → **Mein Notizbuch**. Hier liegen Texte über Architektur, für alle im Büro. Was Sie darin markieren, notieren und besprechen, gehört Ihnen: Niemand sonst sieht es, auch kein Admin.
+Werkzeuge → **Mein Notizbuch**. Unter **Lesen** liegen Texte über Architektur, für alle im Büro. Im **Buch** sammeln sich Ihre Fotos, Skizzen, Seiten aus Papier, Gedanken und was Sie beim Lesen markieren; die **Themen** zeigen, was davon zusammengehört. Was Sie festhalten und besprechen, gehört Ihnen: Niemand sonst sieht es, auch kein Admin.
 
 Das Notizbuch eines Projekts ist ein anderes. Es steht im Projekt unter «Leitidee», und sein Team sieht es.
 
@@ -38,23 +38,46 @@ Haben Sie auf Spanisch markiert und lesen auf Deutsch weiter, steht ein gelber S
 
 Alles sichert sich sofort und steht gleich darauf auf Ihren anderen Geräten. Ohne Netz bleibt es auf dem Gerät und geht hinaus, sobald es wieder Netz hat.
 
+## Buch
+
+Jeder Tag ist eine Seite, der jüngste steht oben. Hinein kommt etwas auf vielen Wegen:
+
+- **Schreiben oder sprechen:** ein Gedanke, ein Satz. Ein Link mit ein paar Worten dazu wird ein Link.
+- **Bild:** ein oder mehrere Fotos, am Telefon auch gleich aus der Kamera. Ein Foto von einer Seite aus Ihrem Heft geht genauso: Was darauf geschrieben steht, findet danach auch die Suche.
+- **Skizze:** öffnet ein Blatt in Ihrem Skizzenbuch. Alle eigenen Skizzen stehen von selbst im Buch.
+- **Einfügen und ablegen:** Am Rechner genügt es, ein kopiertes Bild einzufügen oder ein Bild oder einen Link auf die Seite zu ziehen.
+- **Beim Lesen:** Was Sie markieren und kommentieren, steht unter dem Titel seines Textes.
+
+Ein Klick auf ein Ding öffnet seine Seite. Dort schreiben Sie dazu, was Ihnen daran wichtig ist, sehen, was Sofia auf dem Bild erkennt und was ihm in Ihrem Buch ähnlich ist. Mit den Pfeiltasten oder einem Wischen über das Bild geht es zum nächsten. Ein Zitat führt zurück an seine Stelle im Text.
+
+Entferntes ist acht Sekunden lang mit «Rückgängig» wieder da. Eine Skizze kommt ins Archiv des Skizzenbuchs.
+
+Die **Suche** kennt Ihre Worte und dazu, was auf den Bildern zu sehen ist und was auf Papier steht, auf Deutsch, Spanisch und Englisch: «Treppe», «escalera» und «stair» finden dasselbe Foto.
+
+## Themen
+
+Sofia legt zusammen, was zusammengehört, auch wenn es verschieden aussieht: ein Foto, einen markierten Satz und eine Skizze, die dasselbe meinen. Sie tut das von selbst, sobald etwas dazukommt; ein Thema entsteht ab drei Dingen. Ein Ding kann zu mehreren gehören oder zu keinem.
+
+Was Sie ändern, gilt:
+
+- Unter **⋯** lässt sich ein Thema umbenennen, mit einem anderen zusammenlegen oder auflösen. Was darin liegt, bleibt im Buch. Einen Namen von Ihnen ändert Sofia nicht mehr, und ein aufgelöstes Thema legt sie nicht wieder an.
+- **Dinge herausnehmen:** Was Sie herausnehmen, kommt nicht von selbst zurück.
+- **Neues Thema:** Sie geben den Namen, Sofia sucht im Buch, was dazu passt. Was Sie auf der Seite eines Themas hinzufügen, gehört gleich dazu.
+- Auf der Seite eines Dings steht, zu welchen Themen es gehört; **+ Thema** legt es zu einem weiteren.
+
 ## Mit Sofia sprechen
 
-Sofia ist Ihre Gesprächspartnerin beim Lesen. Sie kennt den offenen Text, die ausgewählte Stelle und was Sie selbst markiert und notiert haben, auch in anderen Texten.
+Sofia ist Ihre Gesprächspartnerin. Sie kennt, was Sie gerade vor sich haben, einen Text, eine Stelle, ein Bild oder ein Thema, und dazu Ihr ganzes Buch.
 
 - Schreiben oder sprechen Sie mit ihr. Aus Gesprochenem wird Text; die Aufnahme behält das Office nicht.
-- Was sie über den Text sagt, belegt sie. Ein Klick auf «Absatz 14» führt an die Stelle.
+- Was sie über einen Text sagt, belegt sie. Ein Klick auf «Absatz 14» führt an die Stelle. Spricht sie von einem Bild oder Gedanken aus Ihrem Buch, liegt es unter ihrem Satz, zum Antippen.
+- **Sofia fragen** bei einem Foto oder einer Skizze: Sie sieht dasselbe Bild wie Sie.
+- Sie ordnet auch, wenn Sie es sagen: «Leg alles über Treppen zusammen», «Nenn das Thema Breite Schwellen», «Notier das». Was sie getan hat, steht unter ihrer Antwort. Löschen kann sie nichts.
 - Sie widerspricht, wenn der Text oder Ihre eigenen Notizen dagegen sprechen. Ob ein Satz der Ihre wird, entscheiden Sie.
 - Braucht sie etwas von außerhalb, sieht sie im Netz nach und nennt die Seiten. Namen von Personen und Projekten des Büros gehören nicht in eine solche Suche.
 - **+** beginnt ein neues Gespräch. Unter **Gespräche** stehen alle, und jedes lässt sich dort löschen.
 
-Sofia kann sich irren. Im Zweifel gilt der Text, nicht ihre Deutung.
-
-## Buch
-
-**Buch** sammelt nach Tagen, was Sie festgehalten haben: markierte Stellen, Kommentare und eigene Gedanken. Ein Klick auf eine Stelle führt zurück in den Text.
-
-Oben schreiben oder sprechen Sie einen Gedanken hinein, der zu keinem Text gehört. Die Suche findet Worte in Zitaten, Kommentaren und Gedanken.
+Sofia kann sich irren, beim Deuten, beim Lesen von Handschrift und bei dem, was auf einem Bild zu sehen ist. Im Zweifel gilt der Text und was Sie selbst sehen.
 
 ## Mit Ihrem Assistenten
 
@@ -62,6 +85,7 @@ Auch Ihr eigener Assistent im Office kennt das Notizbuch, wenn Sie danach fragen
 
 - «Was hatte ich bei Agnes Martin über Ablenkung markiert?» Er nennt die Stelle mit Link und sagt dazu, was Sie daneben geschrieben haben.
 - «Was gibt es zu lesen über Türen?» Er sucht auch im Wortlaut der Texte, in allen Sprachen.
+- «Welche Fotos von Treppen habe ich gesammelt?» Er findet Bilder, Seiten aus Papier, Skizzen und Themen und nennt den Link.
 - «Schreib in mein Notizbuch: …» Er legt den Gedanken in Ihren Worten bereit; nach Ihrer Bestätigung steht er unter **Buch**.
 
 Von sich aus schlägt er dort nicht nach, und in ein Projekt, eine Aufgabe oder eine Nachricht kommt nichts davon, solange Sie es nicht wollen.
@@ -84,7 +108,8 @@ Unter **⋯** lässt sich ein eigener Text bearbeiten, dem Büro geben oder lös
 | Texte «Für das Büro» | ja | ja |
 | Texte «Nur für mich» | ja | nein |
 | Markierungen und Kommentare | ja | nur, was Sie zeigen |
-| Gedanken und Gespräche mit Sofia | ja | nein |
+| Bilder, Skizzen, Gedanken, Links, Themen | ja | nein |
+| Gespräche mit Sofia | ja | nein |
 | Wie weit Sie in einem Text sind | ja | nein |
 
-Für eine Antwort gehen der Text oder sein passender Teil, Ihre Notizen dazu und das Gespräch an den KI-Anbieter des Office, ohne Ihren Namen.
+Bilder liegen verkleinert in Ihrem eigenen Bereich. Für eine Antwort, für die Beschreibung eines Bildes und zum Ordnen geht das Nötige an den KI-Anbieter des Office, ohne Ihren Namen: der Text oder sein passender Teil, Ihr Buch, das Bild und das Gespräch. Fotos von Personen und Unterlagen der Bauherrschaft gehören nicht ins Notizbuch, sondern ins Projekt.

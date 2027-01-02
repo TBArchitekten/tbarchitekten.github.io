@@ -1,12 +1,13 @@
-/* TBA Office · Das eigene Notizbuch für die Assistenten (02.01.2027, Claude): nachschlagen, was die Person gelesen, markiert und gedacht hat, und die Texte lesen.
+/* TBA Office · Das eigene Notizbuch für die Assistenten (02.01.2027, Claude): nachschlagen, was die Person gelesen, markiert, gesammelt und gedacht hat, und die Texte lesen.
    Der eigene Assistent fragt über office-werkzeug-lesen, Claude über den Konnektor, beide mit der Sitzung der Person. Zurück kommt nur das Eigene: Was jemand
    anders in einem Text zeigt, steht nur dort. Absätze zählen ab eins, wie auf der Seite und bei Sofia. Gelesen wird nur. */
 import './notizbuch-kern.js';
 import { alle } from './alle.mjs';
+import { WAS, buchLaden, zeile } from './notizbuch-buch.mjs';
 
 const K = globalThis.TBA_NOTIZBUCH_KERN, s = v => v === undefined || v === null ? '' : String(v), SEITE = 'https://tbarchitekten.github.io/notizbuch.html';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, KOPF = 'id,titel,autor,jahr,art,kurz,woerter,archiviert,eigen,created_at,sprache,ki,entsteht';
-/** Der Weg auf die Seite: {text, marke, absatz (ab null), gespraech, ansicht}. */
+/** Der Weg auf die Seite: {text, marke, absatz (ab null), gespraech, ansicht, ding, thema}. */
 export const weg = z => { const p = new URLSearchParams(); for (const [k, v] of Object.entries(z)) if (v !== undefined && v !== null && v !== '') p.set(k, v); const q = p.toString(); return SEITE + (q ? '?' + q : ''); };
 const muss = (r, was) => { if (r.error) throw new Error(was + ': ' + (r.error.code || r.error.message || 'query_failed')); return r.data || []; };
 const flach = t => s(t).toLocaleLowerCase('de'), worte = t => [...new Set(flach(t).match(/[\p{L}\p{N}]{2,}/gu) || [])].slice(0, 8), trefferIn = (t, w) => { const k = flach(t); return w.filter(x => k.includes(x)).length; };
@@ -29,29 +30,33 @@ async function texte(sb, ich, wunsch = '') {
 
 const wortlaut = (sb, t, k) => k === t.original ? sb.from('office_notizbuch_texte').select('inhalt').eq('id', t.id).maybeSingle() : sb.from('office_notizbuch_fassungen').select('inhalt').eq('text_id', t.id).eq('sprache', k).maybeSingle();
 
-/** Ohne suche das Neueste und die Liste der Texte; mit suche, was alle Worte enthält, und wenn es das nicht gibt, was eines davon enthält. */
+const gekuerzt = (t, n) => t.length > n ? t.slice(0, n - 10) + ' …' : t;
+/** Ohne suche das Neueste, die Themen und die Liste der Texte; mit suche, was alle Worte enthält, und wenn es das nicht gibt, was eines davon enthält. Bilder findet
+    die Suche auch daran, was darauf zu sehen ist und steht, auf Deutsch, Spanisch und Englisch. */
 export async function nachschlagen(sb, ich, { suche = '', anzahl = 20 } = {}) {
   const w = worte(suche), max = Math.min(Math.max(Math.round(Number(anzahl)) || 20, 1), 40);
-  const [alleTexte, marken, gedanken, lese] = await Promise.all([texte(sb, ich),
-    alle(() => sb.from('office_notizbuch_marken').select('id,text_id,stellen,zitat,kommentar,created_at').eq('person', ich).order('created_at', { ascending: false }).order('id')).then(r => muss(r, 'Markierungen')),
-    alle(() => sb.from('office_notizbuch_eintraege').select('id,inhalt,am').eq('person', ich).in('art', ['text', 'sprache']).order('am', { ascending: false }).order('id')).then(r => muss(r, 'Gedanken')),
+  const [alleTexte, buch, lese] = await Promise.all([texte(sb, ich), buchLaden(sb, ich),
     alle(() => sb.from('office_notizbuch_stand').select('text_id,anteil,gelesen_am,spaeter').eq('person', ich).order('text_id')).then(r => muss(r, 'Lesestand'))]);
-  const je = new Map(alleTexte.map(t => [t.id, t])), st = new Map(lese.map(x => [x.text_id, x])), offen = alleTexte.filter(t => !t.archiviert);
-  const marke = m => ({ zitat: m.zitat.length > 700 ? m.zitat.slice(0, 690) + ' …' : m.zitat, ...(s(m.kommentar).trim() ? { dazu_geschrieben: m.kommentar.trim() } : {}), text: wer(je.get(m.text_id)), absatz: (m.stellen?.[0]?.a ?? 0) + 1, am: tag(m.created_at), link: weg({ text: m.text_id, marke: m.id }) });
-  const gedanke = e => ({ gedanke: w.length ? stueck(e.inhalt, w, 1200) : e.inhalt.length > 1200 ? e.inhalt.slice(0, 1190) + ' …' : e.inhalt, am: tag(e.am) });
-  if (!w.length) return { status: 'ok', markiert_gesamt: marken.length, gedanken_gesamt: gedanken.length, markiert: marken.slice(0, max).map(marke), gedanken: gedanken.slice(0, max).map(gedanke), texte: offen.map(t => kopf(t, st.get(t.id))), link: weg({ ansicht: 'buch' }) };
+  const je = new Map(alleTexte.map(t => [t.id, t])), st = new Map(lese.map(x => [x.text_id, x])), offen = alleTexte.filter(t => !t.archiviert), von = art => buch.dinge.filter(d => art.includes(d.art)), marken = von(['marke']), gedanken = von(['gedanke']), bilder = von(['bild', 'skizze']), links = von(['link']), themen = buch.themen.filter(t => t.dinge.length || t.von === 'ich');
+  const dazu = d => ({ ...(d.worte ? { dazu_geschrieben: gekuerzt(d.worte, 1200) } : {}), ...(d.themen.length ? { themen: d.themen } : {}), am: tag(d.am) });
+  const marke = m => ({ zitat: gekuerzt(m.zitat, 700), text: wer(je.get(m.text_id)), absatz: m.absatz + 1, ...dazu(m), link: weg({ text: m.text_id, marke: m.id }) });
+  const gedanke = e => ({ gedanke: w.length ? stueck(e.worte, w, 1200) : gekuerzt(e.worte, 1200), ...(e.themen.length ? { themen: e.themen } : {}), am: tag(e.am), link: weg({ ansicht: 'buch', ding: e.id }) });
+  const bild = b => ({ bild: b.titel || WAS[b.was], art: WAS[b.was], ...(b.beschreibung ? { zu_sehen: gekuerzt(b.beschreibung, 700) } : {}), ...(b.lesetext ? { steht_darauf: gekuerzt(b.lesetext, 1500) } : {}), ...(b.url ? { quelle: b.url } : {}), ...dazu(b), link: weg({ ansicht: 'buch', ding: b.id }) });
+  const verweis = l => ({ url: l.url, ...dazu(l), link: weg({ ansicht: 'buch', ding: l.id }) }), nach = new Map(buch.dinge.map(d => [d.id, d]));
+  const thema = (t, mit) => ({ thema: t.name, ...(t.satz ? { satz: t.satz } : {}), dinge: t.dinge.length, ...(mit ? { darin: t.dinge.map(id => nach.get(id)).filter(Boolean).slice(0, 40).map(d => zeile(d, 260)) } : {}), link: weg({ ansicht: 'themen', thema: t.id }) });
+  if (!w.length) return { status: 'ok', markiert_gesamt: marken.length, gedanken_gesamt: gedanken.length, bilder_gesamt: bilder.length, markiert: marken.slice(0, max).map(marke), gedanken: gedanken.slice(0, max).map(gedanke), bilder: bilder.slice(0, max).map(bild), links: links.slice(0, max).map(verweis), themen: themen.map(t => thema(t)), texte: offen.map(t => kopf(t, st.get(t.id))), link: weg({ ansicht: 'buch' }) };
 
   // Im Wortlaut der Texte und in den Gesprächen sucht die Datenbank; die ganzen Texte holt das Office nur dort, wo etwas steht.
   const suchen = async (w, jedes) => {
     const muster = x => '%' + x + '%', eng = q => jedes ? w.reduce((k, x) => k.ilike('inhalt', muster(x)), q) : q.or(w.map(x => 'inhalt.ilike.' + muster(x)).join(',')), gut = n => jedes ? n === w.length : n > 0;
-    const [m, g, kopfTreffer] = [marken.filter(x => gut(trefferIn([x.zitat, x.kommentar, wer(je.get(x.text_id))].join(' '), w))), gedanken.filter(x => gut(trefferIn(x.inhalt, w))), offen.filter(t => gut(trefferIn([t.autor, ...t.namen, t.jahr, t.kurz, ...[...t.fassungen.values()].map(x => x.kurz)].join(' '), w)))];
+    const [m, g, b, v, th, kopfTreffer] = [marken.filter(x => gut(trefferIn([x.zitat, x.worte, wer(je.get(x.text_id))].join(' '), w))), gedanken.filter(x => gut(trefferIn(x.worte, w))), bilder.filter(x => gut(trefferIn([x.titel, x.beschreibung, x.lesetext, x.suchworte, x.worte].join(' '), w))), links.filter(x => gut(trefferIn([x.url, x.titel, x.worte].join(' '), w))), themen.filter(x => gut(trefferIn(x.name + ' ' + x.satz, w))), offen.filter(t => gut(trefferIn([t.autor, ...t.namen, t.jahr, t.kurz, ...[...t.fassungen.values()].map(x => x.kurz)].join(' '), w)))];
     const [original, fassung, gesagt] = await Promise.all([eng(sb.from('office_notizbuch_texte').select('id')).eq('archiviert', false).order('created_at', { ascending: false }).limit(12).then(r => muss(r, 'Wortlaut')),
       eng(sb.from('office_notizbuch_fassungen').select('text_id,sprache')).order('text_id').limit(36).then(r => muss(r, 'Wortlaut')),
       eng(sb.from('office_notizbuch_nachrichten').select('gespraech_id,wer,inhalt,created_at')).eq('person', ich).order('nr', { ascending: false }).limit(8).then(r => muss(r, 'Gespräche'))]);
     // Steht es in mehreren Sprachen, gilt die, in der die Person liest.
     const wo = new Map(); for (const x of original) if (je.has(x.id)) wo.set(x.id, je.get(x.id).original); for (const x of fassung) { const t = je.get(x.text_id); if (t && !t.archiviert && (!wo.has(t.id) || x.sprache === t.sprache)) wo.set(t.id, x.sprache); }
     const darin = [...wo].map(([id, sprache]) => ({ id, sprache }));
-    return { m, g, kopfTreffer, darin, gesagt, da: m.length + g.length + kopfTreffer.length + darin.length + gesagt.length };
+    return { m, g, b, v, th, kopfTreffer, darin, gesagt, da: m.length + g.length + b.length + v.length + th.length + kopfTreffer.length + darin.length + gesagt.length };
   };
   let r = await suchen(w, true), nurEines = false; if (!r.da && w.length > 1) { r = await suchen(w, false); nurEines = r.da > 0; }
   const inhalte = await Promise.all(r.darin.slice(0, 4).map(async t => ({ id: t.id, ...await wortlaut(sb, je.get(t.id), t.sprache) }))), stellen = [];
@@ -60,8 +65,8 @@ export async function nachschlagen(sb, ich, { suche = '', anzahl = 20 } = {}) {
     for (const { b } of l) stellen.push({ text: wer(je.get(x.id)), absatz: b.nr + 1, stelle: stueck(b.text, w), link: weg({ text: x.id, absatz: b.nr }) });
   }
   const gs = r.gesagt.length ? muss(await sb.from('office_notizbuch_gespraeche').select('id,titel,text_id').in('id', [...new Set(r.gesagt.map(x => x.gespraech_id))]), 'Gespräche') : [], zu = new Map(gs.map(g => [g.id, g]));
-  const gespraeche = r.gesagt.filter(x => zu.has(x.gespraech_id)).map(x => { const g = zu.get(x.gespraech_id); return { gesagt_von: x.wer === 'sofia' ? 'Sofia' : 'der Person selbst', stelle: stueck(x.inhalt, w), gespraech: g.titel, ...(g.text_id ? { text: wer(je.get(g.text_id)) } : {}), am: tag(x.created_at), link: weg(g.text_id ? { text: g.text_id, gespraech: g.id } : { ansicht: 'gespraeche', gespraech: g.id }) }; });
-  return { status: 'ok', suche: w.join(' '), markiert_gesamt: r.m.length, gedanken_gesamt: r.g.length, markiert: r.m.slice(0, max).map(marke), gedanken: r.g.slice(0, max).map(gedanke), gespraeche, im_wortlaut: stellen, texte: r.kopfTreffer.slice(0, max).map(t => kopf(t, st.get(t.id))),
+  const gespraeche = r.gesagt.filter(x => zu.has(x.gespraech_id)).map(x => { const g = zu.get(x.gespraech_id); return { gesagt_von: x.wer === 'sofia' ? 'Sofia' : 'der Person selbst', stelle: stueck(s(x.inhalt).replace(/\s*\{\{[^{}]*\}\}/g, ''), w), gespraech: g.titel, ...(g.text_id ? { text: wer(je.get(g.text_id)) } : {}), am: tag(x.created_at), link: weg(g.text_id ? { text: g.text_id, gespraech: g.id } : { ansicht: 'gespraeche', gespraech: g.id }) }; });
+  return { status: 'ok', suche: w.join(' '), markiert_gesamt: r.m.length, gedanken_gesamt: r.g.length, bilder_gesamt: r.b.length, markiert: r.m.slice(0, max).map(marke), gedanken: r.g.slice(0, max).map(gedanke), bilder: r.b.slice(0, max).map(bild), links: r.v.slice(0, max).map(verweis), themen: r.th.map(t => thema(t, true)), gespraeche, im_wortlaut: stellen, texte: r.kopfTreffer.slice(0, max).map(t => kopf(t, st.get(t.id))),
     ...(nurEines ? { hinweis: 'Nichts enthält alle Worte zusammen; das hier enthält jeweils eines davon.' } : r.da ? {} : { hinweis: 'Dazu steht nichts im Notizbuch und in keinem Text. Ein anderes oder kürzeres Wort kann helfen, auch in einer anderen Sprache.' }) };
 }
 
