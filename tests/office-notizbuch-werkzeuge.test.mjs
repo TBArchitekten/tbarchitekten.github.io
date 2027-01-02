@@ -17,7 +17,7 @@ const TEXTE=[
   {id:T3,titel:'Nur für mich',autor:'',inhalt:'Ein geschützter Aufsatz über die Schwelle.',eigen:B,created_by:B,woerter:6,created_at:'2027-01-02T08:01:00Z'},
   {id:T4,titel:'Vom Dach',autor:'Cora Probe',jahr:'1920',inhalt:'Ein anderes Dach.',woerter:3,created_at:'2027-01-02T08:00:00Z'}];
 const ES={text_id:T1,sprache:'es',titel:'El umbral',kurz:'Sobre el entrar.',inhalt:'## Hacia dentro\n\nUn umbral no es un obstáculo.\n\n> Quien entra deja algo atrás.\n\nLa puerta habla, la pared calla.'};
-const neu=(fassungen=[])=>{const s=neuerServer({texte:TEXTE,fassungen,mitglieder:[{user_id:A,display_name:'Ada',is_active:true},{user_id:B,display_name:'Ben',is_active:true}]});return {s,a:sitzung(s,A),b:sitzung(s,B)}};
+const neu=(fassungen=[])=>{const s=neuerServer({uhr:'2027-01-02T09:00:00Z',texte:TEXTE,fassungen,mitglieder:[{user_id:A,display_name:'Ada',is_active:true},{user_id:B,display_name:'Ben',is_active:true}]});return {s,a:sitzung(s,A),b:sitzung(s,B)}};
 const marke=(id,text_id,stellen,zitat,mehr={})=>({id:'22000000-0000-4000-8000-00000000000'+id,text_id,stellen,zitat,kommentar:'',geteilt:false,...mehr});
 async function gefuellt(fassungen=[]){
   const w=neu(fassungen),{a,b}=w;for(const r of [await a.from('office_notizbuch_marken').insert(marke(1,T1,[{a:3,v:0,b:15}],'Die Tür spricht',{kommentar:'Für den Eingang am Hang.'})),await a.from('office_notizbuch_marken').insert(marke(2,T2,[{a:0,v:4,b:8}],'Dach')),

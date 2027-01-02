@@ -32,9 +32,9 @@ export const SCHEMA = objekt({ zuordnung: liste(objekt({ ding: zahl, themen: lis
 export const SCHEMA_THEMA = objekt({ dinge: liste(zahl), satz: feld });
 
 /** Was zu ordnen ist: das Neue, dann, was noch zu keinem Thema gehört. Passt das nicht auf einmal hinein, beginnt jeder Tag an einer anderen Stelle: So kommt auch Älteres
- * an die Reihe. Leer, wenn seit dem letzten Mal nichts dazukam. */
+ * an die Reihe. Ein Bild ist noch einmal neu, sobald es angesehen ist: Vorher ließ es sich nicht zuordnen. Leer, wenn seit dem letzten Mal nichts dazukam. */
 export function offen(buch, bis, tag = Math.floor(Date.now() / 864e5)) {
-  const neu = buch.dinge.filter(d => s(d.am) > s(bis)); if (!neu.length) return [];
+  const neu = buch.dinge.filter(d => s(d.am) > s(bis) || s(d.gesehen_am) > s(bis)); if (!neu.length) return [];
   const alt = buch.dinge.filter(d => !neu.includes(d) && !d.themen.length && !buch.themen.some(t => t.raus.includes(d.id))), platz = Math.max(0, GRENZEN.dinge - neu.length), ab = alt.length > platz ? tag * 37 % alt.length : 0;
   return [...neu, ...alt.slice(ab), ...alt.slice(0, ab)].slice(0, GRENZEN.dinge);
 }

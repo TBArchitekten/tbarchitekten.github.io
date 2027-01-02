@@ -6,19 +6,19 @@ const K = globalThis.TBA_NOTIZBUCH_KERN, s = v => v === undefined || v === null 
 const kurz = (t, n) => { const k = s(t).replace(/\s+/g, ' ').trim(); return k.length > n ? k.slice(0, n - 1).trimEnd() + '…' : k; };
 export const WAS = Object.freeze({ foto: 'Foto', seite: 'Seite aus Papier', skizze: 'Skizze', plan: 'Plan', bildschirm: 'Bildschirmfoto', bild: 'Bild', gedanke: 'Gedanke', link: 'Link', marke: 'Markiert' });
 
-/** → {dinge: [{id, art: marke|gedanke|bild|skizze|link, was, am, worte (der Person), titel, beschreibung, lesetext, suchworte, zitat, text_id, aus, themen: [Name]}], themen: [{id, name, satz, von, fest, dinge: [id], raus: [id]}], aufgeloest: [Name]} */
+/** → {dinge: [{id, art: marke|gedanke|bild|skizze|link, was, am, worte (der Person), titel, beschreibung, lesetext, suchworte, gesehen_am, zitat, text_id, aus, themen: [Name]}], themen: [{id, name, satz, von, fest, dinge: [id], raus: [id]}], aufgeloest: [Name]} */
 export async function buchLaden(sb, ich) {
   const t = n => sb.from('office_notizbuch_' + n), [marken, texte, eintraege, skizzen, gesehen, themen, zu] = await Promise.all([
     alle(() => t('marken').select('id,text_id,stellen,zitat,kommentar,created_at').eq('person', ich).order('created_at', { ascending: false }).order('id')).then(r => muss(r, 'Markierungen')),
     alle(() => t('texte').select('id,titel,autor,ki').order('id')).then(r => muss(r, 'Texte')),
     alle(() => t('eintraege').select('id,art,inhalt,daten,am').eq('person', ich).order('am', { ascending: false }).order('id')).then(r => muss(r, 'Einträge')),
     alle(() => sb.from('office_skizzen').select('id,titel,lesetext,created_at,updated_at').eq('eigen', ich).eq('archiviert', false).order('updated_at', { ascending: false }).order('id')).then(r => muss(r, 'Skizzen')),
-    alle(() => t('gesehen').select('ding,was,titel,beschreibung,lesetext,worte').eq('person', ich).order('ding')).then(r => muss(r, 'Gesehen')),
+    alle(() => t('gesehen').select('ding,was,titel,beschreibung,lesetext,worte,updated_at').eq('person', ich).order('ding')).then(r => muss(r, 'Gesehen')),
     alle(() => t('themen').select('id,name,satz,von,fest,aufgeloest').eq('person', ich).order('created_at').order('id')).then(r => muss(r, 'Themen')),
     alle(() => t('zuordnung').select('thema_id,ding,raus').eq('person', ich).order('thema_id').order('ding')).then(r => muss(r, 'Zuordnung'))]);
   const g = new Map(gesehen.map(x => [x.ding, x])), text = new Map(texte.map(x => [x.id, x])), aus = id => { const x = text.get(id); return x ? x.ki ? x.titel : [x.autor, x.titel].filter(Boolean).join(', ') : ''; }, je = new Map(themen.filter(x => !x.aufgeloest).map(x => [x.id, { ...x, dinge: [], raus: [] }])), vonDing = new Map();
   for (const z of zu) { const x = je.get(z.thema_id); if (!x) continue; (z.raus ? x.raus : x.dinge).push(z.ding); if (!z.raus) { if (!vonDing.has(z.ding)) vonDing.set(z.ding, []); vonDing.get(z.ding).push(x.name); } }
-  const mit = (x, y) => ({ worte: '', titel: '', beschreibung: '', lesetext: '', suchworte: '', zitat: '', themen: vonDing.get(x.id) || [], ...x, ...y }), gesehenes = id => { const x = g.get(id); return x ? { was: x.was, titel: x.titel, beschreibung: x.beschreibung, lesetext: x.lesetext, suchworte: x.worte } : {}; };
+  const mit = (x, y) => ({ worte: '', titel: '', beschreibung: '', lesetext: '', suchworte: '', zitat: '', themen: vonDing.get(x.id) || [], ...x, ...y }), gesehenes = id => { const x = g.get(id); return x ? { was: x.was, titel: x.titel, beschreibung: x.beschreibung, lesetext: x.lesetext, suchworte: x.worte, gesehen_am: x.updated_at } : {}; };
   const dinge = [
     ...marken.map(m => mit({ id: m.id, art: 'marke', was: 'marke', am: m.created_at, worte: s(m.kommentar).trim(), zitat: m.zitat, text_id: m.text_id, absatz: m.stellen?.[0]?.a ?? 0, aus: aus(m.text_id) })),
     ...eintraege.map(e => e.art === 'bild' || e.art === 'skizze' ? mit({ id: e.id, art: 'bild', was: 'bild', am: e.am, worte: s(e.inhalt).trim(), aus: s(e.daten?.quelle), url: s(e.daten?.url) }, gesehenes(e.id)) : e.art === 'link' ? mit({ id: e.id, art: 'link', was: 'link', am: e.am, worte: s(e.inhalt).trim(), titel: s(e.daten?.titel), url: s(e.daten?.url) }) : mit({ id: e.id, art: 'gedanke', was: 'gedanke', am: e.am, worte: s(e.inhalt).trim() })),

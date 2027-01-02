@@ -5,10 +5,11 @@
 import {createHash} from 'node:crypto';const md5=t=>createHash('md5').update(t).digest('hex');
 const T='office_notizbuch_',PERSON=new Set(['marken','stand','eintraege','gespraeche','nachrichten','gesehen','themen','zuordnung','ordnung'].map(x=>T+x)),kopie=v=>v===undefined?undefined:JSON.parse(JSON.stringify(v));
 const EINMAL={[T+'stand']:['person','text_id'],[T+'fassungen']:['text_id','sprache'],office_einstellungen:['user_id','schluessel'],[T+'nachrichten']:['gespraech_id','kennung','wer'],[T+'gesehen']:['ding'],[T+'zuordnung']:['thema_id','ding'],[T+'ordnung']:['person'],office_skizze_schritte:['skizze_id','kennung']};
-export function neuerServer({texte=[],fassungen=[],skizzen=[],mitglieder}){
+// uhr: ein fester Beginn, von dem aus jede Änderung eine Sekunde später liegt; ohne ihn gilt die wirkliche Zeit, wie im Browser.
+export function neuerServer({texte=[],fassungen=[],skizzen=[],mitglieder,uhr:beginn=null}){
   const DB={office_members:mitglieder,[T+'texte']:texte.map(t=>({eigen:null,autor:'',jahr:'',art:'original',kurz:'',warum:'',quelle:'',quelle_url:null,archiviert:false,created_by:mitglieder[0].user_id,created_at:'2027-01-02T08:00:00Z',updated_at:'2027-01-02T08:00:00Z',sprache:'de',ki:false,entsteht:null,...t,woerter:t.inhalt.split(/\s+/).length,inhalt_md5:md5(t.inhalt)})),office_einstellungen:[],office_skizzen:skizzen.map(z=>({titel:'',lesetext:'',vorschau:null,archiviert:false,created_at:'2027-01-02T08:30:00Z',updated_at:'2027-01-02T08:30:00Z',...z})),office_skizze_schritte:[]},lager=new Map();
   DB[T+'fassungen']=fassungen.map(f=>({kurz:'',warum:'',ki:true,created_by:null,...f,zu:md5(texte.find(t=>t.id===f.text_id).inhalt)}));
-  for(const t of PERSON)DB[t]=[];let uhr=Date.parse('2027-01-02T09:00:00Z'),nr=0;const jetzt=()=>new Date(uhr+=1000).toISOString(),geraete=new Set(),anfragen=[];
+  for(const t of PERSON)DB[t]=[];let uhr=beginn?Date.parse(beginn):0,nr=0;const jetzt=()=>new Date(uhr=beginn?uhr+1000:Math.max(uhr+1,Date.now())).toISOString(),geraete=new Set(),anfragen=[];
   const darf=(t,z,ich)=>t==='office_members'||(t==='office_skizzen'?z.eigen===ich:t==='office_skizze_schritte'?DB.office_skizzen.some(x=>x.id===z.skizze_id&&x.eigen===ich):t==='office_einstellungen'?z.user_id===ich:t===T+'fassungen'?DB[T+'texte'].some(x=>x.id===z.text_id&&darf(T+'texte',x,ich)):t===T+'texte'?z.eigen===null||z.eigen===ich:z.person===ich||t===T+'marken'&&z.geteilt&&DB[T+'texte'].some(x=>x.id===z.text_id&&x.eigen===null));
   const melde=(table,eventType,neu,alt,person)=>{for(const g of geraete)if(!g.ab&&(eventType==='DELETE'||darf(table,neu,g.ich)))void g.page.evaluate(e=>window.__gemeldet?.(e),{table,eventType,new:kopie(neu)||{},old:alt||{}}).catch(()=>{})};
   function bediene(a,ich){

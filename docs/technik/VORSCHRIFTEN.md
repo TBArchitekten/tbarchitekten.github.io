@@ -263,7 +263,7 @@ Probe ohne Schreiben: `{secret, probe: true, blatt: [2026, 426]}`.
 
 - Gleicher Text bleibt, wie er ist. Geänderter bekommt eine neue Zeile, die alte endet am Tag davor.
 - Bayern nennt meist den Tag, ab dem eine Fassung gilt; fehlt er, nennt `fassung` die letzte Änderung aus dem Vollzitat. Der Bund nennt ihn nie: Dort zählt der Tag, an dem das Office den neuen Text gelesen hat (`genau: false`).
-- Was beschlossen ist und noch nicht gilt, steht unter `angekuendigt` (Bayern, aus dem Änderungsverlauf; Brandenburg, aus dem Hinweis über dem Gesetz, mit Tag `ab` und Paragrafen `was`). Eine Fassung mit Beginn in der Zukunft wird nicht abgelegt.
+- Was beschlossen ist und noch nicht gilt, steht unter `angekuendigt` (Bayern, aus dem Änderungsverlauf; Brandenburg, aus dem Hinweis über dem Gesetz, mit Tag `ab` und Paragrafen `was`). Der Hinweis bleibt auch nach dem Tag, solange die Seite ihn zeigt: Dann ist der Wortlaut noch der bisherige, und das Office sagt «Seit …» statt «Ab …» (`tagWort`, `nochAlt`). Eine Fassung mit Beginn in der Zukunft wird nicht abgelegt.
 - Fehlt auf einmal mehr als ein Fünftel eines Gesetzes, ist meist die Quelle gestört: Es wird nichts geschrieben.
 - Von einem Gesetz lässt sich ein Teil nehmen (`teil: '42a'`, `'631-650v'`).
 - In Nordrhein-Westfalen macht `listen` aus einzelnen Absätzen Aufzählungen, auch wo der Abstand oder der Punkt fehlt; in Brandenburg zählt `buchstaben` innerhalb einer Nummer mit a), b), wie es BRAVORS tut.
