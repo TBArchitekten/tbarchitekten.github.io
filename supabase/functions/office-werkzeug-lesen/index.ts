@@ -29,6 +29,7 @@ import "../_office/baurecht-kern.js";
 import {VERSION, begrenzen, projektFuer, werkzeugLesen} from "../_office/werkzeug-lesen.mjs";
 import {vorschriftenLesen} from "../_office/vorschriften-lesen.mjs";
 import {nachfragen} from "../_office/urteile.mjs";
+import {notizbuchLesen} from "../_office/notizbuch-werkzeug.mjs";
 
 const headers = {"Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store"};
 const antwort = (status: number, body: unknown) => new Response(JSON.stringify(body), {status, headers});
@@ -63,6 +64,8 @@ Deno.serve(async req => {
       if (urteil) return antwort(200, {version: VERSION, werkzeug: "vorschriften", ...begrenzen(await nachfragen(urteil, {url, key, authorization: authHeader}) || {status: "nicht_verfuegbar", hinweis: "Die Datenbanken der Gerichte sind gerade nicht erreichbar. Nichts aus dem Gedächtnis ergänzen."})});
       return antwort(200, {version: VERSION, werkzeug: "vorschriften", ...begrenzen(await vorschriftenLesen(sb, body, {K: g.TBA_VORSCHRIFTEN, projekt: pr}))});
     }
+    // Das eigene Notizbuch gehört der Person, keinem Projekt: was sie gelesen, markiert und gedacht hat.
+    if (body?.werkzeug === "notizbuch") return antwort(200, {version: VERSION, werkzeug: "notizbuch", ...begrenzen(await notizbuchLesen(sb, auth.user.id, body))});
     const ergebnis = await werkzeugLesen(sb, body || {}, {R: g.TBA_KOSTEN_RECHNEN, K: g.TBA_KOSTENVERGLEICH, L: g.TBA_LV, P: g.TBA_PREISSPIEGEL, AF: g.TBA_ANFORDERUNGEN, V: g.TBA_MODELL_VERBUND, G: g.TBA_GEWERKE, M: g.TBA_MODELL_ABLAUF, S: g.TBAPlannerTerminplanSync, B: g.TBA_MODELL_BELAEGE,
       D: g.TBA_VERGABE_DOKUMENTE, E: g.TBA_KOSTEN_ENTSCHEIDUNGEN, KV: g.TBA_KOSTENVERFOLGUNG, ich: auth.user.id, kostenKontext, vergleichKontext});
     return antwort(200, {version: VERSION, ...begrenzen(ergebnis)});
