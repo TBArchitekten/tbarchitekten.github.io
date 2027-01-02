@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Was an einem Bildschirm hängt («beim Öffnen»), fehlt, sobald etwas auf einem anderen Weg hereinkommt. Bei jedem neuen Eingang fragen, wer danach die Arbeit anstößt.
 - Quedó pendiente o sin probar: Teilen auf einem echten iPhone; was Pinterest dabei wirklich hergibt. Ob das Telefon Bild und Titel eines geteilten Links selbst holen soll, entscheidet Gari.
 - Nachtrag zu #557: gemergt 13:38; Migration angewendet 13:39, Prüfsumme gleich; `office-notizbuch-ai`, `office-mcp` und `office-werkzeug-lesen` ausgeliefert 13:40, alle Dateien live.
-- PR: (siehe Merge)
+- PR: #558
 
 ---
 
