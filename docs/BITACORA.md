@@ -27,7 +27,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein Hinweis mit Datum läuft genau dann ab, wenn er am wichtigsten wird. Er endet, wenn der Text da ist, nicht wenn der Tag da ist.
 - Quedó pendiente o sin probar: der neue Wortlaut der BbgBO; er kommt von selbst, sobald die Quelle ihn hat. Am 14.01.2027 dasselbe für §§ 1 und 66.
 - Nachtrag zu #558: gemergt 14:04; `office-notizbuch-ai` und `isabella-chat` ausgeliefert 14:06, alle Dateien live. Die App mit «Mein Notizbuch» im Teilen-Blatt liegt seit 13:46 bei TestFlight.
-- PR: (siehe Merge)
+- PR: #559
 
 ---
 
