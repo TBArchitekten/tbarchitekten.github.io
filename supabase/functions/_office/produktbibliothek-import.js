@@ -298,6 +298,16 @@ function merkmaleMischen(alt,neu){
   }
   return {liste:[...liste.values()].slice(0,40),ersetzt};
 }
+/** Was der Hersteller nicht mehr führt oder wovon nur noch der Vorrat da ist: der Satz aus der Angabe «Lieferbarkeit», sonst ''. Eine Lieferzeit ist kein Hinweis. */
+function lieferbarkeit(merkmale){
+  const m=(merkmale||[]).find(m=>/^lieferbar/.test(falten(m?.feld))&&/auslauf|nicht mehr|(nur|solange).*vorrat|restbest|abverkauf|eingestellt|klären/i.test(m.wert||''));
+  return m?String(m.wert).trim():'';
+}
+/** Was der Planung noch fehlt, ohne das, was inzwischen da ist: ein Preis, ein Datenblatt, eine Angabe desselben Namens. «Preis mit Licht» bleibt offen. */
+function nochOffen(fehlend,{preis=false,datenblatt=false,merkmale=[]}={}){
+  const da=new Set([...(merkmale||[]).map(m=>falten(m?.feld)),...(preis?['preis','preise','listenpreis']:[]),...(datenblatt?['datenblatt']:[])]);
+  return (fehlend||[]).filter(f=>!da.has(falten(f)));
+}
 /** Der nächste freie Code je Projekt (BO-01, FE-02 …), auch innerhalb eines Imports. */
 function naechsterFreierCode(kurz,benutzt){
   for(let i=1;i<1000;i++){const c=String(kurz||'SO')+'-'+String(i).padStart(2,'0');if(!benutzt.has(c))return c}
@@ -305,5 +315,5 @@ function naechsterFreierCode(kurz,benutzt){
 }
 
 return Object.freeze({MAX_LESEN,MAX_DATEI,MAX_DATEIEN,MIMES,falten,woerter,gleicheFirma,firmaZu,dateiPlan,seitenText,bildBoxen,waehleBoxen,bildArt,
-  erwaehnungsSeiten,aehnlichkeit,kandidaten,imArchiv,ordnenEingabe,gruppenOhneKi,karte,merkmaleMischen,naechsterFreierCode});
+  erwaehnungsSeiten,aehnlichkeit,kandidaten,imArchiv,ordnenEingabe,gruppenOhneKi,karte,merkmaleMischen,lieferbarkeit,nochOffen,naechsterFreierCode});
 });

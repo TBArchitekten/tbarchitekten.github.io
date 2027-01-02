@@ -12,7 +12,7 @@ Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbe
 - **Produktblatt**: technische Daten mit der Seite im Datenblatt, Dokumente, Preise, «Verwendet in» (Projekte) und «Kennwerte aus eigenen Projekten» (aus Kostenberechnungen und Angeboten der Vergaben).
 - **Im Projekt** (Reiter «Produkte»): nur, was für dieses Projekt ausgewählt ist.
 
-Ein Tipp auf die Karte öffnet das Produktblatt, der Name der Firma ihren Eintrag im Herstellerkatalog. Ein Hinweis steht dort nur, wo etwas zu tun ist, etwa «Datenblatt fehlt» oder «Spanne × 2,5: Umfang prüfen».
+Ein Tipp auf die Karte öffnet das Produktblatt, der Name der Firma ihren Eintrag im Herstellerkatalog. Ein Hinweis steht dort nur, wo etwas zu tun ist, etwa «Datenblatt fehlt» oder «Spanne × 2,5: Umfang prüfen». «Lieferbarkeit klären» erscheint, sobald bei den technischen Daten die Angabe «Lieferbarkeit» ein Auslaufmodell oder einen Restbestand nennt; der Satz steht dann auch auf dem Produktblatt und bei «Zu Projekt».
 
 Unter den Produkten stehen die **Leistungen**, etwa Zementestrich oder Doppelboden, mit den Preisen aus den Kostenberechnungen des Büros. Ihr Bild ist ein Beispiel und sagt es auch: «Beispielbild». Ein eigenes Foto tritt an seine Stelle.
 

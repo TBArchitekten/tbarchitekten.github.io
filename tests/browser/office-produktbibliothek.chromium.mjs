@@ -278,6 +278,23 @@ test('Karten: erst Produkte, dann Leistungen mit Beispielbild; auf dem Telefon z
   }finally{await ctx.close()}
 });
 
+test('Lieferbarkeit klären: auf der Karte, auf dem Blatt und bei «Zu Projekt»; eine Lieferzeit ist kein Hinweis',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  try{
+    await page.evaluate(()=>{
+      const F=window.__fake;for(const [n,name,feld,wert] of [[1,'Wanne alt','Lieferbarkeit','Auslaufmodell; vor der Auswahl klären'],[2,'Wanne neu','Lieferzeit','15 Werktage']])
+        F.db.office_produkte.push({id:'d000000'+n+'-1111-4111-8111-111111111111',typ:'produkt',kategorie:'sanitaer',name,hersteller:'Rohrwerk',hersteller_id:null,serie:null,familie:'Badewanne',beschreibung:null,merkmale:[{feld,wert}],fehlend:[],farbe:null,quelle_url:null,
+          status:'entwurf',archiviert:false,created_by:F.UID,created_at:'2026-01-01T00:00:0'+n+'Z',updated_at:'2026-01-01T00:00:0'+n+'Z'});
+      F.sichern();
+    });
+    await page.goto(adresse('produktbibliothek.html?kategorie=sanitaer'));await karte(page,'Wanne alt').waitFor();
+    assert.deepEqual([await karte(page,'Wanne alt').locator('.chip').allTextContents(),await karte(page,'Wanne neu').locator('.chip').allTextContents()],[['Lieferbarkeit klären','Datenblatt fehlt'],['Datenblatt fehlt']]);
+    await karte(page,'Wanne alt').locator('[data-zu-projekt]').click();assert.equal(await page.locator('dialog[open] .pb-warn').textContent(),'Lieferbarkeit: Auslaufmodell; vor der Auswahl klären');await page.keyboard.press('Escape');
+    await karte(page,'Wanne alt').locator('h2 a').click();await page.locator('h1',{hasText:'Wanne alt'}).waitFor();assert.equal(await page.locator('.pb-wrap>.pb-warn').textContent(),'Lieferbarkeit: Auslaufmodell; vor der Auswahl klären');
+    await page.goto(adresse('produktbibliothek.html?id=d0000002-1111-4111-8111-111111111111'));await page.locator('h1',{hasText:'Wanne neu'}).waitFor();assert.equal(await page.locator('.pb-wrap>.pb-warn').count(),0);assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 // Eine große Bibliothek (30.12.2026): Die Datenbank gibt höchstens 1.000 Zeilen auf einmal; ein Produkt vom Anfang hat trotzdem sein Datenblatt.
 test('Groß: mehr als tausend Dokumente kommen alle an, und in einer großen Kategorie filtert eine zweite Zeile nach der Art',async()=>{
   const {ctx,page,fehler}=await oeffne();

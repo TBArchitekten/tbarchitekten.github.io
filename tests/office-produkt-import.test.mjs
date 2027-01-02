@@ -194,6 +194,22 @@ test('In einen vorhandenen Eintrag: neue Angaben dazu, gleicher Name ersetzt (un
   assert.equal(K.naechsterFreierCode('',new Set()),'SO-01');
 });
 
+test('Lieferbarkeit: Auslaufmodell, Restbestand oder «klären» ist ein Hinweis; eine Lieferzeit, eine gute Nachricht oder nichts ist keiner',()=>{
+  const m=(feld,wert)=>K.lieferbarkeit([{feld:'Material',wert:'Stahl'},{feld,wert}]);
+  for(const w of ['Auslaufmodell','nur, solange der Vorrat reicht (02.01.2027)','nicht mehr in der Liste, vor der Auswahl klären','Seite verschwunden; vor der Auswahl klären'])assert.equal(m('Lieferbarkeit',w),w);
+  assert.equal(m('Lieferbar',' Restbestand '),'Restbestand');
+  for(const [f,w] of [['Lieferzeit','nur noch 5 Werktage, solange der Vorrat reicht'],['Lieferbarkeit','ab Lager, großer Vorrat'],['Lieferumfang','Auslaufgarnitur, nicht mehr als zwei Teile'],['Lieferbarkeit','']])assert.equal(m(f,w),'',f+': '+w);
+  assert.equal(K.lieferbarkeit(null),'');assert.equal(K.lieferbarkeit([null,{}]),'');
+});
+
+test('Noch offen: Was inzwischen da ist, fehlt nicht mehr; eine genauere Frage zum Preis bleibt stehen',()=>{
+  const f=['Preis','Datenblatt','Gewicht','Preis mit Licht'];
+  assert.deepEqual(K.nochOffen(f),f);
+  assert.deepEqual(K.nochOffen(f,{preis:true}),['Datenblatt','Gewicht','Preis mit Licht']);
+  assert.deepEqual(K.nochOffen(f,{datenblatt:true,merkmale:[{feld:'gewicht',wert:'9 kg'},null]}),['Preis','Preis mit Licht']);
+  assert.deepEqual(K.nochOffen(null,{preis:true}),[]);assert.deepEqual(f.length,4,'der Eintrag selbst bleibt, wie er ist');
+});
+
 // Jedes Objekt eines strikten Schemas: keine weiteren Felder, alle Felder Pflicht (sonst lehnt der Anbieter ab).
 function strikt(s,pfad='schema'){
   if(s&&s.type==='object'){
@@ -248,7 +264,7 @@ test('Seite: Unterlagen hochladen statt eines einzelnen Datenblatts, auch im Pro
   assert.match(ui,/dokument_id:m\.seite&&dokId\[m\.datei\]\?dokId\[m\.datei\]:null/);
   assert.match(ui,/const dok=await speichereDokument\(eintrag\.id,datei,'bild',null,false\);/);
   assert.match(ui,/if\(error\.code!=='23505'\|\|versuch\)throw/,'ein belegter Code wird einmal neu vergeben');
-  for(const s of ['./kosten-rechnen.js?v=office10','./kosten-pool.js?v=office6','./vergabe-preise.js?v=3','./produktbibliothek-import.js?v=5','./produktbibliothek.js?v=office30'])
+  for(const s of ['./kosten-rechnen.js?v=office10','./kosten-pool.js?v=office6','./vergabe-preise.js?v=3','./produktbibliothek-import.js?v=6','./produktbibliothek.js?v=office31'])
     assert.ok(html.includes(s),s);
   assert.ok(html.indexOf('produktbibliothek-import.js')<html.indexOf('produktbibliothek.js?v='),'der Kern vor der Seite');
   assert.match(read('produktbibliothek.css'),/\.pb-thumb\[aria-pressed="true"\]\{border:2px solid var\(--m-blue\)/);

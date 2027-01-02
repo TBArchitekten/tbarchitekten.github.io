@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2027-01-02 · Produktbibliothek: Was es vielleicht nicht mehr gibt, sagt schon die Karte · Claude
+- Qué cambió y por qué: Beim Durchsehen aller Links der Bibliothek führten fünf nicht mehr zum Produkt: Die Seite war umgezogen, oder es gibt sie nicht mehr. Zwei Produkte sind deshalb fraglich, und bei fünf weiteren stand in den technischen Daten schon «Auslaufmodell», «solange der Vorrat reicht» oder «nicht mehr in der Liste», wo es vor der Auswahl niemand liest.
+  - **«Lieferbarkeit klären»** steht jetzt zuerst auf der Karte, sobald die Angabe «Lieferbarkeit» so etwas nennt; der ganze Satz steht auf dem Produktblatt oben und bei «Zu Projekt». Eine Lieferzeit ist kein Hinweis. Der Konnektor nennt ihn schon in der Trefferliste, damit ein Assistent ein solches Produkt nicht einfach vorschlägt.
+  - **«Noch offen»** zählt nicht mehr auf, was inzwischen da ist: ein Preis, ein Datenblatt oder eine Angabe desselben Namens. Eine genauere Frage, etwa «Preis mit Licht», bleibt stehen. Seite und Konnektor lesen beide Regeln aus demselben Kern (`lieferbarkeit`, `nochOffen` in `produktbibliothek-import.js`).
+  - **In der Bibliothek selbst (Daten):** 13 Links führen jetzt zur Seite des Produkts, 12 Produkte haben ein Datenblatt des Herstellers dazubekommen und vier weitere eine Montageanleitung oder Maßzeichnung. Damit ließen sich zwei Maße berichtigen, die von einem Händler kamen oder die Gesamthöhe als Auslaufhöhe nannten.
+- Archivos: `produktbibliothek.js`, `produktbibliothek-import.js` (Kopie in `_office`), `supabase/functions/office-mcp/{office-produkte.mjs,index.ts}`, `docs/PRODUKTBIBLIOTHEK.md`, Tests.
+- Base de datos: ninguna Migration; einzelne Einträge ergänzt und berichtigt, gelöscht wurde nichts.
+- Deploy de funciones: `office-mcp`, nach dem Merge; todavía no.
+- Cómo se probó: 1 991 Node-Tests, neu dabei beide Regeln und der Konnektor; 15 Browsertests der Bibliothek mit Chromium und WebKit, neu dabei der Hinweis an seinen drei Stellen; Paket und Herstellerkatalog mit Chromium; der Konnektor am echten Schema lokal, `deno check`.
+- Aprendizaje: Eine Bibliothek veraltet von selbst. Nach drei Tagen bis sechs Wochen waren 5 von 249 Links tot; ob eine Seite noch antwortet, sagt wenig: Zwei Hersteller leiten eine gelöschte Seite still auf ihre Startseite um, einer zeigt seine Fehlerseite als gewöhnliche Seite. Geprüft werden muss, ob der Name des Produkts dort noch steht.
+- Quedó pendiente o sin probar: 29 Seiten lassen keine automatischen Leser zu, zwei antworteten nicht; diese Links sind nicht geprüft. 44 Produkte haben weiter kein Datenblatt des Herstellers. Die Fotos von 27 der 39 ältesten Produkte sind noch nicht einzeln durchgesehen.
+- Nachtrag zu #549: gemergt am 02.01.2027 um 02:34, danach `office-mcp` veröffentlicht (antwortet ohne Anmeldung mit 401), 53 Dateien live gleich.
+- PR: #550
+
+---
+
 ### 2027-01-02 · Produktbibliothek: Das Bild zuerst, ein Beispielbild für jede Leistung, zwei Karten nebeneinander auf dem Telefon · Claude
 - Qué cambió y por qué: Gari (01.01.2027, 23:50): alle Produkte durchsehen, fehlende Bilder ergänzen, prüfen, ob alles in Ordnung ist, und die Gestaltung der Karten ansehen.
   - **Die Karte.** Das Bild nahm ein Drittel ein, darunter stand auf fast jeder Karte dasselbe: «Datenblatt ungeprüft», «1 Quelle», «Listenpreis, ohne Einbau» und «Noch in keinem Projekt ausgewählt», dazu Telefon und E-Mail über zwei Zeilen. Jetzt beginnt sie mit einem großen Bild im Format 4:3; darunter stehen Name, Hersteller (Link in den Herstellerkatalog, ohne Rechtsform), Art und Preis. Ein Hinweis steht nur, wo etwas zu tun ist. Anrufen, schreiben und archivieren sind drei Zeichen neben «Zu Projekt». Beträge ab 100 € stehen ohne Cent da; genau sind sie auf dem Produktblatt. Was die Familie gekostet hat, steht grau und sagt es: Es ist nicht der Preis dieses Produkts.
