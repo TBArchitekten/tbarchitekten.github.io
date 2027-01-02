@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: vorher nachgesehen, dass keine Mustermappe eines der zwölf Bilder gewählt hat; danach gezählt: 249 Produkte, alle mit Foto, Firma und Link, kein Name doppelt, keine leere Angabe; 44 ohne Datenblatt des Herstellers, 103 ohne Preis.
 - Quedó pendiente o sin probar: 43 Produkte von 31 Firmen stammen aus Beiträgen, in denen nur die Marke zu lesen war. Das Modell ist dort ein Beispiel; es wird verglichen und getauscht, sobald die Bilder aus den Beiträgen da sind.
 - Nachtrag zu #550: gemergt am 02.01.2027 um 03:09, danach `office-mcp` veröffentlicht (antwortet ohne Anmeldung mit 401), vier Dateien live gleich.
-- PR: (siehe Merge)
+- PR: #551
 
 ---
 
