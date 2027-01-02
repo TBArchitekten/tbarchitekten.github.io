@@ -44,7 +44,7 @@ Ein Haus steht fest.
 test('Brandenburg: Die Anlage nach der Unterschrift gehört dazu, die Unterschrift nicht; was die Seite für später ankündigt, trägt Tag und Paragrafen',()=>{
   const h=hinweise('**Hinweis:** Weitere Änderungen in der Inhaltsübersicht und den §§ 2 bis 4 und 9 durch Artikel 1 des Gesetzes vom 29. Juni 2026 (GVBl. I Nr. 20) treten am 1. Januar 2027 in Kraft. Weitere Änderungen in den §§ 1 und 6 durch Artikel 2 des Gesetzes vom 29. Juni 2026 (GVBl. I Nr. 20 S. 22) treten am 14. Januar 2027 in Kraft.');
   assert.deepEqual(h.map(x=>[x.ab,x.vom,x.fundstelle,x.was]),[['2027-01-01','2026-06-29','GVBl. I Nr. 20','Inhaltsübersicht, §§ 2 bis 4 und 9'],['2027-01-14','2026-06-29','GVBl. I Nr. 20 S. 22','§§ 1 und 6']]);assert.deepEqual(hinweise('Nichts davon.'),[]);
-  const v={id:'bb-muster',einheit:'§',angekuendigt:h};assert.deepEqual(K.kommend(v,'2026-12-25','3').map(x=>x.ab),['2027-01-01']);assert.deepEqual(K.kommend(v,'2026-12-25','6').map(x=>x.ab),['2027-01-14']);assert.equal(K.kommend(v,'2026-12-25','5').length,0);assert.equal(K.kommend(v,'2026-12-25','9a').length,0);assert.equal(K.kommend(v,'2027-01-05').length,1);assert.equal(K.kommend(v,'2027-01-14').length,0);
+  const v={id:'bb-muster',einheit:'§',angekuendigt:h};assert.deepEqual(K.kommend(v,'3').map(x=>x.ab),['2027-01-01']);assert.deepEqual(K.kommend(v,'6').map(x=>x.ab),['2027-01-14']);assert.equal(K.kommend(v,'5').length,0);assert.equal(K.kommend(v,'9a').length,0);assert.equal(K.kommend({...v,angekuendigt:[...h].reverse()})[0].ab,'2027-01-01');
   assert.match(K.wechselHtml(v,'2026-12-25','3'),/^<p class="vs-wechsel"><b>Ab 01\.01\.2027<\/b> gilt dieser Paragraf in neuer Fassung \(GVBl\. I Nr\. 20 vom 29\.06\.2026\)\.<\/p>$/);
   const m=ausMarkdown(kopf({stand:'x'})+`<!-- norm id="1" -->
 ### § 1 Muster
@@ -62,6 +62,13 @@ Der Präsident
 Zehn Häuser.
 `,{land:'BB',heute:'2026-12-25'});
   assert.deepEqual(m.teile.map(t=>t.schluessel),['1','anlage-1']);assert.doesNotMatch(m.teile[0].volltext,/Potsdam|Präsident/);assert.match(m.teile[1].volltext,/Zehn Häuser\./);
+});
+
+test('Ist der angekündigte Tag vorbei und die Seite des Landes noch nicht nachgezogen, steht der Hinweis weiter da und sagt, dass der Wortlaut noch der bisherige ist',()=>{
+  const seite=hinweis=>kopf({stand:'x'})+'<!-- norm id="eingangsformel" -->\n## Eingangsformel\n\n**Hinweise:**\n\n'+hinweis+'<!-- norm id="62" -->\n### § 62 Anzeige\n\nEine Anzeige genügt.\n',satz='**Weitere Änderungen in den §§ 59 und 61 bis 64 durch Artikel 1 des Gesetzes vom 29. Juni 2026 (GVBl. I Nr. 20) treten am 1. Januar 2027 in Kraft.**\n\n';
+  const v={id:'bb-muster',einheit:'§',...ausMarkdown(seite(satz),{land:'BB',heute:'2027-01-02'})};assert.deepEqual(v.angekuendigt.map(x=>x.ab),['2027-01-01']);
+  assert.match(K.wechselHtml(v,'2027-01-02','62'),/<b>Seit 01\.01\.2027<\/b> gilt dieser Paragraf in neuer Fassung \(GVBl\. I Nr\. 20 vom 29\.06\.2026\)\. Der Wortlaut hier ist noch der bisherige\.<\/p>$/);assert.equal(K.wechselHtml(v,'2027-01-02','60'),'');
+  assert.deepEqual(ausMarkdown(seite(''),{land:'BB',heute:'2027-01-06'}).angekuendigt,[],'nachgezogen: die Seite kündigt nichts mehr an');
 });
 
 const revosax=rumpf=>`<html><body><p>Fassung gültig ab: 23. Dezember 2026</p><div class="vollzitat">Vollzitat: Mustergesetz vom 1. Mai 2020 (SächsGVBl. S. 1)</div><div id="lesetext">${rumpf}</div></body></html>`;

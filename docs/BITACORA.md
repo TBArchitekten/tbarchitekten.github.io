@@ -17,6 +17,19 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2027-01-02 · Vorschriften: Ist der angekündigte Tag vorbei, bleibt der Hinweis, bis der neue Wortlaut da ist · Claude
+- Qué cambió y por qué: Seit dem 01.01.2027 gelten in Brandenburg die §§ 59 bis 64, 66, 72, 74, 75, 79, 85 und 86 BbgBO in neuer Fassung. Die Quelle, aus der das Office den Text liest, zeigte am 02.01. noch den alten, und der Hinweis «Ab 01.01.2027 …» verschwand mit dem Tag: Der bisherige Wortlaut stand da wie der geltende. Jetzt bleibt der Hinweis, solange die Seite die Änderung selbst noch ankündigt, und heißt dann «Seit 01.01.2027 gilt dieser Paragraf in neuer Fassung (…). Der Wortlaut hier ist noch der bisherige.» Dasselbe auf der ersten Seite, am Gesetz und für die Assistenten.
+- Geprüft, was zum 01.01.2027 wechseln sollte: BayBO, BayNatSchG, GModG, GEIG und BremLBO stehen im neuen Wortlaut da, das HDSchG ebenfalls; kein Satz der Themen hat seinen Halt verloren. Offen ist nur der Text der BbgBO.
+- Archivos: `vorschriften-kern.js` (und Abschrift in `_office`), `vorschriften.js`, `_office/vorschriften-lesen.mjs`, `office-vorschriften/lesen.mjs`, Technik, Tests.
+- Base de datos: ninguna.
+- Deploy de funciones: nach dem Merge `office-vorschriften`, `office-mcp`, `office-werkzeug-lesen`, `office-projekt-check`, `office-rechtsprechung`, `office-terminplan-ai`, `office-kosten-ai`, `office-dokumente-ai`, `office-baurecht-ai`.
+- Cómo se probó: eine erfundene Seite vor und nach dem Tag und nachdem sie nachgezogen hat; im Browser mit der Uhr auf dem 02.01.2027; die zwölf Texte aus Brandenburg nach Ankündigungen durchgesehen (nur die BbgBO hat welche).
+- Aprendizaje: Ein Hinweis mit Datum läuft genau dann ab, wenn er am wichtigsten wird. Er endet, wenn der Text da ist, nicht wenn der Tag da ist.
+- Quedó pendiente o sin probar: der neue Wortlaut der BbgBO; er kommt von selbst, sobald die Quelle ihn hat. Am 14.01.2027 dasselbe für §§ 1 und 66.
+- PR: (siehe Merge)
+
+---
+
 ### 2027-01-02 · Mein Notizbuch: das Buch mit Fotos, Papier, Skizzen und Gedanken, und Themen, die sich von selbst füllen · Claude
 - Qué cambió y por qué: Gari (02.01.2027): «juntar todo en un tipo de “libreta”», «más que publicar me gustaría que organice. Creo que lo que más se parece … es lo de “my mind” mezclado con Moleskine … Y con IA que organice y con la que se pueda hablar.» Ausdrücklich nicht dabei: vom Foto zum Produkt.
   - **Buch:** jeder Tag eine Seite. Hinein kommen Gedanken (getippt, gesprochen), Fotos, auch von Seiten aus einem Heft, Links und Skizzen; am Rechner auch durch Einfügen und Ablegen. Was beim Lesen markiert wird, und eigene Skizzen stehen von selbst darin.

@@ -169,7 +169,7 @@ function wechsel(themenIds=null){
     const wofuer=!themenIds?[]:[antrag.length?l.length>1?'Bei '+undListe(antrag.map(kurz))+' zählt der Tag des Bauantrags.':esc(w.tag):'',...l.filter(w=>w.tag&&!w.antrag).map(w=>esc(w.tag))].filter(Boolean);
     return '<p><b>'+vorn+'</b>'+(l.length>1?mitte.replace(' gilt ',' gelten '):mitte)+(abWann(w)===K.OFFEN?'.':ende)+wofuer.map(x=>' '+x).join('')+' <button type="button" class="vs-link" data-aenderung="'+esc((l.length>1?'alle':w.v)+':'+id)+'">Alle Änderungen</button></p>'};
   // Was ein Land auf seiner Seite selbst mit Tag ankündigt
-  const dort=themenIds?[]:[...st.kopf.values()].filter(v=>v.land===st.land).flatMap(v=>K.kommend(v,heute()).slice(0,1).map(x=>[x.ab,v])).map(([ab,v])=>'<p><b>Ab '+K.datum(ab)+'</b> ändert sich: '+esc(v.kuerzel)+'. <button type="button" class="vs-link" data-gesetz="'+esc(v.id)+'">Welche Paragrafen</button></p>');
+  const dort=themenIds?[]:[...st.kopf.values()].filter(v=>v.land===st.land).flatMap(v=>{const l=K.kommend(v),da=l.filter(x=>x.ab<=heute());return [...da.slice(-1),...l.slice(da.length,da.length+1)].map(x=>[x.ab,v])}).map(([ab,v])=>'<p><b>'+K.tagWort(ab,heute())+'</b> '+(heute()<ab?'ändert sich: ':'gilt in neuer Fassung: ')+esc(v.kuerzel)+'.'+K.nochAlt(ab,heute())+' <button type="button" class="vs-link" data-gesetz="'+esc(v.id)+'">Welche Paragrafen</button></p>');
   return je.size||dort.length?'<div class="vs-wechsel">'+[...je].map(zeile).join('')+dort.join('')+'</div>':'';
 }
 function startseite(){
@@ -360,8 +360,8 @@ async function gelesenBis(v){
   const x=await blaetter.get(v.land);return x?(v.land==='RP'?'; Titel im Gesetzblatt':v.land==='SL'?'; Amtsblatt':'; Gesetzblatt')+' gelesen bis '+K.datum(x.am)+(x.nr?' (Nr. '+x.nr+')':''):'';
 }
 function angekuendigt(v){
-  const da=(v.angekuendigt||[]).filter(x=>!x.da),l=da.filter(x=>x.ab&&heute()<x.ab),b=da.filter(x=>!x.ab&&!x.am);
-  return (l.length?'<div class="vs-wechsel">'+l.map(x=>'<p><b>Ab '+K.datum(x.ab)+'</b> gelten in neuer Fassung: '+esc(x.was||x.titel)+' ('+esc(x.fundstelle)+(x.vom?' vom '+K.datum(x.vom):'')+').</p>').join('')+'</div>':'')+verkuendet(v)+(b.length?'<p class="vs-wechsel">Beschlossen, aber noch nicht in Kraft: '+b.map(eins).join('; ')+'.</p>':'');
+  const da=(v.angekuendigt||[]).filter(x=>!x.da),l=da.filter(x=>x.ab),b=da.filter(x=>!x.ab&&!x.am);
+  return (l.length?'<div class="vs-wechsel">'+l.map(x=>'<p><b>'+K.tagWort(x.ab,heute())+'</b> gelten in neuer Fassung: '+esc(x.was||x.titel)+' ('+esc(x.fundstelle)+(x.vom?' vom '+K.datum(x.vom):'')+').'+K.nochAlt(x.ab,heute())+'</p>').join('')+'</div>':'')+verkuendet(v)+(b.length?'<p class="vs-wechsel">Beschlossen, aber noch nicht in Kraft: '+b.map(eins).join('; ')+'.</p>':'');
 }
 
 // ---------- Was sich geändert hat ----------

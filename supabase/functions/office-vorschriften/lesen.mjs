@@ -219,8 +219,8 @@ function anlageAmEnde(l,ab,bis){
   const m=/^\*\*(Anlage|Anhang)(?:\s+([\dIVX]+[a-z]?))?\*\*/.exec(l[a]);let n=a+1;while(n<bis&&!l[n].trim())n++;const zu=(/^\(zu [^)]*\)\s*$/.exec(s(l[n]))||[''])[0].trim();
   return {ab:u>=0&&u<a?u:a,name:m[1],nr:m[2]||'',zu,nach:zu?n+1:a+1};
 }
-/* Brandenburg nennt vor dem Gesetz, was beschlossen ist und noch nicht gilt: «Weitere Änderungen in den §§ 1 und 66 durch Artikel 2 des Gesetzes vom
-   29. Juni 2026 (GVBl. I Nr. 20 S. 22) treten am 14. Januar 2027 in Kraft.» */
+/* Brandenburg nennt vor dem Gesetz, was beschlossen ist und im Text darunter noch nicht steht: «Weitere Änderungen in den §§ 1 und 66 durch Artikel 2 des Gesetzes
+   vom 29. Juni 2026 (GVBl. I Nr. 20 S. 22) treten am 14. Januar 2027 in Kraft.» Steht der Satz nach dem Tag noch da, ist der Text noch der bisherige. */
 const tagAus=t=>{const m=new RegExp('(\\d{1,2})\\.\\s*('+MONAT+')\\s*(\\d{4})').exec(s(t));return m?m[3]+'-'+String(MONAT.split('|').indexOf(m[2])+1).padStart(2,'0')+'-'+m[1].padStart(2,'0'):''};
 export function hinweise(t){
   const r=[],tag='\\d{1,2}\\. \\p{L}+ \\d{4}',form=new RegExp('^([\\s\\S]*?) vom ('+tag+') \\(([^()]*)\\) tr(?:itt|eten) am ('+tag+')(?: und (?:am )?'+tag+')? in Kraft','u');
@@ -288,7 +288,7 @@ export function ausMarkdown(md,{land='',heute=new Date().toISOString().slice(0,1
   }
   for(const x of teile){delete x.zu;if(land==='BB')x.inhalt=buchstaben(x.inhalt)}
   // Das Land nennt den ersten Tag dieser Fassung; ein späterer als heute ist noch nicht ihrer.
-  return fertig({giltAb:/^\d{4}-\d{2}-\d{2}$/.test(ab)&&ab<=heute?ab:'',stand:feld('stand').replace(/\[(Nr\. ?\d+)\]/g,'$1').replace(/\bS\.(?=\d)/g,'S. '),bau:/^\d{8}/.test(bau)?bau.slice(0,4)+'-'+bau.slice(4,6)+'-'+bau.slice(6,8):'',angekuendigt:land==='BB'?hinweise(vorspann).filter(x=>x.ab>heute):[],teile,...(ohne.length?{ohne}:{})});
+  return fertig({giltAb:/^\d{4}-\d{2}-\d{2}$/.test(ab)&&ab<=heute?ab:'',stand:feld('stand').replace(/\[(Nr\. ?\d+)\]/g,'$1').replace(/\bS\.(?=\d)/g,'S. '),bau:/^\d{8}/.test(bau)?bau.slice(0,4)+'-'+bau.slice(4,6)+'-'+bau.slice(6,8):'',angekuendigt:land==='BB'?hinweise(vorspann):[],teile,...(ohne.length?{ohne}:{})});
 }
 
 // ---------- Sachsen ----------
