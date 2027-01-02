@@ -123,7 +123,7 @@ export async function schreibeLektuere({ sb, ich, f, secret, hole = fetch, verbr
       for (const m of muster.data || []) { if (beispiele.length === 2) break; if (m.sprache === f.sprache) { beispiele.push(m); continue } const v = await sb.from('office_notizbuch_fassungen').select('titel,inhalt').eq('text_id', m.id).eq('sprache', f.sprache).maybeSingle(); if (v.data) beispiele.push(v.data) }
       const inhalt = schreibInhalt({ f, fund, beispiele }); let text, l = [];
       for (let versuch = 0; ; versuch++) {
-        text = (await frageKi({ modell: SCHREIBT, auftrag: AUFTRAG_SCHREIBEN, inhalt: inhalt + (l.length ? '\n\nDer erste Versuch ging nicht: ' + l.join(' ') : ''), form: { name: 'office_notizbuch_lektuere_v1', schema: SCHEMA_SCHREIBEN }, aufwand: versuch ? 'low' : 'medium', hoechstens: 20000, frist: versuch ? 60000 : 115000, secret, hole, verbrauch, details: { schritt: 'lektuere_schreiben' } })).wert;
+        text = (await frageKi({ modell: SCHREIBT, ersatz: LIEST, auftrag: AUFTRAG_SCHREIBEN, inhalt: inhalt + (l.length ? '\n\nDer erste Versuch ging nicht: ' + l.join(' ') : ''), form: { name: 'office_notizbuch_lektuere_v1', schema: SCHEMA_SCHREIBEN }, aufwand: versuch ? 'low' : 'medium', hoechstens: 20000, frist: versuch ? 60000 : 115000, secret, hole, verbrauch, details: { schritt: 'lektuere_schreiben' } })).wert;
         l = maengel(text, f.sprache); if (!l.length || versuch) break;
       }
       if (l.some(x => /Wörter; nötig|titel oder kurz|Abschnitte|nicht auf/.test(x))) throw new Panne('ki', l.join(' '));

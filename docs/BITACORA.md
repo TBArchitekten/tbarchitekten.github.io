@@ -17,6 +17,17 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2027-01-02 · Mein Notizbuch: Lehnt der Anbieter das Modell ab, das eine Lektüre schreibt, schreibt das andere · Claude
+- Qué cambió y por qué: Eine Lektüre auf Wunsch liest mit gpt-6.1-terra und schreibt mit gpt-6.2-sol. Das zweite Modell hat das Office noch nie gerufen (`office_ki_verbrauch`, `minds_ai_usage`). Wäre es für das Konto nicht freigeschaltet, endete die erste Lektüre nach drei Minuten Lesen mit «Das ging nicht». Jetzt schreibt dann gpt-6.1-terra; gewechselt wird nur, wenn der Anbieter die Anfrage ablehnt (400, 403, 404), nicht bei einer Störung.
+- Archivos: `office-notizbuch-ai/{anfrage,lektuere}.mjs`, Technik, Tests.
+- Base de datos: ninguna.
+- Deploy de funciones: nach dem Merge `office-notizbuch-ai`.
+- Cómo se probó: mit einem nachgebauten Anbieter, der das Modell ablehnt, und einem, der ausfällt.
+- Quedó pendiente o sin probar: die erste echte Lektüre. Danach steht in `office_ki_verbrauch`, welches Modell geschrieben hat.
+- PR: #559
+
+---
+
 ### 2027-01-02 · Vorschriften: Ist der angekündigte Tag vorbei, bleibt der Hinweis, bis der neue Wortlaut da ist · Claude
 - Qué cambió y por qué: Seit dem 01.01.2027 gelten in Brandenburg die §§ 59 bis 64, 66, 72, 74, 75, 79, 85 und 86 BbgBO in neuer Fassung. Die Quelle, aus der das Office den Text liest, zeigte am 02.01. noch den alten, und der Hinweis «Ab 01.01.2027 …» verschwand mit dem Tag: Der bisherige Wortlaut stand da wie der geltende. Jetzt bleibt der Hinweis, solange die Seite die Änderung selbst noch ankündigt, und heißt dann «Seit 01.01.2027 gilt dieser Paragraf in neuer Fassung (…). Der Wortlaut hier ist noch der bisherige.» Dasselbe auf der ersten Seite, am Gesetz und für die Assistenten.
 - Geprüft, was zum 01.01.2027 wechseln sollte: BayBO, BayNatSchG, GModG, GEIG und BremLBO stehen im neuen Wortlaut da, das HDSchG ebenfalls; kein Satz der Themen hat seinen Halt verloren. Offen ist nur der Text der BbgBO.

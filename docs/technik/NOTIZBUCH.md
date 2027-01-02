@@ -57,7 +57,7 @@ Für die, die das Office bauen. Die Anleitung für das Team ist `docs/NOTIZBUCH.
 
 **Lektüre auf Wunsch** (`action: "lektuere"`)
 - Die Zeile in `office_notizbuch_texte` entsteht sofort, mit `entsteht: {seit, schritt, thema, interesse, fehler?, warum?}`; die Liste zeigt daran, wie weit es ist, und fragt alle fünf Sekunden nach. `entsteht` leer heißt fertig. Assistenten sehen sie erst dann.
-- Zwei Schritte: gpt-6.1-terra liest im Netz und gibt Befunde mit ihrer Quelle zurück, gpt-6.2-sol schreibt nur aus diesen Notizen. `pruefeFund()` lässt nur Seiten gelten, die die Suche wirklich offen hatte (`besucht()`), und verlangt zwei Quellen, davon eine eigene, und sechs Befunde. `maengel()` prüft Länge, Gliederung, Zitate, Sprache; ein Mangel geht einmal zurück. Die Quellenliste setzt `baue()`, nie das Modell.
+- Zwei Schritte: gpt-6.1-terra liest im Netz und gibt Befunde mit ihrer Quelle zurück, gpt-6.2-sol schreibt nur aus diesen Notizen; lehnt der Anbieter es ab, schreibt gpt-6.1-terra (`ersatz` in `frageKi()`). `pruefeFund()` lässt nur Seiten gelten, die die Suche wirklich offen hatte (`besucht()`), und verlangt zwei Quellen, davon eine eigene, und sechs Befunde. `maengel()` prüft Länge, Gliederung, Zitate, Sprache; ein Mangel geht einmal zurück. Die Quellenliste setzt `baue()`, nie das Modell.
 - Zum Klang bekommt das Modell bis zu zwei Lektüren, die für das Büro da sind, in derselben Sprache. Eigene Texte von Personen gehen nie mit.
 - Alle Schritte zusammen bleiben unter sechs Minuten; länger läuft eine Funktion nicht. Wer nach neun Minuten nichts hat, bekommt «Noch einmal», auf derselben Zeile.
 
