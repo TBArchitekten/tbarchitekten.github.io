@@ -31,7 +31,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Ein Speicher im Browser, der «später» abgleicht, ist die Ursache, nicht die Lösung. Und ein Werkzeug, das jemand schon gern benutzt, baut man nach, statt es durch eine eigene Idee zu ersetzen.
 - Quedó pendiente o sin probar: die ersten Texte (gemeinfrei) kommen nach dem Anwenden in die Datenbank; Auswählen mit dem Finger auf einem echten iPhone; das Diktat an Sofia mit echtem Mikrofon. Bilder, Skizzen, Themen und die eigene Theorie sind ein Vorschlag an Gari, noch nicht entschieden.
 - Nachtrag zu #552 (Links der Produkte): gemergt 09:39, Migration und drei Funktionen gleich danach live. Der erste Lauf nahm die 16 Dateien ohne Eintrag mit. Im ersten Durchgang sind um 10:30 Uhr 190 von 238 Produkten angesehen, keines ist als verschwunden gemeldet.
-- PR: (siehe Merge)
+- PR: #553
 
 ---
 
