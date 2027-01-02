@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: die Regeln an den 238 echten Links, einmal von hier aus geholt: 186 führen zum Produkt, keiner falsch gemeldet, 19 nicht zu sagen, 33 lassen sich so nicht prüfen; von den alten, schon ersetzten Links sind die vier toten erkannt. Neun neue Prüfungen ohne Netz (erfundene Häuser), Abnahme der Datenbank (Mitglied, Fremder, Dienst), Browser in Chromium; Karten und Blatt auf Telefon und Rechner angesehen.
 - Aprendizaje: Dass eine Seite antwortet, sagt wenig. Erst der Name des Produkts auf der Seite und ein zweiter Blick an einem anderen Tag machen daraus eine Meldung, der man glaubt.
 - Quedó pendiente o sin probar: der erste Lauf in der echten Umgebung; Häuser können den Server anders behandeln als den Rechner, an dem geprüft wurde.
-- PR: (siehe Merge)
+- PR: #552
 
 ---
 
