@@ -12,11 +12,20 @@ Materialien einmal erfassen und in jedem Projekt verwenden: Bodenbeläge, Wandbe
 - **Produktblatt**: technische Daten mit der Seite im Datenblatt, Dokumente, Preise, «Verwendet in» (Projekte) und «Kennwerte aus eigenen Projekten» (aus Kostenberechnungen und Angeboten der Vergaben).
 - **Im Projekt** (Reiter «Produkte»): nur, was für dieses Projekt ausgewählt ist.
 
-Ein Tipp auf die Karte öffnet das Produktblatt, der Name der Firma ihren Eintrag im Herstellerkatalog. Ein Hinweis steht dort nur, wo etwas zu tun ist, etwa «Datenblatt fehlt» oder «Spanne × 2,5: Umfang prüfen». «Lieferbarkeit klären» erscheint, sobald bei den technischen Daten die Angabe «Lieferbarkeit» ein Auslaufmodell oder einen Restbestand nennt; der Satz steht dann auch auf dem Produktblatt und bei «Zu Projekt».
+Ein Tipp auf die Karte öffnet das Produktblatt, der Name der Firma ihren Eintrag im Herstellerkatalog. Ein Hinweis steht dort nur, wo etwas zu tun ist, etwa «Datenblatt fehlt» oder «Spanne × 2,5: Umfang prüfen».
 
 Unter den Produkten stehen die **Leistungen**, etwa Zementestrich oder Doppelboden, mit den Preisen aus den Kostenberechnungen des Büros. Ihr Bild ist ein Beispiel und sagt es auch: «Beispielbild». Ein eigenes Foto tritt an seine Stelle.
 
 Hat ein Produkt mehrere Fotos, steht auf der Karte das neueste. Auf dem Produktblatt holt «Dieses Foto auf der Karte zeigen» ein anderes nach vorn. Dasselbe Foto nehmen Mustermappe, Modell und Pages, solange dort niemand ein anderes gewählt hat.
+
+## Lieferbarkeit klären
+
+Gibt es ein Produkt vielleicht nicht mehr, steht «Lieferbarkeit klären» auf der Karte, der Grund auf dem Produktblatt und bei «Zu Projekt». Zwei Dinge führen dazu:
+
+- Bei den technischen Daten nennt die Angabe «Lieferbarkeit» ein Auslaufmodell oder einen Restbestand.
+- Der Link zum Hersteller führt nicht mehr zum Produkt. Das Office sieht selbst nach, bei jedem Produkt etwa einmal im Monat, und meldet sich erst, wenn es an zwei Tagen dasselbe findet.
+
+Ist die Seite nur umgezogen, hilft «Link ändern»; passt sie doch, «Der Link stimmt». Sonst fragt man beim Hersteller nach, bevor das Produkt in ein Projekt kommt. «Lieferbarkeit klären · 4» über den Karten zeigt alle auf einmal, aus der ganzen Bibliothek. Einige Hersteller lassen keine automatische Prüfung zu; ihre Links bleiben ungeprüft.
 
 ## Ein Produkt aufnehmen
 

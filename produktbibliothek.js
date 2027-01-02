@@ -59,8 +59,8 @@ const KG_HINWEIS={bodenbelag:'auf der Bodenplatte KG 324, auf Decken KG 353',
   schalter:'KG 440',spiegel:'fest eingebaut KG 380, sonst KG 600'};
 
 let nutzer=null,mitglied=null;
-const daten={produkte:[],preise:[],dokumente:[],verwendungen:[],projekte:[],team:new Set(),hersteller:[]};
-const ui={kategorie:'bodenbelag',familie:'',suche:'',herkunft:'alle',projekt:'alle',sort:'zuletzt',archiv:false,hersteller:null};
+const daten={produkte:[],preise:[],dokumente:[],verwendungen:[],projekte:[],team:new Set(),hersteller:[],seiten:new Map()};
+const ui={kategorie:'bodenbelag',familie:'',suche:'',herkunft:'alle',projekt:'alle',sort:'zuletzt',archiv:false,hersteller:null,klaeren:false,davor:null};
 // ?kategorie=heizkoerper öffnet gleich diese Kategorie; die gewählte steht in der Adresse, damit «Zurück» und ein Link dorthin führen.
 if(KAT.has(params.get('kategorie'))||params.get('kategorie')==='alle')ui.kategorie=params.get('kategorie');
 // ?familie=Badewanne: darin nur diese Gruppe.
@@ -99,7 +99,8 @@ const listenAdresse=e=>{const o=herkunft()==='liste'?nimm(ORT,true):null;return 
 function zurStelle(){
   if(herkunft()!=='blatt'&&performance.getEntriesByType('navigation')[0]?.type!=='back_forward')return null;
   const o=nimm(ORT,true);if(!o||o.adresse!==location.search)return null;
-  for(const k of ['suche','herkunft','sort','projekt','archiv'])if(typeof o.ui?.[k]===typeof ui[k])ui[k]=o.ui[k];
+  for(const k of ['suche','herkunft','sort','projekt','archiv','klaeren'])if(typeof o.ui?.[k]===typeof ui[k])ui[k]=o.ui[k];
+  if(Array.isArray(o.ui?.davor))ui.davor=o.ui.davor;
   return o;
 }
 addEventListener('pagehide',()=>{if(root.querySelector('[data-ergebnis]'))merke(ORT,{adresse:location.search,y:Math.round(scrollY),ui:{...ui}})});
@@ -136,21 +137,25 @@ async function start(){
     else{const ort=zurStelle();await zeigeListe();if(ort)scrollTo(0,ort.y);const weg=nimm(WEG);if(weg)sagArchiv(weg)}
   }catch(e){console.error('Produktbibliothek',e);fehler(e?.message||'Produktbibliothek nicht erreichbar.')}
 }
+const SEITE_FELDER='produkt_id,url,stand,weg_male,weg_seit,stimmt_am';
 async function ladeAlles(){
   // Die Datenbank gibt höchstens 1.000 Zeilen auf einmal; bei vielen Produkten sind es mehr Dokumente (shared/netz.js).
   const alle=(tabelle,spalte,wie)=>window.TBA_NETZ.alle(()=>sb.from(tabelle).select('*').order(spalte,wie).order('id'));
-  const [pr,pe,dok,ver,proj,team,herst]=await Promise.all([
+  const [pr,pe,dok,ver,proj,team,herst,seiten]=await Promise.all([
     alle('office_produkte','updated_at',{ascending:false}),
     alle('office_produkt_preise','stand',{ascending:false,nullsFirst:false}),
     alle('office_produkt_dokumente','created_at',{ascending:false}),
     alle('office_produkt_verwendungen','updated_at',{ascending:false}),
     sb.from('office_projects').select('id,number,name,status,projektleiter_id').order('number').limit(500),
     sb.from('office_project_members').select('project_id').eq('user_id',nutzer.id).limit(500),
-    window.TBA_NETZ.alle(()=>sb.from('office_hersteller').select('id,firma,typ,kategorien,adresse,telefon,email,website,ansprechpartner,notiz,archiviert').order('firma').order('id'))
+    window.TBA_NETZ.alle(()=>sb.from('office_hersteller').select('id,firma,typ,kategorien,adresse,telefon,email,website,ansprechpartner,notiz,archiviert').order('firma').order('id')),
+    window.TBA_NETZ.alle(()=>sb.from('office_produkt_seiten').select(SEITE_FELDER).eq('stand','weg').order('produkt_id'))
   ]);
   const err=pr.error||pe.error||dok.error||ver.error||proj.error||team.error;if(err)throw err;
   // Ohne Katalog (Tabelle noch nicht da oder kein Zugriff) bleibt die Bibliothek wie bisher.
   daten.hersteller=herst.error?[]:(herst.data||[]);
+  // Wo der Link zum Hersteller nicht mehr zum Produkt führt: Das sieht office-produkt-seiten nachts nach.
+  daten.seiten=new Map((seiten.error?[]:seiten.data||[]).map(x=>[x.produkt_id,x]));
   daten.produkte=pr.data||[];daten.preise=pe.data||[];daten.dokumente=dok.data||[];daten.verwendungen=ver.data||[];
   daten.projekte=proj.data||[];daten.team=new Set((team.data||[]).map(x=>x.project_id));
 }
@@ -159,6 +164,14 @@ const projektName=p=>p?[p.number,p.name].filter(Boolean).join(' · '):'';
 // Die Verwendung im Projekt ändern Projektteam und Projektleitung (wie die Policy in der Datenbank); Admins auch.
 const darfProjekt=p=>!!p&&p.status==='aktiv'&&(mitglied?.role==='admin'||p.projektleiter_id===nutzer?.id||daten.team.has(p.id));
 const eigeneProjekte=()=>daten.projekte.filter(darfProjekt);
+
+// ---------- Vor der Auswahl zu klären ----------
+// Was der Hersteller vielleicht nicht mehr führt: nach der Angabe «Lieferbarkeit» oder weil sein Link nicht mehr zum Produkt führt.
+const linkWeg=e=>IMP.linkWeg(daten.seiten.get(e.id),e.quelle_url),zuKlaeren=e=>!!(IMP.lieferbarkeit(e.merkmale)||linkWeg(e));
+function klaerHinweis(e,knoepfe=false){
+  const angabe=IMP.lieferbarkeit(e.merkmale),link=linkWeg(e);
+  return (angabe?'<p class="pb-warn">Lieferbarkeit: '+esc(angabe)+'</p>':'')+(link?'<p class="pb-warn">'+esc(link)+(knoepfe?' <span class="pb-warn-tun"><a href="./produktbibliothek.html?bearbeiten='+esc(e.id)+'">Link ändern</a><button type="button" data-link-stimmt>Der Link stimmt</button></span>':'')+'</p>':'');
+}
 
 // ---------- Hersteller aus dem Katalog ----------
 const firmaVon=e=>e?.hersteller_id?daten.hersteller.find(h=>h.id===e.hersteller_id)||null:null;
@@ -400,6 +413,7 @@ function gefiltert(){
   let liste=daten.produkte.filter(e=>(ui.archiv?e.archiviert:!e.archiviert)&&(ui.kategorie==='alle'||e.kategorie===ui.kategorie));
   if(ui.familie&&ui.kategorie!=='alle')liste=liste.filter(e=>gruppeVon(e)===ui.familie);
   if(ui.hersteller)liste=liste.filter(e=>e.hersteller_id===ui.hersteller);
+  if(ui.klaeren)liste=liste.filter(zuKlaeren);
   if(q)liste=liste.filter(e=>[e.name,e.hersteller,e.serie,e.familie,e.beschreibung,...(e.merkmale||[]).map(m=>m.feld+' '+m.wert),
     ...kgVon(e).map(k=>'kg '+k)].filter(Boolean).join(' ').toLowerCase().includes(q));
   // Auswahl für ein Projekt: nur was dort gewählt ist, nach Code.
@@ -482,7 +496,7 @@ function renderListe(){
       <div class="pb-pills pb-familien" role="group" aria-label="Art des Produkts" data-familien hidden></div>
     </section>
     ${IM_REITER&&PROJEKT?hilfe(['Was für dieses Projekt ausgewählt ist, nach Code: Stand im Projekt, Preis mit Herkunft und Datenblatt. Ausgewählt wird in der Produktbibliothek mit «Zu Projekt».',hinweisText()])+
-      '<p class="meta pb-zahl" data-zahl aria-live="polite"></p>':`<div class="pb-zeile"><p class="meta pb-zahl" data-zahl aria-live="polite"></p>${hilfe([hinweisText()])}</div>`}
+      '<p class="meta pb-zahl" data-zahl aria-live="polite"></p>':`<div class="pb-zeile"><p class="meta pb-zahl" data-zahl aria-live="polite"></p><button type="button" class="pill pb-klaeren" data-klaeren aria-pressed="false" hidden></button>${hilfe([hinweisText()])}</div>`}
     <div data-ergebnis></div>
   </div>`;
   // Nur das Ergebnis neu zeichnen: das Suchfeld behält Fokus und Tastatur.
@@ -492,8 +506,13 @@ function renderListe(){
   root.querySelector('#pbProjekt')?.addEventListener('change',ev=>{ui.projekt=ev.target.value;renderErgebnis()});
   root.querySelector('[data-archiv]').addEventListener('click',()=>{ui.archiv=!ui.archiv;void zeigeListe()});
   root.querySelector('[data-filter]').addEventListener('click',ev=>{const offen=root.querySelector('.pb-filter-mehr').classList.toggle('offen');ev.currentTarget.setAttribute('aria-expanded',String(offen))});
+  root.querySelector('[data-klaeren]')?.addEventListener('click',()=>{
+    ui.klaeren=!ui.klaeren;
+    // Über die ganze Bibliothek; danach geht es dort weiter, wo man war.
+    if(ui.klaeren){ui.davor=[ui.kategorie,ui.familie];ui.kategorie='alle';ui.familie=''}else if(ui.davor){[ui.kategorie,ui.familie]=ui.davor;ui.davor=null}
+    root.querySelectorAll('[data-kat]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.kat===ui.kategorie)));renderErgebnis();adresseNeu()});
   root.querySelectorAll('[data-kat]').forEach(b=>b.addEventListener('click',()=>{
-    ui.kategorie=b.dataset.kat;ui.familie='';root.querySelectorAll('[data-kat]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderErgebnis();adresseNeu()}));
+    ui.kategorie=b.dataset.kat;ui.familie='';ui.davor=null;root.querySelectorAll('[data-kat]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderErgebnis();adresseNeu()}));
   // Auf dem Telefon stehen die Kategorien in einer Zeile, die man schiebt: Die gewählte ist zu sehen.
   const reihe=root.querySelector('.pb-pills'),wahl=reihe?.querySelector('[aria-pressed="true"]');if(wahl)reihe.scrollLeft=wahl.offsetLeft-reihe.offsetLeft-16;
   renderErgebnis();
@@ -522,11 +541,13 @@ function renderErgebnis(){
   const fuer=ui.projekt!=='alle'?projekt(ui.projekt):null;
   const firma=ui.hersteller?daten.hersteller.find(h=>h.id===ui.hersteller):null;
   // Im Reiter (B2) steht das Projekt schon links: kurz «38 Produkte», der volle Satz im Tooltip.
-  const satz=liste.length+' '+(liste.length===1?'Eintrag':'Einträge')+(firma?' von '+firma.firma:'')+(fuer?' ausgewählt für '+projektName(fuer):'')+
-    (ui.kategorie!=='alle'?' · '+katName(ui.kategorie):'')+(ui.familie?' · '+ui.familie:'')+(KG_HINWEIS[ui.kategorie]?' · '+KG_HINWEIS[ui.kategorie]:'');
+  const zahl=liste.length+' '+(liste.length===1?'Eintrag':'Einträge')+(firma?' von '+firma.firma:'')+(fuer?' ausgewählt für '+projektName(fuer):''),
+    wo=(ui.kategorie!=='alle'?' · '+katName(ui.kategorie):'')+(ui.familie?' · '+ui.familie:'')+(KG_HINWEIS[ui.kategorie]?' · '+KG_HINWEIS[ui.kategorie]:''),satz=zahl+wo;
   const gesetzt=[ui.herkunft!=='alle',!PROJEKT&&ui.projekt!=='alle',ui.sort!=='zuletzt',ui.archiv].filter(Boolean).length,filter=root.querySelector('[data-filter]');
   if(filter)filter.textContent='Filter'+(gesetzt?' · '+gesetzt:'');
-  if(anzahl){anzahl.textContent=IM_REITER&&PROJEKT?liste.length+' '+(liste.length===1?'Eintrag':'Einträge'):satz;anzahl.title=satz}
+  const offen=ui.archiv?0:daten.produkte.filter(e=>!e.archiviert&&(!PROJEKT||imProjekt(e))&&zuKlaeren(e)).length,klaeren=root.querySelector('[data-klaeren]');
+  if(klaeren){klaeren.hidden=!offen&&!ui.klaeren;klaeren.textContent='Lieferbarkeit klären · '+offen;klaeren.setAttribute('aria-pressed',String(ui.klaeren))}
+  if(anzahl){anzahl.innerHTML=IM_REITER&&PROJEKT?liste.length+' '+(liste.length===1?'Eintrag':'Einträge'):esc(zahl)+(wo?'<span class="pb-zahl-wo">'+esc(wo)+'</span>':'');anzahl.title=satz}
   // Produkte zuerst, darunter die Leistungen mit ihren Preisen aus Kostenberechnungen; nach Preis oder Projekten sortiert stehen beide in einer Reihe.
   const leistungen=!PROJEKT&&['zuletzt','name'].includes(ui.sort)?liste.filter(e=>e.typ==='leistung'):[],produkte=leistungen.length?liste.filter(e=>e.typ!=='leistung'):liste;
   const raster=l=>'<div class="pb-grid">'+l.map(karte).join('')+'</div>';
@@ -556,7 +577,7 @@ function karte(e){
   const b=preisBild(e),doks=dokumenteVon(e),k=kontaktVon(e),h=firmaVon(e),wer=firmaKurz(e.hersteller),marken=b.badges.filter(([art])=>art==='att');
   const datenblatt=doks.some(d=>d.art==='datenblatt'),wo=verwendungsZeile(e);
   // Was es vielleicht nicht mehr gibt, steht zuerst da: bevor jemand es auswählt, nicht beim Bestellen.
-  if(IMP.lieferbarkeit(e.merkmale))marken.unshift(['att','Lieferbarkeit klären']);
+  if(zuKlaeren(e))marken.unshift(['att','Lieferbarkeit klären']);
   if(e.typ==='produkt'&&!datenblatt)marken.push(['mute','Datenblatt fehlt']);else if(e.typ==='produkt'&&e.status==='geprueft')marken.push(['ok','geprüft']);
   if(e.bestand)marken.push(['mute','Bestand']);
   const name=e.typ==='leistung'?'Leistung':h?'<a href="./herstellerkatalog.html?id='+esc(h.id)+'" title="'+esc(h.firma)+' im Herstellerkatalog">'+esc(wer||h.firma)+'</a>':esc(wer||'Hersteller offen');
@@ -630,7 +651,7 @@ function renderProdukt(e){
         <a class="btn" href="./produktbibliothek.html?bearbeiten=${esc(e.id)}">Bearbeiten</a>
         <button type="button" class="btn" data-archivieren>${e.archiviert?'Zurückholen':'Archivieren'}</button></div></header>
     <div class="pb-banner" data-meldung hidden></div>
-    ${IMP.lieferbarkeit(e.merkmale)?'<p class="pb-warn">Lieferbarkeit: '+esc(IMP.lieferbarkeit(e.merkmale))+'</p>':''}
+    ${klaerHinweis(e,true)}
     <div class="pb-cols pb-blatt">
       <div class="pb-side">
         ${swatch(e,'pb-swatch gross')}
@@ -679,6 +700,12 @@ function renderProdukt(e){
   root.querySelector('[data-zu-projekt]').addEventListener('click',()=>zuProjekt(e));
   root.querySelector('[data-archivieren]').addEventListener('click',()=>archivieren(e));
   root.querySelector('[data-preis-neu]').addEventListener('click',()=>preisDialog(e));
+  root.querySelector('[data-link-stimmt]')?.addEventListener('click',async ev=>{
+    const knopf=ev.currentTarget;knopf.disabled=true;
+    const {data,error}=await sb.from('office_produkt_seiten').update({stimmt_am:new Date().toISOString()}).eq('produkt_id',e.id).select(SEITE_FELDER).maybeSingle();
+    if(error||!data){knopf.disabled=false;meldung('Nicht gespeichert: '+(error?.message||'Bitte noch einmal versuchen.'),'warn');return}
+    daten.seiten.set(e.id,data);renderProdukt(e);meldung('Der Link gilt. Der Hinweis kommt erst wieder, wenn sich der Link ändert.','info');
+  });
   root.querySelector('[data-geprueft]')?.addEventListener('click',async ev=>{
     ev.target.disabled=true;
     const {data,error}=await sb.from('office_produkte').update({status:'geprueft'}).eq('id',e.id).select('*').single();
@@ -910,7 +937,7 @@ function zuProjekt(e){
   }
   // Im Projekt (Reiter in Work) ist es schon gewählt.
   const erstes=projekte.some(p=>p.id===PROJEKT)?PROJEKT:projekte[0].id;
-  const form=oeffneDialog(`<form method="dialog" class="pb-form"><h2>Zu Projekt</h2><p class="meta">${esc(e.name)}</p>${IMP.lieferbarkeit(e.merkmale)?'<p class="pb-warn">Lieferbarkeit: '+esc(IMP.lieferbarkeit(e.merkmale))+'</p>':''}
+  const form=oeffneDialog(`<form method="dialog" class="pb-form"><h2>Zu Projekt</h2><p class="meta">${esc(e.name)}</p>${klaerHinweis(e)}
     <div class="pb-felder">
       <label class="breit">Projekt<select name="projekt" class="pb-input">${projekte.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===erstes?' selected':'')+'>'+esc(projektName(p))+'</option>').join('')}</select></label>
       <label>Code<input name="code" class="pb-input" value="${esc(naechsterCode(erstes,e.kategorie))}" maxlength="8" pattern="[A-Za-z]{1,4}-[0-9]{1,3}" title="z. B. BO-01"></label>

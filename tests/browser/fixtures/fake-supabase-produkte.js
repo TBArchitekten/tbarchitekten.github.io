@@ -46,6 +46,7 @@
         dokument_id:D1,seite:2,created_by:UID,created_at:zeit('2026-11-19')}],
     office_produkt_verwendungen:[{id:crypto.randomUUID(),produkt_id:S1,projekt_id:P1,code:'BO-01',status:'bemustert',raeume:'Flur',menge:null,einheit:null,
       notiz:null,created_by:ANDERE,created_at:zeit('2026-11-19'),updated_at:zeit('2026-11-19')}],
+    office_produkt_seiten:[],
     office_hersteller:[
       {id:H1,firma:'Hersteller B',typ:'hersteller',produkte:'Kalkstein, Treppenstufen',kategorien:['bodenbelag'],adresse:'Musterweg 1, 00000 Musterstadt',
         telefon:'+49 000 1234-0',email:'info@hersteller-b.invalid',website:'https://hersteller-b.invalid',ansprechpartner:'Frau Muster (Vertrieb)',notiz:null,

@@ -295,6 +295,41 @@ test('Lieferbarkeit klären: auf der Karte, auf dem Blatt und bei «Zu Projekt»
   }finally{await ctx.close()}
 });
 
+// Der Link zum Hersteller (02.01.2027): Das Office sieht nachts nach. Die Bibliothek sagt es erst nach dem zweiten Mal, und ein Mensch entscheidet.
+test('Führt der Link nicht mehr zum Produkt, sagt es die Bibliothek; «Der Link stimmt» oder ein neuer Link beendet das',async()=>{
+  const {ctx,page,fehler}=await oeffne();
+  const id=n=>'d000001'+n+'-1111-4111-8111-111111111111';
+  try{
+    await page.evaluate(()=>{
+      const F=window.__fake,url=n=>'https://www.rohrwerk.example/'+n;
+      for(const [n,name,kategorie,male,stimmt,andere] of [[1,'Wanne Kiesel','sanitaer',2],[2,'Wanne Düne','sanitaer',1],[3,'Wanne Welle','sanitaer',3,'2027-01-01T08:00:00Z'],[4,'Wanne Bach','sanitaer',5,null,'vorher'],[5,'Ofen Glut','kamine',2]]){
+        const pid='d000001'+n+'-1111-4111-8111-111111111111';
+        F.db.office_produkte.push({id:pid,typ:'produkt',kategorie,name,hersteller:'Rohrwerk',hersteller_id:null,serie:null,familie:'Badewanne',beschreibung:null,merkmale:n===5?[{feld:'Lieferbarkeit',wert:'Auslaufmodell'}]:[],fehlend:[],farbe:null,quelle_url:url(n),
+          status:'entwurf',archiviert:false,created_by:F.UID,created_at:'2026-01-01T00:00:0'+n+'Z',updated_at:'2026-01-01T00:00:0'+n+'Z'});
+        F.db.office_produkt_seiten.push({produkt_id:pid,url:url(andere||n),stand:'weg',grund:'startseite',genannt:true,weg_male:male,weg_seit:'2026-12-30T01:37:00Z',stimmt_am:stimmt||null,geprueft_am:'2027-01-02T01:37:00Z'});
+      }
+      F.sichern();
+    });
+    await page.goto(adresse('produktbibliothek.html?kategorie=licht'));
+    // Auch aus einer anderen Kategorie: wie viele es sind, und mit einem Tipp nur diese, über die ganze Bibliothek.
+    const knopf=page.locator('[data-klaeren]');await knopf.waitFor();assert.deepEqual([await knopf.textContent(),await knopf.getAttribute('aria-pressed')],['Lieferbarkeit klären · 2','false']);
+    await knopf.click();await karte(page,'Wanne Kiesel').waitFor();assert.deepEqual((await page.locator('.pb-karte h2').allTextContents()).sort(),['Ofen Glut','Wanne Kiesel']);
+    assert.deepEqual([await knopf.getAttribute('aria-pressed'),await page.locator('[data-kat="alle"]').getAttribute('aria-pressed')],['true','true']);
+    assert.equal(await karte(page,'Wanne Kiesel').locator('.chip').first().textContent(),'Lieferbarkeit klären');await foto(page,'13-lieferbarkeit-liste');
+    await karte(page,'Wanne Kiesel').locator('h2 a').click();await page.locator('h1',{hasText:'Wanne Kiesel'}).waitFor();
+    const satz='Der Link zum Hersteller führt nicht mehr zu diesem Produkt, bemerkt am 30.12.2026.',hinweis=page.locator('.pb-wrap>.pb-warn');
+    assert.equal((await hinweis.textContent()).replace(/\s+/g,' ').trim(),satz+' Link ändernDer Link stimmt');assert.match(await hinweis.locator('a').getAttribute('href'),new RegExp('\\?bearbeiten='+id(1)+'$'));await foto(page,'14-lieferbarkeit-blatt');
+    await page.locator('[data-zu-projekt]').click();assert.equal(await page.locator('dialog[open] .pb-warn').textContent(),satz);await page.keyboard.press('Escape');
+    await page.getByRole('button',{name:'Der Link stimmt'}).click();await page.waitForFunction(()=>!document.querySelector('.pb-wrap>.pb-warn'));
+    assert.match(await page.locator('[data-meldung]').textContent(),/Der Link gilt\./);assert.ok(await page.evaluate(i=>window.__fake.db.office_produkt_seiten.find(x=>x.produkt_id===i).stimmt_am,id(1)));
+    // Zurück steht die Liste noch beim Klären; ausgeschaltet geht es in der Kategorie von vorher weiter.
+    await page.goBack();await karte(page,'Ofen Glut').waitFor();assert.deepEqual([await knopf.textContent(),await page.locator('.pb-karte').count()],['Lieferbarkeit klären · 1',1]);
+    await knopf.click();await page.waitForFunction(()=>document.querySelector('[data-kat="licht"]').getAttribute('aria-pressed')==='true');assert.equal(new URL(page.url()).searchParams.get('kategorie'),'licht');
+    for(const n of [2,3,4]){await page.goto(adresse('produktbibliothek.html?id='+id(n)));await page.locator('h1').waitFor();assert.equal(await hinweis.count(),0,'einmal, bestätigt oder ein anderer Link: kein Hinweis ('+n+')')}
+    assert.deepEqual(fehler,[]);
+  }finally{await ctx.close()}
+});
+
 // Eine große Bibliothek (30.12.2026): Die Datenbank gibt höchstens 1.000 Zeilen auf einmal; ein Produkt vom Anfang hat trotzdem sein Datenblatt.
 test('Groß: mehr als tausend Dokumente kommen alle an, und in einer großen Kategorie filtert eine zweite Zeile nach der Art',async()=>{
   const {ctx,page,fehler}=await oeffne();

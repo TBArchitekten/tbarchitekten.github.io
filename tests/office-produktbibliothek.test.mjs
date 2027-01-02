@@ -173,11 +173,11 @@ test('Upload-Regel: die Unterabfrage prüft den Pfad der Datei (objects.name), n
 
 test('Seite und Werkzeugkarte: eigene Seite, gleicher Client wie die Kostenberechnung',()=>{
   assert.match(seite,/<html lang="de">/);
-  assert.match(seite,/<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office18">/);
+  assert.match(seite,/<link rel="stylesheet" href="\.\/produktbibliothek\.css\?v=office19">/);
   assert.match(seite,/supabase-js@2\.57\.0\/dist\/umd\/supabase\.min\.js/);
   assert.match(seite,/<script src="\.\/office-config\.js\?v=1"><\/script>/);
   assert.match(seite,/<script src="\.\/shared\/supabase-client\.js\?v=office7"><\/script>/);
-  assert.match(seite,/<script src="\.\/produktbibliothek\.js\?v=office31"><\/script>/);
+  assert.match(seite,/<script src="\.\/produktbibliothek\.js\?v=office32"><\/script>/);
   assert.match(seite,/<meta name="robots" content="noindex">/);
   assert.match(shell,/id="officeToolsProdukte" aria-label="Produktbibliothek öffnen"/);
   assert.match(shell,/<strong>Produktbibliothek<\/strong><small>Materialien einmal erfassen, in jedem Projekt verwenden/);

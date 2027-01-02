@@ -17,6 +17,22 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2027-01-02 · Produktbibliothek: Das Office sieht selbst nach, ob die Links der Hersteller noch stimmen · Claude
+- Qué cambió y por qué: Garis Ja vom 02.01.2027 auf die Frage, ob das Office einmal im Monat selbst nachsehen soll, ob die Seiten der Produkte noch da sind. Beim Durchsehen von Hand hatten fünf von 249 Links nicht mehr zum Produkt geführt, und keiner sagte es: Zwei Häuser schicken still auf ihre Startseite, eines zeigt seine Fehlerseite wie jede andere.
+  - **Jede Nacht ein paar Seiten, jede etwa einmal im Monat** (`office-produkt-seiten`, pg_cron `office_produkt_seiten_v1`, 01:37 UTC). Die Regeln stehen ohne Netz in `_office/produkt-seite.mjs`: nicht gefunden, Fehlerseite, Startseite, fremde Seite, oder das Produkt fehlt dort, wo es schon einmal stand. Im Zweifel (gesperrt, langsam, Startseite eines anderen Landes, Seite füllt sich erst im Browser) meldet das Office nichts. Zuerst kommt `robots.txt`, auch nach jeder Weiterleitung; gespeichert wird nur das Ergebnis, nie der Inhalt einer Seite.
+  - **Erst beim zweiten Mal sagt es die Bibliothek:** «Lieferbarkeit klären» auf der Karte, der Satz auf dem Blatt und bei «Zu Projekt», auch in `search_products` des Konnektors. Auf dem Blatt: «Link ändern» oder «Der Link stimmt». Neu über den Karten: «Lieferbarkeit klären · 7» zeigt alle auf einmal, aus der ganzen Bibliothek; der Knopf ist nur da, wenn etwas zu klären ist.
+  - **Dateien ohne Eintrag** räumt dieselbe Funktion ab: älter als zwei Tage, zu keinem Dokument, auf kein Eintragen wartend, in keiner Mustermappe und keinem ihrer Stände. Bisher blieb eine Datei liegen, wenn jemand anders sie hochgeladen hatte.
+  - **Aufgeräumt auf Garis Ja:** elf Heizkörper, die nicht im Beitrag vorkamen, liegen im Archiv. Die Einträge von 14 Fotos mit schwarzem Grund, die es vor Weiß schon gibt, und von zwei doppelten Datenblättern sind entfernt; ihre Dateien nimmt der erste Lauf mit.
+- Archivos: `produktbibliothek.{js,css,html}`, `produktbibliothek-import.js` mit Kopie in `_office/`, `supabase/functions/office-produkt-seiten/{index.ts,lauf.mjs}`, `supabase/functions/_office/{produkt-seite,robots}.mjs` (`robots.mjs` zog aus `office-vorschriften` um, unverändert), `supabase/functions/office-vorschriften/index.ts`, `supabase/functions/office-mcp/office-produkte.mjs`, `supabase/config.toml`, `office-uebersicht.js`, `docs/PRODUKTBIBLIOTHEK.md`, `docs/ESTADO.md`, Tests.
+- Base de datos: `20270102090000_office_produkt_seiten.sql`: Tabelle `office_produkt_seiten` (Mitglieder lesen und setzen nur `stimmt_am`), Funktion `office_produkt_dateien_ohne_eintrag` (nur für den Dienst), Geheimnis und Zeitplan. Noch nicht angewendet; Nachtrag im nächsten Eintrag.
+- Deploy de funciones: nach dem Anwenden `office-produkt-seiten`, `office-mcp`, `office-vorschriften`.
+- Cómo se probó: die Regeln an den 238 echten Links, einmal von hier aus geholt: 186 führen zum Produkt, keiner falsch gemeldet, 19 nicht zu sagen, 33 lassen sich so nicht prüfen; von den alten, schon ersetzten Links sind die vier toten erkannt. Neun neue Prüfungen ohne Netz (erfundene Häuser), Abnahme der Datenbank (Mitglied, Fremder, Dienst), Browser in Chromium; Karten und Blatt auf Telefon und Rechner angesehen.
+- Aprendizaje: Dass eine Seite antwortet, sagt wenig. Erst der Name des Produkts auf der Seite und ein zweiter Blick an einem anderen Tag machen daraus eine Meldung, der man glaubt.
+- Quedó pendiente o sin probar: der erste Lauf in der echten Umgebung; Häuser können den Server anders behandeln als den Rechner, an dem geprüft wurde.
+- PR: #552
+
+---
+
 ### 2027-01-02 · Produktbibliothek: Die Fotos der ältesten Produkte durchgesehen · Claude
 - Qué cambió y por qué: Mit der neuen Angabe des Konnektors (`bilder`) lagen die Fotos der 39 ältesten Produkte nebeneinander auf einem Blatt. Drei zeigten nicht das Produkt: eine Armatur als technische Zeichnung, zwei Dachfenster als Ausschnitt mit Text. Sie stehen jetzt mit Produktfotos der Hersteller. Diese drei alten Bilder und neun weitere aus den Datenblättern der Schalter standen noch in der Fotoauswahl; sie heißen jetzt «Bild aus dem Datenblatt» oder «Maßzeichnung aus dem Datenblatt» und liegen bei «Sonstiges», also nicht mehr dort, wo Karte, Mustermappe, Modell und Pages ihr Foto nehmen.
 - Archivos: `docs/BITACORA.md`.

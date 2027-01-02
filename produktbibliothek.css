@@ -151,6 +151,12 @@ select.pb-input{padding-right:28px}
 .pb-seite::after{content:"";position:absolute;inset:-10px -4px}
 .pb-seite:hover{background:var(--m-blue-soft-hover)}
 .pb-fehlt{font-size:13px;color:var(--pb-att);background:var(--pb-att-bg);border-radius:10px;padding:8px 12px}
+/* Nur da, wenn etwas zu klären ist: führt über die ganze Bibliothek dorthin. */
+.pb-klaeren{flex:0 0 auto;margin-left:auto;min-height:36px;white-space:nowrap;padding:0 14px;border-color:transparent;background:var(--m-blue-soft);color:var(--m-blue);font-size:13px;font-weight:600}
+.pb-klaeren:hover{background:var(--m-blue-soft-hover)}.pb-klaeren[aria-pressed="true"]{border-color:var(--m-blue);background:var(--m-blue);color:var(--m-on-blue)}.pb-klaeren[hidden]{display:none}
+/* Auf dem Telefon steht die Kategorie schon darüber: Dann bleibt alles in einer Zeile. */
+@media (max-width:640px){.pb-zeile:has(.pb-klaeren:not([hidden])) .pb-zahl-wo{display:none}}
+.pb-warn-tun{display:inline-flex;flex-wrap:wrap;gap:2px 16px;margin-left:6px}.pb-warn-tun>*{padding:0;border:0;background:none;color:var(--m-blue);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
 .pb-warn{font-size:13px;color:var(--pb-att);background:var(--pb-att-bg);border-radius:10px;padding:8px 12px;margin:0}
 .pb-doks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
 .pb-doks li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--pb-line-soft);flex-wrap:wrap}

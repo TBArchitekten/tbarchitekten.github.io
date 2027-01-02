@@ -12,11 +12,11 @@
 //   {secret, probe: true, blatt: [2026, 426]}     liest eine Nummer des Bundesgesetzblatts, schreibt nichts
 //   {secret, landesblatt: "BW", probe?: true, ab?: [2026, 120, 64]}   liest im Gesetzblatt eines Landes weiter; mit probe nach einer Nummer (und ab einer Seite), ohne etwas zu schreiben
 //   {secret, amtlich: "https://…", bytes?: "0-999999"}   reicht eine Seite oder Datei der Häuser weiter, die nur hier antworten (nurHier in quellen.mjs), oder ein Stück davon; schreibt nichts
-// Vor jeder amtlichen Seite liest sie robots.txt (robots.mjs) und nennt sich beim Namen; was ein Haus nicht erlaubt, holt sie nicht.
+// Vor jeder amtlichen Seite liest sie robots.txt (_office/robots.mjs) und nennt sich beim Namen; was ein Haus nicht erlaubt, holt sie nicht.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {LESUNG, ausAblage, ausBeiden, ausByrecht, ausGii, ausMarkdown, ausRevosax, ausZip, auswahl, besserGelesen, seitentext, volltext} from "./lesen.mjs";
 import {VORSCHRIFTEN as LISTE, bundAdressen, nurHier} from "./quellen.mjs";
-import {grundDagegen} from "./robots.mjs";
+import {grundDagegen} from "../_office/robots.mjs";
 import {getDocumentProxy} from "npm:unpdf@1.8.1";
 import {angekuendigtVon, ausSeite, betroffen, seiteVon, weiterlesen} from "./gesetzblatt.mjs";
 import {ANFANG, LAENDER as LANDESBLAETTER, landesblatt, landzeilen, mitBlatt, weiterlesen as landWeiter} from "./landesblatt.mjs";

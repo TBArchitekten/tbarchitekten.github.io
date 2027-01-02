@@ -303,6 +303,12 @@ function lieferbarkeit(merkmale){
   const m=(merkmale||[]).find(m=>/^lieferbar/.test(falten(m?.feld))&&/auslauf|nicht mehr|(nur|solange).*vorrat|restbest|abverkauf|eingestellt|klären/i.test(m.wert||''));
   return m?String(m.wert).trim():'';
 }
+/** Führte der Link zum Hersteller an zwei Tagen nicht mehr zum Produkt (office_produkt_seiten): der Satz dazu, sonst ''. Ein neuer Link oder «Der Link stimmt» beendet das. */
+function linkWeg(seite,url){
+  if(!seite||seite.stand!=='weg'||!(seite.weg_male>=2)||seite.stimmt_am||seite.url!==url)return '';
+  const am=new Date(seite.weg_seit||NaN);
+  return 'Der Link zum Hersteller führt nicht mehr zu diesem Produkt'+(Number.isNaN(+am)?'':', bemerkt am '+am.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'Europe/Berlin'}))+'.';
+}
 /** Was der Planung noch fehlt, ohne das, was inzwischen da ist: ein Preis, ein Datenblatt, eine Angabe desselben Namens. «Preis mit Licht» bleibt offen. */
 function nochOffen(fehlend,{preis=false,datenblatt=false,merkmale=[]}={}){
   const da=new Set([...(merkmale||[]).map(m=>falten(m?.feld)),...(preis?['preis','preise','listenpreis']:[]),...(datenblatt?['datenblatt']:[])]);
@@ -315,5 +321,5 @@ function naechsterFreierCode(kurz,benutzt){
 }
 
 return Object.freeze({MAX_LESEN,MAX_DATEI,MAX_DATEIEN,MIMES,falten,woerter,gleicheFirma,firmaZu,dateiPlan,seitenText,bildBoxen,waehleBoxen,bildArt,
-  erwaehnungsSeiten,aehnlichkeit,kandidaten,imArchiv,ordnenEingabe,gruppenOhneKi,karte,merkmaleMischen,lieferbarkeit,nochOffen,naechsterFreierCode});
+  erwaehnungsSeiten,aehnlichkeit,kandidaten,imArchiv,ordnenEingabe,gruppenOhneKi,karte,merkmaleMischen,lieferbarkeit,linkWeg,nochOffen,naechsterFreierCode});
 });
