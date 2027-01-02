@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine KI, die ordnet, braucht ein Gedächtnis für das, was die Person nicht will. Ohne die Zeilen «herausgenommen» und «aufgelöst» hätte sie beim nächsten Mal alles wieder hingelegt, und niemand würde ein zweites Mal aufräumen.
 - Quedó pendiente o sin probar: das erste echte Foto, die ersten echten Themen und die erste echte Antwort von Sofia zu einem Bild (bezahlte Aufrufe, nur mit Anmeldung); danach Dauer und Kosten ansehen (`office_ki_verbrauch`, Funktion `notizbuch`, `schritt`: `bild`, `ordnen`, `thema`). Handschrift auf Papier ist mit der echten KI noch nicht gelesen. Aus anderen Apps kommt am iPhone noch nichts direkt ins Buch (Teilen-Menü).
 - Nachtrag zu #556: gemergt 12:42; `office-notizbuch-ai`, `office-mcp` und `office-werkzeug-lesen` ausgeliefert 12:45, alle Dateien live.
-- PR: (siehe Merge)
+- PR: #557
 
 ---
 
