@@ -28,7 +28,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Cómo se probó: ohne Netz mit zwei Personen vor dem nachgebauten Server; mit echter Datenbank-Schnittstelle und Rechten (`tests/local/office-notizbuch-konnektor.local.mjs`, auch: eine Kollegin findet nichts); die Karte im Browser mit Ändern und Bestätigen.
 - Quedó pendiente o sin probar: eine echte Frage an den eigenen Assistenten und an Claude. Gedanken aus dem Gespräch kommen noch mit einer Karte statt sofort mit «Rückgängig».
 - Nachtrag zu #553 (Lesen): gemergt 10:52; Migration angewendet und `office-notizbuch-ai` ausgeliefert um 10:53 und 10:55, Dateien live. Neun gemeinfreie Texte liegen in der Datenbank (Loos vier, Simmel zwei, Kleist, Kafka, Benjamin), jeder mit der geprüften Vorlage Zeichen für Zeichen verglichen. Sofia hat noch niemandem wirklich geantwortet.
-- PR: (siehe Merge)
+- PR: #554
 
 ---
 
