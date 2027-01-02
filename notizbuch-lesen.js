@@ -12,6 +12,9 @@ const sprachwahl=(da,an,fehlt=[])=>'<div class="nb-sprachen" role="group" aria-l
 // Woran eine Lektüre oder eine Übersetzung scheitern kann
 const PANNE={zu_wenig:'Dazu ließ sich zu wenig lesen: kaum eigene Texte oder Gespräche im Netz. Mit einem genaueren Wunsch geht es vielleicht, zum Beispiel mit dem Titel eines Buchs.',guthaben:'Das Guthaben der KI ist aufgebraucht.',ai_quota_exhausted:'Das Guthaben der KI ist aufgebraucht.',ai_not_configured:'Die KI ist im Office noch nicht eingerichtet.',text_too_long:'Für eine Übersetzung ist dieser Text zu lang; es gehen bis zu 12.000 Wörter.',zeit:'Das hat zu lange gedauert.',netz:'Keine Verbindung.'},panne=(k,sonst='Das hat nicht geklappt.')=>PANNE[k]||sonst;
 
+// Ein kleines Menü an einem Knopf; tun(wahl, knopf, menü) === false lässt es offen.
+function aufklappen(knopf,h,tun){document.querySelector('.nb-menue')?.remove();const m=el('<div class="nb-menue" role="menu">'+h+'</div>');knopf.setAttribute('aria-expanded','true');knopf.parentElement.append(m);const zu=()=>{m.remove();knopf.setAttribute('aria-expanded','false');removeEventListener('pointerdown',raus,true);removeEventListener('keydown',taste,true)},raus=e=>{if(!m.contains(e.target)&&!knopf.contains(e.target))zu()},taste=e=>{if(e.key==='Escape'){e.stopPropagation();zu();knopf.focus()}};addEventListener('pointerdown',raus,true);addEventListener('keydown',taste,true);m.onclick=e=>{const b=e.target.closest('[data-m]');if(b&&tun(b.dataset.m,b,m)!==false)zu()};return zu}
+
 // ---------- Die Liste ----------
 let filter='alle',suche='';
 function zeile(N,roh){
@@ -169,7 +172,6 @@ async function leser(N,host,id,{marke='',absatz=null,sprache=''}={}){
 
   // ---------- Schrift, mehr ----------
   function schrift(n){host.style.setProperty('--nb-schrift',GROESSEN[n]+'px');host.classList.toggle('antiqua',antiqua())}schrift(liesGroesse());
-  function aufklappen(knopf,h,tun){document.querySelector('.nb-menue')?.remove();const m=el('<div class="nb-menue" role="menu">'+h+'</div>');knopf.setAttribute('aria-expanded','true');knopf.parentElement.append(m);const zu=()=>{m.remove();knopf.setAttribute('aria-expanded','false');removeEventListener('pointerdown',raus,true);removeEventListener('keydown',taste,true)},raus=e=>{if(!m.contains(e.target)&&!knopf.contains(e.target))zu()},taste=e=>{if(e.key==='Escape'){e.stopPropagation();zu();knopf.focus()}};addEventListener('pointerdown',raus,true);addEventListener('keydown',taste,true);m.onclick=e=>{const b=e.target.closest('[data-m]');if(b&&tun(b.dataset.m,b,m)!==false)zu()};return zu}
   const gelesen=()=>{const b=q('[data-gelesen]'),an=!!st().gelesen_am;b.setAttribute('aria-pressed',an);b.innerHTML=an?N.I.haken+'Gelesen':'Als gelesen ablegen'};gelesen();
   host.onclick=e=>{
     const k=e.target.closest('[data-karte]');if(k)return oeffneKarte(k.dataset.karte);const m=e.target.closest('mark,.nb-strich');if(m&&!e.target.closest('a')&&getSelection()?.isCollapsed!==false){const l=m.dataset.marken.split(' ');return oeffneKarte(l.find(x=>x!==karte?.id)||l[0])}
@@ -197,5 +199,5 @@ async function leser(N,host,id,{marke='',absatz=null,sprache=''}={}){
       document.removeEventListener('selectionchange',ausDerRuhe);document.removeEventListener('pointerdown',runter,true);document.removeEventListener('pointerup',hoch,true);document.removeEventListener('pointercancel',hoch,true);document.removeEventListener('pointerdown',draussen);document.removeEventListener('visibilitychange',geht);removeEventListener('pagehide',geht);removeEventListener('scroll',gerollt);removeEventListener('resize',breit)}};
 }
 const hostName=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch{return u}};
-window.TBA_NOTIZBUCH_LESEN=Object.freeze({bibliothek,leser,el,mehr,panne});
+window.TBA_NOTIZBUCH_LESEN=Object.freeze({bibliothek,leser,el,mehr,panne,aufklappen});
 })();

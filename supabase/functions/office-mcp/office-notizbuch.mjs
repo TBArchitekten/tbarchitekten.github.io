@@ -1,5 +1,5 @@
 // TBA Office connector · Mein Notizbuch (02.01.2027, Claude): nachschlagen und lesen wie der eigene Assistent (_office/notizbuch-werkzeug.mjs), dazu zweierlei hineinlegen:
-//   add_notebook_thought  einen Gedanken, in den Worten der Person, in ihr Buch;
+//   add_notebook_thought  einen Gedanken, in den Worten der Person, oder einen Link in ihr Buch;
 //   add_notebook_text     einen Text zum Lesen, nur für sie oder für das Büro, auf Wunsch in mehreren Sprachen mit gleich gezählten Absätzen.
 // Geschrieben wird mit den Rechten der Person; geändert oder gelöscht wird hier nichts. Zweimal dasselbe ergibt nichts doppelt.
 import '../_office/notizbuch-kern.js';
@@ -51,10 +51,12 @@ export function createOfficeNotizbuchTools({sb,userId,uuid=()=>crypto.randomUUID
   }
   async function addThought(a){
     const inhalt=rein(a?.gedanke);if(!inhalt)throw new ToolError('Der Gedanke fehlt.');if(inhalt.length>40000)throw new ToolError('Der Gedanke ist zu lang: höchstens 40.000 Zeichen. Für einen ganzen Text gibt es add_notebook_text.');
-    const letzte=must(await sb.from('office_notizbuch_eintraege').select('id,inhalt,am').eq('person',userId).eq('art','text').order('am',{ascending:false}).limit(5),'Gedanken');
-    if(letzte.some(e=>e.inhalt.trim()===inhalt))return {stand:'steht schon da',link:weg({ansicht:'buch'})};
-    const e=must(await sb.from('office_notizbuch_eintraege').insert({id:uuid(),art:'text',inhalt}).select('id,am').single(),'Gedanke');
-    return {stand:'notiert',id:e.id,link:weg({ansicht:'buch'})};
+    // Ein Link mit ein paar Worten dazu liegt im Buch als Link, wie auf der Seite.
+    const l=K.linkAus(inhalt),z=l?{art:'link',inhalt:l.worte,daten:{url:l.url.slice(0,2000)}}:{art:'text',inhalt};
+    const letzte=must(await sb.from('office_notizbuch_eintraege').select('id,inhalt,daten,am').eq('person',userId).eq('art',z.art).order('am',{ascending:false}).limit(5),'Gedanken'),da=letzte.find(e=>l?e.daten?.url===z.daten.url:e.inhalt.trim()===inhalt);
+    if(da)return {stand:'steht schon da',id:da.id,link:weg({ansicht:'buch',ding:da.id})};
+    const e=must(await sb.from('office_notizbuch_eintraege').insert({id:uuid(),...z}).select('id,am').single(),'Gedanke');
+    return {stand:'notiert',id:e.id,link:weg({ansicht:'buch',ding:e.id})};
   }
   return {search:a=>nachschlagen(sb,userId,{suche:a?.query,anzahl:a?.limit}),readText:a=>textLesen(sb,userId,{text:a?.text,ab_absatz:a?.from_paragraph,zeichen:a?.max_chars,sprache:a?.sprache}),addText,addThought};
 }

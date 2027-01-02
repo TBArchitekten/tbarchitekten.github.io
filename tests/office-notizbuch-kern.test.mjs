@@ -140,7 +140,7 @@ test('Überall eingetragen: Werkzeug, Anleitung, Farben nur aus den Tokens, das 
   const l=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
   assert.match(l('app/office-werkzeug.js'),/'notizbuch\.html'/);assert.match(l('app/shell.js'),/id="officeToolsNotizbuch" aria-label="Mein Notizbuch öffnen"/);assert.match(l('app/office-projects.js'),/officeToolsNotizbuch'\)\?\.addEventListener\('click',\(\)=>werkzeugOeffnen\('\.\.\/notizbuch\.html'\)\)/);
   assert.ok(JSON.parse(l('anleitungen.json')).anleitungen.some(a=>a.id==='notizbuch'&&a.pfad==='docs/NOTIZBUCH.md'&&a.gruppe==='entwurf'));assert.deepEqual(l('notizbuch.css').match(/#[0-9a-f]{3,8}\b|rgba?\(/gi)||[],[]);
-  const reihe=[...l('notizbuch.html').matchAll(/<script src="\.\/(notizbuch[\w-]*\.js|assistant-window\.js)/g)].map(m=>m[1]);assert.deepEqual(reihe,['assistant-window.js','notizbuch-kern.js','notizbuch-speicher.js','notizbuch-lesen.js','notizbuch-sofia.js','notizbuch.js']);
+  const reihe=[...l('notizbuch.html').matchAll(/<script src="\.\/(notizbuch[\w-]*\.js|assistant-window\.js)/g)].map(m=>m[1]);assert.deepEqual(reihe,['assistant-window.js','notizbuch-kern.js','notizbuch-speicher.js','notizbuch-lesen.js','notizbuch-dinge.js','notizbuch-buch.js','notizbuch-sofia.js','notizbuch.js']);
   // Wer liest, vergrößert mit zwei Fingern: Die Seite sperrt das nicht.
   assert.doesNotMatch(l('notizbuch.html'),/maximum-scale|user-scalable/);assert.match(l('docs/NOTIZBUCH.md'),/Das Notizbuch eines Projekts ist ein anderes\./);
 });

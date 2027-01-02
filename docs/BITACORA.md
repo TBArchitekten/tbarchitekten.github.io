@@ -17,6 +17,25 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2027-01-02 · Mein Notizbuch: das Buch mit Fotos, Papier, Skizzen und Gedanken, und Themen, die sich von selbst füllen · Claude
+- Qué cambió y por qué: Gari (02.01.2027): «juntar todo en un tipo de “libreta”», «más que publicar me gustaría que organice. Creo que lo que más se parece … es lo de “my mind” mezclado con Moleskine … Y con IA que organice y con la que se pueda hablar.» Ausdrücklich nicht dabei: vom Foto zum Produkt.
+  - **Buch:** jeder Tag eine Seite. Hinein kommen Gedanken (getippt, gesprochen), Fotos, auch von Seiten aus einem Heft, Links und Skizzen; am Rechner auch durch Einfügen und Ablegen. Was beim Lesen markiert wird, und eigene Skizzen stehen von selbst darin.
+  - **Die Seite eines Dings:** was der Person daran wichtig ist, was Sofia auf dem Bild sieht, was darauf geschrieben steht, seine Themen und Ähnliches im Buch. Entfernen lässt acht Sekunden Zeit.
+  - **Themen:** Die KI legt zusammen, was zusammengehört, auch ein Foto und einen markierten Satz. Was die Person ändert, gilt danach: Ihre Namen bleiben, Herausgenommenes kommt nicht zurück, Aufgelöstes entsteht nicht neu. Eigene Themen füllt Sofia auf Wunsch.
+  - **Sofia** kennt das ganze Buch, sieht das Bild, um das es geht, legt Bilder unter ihre Sätze und ordnet auf Bitte («Leg alles über Treppen zusammen»). Was sie getan hat, steht darunter. Löschen kann sie nichts.
+  - **Suche** auch in dem, was auf Bildern zu sehen ist und auf Papier steht, auf Deutsch, Spanisch und Englisch.
+  - **Assistenten:** Der eigene Assistent und Claude finden Bilder, Skizzen, Links und Themen mit Link auf die Seite; Claude kann auch einen Link hineinlegen.
+- Archivos: neu `notizbuch-{dinge,buch}.js`, `supabase/functions/_office/notizbuch-buch.mjs`, `supabase/functions/office-notizbuch-ai/{sehen,ordnen,handgriffe}.mjs`; geändert `notizbuch.{html,js,css}`, `notizbuch-{kern,speicher,lesen,sofia}.js`, `office-notizbuch-ai/{index.ts,core,gespraech,anfrage}.mjs`, `_office/notizbuch-werkzeug.mjs`, `office-mcp/{index.ts,office-notizbuch.mjs}`, `app/shell.js`, Anleitung, Technik, ESTADO, Tests.
+- Base de datos: `20270102160000_office_notizbuch_buch.sql` (vier neue Tabellen `office_notizbuch_{gesehen,themen,zuordnung,ordnung}` mit RLS nur für die Person; zwei leere Spalten `ding`, `thema_id` an den Gesprächen). Nach dem Merge anzuwenden.
+- Deploy de funciones: nach dem Merge `office-notizbuch-ai`, `office-mcp`, `office-werkzeug-lesen`.
+- Cómo se probó: Rechte in einer zurückgerollten Transaktion (Mitglied, Kollegin, Admin, Dienst, ohne Anmeldung); mit echter Datenbank-Schnittstelle: ansehen, ordnen, Sofias Handgriffe, nachschlagen; im Browser am Telefon und am Rechner derselben Person und bei einer Kollegin, auch ohne Netz, ohne KI und mit dem echten Zeichentisch (Chromium und WebKit). Die KI war dabei nachgebaut.
+- Aprendizaje: Eine KI, die ordnet, braucht ein Gedächtnis für das, was die Person nicht will. Ohne die Zeilen «herausgenommen» und «aufgelöst» hätte sie beim nächsten Mal alles wieder hingelegt, und niemand würde ein zweites Mal aufräumen.
+- Quedó pendiente o sin probar: das erste echte Foto, die ersten echten Themen und die erste echte Antwort von Sofia zu einem Bild (bezahlte Aufrufe, nur mit Anmeldung); danach Dauer und Kosten ansehen (`office_ki_verbrauch`, Funktion `notizbuch`, `schritt`: `bild`, `ordnen`, `thema`). Handschrift auf Papier ist mit der echten KI noch nicht gelesen. Aus anderen Apps kommt am iPhone noch nichts direkt ins Buch (Teilen-Menü).
+- Nachtrag zu #556: gemergt 12:42; `office-notizbuch-ai`, `office-mcp` und `office-werkzeug-lesen` ausgeliefert 12:45, alle Dateien live.
+- PR: #557
+
+---
+
 ### 2027-01-02 · Mein Notizbuch: Lektüren auf Wunsch, und Texte übersetzen lassen · Claude
 - Qué cambió y por qué: Gari (02.01.2027): «Me gusta la idea que cada uno pueda agregar sus textos, de autores que le gusten» und «los textos los haría también la IA como lo hacía en Persönlich».
   - **Neue Lektüre:** Wer will, lässt über eine Person, einen Text, einen Bau oder einen Gedanken eine Lektüre schreiben, auf Deutsch, Spanisch oder Englisch. Sie steht sofort in der Liste, sagt, wie weit sie ist, und gehört zuerst nur der Person; dem Büro gibt sie sie selbst, mit einem Satz, warum. Gibt es zu dem Namen schon etwas, steht das im Dialog.

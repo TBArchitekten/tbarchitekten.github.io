@@ -130,7 +130,7 @@ function neu({sb,ich,melde=()=>{}}){
     async fassungAendern(id,k,z){const d=muss(await sb.from('office_notizbuch_fassungen').update(z).eq('text_id',id).eq('sprache',k).select(FASSUNG).maybeSingle());if(!d)throw Error('Diese Fassung kann nur ändern, wer den Text angelegt hat.');inFassungen([d]);inhalte.delete(id);return d},
     async textWeg(id){muss(await sb.from('office_notizbuch_texte').delete().eq('id',id));texte.delete(id);inhalte.delete(id);for(const [k,m] of marken)if(m.text_id===id)marken.delete(k)},
     // Gespräche: neu geholt, wenn jemand sie ansieht
-    gespraeche:async()=>muss(await sb.from('office_notizbuch_gespraeche').select('id,text_id,titel,created_at,updated_at').eq('person',ich).order('updated_at',{ascending:false}).limit(200)),
+    gespraeche:async()=>muss(await sb.from('office_notizbuch_gespraeche').select('id,text_id,ding,thema_id,titel,created_at,updated_at').eq('person',ich).order('updated_at',{ascending:false}).limit(200)),
     nachrichten:async id=>muss(await sb.from('office_notizbuch_nachrichten').select('nr,kennung,wer,inhalt,dazu,created_at').eq('gespraech_id',id).order('nr',{ascending:true}).limit(1000)),
     gespraechWeg:async id=>{muss(await sb.from('office_notizbuch_gespraeche').delete().eq('id',id))},
     async flush(){await Promise.race([sende()||Promise.resolve(),new Promise(ok=>setTimeout(ok,4000))])},
