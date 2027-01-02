@@ -33,7 +33,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Übersetzung mit eigener Gliederung wäre ein zweiter Text. Erst gleich gezählte Absätze machen daraus denselben, und Markierungen, Verweise und Lesestand gelten ohne Umrechnen.
 - Quedó pendiente o sin probar: eine echte Zusammenfassung von Sofia. Als Nächstes: Die KI schreibt eine Lektüre auf Wunsch und übersetzt Texte, die jemand hinzufügt (`entsteht` ist dafür vorbereitet), dann Bilder, Seiten aus Papier, Skizzen und Themen im Buch.
 - Nachtrag zu #554: gemergt 11:35, `isabella-chat`, `office-mcp` und `office-werkzeug-lesen` ausgeliefert 11:36, alle Dateien live. Die neun gemeinfreien Texte aus #553 sind auf Garis Wunsch seit 11:31 im Archiv; niemand hatte darin etwas markiert.
-- PR: (siehe Merge)
+- PR: #555
 
 ---
 
