@@ -87,7 +87,9 @@ export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(
   const katalog=async()=>must(await alle(()=>sb.from('office_hersteller').select('id,firma,kategorien,website,adresse,telefon,email,ansprechpartner,notiz').eq('archiviert',false).order('id')),'Hersteller');
   // Trägt ein, was in der Ablage angekommen ist, und nennt, was noch fehlt (Migration 20261230120000).
   const eintragen=async()=>must(await sb.rpc('office_produkt_dateien_eintragen'),'Dateien');
-  const kurz=e=>({id:e.id,name:e.name,hersteller:e.hersteller||null,kategorie:e.kategorie,stand:e.status==='geprueft'?'geprüft':'Entwurf',...(IMP.lieferbarkeit(e.merkmale)?{lieferbarkeit:IMP.lieferbarkeit(e.merkmale)}:{}),link:SEITE+e.id});
+  const kurz=(e,seite)=>{const klaeren=IMP.lieferbarkeit(e.merkmale)||IMP.linkWeg(seite,e.quelle_url);return {id:e.id,name:e.name,hersteller:e.hersteller||null,kategorie:e.kategorie,stand:e.status==='geprueft'?'geprüft':'Entwurf',...(klaeren?{lieferbarkeit:klaeren}:{}),link:SEITE+e.id}};
+  // Wo der Link zum Hersteller nicht mehr zum Produkt führt (office-produkt-seiten, nachts).
+  const linksWeg=async()=>new Map(must(await alle(()=>sb.from('office_produkt_seiten').select('produkt_id,url,stand,weg_male,weg_seit,stimmt_am').eq('stand','weg').order('produkt_id')),'Links').map(s=>[s.produkt_id,s]));
 
   // Das Foto, das auf der Karte steht (das zuletzt nach vorn geholte, sonst das neueste), mit einer Adresse, die eine Stunde gilt.
   async function mitBild(produkte){
@@ -105,13 +107,14 @@ export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(
       if(e.typ!=='produkt'||(kategorie&&e.kategorie!==kategorie))return false;
       const t=IMP.falten([e.name,e.hersteller,e.serie,e.familie,e.beschreibung,...(e.merkmale||[]).map(m=>m.feld+' '+m.wert)].filter(Boolean).join(' '));return worte.every(w=>t.includes(w));
     }).sort((a,b)=>String(a.name).localeCompare(String(b.name),'de'));
-    const fertig=async l=>bilder===true||bilder==='true'?mitBild(l):l;
-    if(treffer.length>3)return {anzahl:treffer.length,produkte:await fertig(treffer.slice(0,max).map(kurz))};
-    const ids=treffer.map(e=>e.id);if(!ids.length)return {anzahl:0,produkte:[],hinweis:'Nichts Passendes in der Bibliothek.'};
+    const fertig=async l=>bilder===true||bilder==='true'?mitBild(l):l,ids=treffer.map(e=>e.id);
+    if(!ids.length)return {anzahl:0,produkte:[],hinweis:'Nichts Passendes in der Bibliothek.'};
+    const weg=await linksWeg(),knapp=e=>kurz(e,weg.get(e.id));
+    if(treffer.length>3)return {anzahl:treffer.length,produkte:await fertig(treffer.slice(0,max).map(knapp))};
     const [preise,dokumente]=await Promise.all([
       sb.from('office_produkt_preise').select('produkt_id,art,betrag,einheit,stand,quelle,kommentar').in('produkt_id',ids).in('art',['listenpreis_material','angebot_material']).order('created_at',{ascending:false}).limit(60).then(r=>must(r,'Preise')),
       sb.from('office_produkt_dokumente').select('produkt_id,art,name,seiten').in('produkt_id',ids).order('created_at',{ascending:false}).limit(120).then(r=>must(r,'Dokumente'))]);
-    return {anzahl:treffer.length,produkte:await fertig(treffer.map(e=>({...kurz(e),serie:e.serie,familie:e.familie,beschreibung:e.beschreibung,seite_des_herstellers:e.quelle_url,
+    return {anzahl:treffer.length,produkte:await fertig(treffer.map(e=>({...knapp(e),serie:e.serie,familie:e.familie,beschreibung:e.beschreibung,seite_des_herstellers:e.quelle_url,
       merkmale:(e.merkmale||[]).map(m=>({feld:m.feld,wert:m.wert,seite:m.seite||null})),
       fehlt_noch:IMP.nochOffen(e.fehlend,{preis:preise.some(x=>x.produkt_id===e.id),datenblatt:dokumente.some(x=>x.produkt_id===e.id&&x.art==='datenblatt'),merkmale:e.merkmale}),
       preise_netto:preise.filter(x=>x.produkt_id===e.id).map(({produkt_id:_,...x})=>x),dokumente:dokumente.filter(x=>x.produkt_id===e.id).map(({produkt_id:_,...x})=>x)})))};

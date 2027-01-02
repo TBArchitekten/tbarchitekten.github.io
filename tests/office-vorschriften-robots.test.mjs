@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {darf,grundDagegen,lesen} from '../supabase/functions/office-vorschriften/robots.mjs';
+import {darf,grundDagegen,lesen} from '../supabase/functions/_office/robots.mjs';
 import {nurHier} from '../supabase/functions/office-vorschriften/quellen.mjs';
 const A='https://amt.example';
 
