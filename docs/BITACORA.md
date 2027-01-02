@@ -29,7 +29,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Bibliothek veraltet von selbst. Nach drei Tagen bis sechs Wochen waren 5 von 249 Links tot; ob eine Seite noch antwortet, sagt wenig: Zwei Hersteller leiten eine gelöschte Seite still auf ihre Startseite um, einer zeigt seine Fehlerseite als gewöhnliche Seite. Geprüft werden muss, ob der Name des Produkts dort noch steht.
 - Quedó pendiente o sin probar: 29 Seiten lassen keine automatischen Leser zu, zwei antworteten nicht; diese Links sind nicht geprüft. 44 Produkte haben weiter kein Datenblatt des Herstellers. Die Fotos von 27 der 39 ältesten Produkte sind noch nicht einzeln durchgesehen.
 - Nachtrag zu #549: gemergt am 02.01.2027 um 02:34, danach `office-mcp` veröffentlicht (antwortet ohne Anmeldung mit 401), 53 Dateien live gleich.
-- PR: (siehe Merge)
+- PR: #550
 
 ---
 
