@@ -25,7 +25,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Archivos: `produktbibliothek.js`, `produktbibliothek-import.js` (Kopie in `_office`), `supabase/functions/office-mcp/{office-produkte.mjs,index.ts}`, `docs/PRODUKTBIBLIOTHEK.md`, Tests.
 - Base de datos: ninguna Migration; einzelne Einträge ergänzt und berichtigt, gelöscht wurde nichts.
 - Deploy de funciones: `office-mcp`, nach dem Merge; todavía no.
-- Cómo se probó: 1 992 Node-Tests, neu dabei beide Regeln und der Konnektor; 15 Browsertests der Bibliothek mit Chromium und WebKit, neu dabei der Hinweis an seinen drei Stellen; Paket und Herstellerkatalog mit Chromium; der Konnektor am echten Schema lokal, `deno check`.
+- Cómo se probó: 1 991 Node-Tests, neu dabei beide Regeln und der Konnektor; 15 Browsertests der Bibliothek mit Chromium und WebKit, neu dabei der Hinweis an seinen drei Stellen; Paket und Herstellerkatalog mit Chromium; der Konnektor am echten Schema lokal, `deno check`.
 - Aprendizaje: Eine Bibliothek veraltet von selbst. Nach drei Tagen bis sechs Wochen waren 5 von 249 Links tot; ob eine Seite noch antwortet, sagt wenig: Zwei Hersteller leiten eine gelöschte Seite still auf ihre Startseite um, einer zeigt seine Fehlerseite als gewöhnliche Seite. Geprüft werden muss, ob der Name des Produkts dort noch steht.
 - Quedó pendiente o sin probar: 29 Seiten lassen keine automatischen Leser zu, zwei antworteten nicht; diese Links sind nicht geprüft. 44 Produkte haben weiter kein Datenblatt des Herstellers. Die Fotos von 27 der 39 ältesten Produkte sind noch nicht einzeln durchgesehen.
 - Nachtrag zu #549: gemergt am 02.01.2027 um 02:34, danach `office-mcp` veröffentlicht (antwortet ohne Anmeldung mit 401), 53 Dateien live gleich.
