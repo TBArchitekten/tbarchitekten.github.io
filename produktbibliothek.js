@@ -47,14 +47,16 @@ const zahlFmt=new Intl.NumberFormat('de-DE',{maximumFractionDigits:2});
 const zahl=n=>zahlFmt.format(Number(n));
 // Ein Preis: ganze Euro ohne Komma, sonst immer zwei Stellen (149,40 statt 149,4).
 const geld=n=>Number.isInteger(Number(n))?zahl(n):Number(n).toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2});
+// Auf der Karte vergleicht man: ab 100 € ohne Cent. Genau steht der Preis auf dem Produktblatt.
+const geldKarte=n=>Number(n)>=100?zahl(Math.round(Number(n))):geld(n);
 const datum=iso=>{if(!iso)return '';const d=new Date(iso.length===10?iso+'T12:00:00':iso);return Number.isFinite(d.getTime())?d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}):''};
 const jahr=iso=>iso?String(iso).slice(0,4):'';
 const katName=k=>KAT.get(k)?.mehr||'Sonstiges';
 const katEins=k=>KAT.get(k)?.eins||'Sonstiges';
 // Kostengruppe der Bodenbeläge nach DIN 276:2018-12: auf der Bodenplatte 324, auf Decken 353 (Muster der Kostenberechnung).
-const KG_HINWEIS={bodenbelag:'die Kostengruppe ergibt sich aus der Verwendung: auf der Bodenplatte KG 324, auf Decken KG 353',
-  fenster_tueren:'Außenfenster und Außentüren KG 334, Innentüren KG 344, Dachfenster und Lichtkuppeln KG 362',heizkoerper:'Heizkörper und Handtuchwärmer KG 423',kamine:'Kamine und Öfen gehören zu KG 420; ein eigener Schornstein zählt extra',
-  schalter:'Schalter, Steckdosen und Taster gehören zu KG 440',spiegel:'fest eingebaut KG 380, sonst KG 600'};
+const KG_HINWEIS={bodenbelag:'auf der Bodenplatte KG 324, auf Decken KG 353',
+  fenster_tueren:'Außenfenster und Außentüren KG 334, Innentüren KG 344, Dachfenster und Lichtkuppeln KG 362',heizkoerper:'KG 423',kamine:'KG 420; ein eigener Schornstein zählt extra',
+  schalter:'KG 440',spiegel:'fest eingebaut KG 380, sonst KG 600'};
 
 let nutzer=null,mitglied=null;
 const daten={produkte:[],preise:[],dokumente:[],verwendungen:[],projekte:[],team:new Set(),hersteller:[]};
@@ -171,18 +173,17 @@ const kontaktLinks=t=>esc(t).replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]
 // Eine Notiz mit ihren Links: angezeigt ohne https:// und ohne die Zeichen, die nach der Adresse zum Satz gehören.
 const notizLinks=t=>esc(t).replace(/https:\/\/[^\s<]+[^\s<.,;:)«»]/g,m=>'<a href="'+m+'" target="_blank" rel="noopener noreferrer">'+m.replace(/^https:\/\/(www\.)?/,'').replace(/\/$/,'')+'</a>');
 const ersteMail=t=>(String(t||'').match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/)||[''])[0];
-// Kurzer Kontakt auf der Karte: Telefon und E-Mail von derselben Stelle, zuerst wer in Deutschland sitzt; dazu der Link ins Katalogblatt.
-function kontaktKurz(e){
-  const h=firmaVon(e);if(!h)return '';
+// Auf der Karte ohne Rechtsform: «Muster Vertriebs GmbH» heißt dort «Muster». Der volle Name steht auf dem Produktblatt.
+const firmaKurz=n=>{const voll=String(n||'').trim();return voll.replace(/\s+(?:Vertriebs[\s-]*)?(?:GmbH(?:\s*&\s*Co\.?\s*KG)?|AG|SE|KG|S\.p\.A\.|SpA|S\.r\.l\.|Srl|srl|B\.V\.|A\/S|Ltd\.?|Inc\.?)(?=[\s,(]|$)/g,'').replace(/^(\S+ .*\S)\s*\([^)]*\)$/,'$1').replace(/\s+/g,' ').trim()||voll};
+// Telefon und E-Mail für die Karte, beide von derselben Stelle: zuerst, wer in Deutschland sitzt.
+function kontaktVon(e){
+  const h=firmaVon(e);if(!h)return {};
   const eigen={nummer:telVon(h.telefon)?String(h.telefon).split(/[;\n]/)[0].replace(/\s*\((?!0\)).*$/,'').trim():'',mail:ersteMail(h.email)},
     vertrieb={nummer:/\+\d[\d\s/().-]{6,}\d/.exec(h.ansprechpartner||'')?.[0]||'',mail:ersteMail(h.ansprechpartner)},
     ganz=x=>!!(x.nummer&&x.mail),hier=x=>/^tel:(\+49|0049|0[1-9])/.test(telVon(x.nummer)),
     nimmVertrieb=ganz(vertrieb)&&(!ganz(eigen)||hier(vertrieb)&&!hier(eigen)),
-    {nummer,mail}=nimmVertrieb?vertrieb:{nummer:eigen.nummer||vertrieb.nummer,mail:eigen.mail||vertrieb.mail},tel=telVon(nummer),teile=[];
-  if(tel)teile.push('<a href="'+esc(tel)+'">'+esc(nummer)+'</a>');
-  if(mail)teile.push('<a href="mailto:'+esc(mail)+'">'+esc(mail)+'</a>');
-  teile.push('<a href="./herstellerkatalog.html?id='+esc(h.id)+'">Kontakt</a>');
-  return '<p class="pb-hersteller">'+teile.join(' · ')+'</p>';
+    {nummer,mail}=nimmVertrieb?vertrieb:{nummer:eigen.nummer||vertrieb.nummer,mail:eigen.mail||vertrieb.mail};
+  return {nummer,tel:telVon(nummer),mail};
 }
 function herstellerBox(e){
   const h=firmaVon(e);
@@ -236,34 +237,28 @@ function quellenZahl(liste){
 const OHNE_EINBAU=e=>['bodenbelag','wandbelag'].includes(e.kategorie)?'ohne Verlegung':'ohne Einbau';
 function preisBild(e){
   const eigene=preiseVon(e),familie=eigene.length?[]:familienPreise(e).filter(x=>EINGEBAUT.has(x.art)),liste=eigene.length?eigene:familie;
-  const bild={haupt:'',zusatz:'',meta:'',badges:[],ausFamilie:!eigene.length&&familie.length>0,liste};
-  if(!liste.length){bild.haupt='noch kein Preis';bild.meta=e.typ==='produkt'?'Noch nie angesetzt':'Noch kein Ansatz';return bild}
+  const bild={haupt:'Preis offen',zusatz:'',meta:'',badges:[],ausFamilie:!eigene.length&&familie.length>0,liste};
+  if(!liste.length)return bild;
   const eingebaut=liste.filter(x=>EINGEBAUT.has(x.art)),material=liste.filter(x=>x.art==='listenpreis_material'||x.art==='angebot_material');
   const basis=eingebaut.length?eingebaut:material;
   const einheit=haeufigste(basis.map(x=>x.einheit));
   const werte=basis.filter(x=>x.einheit===einheit).map(x=>Number(x.betrag)).sort((a,b)=>a-b);
-  const min=werte[0],max=werte[werte.length-1];
-  bild.haupt=(min===max?geld(min):geld(min)+'–'+geld(max))+' €/'+einheit;
-  bild.zusatz=eingebaut.length?'eingebaut':'Material';
+  bild.haupt=[...new Set([werte[0],werte[werte.length-1]].map(geldKarte))].join('–')+' €/'+einheit;
   const markt=liste.filter(x=>MARKT.has(x.art)).length;
   if(eingebaut.length){
-    if(markt)bild.meta=markt===1?'aus 1 Angebot oder Abrechnung':'aus '+markt+' Angeboten oder Abrechnungen';
-    else bild.meta=ansatzHerkunft(liste.filter(x=>x.art==='ansatz_kobe'))+' · kein Angebot';
-  }else bild.meta=(basis.every(x=>x.art==='angebot_material')?'Angebot':'Listenpreis')+', '+OHNE_EINBAU(e);
-  if(bild.ausFamilie)bild.meta+=' · Familie «'+e.familie+'»';
-  bild.badges=hinweiseFuer(liste);
+    bild.zusatz='eingebaut';
+    bild.meta=markt===1?'aus 1 Angebot oder Abrechnung':markt?'aus '+markt+' Angeboten oder Abrechnungen':ansatzHerkunft(liste.filter(x=>x.art==='ansatz_kobe'));
+  }else{bild.zusatz=(basis.every(x=>x.art==='angebot_material')?'Angebot':'Listenpreis')+', '+OHNE_EINBAU(e)}
+  // Was andere Einträge der Familie gekostet haben, ist nicht der Preis dieses Produkts; ihre Hinweise gehören auch nicht hierher.
+  if(bild.ausFamilie)bild.meta='Preis der Familie «'+e.familie+'»';else bild.badges=hinweiseFuer(liste);
   return bild;
 }
-// Woher ein Ansatz stammt, beim Namen der Kostenberechnung (gezählt werden Kostenberechnungen, nicht Positionen:
-// derselbe Belag auf Bodenplatte und Decke einer Kostenberechnung ist eine).
+// Woher ein Ansatz stammt (gezählt werden Kostenberechnungen, nicht Positionen: derselbe Belag auf Bodenplatte und Decke einer
+// Kostenberechnung ist eine). Eine steht beim Namen; alle stehen auf dem Produktblatt. «Ansatz» heißt: kein Angebot.
 function ansatzHerkunft(liste){
-  const quellen=[...new Set(liste.map(quelleVon).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'de',{numeric:true}));
-  const jahre=liste.map(x=>jahr(x.stand)).filter(Boolean).sort();
-  const zeit=jahre.length?' ('+(jahre[0]===jahre[jahre.length-1]?jahre[0]:jahre[0]+'–'+jahre[jahre.length-1])+')':'';
-  if(!quellen.length)return 'Ansatz einer Kostenberechnung'+zeit;
-  if(quellen.length===1)return 'Ansatz der Kostenberechnung '+quellen[0]+zeit;
-  if(quellen.length<=3)return 'Ansätze der Kostenberechnungen '+quellen.join(', ')+zeit;
-  return 'Ansätze aus '+quellen.length+' Kostenberechnungen'+zeit;
+  const quellen=[...new Set(liste.map(quelleVon).filter(Boolean))],jahre=liste.map(x=>jahr(x.stand)).filter(Boolean).sort();
+  const zeit=jahre.length?' ('+[...new Set([jahre[0],jahre[jahre.length-1]])].join('–')+')':'';
+  return quellen.length>1?'Ansätze aus '+quellen.length+' Kostenberechnungen'+zeit:'Ansatz '+(quellen.length?'der Kostenberechnung '+quellen[0]:'einer Kostenberechnung')+zeit;
 }
 // Kostengruppen, in denen der Eintrag (oder seine Familie) angesetzt wurde: sie folgen aus der Verwendung,
 // ein Bodenbelag steht auf der Bodenplatte in KG 324 und auf Decken in KG 353.
@@ -291,10 +286,10 @@ function haeufigste(liste){const z=new Map();for(const x of liste)z.set(x,(z.get
 const FOTO=window.TBA_PRODUKTFOTO;
 function dokumenteVon(e){return FOTO.reihe(daten.dokumente.filter(d=>d.produkt_id===e.id))}
 function verwendungenVon(e){return daten.verwendungen.filter(v=>v.produkt_id===e.id)}
-// Ob und wo der Eintrag ausgewählt ist (nicht, woher der Preis stammt: das sagt die Zeile darüber).
+// Wo der Eintrag ausgewählt ist (nicht, woher der Preis stammt: das sagt die Zeile darüber); nirgends heißt: keine Zeile.
 function verwendungsZeile(e){
   let v=verwendungenVon(e).filter(x=>x.status!=='verworfen');
-  if(!v.length)return 'Noch in keinem Projekt ausgewählt';
+  if(!v.length)return '';
   if(PROJEKT){
     const hier=v.find(x=>x.projekt_id===PROJEKT),andere=new Set(v.filter(x=>x.projekt_id!==PROJEKT).map(x=>x.projekt_id)).size;
     return [hier?.code,hier?.status||'nicht ausgewählt'].filter(Boolean).join(' · ')+(andere?' · auch in '+(andere===1?'einem weiteren Projekt':andere+' weiteren Projekten'):'');
@@ -310,7 +305,7 @@ function farbeVon(e){
   let h=0;for(const c of String(e.familie||e.name))h=(h*31+c.charCodeAt(0))>>>0;
   return ['#d9d3c5','#c8c5bd','#cbd0d6','#d6cbbd','#c9cfc5','#d3cfd8'][h%6];
 }
-// Ohne Bild deutet die Karte das Material an (wie im Entwurf): Holz in Dielen, Stein und Estrich gesprenkelt,
+// Ohne Bild und ohne Beispiel deutet die Karte das Material an (wie im Entwurf): Holz in Dielen, Stein und Estrich gesprenkelt,
 // Fliesen im Raster, Textil fein gestreift. Nur Andeutung, kein Produktfoto.
 function texturVon(e){
   // Nur Name und Familie: in einer Beschreibung steckt «Eiche» auch in «vergleichen».
@@ -337,9 +332,12 @@ async function ladeBilder(liste){
   const proPfad=new Map(antworten.flatMap(r=>r.error||!Array.isArray(r.data)?[]:r.data).filter(x=>x.signedUrl).map(x=>[x.path,x.signedUrl]));
   for(const [id,pfad] of wahl)if(proPfad.has(pfad))bilder.set(id,proPfad.get(pfad));
 }
+const beispielVon=e=>bilder.has(e.id)?'':window.TBA_PRODUKT_BEISPIEL?.(e)||'';
 function swatch(e,klasse='pb-swatch'){
   const url=bilder.get(e.id);
   if(url)return '<div class="'+klasse+'" aria-hidden="true"><img src="'+esc(url)+'" alt="" crossorigin="anonymous" decoding="async"'+(klasse==='pb-swatch'?' loading="lazy"':'')+' data-bild="'+esc(e.id)+'"></div>';
+  // Eine Leistung ohne Foto zeigt, was gemeint ist (produktbibliothek-beispiel.js); das Wort «Beispielbild» steht daneben.
+  const beispiel=beispielVon(e);if(beispiel)return '<div class="'+klasse+'" aria-hidden="true"><img src="'+esc(beispiel)+'" alt="" decoding="async" loading="lazy"></div>';
   const bild=texturVon(e),groesse=texturGroesse(bild);
   return '<div class="'+klasse+'" aria-hidden="true" style="background-color:'+esc(farbeVon(e))+(bild?';background-image:'+bild:'')+(groesse?';background-size:'+groesse:'')+'"></div>';
 }
@@ -347,7 +345,8 @@ function swatch(e,klasse='pb-swatch'){
 // darf angeschnitten werden (30.12.2026: Von Armaturen und Heizkörpern war nur die Mitte zu sehen). Glatt heißt: Der Rand hat eine Farbe.
 // Ein hohes Foto verliert beim Füllen bis zur Hälfte. Ginge der Schnitt durch das Produkt und sind die Kanten ruhig, an denen es in der
 // Karte endet (eine Wand, auch mit Bodenlinie, oder ein Verlauf), ist es ebenfalls ganz zu sehen: Jede Kante läuft mit ihren Farben weiter.
-// Ein Belag ist eine Fläche und füllt die Karte.
+// Steht dort etwas (ein Sessel, ein Tisch), zöge es Streifen: Dann füllt das Foto die Karte, und ganz steht es auf dem Produktblatt.
+// Ein Belag ist eine Fläche und füllt die Karte, außer er liegt als Muster vor Weiß.
 const FLAECHEN=new Set(['bodenbelag','wandbelag','decke','fassade']);
 function kartenGrund(img,flaeche){
   try{
@@ -358,17 +357,20 @@ function kartenGrund(img,flaeche){
     const mitte=l=>[0,1,2].map(k=>l.map(p=>p[k]).sort((a,b)=>a-b)[l.length>>1]),m=mitte(rand);
     // Weitergemalt wird neben dem Foto, wo es schmaler ist als die Karte, sonst darüber und darunter: Die Farbe kommt von dieser Kante.
     const f=img.parentElement,b=img.naturalWidth,h=img.naturalHeight,anteil=b/h/(f.clientWidth/f.clientHeight),schmal=anteil<1;
-    if(rand.filter(p=>p.every((v,k)=>Math.abs(v-m[k])<=18)).length>=rand.length*.92)return 'rgb('+mitte(schmal?hoch:quer).join(',')+')';
-    if(flaeche||anteil>.75&&anteil<1.33)return '';
+    // Weiß ist glatt, auch wenn das Produkt den Rand berührt. Ist der Grund nicht überall gleich hell, läuft jede Kante mit ihren Farben weiter: Eine
+    // einzige Farbe daneben zeigt, wo das Foto aufhört.
+    const weiss=m.every(v=>v>=248),glatt=rand.filter(p=>p.every((v,k)=>Math.abs(v-m[k])<=18)).length>=rand.length*(weiss?.6:.92),seiten=schmal?hoch:quer,eben=mitte(seiten);
+    if(glatt&&(weiss||!flaeche&&seiten.every(p=>p.every((v,k)=>Math.abs(v-eben[k])<=4))))return 'rgb('+eben.join(',')+')';
+    if(flaeche||!glatt&&anteil>.75&&anteil<1.33)return '';
     const nah=(p,q)=>p.every((v,k)=>Math.abs(v-q[k])<=14),spruenge=l=>l.filter((p,i)=>i&&!nah(p,l[i-1])).length,weg=Math.round(n*(1-(schmal?anteil:1/anteil))/2);
+    // Berührt das Produkt die Kante, zieht es keinen Streifen: Was dort nur kurz anders ist, zählt nicht.
+    const ohneKurzes=l=>{for(let i=1;i<n;i++)if(!nah(l[i],l[i-1])){const zurueck=l.findIndex((p,q)=>q>i&&q<=i+5&&nah(p,l[i-1]));for(let q=i;q<zurueck;q++)l[q]=l[i-1]}return l};
     const linien=l=>l.map(a=>reihe.map(i=>schmal?farbe(i,a):farbe(a,i))),kanten=[0,n-1].map(a=>reihe.map(i=>schmal?farbe(a,i):farbe(i,a)));
-    if(!linien([weg,n-1-weg]).some(l=>spruenge(l)>1)||kanten.some(l=>spruenge(l)>5))return '';
+    if(!glatt&&(!linien([weg,n-1-weg]).some(l=>spruenge(l)>1)||kanten.some(l=>spruenge(l)>5||spruenge(ohneKurzes(l))>1)))return '';
     return [0,1].map(a=>{
       // Die Kante selbst, nicht der breite Streifen von eben: Sonst sieht man, wo das Foto aufhört.
       const s=schmal?b*.012:h*.012;if(schmal)x.drawImage(img,a?b-s:0,0,s,h,0,0,1,n);else x.drawImage(img,0,a?h-s:0,b,s,0,0,n,1);
-      const e=x.getImageData(0,0,schmal?1:n,schmal?n:1).data,l=reihe.map(i=>[...e.slice(4*i,4*i+3)]);
-      // Berührt das Produkt die Kante, zieht es keinen Streifen: Was dort nur kurz anders ist, zählt nicht.
-      for(let i=1;i<n;i++)if(!nah(l[i],l[i-1])){const zurueck=l.findIndex((p,q)=>q>i&&q<=i+5&&nah(p,l[i-1]));for(let q=i;q<zurueck;q++)l[q]=l[i-1]}
+      const e=x.getImageData(0,0,schmal?1:n,schmal?n:1).data,l=ohneKurzes(reihe.map(i=>[...e.slice(4*i,4*i+3)]));
       return 'linear-gradient(to '+(schmal?'bottom':'right')+','+l.map((p,i)=>'rgb('+p.join(',')+') '+((i+.5)/n*100).toFixed(1)+'%').join(',')+') '+(schmal?(a?'right':'left')+'/50.5% 100%':(a?'bottom':'top')+'/100% 50.5%')+' no-repeat';
     }).join(',');
   }catch{return ''}
@@ -381,6 +383,10 @@ function passeBilderEin(el){
     img.addEventListener('error',async()=>{const e=daten.produkte.find(p=>p.id===img.dataset.bild);if(!e)return;await ladeBilder([e]);const url=bilder.get(e.id);if(url&&img.isConnected){img.removeAttribute('crossorigin');img.src=url}},{once:true});
   });
 }
+const ICON=d=>'<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+const ICON_TELEFON=ICON('<path d="M7 4h2.6l1.5 3.9-2 1.5a12 12 0 0 0 5.5 5.5l1.5-2 3.9 1.5V17a3 3 0 0 1-3 3A13 13 0 0 1 4 7a3 3 0 0 1 3-3z"/>'),
+  ICON_MAIL=ICON('<rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7.5 7.5 6 7.5-6"/>'),
+  ICON_ARCHIV=ICON('<rect x="3.5" y="4.5" width="17" height="4.5" rx="1"/><path d="M5 9v9a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 18V9M10 13h4"/>');
 const badge=([art,text])=>'<span class="chip chip-'+art+'">'+esc(text)+'</span>';
 
 // ---------- Bibliothek ----------
@@ -429,7 +435,7 @@ function hinweisText(){
 const imProjekt=e=>verwendungenVon(e).some(v=>v.projekt_id===PROJEKT&&v.status!=='verworfen');
 function kopfListe(){
   if(!PROJEKT)return `<a class="pb-back" href="./app/#section=tools">‹ Werkzeuge</a>
-    <header class="pb-head"><div class="pb-head-text"><p class="kicker">Werkzeuge</p><h1>Produktbibliothek</h1>
+    <header class="pb-head pb-liste-kopf"><div class="pb-head-text"><p class="kicker">Werkzeuge</p><h1>Produktbibliothek</h1>
       <p class="pb-intro">Einmal erfassen, in jedem Projekt verwenden: Produkte mit Herstellerdatenblatt, Preisen mit ihrer Herkunft und den Projekten, in denen sie stecken.</p></div>
       <div class="pb-actions"><a class="btn btn-primary" href="./produktbibliothek.html?neu=unterlagen">${ICON_HOCH}Unterlagen hochladen</a>
       <a class="btn" href="./produktbibliothek.html?neu=hand">Von Hand anlegen</a></div></header>`;
@@ -458,6 +464,8 @@ function renderListe(){
       <div class="pb-filter-zeile">
         <div class="pb-gruppe pb-gruppe-suche"><label for="pbSuche" class="meta">Suchen</label>
         <input id="pbSuche" class="pb-input pb-suche" type="search" value="${esc(ui.suche)}" placeholder="Produkt, Hersteller, Eigenschaft (z. B. R10, Cfl-s1)"></div>
+        <button type="button" class="btn pb-filter-knopf" data-filter aria-expanded="false" aria-controls="pbFilterMehr">Filter</button>
+        <div class="pb-filter-mehr" id="pbFilterMehr">
         <div class="pb-gruppe"><label for="pbHerkunft" class="meta">Preis aus</label>
         <select id="pbHerkunft" class="pb-input">${[['alle','allen Quellen'],['markt','Angebot oder Abrechnung'],['ansatz','Kostenberechnung (Ansatz)'],['liste','Datenblatt (Listenpreis)'],['ohne','noch ohne Preis']]
           .map(([k,t])=>'<option value="'+k+'"'+(ui.herkunft===k?' selected':'')+'>'+t+'</option>').join('')}</select></div>
@@ -468,13 +476,13 @@ function renderListe(){
         <select id="pbSort" class="pb-input">${[['zuletzt',PROJEKT?'Code im Projekt':'zuletzt geändert'],['preis','Preis eingebaut'],['projekte','Anzahl Projekte'],['name','Name']]
           .map(([k,t])=>'<option value="'+k+'"'+(ui.sort===k?' selected':'')+'>'+t+'</option>').join('')}</select></div>
         <button type="button" class="btn btn-quiet" data-archiv aria-pressed="${ui.archiv}">${ui.archiv?'Zurück zur Bibliothek':'Archiv'}</button>
+        </div>
       </div>
       <div class="pb-pills" role="group" aria-label="Kategorie">${chips}</div>
       <div class="pb-pills pb-familien" role="group" aria-label="Art des Produkts" data-familien hidden></div>
     </section>
-    ${IM_REITER&&PROJEKT?hilfe(['Was für dieses Projekt ausgewählt ist, nach Code: Stand im Projekt, Preis mit Herkunft und Datenblatt. Ausgewählt wird in der Produktbibliothek mit «Zu Projekt».',hinweisText()])
-      :`<div class="pb-banner info">${esc(hinweisText())}</div>`}
-    <p class="meta pb-zahl" data-zahl aria-live="polite"></p>
+    ${IM_REITER&&PROJEKT?hilfe(['Was für dieses Projekt ausgewählt ist, nach Code: Stand im Projekt, Preis mit Herkunft und Datenblatt. Ausgewählt wird in der Produktbibliothek mit «Zu Projekt».',hinweisText()])+
+      '<p class="meta pb-zahl" data-zahl aria-live="polite"></p>':`<div class="pb-zeile"><p class="meta pb-zahl" data-zahl aria-live="polite"></p>${hilfe([hinweisText()])}</div>`}
     <div data-ergebnis></div>
   </div>`;
   // Nur das Ergebnis neu zeichnen: das Suchfeld behält Fokus und Tastatur.
@@ -483,6 +491,7 @@ function renderListe(){
   root.querySelector('#pbSort').addEventListener('change',ev=>{ui.sort=ev.target.value;renderErgebnis()});
   root.querySelector('#pbProjekt')?.addEventListener('change',ev=>{ui.projekt=ev.target.value;renderErgebnis()});
   root.querySelector('[data-archiv]').addEventListener('click',()=>{ui.archiv=!ui.archiv;void zeigeListe()});
+  root.querySelector('[data-filter]').addEventListener('click',ev=>{const offen=root.querySelector('.pb-filter-mehr').classList.toggle('offen');ev.currentTarget.setAttribute('aria-expanded',String(offen))});
   root.querySelectorAll('[data-kat]').forEach(b=>b.addEventListener('click',()=>{
     ui.kategorie=b.dataset.kat;ui.familie='';root.querySelectorAll('[data-kat]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderErgebnis();adresseNeu()}));
   // Auf dem Telefon stehen die Kategorien in einer Zeile, die man schiebt: Die gewählte ist zu sehen.
@@ -515,8 +524,13 @@ function renderErgebnis(){
   // Im Reiter (B2) steht das Projekt schon links: kurz «38 Produkte», der volle Satz im Tooltip.
   const satz=liste.length+' '+(liste.length===1?'Eintrag':'Einträge')+(firma?' von '+firma.firma:'')+(fuer?' ausgewählt für '+projektName(fuer):'')+
     (ui.kategorie!=='alle'?' · '+katName(ui.kategorie):'')+(ui.familie?' · '+ui.familie:'')+(KG_HINWEIS[ui.kategorie]?' · '+KG_HINWEIS[ui.kategorie]:'');
+  const gesetzt=[ui.herkunft!=='alle',!PROJEKT&&ui.projekt!=='alle',ui.sort!=='zuletzt',ui.archiv].filter(Boolean).length,filter=root.querySelector('[data-filter]');
+  if(filter)filter.textContent='Filter'+(gesetzt?' · '+gesetzt:'');
   if(anzahl){anzahl.textContent=IM_REITER&&PROJEKT?liste.length+' '+(liste.length===1?'Eintrag':'Einträge'):satz;anzahl.title=satz}
-  el.innerHTML=`${liste.length?'<div class="pb-grid">'+liste.map(karte).join('')+'</div>':
+  // Produkte zuerst, darunter die Leistungen mit ihren Preisen aus Kostenberechnungen; nach Preis oder Projekten sortiert stehen beide in einer Reihe.
+  const leistungen=!PROJEKT&&['zuletzt','name'].includes(ui.sort)?liste.filter(e=>e.typ==='leistung'):[],produkte=leistungen.length?liste.filter(e=>e.typ!=='leistung'):liste;
+  const raster=l=>'<div class="pb-grid">'+l.map(karte).join('')+'</div>';
+  el.innerHTML=`${liste.length?(produkte.length?raster(produkte):'')+(leistungen.length?(produkte.length?'<h2 class="pb-abschnitt">Leistungen <span class="meta">mit Preisen aus den Kostenberechnungen des Büros</span></h2>':'')+raster(leistungen):''):
       (PROJEKT?'<div class="card pb-leer"><p>'+(daten.produkte.some(imProjekt)?'Nichts gefunden. Andere Kategorie oder weniger Suchbegriffe?':
         'Für dieses Projekt ist noch nichts ausgewählt.')+'</p><p class="meta">Ausgewählt wird in der Produktbibliothek: «Zu Projekt» auf der Karte eines Produkts.</p></div>':
       '<div class="card pb-leer"><p>'+(fuer?'Für dieses Projekt ist hier noch nichts ausgewählt. «Zu Projekt» auf einer Karte wählt aus.':
@@ -536,31 +550,34 @@ function renderErgebnis(){
     name.click();
   };
 }
+// Die Karte zeigt zuerst das Bild, darunter wer, was und zu welchem Preis. Ein Hinweis steht nur dort, wo etwas zu tun ist; alles Weitere
+// sagt das Produktblatt (02.01.2027: Vier Zeilen standen auf fast jeder Karte gleich, das Bild nahm ein Drittel ein).
 function karte(e){
-  const b=preisBild(e),doks=dokumenteVon(e);
-  const badges=[...b.badges];
-  if(e.typ==='produkt')badges.push(e.status==='geprueft'&&doks.some(d=>d.art==='datenblatt')?['src','Datenblatt geprüft']:
-    doks.some(d=>d.art==='datenblatt')?['mute','Datenblatt ungeprüft']:['mute','Datenblatt fehlt']);
-  if(e.bestand)badges.push(['mute','Bestand']);
-  const unter=e.typ==='leistung'?'Leistung, kein Produkt':(e.hersteller||'Hersteller offen');
+  const b=preisBild(e),doks=dokumenteVon(e),k=kontaktVon(e),h=firmaVon(e),wer=firmaKurz(e.hersteller),marken=b.badges.filter(([art])=>art==='att');
+  const datenblatt=doks.some(d=>d.art==='datenblatt'),wo=verwendungsZeile(e);
+  if(e.typ==='produkt'&&!datenblatt)marken.push(['mute','Datenblatt fehlt']);else if(e.typ==='produkt'&&e.status==='geprueft')marken.push(['ok','geprüft']);
+  if(e.bestand)marken.push(['mute','Bestand']);
+  const name=e.typ==='leistung'?'Leistung':h?'<a href="./herstellerkatalog.html?id='+esc(h.id)+'" title="'+esc(h.firma)+' im Herstellerkatalog">'+esc(wer||h.firma)+'</a>':esc(wer||'Hersteller offen');
+  const preis='<p class="pb-preis'+(b.liste.length?b.ausFamilie?' familie':'':' leer')+'">'+esc(b.haupt)+(b.zusatz?' <span>'+esc(b.zusatz)+'</span>':'')+'</p>'+(b.meta?'<p class="meta">'+esc(b.meta)+'</p>':'');
+  const knoepfe=(k.tel?'<a class="pb-knopf" href="'+esc(k.tel)+'" title="'+esc(k.nummer)+'" aria-label="'+esc((wer||'Hersteller')+' anrufen: '+k.nummer)+'">'+ICON_TELEFON+'</a>':'')+
+    (k.mail?'<a class="pb-knopf" href="mailto:'+esc(k.mail)+'" title="'+esc(k.mail)+'" aria-label="'+esc('E-Mail an '+(wer||'den Hersteller')+': '+k.mail)+'">'+ICON_MAIL+'</a>':'');
+  const zu=PROJEKT||e.archiviert?'':'<button type="button" class="btn" data-zu-projekt="'+esc(e.id)+'">Zu Projekt</button>',archiv=PROJEKT?'':kartenArchiv(e);
   return `<article class="card pb-karte">
-    ${swatch(e)}
+    <div class="pb-karte-bild">${swatch(e)}${beispielVon(e)?'<span class="pb-marke">Beispielbild</span>':''}</div>
     <div class="pb-karte-text">
-      <h2><a href="./produktbibliothek.html?id=${esc(e.id)}">${esc(e.name)}</a></h2>
-      <p class="meta">${esc([unter,e.familie!==e.name?e.familie:'',kgText(e)].filter(Boolean).join(' · '))}</p>
-      ${kontaktKurz(e)}
-      <p class="pb-preis${b.liste.length?'':' leer'}">${esc(b.haupt)}${b.zusatz?' <span>'+esc(b.zusatz)+'</span>':''}</p>
-      <p class="meta">${esc(b.meta)}</p>
-      ${badges.length?'<div class="pb-chips">'+badges.map(badge).join('')+'</div>':''}
-      <p class="pb-verwendung">${esc(verwendungsZeile(e))}</p>
-      ${PROJEKT?'':'<div class="pb-karte-aktionen">'+(e.archiviert?'':'<button type="button" class="btn" data-zu-projekt="'+esc(e.id)+'">Zu Projekt</button>')+kartenArchiv(e)+'</div>'}
+      <h2><a href="./produktbibliothek.html?id=${esc(e.id)}" title="${esc(e.name)}">${esc(e.name)}</a></h2>
+      <p class="meta pb-wer">${[name,e.familie&&e.familie!==e.name?esc(e.familie):'',kgText(e)?'<span class="num-l">'+esc(kgText(e))+'</span>':''].filter(Boolean).join(' · ')}</p>
+      ${preis}
+      ${marken.length?'<div class="pb-chips">'+marken.map(badge).join('')+'</div>':''}
+      ${wo?'<p class="pb-verwendung">'+esc(wo)+'</p>':''}
+      ${zu||archiv||knoepfe?'<div class="pb-karte-fuss">'+zu+'<span class="pb-knoepfe">'+knoepfe+archiv+'</span></div>':''}
     </div></article>`;
 }
 
 // Ein Entwurf, den noch kein Projekt verwendet, geht mit einem Tipp ins Archiv: So ist ein Paket mit vielen Vorschlägen schnell durchgesehen.
 // Ohne Rückfrage, denn «Zurückholen» steht danach da. Geprüftes und Verwendetes archiviert man auf dem Produktblatt.
 const kartenArchiv=e=>e.archiviert?'<button type="button" class="btn" data-karte-archiv="'+esc(e.id)+'">Zurückholen</button>':
-  e.typ==='produkt'&&e.status==='entwurf'&&!verwendungenVon(e).length?'<button type="button" class="btn btn-quiet" data-karte-archiv="'+esc(e.id)+'" aria-label="'+esc(e.name)+' archivieren">Archivieren</button>':'';
+  e.typ==='produkt'&&e.status==='entwurf'&&!verwendungenVon(e).length?'<button type="button" class="pb-knopf" data-karte-archiv="'+esc(e.id)+'" title="Archivieren" aria-label="'+esc(e.name)+' archivieren">'+ICON_ARCHIV+'</button>':'';
 async function setzeArchiv(e,archiviert){
   const {data,error}=await sb.from('office_produkte').update({archiviert}).eq('id',e.id).select('*').maybeSingle();
   if(error||!data){meldung('Das hat nicht geklappt'+(error?': '+error.message:'.'),'warn');return null}
@@ -614,6 +631,7 @@ function renderProdukt(e){
     <div class="pb-cols pb-blatt">
       <div class="pb-side">
         ${swatch(e,'pb-swatch gross')}
+        ${beispielVon(e)?'<p class="meta pb-bildtext">Beispielbild: Es zeigt die Leistung, kein bestimmtes Produkt.</p>':''}
         ${doks.filter(d=>d.art==='bild').length>1?'<div class="pb-thumbs" role="group" aria-label="Fotos" data-fotos></div><button type="button" class="btn" data-foto-vorn hidden>Dieses Foto auf der Karte zeigen</button>':''}
         <label class="btn">${doks.some(d=>d.art==='bild')?'Weiteres Foto':'Foto hinzufügen'}<input type="file" class="pb-datei" accept="image/jpeg,image/png,image/webp" data-foto></label>
         ${e.beschreibung?'<section class="card pb-box pb-worum"><p>'+esc(e.beschreibung)+'</p></section>':''}

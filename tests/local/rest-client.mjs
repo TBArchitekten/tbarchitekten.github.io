@@ -34,7 +34,8 @@ export function sitzung(env, sub, { hole = fetch, app = {}, koepfe = {} } = {}) 
       for (const k of ['eq', 'neq', 'gt', 'gte', 'lt', 'lte']) q[k] = (c, v) => { st.p.push([c, k + '.' + wert(v)]); return q; };
       q.is = (c, v) => { st.p.push([c, 'is.' + wert(v)]); return q; }; q.like = (c, v) => { st.p.push([c, 'like.' + String(v).replaceAll('%', '*')]); return q; }; q.not = (c, o, v) => { st.p.push([c, 'not.' + o + '.' + wert(v)]); return q; };
       q.in = (c, l) => { st.p.push([c, 'in.(' + l.map(x => '"' + String(x).replace(/["\\]/g, '\\$&') + '"').join(',') + ')']); return q; };
-      q.order = (c, o = {}) => { st.p.push(['order', c + (o.ascending === false ? '.desc' : '.asc')]); return q; }; q.limit = n => { st.p.push(['limit', String(n)]); return q; }; q.range = (von, bis) => { st.p.push(['offset', String(von)], ['limit', String(bis - von + 1)]); return q; };
+      // Mehrere Sortierungen stehen in einer Angabe, mit Komma: So macht es supabase-js, und von zweien zählte sonst nur eine.
+      q.order = (c, o = {}) => { const s = c + (o.ascending === false ? '.desc' : '.asc') + (o.nullsFirst === undefined ? '' : o.nullsFirst ? '.nullsfirst' : '.nullslast'), da = st.p.find(x => x[0] === 'order'); if (da) da[1] += ',' + s; else st.p.push(['order', s]); return q; }; q.limit = n => { st.p.push(['limit', String(n)]); return q; }; q.range = (von, bis) => { st.p.push(['offset', String(von)], ['limit', String(bis - von + 1)]); return q; };
       q.single = () => { st.ein = 'genau'; return q; }; q.maybeSingle = () => { st.ein = 'einer'; return q; };
       const lauf = async () => {
         const u = new URLSearchParams(); if (st.sel) u.set('select', st.sel); else if (st.op === 'GET') u.set('select', '*');
@@ -53,6 +54,7 @@ export function sitzung(env, sub, { hole = fetch, app = {}, koepfe = {} } = {}) 
       upload: async (pfad, file, o = {}) => rufe('/storage/v1/object/' + bucket + '/' + pfad, { method: 'POST', body: Buffer.from(await file.arrayBuffer()), headers: { 'Content-Type': o.contentType || 'application/octet-stream' } }),
       download: async pfad => { const r = await hole(url + '/storage/v1/object/' + bucket + '/' + pfad, { headers: kopf }); return r.ok ? { data: await r.blob(), error: null } : { data: null, error: { code: String(r.status), message: (await r.text()).slice(0, 200) } }; },
       createSignedUploadUrl: async pfad => { const r = await rufe('/storage/v1/object/upload/sign/' + bucket + '/' + pfad, { method: 'POST', body: '{}', headers: { 'Content-Type': 'application/json' } }); return r.error ? r : { data: { signedUrl: url + '/storage/v1' + r.data.url, path: pfad }, error: null }; },
+      createSignedUrls: async (pfade, sekunden) => { const r = await rufe('/storage/v1/object/sign/' + bucket, { method: 'POST', body: JSON.stringify({ expiresIn: sekunden, paths: pfade }), headers: { 'Content-Type': 'application/json' } }); return r.error ? r : { data: r.data.map(x => ({ error: x.error, path: x.path, signedUrl: x.signedURL ? url + '/storage/v1' + x.signedURL : null })), error: null }; },
       list: async (prefix, o = {}) => rufe('/storage/v1/object/list/' + bucket, { method: 'POST', body: JSON.stringify({ prefix, limit: 100, offset: 0, sortBy: { column: 'name', order: 'asc' }, ...o }), headers: { 'Content-Type': 'application/json' } }),
       remove: async pfade => rufe('/storage/v1/object/' + bucket, { method: 'DELETE', body: JSON.stringify({ prefixes: pfade }), headers: { 'Content-Type': 'application/json' } })
     }) }

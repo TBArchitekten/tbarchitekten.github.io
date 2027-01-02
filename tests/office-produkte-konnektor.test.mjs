@@ -46,6 +46,19 @@ const datenbank=(zeilen,bricht={})=>({from:t=>{const q={w:[],n:null};const k={se
     storage:{from:()=>({createSignedUploadUrl:async pfad=>({data:{signedUrl:'https://ablage.invalid/'+pfad},error:null})})}});
 const werkzeug=sb=>createOfficeProdukteTools({sb,userId:'11111111-1111-4111-8111-111111111111'});
 
+test('Suchen mit Bildern: je Treffer die Adresse des Fotos, das auf der Karte steht; ohne den Wunsch keine',async()=>{
+  const zeilen=leer(),sb=datenbank(zeilen),gefragt=[],von=sb.from;zeilen.office_produkte=[1,2,3,4,5].map(n=>({id:'p'+n,typ:'produkt',kategorie:'licht',name:'Leuchte '+n,hersteller:'Lichtwerk',merkmale:[],status:'entwurf',archiviert:false}));
+  // Die Datenbank sortiert; hier steht schon das vorderste zuerst.
+  zeilen.office_produkt_dokumente=[['p1','vorn.jpg'],['p1','neu.jpg'],['p2','zwei.jpg'],['p4','vier.jpg']].map(([produkt_id,n],i)=>({id:'d'+i,produkt_id,art:'bild',name:n,storage_path:'x/'+n}));zeilen.office_produkt_dokumente.push({id:'d9',produkt_id:'p3',art:'datenblatt',name:'Blatt.pdf',storage_path:'x/blatt.pdf'});
+  sb.storage={from:b=>({createSignedUrls:async(l,s)=>{gefragt.push([b,l,s]);return {data:l.map(path=>path.includes('vier')?{path,error:'weg'}:{path,signedUrl:'https://ablage.invalid/'+path+'?zeit='+s}),error:null}}})};
+  const ordnung=[];sb.from=n=>{const k=von(n),o=k.order;k.order=(f,w)=>{if(n==='office_produkt_dokumente')ordnung.push([f,w]);return o(f,w)};return k};
+  const t=werkzeug(sb),r=await t.searchProducts({query:'leuchte',bilder:true});
+  assert.deepEqual(r.produkte.map(p=>p.bild),['https://ablage.invalid/x/vorn.jpg?zeit=3600','https://ablage.invalid/x/zwei.jpg?zeit=3600',null,null,null]);
+  assert.deepEqual(gefragt,[['office-produkte',['x/vorn.jpg','x/zwei.jpg','x/vier.jpg'],3600]],'eine Anfrage, eine Stunde gültig');
+  assert.deepEqual(ordnung,[['vorn_seit',{ascending:false,nullsFirst:false}],['created_at',{ascending:false}],['id',{ascending:false}]],'dieselbe Reihenfolge wie auf der Seite');
+  assert.ok((await t.searchProducts({query:'leuchte'})).produkte.every(p=>!('bild' in p)));assert.equal(gefragt.length,1);
+});
+
 test('Klappt ein Produkt nicht, kommen die anderen trotzdem, und derselbe Aufruf macht dort weiter',async()=>{
   const zeilen=leer(),bricht={name:'Kugel'},t=werkzeug(datenbank(zeilen,bricht)),laut=console.error;console.error=()=>{};
   try{

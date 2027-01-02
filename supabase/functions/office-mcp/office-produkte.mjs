@@ -89,21 +89,31 @@ export function createOfficeProdukteTools({sb,userId,uuid=()=>crypto.randomUUID(
   const eintragen=async()=>must(await sb.rpc('office_produkt_dateien_eintragen'),'Dateien');
   const kurz=e=>({id:e.id,name:e.name,hersteller:e.hersteller||null,kategorie:e.kategorie,stand:e.status==='geprueft'?'geprüft':'Entwurf',link:SEITE+e.id});
 
-  async function searchProducts({query='',kategorie='',limit=12}={}){
+  // Das Foto, das auf der Karte steht (das zuletzt nach vorn geholte, sonst das neueste), mit einer Adresse, die eine Stunde gilt.
+  async function mitBild(produkte){
+    const ids=produkte.map(p=>p.id);if(!ids.length)return produkte;
+    const doks=must(await alle(()=>sb.from('office_produkt_dokumente').select('id,produkt_id,storage_path').eq('art','bild').in('produkt_id',ids).order('vorn_seit',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).order('id',{ascending:false})),'Fotos');
+    const vorn=new Map();for(const d of doks)if(!vorn.has(d.produkt_id))vorn.set(d.produkt_id,d.storage_path);
+    const r=vorn.size?await sb.storage.from(BUCKET).createSignedUrls([...vorn.values()],3600):{data:[]};if(r.error)throw new Error('Ablage: '+r.error.message);
+    const adresse=new Map((r.data||[]).filter(x=>x.signedUrl).map(x=>[x.path,x.signedUrl]));
+    return produkte.map(p=>({...p,bild:adresse.get(vorn.get(p.id))||null}));
+  }
+  async function searchProducts({query='',kategorie='',limit=12,bilder=false}={}){
     if(kategorie&&!KATEGORIEN.includes(kategorie))throw new ToolError('kategorie ist eine von '+KATEGORIEN.join(', ')+'.');
     const worte=IMP.falten(query).split(' ').filter(Boolean),max=Math.min(Math.max(Number(limit)||12,1),50);
     const treffer=(await bibliothek()).filter(e=>{
       if(e.typ!=='produkt'||(kategorie&&e.kategorie!==kategorie))return false;
       const t=IMP.falten([e.name,e.hersteller,e.serie,e.familie,e.beschreibung,...(e.merkmale||[]).map(m=>m.feld+' '+m.wert)].filter(Boolean).join(' '));return worte.every(w=>t.includes(w));
     }).sort((a,b)=>String(a.name).localeCompare(String(b.name),'de'));
-    if(treffer.length>3)return {anzahl:treffer.length,produkte:treffer.slice(0,max).map(kurz)};
+    const fertig=async l=>bilder?mitBild(l):l;
+    if(treffer.length>3)return {anzahl:treffer.length,produkte:await fertig(treffer.slice(0,max).map(kurz))};
     const ids=treffer.map(e=>e.id);if(!ids.length)return {anzahl:0,produkte:[],hinweis:'Nichts Passendes in der Bibliothek.'};
     const [preise,dokumente]=await Promise.all([
       sb.from('office_produkt_preise').select('produkt_id,art,betrag,einheit,stand,quelle,kommentar').in('produkt_id',ids).in('art',['listenpreis_material','angebot_material']).order('created_at',{ascending:false}).limit(60).then(r=>must(r,'Preise')),
       sb.from('office_produkt_dokumente').select('produkt_id,art,name,seiten').in('produkt_id',ids).order('created_at',{ascending:false}).limit(120).then(r=>must(r,'Dokumente'))]);
-    return {anzahl:treffer.length,produkte:treffer.map(e=>({...kurz(e),serie:e.serie,familie:e.familie,beschreibung:e.beschreibung,seite_des_herstellers:e.quelle_url,
+    return {anzahl:treffer.length,produkte:await fertig(treffer.map(e=>({...kurz(e),serie:e.serie,familie:e.familie,beschreibung:e.beschreibung,seite_des_herstellers:e.quelle_url,
       merkmale:(e.merkmale||[]).map(m=>({feld:m.feld,wert:m.wert,seite:m.seite||null})),fehlt_noch:e.fehlend||[],
-      preise_netto:preise.filter(x=>x.produkt_id===e.id).map(({produkt_id:_,...x})=>x),dokumente:dokumente.filter(x=>x.produkt_id===e.id).map(({produkt_id:_,...x})=>x)}))};
+      preise_netto:preise.filter(x=>x.produkt_id===e.id).map(({produkt_id:_,...x})=>x),dokumente:dokumente.filter(x=>x.produkt_id===e.id).map(({produkt_id:_,...x})=>x)})))};
   }
 
   async function firmenAblegen(paket,liste,bestand){

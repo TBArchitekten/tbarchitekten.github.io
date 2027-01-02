@@ -97,7 +97,7 @@ test('Seite: eigene Seite im Werkzeugkasten, gleicher Client und dieselbe Gestal
 test('Produktbibliothek: Karte und Produktblatt zeigen den Kontakt; Firma beim Anlegen verknüpft',()=>{
   assert.match(pb,/sb\.from\('office_hersteller'\)\.select\('id,firma,typ,kategorien,adresse,telefon,email,website,ansprechpartner,notiz,archiviert'\)/);
   assert.match(pb,/daten\.hersteller=herst\.error\?\[\]:\(herst\.data\|\|\[\]\);/,'ohne Katalog bleibt die Bibliothek wie bisher');
-  assert.match(pb,/\$\{kontaktKurz\(e\)\}/);
+  assert.match(pb,/k=kontaktVon\(e\),h=firmaVon\(e\)/);
   assert.match(pb,/\$\{herstellerBox\(e\)\}/);
   assert.equal((pb.match(/hersteller_id:herstellerIdFuer\(f\.get\('hersteller'\)\)/g)||[]).length,1,'Leser: Firma über den Namen');
   assert.match(pb,/hersteller_id:herstellerIdBeim\(f\.get\('hersteller'\),e\)/,'Formular: Verknüpfung bleibt bei gleichem Namen');
