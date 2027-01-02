@@ -17,6 +17,18 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2027-01-02 · Produktbibliothek: Die Fotos der ältesten Produkte durchgesehen · Claude
+- Qué cambió y por qué: Mit der neuen Angabe des Konnektors (`bilder`) lagen die Fotos der 39 ältesten Produkte nebeneinander auf einem Blatt. Drei zeigten nicht das Produkt: eine Armatur als technische Zeichnung, zwei Dachfenster als Ausschnitt mit Text. Sie stehen jetzt mit Produktfotos der Hersteller. Diese drei alten Bilder und neun weitere aus den Datenblättern der Schalter standen noch in der Fotoauswahl; sie heißen jetzt «Bild aus dem Datenblatt» oder «Maßzeichnung aus dem Datenblatt» und liegen bei «Sonstiges», also nicht mehr dort, wo Karte, Mustermappe, Modell und Pages ihr Foto nehmen.
+- Archivos: `docs/BITACORA.md`.
+- Base de datos: ninguna Migration; zwölf Dateien anders benannt und eingeordnet, vier Fotos dazu, eine Angabe bei einem Kamin ergänzt; gelöscht wurde nichts.
+- Deploy de funciones: ninguno.
+- Cómo se probó: vorher nachgesehen, dass keine Mustermappe eines der zwölf Bilder gewählt hat; danach gezählt: 249 Produkte, alle mit Foto, Firma und Link, kein Name doppelt, keine leere Angabe; 44 ohne Datenblatt des Herstellers, 103 ohne Preis.
+- Quedó pendiente o sin probar: 43 Produkte von 21 Firmen stammen aus Beiträgen, in denen nur die Marke zu lesen war. Das Modell ist dort ein Beispiel; es wird verglichen und getauscht, sobald die Bilder aus den Beiträgen da sind.
+- Nachtrag zu #550: gemergt am 02.01.2027 um 03:09, danach `office-mcp` veröffentlicht (antwortet ohne Anmeldung mit 401), vier Dateien live gleich.
+- PR: #551
+
+---
+
 ### 2027-01-02 · Produktbibliothek: Was es vielleicht nicht mehr gibt, sagt schon die Karte · Claude
 - Qué cambió y por qué: Beim Durchsehen aller Links der Bibliothek führten fünf nicht mehr zum Produkt: Die Seite war umgezogen, oder es gibt sie nicht mehr. Zwei Produkte sind deshalb fraglich, und bei fünf weiteren stand in den technischen Daten schon «Auslaufmodell», «solange der Vorrat reicht» oder «nicht mehr in der Liste», wo es vor der Auswahl niemand liest.
   - **«Lieferbarkeit klären»** steht jetzt zuerst auf der Karte, sobald die Angabe «Lieferbarkeit» so etwas nennt; der ganze Satz steht auf dem Produktblatt oben und bei «Zu Projekt». Eine Lieferzeit ist kein Hinweis. Der Konnektor nennt ihn schon in der Trefferliste, damit ein Assistent ein solches Produkt nicht einfach vorschlägt.
