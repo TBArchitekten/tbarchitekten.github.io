@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { umgebung, sitzung } from './rest-client.mjs';
 import { createOfficeNotizbuchTools } from '../../supabase/functions/office-mcp/office-notizbuch.mjs';
 import { notizbuchLesen } from '../../supabase/functions/_office/notizbuch-werkzeug.mjs';
+import { uebersetze } from '../../supabase/functions/office-notizbuch-ai/fassung.mjs';
+import { pruefeWunsch, schreibeLektuere } from '../../supabase/functions/office-notizbuch-ai/lektuere.mjs';
 const env = umgebung(), A = 'a1000000-0000-4000-8000-0000000000a1', B = 'b1000000-0000-4000-8000-0000000000b1';
 const CLAUDE = { client_id: 'aa000000-0000-4000-8000-0000000000c2', session_id: 'aa000000-0000-4000-8000-0000000000d2' };
 const sb = sitzung(env, A, { app: CLAUDE }), eigen = sitzung(env, A), kollegin = sitzung(env, B), t = createOfficeNotizbuchTools({ sb, userId: A }), tB = createOfficeNotizbuchTools({ sb: kollegin, userId: B });
@@ -54,6 +56,25 @@ await pruefe('Ein Text in zwei Sprachen: gesucht in beiden, gelesen in der gewä
 await pruefe('Eine Kollegin findet den Text des Büros, sonst nichts', async () => {
   const r = await tB.search({ query: wort }); assert.deepEqual([r.markiert.length, r.gedanken.length, r.gespraeche.length, r.im_wortlaut.map(x => x.link.includes(buero.id))], [0, 0, 0, [true]]);
   const l = await tB.readText({ text: buero.id }); assert.deepEqual([l.status, l.markiert_von_der_person], ['ok', []]); assert.equal((await tB.readText({ text: mein.id })).status, 'text_nicht_gefunden');
+});
+
+// Die KI ist nachgebaut; was sie schreibt, geht mit den Rechten der Person durch die echte Datenbank.
+const antwort = (wert, output = []) => new Response(JSON.stringify({ status: 'completed', usage: { input_tokens: 9, output_tokens: 9 }, output: [...output, { type: 'message', content: [{ type: 'output_text', text: JSON.stringify(wert) }] }] }));
+await pruefe('Übersetzen: Die Fassung liegt unter der Person, die sie holte, und alle im Büro lesen sie; ändert sich der Text, wird sie erneuert', async () => {
+  const ki = async (u, o) => { const b = JSON.parse(o.body), t = b.input[1].content[0].text; return b.text.format.name.includes('kopf') ? antwort({ titel: 'On Doors ' + marke, kurz: '', warum: '' }) : antwort({ absaetze: [...t.matchAll(/\n\n\[(\d+)(?:, Überschrift)?\] ([^\n]*)/g)].map(m => ({ nr: +m[1], text: 'EN ' + m[2] })) }); }, l = [];
+  const lauf = async (s, wer) => { const a = await uebersetze({ sb: s, ich: wer, f: { text: buero.id, sprache: 'en' }, secret: 'x', hole: ki, verbrauch: async () => {}, melde: x => l.push(x) }); await a.arbeit; return a; };
+  await lauf(kollegin, B); assert.deepEqual(l.at(-1), { ende: true }, JSON.stringify(l)); const z = muss(await eigen.from('office_notizbuch_fassungen').select('titel,inhalt,created_by,zu').eq('text_id', buero.id).eq('sprache', 'en').single()); assert.deepEqual([z.titel, z.created_by, z.inhalt.split('\n\n').length], ['On Doors ' + marke, B, 3]);
+  assert.deepEqual(await lauf(eigen, A), { schon: true }); muss(await eigen.from('office_notizbuch_texte').update({ inhalt: '## Hinein\n\nEine ' + wort + ' ist ein Ort.\n\nDie Tür *spricht*, die Wand schweigt.' }).eq('id', buero.id).select('id'));
+  await lauf(eigen, A); assert.deepEqual(l.at(-1), { ende: true }); const neu = muss(await eigen.from('office_notizbuch_fassungen').select('inhalt,created_by,zu').eq('text_id', buero.id).eq('sprache', 'en').single()); assert.match(neu.inhalt, /ist ein Ort/); assert.equal(neu.created_by, B); assert.notEqual(neu.zu, z.zu);
+});
+await pruefe('Eine Lektüre auf Wunsch: erst eine Zeile, dann der Text; nur die Person sieht sie, bis sie sie dem Büro gibt', async () => {
+  const satz = 'Eine Tür ist der Ort, an dem eine Wand zugibt, dass es weitergeht, und das merkt man mit den Füßen zuerst. ', f = pruefeWunsch({ text_id: crypto.randomUUID(), thema: 'Dora Muster ' + marke, sprache: 'de' });
+  const ki = async (u, o) => { const b = JSON.parse(o.body); return b.tools ? antwort({ geht_nicht: '', ueber: 'Dora Muster', jahre: '1930', luecken: '', quellen: [1, 2].map(nr => ({ nr, wer: 'Dora Muster', titel: 'Heft ' + nr, jahr: '1930', art: 'eigener_text', ort: 'Archiv', url: 'https://archiv.example/' + nr })), befunde: Array.from({ length: 8 }, (_, i) => ({ quelle: 1 + i % 2, aussage: 'Befund ' + i, wort: '' })) }, [1, 2].map(n => ({ type: 'web_search_call', action: { type: 'open_page', url: 'https://archiv.example/' + n } })))
+    : antwort({ titel: 'Der Fuß ' + marke, kurz: 'Über Stufen.', quellen: [1, 2], text: ['Eins', 'Zwei', 'Drei', 'Vier', 'Fünf'].map(h => '## ' + h + '\n\n' + satz.repeat(7)).join('\n\n') }); };
+  const a = await schreibeLektuere({ sb: eigen, ich: A, f, secret: 'x', hole: ki, verbrauch: async () => {} }); assert.ok(a.arbeit, JSON.stringify(a)); assert.ok(!(await t.search({})).texte.some(x => x.id === f.id), 'was noch entsteht, ist kein Text'); assert.equal(await a.arbeit, true);
+  const z = muss(await eigen.from('office_notizbuch_texte').select('titel,autor,eigen,ki,entsteht,created_by,inhalt').eq('id', f.id).single()); assert.deepEqual([z.titel, z.autor, z.eigen, z.ki, z.entsteht, z.created_by], ['Der Fuß ' + marke, 'Dora Muster', A, true, null, A]); assert.match(z.inhalt, /## Quellen\n\n- Dora Muster, \*Heft 1\* \(1930\): \[Archiv\]/);
+  assert.equal(muss(await kollegin.from('office_notizbuch_texte').select('id').eq('id', f.id)).length, 0); muss(await eigen.from('office_notizbuch_texte').update({ eigen: null, warum: 'Für die Treppe.' }).eq('id', f.id).select('id')); assert.equal(muss(await kollegin.from('office_notizbuch_texte').select('warum').eq('id', f.id).single()).warum, 'Für die Treppe.');
+  assert.deepEqual((await schreibeLektuere({ sb: kollegin, ich: B, f, secret: 'x', hole: ki, verbrauch: async () => {} })).fehler, { status: 403, error: 'no_access' });
 });
 
 console.log(zahl + ' Prüfungen');

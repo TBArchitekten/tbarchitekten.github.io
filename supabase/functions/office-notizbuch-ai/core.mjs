@@ -56,7 +56,7 @@ const zeile = b => '[' + (b.nr + 1) + '] ' + (b.art === 'h2' || b.art === 'h3' ?
 export function textTeil(t, { absatz = 0, frage = '' } = {}) {
   const bl = K.absaetze(t.inhalt).filter(b => b.art !== 'trenner'), alle = K.absaetze(t.inhalt), { bloecke, ganz } = K.auswahl(bl, { absatz: bl.findIndex(b => b.nr >= absatz), frage, hoechstens: GRENZE.text });
   const kopf = 'DER TEXT: «' + t.titel + '»' + (t.autor ? (t.ki ? ' über ' : ' von ') + t.autor : '') + (t.jahr ? ', ' + t.jahr : '') + (t.ki ? '. Eine Lektüre, von einer KI nach den Quellen am Ende geschrieben; nicht der Autor selbst.' : { original: '. Originaltext.', einfuehrung: '. Eine Einführung, für das Büro geschrieben; nicht der Autor selbst.', eigen: '.' }[t.art] || '.') +
-    (!t.ki && t.original && t.original !== t.sprache ? ' Hier in einer Übersetzung (' + K.sprachname(t.sprache) + '); geschrieben ist er auf ' + K.sprachname(t.original) + '.' : '');
+    (!t.ki && t.original && t.original !== t.sprache ? ' Hier in einer Übersetzung (' + K.imSatz(t.sprache) + '); geschrieben ist er auf ' + K.imSatz(t.original) + '.' : '');
   return { text: kopf + (ganz ? '' : ' Er ist lang: Hier stehen die Gliederung, was um die Stelle herum steht und wo Worte der Frage vorkommen. Fehlt etwas, sag es.') + '\n\n' + bloecke.map(zeile).join('\n'), anzahl: alle.length };
 }
 /** Was die Person bisher festgehalten hat: in diesem Text, in anderen und frei in ihrem Buch. Leer, wenn es nichts gibt.

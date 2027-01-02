@@ -22,7 +22,7 @@ test('Sie bekommt den Text in nummerierten Absätzen und weiß, dass er Material
 });
 test('Eine Lektüre der KI ist nicht der Autor, und eine Übersetzung nicht das Original: Beides steht dabei',()=>{
   const k=textTeil({...TEXT,ki:true,art:'einfuehrung',original:'de',sprache:'es'}).text;assert.match(k,/^DER TEXT: «Die Schwelle» über Clara Vorbild, 1911\. Eine Lektüre, von einer KI nach den Quellen am Ende geschrieben; nicht der Autor selbst\.\n/);
-  assert.match(textTeil({...TEXT,original:'de',sprache:'es'}).text,/ von Clara Vorbild, 1911\. Originaltext\. Hier in einer Übersetzung \(Español\); geschrieben ist er auf Deutsch\.\n/);assert.ok(!/Übersetzung/.test(textTeil({...TEXT,original:'de',sprache:'de'}).text));
+  assert.match(textTeil({...TEXT,original:'de',sprache:'es'}).text,/ von Clara Vorbild, 1911\. Originaltext\. Hier in einer Übersetzung \(Spanisch\); geschrieben ist er auf Deutsch\.\n/);assert.ok(!/Übersetzung/.test(textTeil({...TEXT,original:'de',sprache:'de'}).text));
   assert.equal(pruefe({...ANFRAGE,sprache:'es'}).sprache,'es');for(const x of ['spanisch',7,null,'ES'])assert.equal(pruefe({...ANFRAGE,sprache:x}).sprache,null);assert.match(ANWEISUNG,/die Absätze zählen in allen gleich/);
 });
 test('Der Strom der KI kommt in beliebigen Stücken an und wird trotzdem ganz gelesen',()=>{
@@ -57,7 +57,7 @@ test('Eine Frage: erst gesichert, dann beantwortet, und die Antwort steht im Ges
 });
 test('Liest jemand auf Spanisch, spricht Sofia über die spanische Fassung; gibt es keine, über den Text selbst',async()=>{
   const es={text_id:id(1),sprache:'es',titel:'El umbral',inhalt:'## La profundidad\n\nUna pared fina separa, una pared profunda une.\n\nUno recuerda las casas por sus umbrales.'},f=pruefe({...ANFRAGE,sprache:'es',stelle:null,frage:'¿Qué significa para una entrada?'});
-  const {rufe}=await lauf(datenbank({texte:[{...TEXT,sprache:'de'}],fassungen:[es]}),{f}),als=JSON.stringify(rufe[0][1].input);assert.match(als,/\[2\] Una pared fina separa, una pared profunda une\./);assert.match(als,/Hier in einer Übersetzung \(Español\)/);assert.ok(!als.includes('Eine dünne Wand trennt'));
+  const {rufe}=await lauf(datenbank({texte:[{...TEXT,sprache:'de'}],fassungen:[es]}),{f}),als=JSON.stringify(rufe[0][1].input);assert.match(als,/\[2\] Una pared fina separa, una pared profunda une\./);assert.match(als,/Hier in einer Übersetzung \(Spanisch\)/);assert.ok(!als.includes('Eine dünne Wand trennt'));
   const ohne=await lauf(datenbank({texte:[{...TEXT,sprache:'de'}]}),{f});assert.match(JSON.stringify(ohne.rufe[0][1].input),/\[2\] Eine dünne Wand trennt/);
 });
 test('Dieselbe Frage noch einmal, weil die Verbindung riss: dieselbe Antwort, kein zweiter Aufruf',async()=>{
@@ -75,7 +75,7 @@ test('Ohne Zugriff, ohne Erlaubnis oder ohne gesicherte Frage gibt es keinen bez
   const {a}=await lauf(datenbank(),{antwort:new Response('{}',{status:429})});assert.deepEqual(a.fehler,{status:502,error:'ai_quota_exhausted'});assert.deepEqual((await lauf(datenbank(),{antwort:new TypeError('fetch failed')})).a.fehler,{status:504,error:'ai_timeout_or_network'});
 });
 test('Der Rahmen der Funktion: verbundene Apps zuerst abgewiesen, nur von der eigenen Seite, der Dienst schreibt nur den Verbrauch',()=>{
-  const t=lies('supabase/functions/office-notizbuch-ai/index.ts');assert.ok(t.indexOf('connectedApp(req)')>0&&t.indexOf('connectedApp(req)')<t.indexOf('createClient(apiUrl'));assert.match(t,/const ORIGIN="https:\/\/tbarchitekten\.github\.io"/);assert.equal((t.match(/dienstFuer\(createClient\)/g)||[]).length,1);assert.match(t,/verbrauch:x=>verbrauchSchreiben\(dienstFuer\(createClient\),x\)/);
+  const t=lies('supabase/functions/office-notizbuch-ai/index.ts');assert.ok(t.indexOf('connectedApp(req)')>0&&t.indexOf('connectedApp(req)')<t.indexOf('createClient(apiUrl'));assert.match(t,/const ORIGIN="https:\/\/tbarchitekten\.github\.io"/);assert.equal((t.match(/dienstFuer\(createClient\)/g)||[]).length,1);assert.match(t,/verbrauch=\(x:unknown\)=>verbrauchSchreiben\(dienstFuer\(createClient\),x/);
   assert.match(lies('supabase/config.toml'),/\[functions\.office-notizbuch-ai\]\nverify_jwt = true/);assert.match(lies('office-uebersicht.js'),/'office:notizbuch':'Notizbuch'/);
   // Die Seite und die Datenbank nennen dieselben Spalten.
   const m=lies('supabase/migrations/20270102130000_office_notizbuch_lesen.sql')+lies('supabase/migrations/20270102140000_office_notizbuch_sprachen.sql'),p=lies('notizbuch-speicher.js');

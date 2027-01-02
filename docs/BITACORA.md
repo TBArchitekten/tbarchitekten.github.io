@@ -17,6 +17,23 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2027-01-02 · Mein Notizbuch: Lektüren auf Wunsch, und Texte übersetzen lassen · Claude
+- Qué cambió y por qué: Gari (02.01.2027): «Me gusta la idea que cada uno pueda agregar sus textos, de autores que le gusten» und «los textos los haría también la IA como lo hacía en Persönlich».
+  - **Neue Lektüre:** Wer will, lässt über eine Person, einen Text, einen Bau oder einen Gedanken eine Lektüre schreiben, auf Deutsch, Spanisch oder Englisch. Sie steht sofort in der Liste, sagt, wie weit sie ist, und gehört zuerst nur der Person; dem Büro gibt sie sie selbst, mit einem Satz, warum. Gibt es zu dem Namen schon etwas, steht das im Dialog.
+  - **Erst lesen, dann schreiben:** Ein Schritt sucht und liest, was jemand selbst geschrieben oder gesagt hat, und notiert Befunde mit ihrer Quelle; der zweite schreibt nur aus diesen Notizen. Quellen gelten nur, wenn die Seite beim Lesen wirklich offen war, und die Liste am Ende setzt das Office. Findet sich zu wenig Eigenes, entsteht kein Text, und die Zeile sagt warum.
+  - **Übersetzen lassen:** Gibt es einen Text noch nicht in der gewählten Sprache, steht das darüber, mit einem Klick, der es ändert. Übersetzt wird Absatz für Absatz; fehlt einer oder ein Link, geht das Stück noch einmal hinaus, und beim zweiten Mal entsteht nichts Halbes. Eine Übersetzung zu einem älteren Stand lässt sich erneuern.
+  - Die Liste sagt bei jedem Text, wenn er nicht in der gewählten Sprache da ist («auf Deutsch»).
+- Archivos: `supabase/functions/office-notizbuch-ai/{anfrage,fassung,lektuere,gespraech,core}.mjs`, `index.ts`; `notizbuch-{kern,speicher,lesen,sofia}.js`, `notizbuch.{js,css}`, `supabase/functions/_office/notizbuch-kern.js`; `docs/NOTIZBUCH.md`, `docs/technik/NOTIZBUCH.md`, `docs/ESTADO.md`, Tests.
+- Base de datos: keine Migration (`entsteht` und die Fassungen kamen mit #555).
+- Deploy de funciones: nach dem Merge `office-notizbuch-ai`, `office-mcp`, `office-werkzeug-lesen`.
+- Cómo se probó: mit nachgebauter KI und mit echter Datenbank und echten Rechten: übersetzen, erneuern, schreiben lassen, scheitern, noch einmal, dem Büro geben; im Browser am Telefon und am Rechner (Chromium und WebKit). Aus Absätzen wieder Text und daraus dieselben Absätze: alle Texte, dazu Zufallstexte.
+- Aprendizaje: Wer eine KI lesen und schreiben zugleich lässt, kann nicht prüfen, woher ein Satz kommt. Zwischen beiden steht jetzt ein Zettel mit Nummern, und der lässt sich prüfen.
+- Quedó pendiente o sin probar: die erste echte Lektüre und die erste echte Übersetzung (bezahlte Aufrufe, nur mit Anmeldung). Danach Dauer und Kosten ansehen (`office_ki_verbrauch`, Funktion `notizbuch`, `schritt`).
+- Nachtrag zu #555: gemergt 12:18; Migration angewendet 12:18 (Abdruck gleich), `office-notizbuch-ai`, `office-mcp` und `office-werkzeug-lesen` ausgeliefert 12:20, alle Dateien live. «Zweimal Leere» (Claudio Silvestrin) und «Ein Wald lenkt nicht ab» (Agnes Martin) liegen seit 12:21 in drei Sprachen im Notizbuch, nach den Originaltexten geschrieben, Zeichen für Zeichen verglichen.
+- PR: #556
+
+---
+
 ### 2027-01-02 · Mein Notizbuch: Texte auf Deutsch, Spanisch und Englisch, Vorschläge mit Grund, und die ersten zwei Lektüren · Claude
 - Qué cambió y por qué: Gari (02.01.2027): «Puedes poner que se seleccione el idioma entre español, inglés o alemán?», «yo puedo proponer los míos y que aparezcan para todos, así sería como inteligencia colectiva», und die gemeinfreien Klassiker vom Morgen: «quítalos». Gewünscht sind Lektüren wie früher zu Silvestrin und Agnes Martin, für alle im Büro.
   - **Sprache wählen:** über der Liste und über jedem Text, den es in mehreren Sprachen gibt. Die Wahl gilt für alle Texte und auf allen Geräten der Person. Jeder Absatz hat in jeder Sprache dieselbe Nummer; in der anderen Sprache geht es beim selben Absatz weiter.

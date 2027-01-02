@@ -91,9 +91,11 @@ test('jede Funktion des Office, die OpenAI ruft, schreibt ihren Verbrauch', () =
 
 test('neue Aufrufe an OpenAI in Office-Funktionen bleiben nicht ungezählt', () => {
   const wurzel = new URL('../supabase/functions/', import.meta.url);
-  // Der Planer des Terminplans und das Gespräch im Notizbuch liefern ihren Verbrauch an index.ts zurück, das ihn schreibt.
-  const vomAufruferGezaehlt = new Set(['office-terminplan-ai/planer-core.mjs', 'office-notizbuch-ai/gespraech.mjs']);
-  assert.match(read('supabase/functions/office-notizbuch-ai/index.ts'), /verbrauch:x=>verbrauchSchreiben\(dienstFuer\(createClient\),x\)/);
+  // Der Planer des Terminplans und das Notizbuch (Gespräch, Lektüre, Übersetzung) liefern ihren Verbrauch an index.ts zurück, das ihn schreibt.
+  const vomAufruferGezaehlt = new Set(['office-terminplan-ai/planer-core.mjs', 'office-notizbuch-ai/gespraech.mjs', 'office-notizbuch-ai/anfrage.mjs']);
+  assert.match(read('supabase/functions/office-notizbuch-ai/index.ts'), /verbrauch=\(x:unknown\)=>verbrauchSchreiben\(dienstFuer\(createClient\),x/);
+  for (const was of ['frage\\(\\{sb,ich,f,secret,verbrauch\\}', 'uebersetze\\(\\{[^}]*\\},secret,verbrauch,', 'schreibeLektuere\\(\\{sb,ich,f:w,secret,verbrauch\\}']) assert.match(read('supabase/functions/office-notizbuch-ai/index.ts'), new RegExp(was), was);
+  assert.match(read('supabase/functions/office-notizbuch-ai/anfrage.mjs'), /await verbrauch\(\{ funktion: 'notizbuch', modell, payload, details \}\);/);
   assert.match(read('supabase/functions/office-notizbuch-ai/gespraech.mjs'), /await verbrauch\(\{ funktion: 'notizbuch', modell: MODEL, payload: fertig \|\| \{\}/);
   assert.match(read('supabase/functions/office-terminplan-ai/index.ts'),
     /protokoll:\(payload:any,runde:number\)=>verbrauchSchreiben\(dienstFuer\(createClient\),\{funktion:"terminplan",modell:MODEL,payload,\n\s+projectId:plan\.project_id,details:\{schritt:"planen",runde\}\}\)/);

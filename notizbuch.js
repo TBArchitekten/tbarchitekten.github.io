@@ -13,8 +13,8 @@ const $=q=>root.querySelector(q);
 
 // ---------- Hinweise ----------
 let meldeUhr=0;
-function melde(t,rueck=null){
-  clearTimeout(meldeUhr);document.querySelector('.nb-melde')?.remove();if(!t)return;const e=el('<div class="nb-melde" role="status"><span>'+esc(t)+'</span>'+(rueck?'<button type="button">Rückgängig</button>':'')+'</div>');
+function melde(t,rueck=null,wort='Rückgängig'){
+  clearTimeout(meldeUhr);document.querySelector('.nb-melde')?.remove();if(!t)return;const e=el('<div class="nb-melde" role="status"><span>'+esc(t)+'</span>'+(rueck?'<button type="button">'+wort+'</button>':'')+'</div>');
   e.querySelector('button')?.addEventListener('click',()=>{e.remove();rueck()});document.body.append(e);meldeUhr=setTimeout(()=>e.remove(),rueck?8000:4200);
 }
 const fehler=t=>{root.innerHTML='<div class="pb-wrap">'+(IM_REITER?'':'<a class="pb-back" href="./app/#section=tools">‹ Werkzeuge</a>')+'<div class="pb-banner warn">'+esc(t)+'</div></div>'};
@@ -158,6 +158,23 @@ async function textTun(t,d){
   }catch(e){console.warn('Text',e?.message);melde('Das ging nicht. Bitte noch einmal.')}
 }
 
+// ---------- Eine Lektüre schreiben lassen ----------
+function lektuereDialog(){
+  const q=dialog('<h2>Neue Lektüre</h2><p class="meta">Die KI liest, was jemand selbst geschrieben und gesagt hat, und schreibt daraus eine Lektüre von etwa fünf Minuten, mit ihren Quellen.</p>'+
+    '<label class="nb-feld"><span>Worüber</span><input class="pb-input" name="thema" maxlength="300" autocomplete="off" placeholder="Eine Person, ein Text, ein Bau, ein Gedanke"></label><p class="nb-hinweis" data-schon hidden></p>'+
+    '<label class="nb-feld"><span>Was interessiert Sie daran? Nur, wenn Sie wollen</span><textarea class="pb-input nb-lang" name="interesse" rows="2" maxlength="1000"></textarea></label>'+
+    '<label class="nb-feld"><span>Sprache</span><select class="pb-input" name="sprache">'+Object.entries(K.SPRACHEN).map(([k,n])=>'<option value="'+k+'"'+(k===V.sprache?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'+
+    '<p class="meta">Das dauert ungefähr vier Minuten, und Sie können so lange etwas anderes tun. Die Lektüre sehen zuerst nur Sie; danach können Sie sie dem Büro geben.</p>'+
+    '<p class="nb-fehler" role="alert" data-fehler hidden></p><div class="nb-knoepfe"><button type="button" class="btn" data-nein>Abbrechen</button><button type="submit" class="btn btn-primary">Schreiben lassen</button></div>'),f=q.querySelector('form'),sag=m=>{const e=q.querySelector('[data-fehler]');e.textContent=m;e.hidden=!m};
+  // Gibt es dazu schon etwas, steht es da, bevor jemand eine zweite schreiben lässt.
+  f.elements.thema.oninput=e=>{sag('');const w=(e.target.value.match(/[\p{L}]{4,}/gu)||[]).map(x=>x.toLocaleLowerCase('de')),da=w.length?[...V.texte.values()].filter(t=>!t.entsteht&&w.some(x=>(s(t.autor)+' '+t.titel).toLocaleLowerCase('de').split(/[^\p{L}]+/u).includes(x))).slice(0,2):[],h=q.querySelector('[data-schon]');h.hidden=!da.length;h.innerHTML=da.length?'Schon da: '+da.map(t=>'<a href="'+esc(adresse({text:t.id}))+'" data-da="'+t.id+'">'+esc(V.kopf(t).titel)+'</a>').join(', '):''};
+  q.addEventListener('click',e=>{const a=e.target.closest('[data-da]');if(a&&!e.metaKey&&!e.ctrlKey){e.preventDefault();q.close();geh({text:a.dataset.da})}});
+  f.onsubmit=async e=>{e.preventDefault();const thema=f.elements.thema.value.trim();if(thema.length<3)return sag('Worüber soll sie gehen?');const ok=f.querySelector('[type=submit]');ok.disabled=true;
+    try{await V.lektuere({thema,interesse:f.elements.interesse.value.trim(),sprache:f.elements.sprache.value});q.close();if(lage.text||lage.ansicht!=='lesen')geh({ansicht:'lesen'});else male();scrollTo({top:0})}catch(x){console.warn('Lektüre',x?.grund||x?.message);ok.disabled=false;sag(L.panne(x?.grund,'Das ging gerade nicht. Bitte noch einmal.'))}};
+  f.elements.thema.focus();
+}
+async function lektuereNochmal(id){const e=V.texte.get(id)?.entsteht;if(!e)return;try{await V.lektuere({id,thema:e.thema,interesse:s(e.interesse),sprache:V.texte.get(id).sprache});male()}catch(x){melde(L.panne(x?.grund,'Das ging gerade nicht. Bitte noch einmal.'))}}
+
 // ---------- Sprechen ----------
 async function schreibe(blob){
   const c=window.MINDS_SUPABASE_CONFIG||{},{data:{session}}=await sb.auth.getSession(),f=new FormData();f.append('file',blob,'satz.'+(/mp4/.test(blob.type)?'m4a':'webm'));
@@ -175,7 +192,7 @@ async function sprich(knopf,fertig){
 // Die Tastatur des Telefons verdeckt, was unten klebt: Ihre Höhe rückt es nach oben.
 const sicht=window.visualViewport;if(sicht){const t=()=>document.documentElement.style.setProperty('--nb-tastatur',Math.max(0,Math.round(innerHeight-sicht.height-sicht.offsetTop))+'px');sicht.addEventListener('resize',t);sicht.addEventListener('scroll',t)}
 
-const N={I,sb,melde,geh,adresse,textDialog:()=>void textDialog(),textTun,schreibe,sprich,get V(){return V},get ich(){return ich},get namen(){return namen},get sofia(){return sofia},
+const N={I,sb,melde,geh,adresse,textDialog:()=>void textDialog(),textTun,lektuereDialog,lektuereNochmal,schreibe,sprich,get V(){return V},get ich(){return ich},get namen(){return namen},get sofia(){return sofia},
   darfAendern:t=>t.created_by===ich||t.eigen===ich||admin,
   jetzt:()=>leser?.text?{id:leser.id,titel:leser.text.titel,sprache:leser.text.sprache,anzahl:leser.anzahl,absatz:leser.absatz}:null,
   stelle(text,nr){if(!text)return;if(leser?.id===text)leser.springe(nr);else geh({text,absatz:nr})},
@@ -192,6 +209,7 @@ async function start(){
     V=window.TBA_NOTIZBUCH_SPEICHER.neu({sb,ich,melde:(art,x)=>{
       if(art==='zustand'){const e=document.querySelector('.nb-netz');if(x.art!=='offline')e?.remove();else if(!e)document.body.append(el('<div class="nb-netz" role="status">'+esc(x.text)+'</div>'))}
       if(art==='abgelehnt'){melde('Das ließ sich nicht sichern. Diesen Text gibt es vielleicht nicht mehr.');void V.hole()}
+      if(art==='lektuere')melde('«'+x.titel+'» ist da.',()=>geh({text:x.id}),'Lesen');
       if(art==='neu'){if(leser)leser.zeichne();else if(lage.ansicht!=='gespraeche'&&!document.querySelector('dialog[open]'))male()}
     }});
     await V.lade();V.verbinde();sofia=window.TBA_NOTIZBUCH_SOFIA.neu(N);await zeige(ausAdresse());

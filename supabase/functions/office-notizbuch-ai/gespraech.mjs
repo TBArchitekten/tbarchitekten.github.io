@@ -1,8 +1,9 @@
 /* Notizbuch: eine Frage an Sofia, von der Datenbank über die KI zurück ins Gespräch (02.01.2027, Claude). Ohne Deno, damit die Tests es wirklich laufen lassen:
    sb ist die Sitzung der Person, hole der Aufruf ins Netz, verbrauch schreibt auf, was es gekostet hat. Gelesen wird nur, was die Person selbst lesen darf. */
 import { GRENZE, MODEL, eingabe, ereignisse, festgehalten, quellen, textTeil, titelAus } from './core.mjs';
+import { leitung, schritt } from './anfrage.mjs';
 
-const schritt = x => new TextEncoder().encode('data: ' + JSON.stringify(x) + '\n\n'), nein = (status, error) => ({ fehler: { status, error } });
+const nein = (status, error) => ({ fehler: { status, error } });
 
 /** f: die geprüfte Frage aus core.mjs. → {fehler: {status, error}} oder {strom, arbeit}; arbeit endet, wenn die Antwort im Gespräch steht.
  * @param {{sb: any, ich: string, f: any, secret: string, hole?: typeof fetch, verbrauch: (x: any) => Promise<unknown>, frist?: number}} x */
@@ -42,8 +43,7 @@ export async function frage({ sb, ich, f, secret, hole = fetch, verbrauch, frist
   if (!r.ok || !r.body) { clearTimeout(uhr); console.error('Office notebook AI provider failed', r.status); await r.body?.cancel(); return nein(502, r.status === 429 ? 'ai_quota_exhausted' : 'ai_provider_unavailable') }
 
   // Legt jemand auf, geht das Lesen weiter: Die Antwort steht dann im Gespräch.
-  const { readable, writable } = new TransformStream(), feder = writable.getWriter(); let hoert = true;
-  const sende = async x => { if (hoert) try { await feder.write(schritt(x)) } catch { hoert = false } };
+  const { strom, sende, schliesse } = leitung();
   const arbeit = (async () => {
     let antwort = '', fertig = null, puffer = '', grund = ''; const leser = r.body.getReader(), schrift = new TextDecoder();
     try {
@@ -66,8 +66,7 @@ export async function frage({ sb, ich, f, secret, hole = fetch, verbrauch, frist
       if (error) console.error('Office notebook answer not stored', String(error.code || ''));
     }
     void sende(inhalt ? { ende: { quellen: belege, ganz } } : { fehler: grund || 'ai_incomplete' });
-    // Hört niemand mehr zu, leert sich die Leitung vielleicht nie; die Antwort ist da schon gesichert.
-    await Promise.race([feder.close().catch(() => {}), new Promise(ok => setTimeout(ok, 5000))]);
+    await schliesse();
   })();
-  return { strom: readable, arbeit };
+  return { strom, arbeit };
 }
