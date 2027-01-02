@@ -100,14 +100,17 @@ function neu({sb,ich,V,melde:sag=()=>{}}){
     });weiter()});
   }
   let laufen=0;function weiter(){while(laufen<3&&schlange.length){laufen++;void schlange.shift()().finally(()=>{laufen--;weiter()})}}
-  // Bilder, bei denen die Seite vorher zuging, und Skizzen, an denen danach weitergezeichnet wurde: ein paar auf einmal.
-  async function holeNach(){
+  // Bilder, bei denen die Seite vorher zuging oder die vom Telefon kamen, und Skizzen, an denen danach weitergezeichnet wurde: zwölf, dann die nächsten; kam
+  // von zwölfen keines zurück, ist die KI gerade nicht da.
+  async function holeNach(runde=0){
     const alt=d=>d.art==='skizze'&&d.g&&Date.parse(d.z.updated_at)-Date.parse(d.g.updated_at)>600000,l=liste().filter(d=>(d.art==='bild'||d.art==='skizze')&&(!d.g||alt(d))&&!nein.has(d.id)).slice(0,12);
-    await vorschauen(l.filter(d=>d.art==='skizze').map(d=>d.id)).catch(()=>{});await Promise.all(l.filter(d=>d.art==='bild'||s(skizzen.get(d.id)?.vorschau)).map(d=>sieh(d.id,{neu:!!d.g})));
+    await vorschauen(l.filter(d=>d.art==='skizze').map(d=>d.id)).catch(()=>{});for(const d of l)if(d.art==='skizze'&&!s(skizzen.get(d.id)?.vorschau))nein.add(d.id);
+    await Promise.all(l.filter(d=>!nein.has(d.id)).map(d=>sieh(d.id,{neu:!!d.g})));if(l.length===12&&runde<7&&l.some(d=>!nein.has(d.id)))await holeNach(runde+1);
   }
 
   // ---------- Ordnen ----------
-  const offen=()=>da?liste().filter(d=>s(d.art==='skizze'?d.z.updated_at:d.am)>bis).length:0;
+  // Ein Bild ist noch einmal neu, sobald es angesehen ist.
+  const offen=()=>da?liste().filter(d=>s(d.art==='skizze'?d.z.updated_at:d.am)>bis||s(d.g?.updated_at)>bis).length:0;
   function baldOrdnen(ms=20000){clearTimeout(uhr);uhr=0;if(!da||sieht.size||!offen()||liste().length<3)return;uhr=setTimeout(()=>{uhr=0;void ordne()},ms)}
   // Wer nach den Themen sieht, soll nicht warten.
   const gleichOrdnen=()=>{if(da&&!ordnet&&!sieht.size&&offen()&&liste().length>=3)void ordne();else if(!uhr)baldOrdnen(1500)};
