@@ -30,7 +30,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Wer eine KI lesen und schreiben zugleich lässt, kann nicht prüfen, woher ein Satz kommt. Zwischen beiden steht jetzt ein Zettel mit Nummern, und der lässt sich prüfen.
 - Quedó pendiente o sin probar: die erste echte Lektüre und die erste echte Übersetzung (bezahlte Aufrufe, nur mit Anmeldung). Danach Dauer und Kosten ansehen (`office_ki_verbrauch`, Funktion `notizbuch`, `schritt`).
 - Nachtrag zu #555: gemergt 12:18; Migration angewendet 12:18 (Abdruck gleich), `office-notizbuch-ai`, `office-mcp` und `office-werkzeug-lesen` ausgeliefert 12:20, alle Dateien live. «Zweimal Leere» (Claudio Silvestrin) und «Ein Wald lenkt nicht ab» (Agnes Martin) liegen seit 12:21 in drei Sprachen im Notizbuch, nach den Originaltexten geschrieben, Zeichen für Zeichen verglichen.
-- PR: (siehe Merge)
+- PR: #556
 
 ---
 
