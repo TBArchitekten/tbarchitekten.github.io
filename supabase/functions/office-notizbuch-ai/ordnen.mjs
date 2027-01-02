@@ -31,8 +31,13 @@ const objekt = properties => ({ type: 'object', additionalProperties: false, req
 export const SCHEMA = objekt({ zuordnung: liste(objekt({ ding: zahl, themen: liste(zahl) })), neue: liste(objekt({ name: feld, satz: feld, dinge: liste(zahl) })), saetze: liste(objekt({ thema: zahl, satz: feld })) });
 export const SCHEMA_THEMA = objekt({ dinge: liste(zahl), satz: feld });
 
-/** Was zu ordnen ist: alles ohne Thema, das Neueste zuerst. Leer, wenn seit dem letzten Mal nichts dazukam. */
-export function offen(buch, bis) { const l = buch.dinge.filter(d => !d.themen.length && !buch.themen.some(t => t.raus.includes(d.id))); return buch.dinge.some(d => s(d.am) > s(bis)) ? [...new Set([...buch.dinge.filter(d => s(d.am) > s(bis)), ...l])].slice(0, GRENZEN.dinge) : []; }
+/** Was zu ordnen ist: das Neue, dann, was noch zu keinem Thema gehört. Passt das nicht auf einmal hinein, beginnt jeder Tag an einer anderen Stelle: So kommt auch Älteres
+ * an die Reihe. Leer, wenn seit dem letzten Mal nichts dazukam. */
+export function offen(buch, bis, tag = Math.floor(Date.now() / 864e5)) {
+  const neu = buch.dinge.filter(d => s(d.am) > s(bis)); if (!neu.length) return [];
+  const alt = buch.dinge.filter(d => !neu.includes(d) && !d.themen.length && !buch.themen.some(t => t.raus.includes(d.id))), platz = Math.max(0, GRENZEN.dinge - neu.length), ab = alt.length > platz ? tag * 37 % alt.length : 0;
+  return [...neu, ...alt.slice(ab), ...alt.slice(0, ab)].slice(0, GRENZEN.dinge);
+}
 export function inhalt(buch, dinge, sprache) {
   const nach = new Map(buch.dinge.map(d => [d.id, d])), th = buch.themen.slice(0, GRENZEN.themen);
   return 'Namen und Sätze auf ' + (SPRACHE[sprache] || 'Deutsch') + '.\n\nVORHANDENE THEMEN\n' + (th.map((t, i) => '(' + (i + 1) + ') ' + t.name + (t.fest ? ' [fest]' : '') + (t.satz ? ': ' + t.satz : '') + t.dinge.slice(0, GRENZEN.beispiele).map(id => nach.get(id)).filter(Boolean).map(d => '\n    z. B. ' + zeile(d, 150)).join('')).join('\n') || '(noch keine)') + (buch.aufgeloest?.length ? '\n\nAUFGELÖST, NICHT WIEDER ANLEGEN\n' + buch.aufgeloest.slice(-40).map(n => '- ' + n).join('\n') : '') + '\n\nDINGE\n' + dinge.map((d, i) => '[' + (i + 1) + '] ' + zeile(d, 420)).join('\n');
@@ -63,7 +68,7 @@ export async function ordne({ sb, ich, sprache, thema = null, secret, hole = fet
   const fertig = async bis => { const { error } = await O().update({ seit: null, ...(bis ? { bis } : {}), updated_at: seit }).eq('person', ich).select('person'); if (error) console.error('Office notebook order state not stored', String(error.code || '')) };
   try {
     const buch = await buchLaden(sb, ich), t = thema ? buch.themen.find(x => x.id === thema) : null; if (thema && !t) { await fertig(); return nein(403, 'no_access') }
-    const dinge = t ? buch.dinge.filter(d => !t.dinge.includes(d.id) && !t.raus.includes(d.id)).slice(0, GRENZEN.alle) : offen(buch, stand.data?.bis || '2000-01-01');
+    const dinge = t ? buch.dinge.filter(d => !t.dinge.includes(d.id) && !t.raus.includes(d.id)).slice(0, GRENZEN.alle) : offen(buch, stand.data?.bis || '2000-01-01', Math.floor(am.getTime() / 864e5));
     // Drei Dinge machen noch kein Buch; und ohne Neues gibt es nichts zu ordnen.
     if (!dinge.length || !t && !buch.themen.length && dinge.length < GRENZEN.mindestens) { await fertig(); return { neu: 0, dazu: 0 } }
     const { data: erlaubt, error: zaehler } = await sb.rpc('office_projektdokument_ai_consume_request'); if (zaehler || erlaubt !== true) { await fertig(); return zaehler ? nein(503, 'office_ai_quota_unavailable') : nein(403, 'ai_request_not_allowed') }

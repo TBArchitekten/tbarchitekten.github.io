@@ -74,6 +74,9 @@ test('Bricht die KI mitten im Satz ab, steht da, was ankam, und dass es nicht al
 });
 test('Ohne Zugriff, ohne Erlaubnis oder ohne gesicherte Frage gibt es keinen bezahlten Aufruf',async()=>{
   for(const [db,status,error] of [[datenbank({texte:[]}),403,'no_access'],[datenbank({erlaubt:false}),403,'ai_request_not_allowed'],[datenbank({kaputt:'office_notizbuch_nachrichten'}),503,'notebook_unavailable']]){const {a,rufe}=await lauf(db);assert.deepEqual(a.fehler,{status,error});assert.equal(rufe.length,0)}
+  // Was der Anbieter beanstandet, steht im Protokoll mit Kennung und Feld, ohne seinen Wortlaut: Darin könnte stehen, was die Person geschrieben hat.
+  const sagte=[],vorher=console.error;console.error=(...x)=>sagte.push(x.join(' '));try{await lauf(datenbank(),{antwort:new Response(JSON.stringify({error:{type:'invalid_request_error',code:'unknown_parameter',param:'input[3]',message:'Nicht erlaubt: Was heißt das für einen Eingang?'}}),{status:400})})}finally{console.error=vorher}
+  assert.ok(sagte.some(x=>/ 400 invalid_request_error unknown_parameter input\[3\]$/.test(x)),sagte.join('|'));assert.ok(!/Eingang/.test(sagte.join('|')));
   const {a}=await lauf(datenbank(),{antwort:new Response('{}',{status:429})});assert.deepEqual(a.fehler,{status:502,error:'ai_quota_exhausted'});assert.deepEqual((await lauf(datenbank(),{antwort:new TypeError('fetch failed')})).a.fehler,{status:504,error:'ai_timeout_or_network'});
 });
 test('Der Rahmen der Funktion: verbundene Apps zuerst abgewiesen, nur von der eigenen Seite, der Dienst schreibt nur den Verbrauch',()=>{
