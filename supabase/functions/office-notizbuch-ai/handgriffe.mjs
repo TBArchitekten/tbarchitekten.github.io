@@ -14,7 +14,8 @@ export const HANDGRIFFE = [
   { type: 'function', name: 'notiere', strict: true, description: 'Einen Gedanken in das Buch der Person schreiben, in ihren Worten. Nur, wenn sie dich darum bittet.', parameters: objekt({ text: { type: 'string' } }) },
   { type: 'function', name: 'ansehen', strict: true, description: 'Bilder, Seiten und Skizzen aus dem Buch selbst ansehen, höchstens ' + ANSEHEN + ' auf einmal: wenn die Beschreibung nicht genügt, zum Beispiel um sie zu vergleichen.', parameters: objekt({ dinge: kuerzelListe('Kürzel der Bilder') }) }
 ];
-const spalte = d => d.art === 'marke' ? { marke_id: d.id } : d.art === 'skizze' ? { skizze_id: d.id } : { eintrag_id: d.id }, muss = r => { if (r.error) throw new Error(s(r.error.code || r.error.message)); return r.data };
+// Jede Zeile nennt alle drei Spalten: Mehrere auf einmal nimmt die Datenbank nur mit denselben Feldern.
+const spalte = d => ({ eintrag_id: null, marke_id: null, skizze_id: null, [d.art === 'marke' ? 'marke_id' : d.art === 'skizze' ? 'skizze_id' : 'eintrag_id']: d.id }), muss = r => { if (r.error) throw new Error(s(r.error.code || r.error.message)); return r.data };
 
 /** Ein Aufruf der KI. → {zurueck: was sie erfährt, getan?: was die Seite zeigt, bilder?: Teile für die nächste Runde}. buch wird mitgeführt.
  * @param {{sb: any, ich: string, buch: any, ruf: {name: string, arguments?: string}, jetzt?: () => Date}} x @returns {Promise<{zurueck: any, getan?: any, bilder?: any[]}>} */

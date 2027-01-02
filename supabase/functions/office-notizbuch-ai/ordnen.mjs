@@ -49,7 +49,8 @@ export function plane(wert, buch, dinge) {
   const saetze = (wert?.saetze || []).map(x => ({ t: th[x.thema - 1], satz: s(x.satz).trim().slice(0, 400) })).filter(x => x.t && !x.t.fest && x.t.von === 'ki' && x.satz && x.satz !== x.t.satz).map(x => ({ id: x.t.id, satz: x.satz }));
   return { dazu, neue, saetze };
 }
-const spalte = d => d.art === 'marke' ? { marke_id: d.id } : d.art === 'skizze' ? { skizze_id: d.id } : { eintrag_id: d.id }, nein = (status, error) => ({ fehler: { status, error } });
+// Jede Zeile nennt alle drei Spalten: Mehrere auf einmal nimmt die Datenbank nur mit denselben Feldern.
+const spalte = d => ({ eintrag_id: null, marke_id: null, skizze_id: null, [d.art === 'marke' ? 'marke_id' : d.art === 'skizze' ? 'skizze_id' : 'eintrag_id']: d.id }), nein = (status, error) => ({ fehler: { status, error } });
 
 /** Das Buch ordnen, oder ein Thema der Person füllen (thema: id). → {fehler}, {laeuft: true} oder {neu, dazu}
  * @param {{sb: any, ich: string, sprache: string, thema?: string|null, secret: string, hole?: typeof fetch, verbrauch: (x: any) => Promise<unknown>, jetzt?: () => Date}} x */

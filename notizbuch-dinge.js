@@ -47,7 +47,7 @@ function neu({sb,ich,V,melde:sag=()=>{}}){
   const inThema=id=>new Set([...zu].filter(([,m])=>m.get(id)===false).map(([d])=>d)),themenVon=id=>[...zu.get(id)||[]].filter(([,raus])=>!raus).map(([t])=>themen.get(t)).filter(t=>t&&!t.aufgeloest);
   // Wo zuletzt etwas dazukam, steht oben; ein leeres bleibt nur stehen, wenn die Person es angelegt hat.
   function themenListe(){const l=liste();return [...themen.values()].filter(t=>!t.aufgeloest).map(t=>{const x=inThema(t.id),dinge=l.filter(d=>x.has(d.id));return {...t,dinge,am:dinge[0]?.am||t.created_at}}).filter(t=>t.dinge.length||t.von==='ich').sort((a,b)=>s(b.am).localeCompare(s(a.am)))}
-  const spalte=d=>d.art==='marke'?{marke_id:d.id}:d.art==='skizze'?{skizze_id:d.id}:{eintrag_id:d.id};
+  const spalte=d=>({eintrag_id:null,marke_id:null,skizze_id:null,[d.art==='marke'?'marke_id':d.art==='skizze'?'skizze_id':'eintrag_id']:d.id}); // alle drei in jeder Zeile: sonst nimmt die Datenbank mehrere auf einmal nicht an
   async function setze(tid,d,raus){const z={thema_id:tid,ding:d.id,person:ich,...spalte(d),von:'ich',raus};muss(await T('zuordnung').upsert(z,{onConflict:'thema_id,ding'}).select('ding'));lege(tid,d.id,raus)}
   async function themaNeu(name,satz=''){const t=muss(await T('themen').insert({person:ich,name:s(name).trim().slice(0,80),satz:s(satz).trim().slice(0,400),von:'ich',fest:true}).select(THEMA).single());themen.set(t.id,t);return t}
   async function themaAendern(id,x){const t=muss(await T('themen').update({...x,fest:true}).eq('id',id).select(THEMA).maybeSingle());if(t)themen.set(id,t);return t}
