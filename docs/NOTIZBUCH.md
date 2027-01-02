@@ -9,7 +9,16 @@ Das Notizbuch eines Projekts ist ein anderes. Es steht im Projekt unter «Leitid
 - **Lesen** zeigt die Texte mit Autor, Jahr und Lesezeit. Was Sie angefangen haben, steht oben unter «Weiterlesen» und öffnet sich dort, wo Sie aufgehört haben, auch auf einem anderen Gerät.
 - Das **Lesezeichen** legt einen Text unter «Für später». Am Ende eines Textes legt «Als gelesen ablegen» ihn unter «Gelesen».
 - **Aa** macht die Schrift größer oder kleiner und wechselt zwischen Grotesk und Antiqua.
+- **Sprache:** Viele Texte gibt es auf Deutsch, Spanisch und Englisch. Was Sie über der Liste oder über einem Text wählen, gilt für alle Texte und auf allen Ihren Geräten; fehlt eine Sprache, steht der Text in seiner eigenen.
+- **Zusammenfassen** lässt Sofia das Wesentliche in wenigen Zeilen sagen, mit den Absätzen, die sich ganz zu lesen lohnen.
+- Hat jemand aus dem Büro einen Text vorgeschlagen, steht der Name mit dem Grund darunter, und ob jemand darin eine Stelle zeigt.
 - Am Telefon verschwinden beim Weiterblättern die Leisten; ein Stück zurück, und sie sind wieder da.
+
+## Lektüren der KI
+
+Manche Texte tragen den Vermerk **Lektüre der KI**. Das ist eine genaue Lesart eines Autors nach seinen eigenen Texten: was er sagt, was er nicht sagt, wo sein Argument schwach ist und was daraus für ein Haus folgt. Es sind nicht seine Worte. Die Quellen stehen am Ende, mit Links zu den Originalen. Wo Lektüre und Quelle auseinandergehen, gilt die Quelle.
+
+Andere Texte sind von der KI übersetzt; das steht unter dem Titel, mit dem Weg zum Original.
 
 ## Markieren und kommentieren
 
@@ -20,6 +29,8 @@ Eine Stelle auswählen, mit der Maus oder am Telefon mit langem Drücken. Darüb
 - **Sofia fragen:** nimmt die Stelle mit ins Gespräch.
 
 Ein Klick auf eine Markierung öffnet sie wieder: weiterschreiben, entfernen oder **Im Büro zeigen**. Dann sehen alle diese eine Stelle mit Ihrem Namen und Ihrem Kommentar, bis Sie es zurücknehmen. Wer lieber ohne fremde Stellen liest, schaltet sie unter **Aa** ab.
+
+Haben Sie auf Spanisch markiert und lesen auf Deutsch weiter, steht ein gelber Strich neben demselben Absatz. Ein Klick darauf zeigt die Stelle in ihrer Sprache, mit Ihrem Kommentar.
 
 Alles sichert sich sofort und steht gleich darauf auf Ihren anderen Geräten. Ohne Netz bleibt es auf dem Gerät und geht hinaus, sobald es wieder Netz hat.
 
@@ -45,8 +56,8 @@ Oben schreiben oder sprechen Sie einen Gedanken hinein, der zu keinem Text gehö
 
 Auch Ihr eigener Assistent im Office kennt das Notizbuch, wenn Sie danach fragen:
 
-- «Was hatte ich bei Loos über Material markiert?» Er nennt die Stelle mit Link und sagt dazu, was Sie daneben geschrieben haben.
-- «Was gibt es zu lesen über Türen?» Er sucht auch im Wortlaut der Texte.
+- «Was hatte ich bei Agnes Martin über Ablenkung markiert?» Er nennt die Stelle mit Link und sagt dazu, was Sie daneben geschrieben haben.
+- «Was gibt es zu lesen über Türen?» Er sucht auch im Wortlaut der Texte, in allen Sprachen.
 - «Schreib in mein Notizbuch: …» Er legt den Gedanken in Ihren Worten bereit; nach Ihrer Bestätigung steht er unter **Buch**.
 
 Von sich aus schlägt er dort nicht nach, und in ein Projekt, eine Aufgabe oder eine Nachricht kommt nichts davon, solange Sie es nicht wollen.
@@ -56,7 +67,9 @@ Von sich aus schlägt er dort nicht nach, und in ein Projekt, eine Aufgabe oder 
 **Text hinzufügen** nimmt eine PDF, ein Word-Dokument, eine Textdatei oder eingefügten Text. Aus einer PDF wird fließender Text: Kopfzeilen und Seitenzahlen fallen weg, getrennte Wörter werden wieder eins. Bitte kurz durchsehen. Eine eingescannte PDF braucht vorher eine Texterkennung.
 
 - **Nur für mich:** Den Text sehen nur Sie. Hierher gehört, was geschützt ist und wofür das Büro keine Erlaubnis hat.
-- **Für das Büro:** Alle können ihn lesen. «Warum lesen?» steht als Ihre Empfehlung über dem Text.
+- **Für das Büro:** Alle können ihn lesen. Schreiben Sie bei «Warum lesen?» einen Satz dazu: Er steht mit Ihrem Namen in der Liste und über dem Text. Auch eigene Aufsätze sind hier richtig.
+
+Die Sprache erkennt das Office; unter «Sprache und Herkunft» lässt sie sich ändern.
 
 Unter **⋯** lässt sich ein eigener Text bearbeiten, dem Büro geben oder löschen. Ein Text des Büros kommt ins Archiv statt gelöscht zu werden; Markierungen darin bleiben im Buch der anderen erhalten.
 

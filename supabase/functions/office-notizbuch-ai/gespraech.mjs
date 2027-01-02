@@ -9,14 +9,15 @@ const schritt = x => new TextEncoder().encode('data: ' + JSON.stringify(x) + '\n
 export async function frage({ sb, ich, f, secret, hole = fetch, verbrauch, frist = 110000 }) {
   // Der Text, was die Person festgehalten hat und das Gespräch bisher, in einem Zug.
   const leer = Promise.resolve({ data: null, error: null }), hat = f.text || '00000000-0000-0000-0000-000000000000';
-  const [text, hier, sonst, gedanken, verlauf] = await Promise.all([
-    f.text ? sb.from('office_notizbuch_texte').select('id,titel,autor,jahr,art,inhalt').eq('id', f.text).maybeSingle() : leer,
+  const [text, fassung, hier, sonst, gedanken, verlauf] = await Promise.all([
+    f.text ? sb.from('office_notizbuch_texte').select('id,titel,autor,jahr,art,ki,sprache,inhalt').eq('id', f.text).maybeSingle() : leer,
+    f.text && f.sprache ? sb.from('office_notizbuch_fassungen').select('sprache,titel,inhalt').eq('text_id', f.text).eq('sprache', f.sprache).maybeSingle() : leer,
     f.text ? sb.from('office_notizbuch_marken').select('stellen,zitat,kommentar').eq('person', ich).eq('text_id', f.text).order('created_at', { ascending: false }).limit(60) : leer,
     sb.from('office_notizbuch_marken').select('zitat,kommentar,text:office_notizbuch_texte(titel,autor)').eq('person', ich).neq('text_id', hat).order('created_at', { ascending: false }).limit(30),
     sb.from('office_notizbuch_eintraege').select('inhalt,am').eq('person', ich).in('art', ['text', 'sprache']).order('am', { ascending: false }).limit(12),
     sb.from('office_notizbuch_nachrichten').select('wer,inhalt,dazu,kennung').eq('gespraech_id', f.gespraech).order('nr', { ascending: false }).limit(GRENZE.verlauf + 2)
   ]);
-  if (text.error || hier.error || sonst.error || gedanken.error || verlauf.error) return nein(503, 'notebook_unavailable');
+  if (text.error || fassung.error || hier.error || sonst.error || gedanken.error || verlauf.error) return nein(503, 'notebook_unavailable');
   if (f.text && !text.data) return nein(403, 'no_access');
   // Dieselbe Frage noch einmal, weil die Verbindung riss: Die Antwort gibt es schon.
   const alt = [...(verlauf.data || [])].reverse(), da = alt.find(m => m.wer === 'sofia' && m.kennung === f.kennung);
@@ -29,7 +30,8 @@ export async function frage({ sb, ich, f, secret, hole = fetch, verbrauch, frist
   const q = g.error ? g : await sb.from('office_notizbuch_nachrichten').upsert({ gespraech_id: f.gespraech, kennung: f.kennung, wer: 'ich', inhalt: f.frage, dazu: f.stelle }, { onConflict: 'gespraech_id,kennung,wer', ignoreDuplicates: true });
   if (q.error) { console.error('Office notebook question not stored', String(q.error.code || '')); return nein(503, 'notebook_unavailable') }
 
-  const teil = text.data ? textTeil(text.data, { absatz: f.stelle?.stellen[0].a ?? f.absatz, frage: f.frage }) : null;
+  // Gelesen wird in einer anderen Sprache: Dann spricht Sofia über diese Fassung.
+  const liest = text.data && { ...text.data, original: text.data.sprache, ...(fassung.data || {}) }, teil = liest ? textTeil(liest, { absatz: f.stelle?.stellen[0].a ?? f.absatz, frage: f.frage }) : null;
   const notizen = festgehalten({ hier: hier.data || [], sonst: (sonst.data || []).map(m => ({ ...m, ...(m.text || {}) })), gedanken: gedanken.data || [] });
   const abbruch = new AbortController(), uhr = setTimeout(() => abbruch.abort(), frist); let r;
   try {

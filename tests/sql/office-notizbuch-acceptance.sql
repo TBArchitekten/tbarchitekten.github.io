@@ -1,4 +1,4 @@
--- Abnahme · Notizbuch, «Lesen» (Migration 20270102130000_office_notizbuch_lesen.sql).
+-- Abnahme · Notizbuch, «Lesen» (Migrationen 20270102130000_office_notizbuch_lesen.sql und 20270102140000_office_notizbuch_sprachen.sql).
 -- Erfundene Personen; alles läuft in einer Transaktion, die am Ende zurückgerollt wird. A = Mitglied, B = Kollegin, C = Admin, D = kein Office-Mitglied, S = der Dienst.
 -- Geprüft wird: Einen Text des Büros lesen alle, ändern die Person, die ihn anlegte, und ein Admin; ein eigener bleibt eigen. Markierungen, Stand, Buch und Gespräche
 -- sieht nur die Person selbst, auch kein Admin und nicht der Dienst; zeigen kann sie nur selbst, und nur in einem Text des Büros.
@@ -112,5 +112,78 @@ begin
 
   if r <> erwartet then raise exception E'Notizbuch weicht ab:\n%\nerwartet:\n%', r, erwartet; end if;
   raise notice 'Notizbuch: %', r;
+end $test$;
+-- Fassungen in anderen Sprachen: Wer den Text liest, liest sie; ändern nur, wer sie anlegte, wem der Text gehört, und im Büro ein Admin.
+do $test$
+declare
+  r text := ''; n int;
+  a constant uuid := 'a9000000-0000-4000-8000-00000000000a'; b constant uuid := 'b9000000-0000-4000-8000-00000000000b'; c constant uuid := 'c9000000-0000-4000-8000-00000000000c'; d constant uuid := 'd9000000-0000-4000-8000-00000000000d';
+  buero constant uuid := 'e9000000-0000-4000-8000-000000000011'; mein constant uuid := 'e9000000-0000-4000-8000-000000000012'; wird constant uuid := 'e9000000-0000-4000-8000-000000000013';
+  erwartet constant text := 'A_fassungen=2; A_eigene_Sprache=verweigert; A_Sprache_falsch=verweigert; A_zu=ja; A_marke=1; A_marke_falsch=verweigert; A_entsteht=1; '
+    || 'B_liest=1; B_eigener_Text=0; B_uebersetzt=1; B_fuer_andere=verweigert; B_heimlich=verweigert; B_zu_entstehendem=verweigert; B_aendert=0; B_entfernt=0; '
+    || 'A_aendert_von_B=1; A_bleibt_von_B=ja; C_aendert=1; C_eigener_Text=0; D_liest=0; S=verweigert; Anon=verweigert; A_veraltet=ja; A_wieder_neu=ja; weg=0; ';
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub',a,'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  insert into public.office_notizbuch_texte(id,titel,art,inhalt,created_by) values (buero,'Vom Fenster','original',E'Ein Fenster.\n\nNoch eines.',a);
+  insert into public.office_notizbuch_texte(id,eigen,titel,inhalt,created_by) values (mein,a,'Mein Aufsatz','Nur für mich.',a);
+  insert into public.office_notizbuch_fassungen(text_id,sprache,titel,inhalt,created_by) values (buero,'es','De la ventana',E'Una ventana.\n\nOtra más.',a), (mein,'es','Mi ensayo','Solo para mí.',a);
+  get diagnostics n = row_count; r := r || 'A_fassungen=' || n || '; ';
+  begin insert into public.office_notizbuch_fassungen(text_id,sprache,titel,inhalt,created_by) values (buero,'de','Vom Fenster','x',a); r := r || 'A_eigene_Sprache=ERLAUBT(FEHLER); '; exception when check_violation then r := r || 'A_eigene_Sprache=verweigert; '; end;
+  begin insert into public.office_notizbuch_fassungen(text_id,sprache,titel,inhalt,created_by) values (buero,'Spanisch','x','x',a); r := r || 'A_Sprache_falsch=ERLAUBT(FEHLER); '; exception when check_violation then r := r || 'A_Sprache_falsch=verweigert; '; end;
+  r := r || 'A_zu=' || case when (select f.zu = t.inhalt_md5 and f.zu <> '' from public.office_notizbuch_fassungen f join public.office_notizbuch_texte t on t.id = f.text_id where f.text_id = buero and f.sprache = 'es') then 'ja' else 'nein' end || '; ';
+  insert into public.office_notizbuch_marken(id,text_id,stellen,zitat,sprache) values (gen_random_uuid(),buero,'[{"a":1,"v":0,"b":4}]','Otra','es'); get diagnostics n = row_count; r := r || 'A_marke=' || n || '; ';
+  begin insert into public.office_notizbuch_marken(id,text_id,stellen,zitat,sprache) values (gen_random_uuid(),buero,'[{"a":1,"v":0,"b":4}]','Otra','ES'); r := r || 'A_marke_falsch=ERLAUBT(FEHLER); '; exception when check_violation then r := r || 'A_marke_falsch=verweigert; '; end;
+  insert into public.office_notizbuch_texte(id,titel,art,inhalt,ki,entsteht,created_by) values (wird,'Über Türen','einfuehrung','Wunsch: Türen',true,'{"seit":"2027-01-02T10:00:00Z"}',a); get diagnostics n = row_count; r := r || 'A_entsteht=' || n || '; ';
+  execute 'reset role';
+
+  perform set_config('request.jwt.claims', json_build_object('sub',b,'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  select count(*) into n from public.office_notizbuch_fassungen where text_id in (buero,mein); r := r || 'B_liest=' || n || '; ';
+  select count(*) into n from public.office_notizbuch_fassungen where text_id = mein; r := r || 'B_eigener_Text=' || n || '; ';
+  insert into public.office_notizbuch_fassungen(text_id,sprache,titel,inhalt,created_by) values (buero,'en','On the Window',E'A window.\n\nAnother.',b); get diagnostics n = row_count; r := r || 'B_uebersetzt=' || n || '; ';
+  begin insert into public.office_notizbuch_fassungen(text_id,sprache,titel,inhalt,created_by) values (buero,'it','Della finestra','x',a); r := r || 'B_fuer_andere=ERLAUBT(FEHLER); '; exception when insufficient_privilege then r := r || 'B_fuer_andere=verweigert; '; end;
+  begin insert into public.office_notizbuch_fassungen(text_id,sprache,titel,inhalt,created_by) values (mein,'en','x','x',b); r := r || 'B_heimlich=ERLAUBT(FEHLER); '; exception when insufficient_privilege then r := r || 'B_heimlich=verweigert; '; end;
+  begin insert into public.office_notizbuch_fassungen(text_id,sprache,titel,inhalt,created_by) values (wird,'en','x','x',b); r := r || 'B_zu_entstehendem=ERLAUBT(FEHLER); '; exception when insufficient_privilege then r := r || 'B_zu_entstehendem=verweigert; '; end;
+  update public.office_notizbuch_fassungen set titel = 'anders' where text_id = buero and sprache = 'es'; get diagnostics n = row_count; r := r || 'B_aendert=' || n || '; ';
+  delete from public.office_notizbuch_fassungen where text_id = buero and sprache = 'es'; get diagnostics n = row_count; r := r || 'B_entfernt=' || n || '; ';
+  execute 'reset role';
+
+  perform set_config('request.jwt.claims', json_build_object('sub',a,'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  update public.office_notizbuch_fassungen set titel = 'Of the Window' where text_id = buero and sprache = 'en'; get diagnostics n = row_count; r := r || 'A_aendert_von_B=' || n || '; ';
+  r := r || 'A_bleibt_von_B=' || case when (select created_by = b from public.office_notizbuch_fassungen where text_id = buero and sprache = 'en') then 'ja' else 'nein' end || '; ';
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub',c,'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  update public.office_notizbuch_fassungen set kurz = 'Sobre la ventana' where text_id = buero and sprache = 'es'; get diagnostics n = row_count; r := r || 'C_aendert=' || n || '; ';
+  select count(*) into n from public.office_notizbuch_fassungen where text_id = mein; r := r || 'C_eigener_Text=' || n || '; ';
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub',d,'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  select count(*) into n from public.office_notizbuch_fassungen; r := r || 'D_liest=' || n || '; ';
+  execute 'reset role';
+  perform set_config('request.jwt.claims', '{}', true);
+  execute 'set local role service_role';
+  begin perform count(*) from public.office_notizbuch_fassungen; r := r || 'S=ERLAUBT(FEHLER); '; exception when insufficient_privilege then r := r || 'S=verweigert; '; end;
+  execute 'reset role';
+  execute 'set local role anon';
+  begin perform count(*) from public.office_notizbuch_fassungen; r := r || 'Anon=ERLAUBT(FEHLER); '; exception when insufficient_privilege then r := r || 'Anon=verweigert; '; end;
+  execute 'reset role';
+
+  -- Ändert sich der Text, gehört die Fassung zum alten Stand, bis jemand sie neu schreibt.
+  perform set_config('request.jwt.claims', json_build_object('sub',a,'role','authenticated')::text, true);
+  execute 'set local role authenticated';
+  update public.office_notizbuch_texte set inhalt = E'Ein Fenster.\n\nUnd noch eines.' where id = buero;
+  update public.office_notizbuch_fassungen set kurz = 'nur die Zeile darüber' where text_id = buero and sprache = 'es';
+  r := r || 'A_veraltet=' || case when (select f.zu <> t.inhalt_md5 from public.office_notizbuch_fassungen f join public.office_notizbuch_texte t on t.id = f.text_id where f.text_id = buero and f.sprache = 'es') then 'ja' else 'nein' end || '; ';
+  update public.office_notizbuch_fassungen set inhalt = E'Una ventana.\n\nY otra más.' where text_id = buero and sprache = 'es';
+  r := r || 'A_wieder_neu=' || case when (select f.zu = t.inhalt_md5 from public.office_notizbuch_fassungen f join public.office_notizbuch_texte t on t.id = f.text_id where f.text_id = buero and f.sprache = 'es') then 'ja' else 'nein' end || '; ';
+  delete from public.office_notizbuch_texte where id = mein;
+  execute 'reset role';
+  select count(*) into n from public.office_notizbuch_fassungen where text_id = mein; r := r || 'weg=' || n || '; ';
+
+  if r <> erwartet then raise exception E'Fassungen weichen ab:\n%\nerwartet:\n%', r, erwartet; end if;
+  raise notice 'Fassungen: %', r;
 end $test$;
 rollback;

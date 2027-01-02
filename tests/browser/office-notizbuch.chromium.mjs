@@ -37,6 +37,26 @@ Und am Ende bleibt ein Gedanke übrig, der sich nicht beweisen lässt: Man erinn
 const lang=n=>Array.from({length:n},(_,i)=>'Absatz '+(i+1)+': Über Wände, Licht und Maß lässt sich lange schreiben, und dieser Satz tut es noch einmal, damit eine Seite voll wird und jemand darin weiterblättern kann.').join('\n\n');
 const TEXTE=[{id:id(1),titel:'Die Schwelle',autor:'Clara Vorbild',jahr:'1911',inhalt:SCHWELLE,kurz:'Warum eine Tür eine Frage der Wand ist.',warum:'Kurz und genau das, worüber wir beim Eingang reden.',quelle:'Zeitschrift für Baukunst, Heft 3',quelle_url:'https://archiv.example/schwelle'},
   {id:id(2),titel:'Vom langen Gehen',autor:'Emil Muster',jahr:'1924',inhalt:lang(90),created_at:'2027-01-01T08:00:00Z'},{id:id(3),titel:'Licht von oben',autor:'',art:'einfuehrung',inhalt:lang(4),kurz:'Eine Einführung in drei Minuten.',created_at:'2026-12-30T08:00:00Z'}];
+// Derselbe Text auf Spanisch: Absatz für Absatz, sonst säßen Markierungen und Verweise daneben.
+const UMBRAL=`Una puerta nunca es solo un agujero en la pared. Es el lugar donde una pared admite que al otro lado sigue algo.
+
+## La profundidad
+
+Quien atraviesa una pared fina apenas lo nota. Quien atraviesa una pared *profunda* está por un instante en ninguna parte: ya no fuera y todavía no dentro. Ese instante es el umbral.
+
+No se puede dibujar, solo medir: en pasos, en luz, en el frescor de la piedra en la mano.
+
+> Una casa no empieza en su puerta, sino en el punto donde uno camina más despacio.
+
+## Lo que se sigue
+
+Por eso la pregunta por la puerta es una pregunta por la pared. Una pared fina separa, una pared profunda une.
+
+- Un banco en el derrame convierte el paso en un lugar.
+- Un techo bajo antes de un cuarto alto hace más alto el cuarto.
+
+Y al final queda un pensamiento que no se puede demostrar: uno recuerda las casas por sus umbrales.`;
+const FASSUNGEN=[{text_id:id(1),sprache:'es',titel:'El umbral',kurz:'Por qué una puerta es una pregunta por la pared.',warum:'Breve, y justo lo que hablamos de la entrada.',inhalt:UMBRAL,ki:true}];
 const TELEFON={viewport:{width:390,height:844},hasTouch:true,isMobile:true};
 // Sofia antwortet in Stücken; was gefragt wurde, steht in fragen.
 function sofia(server,{antwort='Clara Vorbild meint die Tiefe der Wand: Wer hindurchgeht, ist «nirgends» [[3]].\n\nFür einen Eingang hieße das: erst niedrig, dann hoch [[9]].',quellen=[],bricht=0}={}){
@@ -64,7 +84,7 @@ const foto=(page,name)=>FOTOS?page.screenshot({path:path.join(FOTOS,name+'.png')
 
 test('Die Liste zeigt die Texte mit Lesezeit, «Für später» merkt sich das Konto',async()=>{
   const server=neuerServer({texte:TEXTE,mitglieder:MITGLIEDER}),a=await geraet(server);
-  assert.deepEqual(await a.page.$$eval('.nb-text h3',l=>l.map(x=>x.textContent)),['Die Schwelle','Vom langen Gehen','Licht von oben']);assert.match(await a.page.locator('.nb-text').first().innerText(),/Clara Vorbild, 1911 · Originaltext · 1 Minute/);
+  assert.deepEqual(await a.page.$$eval('.nb-text h3',l=>l.map(x=>x.textContent)),['Die Schwelle','Vom langen Gehen','Licht von oben']);assert.match(await a.page.locator('.nb-text').first().innerText(),/Clara Vorbild, 1911 · Originaltext · 1\sMinute/);
   await foto(a.page,'1-liste');await a.page.getByRole('button',{name:'Für später: Licht von oben'}).click();await bis(()=>server.DB.office_notizbuch_stand.some(z=>z.text_id===id(3)&&z.spaeter&&z.person===ICH),'gesichert');
   const b=await geraet(server,{telefon:true});await b.page.getByRole('button',{name:'Für später · 1'}).click();assert.deepEqual(await b.page.$$eval('.nb-text h3',l=>l.map(x=>x.textContent)),['Licht von oben']);await foto(b.page,'1-liste-telefon');
   assert.deepEqual([...a.fehler,...b.fehler],[]);await a.zu();await b.zu();
@@ -165,7 +185,7 @@ test('Einen Text hinzufügen: nur für mich, dann dem Büro geben; Markierungen 
   await a.page.setInputFiles('[data-ablage] input',{name:'Über_das_Dach.md',mimeType:'text/markdown',buffer:Buffer.from('## Über das Dach\n\nEin Dach ist die erste Fassade, die der Regen sieht.\n\nDer Rest folgt daraus.')});await bis(async()=>await a.page.locator('[name=titel]').inputValue()==='Über das Dach','Titel aus der Datei');
   await foto(a.page,'6-hinzufuegen');await a.page.getByRole('button',{name:'Hinzufügen',exact:true}).click();await a.page.waitForSelector('.nb-inhalt');const neu=server.DB.office_notizbuch_texte.at(-1);assert.equal(neu.eigen,ICH);const bruno=await geraet(server,{ich:BRUNO});assert.equal(await bruno.page.getByText('Über das Dach').count(),0);
   await waehle(a.page,'die erste Fassade');await a.page.waitForSelector('.nb-wahl:not([hidden])');await knopf(a.page,'Markieren');await a.page.getByRole('button',{name:'Mehr'}).click();await a.page.getByRole('menuitem',{name:'Text bearbeiten'}).click();const t=a.page.locator('[name=inhalt]');await t.fill('Davor steht jetzt ein neuer Absatz.\n\n'+await t.inputValue());await a.page.getByRole('button',{name:'Speichern'}).click();await bis(async()=>(await a.page.locator('.nb-absatz').count())===3,'neue Fassung');assert.deepEqual(await marken(a.page),['die erste Fassade']);
-  await a.page.getByRole('button',{name:'Mehr'}).click();await a.page.getByRole('menuitem',{name:'Dem Büro geben'}).click();await a.page.getByRole('button',{name:'Dem Büro geben'}).click();await bis(()=>neu.eigen===null,'gegeben');await bruno.page.reload();await bruno.page.waitForSelector('.nb-text');assert.equal(await bruno.page.getByRole('heading',{name:'Über das Dach'}).count(),1);
+  await a.page.getByRole('button',{name:'Mehr'}).click();await a.page.getByRole('menuitem',{name:'Dem Büro geben'}).click();await a.page.getByRole('textbox',{name:'Warum lesen? Ein Satz genügt'}).fill('Für die Dachterrasse.');await foto(a.page,'6-dem-buero-geben');await a.page.getByRole('button',{name:'Dem Büro geben'}).click();await bis(()=>neu.eigen===null,'gegeben');assert.equal(neu.warum,'Für die Dachterrasse.');await bruno.page.reload();await bruno.page.waitForSelector('.nb-text');assert.equal(await bruno.page.getByRole('heading',{name:'Über das Dach'}).count(),1);
   assert.deepEqual([...a.fehler,...bruno.fehler],[]);await a.zu();await bruno.zu();
 });
 
@@ -174,4 +194,32 @@ test('Aus einer PDF wird Lesetext',{skip:SAFARI&&'pdf-lib und pdf.js im Nachbau 
   ['Ein Raum hat ein Maß, das man nicht sieht, son-','dern geht. Wer es kennt, braucht keinen Meter-','stab mehr.'].forEach((t,i)=>p.drawText(t,{x:50,y:480-i*15,size:11,font:f}));p.drawText('Danach kommt ein zweiter Absatz.',{x:50,y:415,size:11,font:f});p.drawText('12',{x:205,y:25,size:9,font:f});
   const server=neuerServer({texte:TEXTE,mitglieder:MITGLIEDER}),a=await geraet(server);await a.page.getByRole('button',{name:'Text hinzufügen'}).click();await a.page.setInputFiles('[data-ablage] input',{name:'mass.pdf',mimeType:'application/pdf',buffer:Buffer.from(await doc.save())});
   await bis(async()=>await a.page.locator('[name=titel]').inputValue()==='Vom Maß der Dinge','gelesen',15000);assert.equal(await a.page.locator('[name=inhalt]').inputValue(),'Ein Raum hat ein Maß, das man nicht sieht, sondern geht. Wer es kennt, braucht keinen Meterstab mehr.\n\nDanach kommt ein zweiter Absatz.');assert.deepEqual(a.fehler,[]);await a.zu();
+});
+
+test('Die Sprache wählen: in der Liste und im Text, für alle Geräte; eine Markierung steht in jeder Sprache beim selben Absatz',async()=>{
+  const server=neuerServer({texte:TEXTE,fassungen:FASSUNGEN,mitglieder:MITGLIEDER}),a=await geraet(server),titel=p=>p.$$eval('.nb-text h3',l=>l.map(x=>x.textContent));
+  assert.deepEqual(await a.page.$$eval('.nb-sprachen button',l=>l.map(x=>x.textContent+(x.getAttribute('aria-pressed')==='true'?'*':''))),['Deutsch*','Español']);await a.page.getByRole('button',{name:'Español'}).click();
+  assert.deepEqual(await titel(a.page),['El umbral','Vom langen Gehen','Licht von oben'],'wo es keine spanische Fassung gibt, bleibt der Titel');await bis(()=>server.DB.office_einstellungen.some(z=>z.user_id===ICH&&z.schluessel==='notizbuch'&&z.wert.sprache==='es'),'gemerkt');await foto(a.page,'7-liste-spanisch');
+  await a.page.locator('.nb-text a').first().click();await a.page.waitForSelector('.nb-inhalt[lang="es"]');assert.match(await a.page.locator('.nb-hinweis').innerText(),/^Von der KI übersetzt\. Zum Original$/);
+  await waehle(a.page,'una pared profunda une');await a.page.waitForSelector('.nb-wahl:not([hidden])');await knopf(a.page,'Kommentieren');await a.page.locator('.nb-karte textarea').fill('Para la casa de la ladera.');await a.page.keyboard.press('Control+Enter');await bis(()=>server.DB.office_notizbuch_marken[0]?.kommentar,'gesichert');
+  assert.deepEqual(server.DB.office_notizbuch_marken.map(m=>[m.sprache,m.zitat,m.stellen[0].a]),[['es','una pared profunda une',6]]);await a.page.mouse.move(5,5);await foto(a.page,'7-leser-spanisch');
+  // Auf Deutsch stehen dort andere Worte: ein Strich neben dem Absatz, der Kommentar daneben, und die Karte zeigt, was auf Spanisch markiert ist.
+  await a.page.locator('.nb-titel').getByRole('button',{name:'Deutsch'}).click();await a.page.waitForSelector('.nb-inhalt[lang="de"]');assert.deepEqual(await marken(a.page),[]);assert.equal(await a.page.locator('.nb-absatz[data-nr="6"] .nb-strich').count(),1);assert.equal(await a.page.locator('.nb-strich').count(),1);
+  await a.page.evaluate(()=>scrollTo(0,0));await a.page.locator('.nb-strich').click();assert.match((await a.page.locator('.nb-karte').innerText()).replace(/\s+/g,' '),/Auf Español markiert una pared profunda une/);assert.equal(await a.page.locator('.nb-karte textarea').inputValue(),'Para la casa de la ladera.');await foto(a.page,'7-karte-andere-sprache');await a.page.locator('.nb-karte [data-zu]').click();
+  await waehle(a.page,'Eine dünne Wand trennt');await a.page.waitForSelector('.nb-wahl:not([hidden])');await knopf(a.page,'Markieren');await bis(()=>server.DB.office_notizbuch_marken.length===2,'zwei Markierungen, eine je Sprache');assert.equal(server.DB.office_notizbuch_marken.find(m=>m.zitat==='Eine dünne Wand trennt').sprache,null);
+  // Das Telefon kennt die Wahl; aus dem Buch geht es an die Stelle, in der Sprache, in der sie markiert ist.
+  const b=await geraet(server,{telefon:true,adresse:'?ansicht=buch'});await b.page.locator('.nb-aus a',{hasText:'una pared profunda une'}).tap();await b.page.waitForSelector('.nb-inhalt[lang="es"]');assert.deepEqual(await marken(b.page),['una pared profunda une']);await b.page.waitForTimeout(400);await foto(b.page,'7-leser-telefon');
+  await b.page.getByRole('button',{name:'‹ Lesen'}).tap();await b.page.waitForSelector('.nb-text');assert.deepEqual(await titel(b.page),['Die Schwelle','Vom langen Gehen','Licht von oben'],'gewählt ist seit eben wieder Deutsch');assert.deepEqual([...a.fehler,...b.fehler],[]);await a.zu();await b.zu();
+});
+
+test('Wer einen Text vorschlägt und warum, steht in der Liste, und wer darin etwas zeigt; eine Lektüre der KI ist als solche zu erkennen',async()=>{
+  const server=neuerServer({texte:[{...TEXTE[0],created_by:BRUNO},{...TEXTE[2],created_by:null,ki:true,autor:'Clara Vorbild',jahr:'1911'},{...TEXTE[1],created_by:ICH}],mitglieder:MITGLIEDER}),bruno=await geraet(server,{ich:BRUNO,adresse:'?text='+id(1)});
+  await waehle(bruno.page,'eine tiefe Wand verbindet');await bruno.page.waitForSelector('.nb-wahl:not([hidden])');await knopf(bruno.page,'Kommentieren');await bruno.page.locator('.nb-karte').getByRole('button',{name:'Im Büro zeigen'}).click();await bis(()=>server.DB.office_notizbuch_marken[0]?.geteilt,'gezeigt');await bruno.zu();
+  const a=await geraet(server),t=await a.page.$$eval('.nb-text',l=>l.map(x=>x.innerText.replace(/\s+/g,' ')));assert.match(t[0],/Bruno schlägt vor: Kurz und genau das, worüber wir beim Eingang reden\. Bruno zeigt 1 Stelle$/);assert.match(t[1],/Von Ihnen vorgeschlagen$/);
+  assert.match(t[2],/^Licht von oben Über Clara Vorbild · Lektüre der KI · 1\sMinute/);assert.ok(!/vorgeschlagen|schlägt vor/.test(t[2]));await foto(a.page,'8-vorschlaege');await a.page.getByText('Licht von oben').click();await a.page.waitForSelector('.nb-inhalt');assert.match(await a.page.locator('.nb-ende').innerText(),/hat die KI des Office geschrieben, nach den Quellen am Ende/);assert.deepEqual(a.fehler,[]);await a.zu();
+});
+
+test('«Zusammenfassen» fragt Sofia, in der Sprache, in der man liest',async()=>{
+  const server=neuerServer({texte:TEXTE,fassungen:FASSUNGEN,mitglieder:MITGLIEDER}),s=sofia(server),a=await geraet(server,{adresse:'?text='+id(1)+'&sprache=es',s});await a.page.getByRole('button',{name:'Zusammenfassen'}).click();await bis(()=>s.fragen.length===1,'gefragt');
+  assert.deepEqual([s.fragen[0].sprache,s.fragen[0].text_id,s.fragen[0].stelle],['es',id(1),null]);assert.match(s.fragen[0].frage,/^Resúmeme el texto/);await a.page.waitForSelector('.nb-bezug');await a.page.getByRole('button',{name:'Neues Gespräch'}).click();assert.match(await a.page.locator('.ns-leer').innerText(),/¿Qué se puede objetar\?/);assert.deepEqual(a.fehler,[]);await a.zu();
 });

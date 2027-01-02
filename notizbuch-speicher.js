@@ -3,15 +3,15 @@
    geht hinaus, sobald es geht; was noch wartet, liegt über dem, was vom Server kommt. Tabellen: office_notizbuch_*. window.TBA_NOTIZBUCH_SPEICHER. */
 (()=>{
 'use strict';
-const T='office_notizbuch_',s=v=>v===undefined||v===null?'':String(v),KOPF='id,eigen,titel,autor,jahr,art,kurz,warum,woerter,quelle,quelle_url,archiviert,created_by,created_at,updated_at';
-const MARKE='id,person,text_id,stellen,zitat,kommentar,geteilt,created_at,updated_at',EINTRAG='id,art,inhalt,daten,am,updated_at',STAND='text_id,absatz,anteil,spaeter,gelesen_am,zuletzt_am';
+const T='office_notizbuch_',s=v=>v===undefined||v===null?'':String(v),KOPF='id,eigen,titel,autor,jahr,art,kurz,warum,woerter,quelle,quelle_url,archiviert,created_by,created_at,updated_at,sprache,ki,entsteht,inhalt_md5';
+const FASSUNG='text_id,sprache,titel,kurz,warum,ki,zu,created_by',MARKE='id,person,text_id,sprache,stellen,zitat,kommentar,geteilt,created_at,updated_at',EINTRAG='id,art,inhalt,daten,am,updated_at',STAND='text_id,absatz,anteil,spaeter,gelesen_am,zuletzt_am';
 const neueId=()=>window.TBA_NETZ?.neueId?.()||crypto.randomUUID(),muss=r=>{if(r?.error)throw Object.assign(Error(r.error.message||s(r.error)),{code:r.error.code,riss:window.TBA_NETZ?.riss?.(r)});return r?.data};
 // Abgelehnt statt abgerissen: Ein zweiter Versuch ändert daran nichts.
 const ENDGUELTIG=/^(42501|23502|23503|23505|23514|22P02|PGRST\d+)$/;
 
 function neu({sb,ich,melde=()=>{}}){
-  const texte=new Map(),marken=new Map(),andere=new Map(),stand=new Map(),eintraege=new Map(),inhalte=new Map(),LADE='tba-notizbuch-offen:'+ich;
-  let offen=new Map(),laeuft=null,wieder=0,warte=1500,kanal=null,verbunden=false,zu=false,zustand='';
+  const texte=new Map(),marken=new Map(),andere=new Map(),stand=new Map(),eintraege=new Map(),inhalte=new Map(),fassungen=new Map(),gezeigt=new Map(),SPRACHEN=window.TBA_NOTIZBUCH_KERN.SPRACHEN,LADE='tba-notizbuch-offen:'+ich;
+  let einstellung={},offen=new Map(),laeuft=null,wieder=0,warte=1500,kanal=null,verbunden=false,zu=false,zustand='';
   const sag=(art,text='')=>{if(zustand===art+text)return;zustand=art+text;melde('zustand',{art,text})};
   const OFFLINE='Keine Verbindung. Ihre Markierungen liegen sicher auf diesem Gerät.';
 
@@ -41,17 +41,32 @@ function neu({sb,ich,melde=()=>{}}){
   // ---------- Holen ----------
   const alle=f=>window.TBA_NETZ?.alle?window.TBA_NETZ.alle(f):f();
   const fuelle=(lager,zeilen,k,nur=()=>true)=>{const da=new Set(zeilen.map(k));for(const [id,z] of lager)if(nur(z)&&!da.has(id))lager.delete(id);for(const z of zeilen)lager.set(k(z),z)};
+  const inFassungen=l=>{for(const z of l){if(!fassungen.has(z.text_id))fassungen.set(z.text_id,new Map());fassungen.get(z.text_id).set(z.sprache,z)}};
   async function lade(){
-    const [t,m,e,st]=await Promise.all([alle(()=>sb.from('office_notizbuch_texte').select(KOPF).eq('archiviert',false).order('created_at',{ascending:false}).order('id')),
+    const [t,m,e,st,f,ein,g]=await Promise.all([alle(()=>sb.from('office_notizbuch_texte').select(KOPF).eq('archiviert',false).order('created_at',{ascending:false}).order('id')),
       alle(()=>sb.from('office_notizbuch_marken').select(MARKE).eq('person',ich).order('created_at',{ascending:false}).order('id')),
-      alle(()=>sb.from('office_notizbuch_eintraege').select(EINTRAG).eq('person',ich).order('am',{ascending:false}).order('id')),sb.from('office_notizbuch_stand').select(STAND).eq('person',ich)]);
-    fuelle(texte,muss(t),z=>z.id);fuelle(marken,muss(m),z=>z.id);fuelle(eintraege,muss(e),z=>z.id);fuelle(stand,muss(st),z=>z.text_id);
+      alle(()=>sb.from('office_notizbuch_eintraege').select(EINTRAG).eq('person',ich).order('am',{ascending:false}).order('id')),sb.from('office_notizbuch_stand').select(STAND).eq('person',ich),
+      alle(()=>sb.from('office_notizbuch_fassungen').select(FASSUNG).order('text_id').order('sprache')),sb.from('office_einstellungen').select('wert').eq('user_id',ich).eq('schluessel','notizbuch').maybeSingle(),
+      alle(()=>sb.from('office_notizbuch_marken').select('id,text_id,person').eq('geteilt',true).neq('person',ich).order('id'))]);
+    fuelle(texte,muss(t),z=>z.id);fuelle(marken,muss(m),z=>z.id);fuelle(eintraege,muss(e),z=>z.id);fuelle(stand,muss(st),z=>z.text_id);fassungen.clear();inFassungen(muss(f));einstellung=ein.data?.wert||{};
+    gezeigt.clear();for(const z of g.data||[]){if(!gezeigt.has(z.text_id))gezeigt.set(z.text_id,new Map());const je=gezeigt.get(z.text_id);je.set(z.person,(je.get(z.person)||0)+1)}
     for(const t of Object.keys(LAGER))drauf(t);if(offen.size)void sende();else sag('gesichert');
   }
+
+  // ---------- In welcher Sprache ----------
+  /* Einmal gewählt, gilt es für alle Texte und auf allen Geräten (office_einstellungen). Gibt es einen Text darin nicht, steht er in seiner eigenen. */
+  const sprache=()=>SPRACHEN[einstellung.sprache]?einstellung.sprache:SPRACHEN[s(navigator.language).slice(0,2)]?navigator.language.slice(0,2):'de';
+  function setzeSprache(k){if(!SPRACHEN[k]||einstellung.sprache===k)return;einstellung={...einstellung,sprache:k};void sb.from('office_einstellungen').upsert({user_id:ich,schluessel:'notizbuch',wert:einstellung},{onConflict:'user_id,schluessel'}).then(r=>{if(r.error)console.warn('Sprache merken',r.error.message)})}
+  const zeigt=(t,k=sprache())=>t.sprache!==k&&fassungen.get(t.id)?.has(k)?k:t.sprache;
+  // Titel, Zeile und Empfehlung, wie sie in dieser Sprache heißen; original ist die eigene Sprache des Textes.
+  function kopf(t,k){if(!t)return t;const jetzt=zeigt(t,k),f=jetzt===t.sprache?null:fassungen.get(t.id).get(jetzt);return {...t,original:t.sprache,sprache:jetzt,...(f?{titel:f.titel,kurz:f.kurz,warum:f.warum,uebersetzt:f.ki,veraltet:!!f.zu&&f.zu!==t.inhalt_md5}:{})}}
+  // Die drei zuerst, in fester Reihe, dann die eigene Sprache des Textes, wenn sie eine andere ist.
+  const sprachenVon=t=>[...Object.keys(SPRACHEN).filter(k=>k===t.sprache||fassungen.get(t.id)?.has(k)),...(SPRACHEN[t.sprache]?[]:[t.sprache])];
   // Auch ein Text aus dem Archiv lässt sich über seine Markierungen noch öffnen.
-  async function inhalt(id){
-    const z=muss(await sb.from('office_notizbuch_texte').select(KOPF+',inhalt').eq('id',id).maybeSingle());if(!z)return null;const {inhalt:roh,...kopf}=z;if(!z.archiviert)texte.set(id,kopf);
-    const d={...kopf,inhalt:roh,bloecke:window.TBA_NOTIZBUCH_KERN.absaetze(roh)};inhalte.set(id,d);return d;
+  async function inhalt(id,wunsch){
+    const [q,f]=await Promise.all([sb.from('office_notizbuch_texte').select(KOPF+',inhalt').eq('id',id).maybeSingle(),sb.from('office_notizbuch_fassungen').select(FASSUNG).eq('text_id',id)]),z=muss(q);if(!z)return null;const {inhalt:eigener,...rest}=z;if(!z.archiviert)texte.set(id,rest);
+    fassungen.delete(id);inFassungen(muss(f));let k=zeigt(rest,wunsch),roh=eigener;if(k!==rest.sprache){const v=muss(await sb.from('office_notizbuch_fassungen').select('inhalt').eq('text_id',id).eq('sprache',k).maybeSingle());if(v)roh=v.inhalt;else k=rest.sprache}
+    const B=window.TBA_NOTIZBUCH_KERN.absaetze,bloecke=B(roh),d={...kopf(rest,k),inhalt:roh,bloecke,gleichviel:k===rest.sprache||B(eigener).length===bloecke.length};inhalte.set(id,d);return d;
   }
   async function geteilte(id){const l=muss(await sb.from('office_notizbuch_marken').select(MARKE).eq('text_id',id).eq('geteilt',true).neq('person',ich).order('created_at').limit(500));fuelle(andere,l,z=>z.id,z=>z.text_id===id);return l}
   // Nach einer Pause: was sich in diesem Text getan hat, oder im ganzen Buch
@@ -75,16 +90,17 @@ function neu({sb,ich,melde=()=>{}}){
   const wach=()=>{if(document.visibilityState==='visible'){void sende();void hole(offenerText)}},online=()=>{warte=1500;void sende()};
   document.addEventListener('visibilitychange',wach);addEventListener('online',online);const takt=setInterval(()=>{if(document.visibilityState==='visible'&&!verbunden)void hole(offenerText)},25000);
 
-  return {texte,marken,andere,stand,eintraege,inhalte,lade,inhalt,geteilte,hole,verbinde,neueId,
+  return {texte,marken,andere,stand,eintraege,inhalte,fassungen,gezeigt,kopf,sprachenVon,setzeSprache,get sprache(){return sprache()},lade,inhalt,geteilte,hole,verbinde,neueId,
     get offen(){return offen.size},set offenerText(id){offenerText=id},
     vonText:id=>[...marken.values()].filter(m=>m.text_id===id),
-    marke(z){const a=marken.get(z.id),m={id:z.id,text_id:z.text_id,stellen:z.stellen,zitat:z.zitat,kommentar:s(z.kommentar),geteilt:!!z.geteilt,created_at:a?.created_at||z.created_at||new Date().toISOString()};marken.set(z.id,{...m,person:ich,updated_at:new Date().toISOString()});lege('marken',z.id,m);return marken.get(z.id)},
+    marke(z){const a=marken.get(z.id),m={id:z.id,text_id:z.text_id,sprache:z.sprache||null,stellen:z.stellen,zitat:z.zitat,kommentar:s(z.kommentar),geteilt:!!z.geteilt,created_at:a?.created_at||z.created_at||new Date().toISOString()};marken.set(z.id,{...m,person:ich,updated_at:new Date().toISOString()});lege('marken',z.id,m);return marken.get(z.id)},
     markeWeg(id){const a=marken.get(id);marken.delete(id);lege('marken',id,null);return a},
     eintrag(z){const a=eintraege.get(z.id),e={id:z.id,art:z.art||'text',inhalt:s(z.inhalt),daten:z.daten||{},am:a?.am||z.am||new Date().toISOString()};eintraege.set(z.id,{...e,updated_at:new Date().toISOString()});lege('eintraege',z.id,e);return e},
     eintragWeg(id){const a=eintraege.get(id);eintraege.delete(id);lege('eintraege',id,null);return a},
     merkeStand(id,x){const z={absatz:0,anteil:0,spaeter:false,gelesen_am:null,zuletzt_am:null,...stand.get(id),...x,text_id:id};stand.set(id,z);lege('stand',id,z);return z},
     async textAnlegen(z){const d=muss(await sb.from('office_notizbuch_texte').insert({id:neueId(),...z,created_by:ich}).select(KOPF).single());texte.set(d.id,d);return d},
     async textAendern(id,z){const d=muss(await sb.from('office_notizbuch_texte').update(z).eq('id',id).select(KOPF).maybeSingle());if(!d)throw Error('Diesen Text kann nur ändern, wer ihn angelegt hat.');if(d.archiviert)texte.delete(id);else texte.set(id,d);inhalte.delete(id);return d},
+    async fassungAendern(id,k,z){const d=muss(await sb.from('office_notizbuch_fassungen').update(z).eq('text_id',id).eq('sprache',k).select(FASSUNG).maybeSingle());if(!d)throw Error('Diese Fassung kann nur ändern, wer den Text angelegt hat.');inFassungen([d]);inhalte.delete(id);return d},
     async textWeg(id){muss(await sb.from('office_notizbuch_texte').delete().eq('id',id));texte.delete(id);inhalte.delete(id);for(const [k,m] of marken)if(m.text_id===id)marken.delete(k)},
     // Gespräche: neu geholt, wenn jemand sie ansieht
     gespraeche:async()=>muss(await sb.from('office_notizbuch_gespraeche').select('id,text_id,titel,created_at,updated_at').eq('person',ich).order('updated_at',{ascending:false}).limit(200)),

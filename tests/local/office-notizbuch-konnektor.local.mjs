@@ -40,6 +40,17 @@ await pruefe('Ein Text mit Nummern und den eigenen Markierungen; der eigene Assi
   const a = await notizbuchLesen(eigen, A, { werkzeug: 'notizbuch', text: 'Ada Beispiel Türen ' + marke, ab_absatz: 3 }); assert.deepEqual([a.status, a.absaetze], ['ok', '[3] Die Tür spricht, die Wand schweigt.']);
 });
 
+await pruefe('Ein Text in zwei Sprachen: gesucht in beiden, gelesen in der gewählten; eine fehlende Sprache kommt dazu', async () => {
+  const palabra = 'umbral' + marke, es = { sprache: 'es', titel: 'El hueco ' + marke, text: '## Hacia dentro\n\nUn ' + palabra + ' detiene.\n\nLa pared calla.' }, text = '## Hinein\n\nEine Schwelle hält auf.\n\nDie Wand schweigt.';
+  const r = await t.addText({ titel: 'Die Öffnung ' + marke, autor: 'Ada Beispiel', text, art: 'einfuehrung', von_ki: true, fuer: 'buero', quelle: 'Hefte', fassungen: [es] }); assert.deepEqual([r.stand, r.sprachen], ['neu', ['de', 'es']]);
+  const f = (await t.search({ query: palabra })).im_wortlaut; assert.deepEqual(f.map(x => [x.absatz, x.stelle]), [[2, 'Un ' + palabra + ' detiene.']]);
+  assert.equal((await t.readText({ text: r.id })).titel, 'Die Öffnung ' + marke); assert.equal((await t.readText({ text: r.id, sprache: 'es' })).absaetze.split('\n')[1], '[2] Un ' + palabra + ' detiene.');
+  muss(await eigen.from('office_einstellungen').upsert({ user_id: A, schluessel: 'notizbuch', wert: { sprache: 'es' } }, { onConflict: 'user_id,schluessel' }).select('schluessel'));
+  const g = await notizbuchLesen(eigen, A, { text: 'Die Öffnung ' + marke }); assert.deepEqual([g.titel, g.sprache, g.von_der_ki_geschrieben], ['El hueco ' + marke, 'es', true]); assert.equal((await tB.readText({ text: r.id })).sprache, 'de', 'die Wahl gilt nur für die Person');
+  assert.deepEqual((await tB.addText({ titel: 'Die Öffnung ' + marke, text, fuer: 'buero', quelle: 'Hefte', fassungen: [es, { ...es, sprache: 'en', titel: 'The Opening ' + marke }] })).sprachen_neu, ['en'], 'eine Kollegin ergänzt, was fehlt');
+  const geheim = await t.addText({ titel: 'Geheim ' + marke, text, fassungen: [es] }); assert.equal(muss(await kollegin.from('office_notizbuch_fassungen').select('titel').eq('text_id', geheim.id)).length, 0);
+});
+
 await pruefe('Eine Kollegin findet den Text des Büros, sonst nichts', async () => {
   const r = await tB.search({ query: wort }); assert.deepEqual([r.markiert.length, r.gedanken.length, r.gespraeche.length, r.im_wortlaut.map(x => x.link.includes(buero.id))], [0, 0, 0, [true]]);
   const l = await tB.readText({ text: buero.id }); assert.deepEqual([l.status, l.markiert_von_der_person], ['ok', []]); assert.equal((await tB.readText({ text: mein.id })).status, 'text_nicht_gefunden');

@@ -144,3 +144,7 @@ test('Überall eingetragen: Werkzeug, Anleitung, Farben nur aus den Tokens, das 
   // Wer liest, vergrößert mit zwei Fingern: Die Seite sperrt das nicht.
   assert.doesNotMatch(l('notizbuch.html'),/maximum-scale|user-scalable/);assert.match(l('docs/NOTIZBUCH.md'),/Das Notizbuch eines Projekts ist ein anderes\./);
 });
+test('Die Sprache eines Textes steht in seinen kleinen Wörtern; gewählt wird zwischen dreien',()=>{
+  assert.deepEqual(Object.keys(K.SPRACHEN),['de','es','en']);for(const [k,t] of [['de','Ein Fenster ist kein Loch in der Wand, es ist ein Ort.'],['es','Una ventana no es un agujero en la pared, es un lugar.'],['en','A window is not a hole in the wall, it is a place.'],['it','La finestra non è un buco nel muro, ma un luogo che si abita.'],['fr','La fenêtre n’est pas un trou dans le mur, elle est un lieu.']])assert.equal(K.spracheVon(t),k,t);
+  assert.equal(K.spracheVon('Beton, Glas, Holz'),'de');assert.equal(K.spracheVon('Beton','es'),'es');assert.deepEqual([K.sprachname('es'),K.sprachname('it')],['Español','Italienisch']);
+});
