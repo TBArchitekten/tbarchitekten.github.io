@@ -17,6 +17,26 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2027-01-02 · Mein Notizbuch: Texte auf Deutsch, Spanisch und Englisch, Vorschläge mit Grund, und die ersten zwei Lektüren · Claude
+- Qué cambió y por qué: Gari (02.01.2027): «Puedes poner que se seleccione el idioma entre español, inglés o alemán?», «yo puedo proponer los míos y que aparezcan para todos, así sería como inteligencia colectiva», und die gemeinfreien Klassiker vom Morgen: «quítalos». Gewünscht sind Lektüren wie früher zu Silvestrin und Agnes Martin, für alle im Büro.
+  - **Sprache wählen:** über der Liste und über jedem Text, den es in mehreren Sprachen gibt. Die Wahl gilt für alle Texte und auf allen Geräten der Person. Jeder Absatz hat in jeder Sprache dieselbe Nummer; in der anderen Sprache geht es beim selben Absatz weiter.
+  - **Markieren über die Sprachen hinweg:** Was auf Spanisch markiert ist, steht auf Deutsch als Strich neben demselben Absatz, mit Kommentar; ein Klick zeigt die Stelle in ihrer Sprache. Aus dem Buch führt der Weg in die Sprache, in der markiert wurde.
+  - **Wer vorschlägt und warum** steht in der Liste («Bruno schlägt vor: …»), ebenso, wer in einem Text eine Stelle zeigt. «Dem Büro geben» fragt nach dem Satz, warum.
+  - **Zusammenfassen** über jedem Text: Sofia sagt das Wesentliche in der Sprache, in der man liest, mit den Absätzen, die sich lohnen. Ihre Vorschläge für den Anfang stehen in derselben Sprache.
+  - **Lektüre der KI** ist ein eigener Vermerk: in der Liste, am Ende des Textes und in dem, was Sofia und die Assistenten erfahren. Ebenso «Von der KI übersetzt», mit dem Weg zum Original.
+  - **Assistenten:** suchen in allen Sprachen, lesen in der gewählten; Claude kann einen Text gleich in mehreren Sprachen hineinlegen oder einem vorhandenen eine fehlende geben. Eine Fassung mit anderer Absatzzahl wird abgelehnt.
+  - Nebenbei: Die Karte einer Markierung lag am unteren Rand unter Sofias Knopf; sie bleibt jetzt darüber.
+- Archivos: `notizbuch-{kern,speicher,lesen,sofia}.js`, `notizbuch.{js,css}`, `supabase/functions/_office/{notizbuch-kern.js,notizbuch-werkzeug.mjs}`, `supabase/functions/office-notizbuch-ai/{core,gespraech}.mjs`, `supabase/functions/office-mcp/{index.ts,office-notizbuch.mjs}`, `docs/{NOTIZBUCH,OFFICE-CONNECTOR,ESTADO}.md`, `docs/technik/NOTIZBUCH.md`, Tests.
+- Base de datos: `20270102140000_office_notizbuch_sprachen.sql` (neue Tabelle `office_notizbuch_fassungen` mit RLS; Spalten `sprache`, `ki`, `entsteht`, `inhalt_md5` an den Texten, `sprache` an den Markierungen; keine Zeile geändert). Nach dem Merge anzuwenden.
+- Deploy de funciones: nach dem Merge `office-notizbuch-ai`, `office-mcp`, `office-werkzeug-lesen`.
+- Cómo se probó: Rechte in einer zurückgerollten Transaktion (Mitglied, Kollegin, Admin, Fremde, Dienst, ohne Anmeldung); mit echter Datenbank-Schnittstelle über den Konnektor; im Browser auf zwei Geräten und mit zwei Personen: Sprache wählen, auf Spanisch markieren, auf Deutsch wiederfinden, vorschlagen, zusammenfassen (Chromium und WebKit).
+- Aprendizaje: Eine Übersetzung mit eigener Gliederung wäre ein zweiter Text. Erst gleich gezählte Absätze machen daraus denselben, und Markierungen, Verweise und Lesestand gelten ohne Umrechnen.
+- Quedó pendiente o sin probar: eine echte Zusammenfassung von Sofia. Als Nächstes: Die KI schreibt eine Lektüre auf Wunsch und übersetzt Texte, die jemand hinzufügt (`entsteht` ist dafür vorbereitet), dann Bilder, Seiten aus Papier, Skizzen und Themen im Buch.
+- Nachtrag zu #554: gemergt 11:35, `isabella-chat`, `office-mcp` und `office-werkzeug-lesen` ausgeliefert 11:36, alle Dateien live. Die neun gemeinfreien Texte aus #553 sind auf Garis Wunsch seit 11:31 im Archiv; niemand hatte darin etwas markiert.
+- PR: #555
+
+---
+
 ### 2027-01-02 · Mein Notizbuch: Auch der eigene Assistent und Claude schlagen darin nach · Claude
 - Qué cambió y por qué: Regel von Gari (25.12.2026): Neue Funktionen müssen auch die Assistenten benutzen können («es fundamental»). Am selben Tag wie «Lesen» kennen sie deshalb das Notizbuch.
   - **Der eigene Assistent** findet auf Nachfrage, was die Person markiert, kommentiert, gedacht und mit Sofia besprochen hat, sucht im Wortlaut der Texte und liest sie mit ihren Absatznummern (`read_notizbuch`). «Schreib in mein Notizbuch: …» wird eine Karte; nach der Bestätigung steht der Gedanke unter «Buch», zweimal bestätigt trotzdem einmal (`note_to_notizbuch`).

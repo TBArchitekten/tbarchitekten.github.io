@@ -6,7 +6,10 @@
 'use strict';
 const K=window.TBA_NOTIZBUCH_KERN,{esc}=K,{el}=window.TBA_NOTIZBUCH_LESEN,s=v=>v===undefined||v===null?'':String(v),FUNKTION='office-notizbuch-ai';
 const FEHLER={ai_quota_exhausted:'Das Guthaben der KI ist aufgebraucht. Lesen und markieren geht wie immer.',ai_not_configured:'Sofia ist im Office noch nicht eingerichtet.',no_access:'Diesen Text gibt es nicht mehr, oder er gehört jemand anderem.',message_too_long:'Das ist zu lang für eine Frage. Bitte kürzer.',ai_timeout_or_network:'Das hat zu lange gedauert. Bitte noch einmal.',ai_request_not_allowed:'Dafür ist keine Anfrage möglich.'};
-const WOMIT={text:['Worum geht es hier eigentlich?','Was spricht dagegen?','Was hieße das für einen Grundriss?'],stelle:['Was ist hier gemeint?','Was spricht dagegen?','Gilt das heute noch?'],frei:['Was verbindet, was ich markiert habe?','Welcher Text widerspricht mir?']};
+// Womit man anfangen kann, in der Sprache, in der jemand gerade liest: Sofia antwortet in der Sprache der Frage.
+const WOMIT={de:{text:['Worum geht es hier eigentlich?','Was spricht dagegen?','Was hieße das für einen Grundriss?'],stelle:['Was ist hier gemeint?','Was spricht dagegen?','Gilt das heute noch?'],frei:['Was verbindet, was ich markiert habe?','Welcher Text widerspricht mir?'],kurz:'Fass mir den Text kurz zusammen, und sag, welche Absätze ich selbst lesen sollte.'},
+  es:{text:['¿De qué trata esto en realidad?','¿Qué se puede objetar?','¿Qué significaría para una planta?'],stelle:['¿Qué quiere decir aquí?','¿Qué se puede objetar?','¿Sigue valiendo hoy?'],frei:['¿Qué une lo que he marcado?','¿Qué texto me contradice?'],kurz:'Resúmeme el texto en pocas líneas y dime qué párrafos conviene leer enteros.'},
+  en:{text:['What is this really about?','What speaks against it?','What would it mean for a floor plan?'],stelle:['What is meant here?','What speaks against it?','Does it still hold today?'],frei:['What connects the things I marked?','Which text contradicts me?'],kurz:'Sum up the text briefly and tell me which paragraphs to read myself.'}};
 
 function neu(N){
   const {V,I,sb}=N;let offen=false,g=null,stelle=null,laeuft=null,l=[],aufnahme=null,uhr=0,geladen='\u0000',bild=0,holt=0;
@@ -17,14 +20,15 @@ function neu(N){
   document.body.append(aside);const q=x=>aside.querySelector(x),strom=q('[data-strom]'),feld=q('textarea'),form=q('form'),schmal=()=>matchMedia('(max-width:600px)').matches;
   q('[data-ns="sprich"]').hidden=!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);
   const fenster=window.TBA_ASSISTANT_WINDOW.mount(aside,{key:'notizbuch',titel:'Sofia',toggle:q('.assistant-toggle'),wide:q('[data-weit]'),body:q('#nsBody'),onToggle:()=>zeige(!offen)});
-  const text=()=>N.jetzt(),hoehe=()=>{feld.style.height='';if(feld.value)feld.style.height=Math.min(170,Math.max(44,feld.scrollHeight+2))+'px'};
+  const text=()=>N.jetzt(),womit=()=>WOMIT[text()?.sprache||V.sprache]||WOMIT[V.sprache]||WOMIT.de,hoehe=()=>{feld.style.height='';if(feld.value)feld.style.height=Math.min(170,Math.max(44,feld.scrollHeight+2))+'px'};
   function zeige(ja){offen=ja;fenster.zeige(ja);document.documentElement.classList.toggle('sofia-offen',ja);if(ja){void hole();male();if(!grob())setTimeout(()=>feld.focus(),0)}else if(aufnahme)aufnahme.stop()}
   const grob=()=>matchMedia('(pointer:coarse)').matches;
 
   // ---------- Welches Gespräch ----------
   // Zu einem Text geht das letzte weiter; «Neues Gespräch» beginnt ein anderes.
-  async function hole(){
-    const t=s(text()?.id);if(laeuft||geladen===t)return;geladen=t;g=null;l=[];male();const nr=++holt;
+  let ladend=null;
+  function hole(){const t=s(text()?.id);if(laeuft||geladen===t)return ladend;geladen=t;g=null;l=[];male();return ladend=letztes(t,++holt)}
+  async function letztes(t,nr){
     try{const da=(await V.gespraeche()).find(x=>s(x.text_id)===t);if(nr!==holt)return;if(da){const m=await V.nachrichten(da.id);if(nr!==holt)return;g={id:da.id,text_id:da.text_id};l=m}}catch(e){console.warn('Gespräch',e?.message);if(nr===holt)geladen='\u0000'}
     male();ganzNachUnten();
   }
@@ -40,9 +44,9 @@ function neu(N){
   // Verweise führen nur, wo der Text, um den es geht, auch offen ist.
   const anzahl=()=>{const t=text();return t&&(!g||s(g.text_id)===t.id)?t.anzahl:V.inhalte.get(s(g?.text_id))?.bloecke.length||(g?.text_id?1e5:0)};
   function male(){
-    if(!offen)return;const t=text(),gt=g?.text_id?V.texte.get(g.text_id)||V.inhalte.get(g.text_id):t;q('[data-wozu]').textContent=gt?'Zu «'+gt.titel+'»':'Zu Ihrem Notizbuch';
+    if(!offen)return;const t=text(),gt=!g?.text_id||g.text_id===t?.id?t:V.kopf(V.texte.get(g.text_id))||V.inhalte.get(g.text_id);q('[data-wozu]').textContent=gt?'Zu «'+gt.titel+'»':'Zu Ihrem Notizbuch';
     strom.innerHTML=l.map(nachricht).join('')+(laeuft&&!laeuft.antwort?'<div class="ns-sie denkt" role="status"><span class="ns-punkte" aria-hidden="true"><i></i><i></i><i></i></span><span>'+(laeuft.sucht?'Sofia sieht im Netz nach …':'Sofia liest …')+'</span></div>':'')+(laeuft?.antwort?'<div class="ns-sie" data-laeuft>'+K.antwortHtml(laeuft.antwort,anzahl())+'</div>':'')+
-      (l.length||laeuft?'':'<div class="ns-leer"><p>'+(t?'Frag, was du willst: was gemeint ist, was dagegen spricht, was daraus für ein Haus folgt. Sofia kennt den Text, deine Markierungen und deine Kommentare.':'Sofia kennt, was du markiert und notiert hast, in allen Texten.')+'</p>'+WOMIT[stelle?'stelle':t?'text':'frei'].map(x=>'<button type="button" data-womit="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>');
+      (l.length||laeuft?'':'<div class="ns-leer"><p>'+(t?'Frag, was du willst: was gemeint ist, was dagegen spricht, was daraus für ein Haus folgt. Sofia kennt den Text, deine Markierungen und deine Kommentare.':'Sofia kennt, was du markiert und notiert hast, in allen Texten.')+'</p>'+womit()[stelle?'stelle':t?'text':'frei'].map(x=>'<button type="button" data-womit="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>');
     const st=q('[data-stelle]');st.hidden=!stelle;st.innerHTML=stelle?'<span>'+esc(s(stelle.zitat).slice(0,180))+(s(stelle.zitat).length>180?' …':'')+'</span><button type="button" data-ns="ohne" aria-label="Ohne diese Stelle">×</button>':'';
     q('.ns-los').disabled=!!laeuft;const mik=q('[data-ns="sprich"]');mik.classList.toggle('an',!!aufnahme);mik.setAttribute('aria-label',aufnahme?'Fertig':'Sprechen');mik.innerHTML=aufnahme?I.halt:I.mikro;
   }
@@ -57,7 +61,7 @@ function neu(N){
     const hier=g,lauf=laeuft={antwort:'',sucht:false,kennung};male();ganzNachUnten();let ende=null,fehler='';
     try{
       const c=window.MINDS_SUPABASE_CONFIG||{},{data:{session}}=await sb.auth.getSession();
-      const r=await fetch(c.url+'/functions/v1/'+FUNKTION,{method:'POST',headers:{apikey:c.publishableKey,Authorization:'Bearer '+session?.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'frage',gespraech_id:hier.id,kennung,text_id:hier.text_id||null,absatz:t&&t.id===hier.text_id?t.absatz():0,stelle:d,frage})});
+      const r=await fetch(c.url+'/functions/v1/'+FUNKTION,{method:'POST',headers:{apikey:c.publishableKey,Authorization:'Bearer '+session?.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'frage',gespraech_id:hier.id,kennung,text_id:hier.text_id||null,sprache:t&&t.id===hier.text_id?t.sprache:null,absatz:t&&t.id===hier.text_id?t.absatz():0,stelle:d,frage})});
       if(!r.ok||!r.body){let k='';try{k=(await r.json()).error||''}catch{}throw Object.assign(Error(k),{klar:FEHLER[k]||'Das kam nicht an. Bitte noch einmal.'})}
       const leser=r.body.getReader(),schrift=new TextDecoder();let rest='';
       while(true){
@@ -95,6 +99,7 @@ function neu(N){
   });
   return {zeige,oeffne,neues,get offen(){return offen},
     frage(x){stelle=x;if(!offen)zeige(true);else{void hole();male()}hoehe();setTimeout(()=>feld.focus(),grob()?60:0)},
+    async zusammenfassen(){const f=womit().kurz;stelle=null;if(!offen)zeige(true);await hole();if(text())void sende(f)},
     // Ein anderer Text ist offen: Dann geht es um ihn.
     gewechselt(){stelle=null;if(g&&s(g.text_id)===s(text()?.id)){geladen=s(g.text_id);return male()}if(laeuft)return;geladen='\u0000';if(offen)void hole()},
     weg(id){if(g?.id!==id)return;holt++;g=null;l=[];male()}};

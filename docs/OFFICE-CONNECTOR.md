@@ -20,7 +20,7 @@ Das eigene Passwort muss gesetzt sein; mit dem Startpasswort geht es nicht. Beim
 - **Baurecht:** «Welche Rettungswege braucht das Projekt?», «Prüfe das Haus», «Fristen, wenn wir am 11.01.2027 einreichen», «Was sagt Art. 6 Abs. 5 BayBO?». Claude antwortet mit den Sätzen und dem Wortlaut des Werkzeugs «Vorschriften», für Land und Gebäudeklasse des Projekts, mit Fundstelle und Fassung. Ist das Office die Regeln für das Haus schon durchgegangen, antwortet Claude mit diesem Ergebnis: was zu klären ist, was gilt und welche Angabe fehlt.
 - **Urteile:** «Was sagt der VGH zu Abstandsflächen?», «Neue Urteile zu § 34 BauGB». Claude sucht in den amtlichen Datenbanken von Bayern und Bund und nennt Gericht, Datum, Aktenzeichen und Link.
 - **Produktbibliothek:** «Welche Waschtischmischer haben wir?», «Haben wir einen Kaminofen unter 100 kg?». Claude nennt technische Daten, Nettopreise und den Link zum Produktblatt, auf Wunsch auch einen Link zum Foto.
-- **Ihr Notizbuch:** «Was hatte ich bei Loos markiert?», «Lies mit mir «Brücke und Tür» ab Absatz 7.» Claude findet Markierungen, Kommentare, Gedanken und Gespräche mit Sofia, liest die Texte mit ihren Absatznummern und nennt den Link. Das sieht es nur bei der Person, der es gehört.
+- **Ihr Notizbuch:** «Was hatte ich bei Agnes Martin markiert?», «Lies mit mir «Ein Wald lenkt nicht ab» ab Absatz 7.», «Schreib eine Lektüre zu Peter Zumthor auf Deutsch und Spanisch, nur für mich.» Claude findet Markierungen, Kommentare, Gedanken und Gespräche mit Sofia, liest die Texte mit ihren Absatznummern und nennt den Link. Das sieht es nur bei der Person, der es gehört.
 - **Eigene Termine** und eigene Aufgaben.
 
 ## Was Claude im Office schreiben darf

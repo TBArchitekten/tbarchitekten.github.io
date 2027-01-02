@@ -16,10 +16,11 @@ const TEXTE=[
   {id:T2,titel:'Vom Dach',autor:'Ben Muster',jahr:'1908',kurz:'Regen und Schnee.',inhalt:'Ein Dach denkt an Regen.\n\nAuch hier eine Schwelle, aber aus Blech.',woerter:12,created_at:'2027-01-02T08:02:00Z'},
   {id:T3,titel:'Nur für mich',autor:'',inhalt:'Ein geschützter Aufsatz über die Schwelle.',eigen:B,created_by:B,woerter:6,created_at:'2027-01-02T08:01:00Z'},
   {id:T4,titel:'Vom Dach',autor:'Cora Probe',jahr:'1920',inhalt:'Ein anderes Dach.',woerter:3,created_at:'2027-01-02T08:00:00Z'}];
-const neu=()=>{const s=neuerServer({texte:TEXTE,mitglieder:[{user_id:A,display_name:'Ada',is_active:true},{user_id:B,display_name:'Ben',is_active:true}]});return {s,a:sitzung(s,A),b:sitzung(s,B)}};
+const ES={text_id:T1,sprache:'es',titel:'El umbral',kurz:'Sobre el entrar.',inhalt:'## Hacia dentro\n\nUn umbral no es un obstáculo.\n\n> Quien entra deja algo atrás.\n\nLa puerta habla, la pared calla.'};
+const neu=(fassungen=[])=>{const s=neuerServer({texte:TEXTE,fassungen,mitglieder:[{user_id:A,display_name:'Ada',is_active:true},{user_id:B,display_name:'Ben',is_active:true}]});return {s,a:sitzung(s,A),b:sitzung(s,B)}};
 const marke=(id,text_id,stellen,zitat,mehr={})=>({id:'22000000-0000-4000-8000-00000000000'+id,text_id,stellen,zitat,kommentar:'',geteilt:false,...mehr});
-async function gefuellt(){
-  const w=neu(),{a,b}=w;for(const r of [await a.from('office_notizbuch_marken').insert(marke(1,T1,[{a:3,v:0,b:15}],'Die Tür spricht',{kommentar:'Für den Eingang am Hang.'})),await a.from('office_notizbuch_marken').insert(marke(2,T2,[{a:0,v:4,b:8}],'Dach')),
+async function gefuellt(fassungen=[]){
+  const w=neu(fassungen),{a,b}=w;for(const r of [await a.from('office_notizbuch_marken').insert(marke(1,T1,[{a:3,v:0,b:15}],'Die Tür spricht',{kommentar:'Für den Eingang am Hang.'})),await a.from('office_notizbuch_marken').insert(marke(2,T2,[{a:0,v:4,b:8}],'Dach')),
     await b.from('office_notizbuch_marken').insert(marke(3,T1,[{a:1,v:5,b:13}],'Schwelle',{geteilt:true,kommentar:'Gezeigt von Ben.'})),
     await a.from('office_notizbuch_eintraege').insert({id:'33000000-0000-4000-8000-000000000001',art:'text',inhalt:'Ein Haus fängt an der Schwelle an.',am:'2027-01-02T07:30:00Z'}),await b.from('office_notizbuch_eintraege').insert({id:'33000000-0000-4000-8000-000000000002',art:'text',inhalt:'Bens Schwelle.',am:'2027-01-02T07:40:00Z'}),
     await a.from('office_notizbuch_gespraeche').insert({id:'44000000-0000-4000-8000-000000000001',text_id:T1,titel:'Was heißt das für eine Haustür?'}),
@@ -62,6 +63,19 @@ test('Ein Text mit seinen Nummern: nach Titel, nach Autor und Titel, nach Kennun
   assert.deepEqual([t.absaetze.split('\n').length,t.weiter_ab_absatz],[4,5]);assert.match((await textLesen(lang.a,A,{text:T1,ab_absatz:5,zeichen:1000})).absaetze,/^\[5\] Satz 5 /);assert.equal((await textLesen(lang.a,A,{text:T1,ab_absatz:999})).weiter_ab_absatz,undefined);
 });
 
+test('In mehreren Sprachen: gesucht wird in allen, gelesen in der, die die Person gewählt hat, und Absatz 4 ist überall derselbe',async()=>{
+  const {a,s}=await gefuellt([ES]),r=await nachschlagen(a,A,{suche:'umbral'});
+  assert.deepEqual(r.im_wortlaut.map(x=>[x.text,x.absatz,x.stelle,x.link]),[['Ada Beispiel, Die Schwelle',2,'Un umbral no es un obstáculo.',SEITE+'?text='+T1+'&absatz=1']]);assert.deepEqual(r.texte.map(t=>[t.titel,t.sprachen]),[['Die Schwelle',['de','es']]]);
+  // Ohne Wahl deutsch; gewählt ist gewählt, auch für die Assistenten; und wer eine andere will, sagt es.
+  assert.deepEqual([(await textLesen(a,A,{text:'El umbral'})).titel,(await textLesen(a,A,{text:'El umbral',sprache:'es'})).titel],['Die Schwelle','El umbral']);
+  await a.from('office_einstellungen').insert({user_id:A,schluessel:'notizbuch',wert:{sprache:'es'}});const t=await textLesen(a,A,{text:'Die Schwelle'});
+  assert.deepEqual([t.titel,t.sprache,t.kurz,t.absaetze.split('\n')[3],t.markiert_von_der_person.map(m=>[m.absatz,m.zitat])],['El umbral','es','Sobre el entrar.','[4] La puerta habla, la pared calla.',[[4,'Die Tür spricht']]],'die deutsche Markierung steht beim selben Absatz');
+  assert.equal((await textLesen(a,A,{text:T1,sprache:'de'})).absaetze.split('\n')[3],'[4] Die Tür spricht, die Wand schweigt.');assert.equal((await textLesen(a,A,{text:T1,sprache:'it'})).sprache,'de','gibt es die Sprache nicht, gilt die eigene');
+  // Was die KI gerade erst schreibt, ist noch kein Text; und was sie geschrieben hat, trägt ihren Namen.
+  Object.assign(s.DB.office_notizbuch_texte[1],{entsteht:{seit:'2027-01-02T10:00:00Z'}});Object.assign(s.DB.office_notizbuch_texte[3],{ki:true});const alle=await nachschlagen(a,A);assert.deepEqual(alle.texte.map(t=>[t.titel,t.von_der_ki_geschrieben]),[['El umbral',undefined],['Vom Dach',true]]);
+  assert.match((await textLesen(a,A,{text:'gibt es nicht'})).texte.join(' | '),/Vom Dach \(Lektüre der KI über Cora Probe\)/);
+});
+
 test('Der eigene Assistent fragt über dieselbe Funktion wie bei den Werkzeugen; die Anfrage des Motors passt dazu',async()=>{
   const {a}=await gefuellt();assert.equal((await notizbuchLesen(a,A,notizbuchAnfrage({text:'Die Schwelle',ab_absatz:3}))).absaetze.split('\n')[0],'[3] > Wer eintritt, lässt etwas zurück.');
   assert.equal((await notizbuchLesen(a,A,notizbuchAnfrage({suche:'Tür'}))).markiert.length,1);assert.equal((await notizbuchLesen(a,A,notizbuchAnfrage({}))).markiert_gesamt,2);
@@ -86,8 +100,17 @@ test('Ein Text: nur für die Person, wenn nichts anderes gesagt ist; für das B�
   assert.match(meldung({titel:'a',text:'b',fuer:'buero'}),/quelle fehlt/);assert.equal(meldung({titel:'a',text:'b',fuer:'buero',art:'eigen'}),'');assert.match(meldung({titel:'a'.repeat(301),text:'b'}),/titel hat 301 Zeichen/);
 });
 
+test('Ein Text mit Fassungen: Jeder Absatz braucht seine Entsprechung; fehlt einem Text später eine Sprache, kommt nur sie dazu',async()=>{
+  const {s,a}=neu(),t=createOfficeNotizbuchTools({sb:a,userId:A}),text='## Das Fenster\n\nEs rahmt, was draußen ist.\n\nUnd es lässt den Raum atmen.',es={sprache:'es',titel:'La ventana',text:'## La ventana\n\nEncuadra lo que hay fuera.\n\nY deja respirar al cuarto.'},en={sprache:'en',titel:'The Window',text:'## The window\n\nIt frames what is outside.\n\nAnd it lets the room breathe.'};
+  const r=await t.addText({titel:'Das Fenster',autor:'Emil Probe',text,art:'einfuehrung',von_ki:true,fuer:'buero',quelle:'Zeitschrift, 1905',fassungen:[es]}),z=s.DB.office_notizbuch_texte.at(-1);assert.deepEqual([r.stand,r.sprachen,z.ki,z.sprache],['neu',['de','es'],true,'de']);
+  assert.deepEqual(s.DB.office_notizbuch_fassungen.map(f=>[f.text_id,f.sprache,f.titel,f.created_by]),[[r.id,'es','La ventana',A]]);
+  const noch=await t.addText({titel:'Das Fenster',text,quelle:'x',fuer:'buero',fassungen:[es,en]});assert.deepEqual([noch.stand,noch.sprachen_neu,s.DB.office_notizbuch_fassungen.length],['schon da',['en'],2]);
+  const meldung=x=>{try{pruefeText({titel:'a',text,...x})}catch(e){return e.message}return ''};assert.match(meldung({fassungen:[{...es,text:'Nur einer.'}]}),/fassungen\[0\] es: 1 Absätze statt 3/);assert.match(meldung({fassungen:[{...es,sprache:'de'}]}),/Diese Sprache gibt es schon/);assert.match(meldung({sprache:'Spanisch'}),/sprache sind zwei Buchstaben/);
+  await assert.rejects(()=>t.addText({titel:'Die Schwelle',autor:'Ada Beispiel',text,fassungen:[es]}),/Der Text im Notizbuch hat 4 Absätze, dieser hier 3/);assert.equal(pruefeText({titel:'a',text:'La ventana no es un agujero en la pared, es un lugar.'}).sprache,'es');
+});
+
 test('Im Konnektor: vier Werkzeuge, zwei davon lesen nur, und die Anleitung für Claude nennt das Notizbuch privat',()=>{
   const q=lies('supabase/functions/office-mcp/index.ts');
-  for(const [n,a] of [['search_notebook','READ'],['read_notebook_text','READ'],['add_notebook_thought','WRITE'],['add_notebook_text','WRITE']])assert.match(q,new RegExp('registerTool\\("'+n+'"[\\s\\S]{0,2600}?annotations:'+a+'\\}'),n);
+  for(const [n,a] of [['search_notebook','READ'],['read_notebook_text','READ'],['add_notebook_thought','WRITE'],['add_notebook_text','WRITE']])assert.match(q,new RegExp('registerTool\\("'+n+'"[\\s\\S]{0,3800}?annotations:'+a+'\\}'),n);
   assert.match(q,/«Mein Notizbuch» \(what the person reads, marks and thinks\) are private to the signed-in person/);assert.match(q,/marked does not mean agreed/);assert.match(q,/dead for more than 70 years; a translation has an author too/);
 });
