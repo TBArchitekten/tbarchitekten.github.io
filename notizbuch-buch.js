@@ -23,10 +23,10 @@ function neu(N){
     const hole=async()=>{const l=[...warten];warten.clear();const dinge=l.map(e=>D.ding(e.dataset.bild)).filter(Boolean);try{await D.bereite(dinge,gross)}catch(e){console.warn('Bilder',e?.message)}for(const e of l)setze(e)};
     const setze=e=>{const d=D.ding(e.dataset.bild),q=d&&D.quelle(d,gross),i=e.querySelector('img');if(!q||!i)return e.classList.add('ohne');i.onload=()=>{if(d.art==='skizze'&&i.naturalHeight)e.style.setProperty('--r',(i.naturalWidth/i.naturalHeight).toFixed(3));i.classList.add('da')};if(i.src!==q)i.src=q;if(i.complete&&i.naturalWidth)i.onload();i.onerror=()=>{if(!i.dataset.neu&&d.art==='bild'){i.dataset.neu='1';D.vergiss(d);warten.add(e);void hole()}}};
     wache=new IntersectionObserver(z=>{for(const x of z)if(x.isIntersecting){wache.unobserve(x.target);if(x.target.dataset.aelter!==undefined){tage+=30;zeichne();return}warten.add(x.target)}clearTimeout(uhr);uhr=setTimeout(hole,20)},{rootMargin:'700px 0px'});
-    for(const e of host.querySelectorAll('[data-bild],[data-aelter]')){const d=e.dataset.bild&&D.ding(e.dataset.bild);if(d&&D.quelle(d,gross)&&!gross)setze(e);else wache.observe(e)}
+    for(const e of host.querySelectorAll('[data-bild],[data-aelter]')){const d=e.dataset.bild&&D.ding(e.dataset.bild);const da=d&&D.quelle(d,gross);if(da)setze(e);if(!da||gross)wache.observe(e)}
   }
   const form=d=>{const b=d.e?.daten?.b,h=d.e?.daten?.h;return b&&h?Math.max(.35,Math.min(3.4,b/h)):1.333};
-  const bild=d=>'<a class="nb-bild'+(d.art==='skizze'?' skizze':'')+'" href="'+esc(adresse(d))+'" data-ding="'+d.id+'" data-bild="'+d.id+'" style="--r:'+form(d).toFixed(3)+(d.e?.daten?.farbe?';--f:'+esc(d.e.daten.farbe):'')+'"><img alt="'+esc(D.titel(d))+'" decoding="async"></a>';
+  const bild=d=>'<a class="nb-bild'+(d.art==='skizze'?' skizze':'')+'" href="'+esc(adresse(d))+'" data-ding="'+d.id+'" data-bild="'+d.id+'"'+(d.art==='skizze'?' data-stand="'+esc(d.z.updated_at)+'"':'')+' style="--r:'+form(d).toFixed(3)+(d.e?.daten?.farbe?';--f:'+esc(d.e.daten.farbe):'')+'"><img alt="'+esc(D.titel(d))+'" decoding="async"></a>';
   const bilderreihe=l=>{if(l.length===1)return '<div class="nb-reihe eins">'+bild(l[0])+'</div>';const breite=host?.clientWidth||900;return '<div class="nb-reihe">'+K.zeilen(l.map(d=>({d,r:form(d)})),breite,breite<560?160:250,breite<560?5:7).map(z=>'<div'+(z.b?' style="max-width:'+z.b+'px"':'')+'>'+z.l.map(x=>bild(x.d)).join('')+'</div>').join('')+'</div>'};
 
   // ---------- Hinein damit ----------
@@ -55,12 +55,14 @@ function neu(N){
       }}).catch(e=>{console.warn('Skizze',e);fertig();N.melde('Das Skizzenbuch lässt sich gerade nicht öffnen.')})});
     }catch(e){console.warn('Skizze',e);N.melde(/Netz|fetch/i.test(s(e?.message))?'Zum Zeichnen braucht es hier eine Verbindung.':'Das Skizzenbuch lässt sich gerade nicht öffnen.')}finally{zeichnet=false}
   }
+  // Ein angefangener Satz bleibt auf dem Gerät, auch wenn man den Reiter wechselt oder die Seite zugeht.
+  const ENTWURF='tba-notizbuch-entwurf:'+N.ich,entwurf=w=>{try{if(w===undefined)return localStorage.getItem(ENTWURF)||'';if(w.trim())localStorage.setItem(ENTWURF,w);else localStorage.removeItem(ENTWURF)}catch{}return ''};
   function einwurf(thema=null){
-    const f=el('<form class="nb-gedanke" data-gedanke><textarea rows="1" maxlength="40000" placeholder="Ein Gedanke, ein Link" aria-label="Ins Buch schreiben"></textarea><span class="nb-wege"><button type="button" class="ns-mikro" data-foto aria-label="Bild hinzufügen" title="Foto, Seite aus Papier, Bildschirmfoto">'+I.bild+'</button><button type="button" class="ns-mikro" data-skizze aria-label="Skizze zeichnen" title="Skizze zeichnen">'+I.stift+'</button><button type="button" class="ns-mikro" data-sprich aria-label="Sprechen" title="Sprechen">'+I.mikro+'</button></span><button type="submit" class="btn btn-primary" hidden>Notieren</button><input type="file" accept="image/*,.heic,.heif" multiple hidden></form>');
+    const f=el('<form class="nb-gedanke" data-gedanke><textarea rows="1" maxlength="40000" placeholder="Ein Gedanke, ein Link" aria-label="Ins Buch schreiben"></textarea><span class="nb-wege"><button type="button" class="ns-mikro" data-foto aria-label="Bild hinzufügen" title="Foto, Seite aus Papier, Bildschirmfoto">'+I.bild+'</button><button type="button" class="ns-mikro" data-skizze aria-label="Skizze zeichnen" title="Skizze zeichnen">'+I.stift+'</button><button type="button" class="ns-mikro" data-sprich aria-label="Sprechen" title="Sprechen">'+I.mikro+'</button></span><button type="submit" class="btn btn-primary" hidden>Notieren</button><input type="file" accept="image/*'+(matchMedia('(pointer:coarse)').matches?'':',.heic,.heif')+'" multiple hidden></form>');
     const t=f.querySelector('textarea'),ok=f.querySelector('[type=submit]'),wege=f.querySelector('.nb-wege'),mik=f.querySelector('[data-sprich]'),datei=f.querySelector('[type=file]'),hoehe=()=>{t.style.height='auto';t.style.height=Math.min(400,t.scrollHeight+2)+'px';const w=!!t.value.trim();ok.hidden=!w;wege.hidden=w&&!mik.classList.contains('an')};
-    mik.hidden=!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);t.oninput=hoehe;t.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();f.requestSubmit()}};
-    f.onsubmit=e=>{e.preventDefault();if(!notiere(t.value,thema))return;t.value='';hoehe();N.insBuch();N.male()};f.querySelector('[data-foto]').onclick=()=>datei.click();datei.onchange=()=>{const l=[...datei.files];datei.value='';void dateien(l,{thema})};f.querySelector('[data-skizze]').onclick=()=>void skizziere(null,thema);
-    mik.onclick=()=>void N.sprich(mik,w=>{t.value=[t.value.trim(),w].filter(Boolean).join(' ');hoehe();t.focus()});f.fuelle=w=>{t.value=w;hoehe();t.focus()};return f;
+    mik.hidden=!(navigator.mediaDevices?.getUserMedia&&window.MediaRecorder);t.oninput=()=>{hoehe();if(!thema)entwurf(t.value)};if(!thema&&entwurf()){t.value=entwurf();requestAnimationFrame(hoehe)}t.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();f.requestSubmit()}};
+    f.onsubmit=e=>{e.preventDefault();if(!notiere(t.value,thema))return;t.value='';t.oninput();N.insBuch();N.male()};f.querySelector('[data-foto]').onclick=()=>datei.click();datei.onchange=()=>{const l=[...datei.files];datei.value='';void dateien(l,{thema})};f.querySelector('[data-skizze]').onclick=()=>void skizziere(null,thema);
+    mik.onclick=()=>void N.sprich(mik,w=>{t.value=[t.value.trim(),w].filter(Boolean).join(' ');t.oninput();t.focus()});return f;
   }
 
   // ---------- Ein Ding als Karte ----------
@@ -88,7 +90,7 @@ function neu(N){
     }
     const block=x=>x.art==='aus'?'<article class="nb-aus"><h3>'+esc(woher(x.t))+'</h3>'+x.l.sort((a,b)=>ort(a)-ort(b)).map(m=>'<a href="'+esc(N.adresse({text:m.text_id,marke:m.id}))+'" data-ding="'+m.id+'">'+zitat(m)+'</a>').join('')+'</article>'
       :x.art==='bilder'?bilderreihe(x.l):x.art==='bild'||x.art==='skizze'?'<figure class="nb-figur">'+bild(x)+'<figcaption>'+mitLinks(x.worte)+'</figcaption></figure>'
-      :x.art==='link'?'<article class="nb-eintrag link" data-ding="'+x.id+'">'+(x.worte?'<p>'+esc(x.worte)+'</p>':'')+'<a class="nb-weblink" href="'+esc(s(x.e.daten?.url))+'" target="_blank" rel="noopener noreferrer">'+I.link+'<span>'+esc(D.titel(x))+'</span></a></article>':'<article class="nb-eintrag" data-ding="'+x.id+'"><p>'+mitLinks(x.worte)+'</p></article>';
+      :x.art==='link'?'<article class="nb-eintrag link" data-ding="'+x.id+'" tabindex="0">'+(x.worte?'<p>'+esc(x.worte)+'</p>':'')+'<a class="nb-weblink" href="'+esc(s(x.e.daten?.url))+'" target="_blank" rel="noopener noreferrer">'+I.link+'<span>'+esc(D.titel(x))+'</span></a></article>':'<article class="nb-eintrag" data-ding="'+x.id+'" tabindex="0"><p>'+mitLinks(x.worte)+'</p></article>';
     return '<section class="nb-tag"><h2>'+esc(K.tagName(tag))+'</h2>'+reihe.map(block).join('')+'</section>';
   }
   const gefiltert=()=>{const l=D.liste();return {alles:l,l:l.filter(ARTEN[art][1]).filter(d=>!suche.trim()||K.findet(D.suchtext(d),suche))}};
@@ -98,7 +100,7 @@ function neu(N){
     w.querySelector('[data-arten]').innerHTML=mitArten&&gibt.length>2?'<div class="nb-chips" role="group" aria-label="Auswahl">'+gibt.map(([k,[n]])=>'<button type="button" data-art="'+k+'" aria-pressed="'+(k===art)+'">'+n+'</button>').join('')+'</div>':'';
   }
   function geruest(h,art_,tid=null){
-    if(h.dataset.buch===art_+(tid||''))return false;h.dataset.buch=art_+(tid||'');h.replaceChildren(...(art_==='thema'?[el('<div data-kopf></div>')]:[]),einwurf(tid),...(art_==='thema'?[]:[el('<div class="nb-werkzeug" data-werkzeug></div>')]),el('<div data-seiten></div>'));h.onclick=klick;h.oninput=e=>{if(e.target.matches('[data-suche]')){suche=e.target.value;tage=30;zeichne()}};return true;
+    if(h.dataset.buch===art_+(tid||''))return false;h.dataset.buch=art_+(tid||'');h.replaceChildren(...(art_==='thema'?[el('<div data-kopf></div>')]:[]),einwurf(tid),...(art_==='thema'?[]:[el('<div class="nb-werkzeug" data-werkzeug></div>')]),el('<div data-seiten></div>'));h.onclick=klick;h.onkeydown=e=>{if(e.key==='Enter'&&e.target.matches('.nb-eintrag')){e.preventDefault();const d=D.ding(e.target.dataset.ding);if(d)auf(d)}};h.oninput=e=>{if(e.target.matches('[data-suche]')){suche=e.target.value;tage=30;zeichne()}};return true;
   }
   function buch(h){host=h;thema=null;geruest(h,'buch');zeichne()}
   function zeichne(){
@@ -135,7 +137,7 @@ function neu(N){
     const q=N.dialog('<h2>'+(t?'Thema umbenennen':'Neues Thema')+'</h2><label class="nb-feld"><span>Name</span><input class="pb-input" name="name" maxlength="80" autocomplete="off" value="'+esc(t?.name)+'" placeholder="Breite Schwellen"></label><label class="nb-feld"><span>Worum es geht. Nur, wenn Sie wollen</span><input class="pb-input" name="satz" maxlength="400" autocomplete="off" value="'+esc(t?.satz)+'"></label>'+(t||ding?'':'<p class="meta">Sofia sucht dann in Ihrem Buch, was dazu passt.</p>')+'<p class="nb-fehler" role="alert" data-fehler hidden></p><div class="nb-knoepfe"><button type="button" class="btn" data-nein>Abbrechen</button><button type="submit" class="btn btn-primary">'+(t?'Speichern':'Anlegen')+'</button></div>'),f=q.querySelector('form'),sag=m=>{const e=q.querySelector('[data-fehler]');e.textContent=m;e.hidden=!m};f.elements.name.focus();
     f.onsubmit=async e=>{
       e.preventDefault();const name=f.elements.name.value.trim(),satz=f.elements.satz.value.trim();if(!name)return sag('Wie soll es heißen?');const da=[...D.themen.values()].find(x=>!x.aufgeloest&&x.id!==t?.id&&x.name.toLocaleLowerCase('de')===name.toLocaleLowerCase('de'));if(da&&!ding)return sag('Ein Thema mit diesem Namen gibt es schon.');const ok=f.querySelector('[type=submit]');ok.disabled=true;
-      try{if(t){await D.themaAendern(t.id,{name,satz});q.close();return N.male()}const x=da||await D.themaNeu(name,satz);if(ding)await D.setze(x.id,ding,false);q.close();if(ding)return N.male();N.geh({ansicht:'themen',thema:x.id});if(D.liste().length)void suchtDazu(x.id)}catch(x){console.warn('Thema',x?.message);ok.disabled=false;sag('Das ließ sich nicht speichern. Bitte noch einmal.')}
+      try{if(t){await D.themaAendern(t.id,{name,satz});q.close();return N.male()}const x=da||await D.themaNeu(name,satz);if(ding){await V.flush();await D.setze(x.id,ding,false)}q.close();if(ding)return N.male();N.geh({ansicht:'themen',thema:x.id});if(D.liste().length)void suchtDazu(x.id)}catch(x){console.warn('Thema',x?.message);ok.disabled=false;sag('Das ließ sich nicht speichern. Bitte noch einmal.')}
     };
   }
   function zusammen(t){
@@ -176,7 +178,7 @@ function neu(N){
   }
   // Von einem anderen Gerät oder von Sofia kam etwas dazu: Was man gerade schreibt, bleibt.
   function dingFrisch(){
-    if(!dSeite?.h.isConnected)return;const d=D.ding(dSeite.id);if(!d)return ding(dSeite.h,dSeite.id);dSeite.d=d;gesehen();const a=dSeite.h.querySelector('[data-seine]');if(a&&!dSeite.h.querySelector('.nb-menue')){const neu=themenVon(d);if(a.outerHTML!==neu)a.outerHTML=neu}
+    if(!dSeite?.h.isConnected)return;const d=D.ding(dSeite.id);if(!d||d.art==='skizze'&&dSeite.d?.z.updated_at!==d.z.updated_at)return ding(dSeite.h,dSeite.id);dSeite.d=d;gesehen();const a=dSeite.h.querySelector('[data-seine]');if(a&&!dSeite.h.querySelector('.nb-menue')){const neu=themenVon(d);if(a.outerHTML!==neu)a.outerHTML=neu}
     const t=dSeite.h.querySelector('.nb-eigen');if(t&&document.activeElement!==t&&t.value.trim()!==d.worte){t.value=d.worte;t.oninput?.();clearTimeout(dSeite.uhr)}
   }
   // Blättern wie in einem Heft: mit den Pfeiltasten oder mit dem Finger auf dem Bild. Zurück geht es trotzdem dorthin, wo man hineinging.

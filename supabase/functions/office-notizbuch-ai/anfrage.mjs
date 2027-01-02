@@ -12,6 +12,8 @@ export function leitung() {
 
 /** Was schiefging, in einem Wort, das die Seite versteht: guthaben, zeit, ki. */
 export class Panne extends Error { constructor(grund, mehr = '') { super(mehr || grund); this.grund = grund; } }
+/** Woran der KI-Anbieter sich stieß, für das Protokoll: nur Art, Kennung und Feld, nie der Wortlaut, denn darin kann stehen, was die Person geschrieben hat. */
+export async function woran(r) { try { const e = JSON.parse(await r.text())?.error || {}; return [e.type, e.code, e.param].filter(x => typeof x === 'string').join(' ').slice(0, 160) } catch { return '' } }
 const ausgabe = p => p?.output_text || (p?.output || []).filter(x => x?.type === 'message').flatMap(x => x.content || []).filter(x => x?.type === 'output_text').map(x => x.text).join('');
 
 /** → {wert, payload}. form: {name, schema}. netz: Die KI sucht und liest im Netz; was sie dort geöffnet hat, steht in payload.
@@ -23,7 +25,7 @@ export async function frageKi({ modell, auftrag, inhalt, form, aufwand = 'low', 
     r = await hole('https://api.openai.com/v1/responses', { method: 'POST', signal: abbruch.signal, headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' },
       body: JSON.stringify({ model: modell, store: false, max_output_tokens: hoechstens, reasoning: { effort: aufwand }, ...auftragUndInhalt(auftrag, Array.isArray(inhalt) ? inhalt : [{ type: 'input_text', text: inhalt }]),
         ...(netz ? { tools: [{ type: 'web_search', search_context_size: netz }], tool_choice: 'auto', include: ['web_search_call.action.sources'] } : {}), text: { format: { type: 'json_schema', name: form.name, strict: true, schema: form.schema } } }) });
-    if (!r.ok) { console.error('Office notebook AI provider failed', form.name, r.status); await r.body?.cancel(); throw new Panne(r.status === 429 ? 'guthaben' : 'ki') }
+    if (!r.ok) { console.error('Office notebook AI provider failed', form.name, r.status, await woran(r)); throw new Panne(r.status === 429 ? 'guthaben' : 'ki') }
     payload = await r.json();
   } catch (e) { if (e instanceof Panne) throw e; console.error('Office notebook AI request did not complete', form.name, String(e?.name || '')); throw new Panne('zeit') } finally { clearTimeout(uhr) }
   await verbrauch({ funktion: 'notizbuch', modell, payload, details });

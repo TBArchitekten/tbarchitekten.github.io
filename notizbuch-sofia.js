@@ -49,9 +49,13 @@ function neu(N){
   // Die Bilder, von denen sie spricht, holt das Buch nach; dann stehen sie klein im Satz.
   const geholt=new Set();function holeBilder(){if(!N.D)return;const d=[...new Set(l.filter(m=>m.wer==='sofia').flatMap(m=>K.dingbezuege(m.inhalt)))].map(k=>N.D.ding(k)).filter(d=>d&&(d.art==='bild'||d.art==='skizze')&&!geholt.has(d.id)&&!N.D.quelle(d));if(!d.length)return;for(const x of d)geholt.add(x.id);void N.D.bereite(d).then(()=>{if(offen)male()}).catch(()=>{})}
   const anzahl=()=>{const t=text();return t&&(!g||s(g.text_id)===t.id||!schluessel(g))?t.anzahl:V.inhalte.get(s(g?.text_id))?.bloecke.length||(g?.text_id?1e5:0)};
-  function male(){
-    if(!offen)return;const t=text(),x=im(),fremd=g&&schluessel(g)!==hier(),gt=fremd?g.text_id?V.kopf(V.texte.get(g.text_id))||V.inhalte.get(g.text_id):g.ding?(d=>d&&{titel:N.D.titel(d)})(N.D.ding(g.ding)):g.thema_id?(h=>h&&{titel:h.name})(N.D.themen.get(g.thema_id)):null:t||x,klein=fremd?'':s(x?.bild),w=q('[data-wozu]');
+  // Worum es geht, steht oben, mit dem Bild.
+  function kopf(){
+    const t=text(),x=im(),fremd=g&&schluessel(g)!==hier(),gt=fremd?g.text_id?V.kopf(V.texte.get(g.text_id))||V.inhalte.get(g.text_id):g.ding?(d=>d&&{titel:N.D.titel(d)})(N.D.ding(g.ding)):g.thema_id?(h=>h&&{titel:h.name})(N.D.themen.get(g.thema_id)):null:t||x,klein=fremd?'':s(x?.bild),w=q('[data-wozu]');
     w.innerHTML=(klein?'<img src="'+esc(klein)+'" alt="">':'')+'<span>'+esc(gt?gt.titel==='dieser Stelle'?'Zu dieser Stelle':'Zu «'+s(gt.titel).replace(/^«|»$/g,'')+'»':'Zu Ihrem Notizbuch')+'</span>';
+  }
+  function male(){
+    if(!offen)return;const t=text(),x=im();kopf();
     strom.innerHTML=l.map(nachricht).join('')+(laeuft&&!laeuft.antwort?'<div class="ns-sie denkt" role="status"><span class="ns-punkte" aria-hidden="true"><i></i><i></i><i></i></span><span>'+(laeuft.sucht?'Sofia sieht im Netz nach …':'Sofia liest …')+'</span></div>':'')+(laeuft?.antwort?'<div class="ns-sie" data-laeuft>'+antwort(laeuft.antwort)+'</div>':'')+
       (l.length||laeuft?'':'<div class="ns-leer"><p>'+(t?'Frag, was du willst: was gemeint ist, was dagegen spricht, was daraus für ein Haus folgt. Sofia kennt den Text, deine Markierungen und deine Kommentare.':x?.ding?x.bild||x.art==='bild'?'Sofia sieht dasselbe Bild wie du und kennt, was sonst in deinem Buch liegt.':'Sofia kennt das hier und was sonst in deinem Buch liegt.':x?'Sofia kennt, was in diesem Thema liegt, und dein ganzes Buch.':'Sofia kennt dein Buch: Bilder, Skizzen, Gedanken und was du markiert hast. Sie ordnet auch: «Leg alles über Treppen zusammen.»')+'</p>'+womit()[stelle?'stelle':t?'text':x?.ding?x.art==='bild'||x.art==='skizze'?x.art:'ding':x?'thema':'frei'].map(x=>'<button type="button" data-womit="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>');
     const st=q('[data-stelle]');st.hidden=!stelle;st.innerHTML=stelle?'<span>'+esc(s(stelle.zitat).slice(0,180))+(s(stelle.zitat).length>180?' …':'')+'</span><button type="button" data-ns="ohne" aria-label="Ohne diese Stelle">×</button>':'';
@@ -106,7 +110,7 @@ function neu(N){
     // Ein anderer Text ist offen: Dann geht es um ihn.
     gewechselt(){stelle=null;if(g&&schluessel(g)===hier()){geladen=hier();return male()}if(laeuft)return;geladen='\u0000';if(offen)void hole()},
     // Ein Bild hat jetzt einen Namen, ein Thema heißt anders: Oben steht es gleich richtig.
-    frisch(){if(offen&&!laeuft)male()},
+    frisch(){if(offen){kopf();holeBilder()}},
     weg(id){if(g?.id!==id)return;holt++;g=null;l=[];male()}};
 }
 window.TBA_NOTIZBUCH_SOFIA=Object.freeze({neu});

@@ -2,7 +2,7 @@
    sb ist die Sitzung der Person, hole der Aufruf ins Netz, verbrauch schreibt auf, was es gekostet hat. Gelesen wird nur, was die Person selbst lesen darf.
    Bittet sie darum, ordnet Sofia im Buch oder sieht sich Bilder an (handgriffe.mjs); dann geht es in einer weiteren Runde weiter, und die Antwort bleibt eine. */
 import { GRENZE, MODEL, eingabe, ereignisse, hierMarkiert, quellen, textTeil, titelAus } from './core.mjs';
-import { leitung, schritt } from './anfrage.mjs';
+import { leitung, schritt, woran } from './anfrage.mjs';
 import { HANDGRIFFE, greife, worum } from './handgriffe.mjs';
 import { bildVon } from './sehen.mjs';
 import { alsListe, buchLaden } from '../_office/notizbuch-buch.mjs';
@@ -45,7 +45,7 @@ export async function frage({ sb, ich, f, secret, hole = fetch, verbrauch, frist
     body: JSON.stringify({ model: MODEL, store: false, stream: true, include: ['reasoning.encrypted_content'], max_output_tokens: GRENZE.antwort, reasoning: { effort: 'low' }, prompt_cache_options: { mode: 'implicit', ttl: '30m' },
       tools: [{ type: 'web_search', search_context_size: 'low' }, ...HANDGRIFFE], tool_choice: ohneGriffe ? 'none' : 'auto', input: weiter }) });
   let r; try { r = await rufe(false) } catch (e) { clearTimeout(uhr); console.error('Office notebook AI request did not start', String(e?.name || '')); return nein(504, 'ai_timeout_or_network') }
-  if (!r.ok || !r.body) { clearTimeout(uhr); console.error('Office notebook AI provider failed', r.status); await r.body?.cancel(); return nein(502, r.status === 429 ? 'ai_quota_exhausted' : 'ai_provider_unavailable') }
+  if (!r.ok || !r.body) { clearTimeout(uhr); console.error('Office notebook AI provider failed', r.status, r.ok ? '' : await woran(r)); return nein(502, r.status === 429 ? 'ai_quota_exhausted' : 'ai_provider_unavailable') }
 
   // Legt jemand auf, geht das Lesen weiter: Die Antwort steht dann im Gespräch.
   const { strom, sende, schliesse } = leitung();
@@ -71,7 +71,7 @@ export async function frage({ sb, ich, f, secret, hole = fetch, verbrauch, frist
         weiter.push(...fertig.output); const bilder = [];
         for (const ruf of griffe) { const z = await greife({ sb, ich, buch, ruf }); weiter.push({ type: 'function_call_output', call_id: ruf.call_id, output: JSON.stringify(z.zurueck) }); if (z.bilder) bilder.push(...z.bilder); if (z.getan) { getan.push(z.getan); void sende({ getan: z.getan }) } }
         if (bilder.length) weiter.push({ role: 'user', content: bilder }); ganz = false;
-        r = await rufe(runde + 1 >= RUNDEN); if (!r.ok || !r.body) { console.error('Office notebook AI provider failed', r.status); await r.body?.cancel(); grund = r.status === 429 ? 'ai_quota_exhausted' : 'ai_provider_unavailable'; break }
+        r = await rufe(runde + 1 >= RUNDEN); if (!r.ok || !r.body) { console.error('Office notebook AI provider failed', r.status, r.ok ? '' : await woran(r)); grund = r.status === 429 ? 'ai_quota_exhausted' : 'ai_provider_unavailable'; break }
       }
     } catch (e) { grund = 'ai_timeout_or_network'; ganz = false; console.error('Office notebook AI stream broke', String(e?.name || '')) } finally { clearTimeout(uhr) }
     // Getan ist getan: Bleibt danach die Antwort aus, steht wenigstens da, was geschah.

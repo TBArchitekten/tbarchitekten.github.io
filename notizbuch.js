@@ -24,6 +24,8 @@ const uhr=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-di
 
 // ---------- Wohin ----------
 function adresse(z={}){const p=new URLSearchParams();if(z.ansicht&&z.ansicht!=='lesen')p.set('ansicht',z.ansicht);for(const k of ['ding','thema','text','marke','absatz','gespraech','sprache'])if(z[k]!==undefined&&z[k]!==null&&z[k]!=='')p.set(k,z[k]);const q=p.toString();return location.pathname+(q?'?'+q:'')}
+// Ohne Wunsch in der Adresse geht das Notizbuch bei dem Reiter auf, den man auf diesem Gerät zuletzt hatte.
+const REITER='tba-notizbuch-reiter',zuletzt=()=>{try{const k=localStorage.getItem(REITER);return ['buch','themen'].includes(k)?k:'lesen'}catch{return 'lesen'}};
 function ausAdresse(){
   const p=new URLSearchParams(location.search),id=x=>UUID.test(x||'')?x:null,n=parseInt(p.get('absatz'),10);
   return {ansicht:['buch','themen','gespraeche'].includes(p.get('ansicht'))?p.get('ansicht'):'lesen',ding:id(p.get('ding')),thema:id(p.get('thema')),text:id(p.get('text')),marke:id(p.get('marke')),absatz:n>=0?n:null,gespraech:id(p.get('gespraech')),sprache:/^[a-z]{2}$/.test(p.get('sprache')||'')?p.get('sprache'):''};
@@ -48,7 +50,7 @@ function rahmen(){
   root.innerHTML='<div class="pb-wrap nb-wrap">'+(IM_REITER?'':'<a class="pb-back" href="./app/#section=tools">‹ Werkzeuge</a>')+
     '<header class="nb-kopf'+(V.eintraege.size+V.marken.size>2?' kennt':'')+'"><div><h1>Mein Notizbuch</h1><p class="pb-intro">Was Sie markieren, sammeln und mit Sofia besprechen, sehen nur Sie.</p></div>'+
     '<nav class="nb-reiter" role="tablist" aria-label="Notizbuch">'+reiter.map(([k,n])=>'<button type="button" role="tab" data-ansicht="'+k+'" aria-selected="'+(k===lage.ansicht)+'">'+n+'</button>').join('')+'</nav></header><div data-inhalt></div></div>';
-  $('.nb-reiter').onclick=e=>{const k=e.target.closest('[data-ansicht]')?.dataset.ansicht;if(k&&k!==lage.ansicht)geh({ansicht:k})};
+  $('.nb-reiter').onclick=e=>{const k=e.target.closest('[data-ansicht]')?.dataset.ansicht;if(k&&k!==lage.ansicht){try{localStorage.setItem(REITER,k)}catch{}geh({ansicht:k})}};
 }
 function male(){const h=$('[data-inhalt]');if(!h||lage.text)return;if(seite(lage))B.frisch();else if(lage.ansicht==='buch')B.buch(h);else if(lage.ansicht==='themen')B.themen(h);else if(lage.ansicht==='gespraeche')void gespraeche(h);else L.bibliothek(N,h)}
 // Was neu ins Buch kommt, soll man auch sehen: Aus «Themen» geht es dafür ins Buch; auf der Seite eines Themas steht es gleich dort.
@@ -190,8 +192,9 @@ let ueber=0;const ablage=an=>{document.querySelector('.nb-ablage')?.remove();if(
 addEventListener('dragenter',e=>{if(eigenes||!imBuch()||!/Files|uri-list|plain/.test([...e.dataTransfer?.types||[]].join()))return;if(!ueber++)ablage(true)});addEventListener('dragleave',()=>{if(ueber&&!--ueber)ablage(false)});addEventListener('dragover',e=>{if(!eigenes&&imBuch())e.preventDefault()});
 addEventListener('drop',e=>{ueber=0;ablage(false);if(eigenes||!imBuch())return;e.preventDefault();B.nimm(e.dataTransfer,lage.thema||null)});
 
-// Kam etwas von einem anderen Gerät, kommt gleich darauf auch, was Sofia darin sah und wohin sie es legte.
-let frischUhr=0;const baldFrisch=()=>{clearTimeout(frischUhr);frischUhr=setTimeout(()=>void D?.lade().then(male).catch(()=>{}),9000)};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D?.da){clearTimeout(frischUhr);frischUhr=setTimeout(()=>void D.lade().then(()=>{if(!leser)male()}).catch(()=>{}),1200)}else if(document.visibilityState==='hidden')B?.sichere()});
+/* Kam etwas von einem anderen Gerät, kommt gleich darauf auch, was Sofia darin sah und wohin sie es legte. Hat sie es sich nach einer Minute nicht angesehen, kam es
+   aus dem Teilen-Blatt des Telefons: Dann bittet diese Seite sie darum. */
+let frischUhr=0,nachUhr=0;const baldFrisch=()=>{clearTimeout(frischUhr);clearTimeout(nachUhr);frischUhr=setTimeout(()=>void D?.lade().then(male).catch(()=>{}),9000);nachUhr=setTimeout(()=>void D?.lade().then(()=>D.holeNach()).then(()=>D.baldOrdnen(4000)).catch(()=>{}),60000)};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D?.da){clearTimeout(frischUhr);frischUhr=setTimeout(()=>void D.lade().then(()=>{if(!leser)male()}).catch(()=>{}),1200)}else if(document.visibilityState==='hidden')B?.sichere()});
 
 async function start(){
   if(!sb)return fehler('Office-Verbindung nicht verfügbar.');
@@ -210,7 +213,7 @@ async function start(){
       if(!leser&&lage.ansicht!=='gespraeche'&&!document.querySelector('dialog[open]')&&$('[data-inhalt]'))male();sofia?.frisch?.();
     }});
     B=window.TBA_NOTIZBUCH_BUCH.neu(N);
-    await Promise.all([V.lade(),D.lade().catch(e=>console.warn('Themen',e?.message))]);V.verbinde();sofia=window.TBA_NOTIZBUCH_SOFIA.neu(N);await zeige(ausAdresse());
+    await Promise.all([V.lade(),D.lade().catch(e=>console.warn('Themen',e?.message))]);V.verbinde();sofia=window.TBA_NOTIZBUCH_SOFIA.neu(N);if(!location.search&&zuletzt()!=='lesen')history.replaceState(history.state,'',adresse({ansicht:zuletzt()}));await zeige(ausAdresse());
     // Was beim letzten Mal liegen blieb, sieht sich Sofia jetzt an; danach ordnet sie, wenn etwas dazukam.
     setTimeout(()=>void D.holeNach().catch(()=>{}).then(()=>D.baldOrdnen(4000)),1500);
   }catch(e){console.error('Notizbuch',e);fehler('Das Notizbuch ist gerade nicht erreichbar. Bitte noch einmal laden.')}

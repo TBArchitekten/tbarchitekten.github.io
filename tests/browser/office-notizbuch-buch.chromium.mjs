@@ -54,6 +54,11 @@ test('Ein Foto vom Telefon liegt verkleinert im eigenen Bereich, steht gleich da
   assert.equal(await b.page.locator('.nb-bild').count(),0);assert.match(await b.page.locator('[data-seiten]').innerText(),/Noch leer/);for(const g of [tel,pc,b]){ruhig(g);await g.zu()}
 });
 
+test('Das Notizbuch geht bei dem Reiter auf, den man zuletzt hatte; ein Link führt trotzdem dorthin, wohin er zeigt',async()=>{
+  const s=neu(),k=ki(s),g=await auf(s,k,{adresse:'notizbuch.html'}),p=g.page,an=()=>p.locator('.nb-reiter [aria-selected=true]').innerText();await p.locator('.nb-text').first().waitFor();assert.equal(await an(),'Lesen');await p.getByRole('tab',{name:'Buch'}).click();await p.getByText('Noch leer.').waitFor();
+  await p.goto(ORT+'notizbuch.html');await p.getByText('Noch leer.').waitFor();assert.equal(await an(),'Buch');await p.goto(ORT+'notizbuch.html?text='+id(1));await p.locator('.nb-inhalt').waitFor();await p.goto(ORT+'notizbuch.html');await p.getByRole('tab',{name:'Lesen'}).click();await p.locator('.nb-text').first().waitFor();await p.goBack();await p.getByText('Noch leer.').waitFor();await p.goto(ORT+'notizbuch.html');await p.locator('.nb-text').first().waitFor();assert.equal(await an(),'Lesen');ruhig(g);await g.zu();
+});
+
 test('Ein Tag ist eine Seite: Bilder in gleich hohen Zeilen, Gedanken, ein Link, Markiertes unter seinem Text; zurück geht es dorthin, wo man war',async()=>{
   const s=neu(),k=ki(s),g=await auf(s,k),p=g.page;sql(s,P+'marken',{id:id(21),text_id:id(1),stellen:[{a:1,v:24,b:50}],zitat:'eine tiefe Wand verbindet.',kommentar:'Für den Eingang.',geteilt:false,created_at:'2026-12-20T10:00:00Z'});
   await lege(p,FENSTER,TREPPE,ZIEGEL);await bilder(p).nth(2).waitFor();await notiere(p,'Der Eingang als dicke Wand.');await notiere(p,'Bänke in Fenstern https://bilder.example/baenke');
@@ -128,6 +133,12 @@ test('Ohne Netz: Der Gedanke liegt auf dem Gerät und geht später hinaus; ein B
   g.ab=false;await p.getByRole('button',{name:'Noch einmal'}).click();await bilder(p).first().waitFor();for(let i=0;i<100&&s.DB[P+'eintraege'].length<2;i++)await warte(100);assert.deepEqual(s.DB[P+'eintraege'].map(x=>x.art).sort(),['bild','text']);assert.equal(s.lager.size,2);ruhig(g);await g.zu();
 });
 
+test('Ein angefangener Satz bleibt, auch beim Wechsel des Reiters und nach dem Neuladen; mit der Tastatur geht es hinein und weiter',async()=>{
+  const s=neu(),k=ki(s),g=await auf(s,k),p=g.page,feld=p.getByLabel('Ins Buch schreiben');await feld.fill('Eine Bank in der Wand, die');await p.getByRole('tab',{name:'Themen'}).click();await p.getByText('Noch keine Themen.').waitFor();assert.equal(await feld.inputValue(),'Eine Bank in der Wand, die');await p.reload();await feld.waitFor();assert.equal(await feld.inputValue(),'Eine Bank in der Wand, die');
+  await p.getByRole('tab',{name:'Buch'}).click();await feld.fill('Eine Bank in der Wand.');await feld.press('Control+Enter');await p.locator('.nb-eintrag').waitFor();assert.equal(await feld.inputValue(),'');await notiere(p,'Zweiter.');await p.reload();await p.locator('.nb-eintrag').nth(1).waitFor();assert.equal(await feld.inputValue(),'');
+  await p.locator('.nb-eintrag').first().focus();await p.keyboard.press('Enter');const eigen=p.getByLabel('Gedanke',{exact:true});await eigen.waitFor();assert.equal(await eigen.inputValue(),'Zweiter.');await p.keyboard.press('ArrowRight');await p.waitForFunction(()=>document.querySelector('.nb-eigen')?.value==='Eine Bank in der Wand.');await p.keyboard.press('ArrowLeft');await p.waitForFunction(()=>document.querySelector('.nb-eigen')?.value==='Zweiter.');await p.goBack();await p.locator('.nb-eintrag').first().waitFor();ruhig(g);await g.zu();
+});
+
 test('Kann die KI gerade nicht, bleibt das Buch ganz: Bilder, Worte und eigene Themen gehen ohne sie',async()=>{
   const s=neu(),k=ki(s,{sieht:false}),g=await auf(s,k),p=g.page;await lege(p,FENSTER,TREPPE,ZIEGEL);await bilder(p).nth(2).waitFor();await p.locator('.nb-bild').first().click();await p.getByLabel('Was Ihnen daran wichtig ist').fill('Ohne Sofia geht es auch.');await p.getByRole('button',{name:'Thema',exact:true}).click();await p.getByLabel('Name').fill('Eigenes');await p.getByRole('button',{name:'Anlegen'}).click();await p.locator('.nb-themenwort',{hasText:'Eigenes'}).waitFor();
   await p.getByRole('button',{name:'‹ Zurück'}).click();await p.getByText('Ohne Sofia geht es auch.').waitFor();assert.ok(s.DB[P+'eintraege'].some(x=>x.inhalt==='Ohne Sofia geht es auch.'));ruhig(g);await g.zu();
@@ -138,7 +149,8 @@ test('Gezeichnet wird im Skizzenbuch, ohne wegzugehen; die Skizze steht danach i
   await p.getByRole('button',{name:'Skizze zeichnen'}).click();await tisch.waitFor();await zu();assert.equal(s.DB.office_skizzen.length,0);
   await p.getByRole('button',{name:'Skizze zeichnen'}).click();await tisch.waitFor();await p.locator('[data-stift="stift"], [data-stifte] button').first().click().catch(()=>{});await p.mouse.move(500,400);await p.mouse.down();for(let i=0;i<20;i++)await p.mouse.move(500+i*14,400+Math.sin(i/2)*60);await p.mouse.up();await warte(300);await zu();
   await p.locator('.nb-bild.skizze img.da').waitFor();const z=s.DB.office_skizzen[0];assert.deepEqual([z.eigen,z.archiviert,/^data:image\/jpeg/.test(z.vorschau)],[ICH,false,true]);for(let i=0;i<40&&!k.von('bild').length;i++)await warte(100);assert.deepEqual([k.von('bild')[0].ding,k.von('bild')[0].art],[z.id,'skizze']);await foto(p,'skizze');
-  await p.locator('.nb-bild.skizze').click();await p.getByRole('button',{name:'Weiterzeichnen'}).last().click();await tisch.waitFor();await zu();await p.getByText('Drei Räume um einen Hof.').waitFor();
+  await p.locator('.nb-bild.skizze').click();await p.getByRole('button',{name:'Weiterzeichnen'}).last().click();await tisch.waitFor();const vorher=await p.locator('[data-gross] img').getAttribute('src');await p.mouse.move(520,560);await p.mouse.down();for(let i=0;i<20;i++)await p.mouse.move(520+i*12,560+i*6);await p.mouse.up();await warte(300);await zu();await p.getByText('Drei Räume um einen Hof.').waitFor();
+  await p.waitForFunction(v=>{const i=document.querySelector('[data-gross] img');return i?.classList.contains('da')&&i.getAttribute('src')!==v},vorher);
   // «Ins Archiv» heißt: ins Archiv des Skizzenbuchs, und zurück geht es auch.
   await p.getByRole('button',{name:'Mehr',exact:true}).click();await p.getByRole('menuitem',{name:'Ins Archiv legen'}).click();await p.getByText('Liegt im Archiv des Skizzenbuchs.').waitFor();for(let i=0;i<30&&!z.archiviert;i++)await warte(50);assert.equal(z.archiviert,true);await p.getByRole('button',{name:'Rückgängig'}).click();await p.locator('.nb-bild.skizze').waitFor();for(let i=0;i<30&&z.archiviert;i++)await warte(50);assert.equal(z.archiviert,false);ruhig(g);await g.zu();
 });

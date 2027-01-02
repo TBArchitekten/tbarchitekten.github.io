@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2027-01-02 · Mein Notizbuch: vom iPhone hineinlegen, und was nach dem ersten Durchsehen besser wurde · Claude
+- Qué cambió y por qué: Gari (02.01.2027): «Se puede agregar a Pinterest como Plugin? O algo así.» Der Weg, der ohne Genehmigung von Pinterest geht und für jede App gilt: das Teilen-Blatt des iPhones.
+  - **Vom iPhone:** In Fotos, Safari, Pinterest und anderen Apps «Teilen» → Window → «Mein Notizbuch», mit ein paar Worten dazu (Window, PR #405). Aus Pinterest kommt so der Link; ein Bild kommt mit, wenn die App eines hergibt.
+  - **Ansehen:** Was so hineinkam, während das Notizbuch anderswo offen ist, sieht sich Sofia nach einer Minute an und ordnet es ein; bisher erst beim nächsten Öffnen.
+  - **Ordnen:** Passt ein großes Buch nicht auf einmal in die Anfrage, kommt jeden Tag ein anderer Teil des Älteren an die Reihe, statt immer derselbe.
+  - **Das Buch selbst:** Es geht bei dem Reiter auf, den man zuletzt hatte. Ein angefangener Satz bleibt, auch nach dem Wechsel des Reiters oder dem Neuladen. Einträge lassen sich mit der Tastatur öffnen. Eine Skizze, an der weitergezeichnet wurde, zeigt sich gleich neu. Auf der Seite eines Bildes steht sofort das kleine, bis das große da ist.
+  - **Assistent:** Der eigene Assistent weiß, dass im Notizbuch auch Fotos, Papier, Skizzen, Links und Themen liegen.
+- Archivos: `notizbuch.js`, `notizbuch-buch.js`, `notizbuch-sofia.js`, `office-notizbuch-ai/{anfrage,gespraech,ordnen}.mjs`, Motor aus Window (`_shared/office-tools.mjs`), Anleitung, Technik, ESTADO, Tests.
+- Base de datos: ninguna.
+- Deploy de funciones: nach dem Merge `office-notizbuch-ai`, `isabella-chat`.
+- Cómo se probó: Chromium und WebKit mit zwei Geräten; ein Buch mit 500 Dingen über vierzehn Tage gerechnet; der iPhone-Teil gebaut und im Simulator gestartet (CI von Window).
+- Aprendizaje: Was an einem Bildschirm hängt («beim Öffnen»), fehlt, sobald etwas auf einem anderen Weg hereinkommt. Bei jedem neuen Eingang fragen, wer danach die Arbeit anstößt.
+- Quedó pendiente o sin probar: Teilen auf einem echten iPhone; was Pinterest dabei wirklich hergibt. Ob das Telefon Bild und Titel eines geteilten Links selbst holen soll, entscheidet Gari.
+- Nachtrag zu #557: gemergt 13:38; Migration angewendet 13:39, Prüfsumme gleich; `office-notizbuch-ai`, `office-mcp` und `office-werkzeug-lesen` ausgeliefert 13:40, alle Dateien live.
+- PR: #558
+
+---
+
 ### 2027-01-02 · Mein Notizbuch: das Buch mit Fotos, Papier, Skizzen und Gedanken, und Themen, die sich von selbst füllen · Claude
 - Qué cambió y por qué: Gari (02.01.2027): «juntar todo en un tipo de “libreta”», «más que publicar me gustaría que organice. Creo que lo que más se parece … es lo de “my mind” mezclado con Moleskine … Y con IA que organice y con la que se pueda hablar.» Ausdrücklich nicht dabei: vom Foto zum Produkt.
   - **Buch:** jeder Tag eine Seite. Hinein kommen Gedanken (getippt, gesprochen), Fotos, auch von Seiten aus einem Heft, Links und Skizzen; am Rechner auch durch Einfügen und Ablegen. Was beim Lesen markiert wird, und eigene Skizzen stehen von selbst darin.
