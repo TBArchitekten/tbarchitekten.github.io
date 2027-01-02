@@ -20,12 +20,13 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 ### 2027-01-02 · Mein Notizbuch: Viele Bilder auf einmal werden alle angesehen und danach geordnet; für die Lektüre steht ein zweites Modell bereit · Claude
 - Qué cambió y por qué: durchgesehen, was beim ersten echten Gebrauch schiefgehen könnte, seit Bilder auch vom iPhone kommen (#558).
   - **Ansehen:** Beim Öffnen sah sich Sofia höchstens zwölf neue Bilder an, der Rest wartete auf das nächste Mal. Jetzt kommen alle an die Reihe, zwölf nach zwölf; antwortet die KI auf keines, hört sie nach der ersten Runde auf.
+  - **Einmal je Bild:** War das Buch auf zwei Geräten offen, konnten beide für dasselbe Bild fragen (und beide bezahlen); gefunden hat es die CI auf einem langsamen Rechner. Jetzt ist eine Minute lang nur das Gerät dran, von dem das Bild kam.
   - **Ordnen:** Lief das Ordnen, bevor ein Bild angesehen war, galt es danach als erledigt und blieb ohne Thema. Jetzt ist ein Bild noch einmal neu, sobald es angesehen ist.
   - **Lektüre auf Wunsch:** Geschrieben wird mit gpt-6.2-sol, das das Office noch nie gerufen hat (`office_ki_verbrauch`, `minds_ai_usage`). Lehnt der Anbieter es ab (400, 403, 404), schreibt gpt-6.1-terra, statt dass die Lektüre nach drei Minuten Lesen scheitert. Bei einer Störung wird nicht gewechselt.
-- Archivos: `notizbuch-dinge.js`, `_office/notizbuch-buch.mjs`, `office-notizbuch-ai/{anfrage,lektuere,ordnen}.mjs`, Technik, Tests.
+- Archivos: `notizbuch-dinge.js`, `notizbuch.js`, `_office/notizbuch-buch.mjs`, `office-notizbuch-ai/{anfrage,lektuere,ordnen}.mjs`, Technik, Tests.
 - Base de datos: ninguna.
 - Deploy de funciones: nach dem Merge `office-notizbuch-ai`, `office-mcp`, `office-werkzeug-lesen`.
-- Cómo se probó: im Browser mit dreißig Bildern, die ohne die Seite ins Buch kamen, und mit einer KI, die nicht antwortet; mit einem nachgebauten Anbieter, der das Modell ablehnt, und einem, der ausfällt.
+- Cómo se probó: im Browser mit dreißig Bildern, die ohne die Seite ins Buch kamen, mit einem, das kommt, während das Buch offen ist, und mit einer KI, die nicht antwortet; mit einem nachgebauten Anbieter, der das Modell ablehnt, und einem, der ausfällt.
 - Aprendizaje: «Erledigt bis» ist ein Zeitpunkt, und was erst danach vollständig wird, fällt heraus. Solche Marken müssen wissen, wann etwas bereit war, nicht nur, wann es kam.
 - Quedó pendiente o sin probar: das erste echte Bild und die erste echte Lektüre. Danach steht in `office_ki_verbrauch`, welches Modell geschrieben hat.
 - PR: #559

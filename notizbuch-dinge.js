@@ -100,10 +100,13 @@ function neu({sb,ich,V,melde:sag=()=>{}}){
     });weiter()});
   }
   let laufen=0;function weiter(){while(laufen<3&&schlange.length){laufen++;void schlange.shift()().finally(()=>{laufen--;weiter()})}}
-  // Bilder, bei denen die Seite vorher zuging oder die vom Telefon kamen, und Skizzen, an denen danach weitergezeichnet wurde: zwölf, dann die nächsten; kam
-  // von zwölfen keines zurück, ist die KI gerade nicht da.
+  /* Bilder, bei denen die Seite vorher zuging oder die vom Telefon kamen, und Skizzen, an denen danach weitergezeichnet wurde: zwölf, dann die nächsten; kam von zwölfen
+     keines zurück, ist die KI gerade nicht da. Was eben erst kam, sieht sich das Gerät an, von dem es kam: Diese Seite fragt erst eine Minute später, wenn es dann noch
+     niemand getan hat. Sonst fragten zwei offene Geräte für dasselbe Bild. */
+  let nachUhr=0;const jung=d=>Date.now()-Date.parse(d.e?.updated_at||d.z?.updated_at||d.am)<45000;
   async function holeNach(runde=0){
-    const alt=d=>d.art==='skizze'&&d.g&&Date.parse(d.z.updated_at)-Date.parse(d.g.updated_at)>600000,l=liste().filter(d=>(d.art==='bild'||d.art==='skizze')&&(!d.g||alt(d))&&!nein.has(d.id)).slice(0,12);
+    const alt=d=>d.art==='skizze'&&d.g&&Date.parse(d.z.updated_at)-Date.parse(d.g.updated_at)>600000,offen=liste().filter(d=>(d.art==='bild'||d.art==='skizze')&&(!d.g||alt(d))&&!nein.has(d.id)&&!sieht.has(d.id)),l=offen.filter(d=>!jung(d)).slice(0,12);
+    if(offen.some(jung)){clearTimeout(nachUhr);nachUhr=setTimeout(()=>void lade().then(()=>holeNach()).then(()=>baldOrdnen(4000)).catch(()=>{}),60000)}
     await vorschauen(l.filter(d=>d.art==='skizze').map(d=>d.id)).catch(()=>{});for(const d of l)if(d.art==='skizze'&&!s(skizzen.get(d.id)?.vorschau))nein.add(d.id);
     await Promise.all(l.filter(d=>!nein.has(d.id)).map(d=>sieh(d.id,{neu:!!d.g})));if(l.length===12&&runde<7&&l.some(d=>!nein.has(d.id)))await holeNach(runde+1);
   }
@@ -120,7 +123,7 @@ function neu({sb,ich,V,melde:sag=()=>{}}){
     catch(e){console.warn('Ordnen',e?.grund||e?.message);x=null;if(thema)throw e;return null}finally{ordnet=false;melde('geordnet',{...x,thema})}
   }
   return {themen,skizzen,wartend,lade,holeSkizzen,liste,ding,titel,host,suchtext,themenListe,themenVon,setze,themaNeu,themaAendern,themaWeg,themenZusammen,bereite,quelle,vergiss,bildDazu,bildNochmal,bildVerwerfen,weg,dochNicht,sieh,sieht:id=>sieht.has(id),holeNach,ordne,baldOrdnen,gleichOrdnen,get ordnet(){return ordnet},get da(){return da},
-    linkDazu:(url,worte='')=>V.eintrag({id:V.neueId(),art:'link',inhalt:worte,daten:{url}}),schliesse(){clearTimeout(uhr);removeEventListener('pagehide',jetztWeg)}};
+    linkDazu:(url,worte='')=>V.eintrag({id:V.neueId(),art:'link',inhalt:worte,daten:{url}}),schliesse(){clearTimeout(uhr);clearTimeout(nachUhr);removeEventListener('pagehide',jetztWeg)}};
 }
 window.TBA_NOTIZBUCH_DINGE=Object.freeze({neu,verkleinert});
 })();

@@ -54,8 +54,14 @@ test('Ein Foto vom Telefon liegt verkleinert im eigenen Bereich, steht gleich da
   assert.equal(await b.page.locator('.nb-bild').count(),0);assert.match(await b.page.locator('[data-seiten]').innerText(),/Noch leer/);for(const g of [tel,pc,b]){ruhig(g);await g.zu()}
 });
 
+test('Ein Bild kommt aus dem Teilen-Blatt, während das Buch am Rechner offen ist: Erst wartet die Seite, ob das andere Gerät es ansehen lässt, dann bittet sie selbst darum, einmal',async()=>{
+  const s=neu(),k=ki(s),g=await auf(s,k,{vorher:p=>p.clock.install()}),p=g.page;await p.getByText('Noch leer.').waitFor();await p.clock.runFor(3000);
+  sql(s,P+'eintraege',{id:id(90),art:'bild',inhalt:'',daten:{pfad:ICH+'/personal/notizbuch/'+id(90)+'.jpg',klein:ICH+'/personal/notizbuch/'+id(90)+'-klein.jpg',b:400,h:300,farbe:'#c8bea8',name:'ziegel.png'}});await p.locator('.nb-tag [data-bild]').waitFor();
+  await p.clock.runFor(12000);await warte(300);assert.equal(k.von('bild').length,0,'noch nicht');await p.clock.runFor(62000);for(let i=0;i<50&&!k.von('bild').length;i++)await warte(100);await p.clock.runFor(70000);await warte(300);assert.equal(k.von('bild').length,1);ruhig(g);await g.zu();
+});
+
 test('Dreißig Bilder kamen ohne diese Seite ins Buch: Sofia sieht sich alle an, jedes einmal, und ordnet danach; ist die KI nicht da, bleibt es bei einem Versuch',async()=>{
-  const fuelle=s=>{for(let i=0;i<30;i++)sql(s,P+'eintraege',{id:id(100+i),art:'bild',inhalt:'',am:new Date(Date.now()-864e5-i*6e4).toISOString(),daten:{pfad:ICH+'/personal/notizbuch/'+id(100+i)+'.jpg',klein:ICH+'/personal/notizbuch/'+id(100+i)+'-klein.jpg',b:400,h:300,farbe:'#c8bea8',name:'ziegel.png'}})};
+  const fuelle=s=>{for(let i=0;i<30;i++)sql(s,P+'eintraege',{id:id(100+i),art:'bild',inhalt:'',am:new Date(Date.now()-864e5-i*6e4).toISOString(),daten:{pfad:ICH+'/personal/notizbuch/'+id(100+i)+'.jpg',klein:ICH+'/personal/notizbuch/'+id(100+i)+'-klein.jpg',b:400,h:300,farbe:'#c8bea8',name:'ziegel.png'}});for(const e of s.DB[P+'eintraege'])e.updated_at=e.am};
   const s=neu(),k=ki(s);fuelle(s);sql(s,P+'ordnung',{person:ICH,bis:new Date().toISOString()});const g=await auf(s,k);await g.page.locator('.nb-tag').first().waitFor();for(let i=0;i<150&&k.von('ordnen').length<1;i++)await warte(100);
   assert.equal(k.von('bild').length,30);assert.equal(new Set(k.von('bild').map(x=>x.ding)).size,30);assert.equal(k.von('ordnen').length,1,'neu, weil angesehen');assert.ok(k.fragen.findIndex(f=>f.action==='ordnen')>k.fragen.findLastIndex(f=>f.action==='bild'),'erst ansehen, dann ordnen');ruhig(g);await g.zu();
   const s2=neu(),aus=ki(s2,{sieht:false});fuelle(s2);const h=await auf(s2,aus);await h.page.locator('.nb-tag').first().waitFor();await warte(4500);assert.equal(aus.von('bild').length,12);await h.zu();

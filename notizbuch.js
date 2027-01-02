@@ -192,9 +192,8 @@ let ueber=0;const ablage=an=>{document.querySelector('.nb-ablage')?.remove();if(
 addEventListener('dragenter',e=>{if(eigenes||!imBuch()||!/Files|uri-list|plain/.test([...e.dataTransfer?.types||[]].join()))return;if(!ueber++)ablage(true)});addEventListener('dragleave',()=>{if(ueber&&!--ueber)ablage(false)});addEventListener('dragover',e=>{if(!eigenes&&imBuch())e.preventDefault()});
 addEventListener('drop',e=>{ueber=0;ablage(false);if(eigenes||!imBuch())return;e.preventDefault();B.nimm(e.dataTransfer,lage.thema||null)});
 
-/* Kam etwas von einem anderen Gerät, kommt gleich darauf auch, was Sofia darin sah und wohin sie es legte. Hat sie es sich nach einer Minute nicht angesehen, kam es
-   aus dem Teilen-Blatt des Telefons: Dann bittet diese Seite sie darum. */
-let frischUhr=0,nachUhr=0;const baldFrisch=()=>{clearTimeout(frischUhr);clearTimeout(nachUhr);frischUhr=setTimeout(()=>void D?.lade().then(male).catch(()=>{}),9000);nachUhr=setTimeout(()=>void D?.lade().then(()=>D.holeNach()).then(()=>D.baldOrdnen(4000)).catch(()=>{}),60000)};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D?.da){clearTimeout(frischUhr);frischUhr=setTimeout(()=>void D.lade().then(()=>{if(!leser)male()}).catch(()=>{}),1200)}else if(document.visibilityState==='hidden')B?.sichere()});
+// Kam etwas von einem anderen Gerät, kommt gleich darauf auch, was Sofia darin sah und wohin sie es legte. Kam es aus dem Teilen-Blatt des Telefons, bittet diese Seite sie darum.
+let frischUhr=0;const baldFrisch=()=>{clearTimeout(frischUhr);frischUhr=setTimeout(()=>void D?.lade().then(male).then(()=>D.holeNach()).catch(()=>{}),9000)};document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&D?.da){clearTimeout(frischUhr);frischUhr=setTimeout(()=>void D.lade().then(()=>{if(!leser)male()}).then(()=>D.holeNach()).catch(()=>{}),1200)}else if(document.visibilityState==='hidden')B?.sichere()});
 
 async function start(){
   if(!sb)return fehler('Office-Verbindung nicht verfügbar.');
