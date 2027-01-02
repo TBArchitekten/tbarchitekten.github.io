@@ -17,6 +17,21 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2027-01-02 · Mein Notizbuch: Auch der eigene Assistent und Claude schlagen darin nach · Claude
+- Qué cambió y por qué: Regel von Gari (25.12.2026): Neue Funktionen müssen auch die Assistenten benutzen können («es fundamental»). Am selben Tag wie «Lesen» kennen sie deshalb das Notizbuch.
+  - **Der eigene Assistent** findet auf Nachfrage, was die Person markiert, kommentiert, gedacht und mit Sofia besprochen hat, sucht im Wortlaut der Texte und liest sie mit ihren Absatznummern (`read_notizbuch`). «Schreib in mein Notizbuch: …» wird eine Karte; nach der Bestätigung steht der Gedanke unter «Buch», zweimal bestätigt trotzdem einmal (`note_to_notizbuch`).
+  - **Claude** kann über den Konnektor dasselbe und dazu einen Text hinzufügen, nur für die Person oder mit Quelle für das Büro: `search_notebook`, `read_notebook_text`, `add_notebook_thought`, `add_notebook_text`.
+  - **Beide lesen mit einem Kern** (`_office/notizbuch-werkzeug.mjs`) und der Sitzung der Person. Zurück kommt nur das Eigene; was jemand anders in einem Text zeigt, bleibt auf der Seite. Die Assistenten schlagen nicht von sich aus nach und tragen nichts daraus in ein Projekt.
+- Archivos: `supabase/functions/_office/notizbuch-werkzeug.mjs`, `supabase/functions/office-mcp/{index.ts,office-notizbuch.mjs}`, `supabase/functions/office-werkzeug-lesen/index.ts`, `app/app.js`; aus Window (PR #404): `supabase/functions/_shared/office-tools.mjs`, `supabase/functions/isabella-chat/index.ts`, `app/{ai,turn-integrity}.js`; `docs/{NOTIZBUCH,OFFICE-SYSTEM,OFFICE-CONNECTOR,ESTADO}.md`, `docs/technik/NOTIZBUCH.md`, Tests.
+- Base de datos: keine Migration.
+- Deploy de funciones: nach dem Merge `isabella-chat`, `office-mcp`, `office-werkzeug-lesen`.
+- Cómo se probó: ohne Netz mit zwei Personen vor dem nachgebauten Server; mit echter Datenbank-Schnittstelle und Rechten (`tests/local/office-notizbuch-konnektor.local.mjs`, auch: eine Kollegin findet nichts); die Karte im Browser mit Ändern und Bestätigen.
+- Quedó pendiente o sin probar: eine echte Frage an den eigenen Assistenten und an Claude. Gedanken aus dem Gespräch kommen noch mit einer Karte statt sofort mit «Rückgängig».
+- Nachtrag zu #553 (Lesen): gemergt 10:52; Migration angewendet und `office-notizbuch-ai` ausgeliefert um 10:53 und 10:55, Dateien live. Neun gemeinfreie Texte liegen in der Datenbank (Loos vier, Simmel zwei, Kleist, Kafka, Benjamin), jeder mit der geprüften Vorlage Zeichen für Zeichen verglichen. Sofia hat noch niemandem wirklich geantwortet.
+- PR: (siehe Merge)
+
+---
+
 ### 2027-01-02 · Mein Notizbuch: Texte lesen, markieren, kommentieren und mit Sofia darüber sprechen · Claude
 - Qué cambió y por qué: Gari (02.01.2027): «ya va siendo hora de no solo concentrarme en cosas técnicas sino también en lecturas que ayuden a pensar», als Werkzeug für alle im Büro, so wie sein früheres Lesewerkzeug, mit dem Aussehen des Office und von null an. Was dort störte: «si subrayaba algo en el cel no lo veía en la compu y al revés».
   - **Werkzeuge → Mein Notizbuch** (`notizbuch.html`). **Lesen:** Texte mit Lesezeit, «Weiterlesen» auf jedem Gerät an derselben Stelle, «Für später», Schrift in Größe und Art. Eine Stelle auswählen: markieren, kommentieren oder Sofia fragen. Kommentare stehen am Rechner am Rand auf der Höhe ihrer Stelle, am Telefon unter dem Absatz. Einen Text bringt jede und jeder selbst dazu, aus PDF, Word oder eingefügt, für das Büro oder nur für sich.

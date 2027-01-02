@@ -41,6 +41,16 @@ Sofia kann sich irren. Im Zweifel gilt der Text, nicht ihre Deutung.
 
 Oben schreiben oder sprechen Sie einen Gedanken hinein, der zu keinem Text gehört. Die Suche findet Worte in Zitaten, Kommentaren und Gedanken.
 
+## Mit Ihrem Assistenten
+
+Auch Ihr eigener Assistent im Office kennt das Notizbuch, wenn Sie danach fragen:
+
+- «Was hatte ich bei Loos über Material markiert?» Er nennt die Stelle mit Link und sagt dazu, was Sie daneben geschrieben haben.
+- «Was gibt es zu lesen über Türen?» Er sucht auch im Wortlaut der Texte.
+- «Schreib in mein Notizbuch: …» Er legt den Gedanken in Ihren Worten bereit; nach Ihrer Bestätigung steht er unter **Buch**.
+
+Von sich aus schlägt er dort nicht nach, und in ein Projekt, eine Aufgabe oder eine Nachricht kommt nichts davon, solange Sie es nicht wollen.
+
 ## Einen Text hinzufügen
 
 **Text hinzufügen** nimmt eine PDF, ein Word-Dokument, eine Textdatei oder eingefügten Text. Aus einer PDF wird fließender Text: Kopfzeilen und Seitenzahlen fallen weg, getrennte Wörter werden wieder eins. Bitte kurz durchsehen. Eine eingescannte PDF braucht vorher eine Texterkennung.

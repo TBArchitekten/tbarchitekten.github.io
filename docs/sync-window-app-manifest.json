@@ -1,13 +1,13 @@
 {
   "source_repository": "gari01234/minds",
-  "source_sha": "278463643c4cce649ace0e9239a7a2fa9c0bfd92",
+  "source_sha": "9b9d4c286f58e22b1724b81542650b9c3d8e613d",
   "mode": "app",
   "files": [
     {
       "source": "apps/isabella/ai.js",
       "target": "app/ai.js",
-      "sha": "de5fe86ab5f9c20ef18ed45c2abcf16a351f5afc",
-      "bytes": 36706
+      "sha": "9ea8d81aa60498f000b7ac01f673289ec6f45f59",
+      "bytes": 36879
     },
     {
       "source": "apps/isabella/assistant-i18n.js",
@@ -72,8 +72,8 @@
     {
       "source": "apps/isabella/turn-integrity.js",
       "target": "app/turn-integrity.js",
-      "sha": "3d6559fb0e358c0c0e09e63132633468428f60a8",
-      "bytes": 11855
+      "sha": "b6d222e8190bba21f6a24267ac404a1c1c2ba28b",
+      "bytes": 12027
     },
     {
       "source": "apps/isabella/voice-output.js",
