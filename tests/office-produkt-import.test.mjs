@@ -200,6 +200,9 @@ test('Lieferbarkeit: Auslaufmodell, Restbestand oder «klären» ist ein Hinweis
   assert.equal(m('Lieferbar',' Restbestand '),'Restbestand');
   for(const [f,w] of [['Lieferzeit','nur noch 5 Werktage, solange der Vorrat reicht'],['Lieferbarkeit','ab Lager, großer Vorrat'],['Lieferumfang','Auslaufgarnitur, nicht mehr als zwei Teile'],['Lieferbarkeit','']])assert.equal(m(f,w),'',f+': '+w);
   assert.equal(K.lieferbarkeit(null),'');assert.equal(K.lieferbarkeit([null,{}]),'');
+  const url='https://www.rohrwerk.example/kiesel',s={url,stand:'weg',weg_male:2,weg_seit:'2026-12-31T23:30:00Z',stimmt_am:null};
+  assert.equal(K.linkWeg(s,url),'Der Link zum Hersteller führt nicht mehr zu diesem Produkt, bemerkt am 01.01.2027.','der Tag in Berlin');assert.equal(K.linkWeg({...s,weg_seit:null},url),'Der Link zum Hersteller führt nicht mehr zu diesem Produkt.');
+  for(const nein of [undefined,{...s,weg_male:1},{...s,stand:'offen',weg_male:0},{...s,stimmt_am:'2027-01-02T08:00:00Z'},{...s,url:url+'/alt'}])assert.equal(K.linkWeg(nein,url),'');
 });
 
 test('Noch offen: Was inzwischen da ist, fehlt nicht mehr; eine genauere Frage zum Preis bleibt stehen',()=>{
@@ -264,7 +267,7 @@ test('Seite: Unterlagen hochladen statt eines einzelnen Datenblatts, auch im Pro
   assert.match(ui,/dokument_id:m\.seite&&dokId\[m\.datei\]\?dokId\[m\.datei\]:null/);
   assert.match(ui,/const dok=await speichereDokument\(eintrag\.id,datei,'bild',null,false\);/);
   assert.match(ui,/if\(error\.code!=='23505'\|\|versuch\)throw/,'ein belegter Code wird einmal neu vergeben');
-  for(const s of ['./kosten-rechnen.js?v=office10','./kosten-pool.js?v=office6','./vergabe-preise.js?v=3','./produktbibliothek-import.js?v=6','./produktbibliothek.js?v=office31'])
+  for(const s of ['./kosten-rechnen.js?v=office10','./kosten-pool.js?v=office6','./vergabe-preise.js?v=3','./produktbibliothek-import.js?v=7','./produktbibliothek.js?v=office32'])
     assert.ok(html.includes(s),s);
   assert.ok(html.indexOf('produktbibliothek-import.js')<html.indexOf('produktbibliothek.js?v='),'der Kern vor der Seite');
   assert.match(read('produktbibliothek.css'),/\.pb-thumb\[aria-pressed="true"\]\{border:2px solid var\(--m-blue\)/);

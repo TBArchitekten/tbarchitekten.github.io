@@ -37,7 +37,7 @@ test('Felder oder derselbe Inhalt als Text; anderes ist kein Paket',()=>{
 });
 
 // Eine Datenbank im Speicher: gerade so viel, wie das Werkzeug anfasst. Ein Produkt mit dem Namen in bricht.name lässt sich nicht anlegen.
-const leer=()=>({office_produkte:[],office_hersteller:[],office_produkt_dokumente:[],office_produkt_preise:[],office_produkt_ablage:[]});
+const leer=()=>({office_produkte:[],office_hersteller:[],office_produkt_dokumente:[],office_produkt_preise:[],office_produkt_ablage:[],office_produkt_seiten:[]});
 const datenbank=(zeilen,bricht={})=>({from:t=>{const q={w:[],n:null};const k={select:()=>k,eq:(a,b)=>{q.w.push(z=>z[a]===b);return k},in:(a,b)=>{q.w.push(z=>b.includes(z[a]));return k},order:()=>k,limit:()=>k,range:()=>k,single:()=>{q.eins=true;return k},insert:v=>{q.neu=[].concat(v);return k},update:v=>{q.auf=v;return k},
     then:(ja,nein)=>Promise.resolve().then(()=>{
       if(q.neu){if(bricht.name&&q.neu.some(z=>z.name===bricht.name))return {data:null,error:{message:'abgerissen'}};const l=q.neu.map(z=>({id:'x'+zeilen[t].length,archiviert:false,...z}));zeilen[t].push(...l);return {data:q.eins?l[0]:l,error:null}}
@@ -60,6 +60,12 @@ test('Suchen mit Bildern: je Treffer die Adresse des Fotos, das auf der Karte st
   assert.equal((await t.searchProducts({query:'leuchte',bilder:'true'})).produkte.filter(p=>p.bild).length,2,'auch als Text');
   // Was es vielleicht nicht mehr gibt, steht schon in der Liste: Ein Assistent soll es nicht einfach vorschlagen.
   zeilen.office_produkte[2].merkmale=[{feld:'Lieferbarkeit',wert:'Auslaufmodell'}];assert.deepEqual((await t.searchProducts({query:'leuchte'})).produkte.map(p=>p.lieferbarkeit),[undefined,undefined,'Auslaufmodell',undefined,undefined]);
+  // Ebenso, wo der Link zum Hersteller nicht mehr zum Produkt führt: erst beim zweiten Mal, und nicht, wenn er sich geändert hat oder jemand ihn bestätigt.
+  for(const p of zeilen.office_produkte)p.quelle_url='https://lichtwerk.invalid/'+p.id;
+  const seite=(id,mehr={})=>({produkt_id:id,url:'https://lichtwerk.invalid/'+id,stand:'weg',weg_male:2,weg_seit:'2027-01-05T01:37:00Z',stimmt_am:null,...mehr});
+  zeilen.office_produkt_seiten=[seite('p1'),seite('p2',{weg_male:1}),seite('p4',{url:'https://lichtwerk.invalid/alt'}),seite('p5',{stimmt_am:'2027-01-06T08:00:00Z'})];
+  assert.deepEqual((await t.searchProducts({query:'leuchte'})).produkte.map(p=>p.lieferbarkeit),['Der Link zum Hersteller führt nicht mehr zu diesem Produkt, bemerkt am 05.01.2027.',undefined,'Auslaufmodell',undefined,undefined]);
+  assert.match((await t.searchProducts({query:'leuchte 1'})).produkte[0].lieferbarkeit,/^Der Link zum Hersteller/,'auch bei einem einzelnen Treffer');
 });
 
 test('Klappt ein Produkt nicht, kommen die anderen trotzdem, und derselbe Aufruf macht dort weiter',async()=>{
