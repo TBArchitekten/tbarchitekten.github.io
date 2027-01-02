@@ -91,8 +91,10 @@ test('jede Funktion des Office, die OpenAI ruft, schreibt ihren Verbrauch', () =
 
 test('neue Aufrufe an OpenAI in Office-Funktionen bleiben nicht ungezählt', () => {
   const wurzel = new URL('../supabase/functions/', import.meta.url);
-  // Der Planer des Terminplans liefert seinen Verbrauch an index.ts zurück, das ihn schreibt.
-  const vomAufruferGezaehlt = new Set(['office-terminplan-ai/planer-core.mjs']);
+  // Der Planer des Terminplans und das Gespräch im Notizbuch liefern ihren Verbrauch an index.ts zurück, das ihn schreibt.
+  const vomAufruferGezaehlt = new Set(['office-terminplan-ai/planer-core.mjs', 'office-notizbuch-ai/gespraech.mjs']);
+  assert.match(read('supabase/functions/office-notizbuch-ai/index.ts'), /verbrauch:x=>verbrauchSchreiben\(dienstFuer\(createClient\),x\)/);
+  assert.match(read('supabase/functions/office-notizbuch-ai/gespraech.mjs'), /await verbrauch\(\{ funktion: 'notizbuch', modell: MODEL, payload: fertig \|\| \{\}/);
   assert.match(read('supabase/functions/office-terminplan-ai/index.ts'),
     /protokoll:\(payload:any,runde:number\)=>verbrauchSchreiben\(dienstFuer\(createClient\),\{funktion:"terminplan",modell:MODEL,payload,\n\s+projectId:plan\.project_id,details:\{schritt:"planen",runde\}\}\)/);
   const ungezaehlt = [];

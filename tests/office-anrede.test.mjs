@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const wurzel=new URL('../',import.meta.url),liste=d=>fs.readdirSync(new URL(d,wurzel)).filter(f=>/\.(js|html)$/.test(f)).map(f=>d+f);
 // Hier spricht der Assistent, oder man spricht mit ihm
-const ASSISTENT=/-assistent\.js$|^terminplan(\.html|-dialogue\.js|-rebuild\.js)$|^app\/(ai|app|assistant-i18n|bandeja|chat-stream-recovery|final-round|office-avatar|office-engine-chat|office-personal|shell|turn-integrity|voice-output|work)\.js$/;
+const ASSISTENT=/-assistent\.js$|^notizbuch-sofia\.js$|^terminplan(\.html|-dialogue\.js|-rebuild\.js)$|^app\/(ai|app|assistant-i18n|bandeja|chat-stream-recovery|final-round|office-avatar|office-engine-chat|office-personal|shell|turn-integrity|voice-output|work)\.js$/;
 const ohne=t=>t.replace(/<!--[\s\S]*?-->/g,'').replace(/\/\*[\s\S]*?\*\//g,'').replace(/(^|[\s;{}])\/\/.*$/gm,'$1');
 test('Außerhalb des Assistenten siezt das Office',()=>{
   const da=[];for(const f of ['','app/','pages/'].flatMap(liste)){if(ASSISTENT.test(f))continue;

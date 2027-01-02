@@ -17,6 +17,24 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 
 ---
 
+### 2027-01-02 · Mein Notizbuch: Texte lesen, markieren, kommentieren und mit Sofia darüber sprechen · Claude
+- Qué cambió y por qué: Gari (02.01.2027): «ya va siendo hora de no solo concentrarme en cosas técnicas sino también en lecturas que ayuden a pensar», als Werkzeug für alle im Büro, so wie sein früheres Lesewerkzeug, mit dem Aussehen des Office und von null an. Was dort störte: «si subrayaba algo en el cel no lo veía en la compu y al revés».
+  - **Werkzeuge → Mein Notizbuch** (`notizbuch.html`). **Lesen:** Texte mit Lesezeit, «Weiterlesen» auf jedem Gerät an derselben Stelle, «Für später», Schrift in Größe und Art. Eine Stelle auswählen: markieren, kommentieren oder Sofia fragen. Kommentare stehen am Rechner am Rand auf der Höhe ihrer Stelle, am Telefon unter dem Absatz. Einen Text bringt jede und jeder selbst dazu, aus PDF, Word oder eingefügt, für das Büro oder nur für sich.
+  - **Auf jedem Gerät gleich:** Die Datenbank ist der Stand, nicht der Browser. Jede Markierung wird sofort gesichert und erscheint über Realtime auf den anderen Geräten; ohne Netz wartet sie auf dem Gerät und geht von selbst hinaus.
+  - **Sofia** (`office-notizbuch-ai`, gpt-6.1-terra): kennt den Text, die Stelle und was die Person selbst festgehalten hat. Was sie über den Text sagt, belegt sie mit dem Absatz, ein Klick führt hin. Sie gibt keine Hausaufgaben und schreibt niemandem eine Meinung zu. Die Antwort kommt Wort für Wort und steht danach im Gespräch, auch wenn jemand das Telefon weglegt.
+  - **Buch** und **Gespräche:** alles Festgehaltene nach Tagen, mit eigenen Gedanken dazwischen; jedes Gespräch lässt sich weiterführen oder löschen.
+  - **Nur für die Person:** Markierungen, Kommentare, Gedanken, Lesestand und Gespräche liest niemand sonst, kein Admin und auch nicht der Dienst. Eine einzelne Markierung lässt sich dem Büro zeigen.
+- Archivos: `notizbuch.{html,css,js}`, `notizbuch-{kern,speicher,lesen,sofia}.js`, `supabase/functions/office-notizbuch-ai/{index.ts,gespraech.mjs,core.mjs}`, `supabase/functions/_office/notizbuch-kern.js` (Abschrift), `supabase/config.toml`, `app/{shell,office-projects,office-werkzeug}.js`, `office-uebersicht.js`, `anleitungen.json`, `docs/NOTIZBUCH.md`, `docs/technik/NOTIZBUCH.md`, `docs/ESTADO.md`, Prüfläufe, Tests.
+- Base de datos: `20270102130000_office_notizbuch_lesen.sql`: sechs neue Tabellen `office_notizbuch_*`, keine bestehende Zeile berührt. Noch nicht angewendet; Nachtrag im nächsten Eintrag.
+- Deploy de funciones: nach dem Anwenden `office-notizbuch-ai`.
+- Cómo se probó: Browsertests mit zwei Geräten einer Person und einer Kollegin vor einem nachgebauten Server, in Chromium und mit der Technik von Safari: markieren am Telefon und sehen am Rechner und umgekehrt, ohne Netz, abgerissene Antwort, Text ändern mit Markierungen darin. Abnahme der Datenbank (Mitglied, Kollegin, Admin, Dienst). Der Weg einer Frage läuft in den Tests wirklich, mit einer nachgebauten KI. Alle Abfragen gegen das echte Schema.
+- Aprendizaje: Ein Speicher im Browser, der «später» abgleicht, ist die Ursache, nicht die Lösung. Und ein Werkzeug, das jemand schon gern benutzt, baut man nach, statt es durch eine eigene Idee zu ersetzen.
+- Quedó pendiente o sin probar: die ersten Texte (gemeinfrei) kommen nach dem Anwenden in die Datenbank; Auswählen mit dem Finger auf einem echten iPhone; das Diktat an Sofia mit echtem Mikrofon. Bilder, Skizzen, Themen und die eigene Theorie sind ein Vorschlag an Gari, noch nicht entschieden.
+- Nachtrag zu #552 (Links der Produkte): gemergt 09:39, Migration und drei Funktionen gleich danach live. Der erste Lauf nahm die 16 Dateien ohne Eintrag mit. Im ersten Durchgang sind um 10:30 Uhr 190 von 238 Produkten angesehen, keines ist als verschwunden gemeldet.
+- PR: (siehe Merge)
+
+---
+
 ### 2027-01-02 · Produktbibliothek: Das Office sieht selbst nach, ob die Links der Hersteller noch stimmen · Claude
 - Qué cambió y por qué: Garis Ja vom 02.01.2027 auf die Frage, ob das Office einmal im Monat selbst nachsehen soll, ob die Seiten der Produkte noch da sind. Beim Durchsehen von Hand hatten fünf von 249 Links nicht mehr zum Produkt geführt, und keiner sagte es: Zwei Häuser schicken still auf ihre Startseite, eines zeigt seine Fehlerseite wie jede andere.
   - **Jede Nacht ein paar Seiten, jede etwa einmal im Monat** (`office-produkt-seiten`, pg_cron `office_produkt_seiten_v1`, 01:37 UTC). Die Regeln stehen ohne Netz in `_office/produkt-seite.mjs`: nicht gefunden, Fehlerseite, Startseite, fremde Seite, oder das Produkt fehlt dort, wo es schon einmal stand. Im Zweifel (gesperrt, langsam, Startseite eines anderen Landes, Seite füllt sich erst im Browser) meldet das Office nichts. Zuerst kommt `robots.txt`, auch nach jeder Weiterleitung; gespeichert wird nur das Ergebnis, nie der Inhalt einer Seite.

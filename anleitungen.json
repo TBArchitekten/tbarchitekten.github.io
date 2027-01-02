@@ -184,6 +184,15 @@
       "worte": "Skizze zeichnen Stift iPad Pencil Transparentpapier Varianten Maßstab Foto Plan Notizen Schablonen Fläche messen"
     },
     {
+      "id": "notizbuch",
+      "gruppe": "entwurf",
+      "name": "Mein Notizbuch",
+      "titel": "Mein Notizbuch: lesen, markieren, kommentieren und mit Sofia sprechen",
+      "pfad": "docs/NOTIZBUCH.md",
+      "kurz": "Texte über Architektur lesen, Stellen festhalten und darüber sprechen; was darin steht, sieht nur die Person.",
+      "worte": "Lesen Lektüre Theorie Text Buch Aufsatz markieren unterstreichen Kommentar Zitat Gedanke Sofia Gespräch PDF Word"
+    },
+    {
       "id": "austausch",
       "gruppe": "austausch",
       "name": "Austausch",

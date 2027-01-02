@@ -42,6 +42,11 @@ entrypoint = "./functions/office-machbarkeit-ai/index.ts"
 verify_jwt = true
 entrypoint = "./functions/office-skizzen-ai/index.ts"
 
+# Notizbuch (02.01.2027): mit Sofia über einen Text sprechen, mit der Sitzung der Person.
+[functions.office-notizbuch-ai]
+verify_jwt = true
+entrypoint = "./functions/office-notizbuch-ai/index.ts"
+
 [functions.office-besprechung-ai]
 verify_jwt = true
 entrypoint = "./functions/office-besprechung-ai/index.ts"
