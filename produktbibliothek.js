@@ -555,6 +555,8 @@ function renderErgebnis(){
 function karte(e){
   const b=preisBild(e),doks=dokumenteVon(e),k=kontaktVon(e),h=firmaVon(e),wer=firmaKurz(e.hersteller),marken=b.badges.filter(([art])=>art==='att');
   const datenblatt=doks.some(d=>d.art==='datenblatt'),wo=verwendungsZeile(e);
+  // Was es vielleicht nicht mehr gibt, steht zuerst da: bevor jemand es auswählt, nicht beim Bestellen.
+  if(IMP.lieferbarkeit(e.merkmale))marken.unshift(['att','Lieferbarkeit klären']);
   if(e.typ==='produkt'&&!datenblatt)marken.push(['mute','Datenblatt fehlt']);else if(e.typ==='produkt'&&e.status==='geprueft')marken.push(['ok','geprüft']);
   if(e.bestand)marken.push(['mute','Bestand']);
   const name=e.typ==='leistung'?'Leistung':h?'<a href="./herstellerkatalog.html?id='+esc(h.id)+'" title="'+esc(h.firma)+' im Herstellerkatalog">'+esc(wer||h.firma)+'</a>':esc(wer||'Hersteller offen');
@@ -613,7 +615,7 @@ function renderProdukt(e){
   const beleg=datenblatt||doks.find(d=>d.art!=='bild'&&merkmale.some(m=>m.dokument_id===d.id));
   const kopf=[e.typ==='leistung'?'Leistung, kein Produkt':(e.hersteller||'Hersteller offen'),e.serie?'Serie '+e.serie:'',e.familie?'Familie «'+e.familie+'»':'',kgText(e),
     e.status==='geprueft'&&e.geprueft_am?'geprüft am '+datum(e.geprueft_am):'Entwurf'].filter(Boolean).join(' · ');
-  const hinweise=hinweiseFuer(eigene);
+  const hinweise=hinweiseFuer(eigene),offen=IMP.nochOffen(e.fehlend,{preis:!!eigene.length,datenblatt:!!datenblatt,merkmale});
   // Fotos stehen oben als Bilder; in der Liste der Dokumente klappen sie auf, damit das Datenblatt nicht zwischen ihnen verschwindet.
   const fotos=doks.filter(d=>d.art==='bild'),papiere=doks.filter(d=>d.art!=='bild');
   const dokZeile=d=>`<li><span><b>${esc(DOKARTEN[d.art]||d.art)}</b><br><span class="meta">${esc(d.name)}${d.seiten?' · '+d.seiten+' S.':''}${d.gelesen_am?' · von der KI gelesen':''}</span></span>
@@ -628,6 +630,7 @@ function renderProdukt(e){
         <a class="btn" href="./produktbibliothek.html?bearbeiten=${esc(e.id)}">Bearbeiten</a>
         <button type="button" class="btn" data-archivieren>${e.archiviert?'Zurückholen':'Archivieren'}</button></div></header>
     <div class="pb-banner" data-meldung hidden></div>
+    ${IMP.lieferbarkeit(e.merkmale)?'<p class="pb-warn">Lieferbarkeit: '+esc(IMP.lieferbarkeit(e.merkmale))+'</p>':''}
     <div class="pb-cols pb-blatt">
       <div class="pb-side">
         ${swatch(e,'pb-swatch gross')}
@@ -650,7 +653,7 @@ function renderProdukt(e){
       <div class="pb-main">
         <section class="card pb-box"><div class="pb-box-kopf"><h2 class="pb-h2">Technische Daten</h2><p class="meta">${datenblatt?'Jede Angabe nennt die Seite im Datenblatt':beleg?'Jede Angabe nennt ihre Seite':'Ohne Datenblatt: Angaben von Hand'}</p></div>
           ${merkmale.length?'<dl class="pb-merkmale">'+merkmale.map(m=>`<div><dt>${esc(m.feld)}</dt><dd><span>${esc(m.wert)}</span>${m.seite&&beleg?' <button type="button" class="pb-seite" data-seite="'+Number(m.seite)+'" data-dok="'+esc(m.dokument_id||beleg.id)+'">S. '+Number(m.seite)+'</button>':''}</dd></div>`).join('')+'</dl>':'<p class="meta">Noch keine Angaben.</p>'}
-          ${(e.fehlend||[]).length?'<p class="pb-fehlt">'+(datenblatt?'Nicht im Datenblatt: ':'Noch offen: ')+esc((e.fehlend||[]).join(' · '))+'</p>':''}
+          ${offen.length?'<p class="pb-fehlt">'+(datenblatt?'Nicht im Datenblatt: ':'Noch offen: ')+esc(offen.join(' · '))+'</p>':''}
           ${e.typ==='produkt'&&e.status!=='geprueft'&&!e.archiviert&&beleg&&merkmale.length?'<button type="button" class="btn" data-geprueft>Mit '+(datenblatt?'dem Datenblatt':'der Unterlage')+' verglichen: geprüft</button>':''}
         </section>
         ${e.kategorie==='heizkoerper'?heizBox(merkmale):''}
@@ -907,7 +910,7 @@ function zuProjekt(e){
   }
   // Im Projekt (Reiter in Work) ist es schon gewählt.
   const erstes=projekte.some(p=>p.id===PROJEKT)?PROJEKT:projekte[0].id;
-  const form=oeffneDialog(`<form method="dialog" class="pb-form"><h2>Zu Projekt</h2><p class="meta">${esc(e.name)}</p>
+  const form=oeffneDialog(`<form method="dialog" class="pb-form"><h2>Zu Projekt</h2><p class="meta">${esc(e.name)}</p>${IMP.lieferbarkeit(e.merkmale)?'<p class="pb-warn">Lieferbarkeit: '+esc(IMP.lieferbarkeit(e.merkmale))+'</p>':''}
     <div class="pb-felder">
       <label class="breit">Projekt<select name="projekt" class="pb-input">${projekte.map(p=>'<option value="'+esc(p.id)+'"'+(p.id===erstes?' selected':'')+'>'+esc(projektName(p))+'</option>').join('')}</select></label>
       <label>Code<input name="code" class="pb-input" value="${esc(naechsterCode(erstes,e.kategorie))}" maxlength="8" pattern="[A-Za-z]{1,4}-[0-9]{1,3}" title="z. B. BO-01"></label>

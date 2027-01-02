@@ -56,7 +56,10 @@ test('Suchen mit Bildern: je Treffer die Adresse des Fotos, das auf der Karte st
   assert.deepEqual(r.produkte.map(p=>p.bild),['https://ablage.invalid/x/vorn.jpg?zeit=3600','https://ablage.invalid/x/zwei.jpg?zeit=3600',null,null,null]);
   assert.deepEqual(gefragt,[['office-produkte',['x/vorn.jpg','x/zwei.jpg','x/vier.jpg'],3600]],'eine Anfrage, eine Stunde gültig');
   assert.deepEqual(ordnung,[['vorn_seit',{ascending:false,nullsFirst:false}],['created_at',{ascending:false}],['id',{ascending:false}]],'dieselbe Reihenfolge wie auf der Seite');
-  assert.ok((await t.searchProducts({query:'leuchte'})).produkte.every(p=>!('bild' in p)));assert.equal(gefragt.length,1);
+  assert.ok((await t.searchProducts({query:'leuchte'})).produkte.every(p=>!('bild' in p)));assert.ok((await t.searchProducts({query:'leuchte',bilder:'false'})).produkte.every(p=>!('bild' in p)));assert.equal(gefragt.length,1);
+  assert.equal((await t.searchProducts({query:'leuchte',bilder:'true'})).produkte.filter(p=>p.bild).length,2,'auch als Text');
+  // Was es vielleicht nicht mehr gibt, steht schon in der Liste: Ein Assistent soll es nicht einfach vorschlagen.
+  zeilen.office_produkte[2].merkmale=[{feld:'Lieferbarkeit',wert:'Auslaufmodell'}];assert.deepEqual((await t.searchProducts({query:'leuchte'})).produkte.map(p=>p.lieferbarkeit),[undefined,undefined,'Auslaufmodell',undefined,undefined]);
 });
 
 test('Klappt ein Produkt nicht, kommen die anderen trotzdem, und derselbe Aufruf macht dort weiter',async()=>{
