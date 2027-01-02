@@ -23,7 +23,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Base de datos: ninguna Migration; zwölf Dateien anders benannt und eingeordnet, vier Fotos dazu, eine Angabe bei einem Kamin ergänzt; gelöscht wurde nichts.
 - Deploy de funciones: ninguno.
 - Cómo se probó: vorher nachgesehen, dass keine Mustermappe eines der zwölf Bilder gewählt hat; danach gezählt: 249 Produkte, alle mit Foto, Firma und Link, kein Name doppelt, keine leere Angabe; 44 ohne Datenblatt des Herstellers, 103 ohne Preis.
-- Quedó pendiente o sin probar: 43 Produkte von 31 Firmen stammen aus Beiträgen, in denen nur die Marke zu lesen war. Das Modell ist dort ein Beispiel; es wird verglichen und getauscht, sobald die Bilder aus den Beiträgen da sind.
+- Quedó pendiente o sin probar: 43 Produkte von 21 Firmen stammen aus Beiträgen, in denen nur die Marke zu lesen war. Das Modell ist dort ein Beispiel; es wird verglichen und getauscht, sobald die Bilder aus den Beiträgen da sind.
 - Nachtrag zu #550: gemergt am 02.01.2027 um 03:09, danach `office-mcp` veröffentlicht (antwortet ohne Anmeldung mit 401), vier Dateien live gleich.
 - PR: #551
 
