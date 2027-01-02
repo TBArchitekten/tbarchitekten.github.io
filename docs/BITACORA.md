@@ -32,7 +32,7 @@ Una entrada por cambio, **la más nueva arriba**. Cada agente (ChatGPT, Claude u
 - Aprendizaje: Eine Karte, die auf jedem Eintrag dasselbe sagt, sagt nichts. Und ein Beispiel gehört nicht in dieselbe Ablage wie ein Foto: Dort würde es an anderer Stelle für das Produkt gehalten.
 - Quedó pendiente o sin probar: Die Fotos der 27 ältesten Produkte sind noch nicht einzeln durchgesehen; das geht erst mit der neuen Angabe des Konnektors. Ein Abdeckrahmen zeigt weiter eine Zeichnung, weil die Seite des Herstellers keine automatischen Leser zulässt. 56 Produkte haben kein Datenblatt des Herstellers, meist nur eine Zusammenfassung seiner Seite; ihre Karte sagt «Datenblatt fehlt».
 - Nachtrag zu #548: gemergt am 02.01.2027 um 00:39, danach neun Funktionen veröffentlicht (alle antworten ohne Anmeldung mit 401), 34 Dateien live gleich. Der erste Lauf der Prüfung scheiterte an einem fehlenden Modul für TIFF-Pläne: Der Schritt der Machbarkeit war in einen anderen Lauf umgezogen, sein Modul nicht; es steht jetzt dort.
-- PR: (siehe Merge)
+- PR: #549
 
 ---
 
