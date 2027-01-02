@@ -1,12 +1,16 @@
-// TBA Office · Notizbuch: mit Sofia über einen Text sprechen (02.01.2027, Claude, auf Wunsch von Gari). Hier der Rahmen: Anmeldung, Prüfung der Anfrage, der
-// Strom zurück. Was sie weiß und wie sie spricht: core.mjs; der Weg einer Frage: gespraech.mjs.
+// TBA Office · Notizbuch: mit Sofia über einen Text sprechen, einen Text übersetzen, eine Lektüre schreiben lassen (02.01.2027, Claude, auf Wunsch von Gari). Hier der
+// Rahmen: Anmeldung, Prüfung der Anfrage, der Strom zurück. Was Sofia weiß und wie sie spricht: core.mjs, der Weg einer Frage: gespraech.mjs; fassung.mjs übersetzt
+// Absatz für Absatz; lektuere.mjs liest und schreibt.
 // Alles mit der Sitzung der Person: RLS gibt nur ihre eigenen Markierungen, Gedanken und Gespräche heraus; der Dienst hat auf diese Tabellen keine Rechte und
 // schreibt nur den Verbrauch auf, ohne Person und ohne Inhalt. Die Antwort kommt Wort für Wort und steht danach im Gespräch, auch wenn jemand das Telefon weglegt.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
 import {connectedApp} from "../_shared/connected-app.mjs";
 import {dienstFuer,verbrauchSchreiben} from "../_office/ki-verbrauch.mjs";
-import {GRENZE,MODEL,VERSION,pruefe} from "./core.mjs";
+import {GRENZE,MODEL,VERSION,pruefe,uuid} from "./core.mjs";
 import {frage} from "./gespraech.mjs";
+import {leitung} from "./anfrage.mjs";
+import {uebersetze} from "./fassung.mjs";
+import {pruefeWunsch,schreibeLektuere} from "./lektuere.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
 const grund={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store"};
@@ -29,17 +33,32 @@ Deno.serve(async req=>{
   // deno-lint-ignore no-explicit-any
   let input:any;
   try{const raw=await req.text();if(raw.length>GRENZE.anfrage)return respond(413,{error:"request_too_large"});input=JSON.parse(raw)}catch{return respond(400,{error:"invalid_json"})}
-  if(!["status","frage"].includes(input?.action))return respond(400,{error:"invalid_request"});
+  if(!["status","frage","fassung","lektuere"].includes(input?.action))return respond(400,{error:"invalid_request"});
   const {data:member,error:memberError}=await sb.from("office_members").select("is_active").eq("user_id",auth.user.id).eq("is_active",true).maybeSingle();
   if(memberError||!member)return respond(403,{error:"not_an_office_member"});
   const secret=Deno.env.get("TBA_OFFICE_OPENAI_API_KEY")||"";
   if(input.action==="status")return respond(200,{ready:!!secret,version:VERSION,model:MODEL});
   if(!secret)return respond(503,{error:"ai_not_configured"});
+  const ich=auth.user.id,verbrauch=(x:unknown)=>verbrauchSchreiben(dienstFuer(createClient),x as Parameters<typeof verbrauchSchreiben>[1]);
+  // Gearbeitet wird zu Ende, auch wenn die Seite zu ist.
+  // deno-lint-ignore no-explicit-any
+  const weiter=(p:Promise<unknown>)=>{(globalThis as any).EdgeRuntime?.waitUntil?.(p)};
+  const strom=(s:ReadableStream)=>new Response(s,{headers:{...grund,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no"}});
+  if(input.action==="fassung"){
+    const text=uuid(input.text_id);if(!text||!["de","es","en"].includes(input.sprache))return respond(400,{error:"invalid_request"});
+    const l=leitung(),a=await uebersetze({sb,ich,f:{text,sprache:input.sprache},secret,verbrauch,melde:(x:unknown)=>{void l.sende(x)}});
+    if("fehler" in a)return respond(a.fehler!.status,{error:a.fehler!.error});if("schon" in a)return respond(200,{schon:true});
+    weiter(a.arbeit!.then(()=>l.schliesse()));return strom(l.strom);
+  }
+  if(input.action==="lektuere"){
+    let w:ReturnType<typeof pruefeWunsch>;
+    try{w=pruefeWunsch(input)}catch(e){return respond(400,{error:String((e as Error)?.message||"invalid_request")})}
+    const a=await schreibeLektuere({sb,ich,f:w,secret,verbrauch});if("fehler" in a)return respond(a.fehler!.status,{error:a.fehler!.error});
+    weiter(a.arbeit!);return respond(202,{id:w.id});
+  }
   let f:ReturnType<typeof pruefe>;
   try{f=pruefe(input)}catch(e){return respond(400,{error:String((e as Error)?.message||"invalid_request")})}
-  const a=await frage({sb,ich:auth.user.id,f,secret,verbrauch:x=>verbrauchSchreiben(dienstFuer(createClient),x)});
-  if("fehler" in a)return respond(a.fehler.status,{error:a.fehler.error});
-  // deno-lint-ignore no-explicit-any
-  (globalThis as any).EdgeRuntime?.waitUntil?.(a.arbeit);
-  return new Response(a.strom,{headers:{...grund,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no"}});
+  const a=await frage({sb,ich,f,secret,verbrauch});
+  if("fehler" in a)return respond(a.fehler!.status,{error:a.fehler!.error});
+  weiter(a.arbeit!);return strom(a.strom!);
 });

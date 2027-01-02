@@ -146,5 +146,12 @@ test('Überall eingetragen: Werkzeug, Anleitung, Farben nur aus den Tokens, das 
 });
 test('Die Sprache eines Textes steht in seinen kleinen Wörtern; gewählt wird zwischen dreien',()=>{
   assert.deepEqual(Object.keys(K.SPRACHEN),['de','es','en']);for(const [k,t] of [['de','Ein Fenster ist kein Loch in der Wand, es ist ein Ort.'],['es','Una ventana no es un agujero en la pared, es un lugar.'],['en','A window is not a hole in the wall, it is a place.'],['it','La finestra non è un buco nel muro, ma un luogo che si abita.'],['fr','La fenêtre n’est pas un trou dans le mur, elle est un lieu.']])assert.equal(K.spracheVon(t),k,t);
-  assert.equal(K.spracheVon('Beton, Glas, Holz'),'de');assert.equal(K.spracheVon('Beton','es'),'es');assert.deepEqual([K.sprachname('es'),K.sprachname('it')],['Español','Italienisch']);
+  assert.equal(K.spracheVon('Beton, Glas, Holz'),'de');assert.equal(K.spracheVon('Beton','es'),'es');assert.deepEqual([K.sprachname('es'),K.imSatz('es'),K.sprachname('it')],['Español','Spanisch','Italienisch']);
+});
+test('Aus Absätzen wird wieder Text, und daraus dieselben Absätze: So kommt eine Übersetzung mit denselben Nummern zurück',()=>{
+  const stand=bl=>bl.map(({nr,art,text,marke,spannen})=>[nr,art,text,marke||'',[...spannen].sort((x,y)=>x.v-y.v||y.b-x.b||x.art.localeCompare(y.art))]);
+  for(const t of [TEXT,'- a\n- b *kursiv*\n- c','1. eins\n2. zwei **fett**','> Zitat eins\n> weiter\n>\n> Zitat zwei','Ein *kursives [Wort](https://a.example/b_c) mit* Link','Verse  \nmit Umbruch\\\nund noch einer','> Vers  \n> im Zitat','\\# keine Überschrift','1987\\. war ein Jahr','a \\* b \\_ c','***','**[fetter Link](https://x.example)** am Anfang','– Gedankenstrich am Anfang','\\- kein Punkt'])assert.deepEqual(stand(K.absaetze(K.alsRoh(K.absaetze(t)))),stand(K.absaetze(t)),t);
+  // Verschlungenes verliert höchstens die Auszeichnung, nie ein Wort und nie eine Nummer.
+  let z=7;const zahl=m=>(z=(z*16807)%2147483647)%m,W=['Haus','*Licht*','**Wand**','[Tür](https://t.example/a)','_Maß_','\\*','a*b','c_d','(x)','–','3.','>','Öffnung,'];
+  for(let i=0;i<800;i++){const bl=K.absaetze(Array.from({length:1+zahl(5)},()=>['','## ','> ','- ','1. ','### '][zahl(6)]+Array.from({length:1+zahl(8)},()=>W[zahl(W.length)]).join(' ')).join('\n\n')),neu=K.absaetze(K.alsRoh(bl));assert.deepEqual(neu.map(b=>[b.nr,b.art,b.text]),bl.map(b=>[b.nr,b.art,b.text]))}
 });

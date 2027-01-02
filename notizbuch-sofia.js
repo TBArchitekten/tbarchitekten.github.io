@@ -4,7 +4,7 @@
    wird nur geschrieben, nicht aufbewahrt. N kommt von notizbuch.js. */
 (()=>{
 'use strict';
-const K=window.TBA_NOTIZBUCH_KERN,{esc}=K,{el}=window.TBA_NOTIZBUCH_LESEN,s=v=>v===undefined||v===null?'':String(v),FUNKTION='office-notizbuch-ai';
+const K=window.TBA_NOTIZBUCH_KERN,{esc}=K,{el}=window.TBA_NOTIZBUCH_LESEN,s=v=>v===undefined||v===null?'':String(v);
 const FEHLER={ai_quota_exhausted:'Das Guthaben der KI ist aufgebraucht. Lesen und markieren geht wie immer.',ai_not_configured:'Sofia ist im Office noch nicht eingerichtet.',no_access:'Diesen Text gibt es nicht mehr, oder er gehört jemand anderem.',message_too_long:'Das ist zu lang für eine Frage. Bitte kürzer.',ai_timeout_or_network:'Das hat zu lange gedauert. Bitte noch einmal.',ai_request_not_allowed:'Dafür ist keine Anfrage möglich.'};
 // Womit man anfangen kann, in der Sprache, in der jemand gerade liest: Sofia antwortet in der Sprache der Frage.
 const WOMIT={de:{text:['Worum geht es hier eigentlich?','Was spricht dagegen?','Was hieße das für einen Grundriss?'],stelle:['Was ist hier gemeint?','Was spricht dagegen?','Gilt das heute noch?'],frei:['Was verbindet, was ich markiert habe?','Welcher Text widerspricht mir?'],kurz:'Fass mir den Text kurz zusammen, und sag, welche Absätze ich selbst lesen sollte.'},
@@ -12,7 +12,7 @@ const WOMIT={de:{text:['Worum geht es hier eigentlich?','Was spricht dagegen?','
   en:{text:['What is this really about?','What speaks against it?','What would it mean for a floor plan?'],stelle:['What is meant here?','What speaks against it?','Does it still hold today?'],frei:['What connects the things I marked?','Which text contradicts me?'],kurz:'Sum up the text briefly and tell me which paragraphs to read myself.'}};
 
 function neu(N){
-  const {V,I,sb}=N;let offen=false,g=null,stelle=null,laeuft=null,l=[],aufnahme=null,uhr=0,geladen='\u0000',bild=0,holt=0;
+  const {V,I}=N;let offen=false,g=null,stelle=null,laeuft=null,l=[],aufnahme=null,uhr=0,geladen='\u0000',bild=0,holt=0;
   const aside=el('<aside id="nbSofia" class="assistant-panel ns" aria-label="Sofia"><div class="assistant-head"><button type="button" class="assistant-toggle" aria-expanded="false" aria-controls="nsBody">▸ Sofia</button>'+
     '<button type="button" class="assistant-window-action" data-ns="neu" aria-label="Neues Gespräch" title="Neues Gespräch">'+I.plus+'</button><button type="button" class="assistant-window-action" data-weit aria-label="Fenster vergrößern" title="Fenster vergrößern">⤢</button><button type="button" class="assistant-window-action" data-ns="zu" aria-label="Schließen" title="Schließen">×</button></div>'+
     '<div class="assistant-body" id="nsBody" hidden><p class="ns-wozu" data-wozu></p><div class="ns-strom" data-strom role="log" aria-live="polite"></div>'+
@@ -60,14 +60,9 @@ function neu(N){
     l=l.filter(m=>!m.fehler);if(!wiederholt){l.push({wer:'ich',inhalt:frage,dazu:d,kennung});feld.value='';hoehe();stelle=null}
     const hier=g,lauf=laeuft={antwort:'',sucht:false,kennung};male();ganzNachUnten();let ende=null,fehler='';
     try{
-      const c=window.MINDS_SUPABASE_CONFIG||{},{data:{session}}=await sb.auth.getSession();
-      const r=await fetch(c.url+'/functions/v1/'+FUNKTION,{method:'POST',headers:{apikey:c.publishableKey,Authorization:'Bearer '+session?.access_token,'Content-Type':'application/json'},body:JSON.stringify({action:'frage',gespraech_id:hier.id,kennung,text_id:hier.text_id||null,sprache:t&&t.id===hier.text_id?t.sprache:null,absatz:t&&t.id===hier.text_id?t.absatz():0,stelle:d,frage})});
+      const r=await V.rufe({action:'frage',gespraech_id:hier.id,kennung,text_id:hier.text_id||null,sprache:t&&t.id===hier.text_id?t.sprache:null,absatz:t&&t.id===hier.text_id?t.absatz():0,stelle:d,frage});
       if(!r.ok||!r.body){let k='';try{k=(await r.json()).error||''}catch{}throw Object.assign(Error(k),{klar:FEHLER[k]||'Das kam nicht an. Bitte noch einmal.'})}
-      const leser=r.body.getReader(),schrift=new TextDecoder();let rest='';
-      while(true){
-        const {done,value}=await leser.read();if(done)break;const z=(rest+schrift.decode(value,{stream:true})).split('\n\n');rest=z.pop();
-        for(const x of z){let e;try{e=JSON.parse(x.replace(/^data: ?/,''))}catch{continue}if(e.t){lauf.antwort+=e.t;weiter()}if(e.sucht&&!lauf.antwort){lauf.sucht=true;male()}if(e.ende)ende=e.ende;if(e.fehler)fehler=FEHLER[e.fehler]||'Sofia ist gerade nicht erreichbar. Bitte noch einmal.'}
-      }
+      await V.lies(r,e=>{if(e.t){lauf.antwort+=e.t;weiter()}if(e.sucht&&!lauf.antwort){lauf.sucht=true;male()}if(e.ende)ende=e.ende;if(e.fehler)fehler=FEHLER[e.fehler]||'Sofia ist gerade nicht erreichbar. Bitte noch einmal.'});
       if(!ende&&!fehler)throw Error('abgerissen');
     }catch(e){if(e.klar)fehler=e.klar;else{console.warn('Sofia',e?.message);if(!await nachsehen(hier,kennung,lauf))fehler='Die Verbindung war weg.'}}
     if(laeuft===lauf)laeuft=null;if(g!==hier)return male();

@@ -9,7 +9,7 @@ Das Notizbuch eines Projekts ist ein anderes. Es steht im Projekt unter «Leitid
 - **Lesen** zeigt die Texte mit Autor, Jahr und Lesezeit. Was Sie angefangen haben, steht oben unter «Weiterlesen» und öffnet sich dort, wo Sie aufgehört haben, auch auf einem anderen Gerät.
 - Das **Lesezeichen** legt einen Text unter «Für später». Am Ende eines Textes legt «Als gelesen ablegen» ihn unter «Gelesen».
 - **Aa** macht die Schrift größer oder kleiner und wechselt zwischen Grotesk und Antiqua.
-- **Sprache:** Viele Texte gibt es auf Deutsch, Spanisch und Englisch. Was Sie über der Liste oder über einem Text wählen, gilt für alle Texte und auf allen Ihren Geräten; fehlt eine Sprache, steht der Text in seiner eigenen.
+- **Sprache:** Viele Texte gibt es auf Deutsch, Spanisch und Englisch. Was Sie über der Liste oder über einem Text wählen, gilt für alle Texte und auf allen Ihren Geräten; fehlt eine Sprache, steht der Text in seiner eigenen, und **Übersetzen lassen** holt sie in ungefähr einer Minute nach, für alle, die ihn lesen.
 - **Zusammenfassen** lässt Sofia das Wesentliche in wenigen Zeilen sagen, mit den Absätzen, die sich ganz zu lesen lohnen.
 - Hat jemand aus dem Büro einen Text vorgeschlagen, steht der Name mit dem Grund darunter, und ob jemand darin eine Stelle zeigt.
 - Am Telefon verschwinden beim Weiterblättern die Leisten; ein Stück zurück, und sie sind wieder da.
@@ -17,6 +17,10 @@ Das Notizbuch eines Projekts ist ein anderes. Es steht im Projekt unter «Leitid
 ## Lektüren der KI
 
 Manche Texte tragen den Vermerk **Lektüre der KI**. Das ist eine genaue Lesart eines Autors nach seinen eigenen Texten: was er sagt, was er nicht sagt, wo sein Argument schwach ist und was daraus für ein Haus folgt. Es sind nicht seine Worte. Die Quellen stehen am Ende, mit Links zu den Originalen. Wo Lektüre und Quelle auseinandergehen, gilt die Quelle.
+
+**Neue Lektüre** lässt eine schreiben: über eine Person, einen Text, einen Bau oder einen Gedanken. Sagen Sie dazu, was Sie daran interessiert, wird sie genauer. Die KI sucht zuerst, was jemand selbst geschrieben oder gesagt hat, und schreibt dann; das dauert ungefähr vier Minuten, und die Seite kann dabei zu sein. Findet sie zu wenig, sagt sie es, statt etwas zu erfinden. Die Lektüre sehen zuerst nur Sie. Lohnt sie sich für andere, geben Sie sie unter **⋯** dem Büro, mit einem Satz, warum.
+
+Namen von Kunden und Projekten gehören nicht in den Wunsch: Die KI sucht damit im Netz.
 
 Andere Texte sind von der KI übersetzt; das steht unter dem Titel, mit dem Weg zum Original.
 

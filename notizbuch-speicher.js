@@ -50,7 +50,7 @@ function neu({sb,ich,melde=()=>{}}){
       alle(()=>sb.from('office_notizbuch_marken').select('id,text_id,person').eq('geteilt',true).neq('person',ich).order('id'))]);
     fuelle(texte,muss(t),z=>z.id);fuelle(marken,muss(m),z=>z.id);fuelle(eintraege,muss(e),z=>z.id);fuelle(stand,muss(st),z=>z.text_id);fassungen.clear();inFassungen(muss(f));einstellung=ein.data?.wert||{};
     gezeigt.clear();for(const z of g.data||[]){if(!gezeigt.has(z.text_id))gezeigt.set(z.text_id,new Map());const je=gezeigt.get(z.text_id);je.set(z.person,(je.get(z.person)||0)+1)}
-    for(const t of Object.keys(LAGER))drauf(t);if(offen.size)void sende();else sag('gesichert');
+    for(const t of Object.keys(LAGER))drauf(t);if(offen.size)void sende();else sag('gesichert');siehNach();
   }
 
   // ---------- In welcher Sprache ----------
@@ -77,6 +77,33 @@ function neu({sb,ich,melde=()=>{}}){
     fuelle(marken,muss(m),z=>z.id,z=>!text||z.text_id===text);if(e.data)fuelle(eintraege,muss(e),z=>z.id);drauf('marken');drauf('eintraege');melde('neu',{text});
   })().catch(e=>console.warn('Notizbuch holen',e?.message)).finally(()=>{holt=null}))}
 
+  // ---------- Die KI des Notizbuchs (office-notizbuch-ai) ----------
+  // Was Minuten dauert, schreibt zuletzt noch in die Datenbank: Dafür muss die Anmeldung so lange halten.
+  async function rufe(was){
+    const c=window.MINDS_SUPABASE_CONFIG||{};let {data:{session}}=await sb.auth.getSession();if(was.action!=='frage'&&session?.expires_at*1000-Date.now()<9e5)session=(await sb.auth.refreshSession().catch(()=>null))?.data?.session||session;
+    return fetch(c.url+'/functions/v1/office-notizbuch-ai',{method:'POST',headers:{apikey:c.publishableKey,Authorization:'Bearer '+session?.access_token,'Content-Type':'application/json'},body:JSON.stringify(was)});
+  }
+  async function lies(r,jedes){const l=r.body.getReader(),schrift=new TextDecoder();let rest='';while(true){const {done,value}=await l.read();if(done)return;const z=(rest+schrift.decode(value,{stream:true})).split('\n\n');rest=z.pop();for(const x of z){let e;try{e=JSON.parse(x.replace(/^data: ?/,''))}catch{continue}jedes(e)}}}
+  const grund=async r=>{try{return s((await r.json()).error)}catch{return ''}};
+  /* Ein Text in einer anderen Sprache: wirft {grund}, wenn es nicht geht. Reißt die Verbindung, arbeitet der Server weiter; dann steht die Fassung bald in der Datenbank. */
+  async function uebersetze(id,k,fortschritt=()=>{}){
+    let ende=false,panne='';
+    try{const r=await rufe({action:'fassung',text_id:id,sprache:k});if(!r.ok)throw {grund:await grund(r)||'ki'};if(!/event-stream/.test(r.headers.get('content-type')||''))return;await lies(r,e=>{if(e.von)fortschritt(e.fertig,e.von);if(e.ende)ende=true;if(e.fehler)panne=e.fehler})}catch(e){if(e?.grund)throw e;console.warn('Übersetzen',e?.message)}
+    if(panne)throw {grund:panne};
+    for(let i=0;!ende&&i<40;i++){await new Promise(ok=>setTimeout(ok,4000));const {data}=await sb.from('office_notizbuch_fassungen').select('zu').eq('text_id',id).eq('sprache',k).maybeSingle();ende=!!data&&data.zu===texte.get(id)?.inhalt_md5}
+    if(!ende)throw {grund:'zeit'};
+  }
+  // Eine Lektüre schreiben lassen: Die Zeile steht sofort in der Liste, fertig wird sie von allein.
+  async function lektuere({id=neueId(),thema,interesse='',sprache:k}){const r=await rufe({action:'lektuere',text_id:id,thema,interesse,sprache:k}).catch(()=>null);if(!r?.ok)throw {grund:r?await grund(r)||'ki':'netz'};for(const z of muss(await sb.from('office_notizbuch_texte').select(KOPF).in('id',[id])))texte.set(z.id,z);siehNach();return id}
+  const schreibtNoch=t=>!!t?.entsteht&&!t.entsteht.fehler&&Date.now()-Date.parse(t.entsteht.seit)<9*60000;let sieht=0;
+  function siehNach(){
+    clearTimeout(sieht);const ids=[...texte.values()].filter(schreibtNoch).map(t=>t.id);if(!ids.length||zu)return;
+    sieht=setTimeout(async()=>{
+      if(document.visibilityState==='visible')try{const l=muss(await sb.from('office_notizbuch_texte').select(KOPF).in('id',ids));let anders=false;for(const id of ids){const z=l.find(x=>x.id===id),a=texte.get(id);if(JSON.stringify(z?.entsteht)===JSON.stringify(a?.entsteht))continue;anders=true;if(!z){texte.delete(id);continue}texte.set(id,z);if(!z.entsteht)melde('lektuere',{id,titel:z.titel})}if(anders||ids.some(id=>!schreibtNoch(texte.get(id))))melde('neu',{})}catch(e){console.warn('Lektüre',e?.message)}
+      siehNach();
+    },5000);
+  }
+
   // ---------- Auf jedem Gerät gleich ----------
   let offenerText=null;const wartet=(t,id)=>offen.has(t+':'+id);
   function verbinde(){
@@ -90,7 +117,7 @@ function neu({sb,ich,melde=()=>{}}){
   const wach=()=>{if(document.visibilityState==='visible'){void sende();void hole(offenerText)}},online=()=>{warte=1500;void sende()};
   document.addEventListener('visibilitychange',wach);addEventListener('online',online);const takt=setInterval(()=>{if(document.visibilityState==='visible'&&!verbunden)void hole(offenerText)},25000);
 
-  return {texte,marken,andere,stand,eintraege,inhalte,fassungen,gezeigt,kopf,sprachenVon,setzeSprache,get sprache(){return sprache()},lade,inhalt,geteilte,hole,verbinde,neueId,
+  return {texte,marken,andere,stand,eintraege,inhalte,fassungen,gezeigt,kopf,sprachenVon,setzeSprache,get sprache(){return sprache()},rufe,lies,uebersetze,lektuere,schreibtNoch,lade,inhalt,geteilte,hole,verbinde,neueId,
     get offen(){return offen.size},set offenerText(id){offenerText=id},
     vonText:id=>[...marken.values()].filter(m=>m.text_id===id),
     marke(z){const a=marken.get(z.id),m={id:z.id,text_id:z.text_id,sprache:z.sprache||null,stellen:z.stellen,zitat:z.zitat,kommentar:s(z.kommentar),geteilt:!!z.geteilt,created_at:a?.created_at||z.created_at||new Date().toISOString()};marken.set(z.id,{...m,person:ich,updated_at:new Date().toISOString()});lege('marken',z.id,m);return marken.get(z.id)},
@@ -107,7 +134,7 @@ function neu({sb,ich,melde=()=>{}}){
     nachrichten:async id=>muss(await sb.from('office_notizbuch_nachrichten').select('nr,kennung,wer,inhalt,dazu,created_at').eq('gespraech_id',id).order('nr',{ascending:true}).limit(1000)),
     gespraechWeg:async id=>{muss(await sb.from('office_notizbuch_gespraeche').delete().eq('id',id))},
     async flush(){await Promise.race([sende()||Promise.resolve(),new Promise(ok=>setTimeout(ok,4000))])},
-    schliesse(){zu=true;clearInterval(takt);clearTimeout(wieder);document.removeEventListener('visibilitychange',wach);removeEventListener('online',online);if(kanal){try{void sb.removeChannel(kanal)}catch{}kanal=null}}};
+    schliesse(){zu=true;clearInterval(takt);clearTimeout(wieder);clearTimeout(sieht);document.removeEventListener('visibilitychange',wach);removeEventListener('online',online);if(kanal){try{void sb.removeChannel(kanal)}catch{}kanal=null}}};
 }
 window.TBA_NOTIZBUCH_SPEICHER=Object.freeze({neu,neueId});
 })();

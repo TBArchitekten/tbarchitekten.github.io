@@ -14,6 +14,7 @@
 .nb-sprachen{display:inline-flex;padding:3px;border-radius:var(--m-radius-button);background:var(--m-fill)}
 .nb-sprachen button{min-height:36px;padding:0 13px;border:0;border-radius:var(--m-radius-control);background:none;color:var(--m-ink-soft);font-size:13.5px;cursor:pointer}
 .nb-sprachen button:hover{color:var(--m-ink)}
+.nb-sprachen button.fehlt{color:var(--m-ink-faint)}.nb-sprachen button.fehlt:hover{color:var(--m-ink-soft)}
 .nb-sprachen button[aria-pressed=true]{background:var(--m-paper);color:var(--m-ink);font-weight:600;box-shadow:0 1px 3px var(--m-hairline)}
 
 /* ---------- Die Liste der Texte ---------- */
@@ -24,7 +25,7 @@
 .nb-chips button{min-height:38px;padding:0 14px;border:1px solid var(--m-border);border-radius:var(--m-radius-pill);background:var(--m-paper);color:var(--m-ink-soft);font-size:14px;cursor:pointer}
 .nb-chips button:hover{border-color:var(--m-border-strong);color:var(--m-ink)}
 .nb-chips button[aria-pressed=true]{border-color:var(--m-blue);background:var(--m-blue-soft);color:var(--m-blue);font-weight:600}
-.nb-dazu{margin-left:auto}.nb-dazu .nb-i{width:18px;height:18px}
+.nb-dazu{display:flex;gap:8px;margin-left:auto}.nb-dazu .nb-i{width:18px;height:18px}
 .nb-h2{margin:26px 0 8px;font-size:15px;line-height:1.3;font-weight:650;color:var(--m-ink-soft)}section:first-of-type>.nb-h2{margin-top:6px}
 .nb-liste{border-top:1px solid var(--m-border)}
 .nb-text{display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid var(--m-border)}
@@ -37,6 +38,7 @@
 .nb-vor{margin:9px 0 0;max-width:66ch;padding-left:12px;border-left:2px solid var(--m-border-strong);font-size:14.5px;line-height:1.5;color:var(--m-ink-soft)}
 .nb-fuss{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 0;font-size:13px;color:var(--m-ink-soft)}
 .nb-balken{width:72px;height:3px;margin-right:4px;border-radius:2px;background:var(--m-border);overflow:hidden}.nb-balken i{display:block;height:100%;background:var(--m-ink-soft)}
+.nb-wird>div{flex:1;min-width:0;padding:18px 0}.nb-wird .nb-wer{max-width:66ch}.nb-tun{display:flex;align-items:center;gap:14px;margin:12px 0 0}.nb-tun .btn-link{padding:8px 0;border:0;background:none;color:var(--m-link);font:inherit;font-size:14px;cursor:pointer}.nb-wird .ns-punkte,.nb-hinweis .ns-punkte{margin-right:9px}
 .nb-leer{margin:26px 0;max-width:560px;color:var(--m-ink-soft);line-height:1.6}
 
 /* ---------- Der Leser ---------- */
@@ -170,7 +172,7 @@ mark{color:inherit}
 @media(pointer:coarse),(max-width:600px){.nb-karte textarea,.ns-zeile textarea,.nb-feld .pb-input,.nb-werkzeug .pb-input,.pb-input.nb-lang{font-size:16px}}
 @media(pointer:coarse),(max-width:699px){.nb-wahl{right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:10px;max-width:560px;margin:0 auto}.nb-wahl button{flex:1;min-height:46px;padding:0 6px}}
 @media(max-width:600px){
-  .nb-sprachen button{padding:0 8px;font-size:13px}.nb-stellen{gap:10px 8px}.nb-stellen .btn{padding:0 11px;font-size:13.5px}.nb-dazu{padding:0 11px;font-size:13.5px}
+  .nb-sprachen button{padding:0 8px;font-size:13px}.nb-stellen{gap:10px 8px}.nb-stellen .btn,.nb-dazu .btn{padding:0 11px;font-size:13.5px}.nb-werkzeug .nb-dazu{width:100%}.nb-dazu .btn{flex:1;justify-content:center}
   .nb-kopf .nb-reiter{display:flex;width:100%}.nb-reiter button{flex:1;padding:0 6px}
   .nb-werkzeug .pb-input{flex:1 1 100%}.nb-dazu{margin-left:0}.nb-text h3{font-size:18.5px}
   .nb-titel{margin:14px 0 26px}.nb-dialog form{padding:18px 16px}.nb-paar{grid-template-columns:1fr}

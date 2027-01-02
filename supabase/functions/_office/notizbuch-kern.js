@@ -52,11 +52,25 @@ function absaetze(roh){
 // Ein gewöhnlicher Text, der nichts auszeichnen will: Sterne und Rauten bleiben stehen, wie sie sind.
 const alsText=t=>s(t).replace(/([\\*_[\]])/g,'\\$1').replace(/^(\s*)(#{1,4}\s|>)/gm,'$1\\$2');
 const woerter=t=>(s(t).match(/[\p{L}\p{N}]+(?:[-’'][\p{L}\p{N}]+)*/gu)||[]).length,minuten=w=>Math.max(1,Math.round(w/210));
+/* Und zurück: aus Absätzen wieder Text mit Auszeichnung, jeder für sich. So kommt eine Übersetzung mit genau denselben Nummern an. */
+const SATZ={fett:['**','**'],kursiv:['*','*'],link:['[',']']};
+function satzRoh({text,spannen}){
+  const l=spannen.map((x,i)=>({...x,i})),auf=n=>l.filter(x=>x.v===n).sort((x,y)=>y.b-x.b||x.i-y.i).map(x=>SATZ[x.art][0]).join(''),zu=n=>l.filter(x=>x.b===n).sort((x,y)=>y.v-x.v||y.i-x.i).map(x=>SATZ[x.art][1]+(x.art==='link'?'('+x.href+')':'')).join('');
+  const grenzen=[...new Set([0,text.length,...l.flatMap(x=>[x.v,x.b])])].sort((x,y)=>x-y);return grenzen.map((n,i)=>zu(n)+auf(n)+text.slice(n,grenzen[i+1]??n).replace(/([\\*_[\]])/g,'\\$1')).join('');
+}
+// Geht eine verschlungene Auszeichnung nicht auf, bleiben die Worte und fällt sie weg.
+const alsRoh=bl=>bl.map(b=>{const t=blockRoh(b),[z,mehr]=absaetze(t);return !mehr&&z&&z.art===b.art&&z.text===b.text?t:blockRoh({...b,spannen:[]})}).join('\n\n');
+function blockRoh(b){
+  if(b.art==='trenner')return '***';let t=satzRoh(b);if(b.art==='zitat')return '> '+t.replace(/\n/g,'  \n> ');t=t.replace(/\n/g,'  \n');if(b.art==='h2'||b.art==='h3')return (b.art==='h2'?'## ':'### ')+t;
+  if(b.art==='punkt')return (b.marke==='•'?'-':b.marke)+' '+t;return t.replace(/^(#{1,4}\s|>|-\s)/,'\\$1').replace(/^(\d{1,3})\.(\s)/,'$1\\.$2');
+}
+
 /* ---------- Sprachen ---------- */
 // Dazwischen wählt, wer liest. Ein Text kann daneben in jeder anderen Sprache geschrieben sein.
 const SPRACHEN=Object.freeze({de:'Deutsch',es:'Español',en:'English'});
 const MERKWORTE=Object.entries({de:'der die das und ist nicht ein eine zu den mit von auf für sich dem im als auch wie es',es:'el la los las que y en un una no se por con para es del su como lo más al',en:'the of and to in is that it for as with are this not be on by an or from',it:'il lo gli che di e un una per non con del della sono si come le nel più al',fr:'le les des et est une dans que qui pour pas sur au en ce ne un la il sont plus',pt:'os as que e do da em um uma não para com se por dos mais ao na no é'}).map(([k,w])=>[k,new Set(w.split(' '))]);
-const sprachname=k=>{if(SPRACHEN[k])return SPRACHEN[k];try{return new Intl.DisplayNames(['de'],{type:'language'}).of(k)}catch{return s(k)}};
+// So heißt sie auf dem Knopf, in ihrer eigenen Sprache; und so in einem deutschen Satz («auf Spanisch»).
+const imSatz=k=>{try{return new Intl.DisplayNames(['de'],{type:'language'}).of(k)}catch{return s(k)}},sprachname=k=>SPRACHEN[k]||imSatz(k);
 // In welcher Sprache ein Text geschrieben ist: nach seinen kleinen Wörtern. Zu wenig davon: sonst.
 function spracheVon(t,sonst='de'){
   const w=(s(t).slice(0,12000).toLowerCase().match(/\p{L}+/gu)||[]),l=MERKWORTE.map(([k,m])=>[k,w.filter(x=>m.has(x)).length]).sort((x,y)=>y[1]-x[1]);return l[0][1]>=3&&l[0][1]>l[1][1]?l[0][0]:sonst;
@@ -181,5 +195,5 @@ function ausWord(xml){
   }
   return l.join('\n\n');
 }
-return Object.freeze({SPRACHEN,sprachname,spracheVon,absaetze,innen,alsText,woerter,minuten,anteil,gliederung,gueltig,zitat,zurecht,trifft,verschmelze,verankert,html,bezuege,antwortHtml,auswahl,tagVon,tagName,nachTagen,findet,suchwort,ausPdf,ausWord,esc});
+return Object.freeze({SPRACHEN,sprachname,imSatz,spracheVon,absaetze,innen,alsText,satzRoh,alsRoh,woerter,minuten,anteil,gliederung,gueltig,zitat,zurecht,trifft,verschmelze,verankert,html,bezuege,antwortHtml,auswahl,tagVon,tagName,nachTagen,findet,suchwort,ausPdf,ausWord,esc});
 });
