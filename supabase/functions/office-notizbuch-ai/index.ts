@@ -1,6 +1,7 @@
-// TBA Office · Notizbuch: mit Sofia über einen Text sprechen, einen Text übersetzen, eine Lektüre schreiben lassen (02.01.2027, Claude, auf Wunsch von Gari). Hier der
-// Rahmen: Anmeldung, Prüfung der Anfrage, der Strom zurück. Was Sofia weiß und wie sie spricht: core.mjs, der Weg einer Frage: gespraech.mjs; fassung.mjs übersetzt
-// Absatz für Absatz; lektuere.mjs liest und schreibt.
+// TBA Office · Notizbuch: mit Sofia über einen Text und das eigene Buch sprechen, ein Bild ansehen, das Buch ordnen, einen Text übersetzen, eine Lektüre schreiben
+// lassen (02.01.2027, Claude, auf Wunsch von Gari). Hier der Rahmen: Anmeldung, Prüfung der Anfrage, der Strom zurück. Was Sofia weiß und wie sie spricht: core.mjs, der
+// Weg einer Frage: gespraech.mjs, was sie im Buch tun kann: handgriffe.mjs; sehen.mjs beschreibt ein Bild, ordnen.mjs findet die Themen; fassung.mjs übersetzt Absatz für
+// Absatz; lektuere.mjs liest und schreibt.
 // Alles mit der Sitzung der Person: RLS gibt nur ihre eigenen Markierungen, Gedanken und Gespräche heraus; der Dienst hat auf diese Tabellen keine Rechte und
 // schreibt nur den Verbrauch auf, ohne Person und ohne Inhalt. Die Antwort kommt Wort für Wort und steht danach im Gespräch, auch wenn jemand das Telefon weglegt.
 import {createClient} from "npm:@supabase/supabase-js@2.57.0";
@@ -11,6 +12,8 @@ import {frage} from "./gespraech.mjs";
 import {leitung} from "./anfrage.mjs";
 import {uebersetze} from "./fassung.mjs";
 import {pruefeWunsch,schreibeLektuere} from "./lektuere.mjs";
+import {sieh} from "./sehen.mjs";
+import {ordne} from "./ordnen.mjs";
 
 const ORIGIN="https://tbarchitekten.github.io";
 const grund={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"authorization, apikey, x-client-info, content-type","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin","Cache-Control":"no-store"};
@@ -33,7 +36,7 @@ Deno.serve(async req=>{
   // deno-lint-ignore no-explicit-any
   let input:any;
   try{const raw=await req.text();if(raw.length>GRENZE.anfrage)return respond(413,{error:"request_too_large"});input=JSON.parse(raw)}catch{return respond(400,{error:"invalid_json"})}
-  if(!["status","frage","fassung","lektuere"].includes(input?.action))return respond(400,{error:"invalid_request"});
+  if(!["status","frage","fassung","lektuere","bild","ordnen"].includes(input?.action))return respond(400,{error:"invalid_request"});
   const {data:member,error:memberError}=await sb.from("office_members").select("is_active").eq("user_id",auth.user.id).eq("is_active",true).maybeSingle();
   if(memberError||!member)return respond(403,{error:"not_an_office_member"});
   const secret=Deno.env.get("TBA_OFFICE_OPENAI_API_KEY")||"";
@@ -44,6 +47,12 @@ Deno.serve(async req=>{
   // deno-lint-ignore no-explicit-any
   const weiter=(p:Promise<unknown>)=>{(globalThis as any).EdgeRuntime?.waitUntil?.(p)};
   const strom=(s:ReadableStream)=>new Response(s,{headers:{...grund,"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","X-Accel-Buffering":"no"}});
+  if(input.action==="bild"||input.action==="ordnen"){
+    const sprache=["de","es","en"].includes(input.sprache)?input.sprache:"de",ding=uuid(input.ding),thema=input.thema_id?uuid(input.thema_id):null;
+    if(input.action==="bild"?!ding||!["bild","skizze"].includes(input.art):input.thema_id&&!thema)return respond(400,{error:"invalid_request"});
+    const arbeit=input.action==="bild"?sieh({sb,ich,d:{art:input.art,id:ding!},sprache,secret,verbrauch}):ordne({sb,ich,sprache,thema,secret,verbrauch});
+    weiter(arbeit);const a=await arbeit;if("fehler" in a)return respond(a.fehler!.status,{error:a.fehler!.error});return respond(200,a);
+  }
   if(input.action==="fassung"){
     const text=uuid(input.text_id);if(!text||!["de","es","en"].includes(input.sprache))return respond(400,{error:"invalid_request"});
     const l=leitung(),a=await uebersetze({sb,ich,f:{text,sprache:input.sprache},secret,verbrauch,melde:(x:unknown)=>{void l.sende(x)}});

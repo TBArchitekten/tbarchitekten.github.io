@@ -15,12 +15,13 @@ export class Panne extends Error { constructor(grund, mehr = '') { super(mehr ||
 const ausgabe = p => p?.output_text || (p?.output || []).filter(x => x?.type === 'message').flatMap(x => x.content || []).filter(x => x?.type === 'output_text').map(x => x.text).join('');
 
 /** → {wert, payload}. form: {name, schema}. netz: Die KI sucht und liest im Netz; was sie dort geöffnet hat, steht in payload.
- * @param {{modell: string, auftrag: string, inhalt: string, form: {name: string, schema: any}, aufwand?: string, hoechstens?: number, netz?: string|null, frist?: number, secret: string, hole?: typeof fetch, verbrauch: (x: any) => Promise<unknown>, details?: any}} x */
+ * inhalt: Text, oder Teile, zum Beispiel ein Bild mit Text.
+ * @param {{modell: string, auftrag: string, inhalt: string|any[], form: {name: string, schema: any}, aufwand?: string, hoechstens?: number, netz?: string|null, frist?: number, secret: string, hole?: typeof fetch, verbrauch: (x: any) => Promise<unknown>, details?: any}} x */
 export async function frageKi({ modell, auftrag, inhalt, form, aufwand = 'low', hoechstens = 8000, netz = null, frist = 120000, secret, hole = fetch, verbrauch, details = {} }) {
   const abbruch = new AbortController(), uhr = setTimeout(() => abbruch.abort(), frist); let r, payload;
   try {
     r = await hole('https://api.openai.com/v1/responses', { method: 'POST', signal: abbruch.signal, headers: { Authorization: 'Bearer ' + secret, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: modell, store: false, max_output_tokens: hoechstens, reasoning: { effort: aufwand }, ...auftragUndInhalt(auftrag, [{ type: 'input_text', text: inhalt }]),
+      body: JSON.stringify({ model: modell, store: false, max_output_tokens: hoechstens, reasoning: { effort: aufwand }, ...auftragUndInhalt(auftrag, Array.isArray(inhalt) ? inhalt : [{ type: 'input_text', text: inhalt }]),
         ...(netz ? { tools: [{ type: 'web_search', search_context_size: netz }], tool_choice: 'auto', include: ['web_search_call.action.sources'] } : {}), text: { format: { type: 'json_schema', name: form.name, strict: true, schema: form.schema } } }) });
     if (!r.ok) { console.error('Office notebook AI provider failed', form.name, r.status); await r.body?.cancel(); throw new Panne(r.status === 429 ? 'guthaben' : 'ki') }
     payload = await r.json();

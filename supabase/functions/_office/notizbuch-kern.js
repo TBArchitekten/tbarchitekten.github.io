@@ -129,11 +129,14 @@ function html(block,marken=[]){
 /* ---------- Was Sofia antwortet ---------- */
 const BEZUG=/\[\[\s*(\d{1,5})(?:\s*(?:[-–,]|bis)\s*(\d{1,5}))?\s*\]\]/g;
 // Welche Absätze sie nennt; im Text zählt sie ab eins.
+const DINGBEZUG=/\{\{\s*([0-9a-f]{8})[0-9a-f-]*\s*\}\}/gi,dingbezuege=t=>[...new Set([...s(t).matchAll(DINGBEZUG)].map(m=>m[1].toLowerCase()))];
 const bezuege=(t,anzahl)=>[...new Set([...s(t).matchAll(BEZUG)].flatMap(m=>[m[1],m[2]]).filter(Boolean).map(Number).filter(n=>n>=1&&n<=anzahl))];
-function antwortHtml(t,anzahl=0){
+// dinge(kürzel) → {titel, bild?} oder null: «{{a1b2c3d4}}» wird ein Zeichen zum Antippen, und was es nicht gibt, verschwindet.
+function antwortHtml(t,anzahl=0,dinge=()=>null){
+  const ding=(q,k)=>{const d=dinge(k.toLowerCase());return d?'<button type="button" class="nb-dingbezug" data-ding="'+esc(k.toLowerCase())+'">'+(d.bild?'<img src="'+esc(d.bild)+'" alt="">':'')+'<span>'+esc(d.titel)+'</span></button>':''};
   let aus='',liste='';const zu=()=>{if(liste)aus+='</'+liste+'>';liste=''};
-  for(const b of absaetze(s(t).replace(/\[\[/g,'\u0002').replace(/\]\]/g,'\u0003').replace(/^(\s*[-*•].+|\s*\d{1,3}[.)]\s.+)\n(?=\s*(?:[-*•]|\d{1,3}[.)])\s)/gm,'$1\n\n'))){
-    const h=html(b).replace(/\u0002\s*(\d{1,5})(?:\s*(?:[-–,]|bis)\s*(\d{1,5}))?\s*\u0003/g,(q,x,y)=>+x>=1&&+x<=anzahl?'<button type="button" class="nb-bezug" data-absatz="'+(+x-1)+'">Absatz '+x+(y&&+y<=anzahl&&+y!==+x?'–'+y:'')+'</button>':'').replace(/[\u0002\u0003]/g,'').replace(/ +([.,;:]|$)/g,'$1');
+  for(const b of absaetze(s(t).replace(/\{\{[^{}]*\}?$/,'').replace(/\{\{/g,'\u0004').replace(/\}\}/g,'\u0005').replace(/\[\[/g,'\u0002').replace(/\]\]/g,'\u0003').replace(/^(\s*[-*•].+|\s*\d{1,3}[.)]\s.+)\n(?=\s*(?:[-*•]|\d{1,3}[.)])\s)/gm,'$1\n\n'))){
+    const h=html(b).replace(/\u0002\s*(\d{1,5})(?:\s*(?:[-–,]|bis)\s*(\d{1,5}))?\s*\u0003/g,(q,x,y)=>+x>=1&&+x<=anzahl?'<button type="button" class="nb-bezug" data-absatz="'+(+x-1)+'">Absatz '+x+(y&&+y<=anzahl&&+y!==+x?'–'+y:'')+'</button>':'').replace(/\u0004\s*([0-9a-f]{8})[0-9a-f-]*\s*\u0005/gi,ding).replace(/[\u0002-\u0005]/g,'').replace(/ +([.,;:]|$)/g,'$1');
     if(b.art==='punkt'){const art=b.marke==='•'?'ul':'ol';if(liste!==art){zu();aus+='<'+art+'>';liste=art}aus+='<li>'+h+'</li>';continue}
     zu();aus+=b.art==='trenner'?'':b.art==='zitat'?'<blockquote>'+h+'</blockquote>':b.art==='h2'||b.art==='h3'?'<p><strong>'+h+'</strong></p>':'<p>'+h+'</p>';
   }
@@ -161,6 +164,21 @@ function tagName(tag,heute=tagVon(Date.now())){
 // dinge: [{am, …}] → [{tag, dinge}], das Neueste zuerst
 function nachTagen(dinge,zone=ZONE){const je=new Map();for(const x of [...dinge].sort((p,q)=>s(q.am).localeCompare(s(p.am)))){const t=tagVon(x.am,zone);if(!je.has(t))je.set(t,[]);je.get(t).push(x)}return [...je].map(([tag,l])=>({tag,dinge:l}))}
 const suchwort=q=>s(q).toLocaleLowerCase('de').split(/\s+/).filter(Boolean),findet=(t,q)=>{const k=s(t).toLocaleLowerCase('de');return suchwort(q).every(w=>k.includes(w))};
+
+// Ein Link, allein oder mit ein paar Worten dazu: «schau mal https://…». Ein langer Gedanke, in dem einer vorkommt, bleibt ein Gedanke. → {url, worte} oder null
+function linkAus(t){
+  const roh=s(t).trim(),m=/(?:^|\s)(https?:\/\/[^\s<>"']+)/i.exec(roh);if(!m)return null;const url=m[1].replace(/[).,;:!?»]+$/,'');try{new URL(url)}catch{return null}
+  const worte=roh.replace(url,' ').replace(/[ \t]+/g,' ').replace(/ ([.,;:!?)])/g,'$1').replace(/^[\s.,;:!?)»]+$/,'').trim();return worte.length<=300&&!/https?:\/\//i.test(worte)?{url,worte}:null;
+}
+// Nebeneinander in Säulen, das Neueste oben links: Jedes kommt dorthin, wo am meisten Platz ist. hoehe(ding) in Breiten einer Säule.
+function saeulen(l,n,hoehe){const aus=Array.from({length:Math.max(1,n)},()=>({h:0,l:[]}));for(const d of l){const z=aus.reduce((a,b)=>b.h<a.h-.001?b:a);z.l.push(d);z.h+=hoehe(d)+.06}return aus.map(x=>x.l)}
+/* Was zueinander gehört, ohne KI: gemeinsame Themen und gemeinsame Worte; ein seltenes Wort zählt mehr als eines, das überall steht.
+   l: [{id, worte, themen: [id]}] → [id], das Ähnlichste zuerst */
+function aehnlich(id,l,n=6){
+  const w=x=>new Set((s(x.worte).toLocaleLowerCase('de').match(/\p{L}{4,}/gu)||[]).filter(y=>!FUELL.has(y))),je=new Map(l.map(x=>[x.id,w(x)])),oft=new Map(),hier=l.find(x=>x.id===id);if(!hier)return [];
+  for(const m of je.values())for(const x of m)oft.set(x,(oft.get(x)||0)+1);const mein=je.get(id),gewicht=x=>Math.log(1+l.length/oft.get(x))/Math.log(1+l.length/2);
+  return l.filter(x=>x.id!==id).map(x=>{const m=je.get(x.id),g=[...mein].filter(y=>m.has(y)),th=(x.themen||[]).filter(t=>hier.themen?.includes(t)).length;return {id:x.id,w:th+g.reduce((a,y)=>a+gewicht(y),0)/Math.sqrt(8+Math.min(m.size,mein.size)),ok:th||g.length>1}}).filter(x=>x.ok&&x.w>.3).sort((a,b)=>b.w-a.w).slice(0,n).map(x=>x.id);
+}
 
 /* ---------- Aus einem PDF oder Word-Dokument wird Lesetext ---------- */
 /* seiten: [{breite,hoehe,zeilen:[{t,x,y,b,h}]}], y von oben, h die Schrifthöhe. Kopf- und Fußzeilen und Seitenzahlen fallen weg, Zeilen werden
@@ -195,5 +213,5 @@ function ausWord(xml){
   }
   return l.join('\n\n');
 }
-return Object.freeze({SPRACHEN,sprachname,imSatz,spracheVon,absaetze,innen,alsText,satzRoh,alsRoh,woerter,minuten,anteil,gliederung,gueltig,zitat,zurecht,trifft,verschmelze,verankert,html,bezuege,antwortHtml,auswahl,tagVon,tagName,nachTagen,findet,suchwort,ausPdf,ausWord,esc});
+return Object.freeze({SPRACHEN,sprachname,imSatz,spracheVon,absaetze,innen,alsText,satzRoh,alsRoh,woerter,minuten,anteil,gliederung,gueltig,zitat,zurecht,trifft,verschmelze,verankert,html,bezuege,dingbezuege,antwortHtml,auswahl,tagVon,tagName,nachTagen,findet,suchwort,linkAus,saeulen,aehnlich,ausPdf,ausWord,esc});
 });
